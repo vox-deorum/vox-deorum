@@ -32,8 +32,8 @@ Pausing is a separate flag: a paused session stays running, finishes work alread
 
 Sessions that start Civilization V do it through `VoxCivilization` (`src/game/vox-civilization.ts`). It:
 
-1. Generates the launch Lua from templates.
-2. When preparing Civ's `config.ini` for a new game, sets `ThreadedExecute = 0` for VP64 rendering alongside any fixed seeds and map script. It restores the old values once the game is in. If the file is missing, only a seed or map override creates it (see [Game session](../agents/strategists/game-session.md#repeating-games)).
+1. Generates the launch Lua from templates. A new game's Lua carries the resolved [game settings](../agents/strategists/game-session.md#game-settings).
+2. When preparing Civ's `config.ini` for a new game, sets `ThreadedExecute = 0` for VP64 rendering alongside any fixed seeds, map script and, for civilization picks, `LoggingEnabled = 1`. It restores the old values once the game is in. If the file is missing, only one of those overrides creates it (see [Game session](../agents/strategists/game-session.md#repeating-games)).
 3. Starts the game and attaches to its process.
 4. Kills the process on shutdown.
 

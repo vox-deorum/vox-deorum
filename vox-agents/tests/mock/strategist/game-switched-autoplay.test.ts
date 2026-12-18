@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { deferred } from '../../helpers/deferred.js';
-import { installMockMcpClient, textResult, structuredResult } from '../../helpers/mock-mcp-client.js';
+import { installMockMcpClient, textResult, structuredResult, errorResult } from '../../helpers/mock-mcp-client.js';
 
 const modelMocks = vi.hoisted(() => ({
   ensureModelsResolved: vi.fn(async () => undefined),
@@ -41,6 +41,7 @@ vi.mock('../../../src/game/vox-civilization.js', () => ({
     setUseDX11: vi.fn(),
     getGameExecutable: vi.fn(() => 'CivilizationV_DX11.exe'),
     startGame: vi.fn(async () => false),
+    isAttached: vi.fn(() => false),
   },
 }));
 
@@ -123,8 +124,9 @@ function session(autoPlay: boolean) {
   return s;
 }
 
-const gameSwitched = (s: StrategistSession, turn: number, gameID = 'G1') =>
-  (s as any).handleGameSwitched({ gameID, turn }) as Promise<void>;
+/** Deliver a GameSwitched; `startTurn` is the game's first turn as MCP reports it (later eras start past 0). */
+const gameSwitched = (s: StrategistSession, turn: number, gameID = 'G1', startTurn?: number) =>
+  (s as any).handleGameSwitched({ gameID, turn, ...(startTurn === undefined ? {} : { data: { gameID, startTurn } }) }) as Promise<void>;
 
 const luaScripts = () => mcp.calls('lua-executor').map((c) => String(c.args.Script));
 /** The full argument objects for every lua-executor call, including target. */
@@ -194,6 +196,21 @@ describe('strategist session startup', () => {
     if (!checkpoint) await started;
   });
 
+  it('retries a fresh later-era standalone game that crashed before its first checkpoint', async () => {
+    const { s, started } = await launch();
+    try {
+      // A later start era begins the game at turn 101, past the absolute turn-1 limit.
+      await gameSwitched(s, 101, 'G1', 101);
+      standalone.hasCheckpoint.mockResolvedValueOnce(false);
+      standalone.startGame.mockClear();
+      await standalone.onGameExit.mock.calls.at(-1)![0](1);
+      expect(standalone.startGame).toHaveBeenCalledWith('StartGame.lua', false, undefined, expect.anything());
+    } finally {
+      await s.shutdown();
+    }
+    await started;
+  });
+
   it('fails the session without a recovery start when the game cannot be confirmed stopped', async () => {
     const { s, started } = await launch();
     await gameSwitched(s, 3);
@@ -236,6 +253,8 @@ describe('strategist session startup', () => {
         state: 'running', gameID: 'loaded-game', turn: 42,
       }));
       expect(manager.attachGameID).toHaveBeenCalledWith(claim, 'loaded-game');
+      // A game the session did not start from its settings keeps whatever request it already has.
+      expect(mcp.calls('set-metadata').map(call => call.args.Key)).not.toContain('requestedGameSettings');
     } finally {
       productionReady.resolve();
       await s.shutdown();
@@ -290,6 +309,27 @@ describe('handleGameSwitched autoplay reconciliation', () => {
     expect(scripts[0]).not.toContain('if Game.GetAIAutoPlay()');
     expect(scripts[1]).toBe(buildStrategicViewLua(true));
     expect(luaCalls().map((call) => call.Target)).toEqual(['client', 'client']);
+  });
+
+  it('treats a later-era game at its start turn as a fresh start', async () => {
+    const s = session(true);
+    await gameSwitched(s, 101, 'G1', 101);
+
+    await vi.waitFor(() => expect(luaScripts()).toHaveLength(2));
+    const scripts = luaScripts();
+    expect(scripts[0]).toContain(`Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`);
+    expect(scripts[0]).not.toContain('if Game.GetAIAutoPlay()');
+    expect(scripts[1]).toBe(buildStrategicViewLua(true));
+  });
+
+  it('treats a later-era save past its start turn as a loaded game', async () => {
+    const s = session(true);
+    await gameSwitched(s, 120, 'G1', 101);
+
+    await vi.waitFor(() => expect(luaScripts()).toHaveLength(2));
+    const scripts = luaScripts();
+    expect(scripts[0]).toContain('if Game.GetAIAutoPlay() == 0 then');
+    expect(scripts[1]).toBe(buildStrategicViewLua(false));
   });
 
   it('should finish the game switch when the strategic-view call never answers', async () => {
@@ -538,18 +578,101 @@ describe('model preflight', () => {
   });
 });
 
-describe('map script launch configuration', () => {
-  it.each([undefined, 'Assets/Maps/Continents.lua'])('should forward mapScript %j on initial launch', async mapScript => {
+describe('game settings launch configuration', () => {
+  /** The settings object passed to the latest desktop launch. */
+  const launchedSettings = () => vi.mocked(voxCivilization.startGame).mock.lastCall![3];
+  /** Every requestedGameSettings record the session wrote, parsed. */
+  const requests = () => mcp.calls('set-metadata')
+    .filter(call => call.args.Key === 'requestedGameSettings')
+    .map(call => JSON.parse(String(call.args.Value)));
+
+  /** Start a seatless session whose launch succeeds, and wait until it listens for game events. */
+  async function launch(config: Record<string, unknown> = {}, headless = false) {
+    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: true }));
+    mcp.respondWith('set-production-mode', textResult(true));
+    mcp.respondWith('get-game-settings', structuredResult({ GameSpeed: 'Quick' }));
+    if (!headless) vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValueOnce(true);
+    const manager = { attachGameID: vi.fn(), releaseCell: vi.fn() };
+    const s = new StrategistSession({
+      name: 'settings', type: 'strategist', gameMode: 'start', autoPlay: true, llmPlayers: {}, ...config,
+    } as any, manager as any, { seatingMap: {}, rotation: 0, seedIndex: 0, claimedAt: 'trivial' }, headless);
+    const started = s.start();
+    await vi.waitFor(() => expect(mcp.connect).toHaveBeenCalled());
+    return { s, started };
+  }
+
+  it.each([undefined, 'Assets/Maps/Continents.lua'])('resolves and forwards mapScript %j on initial launch', async mapScript => {
     const s = session(false);
     s.config.mapScript = mapScript;
     vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(false);
 
     await expect(s.start()).rejects.toThrow();
 
-    expect(voxCivilization.startGame).toHaveBeenCalledWith('StartGame.lua', undefined, false, undefined, mapScript);
+    expect(voxCivilization.startGame).toHaveBeenCalledWith('StartGame.lua', false, undefined, expect.objectContaining({ majors: 8 }));
+    expect(launchedSettings().mapScript).toBe(mapScript);
   });
 
-  it('should restore the launch settings once the game is in', async () => {
+  it('stops before launching when a setting is invalid', async () => {
+    const s = session(false);
+    s.config.game = { speed: 'Fast' };
+    vi.mocked(voxCivilization.startGame).mockClear();
+
+    await expect(s.start()).rejects.toThrow('game.speed "Fast" is not one of Quick, Standard, Epic, Marathon');
+
+    expect(voxCivilization.startGame).not.toHaveBeenCalled();
+  });
+
+  it('does not resolve or pass settings when loading a save', async () => {
+    const s = session(false);
+    s.config.gameMode = 'load';
+    s.config.game = { speed: 'Fast' };
+    vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(false);
+
+    await expect(s.start()).rejects.toThrow('Failed to start Civilization V');
+
+    expect(voxCivilization.startGame).toHaveBeenCalledWith('LoadGame.lua', false, undefined, undefined);
+  });
+
+  it('keeps civilizations on their player index when seating rotates', async () => {
+    const s = session(false);
+    s.config.game = { civilizations: { 1: 'CIVILIZATION_ROME' } };
+    // The controller from config slot 1 plays seat 2; Rome stays at seat 1.
+    (s as any).seatingClaim = { seatingMap: { 1: 2, 2: 1 }, rotation: 1, seedIndex: 0 };
+    vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(false);
+
+    await expect(s.start()).rejects.toThrow();
+
+    expect(launchedSettings().civilizations).toEqual([{ seat: 1, type: 'CIVILIZATION_ROME' }]);
+  });
+
+  it('passes the same settings object to a turn-zero retry as to the first launch', async () => {
+    const s = session(false);
+    s.config.game = { speed: 'Quick', civilizations: { 3: 'CIVILIZATION_ROME' } };
+    vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(false);
+    await expect(s.start()).rejects.toThrow();
+    const first = launchedSettings();
+
+    (s as any).state = 'starting';
+    vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(true);
+    await (s as any).handleGameExit(1);
+
+    expect(voxCivilization.startGame).toHaveBeenCalledWith('StartGame.lua', false, undefined, first);
+    expect(launchedSettings()).toBe(first);
+  });
+
+  it('passes no settings when crash recovery loads the latest save', async () => {
+    const s = session(false);
+    s.config.game = { speed: 'Quick' };
+    (s as any).gameSettings = {};
+    (s as any).state = 'running';
+    vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(true);
+
+    await (s as any).handleGameExit(1);
+
+    expect(voxCivilization.startGame).toHaveBeenCalledWith('LoadGame.lua', false, undefined, undefined);
+  });
+
+  it('restores the launch settings once the game is in', async () => {
     const s = session(true);
     vi.mocked(voxCivilization.restoreLaunchSettings).mockClear();
 
@@ -558,14 +681,125 @@ describe('map script launch configuration', () => {
     expect(voxCivilization.restoreLaunchSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('should retain the configured map when retrying a failed new-game startup', async () => {
-    const s = session(false);
-    s.config.mapScript = 'Assets/Maps/Continents.lua';
-    vi.mocked(voxCivilization.startGame).mockClear().mockResolvedValue(true);
+  it('records the launch request and observes the settings on the first binding, before autoplay starts', async () => {
+    const { s, started } = await launch({ game: { difficulty: 'King', cityStates: 8 } });
+    try {
+      await gameSwitched(s, 0, 'G1');
 
-    await (s as any).handleGameExit(1);
+      expect(requests()).toEqual([expect.objectContaining({
+        host: 'desktop', majors: 8, difficulty: 'HANDICAP_KING', cityStates: 8, seaLevel: 'SEALEVEL_MEDIUM',
+      })]);
+      const names = mcp.callLog.map(call => call.name);
+      expect(names).toContain('get-game-settings');
+      expect(names.indexOf('get-game-settings')).toBeLessThan(names.lastIndexOf('lua-executor'));
+      expect(mcp.calls('get-game-settings')[0].args).toEqual({});
 
-    expect(voxCivilization.startGame).toHaveBeenCalledWith('StartGame.lua', undefined, false, undefined, s.config.mapScript);
+      // A new game started from inside Civ V was not started from these settings.
+      await gameSwitched(s, 0, 'G2');
+      expect(requests()).toHaveLength(1);
+      expect(mcp.calls('get-game-settings')).toHaveLength(2);
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('writes the request only into the game it bound, so a game MCP switched to first never receives it', async () => {
+    const { s, started } = await launch({ game: { speed: 'Quick' } });
+    // MCP already serves the player's restart (G2) when the first switch writes its record.
+    const writtenToG2: string[] = [];
+    mcp.onTool('set-metadata', (args) => {
+      if (args.ExpectedGameID !== undefined && args.ExpectedGameID !== 'G2') {
+        return errorResult(`set-metadata expected game ${String(args.ExpectedGameID)}, but the store belongs to game G2`);
+      }
+      writtenToG2.push(String(args.Key));
+      return textResult(true);
+    });
+    try {
+      await gameSwitched(s, 0, 'G1');
+      expect(mcp.calls('set-metadata').filter(call => call.args.Key === 'requestedGameSettings')
+        .map(call => call.args.ExpectedGameID)).toEqual(['G1']);
+      await gameSwitched(s, 0, 'G2');
+      expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2' });
+      expect(writtenToG2).not.toContain('requestedGameSettings');
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('keeps playing when the settings cannot be observed', async () => {
+    const { s, started } = await launch();
+    try {
+      mcp.failWith('get-game-settings', 'not ready');
+      await gameSwitched(s, 0, 'G1');
+      expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G1' });
+      expect(luaScripts().some(script => script.includes('Game.SetAIAutoPlay'))).toBe(true);
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('records no request after attaching to a running game', async () => {
+    vi.mocked(voxCivilization.isAttached).mockReturnValueOnce(true);
+    const { s, started } = await launch({ game: { speed: 'Quick' } });
+    try {
+      await gameSwitched(s, 0, 'G1');
+      expect(requests()).toEqual([]);
+      expect(mcp.calls('get-game-settings')).toHaveLength(1);
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('records no request when crash recovery binds a game from the latest save', async () => {
+    const { s, started } = await launch({ game: { speed: 'Quick' } });
+    try {
+      // The first launch crashes after it reached play; recovery loads the latest save.
+      (s as any).state = 'running';
+      vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
+      await (s as any).handleGameExit(1);
+      await gameSwitched(s, 5, 'G1');
+      expect(requests()).toEqual([]);
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('records the request again for a fresh headless retry, and only once per game', async () => {
+    const { s, started } = await launch({ game: { speed: 'Epic' } }, true);
+    try {
+      await gameSwitched(s, 0, 'G1');
+      standalone.hasCheckpoint.mockResolvedValueOnce(false);
+      standalone.startGame.mockClear();
+      await standalone.onGameExit.mock.calls.at(-1)![0](1);
+      expect(standalone.startGame).toHaveBeenCalledWith('StartGame.lua', false, undefined, expect.objectContaining({ speed: 'GAMESPEED_EPIC' }));
+      mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 0 });
+      await vi.waitFor(() => expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2' }));
+      expect(requests()).toEqual([
+        expect.objectContaining({ host: 'headless', speed: 'GAMESPEED_EPIC' }),
+        expect.objectContaining({ host: 'headless', speed: 'GAMESPEED_EPIC' }),
+      ]);
+    } finally {
+      await s.shutdown();
+    }
+    await started;
+  });
+
+  // -1 follows a stopped game; null comes from a game that could not be stopped.
+  it.each([-1, null])('fails the session without a relaunch and restores config.ini when the desktop refuses a civilization (exit %s)', async code => {
+    const { started } = await launch({ game: { civilizations: { 1: 'CIVILIZATION_RMOE' } } });
+    vi.mocked(voxCivilization.startGame).mockClear();
+    vi.mocked(voxCivilization.restoreLaunchSettings).mockClear();
+
+    vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0](code, new Error('game.civilizations[1]: CIVILIZATION_RMOE is unknown'));
+
+    await expect(started).rejects.toThrow('game.civilizations[1]: CIVILIZATION_RMOE is unknown');
+    expect(voxCivilization.startGame).not.toHaveBeenCalled();
+    expect(voxCivilization.restoreLaunchSettings).toHaveBeenCalled();
   });
 });
 
@@ -979,5 +1213,19 @@ describe('handleGameSwitched player preparation', () => {
     rememberPlayers(s);
 
     expect(notifyTurn).toHaveBeenCalledWith(0, 'startup');
+  });
+
+  it('should present the human opening decision for a later-era game at its start turn, and not after it', async () => {
+    const notifyTurn = vi.spyOn(VoxPlayer.prototype, 'notifyTurn');
+    const fresh = preparedSession(false, 'human-strategist');
+    await gameSwitched(fresh, 101, 'G-era', 101);
+    rememberPlayers(fresh);
+    expect(notifyTurn).toHaveBeenCalledWith(101, 'startup');
+
+    notifyTurn.mockClear();
+    const loaded = preparedSession(false, 'human-strategist');
+    await gameSwitched(loaded, 130, 'G-era-save', 101);
+    rememberPlayers(loaded);
+    expect(notifyTurn).not.toHaveBeenCalledWith(expect.anything(), 'startup');
   });
 });

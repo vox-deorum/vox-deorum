@@ -39,6 +39,8 @@ end
 return {
   gameId = gameId,
   turn = turn,
+  -- A new game in a later era starts past turn 0, so clients count elapsed turns from here
+  startTurn = Game.GetStartTurn(),
   activePlayerId = activePlayerId,
   timestamp = lastSyncTimestamp
 }

@@ -264,8 +264,8 @@ export class KnowledgeManager {
     this.startAutoSave();
 
     // Notify our clients
-    MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(), 
-        parseInt(await this.getStore().getMetadata("lastID") ?? "-1"), { gameID: identity.gameId });
+    MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(),
+        parseInt(await this.getStore().getMetadata("lastID") ?? "-1"), { gameID: identity.gameId, startTurn: identity.startTurn });
   }
 
   /** Save current rules for offline replay, retrying on reconnect if the last build failed. */
@@ -436,6 +436,11 @@ export class KnowledgeManager {
    */
   getGameId(): string {
     return this.gameIdentity?.gameId ?? "";
+  }
+
+  /** The current game's first turn, when the live game reported it. A later-era start begins past turn 0. */
+  getStartTurn(): number | undefined {
+    return this.gameIdentity?.startTurn;
   }
 
   /**

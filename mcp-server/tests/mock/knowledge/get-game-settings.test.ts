@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
-import { MCPServer } from '../../../src/server.js';
+import { MCPServer, knowledgeManager } from '../../../src/server.js';
+import { KnowledgeManager } from '../../../src/knowledge/manager.js';
 import { getTool } from '../../../src/tools/index.js';
 import createGetGameSettingsTool from '../../../src/tools/knowledge/get-game-settings.js';
 import createGetMetadataTool from '../../../src/tools/knowledge/get-metadata.js';
@@ -132,4 +133,124 @@ it('rejects failed Lua calls and missing or mismatched identities before accepti
     Success: true, Result: { GameSpeed: 'Epic', YouAre: { PlayerID: 0, Name: '우리 문명', Leader: '사용자' } },
   });
   expect(await client.call({ Key: 'gameSpeed' }, 'get-metadata')).toBe('Epic');
+});
+
+describe('observed game setup', () => {
+  /** A live read from the game the helper store belongs to ("test") unless another ID is given. */
+  const observed = (cityStates: number, turn = 0, { startTurn = 0, gameId = 'test' } = {}) => ({ success: true, result: {
+    gameId, turn, startTurn, climate: 'CLIMATE_TEMPERATE', seaLevel: 'SEALEVEL_MEDIUM', cityStates,
+    civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' },
+  } });
+  /** Answer the setup read with the given replies in order, and geometry reads with a fixed map. */
+  function liveSetup(...replies: unknown[]) {
+    vi.mocked(bridge.executeLuaScript).mockImplementation(async (script: string) => script.includes('Map.GetClimate')
+      ? (replies.length > 1 ? replies.shift() : replies[0]) as any
+      : { success: true, result: { mapWidth: 80, mapHeight: 52, mapWrapX: true, mapWrapY: false } });
+  }
+  /** The stored snapshot; the store already parses JSON values when it reads them. */
+  const snapshot = async (target = store): Promise<any> => {
+    const value: unknown = await target.getMetadata('observedGameSetup');
+    return typeof value === 'string' ? JSON.parse(value) : value;
+  };
+
+  it('records the live setup once, keeps the first snapshot after later losses, and keeps it from players', async () => {
+    // A request for eight city-states on a map that placed six.
+    liveSetup(observed(6), observed(4, 80));
+    await client.call({});
+    expect(await snapshot()).toEqual({
+      turn: 0, startTurn: 0, climate: 'CLIMATE_TEMPERATE', seaLevel: 'SEALEVEL_MEDIUM', cityStates: 6,
+      civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' },
+    });
+
+    await client.call({ PlayerID: 0 });
+    expect((await snapshot()).cityStates).toBe(6);
+    expect(JSON.stringify((await client.call({ PlayerID: 0 })).Result)).not.toContain('CIVILIZATION_EGYPT');
+    expect(JSON.stringify(z.toJSONSchema(tool.outputSchema))).not.toContain('observedGameSetup');
+    expect(await client.call({ Key: 'observedGameSetup' }, 'get-metadata')).toBe('');
+  });
+
+  it('keeps a snapshot a loaded save already has', async () => {
+    await store.setMetadata('observedGameSetup', JSON.stringify({ turn: 0, cityStates: 8 }));
+    liveSetup(observed(3, 150));
+    await client.call({});
+    expect(await snapshot()).toEqual({ turn: 0, cityStates: 8 });
+  });
+
+  it('labels a snapshot from an older save with the turn it was read', async () => {
+    liveSetup(observed(5, 150));
+    await client.call({});
+    expect(await snapshot()).toMatchObject({ turn: 150, startTurn: 0, cityStates: 5 });
+  });
+
+  it('records the start turn of a fresh later-era game, so it reads as a start and not a midgame observation', async () => {
+    liveSetup(observed(8, 101, { startTurn: 101 }));
+    await client.call({});
+    const { turn, startTurn } = await snapshot();
+    expect(turn - startTurn).toBe(0);
+  });
+
+  it('retries a failed or early read on the next request', async () => {
+    liveSetup({ success: false }, { success: true, result: null }, observed(7));
+    await client.call({});
+    expect(await snapshot()).toBeUndefined();
+    await client.call({});
+    expect(await snapshot()).toBeUndefined();
+    await client.call({});
+    expect((await snapshot()).cityStates).toBe(7);
+  });
+
+  /**
+   * Serve calls the way production does: the manager's own store, with every call admitted to it,
+   * so the call keeps that store even while a switch closes it. Returns a restore function.
+   */
+  function serveFromManager() {
+    const manager = MCPServer.getInstance().getKnowledgeManager() as any;
+    // Undo the helper's fixed store: the real lookup honors the store a call was admitted to.
+    vi.spyOn(knowledgeManager, 'getStore').mockImplementation(() => KnowledgeManager.prototype.getStore.call(manager));
+    const previous = { store: manager.knowledgeStore, identity: manager.gameIdentity };
+    manager.knowledgeStore = store;
+    manager.gameIdentity = { gameId: 'test', turn: 0 };
+    return () => Object.assign(manager, { knowledgeStore: previous.store, gameIdentity: previous.identity });
+  }
+  const setupWrites = (writes: ReturnType<typeof vi.spyOn>) =>
+    writes.mock.calls.filter(([key]) => key === 'observedGameSetup');
+
+  it('keeps a restarted game\'s roster out of the store the call was admitted to, and retries', async () => {
+    const restore = serveFromManager();
+    try {
+      // The player restarted while the call ran: the live game now carries another ID.
+      liveSetup(observed(4, 0, { gameId: 'restarted' }), observed(6));
+      await client.call({});
+      expect(await snapshot()).toBeUndefined();
+      await client.call({});
+      expect((await snapshot()).cityStates).toBe(6);
+    } finally {
+      restore();
+    }
+  });
+
+  it('records nothing when the store starts closing during the read', async () => {
+    const restore = serveFromManager();
+    const writes = vi.spyOn(store, 'setMetadata');
+    let closing: Promise<void> | undefined;
+    try {
+      vi.mocked(bridge.executeLuaScript).mockImplementation(async (script: string) => {
+        if (!script.includes('Map.GetClimate')) return { success: true, result: { mapWidth: 80, mapHeight: 52, mapWrapX: true, mapWrapY: false } };
+        // A game switch begins closing the store; close waits for this admitted call.
+        closing = store.close();
+        return observed(6) as any;
+      });
+      await client.call({});
+      await closing;
+      expect(store.isClosing()).toBe(true);
+      expect(setupWrites(writes)).toEqual([]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('keeps the requested settings from players', async () => {
+    await store.setMetadata('requestedGameSettings', JSON.stringify({ host: 'desktop', civilizations: [{ seat: 1, type: 'CIVILIZATION_ROME' }] }));
+    expect(await client.call({ Key: 'requestedGameSettings' }, 'get-metadata')).toBe('');
+  });
 });

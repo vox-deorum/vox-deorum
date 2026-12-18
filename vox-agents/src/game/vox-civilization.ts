@@ -8,6 +8,7 @@
  */
 
 import { spawn, type ChildProcess } from 'child_process';
+import { randomUUID } from 'crypto';
 import { dirname, join } from 'path';
 import { setTimeout } from 'node:timers/promises'
 import { mkdir, readFile, writeFile } from 'fs/promises';
@@ -16,6 +17,10 @@ import type { RandomSeedsConfig } from '../types/config.js';
 import {
   readCivConfigMapScriptContent,
   readCivConfigSeedsContent,
+  readCivLoggingEnabledContent,
+  readCivLoggingEnabledRawContent,
+  restoreCivLoggingEnabledContent,
+  updateCivLoggingEnabledContent,
   updateCivConfigLegacyMapScriptContent,
   updateCivConfigMapScriptContent,
   updateCivConfigSeedsContent,
@@ -23,6 +28,7 @@ import {
   type CivConfigMapScript
 } from './civ5-ini.js';
 import { getCiv5UserFilePath } from './civ5-user-files.js';
+import { civilizationProblems, namedGameSettings, type ResolvedGameSettings } from './game-settings.js';
 import {
   findProcessByImageName,
   isProcessRunning as isWindowsProcessRunning,
@@ -36,13 +42,16 @@ import {
 const logger = createLogger('VoxCivilization');
 const launchPollIntervalMs = 1000;
 const launchTimeoutMs = 30000;
+/** How often a launch with civilization picks reads Lua.log for its failure marker. */
+const launchWatchIntervalMs = 1000;
 
 // Windows system variables the launch chain still needs on the minimal
 // environment startGame builds: machine plumbing only, nothing user-specific.
 const systemEnvNames = ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
 // Vox Deorum RL capture switches the game DLL reads at load.
 const captureEnvNames = ['VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE'];
-type ExitCallback = (code: number | null) => void;
+/** Called when the game exits. An error means the launch failed and must not be retried. */
+type ExitCallback = (code: number | null, error?: Error) => void;
 type BoundCallback = (imageName: string) => void;
 
 interface LaunchRestoreState {
@@ -51,6 +60,8 @@ interface LaunchRestoreState {
   map: string;
   lastCiv?: string;
   threadedExecute?: string;
+  // Present only when a launch turned on Civ's logging; holds the raw original value or null when absent.
+  loggingEnabled?: string | null;
   // Present only when a launch overrode the saved map script selection.
   mapScript?: CivConfigMapScript;
 }
@@ -65,12 +76,15 @@ interface LaunchRestoreState {
  * @example
  * ```typescript
  * import { voxCivilization } from './game/vox-civilization.js';
+ * import { resolveGameSettings } from './game/game-settings.js';
  *
- * voxCivilization.onGameExit((code) => {
- *   console.log(`Game exited with code: ${code}`);
+ * voxCivilization.onGameExit((code, error) => {
+ *   console.log(`Game exited with code: ${code}`, error?.message);
  * });
  *
- * await voxCivilization.startGame('StartGame.lua');
+ * // A new game needs resolved settings; LoadGame.lua and LoadMods.lua take none.
+ * const settings = resolveGameSettings({ llmPlayers: { 1: config }, game: { difficulty: 'Emperor' } });
+ * await voxCivilization.startGame('StartGame.lua', false, undefined, settings);
  * ```
  */
 export class VoxCivilization {
@@ -88,6 +102,12 @@ export class VoxCivilization {
   // Previous config.ini launch values are captured so each launch can restore
   // the user's normal Civ behavior after the game has read the startup settings.
   private launchRestoreState?: LaunchRestoreState;
+  // Whether the last startGame bound to a game that was already running instead of launching one.
+  private attached = false;
+  // The Lua.log poll for the current launch's failure marker, while it runs.
+  private launchWatch?: NodeJS.Timeout;
+  // A launch failure found in Lua.log, passed to the exit callbacks once the game is stopped.
+  private launchError?: Error;
 
   /**
    * Looks for a running Civilization V process, preferred build first.
@@ -193,23 +213,6 @@ export class VoxCivilization {
     }
   }
 
-  /**
-   * Calculates the appropriate world size based on player count.
-   * Maps player counts to Civ5 world sizes (Duel to Huge).
-   *
-   * @private
-   * @param playerCount - Number of players
-   * @returns World size index (0=Duel, 1=Tiny, 2=Small, 3=Standard, 4=Large, 5=Huge)
-   */
-  private calculateWorldSize(playerCount: number): number {
-    if (playerCount <= 2) return 0; // Duel
-    if (playerCount <= 4) return 1; // Tiny
-    if (playerCount <= 6) return 2; // Small
-    if (playerCount <= 8) return 3; // Standard
-    if (playerCount <= 10) return 4; // Large
-    return 5; // Huge (12+ players)
-  }
-
   private static readonly AI_OBSERVER_MOD_ID = '970aae10-1004-4c8a-af2d-8d601de5ec02';
   private static readonly AI_OBSERVER_MOD_NAME = 'AI Observer (JFD)';
 
@@ -283,29 +286,90 @@ export class VoxCivilization {
   }
 
   /**
-   * Generates a StartGame.lua file from the template with dynamic player count and map size.
+   * Renders resolved game settings as the Lua table the StartGame template reads. Strings are
+   * type keys checked as plain identifiers, fixed messages and the marker, so JSON quoting is
+   * valid Lua.
+   */
+  static toGameSettingsLua(settings: ResolvedGameSettings, failureMarker: string): string {
+    const lua = (value: unknown): string => {
+      if (Array.isArray(value)) return `{ ${value.map(lua).join(', ')} }`;
+      if (value && typeof value === 'object') {
+        return `{ ${Object.entries(value).map(([key, item]) => `${key} = ${lua(item)}`).join(', ')} }`;
+      }
+      return JSON.stringify(value);
+    };
+    const { configured, civilizations, ...values } = settings;
+    const tables = Object.fromEntries((['mapSize', 'difficulty', 'speed', 'era', 'climate', 'seaLevel'] as const)
+      .map(field => [field, namedGameSettings[field].table]));
+    const fields: Record<string, unknown> = {
+      ...values, mapScript: undefined, assignCivilizations: configured, civilizations, tables, civilizationProblems, failureMarker,
+    };
+    const lines = Object.entries(fields).filter(([, value]) => value !== undefined)
+      .map(([key, value]) => `  ${key} = ${lua(value)},`);
+    return `{\n${lines.join('\n')}\n}`;
+  }
+
+  /**
+   * Generates a StartGame.lua file from the template with the resolved game settings.
    *
    * @private
-   * @param playerCount - Number of players to configure
+   * @param settings - Resolved settings for the new game
+   * @param failureMarker - The text the Lua prints before a settings problem
    */
-  private async generateStartGameLua(playerCount: number): Promise<void> {
-    // Round player count to nearest even number
-    const roundedPlayerCount = Math.ceil(playerCount / 2) * 2;
-
-    // Calculate appropriate world size
-    const worldSize = this.calculateWorldSize(roundedPlayerCount);
-
-    // Generate player slots array (all AI = 2)
-    const playerSlots = Array(roundedPlayerCount).fill(2).join(', ');
-
-    logger.info(`Generating StartGame.lua for ${roundedPlayerCount} players (requested: ${playerCount}) with world size ${worldSize}`);
+  private async generateStartGameLua(settings: ResolvedGameSettings, failureMarker: string): Promise<void> {
+    // Every seat is a computer player.
+    const playerSlots = Array(settings.majors).fill(2).join(', ');
+    logger.info(`Generating StartGame.lua for ${settings.majors} players`, settings);
 
     await this.generateFromTemplate('StartGame.template.lua', 'StartGame.temp.lua', {
-      WORLD_SIZE: worldSize.toString(),
+      GAME_SETTINGS: VoxCivilization.toGameSettingsLua(settings, failureMarker),
       PLAYER_SLOTS: `{ ${playerSlots} }`,
       REQUIRED_MODS: this.buildRequiredModsLua(),
       DISABLED_MODS: this.buildDisabledModsLua(),
     });
+  }
+
+  /**
+   * Polls Lua.log for this launch's failure marker until the game is in or the launch ends.
+   * Markers from earlier launches carry other IDs, so they never match. On a match the game is
+   * stopped and the exit callbacks receive the message, so the session fails without a retry.
+   * If the game cannot be stopped, the callbacks receive the message at once, saying the game
+   * may still be running, since no exit would carry it while the game sits at the front end.
+   */
+  private async startLaunchWatch(failureMarker: string): Promise<void> {
+    this.stopLaunchWatch();
+    const logPath = join(await getCiv5UserFilePath('Logs'), 'Lua.log');
+    const watch = setInterval(async () => {
+      let content: string;
+      try {
+        content = await readFile(logPath, 'utf-8');
+      } catch {
+        return; // Civ recreates Lua.log at startup.
+      }
+      if (this.launchWatch !== watch) return;
+      const start = content.indexOf(failureMarker);
+      if (start === -1) return;
+      const message = content.slice(start + failureMarker.length).split(/\r?\n/)[0].trim();
+      this.stopLaunchWatch();
+      const refusal = new Error(message);
+      this.launchError = refusal;
+      logger.error(`The new game's settings were refused: ${message}`);
+      const pid = this.externalProcessPid;
+      // A stopped game delivers the refusal through its exit. So does one that exited on its own
+      // meanwhile, which already cleared launchError.
+      if (await this.killGame() || this.launchError !== refusal) return;
+      this.launchError = new Error(`${message}. Civilization V could not be stopped and may still be running (PID ${pid}).`);
+      this.handleGameExit(null);
+    }, launchWatchIntervalMs);
+    this.launchWatch = watch;
+  }
+
+  /** Stops watching Lua.log for a launch failure. */
+  private stopLaunchWatch(): void {
+    if (this.launchWatch) {
+      clearInterval(this.launchWatch);
+      this.launchWatch = undefined;
+    }
   }
 
   /**
@@ -347,18 +411,21 @@ export class VoxCivilization {
    * A map script override replaces `LastMapScript` and turns off
    * `LastMapScriptRandom`, since the automated start uses the saved selection.
    *
+   * With `enableLogging`, Civ's own logging is turned on for this launch so
+   * the host can read a settings failure from Lua.log.
+   *
    * A player who never started Civ V has no config.ini. A run with neither
-   * seeds nor a map script then leaves it alone; otherwise it creates the file
-   * with just the launch settings.
+   * seeds, a map script nor logging then leaves it alone; otherwise it creates
+   * the file with just the launch settings.
    */
-  async applyLaunchSettings(seeds?: RandomSeedsConfig, mapScript?: string): Promise<void> {
+  async applyLaunchSettings(seeds?: RandomSeedsConfig, mapScript?: string, enableLogging = false): Promise<void> {
     const configPath = await getCiv5UserFilePath('config.ini');
     const seeded = seeds?.sync !== undefined || seeds?.map !== undefined;
     let content: string;
     try {
       content = await readFile(configPath, 'utf-8');
     } catch {
-      if (!seeded && !mapScript) {
+      if (!seeded && !mapScript && !enableLogging) {
         logger.warn(`config.ini not found at ${configPath}, skipping launch settings`);
         return;
       }
@@ -388,6 +455,12 @@ export class VoxCivilization {
       this.launchRestoreState.mapScript ??= readCivConfigMapScriptContent(content);
       updated = updateCivConfigMapScriptContent(updated, { script: mapScript, random: '0' });
     }
+    if (enableLogging && !readCivLoggingEnabledContent(updated)) {
+      if (this.launchRestoreState.loggingEnabled === undefined) {
+        this.launchRestoreState.loggingEnabled = readCivLoggingEnabledRawContent(updated) ?? null;
+      }
+      updated = updateCivLoggingEnabledContent(updated, true);
+    }
     await writeFile(configPath, updated, 'utf-8');
     logger.info(`Set Civ V launch settings in config.ini (sync=${seeds?.sync ?? 0}, map=${seeds?.map ?? 0}${mapScript ? `, mapScript=${mapScript}` : ''})`);
   }
@@ -399,6 +472,8 @@ export class VoxCivilization {
    * reproducible without permanently changing the user's Civ setup.
    */
   async restoreLaunchSettings(): Promise<void> {
+    // The game is in or the launch ended, so its failure marker can no longer appear.
+    this.stopLaunchWatch();
     if (!this.launchRestoreState) return;
 
     const restoreState = this.launchRestoreState;
@@ -414,6 +489,9 @@ export class VoxCivilization {
       });
       if (restoreState.mapScript) {
         restored = updateCivConfigMapScriptContent(restored, restoreState.mapScript);
+      }
+      if (restoreState.loggingEnabled !== undefined) {
+        restored = restoreCivLoggingEnabledContent(restored, restoreState.loggingEnabled ?? undefined);
       }
       await writeFile(restoreState.path, restored, 'utf-8');
       logger.info('Restored Civ V launch settings in config.ini');
@@ -450,35 +528,45 @@ export class VoxCivilization {
     return this.boundImageName ?? resolveCiv5Executable(this.useDX11);
   }
 
+  /** Whether the last startGame bound to an already running game instead of launching one. */
+  isAttached(): boolean {
+    return this.attached;
+  }
+
   /**
    * Starts a Civilization V game with the specified Lua script.
    * Waits for the game process to fully initialize before returning.
    *
    * @param luaName - Name of the Lua script to run (default: 'LoadMods.lua')
-   * @param playerCount - Optional number of players for StartGame.lua (generates from template)
-   * @param mapScript - Optional map script for a new game
+   * @param visualMode - Launch in visual production mode
+   * @param randomSeeds - Fixed seeds for a new game
+   * @param settings - Resolved settings, required for StartGame.lua
    * @returns True when a Civilization V process is bound, false when launch fails
    */
-  async startGame(luaName: string = 'LoadMods.lua', playerCount?: number, visualMode?: boolean, randomSeeds?: RandomSeedsConfig, mapScript?: string): Promise<boolean> {
+  async startGame(luaName: string = 'LoadMods.lua', visualMode?: boolean, randomSeeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
     // Check if game is already running
-    if (await this.bindToExistingProcess() || this.isGameRunning()) {
+    this.attached = await this.bindToExistingProcess() || this.isGameRunning();
+    if (this.attached) {
       logger.info('Game instance already exists, monitoring it...');
       return true;
     }
 
     try {
-      // Only a brand-new game reads pregame seeds and the map script from
-      // config.ini. Wait/load modes bind to an existing setup and should not
-      // rewrite user settings.
-      if (luaName === 'StartGame.lua') {
-        await this.applyLaunchSettings(randomSeeds, mapScript);
-      }
-
       // Generate temp Lua scripts from templates with required mods
       let actualLuaName = luaName;
-      if (luaName === 'StartGame.lua' && playerCount !== undefined) {
-        await this.generateStartGameLua(playerCount);
+      // A launch-specific marker, so a failure printed by an earlier launch never matches.
+      let failureMarker: string | undefined;
+      if (luaName === 'StartGame.lua') {
+        if (!settings) throw new Error('A new game requires resolved game settings');
+        failureMarker = `VoxDeorumLaunchFailure ${randomUUID()}:`;
+        // Only a brand-new game reads pregame seeds and the map script from
+        // config.ini. Wait/load modes bind to an existing setup and should not
+        // rewrite user settings. Only civilization picks can plausibly fail, so
+        // only they turn on logging for the failure marker.
+        await this.applyLaunchSettings(randomSeeds, settings.mapScript, settings.civilizations.length > 0);
+        await this.generateStartGameLua(settings, failureMarker);
         actualLuaName = 'StartGame.temp.lua';
+        if (settings.civilizations.length === 0) failureMarker = undefined;
       } else if (luaName === 'LoadGame.lua') {
         await this.generateFromTemplate('LoadGame.template.lua', 'LoadGame.temp.lua', {
           REQUIRED_MODS: this.buildRequiredModsLua(),
@@ -526,7 +614,9 @@ export class VoxCivilization {
         env: launchEnv
       });
 
-      return await this.waitForLaunchedProcess(cmdProcess);
+      const bound = await this.waitForLaunchedProcess(cmdProcess);
+      if (failureMarker) await this.startLaunchWatch(failureMarker);
+      return bound;
     } catch (error) {
       logger.error('Failed to launch game:', error);
       await this.restoreLaunchSettings();
@@ -583,11 +673,15 @@ export class VoxCivilization {
     this.externalProcessPid = null;
     this.boundImageName = null;
     this.stopProcessMonitoring();
+    this.stopLaunchWatch();
+    const launchError = this.launchError;
+    this.launchError = undefined;
 
     // Notify all registered callbacks
     this.exitCallbacks.forEach(callback => {
       try {
-        callback(code);
+        if (launchError) callback(code, launchError);
+        else callback(code);
       } catch (error) {
         logger.error('Error in exit callback:', error);
       }
@@ -630,6 +724,8 @@ export class VoxCivilization {
    */
   destroy(): void {
     this.stopProcessMonitoring();
+    this.stopLaunchWatch();
+    this.launchError = undefined;
     this.monitoring = false;
     this.externalProcessPid = null;
     this.boundImageName = null;

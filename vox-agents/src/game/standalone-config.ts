@@ -4,14 +4,23 @@ import Database from 'better-sqlite3';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { validateRandomSeeds } from './random-seeds.js';
 import { isPortable, portableLayout, portableUserDir, serverFiles } from '../portable/layout.js';
+import {
+  civilizationProblem,
+  defaultCityStates,
+  headlessDefaults,
+  missingTypeProblem,
+  namedGameSettings,
+  type NamedGameSetting,
+  type ResolvedGameSettings
+} from './game-settings.js';
 
 interface StandaloneOptions {
   runDir: string;
   autosaveDir: string;
   prefix: string;
-  playerCount?: number;
   seeds?: Required<RandomSeedsConfig>;
-  mapScript?: string;
+  /** The resolved settings for a new game; a loaded save keeps its own. */
+  settings?: ResolvedGameSettings;
   loadSave?: string;
   /** A VFS prepared once by the exporter. Without it, each launch copies one from the game. */
   preparedGame?: string;
@@ -88,6 +97,57 @@ export function checkGameDatabases(db: string, localization: string): void {
   checkDatabase(localization, "SELECT 1 FROM Language_en_US WHERE Tag = 'TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF'");
 }
 
+/**
+ * Turn resolved settings into the server's new-game keys, filling unset fields with the headless
+ * defaults. Reads each type key's ID from the game database the server will load, and rejects a
+ * missing key or a civilization that cannot fill a computer seat before the server starts.
+ */
+export function newGameSettings(dbPath: string, settings: ResolvedGameSettings): Record<string, string | number> {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    /** Read one type key's ID, naming the config field when the game data lacks it. */
+    const id = (field: NamedGameSetting, type: string): number => {
+      const row = db.prepare(`SELECT ID FROM ${namedGameSettings[field].table} WHERE Type = ?`).get(type) as { ID: number } | undefined;
+      if (!row) throw new Error(missingTypeProblem(field, type));
+      return row.ID;
+    };
+
+    const civilization = db.prepare(`
+      SELECT c.ID, c.Playable, c.AIPlayable, EXISTS(
+        SELECT 1 FROM Civilization_Leaders cl JOIN Leaders l ON l.Type = cl.LeaderheadType
+        WHERE cl.CivilizationType = c.Type
+      ) AS HasLeader
+      FROM Civilizations c WHERE c.Type = ?
+    `);
+    const seats: Record<string, number> = {};
+    for (const { seat, type } of settings.civilizations) {
+      const row = civilization.get(type) as { ID: number; Playable: number; AIPlayable: number; HasLeader: number } | undefined;
+      const problem = civilizationProblem(seat, type, row && {
+        playable: !!row.Playable, aiPlayable: !!row.AIPlayable, hasLeader: !!row.HasLeader,
+      });
+      if (problem) throw new Error(problem);
+      seats[`slot${seat}_civ`] = row!.ID;
+    }
+
+    const worldSize = id('mapSize', settings.mapSize);
+    return {
+      // A VFS-relative name, never converted at the Wine boundary.
+      map_script: (settings.mapScript ?? headlessDefaults.mapScript).replaceAll('/', '\\'),
+      world_size: worldSize, majors: settings.majors,
+      city_states: settings.cityStates ?? defaultCityStates(settings.mapSize),
+      speed: id('speed', settings.speed ?? headlessDefaults.speed),
+      era: id('era', settings.era),
+      handicap: id('difficulty', settings.difficulty ?? headlessDefaults.difficulty),
+      climate: id('climate', settings.climate),
+      sea_level: id('seaLevel', settings.seaLevel),
+      victories: (settings.victories ?? headlessDefaults.victories).map(type => id('victories', type)).join(','),
+      ...seats,
+    };
+  } finally {
+    db.close();
+  }
+}
+
 /** Absolute server settings that the Wine boundary must convert. */
 const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', 'db_dll', 'loc_dll',
   'autosave_dir', 'lua_probe', 'load_save'];
@@ -122,15 +182,9 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
     settings.load_save = loadSave;
   } else {
     if (!seeds) throw new Error('A new standalone game requires map and sync seeds');
+    if (!options.settings) throw new Error('A new standalone game requires resolved game settings');
     validateRandomSeeds(seeds);
-    // Match the desktop template: round up to even, cap world size at Huge.
-    const majors = Math.ceil((options.playerCount || 8) / 2) * 2;
-    const worldSize = Math.min(5, majors / 2 - 1);
-    Object.assign(settings, {
-      // A VFS-relative name, never converted at the Wine boundary.
-      map_script: (options.mapScript || 'Assets/Maps/Communitu_79a.lua').replaceAll('/', '\\'),
-      world_size: worldSize, majors, city_states: 4 * (worldSize + 1),
-      speed: 2, era: 0, handicap: 3, climate: 0, sea_level: 1, victories: '0,1,2,3,4',
+    Object.assign(settings, newGameSettings(db, options.settings), {
       seed_map: seeds.map, exe_seed: seeds.map, seed_sync: seeds.sync
     });
   }

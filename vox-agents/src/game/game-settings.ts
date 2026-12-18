@@ -1,0 +1,240 @@
+/**
+ * @module game/game-settings
+ *
+ * The one place that turns a session config's new-game settings into a checked list both hosts
+ * apply. Names such as "Emperor" become game type keys such as `HANDICAP_EMPEROR`; each host
+ * then looks the keys up in its own game data to get numeric IDs, so no ID is written here.
+ */
+
+import type { GameSettingsConfig, StrategistSessionConfig } from '../types/config.js';
+
+/**
+ * The checked settings for one new game. Values are game type keys. An absent optional field
+ * means the host keeps its own default (see {@link headlessDefaults} and the game session docs).
+ */
+export interface ResolvedGameSettings {
+  /** Whether the config had a `game` block. With one, every seat without a pick is random. */
+  configured: boolean;
+  /** Major civilization seats: the highest `llmPlayers` seat plus one, rounded up to even. */
+  majors: number;
+  mapScript?: string;
+  mapSize: string;
+  cityStates?: number;
+  difficulty?: string;
+  speed?: string;
+  era: string;
+  climate: string;
+  seaLevel: string;
+  victories?: string[];
+  /** Civilization type key per seat, in seat order. */
+  civilizations: { seat: number; type: string }[];
+}
+
+/** Settings written as one short name, and the game table each name's type key lives in. */
+export const namedGameSettings = {
+  mapSize: {
+    table: 'Worlds',
+    names: {
+      Duel: 'WORLDSIZE_DUEL', Tiny: 'WORLDSIZE_TINY', Small: 'WORLDSIZE_SMALL',
+      Standard: 'WORLDSIZE_STANDARD', Large: 'WORLDSIZE_LARGE', Huge: 'WORLDSIZE_HUGE',
+    },
+  },
+  difficulty: {
+    table: 'HandicapInfos',
+    names: {
+      Settler: 'HANDICAP_SETTLER', Chieftain: 'HANDICAP_CHIEFTAIN', Warlord: 'HANDICAP_WARLORD',
+      Prince: 'HANDICAP_PRINCE', King: 'HANDICAP_KING', Emperor: 'HANDICAP_EMPEROR',
+      Immortal: 'HANDICAP_IMMORTAL', Deity: 'HANDICAP_DEITY',
+    },
+  },
+  speed: {
+    table: 'GameSpeeds',
+    names: { Quick: 'GAMESPEED_QUICK', Standard: 'GAMESPEED_STANDARD', Epic: 'GAMESPEED_EPIC', Marathon: 'GAMESPEED_MARATHON' },
+  },
+  era: {
+    table: 'Eras',
+    names: {
+      Ancient: 'ERA_ANCIENT', Classical: 'ERA_CLASSICAL', Medieval: 'ERA_MEDIEVAL', Renaissance: 'ERA_RENAISSANCE',
+      Industrial: 'ERA_INDUSTRIAL', Modern: 'ERA_MODERN', Atomic: 'ERA_POSTMODERN', Information: 'ERA_FUTURE',
+    },
+  },
+  climate: {
+    table: 'Climates',
+    names: { Temperate: 'CLIMATE_TEMPERATE', Tropical: 'CLIMATE_TROPICAL', Arid: 'CLIMATE_ARID', Rocky: 'CLIMATE_ROCKY', Cold: 'CLIMATE_COLD' },
+  },
+  seaLevel: {
+    table: 'SeaLevels',
+    names: { Low: 'SEALEVEL_LOW', Medium: 'SEALEVEL_MEDIUM', High: 'SEALEVEL_HIGH' },
+  },
+  victories: {
+    table: 'Victories',
+    names: {
+      Time: 'VICTORY_TIME', Science: 'VICTORY_SPACE_RACE', Domination: 'VICTORY_DOMINATION',
+      Culture: 'VICTORY_CULTURAL', Diplomatic: 'VICTORY_DIPLOMATIC',
+    },
+  },
+} as const;
+
+/** A setting written as one name per value. */
+export type NamedGameSetting = keyof typeof namedGameSettings;
+
+/** VP's major civilization slots (`MAX_MAJOR_CIVS`). */
+export const maxMajors = 22;
+/** VP's city-state slots (`MAX_MINOR_CIVS`). The game silently cuts a larger count. */
+export const maxCityStates = 41;
+
+/** Sizes in order; the automatic size and the headless city-state default both follow it. */
+const sizeOrder = ['WORLDSIZE_DUEL', 'WORLDSIZE_TINY', 'WORLDSIZE_SMALL', 'WORLDSIZE_STANDARD', 'WORLDSIZE_LARGE', 'WORLDSIZE_HUGE'];
+
+/** What the headless host writes for a setting the config leaves unset. These match its fixed values before shared settings. */
+export const headlessDefaults = {
+  mapScript: 'Assets/Maps/Communitu_79a.lua',
+  difficulty: 'HANDICAP_PRINCE',
+  speed: 'GAMESPEED_STANDARD',
+  victories: Object.values(namedGameSettings.victories.names) as string[],
+};
+
+/** The headless city-state count for a size: Duel 4, Tiny 8, up to Huge 24. */
+export function defaultCityStates(mapSize: string): number {
+  return 4 * (sizeOrder.indexOf(mapSize) + 1);
+}
+
+/** Why a civilization cannot fill a seat. Both hosts report these exact reasons. */
+export const civilizationProblems = {
+  unknown: 'is unknown',
+  notMajor: 'is not a playable major civilization',
+  notAI: 'cannot be played by the AI',
+  noLeader: 'has no leader',
+};
+
+/** A civilization row as read from a host's game data, or undefined when the type is missing. */
+export interface CivilizationRow {
+  playable: boolean;
+  aiPlayable: boolean;
+  hasLeader: boolean;
+}
+
+/** Check that a civilization can fill a computer seat. Returns the field-named problem, if any. */
+export function civilizationProblem(seat: number, type: string, row: CivilizationRow | undefined): string | undefined {
+  const reason = !row ? civilizationProblems.unknown
+    : !row.playable ? civilizationProblems.notMajor
+      : !row.aiPlayable ? civilizationProblems.notAI
+        : !row.hasLeader ? civilizationProblems.noLeader : undefined;
+  return reason && `game.civilizations[${seat}]: ${type} ${reason}`;
+}
+
+/** The message for a type key the host's game data does not have. */
+export function missingTypeProblem(field: string, type: string): string {
+  return `game.${field}: ${type} is not in the game data`;
+}
+
+/** Turn one name into its type key, naming the field and the accepted names on failure. */
+function resolveName(field: NamedGameSetting, value: unknown): string {
+  const names: Record<string, string> = namedGameSettings[field].names;
+  if (typeof value === 'string' && Object.hasOwn(names, value)) return names[value];
+  throw new Error(`game.${field} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
+}
+
+/** The automatic size for a player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. */
+export function automaticMapSize(majors: number): string {
+  return sizeOrder[Math.min(sizeOrder.length - 1, Math.max(0, majors / 2 - 1))];
+}
+
+/** Major seats for a config: the highest `llmPlayers` seat plus one, rounded up to even; 8 without seats. */
+export function majorSeats(config: Pick<StrategistSessionConfig, 'llmPlayers'>): number {
+  const seats = Object.keys(config.llmPlayers).map(Number);
+  if (seats.length === 0) return 8;
+  return Math.ceil((Math.max(...seats) + 1) / 2) * 2;
+}
+
+/** Fields a `game` block may have. */
+const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations'];
+
+/** Read an optional map script path, naming the field when it is not a string. An empty string counts as unset. */
+function mapScriptOf(field: string, value: unknown): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  if (typeof value !== 'string') {
+    throw new Error(`${field} ${JSON.stringify(value)} must be a map script path such as Assets/Maps/Continents.lua`);
+  }
+  return value;
+}
+
+/**
+ * Check a session config's new-game settings and resolve them to type keys. Throws an error
+ * naming the field for an unknown name, a conflicting map script, too many seats, a bad
+ * city-state count, an empty victory list, or a civilization seat that is out of range or
+ * picked twice. Whether a civilization exists is checked later against each host's game data.
+ */
+export function resolveGameSettings(
+  config: Pick<StrategistSessionConfig, 'llmPlayers' | 'mapScript' | 'game'>,
+): ResolvedGameSettings {
+  const block: unknown = config.game;
+  if (block !== undefined && (block === null || typeof block !== 'object' || Array.isArray(block))) {
+    throw new Error(`game ${JSON.stringify(block)} must be an object of game settings`);
+  }
+  const game: GameSettingsConfig = config.game ?? {};
+  for (const field of Object.keys(game)) {
+    if (!gameFields.includes(field)) throw new Error(`game.${field} is not a game setting; use ${gameFields.join(', ')}`);
+  }
+
+  const majors = majorSeats(config);
+  if (majors > maxMajors) throw new Error(`llmPlayers requires ${majors} seats; maximum is ${maxMajors}`);
+
+  // An empty map script counts as unset in both places, as it always has at the top level.
+  const topScript = mapScriptOf('mapScript', config.mapScript);
+  const gameScript = mapScriptOf('game.mapScript', game.mapScript);
+  if (topScript && gameScript && topScript !== gameScript) {
+    throw new Error(`mapScript ${JSON.stringify(topScript)} and game.mapScript ${JSON.stringify(gameScript)} differ; set only one`);
+  }
+
+  const settings: ResolvedGameSettings = {
+    configured: config.game !== undefined,
+    majors,
+    mapSize: game.mapSize === undefined ? automaticMapSize(majors) : resolveName('mapSize', game.mapSize),
+    era: game.era === undefined ? 'ERA_ANCIENT' : resolveName('era', game.era),
+    climate: game.climate === undefined ? 'CLIMATE_TEMPERATE' : resolveName('climate', game.climate),
+    seaLevel: game.seaLevel === undefined ? 'SEALEVEL_MEDIUM' : resolveName('seaLevel', game.seaLevel),
+    civilizations: [],
+  };
+  const mapScript = topScript ?? gameScript;
+  if (mapScript) settings.mapScript = mapScript;
+  if (game.difficulty !== undefined) settings.difficulty = resolveName('difficulty', game.difficulty);
+  if (game.speed !== undefined) settings.speed = resolveName('speed', game.speed);
+
+  if (game.cityStates !== undefined) {
+    if (!Number.isInteger(game.cityStates) || game.cityStates < 0 || game.cityStates > maxCityStates) {
+      throw new Error(`game.cityStates ${JSON.stringify(game.cityStates)} must be a whole number from 0 to ${maxCityStates}`);
+    }
+    settings.cityStates = game.cityStates;
+  }
+
+  if (game.victories !== undefined) {
+    if (!Array.isArray(game.victories) || game.victories.length === 0) {
+      throw new Error('game.victories must list at least one victory type');
+    }
+    settings.victories = [...new Set(game.victories.map(name => resolveName('victories', name)))];
+  }
+
+  if (game.civilizations !== undefined) {
+    if (typeof game.civilizations !== 'object' || game.civilizations === null || Array.isArray(game.civilizations)) {
+      throw new Error('game.civilizations must map player indices to civilization type keys');
+    }
+    const picked = new Map<string, number>();
+    for (const [key, type] of Object.entries(game.civilizations)) {
+      const seat = Number(key);
+      if (!/^(0|[1-9]\d*)$/.test(key) || seat >= majors) {
+        throw new Error(`game.civilizations[${key}]: seat must be a player index from 0 to ${majors - 1}`);
+      }
+      // Type keys go into generated Lua, so only plain identifiers are accepted.
+      if (typeof type !== 'string' || !/^\w+$/.test(type)) {
+        throw new Error(`game.civilizations[${key}]: ${JSON.stringify(type)} is not a civilization type key such as CIVILIZATION_ROME`);
+      }
+      const other = picked.get(type);
+      if (other !== undefined) throw new Error(`game.civilizations[${key}]: ${type} is already picked for seat ${other}`);
+      picked.set(type, seat);
+      settings.civilizations.push({ seat, type });
+    }
+    settings.civilizations.sort((a, b) => a.seat - b.seat);
+  }
+  return settings;
+}

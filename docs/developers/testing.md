@@ -102,6 +102,7 @@ lua51 scripts/tests/mcp-player-options.lua
 lua51 scripts/tests/mcp-player-summary.lua
 lua51 scripts/tests/mcp-player-summary-quests.lua
 lua51 scripts/tests/mcp-deal-gameplay.lua
+lua51 scripts/tests/start-game-settings.lua
 ```
 
 ## Before you submit

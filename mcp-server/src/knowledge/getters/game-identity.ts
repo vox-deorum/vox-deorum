@@ -11,6 +11,8 @@ import { LuaFunction } from '../../bridge/lua-function.js';
 export interface GameIdentity {
   gameId: string;
   turn: number;
+  /** The game's first turn, set by its start era and speed; 0 for an Ancient start. */
+  startTurn?: number;
   activePlayerId?: number;
   timestamp?: number;
 }

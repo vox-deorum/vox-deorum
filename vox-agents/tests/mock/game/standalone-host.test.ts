@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStandaloneFolders, prepareStandalone } from '../../../src/game/standalone-config.js';
 import { StandaloneHost } from '../../../src/game/standalone-host.js';
+import { resolveGameSettings } from '../../../src/game/game-settings.js';
 
 vi.mock('node:child_process', () => ({ spawn: vi.fn() }));
 vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn() }));
@@ -76,15 +77,18 @@ describe('StandaloneHost', () => {
     expect(vi.mocked(prepareStandalone).mock.lastCall![0].loadSave).toBe(latest);
   });
 
-  it('reuses the same random and configured seeds when retrying turn zero', async () => {
+  it('reuses the same random and configured seeds when retrying turn zero, and passes the settings through', async () => {
     vi.stubEnv('gamepipe_TCP_PORT', '4112');
-    await host.startGame('StartGame.lua', 8, false, { sync: 123 });
+    const settings = resolveGameSettings({ llmPlayers: { 7: { strategist: 'none-strategist' } }, game: { speed: 'Quick' } });
+    await host.startGame('StartGame.lua', false, { sync: 123 }, settings);
     const seeds = vi.mocked(prepareStandalone).mock.lastCall![0].seeds;
     expect(seeds).toEqual({ sync: 123, map: expect.any(Number) });
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0].settings).toBe(settings);
     expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_DEORUM_TCP_PORT).toBe('4112');
     child.emit('close', 1);
-    await host.startGame('StartGame.lua');
+    await host.startGame('StartGame.lua', false, undefined, settings);
     expect(vi.mocked(prepareStandalone).mock.lastCall![0].seeds).toEqual(seeds);
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0].settings).toBe(settings);
   });
 
   it('keeps crash diagnostics without retaining private database copies', async () => {

@@ -351,6 +351,25 @@ export function isHumanControl(config: StrategistSessionConfig): boolean {
 }
 
 /**
+ * New-game settings as written in a strategist session config's `game` block. Every field is
+ * optional; names such as `"Emperor"` are listed in `game/game-settings.ts`.
+ */
+export interface GameSettingsConfig {
+  /** Map script path, as Civ V stores it in config.ini (for example `Assets\\Maps\\Continents.lua`). */
+  mapScript?: string;
+  mapSize?: string;
+  cityStates?: number;
+  difficulty?: string;
+  speed?: string;
+  era?: string;
+  climate?: string;
+  seaLevel?: string;
+  victories?: string[];
+  /** Civilization type keys keyed by the game's player index, for example `{ "1": "CIVILIZATION_ROME" }`. */
+  civilizations?: Record<string, string>;
+}
+
+/**
  * Configuration specific to Strategist sessions.
  * Extends base config with player-specific LLM settings.
  */
@@ -370,8 +389,11 @@ export interface StrategistSessionConfig extends SessionConfig {
   /** Custom prompt folder for every seat that doesn't set its own; replaces the root setting when present. */
   prompts?: PromptsSetting;
 
-  /** Map script to use when starting a new game; omitted or empty uses Civ V's saved selection. */
+  /** Map script to use when starting a new game; omitted or empty uses Civ V's saved selection. Same as `game.mapScript`. */
   mapScript?: string;
+
+  /** New-game settings both hosts apply the same way. See `game/game-settings.ts` and the game session docs. */
+  game?: GameSettingsConfig;
 
   /**
    * Controls randomization of the mapping between config slots and actual game

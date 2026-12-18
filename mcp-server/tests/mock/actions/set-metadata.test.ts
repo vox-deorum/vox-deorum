@@ -51,6 +51,15 @@ describe('set-metadata', () => {
     expect(infoSpy).toHaveBeenCalledWith(2, 'deepseek-r1 / simple-strategist');
   });
 
+  it('writes a guarded value only into the expected game', async () => {
+    // The helper store belongs to game "test".
+    await expect(client.call({ Key: 'guarded', Value: 'other', ExpectedGameID: 'G2' })).rejects.toThrow(/G2/);
+    expect(await client.call({ Key: 'guarded' }, readTool.name)).toBe('');
+
+    expect(await client.call({ Key: 'guarded', Value: 'mine', ExpectedGameID: 'test' })).toBe(true);
+    expect(await client.call({ Key: 'guarded' }, readTool.name)).toBe('mine');
+  });
+
   it('still sends model info when strategist metadata is absent', async () => {
     await client.call({ Key: 'model-7', Value: 'gpt' });
 

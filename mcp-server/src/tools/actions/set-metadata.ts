@@ -26,7 +26,8 @@ class SetMetadataTool extends ToolBase {
    */
   readonly inputSchema = z.object({
     Key: z.string().describe("The metadata key"),
-    Value: z.string().describe("The metadata value")
+    Value: z.string().describe("The metadata value"),
+    ExpectedGameID: z.string().min(1).optional().describe("Optional game identity guard that rejects the write when the store belongs to another game.")
   });
 
   /**
@@ -39,6 +40,10 @@ class SetMetadataTool extends ToolBase {
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     const store = knowledgeManager.getStore();
+    // A call keeps the store it was admitted to, so check the store this write goes to.
+    if (args.ExpectedGameID !== undefined && store.getGameId() !== args.ExpectedGameID) {
+      throw new Error(`${this.name} expected game ${args.ExpectedGameID}, but the store belongs to game ${store.getGameId() ?? '(none)'}`);
+    }
     await store.setMetadata(args.Key, args.Value);
 
     // When model-{N} is set, combine with strategist-{N} and fire player info event

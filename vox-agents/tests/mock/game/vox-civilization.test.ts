@@ -20,6 +20,10 @@ vi.mock('../../../src/game/civ5-ini.js', async importOriginal => {
   return {
     readCivConfigMapScriptContent: actual.readCivConfigMapScriptContent,
     updateCivConfigMapScriptContent: actual.updateCivConfigMapScriptContent,
+    readCivLoggingEnabledContent: actual.readCivLoggingEnabledContent,
+    readCivLoggingEnabledRawContent: actual.readCivLoggingEnabledRawContent,
+    restoreCivLoggingEnabledContent: actual.restoreCivLoggingEnabledContent,
+    updateCivLoggingEnabledContent: actual.updateCivLoggingEnabledContent,
     readCivConfigSeedsContent: vi.fn(),
     updateCivConfigLegacyMapScriptContent: vi.fn((content: string) => content),
     updateCivConfigSeedsContent: vi.fn(),
@@ -65,6 +69,8 @@ vi.mock('child_process', () => ({
 }));
 
 import { VoxCivilization } from '../../../src/game/vox-civilization.js';
+import { resolveGameSettings } from '../../../src/game/game-settings.js';
+import type { GameSettingsConfig } from '../../../src/types/config.js';
 import {
   readCivConfigMapScriptContent,
   readCivConfigSeedsContent,
@@ -92,6 +98,12 @@ const mMkdir = vi.mocked(mkdir);
 const mSpawn = vi.mocked(spawn);
 
 const CONFIG_PATH = '/docs/My Games/Civ5/config.ini';
+
+/** Resolved settings for a new game with the given seat count. */
+function newGame(players = 4, game?: GameSettingsConfig, mapScript?: string) {
+  const llmPlayers = Object.fromEntries(Array.from({ length: players }, (_, seat) => [seat, { strategist: 'none-strategist' }]));
+  return resolveGameSettings({ llmPlayers, game, mapScript });
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -395,7 +407,7 @@ describe('VoxCivilization (mock tier)', () => {
       mSpawn.mockReturnValue(child as never);
 
       const civ = new VoxCivilization();
-      const promise = civ.startGame('StartGame.lua');
+      const promise = civ.startGame('StartGame.lua', false, undefined, newGame());
 
       const started = await promise;
 
@@ -440,7 +452,7 @@ describe('VoxCivilization (mock tier)', () => {
     it('should select the override for a new game and restore the saved selection afterwards', async () => {
       const override = String.raw`Assets\Maps\Continents.lua`;
 
-      await expect(civ.startGame('StartGame.lua', 4, false, undefined, override)).resolves.toBe(true);
+      await expect(civ.startGame('StartGame.lua', false, undefined, newGame(4, undefined, override))).resolves.toBe(true);
       expect(savedSelection()).toEqual({ script: override, random: '0' });
 
       await civ.restoreLaunchSettings();
@@ -474,14 +486,14 @@ describe('VoxCivilization (mock tier)', () => {
     });
 
     it.each([undefined, ''])('should keep the saved selection when the override is %j', async mapScript => {
-      await civ.startGame('StartGame.lua', 4, false, undefined, mapScript);
+      await civ.startGame('StartGame.lua', false, undefined, newGame(4, undefined, mapScript));
       await civ.restoreLaunchSettings();
 
       expect(savedSelection()).toEqual({ script: savedMap, random: '1' });
     });
 
     it.each(['LoadGame.lua', 'LoadMods.lua'])('should ignore the override in %s mode', async luaName => {
-      await expect(civ.startGame(luaName, undefined, false, undefined, 'override.lua')).resolves.toBe(true);
+      await expect(civ.startGame(luaName, false, undefined, newGame(4, undefined, 'override.lua'))).resolves.toBe(true);
 
       expect(mWriteFile).not.toHaveBeenCalledWith(CONFIG_PATH, expect.anything(), expect.anything());
     });
@@ -489,7 +501,7 @@ describe('VoxCivilization (mock tier)', () => {
     it('should leave a running game untouched when an override is supplied', async () => {
       mFindProcess.mockReset().mockResolvedValue(9876);
 
-      await expect(civ.startGame('StartGame.lua', 4, false, undefined, 'override.lua')).resolves.toBe(true);
+      await expect(civ.startGame('StartGame.lua', false, undefined, newGame(4, undefined, 'override.lua'))).resolves.toBe(true);
 
       expect(mSpawn).not.toHaveBeenCalled();
       expect(mWriteFile).not.toHaveBeenCalled();
@@ -520,7 +532,7 @@ describe('VoxCivilization (mock tier)', () => {
       mSpawn.mockReturnValue(child as never);
       const civ = new VoxCivilization();
 
-      await civ.startGame('LoadMods.lua', undefined, true);
+      await civ.startGame('LoadMods.lua', true);
 
       const args = mSpawn.mock.calls[0][1] as string[];
       expect(args[args.length - 2]).toBe('production');
@@ -580,7 +592,7 @@ describe('VoxCivilization (mock tier)', () => {
       });
 
       const civ = new VoxCivilization();
-      const promise = civ.startGame('StartGame.lua');
+      const promise = civ.startGame('StartGame.lua', false, undefined, newGame());
 
       const started = await promise;
 
@@ -636,7 +648,7 @@ describe('VoxCivilization (mock tier)', () => {
       });
 
       const civ = new VoxCivilization();
-      await expect(civ.startGame('StartGame.lua')).resolves.toBe(false);
+      await expect(civ.startGame('StartGame.lua', false, undefined, newGame())).resolves.toBe(false);
       expect(mUpdateConfigSeeds).toHaveBeenLastCalledWith('[CONFIG]\n', {
         sync: 'origSync',
         map: 'origMap',
@@ -652,7 +664,7 @@ describe('VoxCivilization (mock tier)', () => {
 
       const civ = new VoxCivilization();
 
-      await expect(civ.startGame('StartGame.lua')).resolves.toBe(false);
+      await expect(civ.startGame('StartGame.lua', false, undefined, newGame())).resolves.toBe(false);
       expect(mFindProcess).toHaveBeenCalledTimes(62);
       expect(mUpdateConfigSeeds).toHaveBeenLastCalledWith('[CONFIG]\n', {
         sync: 'origSync',
@@ -669,5 +681,176 @@ describe('VoxCivilization (mock tier)', () => {
       expect(killed).toBe(true);
       expect(mKillProcess).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('VoxCivilization new-game settings (mock tier)', () => {
+  const LUA_LOG = '/docs/My Games/Civ5/Logs/Lua.log';
+  const TEMP_LUA = /StartGame\.temp\.lua$/;
+  let civ: VoxCivilization;
+  let configText: string;
+  let luaLog: string;
+  let template: string;
+
+  /** The StartGame Lua written by the last launch. */
+  const generatedLua = () => String(mWriteFile.mock.calls.findLast(([file]) => TEMP_LUA.test(String(file)))![1]);
+  /** This launch's failure marker, read from the generated settings table. */
+  const launchMarker = () => generatedLua().match(/failureMarker = "([^"]+)"/)![1];
+
+  beforeEach(async () => {
+    template = await (await vi.importActual<typeof import('fs/promises')>('fs/promises'))
+      .readFile(new URL('../../../scripts/StartGame.template.lua', import.meta.url), 'utf-8');
+    civ = new VoxCivilization();
+    configText = '[CONFIG]\nSyncRandSeed = 0\n[DEBUG]\nLoggingEnabled = 0\n';
+    luaLog = '';
+    mGetUserFilePath.mockImplementation(async name => `/docs/My Games/Civ5/${name}`);
+    mFindProcess.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(2468);
+    mSpawn.mockReturnValue(new FakeChild() as never);
+    mReadFile.mockImplementation(async file => {
+      const path = String(file).replaceAll('\\', '/');
+      if (path === CONFIG_PATH) return configText;
+      if (path === LUA_LOG) return luaLog;
+      if (path.endsWith('StartGame.template.lua')) return template;
+      return '';
+    });
+    mWriteFile.mockImplementation(async (file, data) => {
+      if (String(file) === CONFIG_PATH) configText = String(data);
+    });
+    mUpdateConfigSeeds.mockImplementation(content => content);
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    civ.destroy();
+    vi.useRealTimers();
+  });
+
+  it('fills the old template values from the defaults, with sea level now Medium and no PreGame changes', async () => {
+    await expect(civ.startGame('StartGame.lua', false, undefined, newGame(5))).resolves.toBe(true);
+
+    const lua = generatedLua();
+    expect(lua).toContain('t.slot = { 2, 2, 2, 2, 2, 2 }');
+    expect(lua).toMatch(/mapSize = "WORLDSIZE_SMALL"/);
+    expect(lua).toMatch(/seaLevel = "SEALEVEL_MEDIUM"/);
+    expect(lua).toMatch(/era = "ERA_ANCIENT"/);
+    expect(lua).toMatch(/climate = "CLIMATE_TEMPERATE"/);
+    expect(lua).toMatch(/assignCivilizations = false/);
+    // Unset fields keep Civ V's saved setup choice.
+    expect(lua).not.toMatch(/^\s+(difficulty|speed|victories|cityStates) = /m);
+    expect(lua).not.toContain('{{');
+  });
+
+  it('asks the generated Lua to set every seat with a game block, so a saved LastCiv cannot fill an unpicked seat', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } }));
+
+    const lua = generatedLua();
+    expect(lua).toMatch(/assignCivilizations = true/);
+    expect(lua).toMatch(/majors = 4/);
+    expect(lua).toContain('civilizations = { { seat = 1, type = "CIVILIZATION_ROME" } }');
+  });
+
+  it('turns on logging for civilization picks and restores the original value once the game is in', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } }));
+    expect(configText).toMatch(/LoggingEnabled\s*=\s*1/);
+
+    await civ.restoreLaunchSettings();
+    expect(configText).toMatch(/LoggingEnabled\s*=\s*0/);
+  });
+
+  it('removes a LoggingEnabled key the config did not have, also when the launch fails', async () => {
+    configText = '[CONFIG]\nSyncRandSeed = 0\n';
+    mFindProcess.mockReset().mockResolvedValue(null);
+
+    await expect(civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } })))
+      .resolves.toBe(false);
+
+    expect(configText).not.toMatch(/LoggingEnabled/);
+  });
+
+  it('leaves logging alone without civilization picks or when it is already on', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { difficulty: 'King' }));
+    expect(configText).toMatch(/LoggingEnabled\s*=\s*0/);
+    await civ.restoreLaunchSettings();
+    civ.destroy();
+
+    civ = new VoxCivilization();
+    configText = '[DEBUG]\nLoggingEnabled = 1\n';
+    mFindProcess.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(2469);
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } }));
+    await civ.restoreLaunchSettings();
+    expect(configText).toMatch(/LoggingEnabled\s*=\s*1/);
+  });
+
+  it('stops the game and reports the field when Lua.log shows this launch failed', async () => {
+    const onExit = vi.fn();
+    civ.onGameExit(onExit);
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_RMOE' } }));
+
+    // A marker from an earlier launch is ignored.
+    luaLog = '[1.0] Automation Monitor: VoxDeorumLaunchFailure 00000000-old: game.civilizations[1]: CIVILIZATION_OLD is unknown\n';
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(mKillProcess).not.toHaveBeenCalled();
+
+    luaLog += `[2.0] Automation Monitor: ${launchMarker()} game.civilizations[1]: CIVILIZATION_RMOE is unknown\r\n`;
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(mKillProcess).toHaveBeenCalledWith(2468);
+    expect(onExit).toHaveBeenCalledTimes(1);
+    const [code, error] = onExit.mock.calls[0];
+    expect(code).toBe(-1);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toBe('game.civilizations[1]: CIVILIZATION_RMOE is unknown');
+  });
+
+  it('reports the refusal once, naming the running game, when the game cannot be stopped', async () => {
+    const onExit = vi.fn();
+    civ.onGameExit(onExit);
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_RMOE' } }));
+    // taskkill fails and Civ V stays open at the front end.
+    mKillProcess.mockRejectedValue(new Error('taskkill failed'));
+    mIsRunning.mockResolvedValue(true);
+
+    luaLog = `${launchMarker()} game.civilizations[1]: CIVILIZATION_RMOE is unknown\n`;
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(mKillProcess).toHaveBeenCalledWith(2468);
+    expect(onExit).toHaveBeenCalledTimes(1);
+    const [, error] = onExit.mock.calls[0];
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toContain('game.civilizations[1]: CIVILIZATION_RMOE is unknown');
+    expect(error.message).toContain('2468');
+
+    // Later polls of the open game deliver nothing more.
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(mKillProcess).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops watching Lua.log once the game is in', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } }));
+    await civ.restoreLaunchSettings();
+
+    luaLog = `${launchMarker()} late\n`;
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(mKillProcess).not.toHaveBeenCalled();
+    expect(mReadFile).not.toHaveBeenCalledWith(expect.stringContaining('Lua.log'), 'utf-8');
+  });
+
+  it('does not watch Lua.log without civilization picks', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { speed: 'Quick' }));
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(mReadFile).not.toHaveBeenCalledWith(expect.stringContaining('Lua.log'), 'utf-8');
+  });
+
+  it('refuses a new game without resolved settings and reports whether it attached to a running game', async () => {
+    await expect(civ.startGame('StartGame.lua')).resolves.toBe(false);
+    expect(mSpawn).not.toHaveBeenCalled();
+    expect(civ.isAttached()).toBe(false);
+
+    mFindProcess.mockReset().mockResolvedValue(1357);
+    await expect(civ.startGame('StartGame.lua', false, undefined, newGame())).resolves.toBe(true);
+    expect(civ.isAttached()).toBe(true);
   });
 });

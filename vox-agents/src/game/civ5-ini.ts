@@ -118,6 +118,18 @@ export function readCivLoggingEnabledContent(content: string): boolean {
   return value?.trim() === '1';
 }
 
+/** Read the raw LoggingEnabled text from config.ini, or undefined when the key is absent. */
+export function readCivLoggingEnabledRawContent(content: string): string | undefined {
+  return getRawValueIgnoreCase(getSectionIgnoreCase(new Ini(content), DEBUG_SECTION), LOGGING_ENABLED_KEY);
+}
+
+/** Put back a raw LoggingEnabled value read earlier; undefined removes the key. */
+export function restoreCivLoggingEnabledContent(content: string, value: string | undefined): string {
+  const ini = new Ini(content);
+  setRawValueIgnoreCase(getOrAddSection(ini, DEBUG_SECTION), LOGGING_ENABLED_KEY, value);
+  return ini.stringify();
+}
+
 /** Turn Civ's own logging on or off in config.ini while preserving other settings. */
 export function updateCivLoggingEnabledContent(content: string, enabled: boolean): string {
   const ini = new Ini(content);

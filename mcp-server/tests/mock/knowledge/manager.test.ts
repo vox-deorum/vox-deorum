@@ -114,8 +114,10 @@ it('announces game switches and preserves each game across switching and shutdow
   manager.updateTurn(13);
 
   await dllStatus(false);
-  game = { gameId: 'game-two', turn: 20, activePlayerId: 2 };
+  // A later start era begins the new game past turn 0.
+  game = { gameId: 'game-two', turn: 20, startTurn: 20, activePlayerId: 2 };
   await dllStatus(true);
+  expect(manager.getStartTurn()).toBe(20);
   expect(await manager.getStore().getMetadata('marker')).toBeUndefined();
   expect(await manager.getStore().getPublicKnowledge('PlayerInformations', 1)).toBeNull();
   await manager.getStore().setMetadata('marker', 'two');
@@ -128,7 +130,7 @@ it('announces game switches and preserves each game across switching and shutdow
   expect(await manager.getStore().getMetadata('turn')).toBe('13');
   await vi.waitFor(() => expect(client!.notifications.filter(n => n.event === 'GameSwitched')).toMatchObject([
     { turn: 10, data: { gameID: 'game-one' } },
-    { turn: 20, data: { gameID: 'game-two' } },
+    { turn: 20, data: { gameID: 'game-two', startTurn: 20 } },
     { turn: 14, data: { gameID: 'game-one' } },
   ]));
 

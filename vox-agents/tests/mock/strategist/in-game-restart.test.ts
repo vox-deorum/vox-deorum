@@ -60,6 +60,7 @@ vi.mock('../../../src/game/vox-civilization.js', () => ({
     setUseDX11: vi.fn(),
     getGameExecutable: vi.fn(() => 'CivilizationV_DX11.exe'),
     startGame: vi.fn(async () => true),
+    isAttached: vi.fn(() => false),
   },
 }));
 
@@ -274,7 +275,7 @@ describe('reconnect deadline', () => {
 
     expect(voxCivilization.killGame).toHaveBeenCalledTimes(1);
     expect(voxCivilization.startGame).toHaveBeenCalledTimes(1);
-    expect(voxCivilization.startGame).toHaveBeenCalledWith('LoadGame.lua', undefined, false, { sync: 42 }, undefined);
+    expect(voxCivilization.startGame).toHaveBeenCalledWith('LoadGame.lua', false, { sync: 42 }, undefined);
     expect(s.getStatus().state).toBe('recovering');
     await s.shutdown();
     await started;
@@ -354,6 +355,10 @@ describe('new game ID in the same session', () => {
     expect(manager.attachGameID).toHaveBeenLastCalledWith(expect.anything(), 'G2');
     expect(writesOf('G2', 'experiment')).toEqual(['none']);
     expect(writesOf('G2', 'seedMismatch')).toEqual([expect.stringMatching(/sync expected 42, observed 99/)]);
+    // Only the launched game carries the requested settings; the player's restart was not started from them.
+    expect(writesOf('G1', 'requestedGameSettings').map(value => JSON.parse(value)))
+      .toEqual([expect.objectContaining({ host: 'desktop', majors: 2 })]);
+    expect(writesOf('G2', 'requestedGameSettings')).toEqual([]);
     expect(shared.warnings.some((w) => w.includes('42') && w.includes('99'))).toBe(true);
     // The grouping is in place before the new seat's loop starts and before autoplay resumes.
     const after = shared.events.slice(mark);

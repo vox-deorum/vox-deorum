@@ -76,7 +76,7 @@ describe('StandaloneHost under Wine', () => {
   });
 
   it('starts the server through Wine with Windows paths, the prepared game and a restricted environment', async () => {
-    await host.startGame('StartGame.lua', 8);
+    await host.startGame('StartGame.lua');
     const options = vi.mocked(prepareStandalone).mock.lastCall![0];
     expect(options.preparedGame).toBe(join(userDir, 'game'));
     expect(await options.toGamePaths!(['/a b/c'])).toEqual(['Z:\\a b\\c']);

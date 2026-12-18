@@ -326,6 +326,11 @@ export class KnowledgeStore {
     return this.closing;
   }
 
+  /** The game this store belongs to, once initialized. */
+  getGameId(): string | undefined {
+    return this.gameId;
+  }
+
   /**
    * Add a write to the single-writer queue, refusing it once close has sealed the store. The task is
    * tracked until it really ends, since the queue's timeout only stops waiting for it. A failed or

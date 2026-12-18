@@ -50,6 +50,82 @@ local function activateMods()
   Modding.ActivateEnabledMods()
 end
 
+-- Game settings resolved by the session (src/game/game-settings.ts). Values are type keys;
+-- an absent field keeps Civ V's saved setup choice.
+local gameSettings = {{GAME_SETTINGS}}
+
+-- Accept both boolean and numeric database flags.
+local function isTrue(value)
+  return value == true or value == 1
+end
+
+-- Look up every type key in the activated game data, so modded tables are respected.
+-- Returns the IDs, or nil and a message naming the config field.
+local function resolveSettings(GameInfo)
+  local ids = { civilizations = {} }
+  for field, tableName in pairs(gameSettings.tables) do
+    local key = gameSettings[field]
+    if key then
+      local row = GameInfo[tableName][key]
+      if not row then return nil, "game." .. field .. ": " .. key .. " is not in the game data" end
+      ids[field] = row.ID
+    end
+  end
+  if gameSettings.victories then
+    ids.victories = {}
+    for _, key in ipairs(gameSettings.victories) do
+      local row = GameInfo.Victories[key]
+      if not row then return nil, "game.victories: " .. key .. " is not in the game data" end
+      ids.victories[row.ID] = true
+    end
+  end
+  local problems = gameSettings.civilizationProblems
+  for _, pick in ipairs(gameSettings.civilizations) do
+    local civ = GameInfo.Civilizations[pick.type]
+    local problem = nil
+    if not civ then
+      problem = problems.unknown
+    elseif not isTrue(civ.Playable) then
+      problem = problems.notMajor
+    elseif not isTrue(civ.AIPlayable) then
+      problem = problems.notAI
+    else
+      problem = problems.noLeader
+      for link in GameInfo.Civilization_Leaders{ CivilizationType = pick.type } do
+        if GameInfo.Leaders[link.LeaderheadType] then problem = nil; break end
+      end
+    end
+    if problem then
+      return nil, "game.civilizations[" .. pick.seat .. "]: " .. pick.type .. " " .. problem
+    end
+    ids.civilizations[pick.seat] = civ.ID
+  end
+  return ids
+end
+
+-- Front-end setup calls the automation init keeps: city-states, difficulty, speed, victories
+-- and civilizations. World size goes first because changing it can reset the slots.
+local function applyPreGame(PreGame, GameInfo, ids)
+  if gameSettings.cityStates then
+    PreGame.SetRandomWorldSize(false)
+    PreGame.SetWorldSize(ids.mapSize)
+    PreGame.SetNumMinorCivs(gameSettings.cityStates)
+  end
+  if ids.difficulty then PreGame.SetHandicap(0, ids.difficulty) end
+  if ids.speed then PreGame.SetGameSpeed(ids.speed) end
+  if ids.victories then
+    for row in GameInfo.Victories() do
+      PreGame.SetVictory(row.ID, ids.victories[row.ID] == true)
+    end
+  end
+  -- With a game block every seat is set, so a saved LastCiv cannot fill a seat without a pick.
+  if gameSettings.assignCivilizations then
+    for seat = 0, gameSettings.majors - 1 do
+      PreGame.SetCivilization(seat, ids.civilizations[seat] or -1)
+    end
+  end
+end
+
 function onEndFrame()
   if modActivating > 0 and os.time() > modActivating + 2 then
     print("Trying to activate the mods...");
@@ -58,12 +134,22 @@ function onEndFrame()
   end
   if modActivated > 0 and os.time() > modActivated + 2 then
     Automation.SetEventFunction("EndFrame", nil);
-    -- Game settings
+    modActivated = -1
+    local env = getFrontEndEnv() or {}
+    local GameInfo = env.GameInfo or GameInfo
+    local ids, problem = resolveSettings(GameInfo)
+    if not ids then
+      -- The host watches Lua.log for this launch's marker and stops the game.
+      print(gameSettings.failureMarker .. " " .. problem)
+      return
+    end
+    applyPreGame(env.PreGame or PreGame, GameInfo, ids)
+    -- Settings the init call applies itself; it resets the PreGame world size and era.
     local t = {};
-    t.worldSize = {{WORLD_SIZE}};
-    t.climate = 0; -- Temperate
-    t.seaLevel = 0; -- Medium
-    t.era = 0; -- Ancient
+    t.worldSize = ids.mapSize;
+    t.climate = ids.climate;
+    t.seaLevel = ids.seaLevel;
+    t.era = ids.era;
     -- Player slots
     -- 0 = empty
     -- 1 = human
@@ -75,7 +161,6 @@ function onEndFrame()
     t.autorunTurnDelay = 1;
     -- Start the game
     print("Starting the game...");
-    modActivated = -1
     Automation.SetGameCoreInit(t);
     Events.SerialEventStartGame(0);
   end

@@ -30,7 +30,8 @@ Sessions are configured by JSON files in `vox-agents/configs/` (type `Strategist
 | `autoPlay` | The usage mode. See below. |
 | `repetition` | Play several games in a row. See below. |
 | `production` | Animation and recording behavior. See [Media](recording.md). |
-| `mapScript` | Map script for new games, written as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). If omitted or empty, Civ V uses its saved selection. The override is temporary, like the seeds under [Repeating games](#repeating-games). |
+| `game` | New-game settings: map, size, city-states, difficulty, speed, era, climate, sea level, victories and a civilization per seat. See [Game settings](#game-settings). |
+| `mapScript` | Same as `game.mapScript`, kept for older configs. See [Game settings](#game-settings). |
 
 Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat. They are described in [Files](../../workspace/files.md), [Tiers and triage](../../models/tiers-and-triage.md), and [Prompt files](../../framework/prompt-files.md).
 
@@ -46,7 +47,7 @@ Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat
 
 `repetition` plays several games in sequence. Combined with fixed seeds and seat rotation, this makes experiments repeatable.
 
-- **Launch settings.** For a new game, `VoxCivilization` (`src/game/vox-civilization.ts`) writes the configured random seeds and any `mapScript` into Civ's `config.ini` before launch. The session restores the old values as soon as the game is in, so a crash or a killed session after that point does not leave them behind.
+- **Launch settings.** For a new game, `VoxCivilization` (`src/game/vox-civilization.ts`) writes the configured random seeds and any map script into Civ's `config.ini` before launch. When the config picks civilizations, it also turns on `LoggingEnabled` so it can read a refused pick from `Lua.log`. The session restores the old values as soon as the game is in, so a crash or a killed session after that point does not leave them behind.
 - **Checking seeds.** The session compares the seeds Civ reports with the ones requested, and records both.
 - **No stale seeds.** When a new-game config has no `randomSeeds`, the seeds are written as zero for that launch, so fixed seeds left in the user's `config.ini` do not carry over.
 - **Seating.** Player seats can rotate between runs.
@@ -64,6 +65,95 @@ How the game starts is chosen at launch and is not saved in a config:
 
 Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay`/`-a`, `--repetition`/`-r`, and `--seed`.
 
+## Game settings
+
+The optional `game` block describes the new game. Both hosts read it the same way, so a config that sets a field gets the same game on the desktop and in [headless mode](#headless-self-play).
+
+```json
+{
+  "name": "emperor-quick",
+  "type": "strategist",
+  "game": {
+    "mapScript": "Assets\\Maps\\Continents.lua",
+    "mapSize": "Standard",
+    "cityStates": 16,
+    "difficulty": "Emperor",
+    "speed": "Quick",
+    "era": "Ancient",
+    "climate": "Temperate",
+    "seaLevel": "Medium",
+    "victories": ["Domination", "Science", "Culture", "Diplomatic", "Time"],
+    "civilizations": { "1": "CIVILIZATION_ROME" }
+  },
+  "llmPlayers": { "1": { "strategist": "simple-strategist" } }
+}
+```
+
+Every field is optional. Names are matched exactly, with one spelling each:
+
+| Field | Accepted values |
+| --- | --- |
+| `mapScript` | A script path as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). The top-level `mapScript` means the same. An empty value counts as unset. If both are set they must be equal. |
+| `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
+| `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
+| `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
+| `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
+| `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
+| `climate` | `Temperate`, `Tropical`, `Arid`, `Rocky`, `Cold`. How a map script uses `Rocky` is up to the script. |
+| `seaLevel` | `Low`, `Medium`, `High` |
+| `victories` | A nonempty list of `Time`, `Science`, `Domination`, `Culture`, `Diplomatic`. Victories left out are turned off. |
+| `civilizations` | Civilization type keys such as `"CIVILIZATION_ROME"`, keyed by the game's player index. A seat left out gets a random civilization. |
+
+The session checks the block before it launches anything. A `game` value that is not an object, a map script that is not a string, an unknown name, a city-state count out of range, an empty victory list, a seat outside the player count or a civilization picked twice stops the session with a message naming the field, for example `game.speed "Fast" is not one of Quick, Standard, Epic, Marathon`. Each host then checks every picked civilization against the game data it actually loaded: it must exist, be a playable major civilization the AI can play, and have a leader. A refused pick stops the session, for example `game.civilizations[1]: CIVILIZATION_RMOE is unknown`. It is never replaced by a random civilization.
+
+### Seats
+
+The player count is the highest `llmPlayers` seat plus one, rounded up to even, with at most 22 major civilizations (VP's `MAX_MAJOR_CIVS`). `game.civilizations` never adds seats, and a civilization does not need an `llmPlayers` entry, so built-in AI seats can have one too.
+
+The automatic size follows the player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. A size only suggests a player count, so any size accepts up to 22 players. For example, 14 players work on an automatic or explicit Huge map.
+
+Civilizations stay on their seats when `randomizeSeating` rotates the strategists, so each strategist tries the same starts. If the strategist from config slot 1 rotates to seat 2, Rome stays at seat 1 for whoever plays it.
+
+### Defaults
+
+| Field | Desktop, when unset | Headless, when unset |
+| --- | --- | --- |
+| `mapScript` | Civ V's saved selection | `Communitu_79a` |
+| `mapSize` | From the player count | Same |
+| `cityStates` | Civ V's choice for the size | The size's default: Duel 4, Tiny 8, Small 12, Standard 16, Large 20, Huge 24 |
+| `difficulty`, `speed`, `victories` | Civ V's saved setup choice | Prince, Standard, all five |
+| `era`, `climate`, `seaLevel` | Ancient, Temperate, Medium | Same |
+| `civilizations` | Random. A config without a `game` block can also inherit Civ V's saved civilization (`LastCiv`) on an unseeded run, as before. | Random |
+
+The desktop keeps Civ V's saved setup choices for unset fields, so the same config can differ between machines until it sets the field. Set every field a run depends on to get the same game on both hosts and on every machine.
+
+The desktop sea level changed from Low to Medium with these settings. The old launch script wrote sea level `0` with the comment "Medium", but `0` is `SEALEVEL_LOW` in the game data, so desktop games ran on Low. Medium is what the script meant and what the headless host already used.
+
+### How each host applies them
+
+Both hosts receive one resolved list from `resolveGameSettings` (`src/game/game-settings.ts`), with every setting as a game type key such as `HANDICAP_EMPEROR`, and look up the numeric IDs in the game data they loaded. A crash relaunch or a retry before the first checkpoint passes the same list, so it starts the same game. `--load`, `--wait` and loading a save during crash recovery apply no settings, since a save keeps its own.
+
+| Host | Route |
+| --- | --- |
+| Desktop | The map script goes through `config.ini`. The generated `StartGame` Lua looks up each key in the activated game data after the mods load. Difficulty (for player 0), speed, city-states, victories and civilizations go through the front-end `PreGame` calls, and size, era, climate and sea level go into the table the automation start reads. With a `game` block it sets a civilization or random for every seat. If a key or pick is refused, the Lua prints a marker for this launch to `Lua.log` and does not start the game. The host watches for the marker when civilizations are picked, then stops the game and fails the session without a retry. If the game cannot be stopped, the session still fails at once, and its error gives the process ID of the game left open. |
+| Headless | `prepareStandalone` reads the IDs from its copy of the game database, checks the picks before the server starts, and writes `map_script`, `world_size`, `city_states`, `handicap`, `speed`, `era`, `climate`, `sea_level`, `victories` and `slot<N>_civ` (only for picked seats) to `server.cfg`. A config without a `game` block writes the same values as before. |
+
+The server sizes the world before it sets the picked civilizations, because sizing resets the seats. A Release server built before vd-1688 dropped the picks, and one built before vd-1736 keeps every victory on, so civilization picks and victory subsets need a server built from the current `civ5-dll`. A Linux export needs a fresh export to pick up these settings.
+
+A new game in a later era starts past turn 0: the game sets its first turn from the era and speed. The session treats a game as fresh when no turn has been played since that start turn, which MCP sends with `GameSwitched`. This decides the autoplay start, the human seat's opening decision and whether a headless crash before the first checkpoint starts the game again.
+
+### Recorded settings
+
+Each game's MCP store records what it was asked for and what it got, in the `GameMetadata` table of the game's database (also in the archive):
+
+| Key | Holds |
+| --- | --- |
+| `requestedGameSettings` | JSON of the resolved list and the host, for a game this session launched as a new game. The write names that game, so MCP refuses it if it already serves another one. A loaded save keeps the record of the run that started it. A game started from inside Civ V, attached to, or loaded has none. |
+| `observedGameSetup` | JSON written once per game when it is first bound: `turn` (when it was read), `startTurn` (the game's first turn), `climate`, `seaLevel`, the number of alive city-states, and each major seat's civilization, including random draws. It is saved only when the live game carries the store's game ID. When `turn` is past `startTurn`, such as a save first seen later, the city-state count is from that turn, not the start. |
+| `gameSpeed`, `mapType`, `mapSize`, `difficulty`, `startEra`, `victoryTypes` | The settings as the game reports them, refreshed by `get-game-settings`. |
+
+Players cannot read `requestedGameSettings` or `observedGameSetup` through `get-metadata`, since both list every seat's civilization.
+
 ## Headless self-play
 
 Use `--headless` on Windows to run autoplay without rendering or live newspaper publishing. Leave out `--wait`, human seats and visual production. The launcher starts Bridge and MCP as usual. Keep desktop Civ V closed during the run because MCP archives the newest autosave in the shared folder. To run the same command on Linux or WSL2, export a folder with `npm run package:linux` and follow [Headless play on Linux and WSL](../../../distribution/linux.md).
@@ -80,7 +170,7 @@ From the repository root, check two games before running the configured batch of
 scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 2
 ```
 
-`self-play.json` assigns seat 7 to `none-strategist`. This runs the built-in AI with eight civilizations on Standard `Communitu_79a`, at Standard speed, starting in the Ancient era on Prince. For other configs the highest seat ID plus one rounds up to an even civilization count. A configured `mapScript` overrides the default. The host writes seeds and map settings to its own `server.cfg` and releases the pause after verifying game identity and initializing seats.
+`self-play.json` assigns seat 7 to `none-strategist` and sets no [game settings](#game-settings), so it runs the built-in AI with eight civilizations on the [headless defaults](#defaults). The host writes seeds and game settings to its own `server.cfg` and releases the pause after verifying game identity and initializing seats.
 
 At victory, check `mcp-server\archive\self-play` for a `.Civ5Save` and a `.db` with the first game's ID. Check that the server exits and the next game starts automatically with a different ID. Verify RL recordings separately. To use the full repetition count, omit `--repetition 2`.
 

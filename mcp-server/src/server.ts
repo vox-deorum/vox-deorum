@@ -286,6 +286,7 @@ export class MCPServer {
     // Send GameSwitched notification to the newly connected client, once the game's mappings are verified
     const verified = this.bridgeManager.dllConnected && await this.knowledgeManager.isGameVerified();
     const gameId = this.knowledgeManager.getGameId();
+    const startTurn = this.knowledgeManager.getStartTurn();
     if (verified && gameId !== "") {
       // A closing game is not announced; the next game's GameSwitched follows its switch
       let lastId: number;
@@ -297,7 +298,7 @@ export class MCPServer {
       }
       setTimeout(1000).then(() => {
         logger.info(`Sending GameSwitched notification to newly connected client for game ${gameId}`);
-        this.sendNotificationTo(server, "GameSwitched", -1, this.knowledgeManager.getTurn(), lastId, { gameID: gameId });
+        this.sendNotificationTo(server, "GameSwitched", -1, this.knowledgeManager.getTurn(), lastId, { gameID: gameId, startTurn });
       });
     }
   }

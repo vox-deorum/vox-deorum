@@ -15,6 +15,7 @@ import { HumanDecisionBus, type HumanDecisionSubmission } from "../seats/human-d
 import { IngameBridge } from "../../diplomacy/ingame/ingame-bridge.js";
 import { StandaloneHost } from "../../game/standalone-host.js";
 import { voxCivilization } from "../../game/vox-civilization.js";
+import { resolveGameSettings, type ResolvedGameSettings } from "../../game/game-settings.js";
 import { setTimeout } from 'node:timers/promises';
 import { VoxSession } from "../../agents/runtime/vox-session.js";
 import { sessionRegistry } from "../../agents/runtime/session-registry.js";
@@ -124,6 +125,18 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private victoryObserved = false;
   /** A child still running after shutdown must block the next repetition. */
   private closeError?: Error;
+  /** New-game settings, resolved once in start mode. Every automated new-game launch uses this object. */
+  private gameSettings?: ResolvedGameSettings;
+  /**
+   * The settings of an automated new-game launch that has not bound a game yet. The first binding
+   * records them as `requestedGameSettings`; a load, an attachment or a player restart clears them.
+   */
+  private pendingGameRequest?: ResolvedGameSettings;
+  /**
+   * The bound game's first turn, from its GameSwitched notification. A new game in a later era starts
+   * past turn 0, so "fresh" means no turns played since this one. 0 when MCP did not report it.
+   */
+  private startTurn = 0;
 
   /**
    * Wire the session against the manager that owns the cycle state (so
@@ -217,21 +230,20 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       this.onStateChange('starting');
       sessionRegistry.register(this);
 
+      const luaScript = this.config.gameMode === 'start' ? 'StartGame.lua' :
+        this.config.gameMode === 'wait' ? 'LoadMods.lua' : 'LoadGame.lua';
+      // Check the new-game settings first, so a bad config never starts a game. A loaded save keeps its own.
+      if (luaScript === 'StartGame.lua') {
+        this.gameSettings = resolveGameSettings(this.config);
+        logger.info(`Resolved game settings for ${this.gameSettings.majors} players`, this.gameSettings);
+      }
+
       // Verify every model reference reachable through each configured seat before launching Civ V.
       for (const [slot, playerConfig] of Object.entries(this.config.llmPlayers)) {
         await ensureModelsResolved(this.modelReferencesForPlayer(slot, playerConfig), playerConfig.llms);
       }
       // Reload and validate every prompt folder in use, so template edits apply from this session on.
       reloadPromptSets(this.promptFolders());
-
-      const luaScript = this.config.gameMode === 'start' ? 'StartGame.lua' :
-        this.config.gameMode === 'wait' ? 'LoadMods.lua' : 'LoadGame.lua';
-
-      const playerCount = this.computePlayerCount(luaScript);
-      if (playerCount !== undefined) {
-        const playerIds = Object.keys(this.config.llmPlayers).map(Number);
-        logger.info(`Calculated player count: ${playerCount} from player IDs: ${playerIds.join(', ')}`);
-      }
 
       // In `start` mode the loop pre-fetched the claim so we can launch
       // immediately; in `load`/`wait` mode the cell is recovered from the
@@ -261,10 +273,11 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       // The seed set comes from the (always-present) seating claim; trivial
       // mode supplies seedSets[0] directly, cycle mode picks per cell.
-      const started = await this.host.startGame(luaScript, playerCount, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.config.mapScript);
+      const started = await this.host.startGame(luaScript, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.gameSettings);
       if (!started) {
         throw new Error('Failed to start Civilization V');
       }
+      this.armGameRequest(luaScript);
 
       if (this.standalone) this.armReconnectTimer();
 
@@ -686,6 +699,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
   /** The body of {@link handleGameSwitched} for a new game ID, with the seed policy already decided. */
   private async switchGame(params: GameEventNotification & { gameID: string }, playerRestart: boolean): Promise<void> {
+    // Only the first game an automated new-game launch binds was started from these settings.
+    const request = playerRestart ? undefined : this.pendingGameRequest;
+    this.pendingGameRequest = undefined;
     // Invalidate queued diplomacy work before any await can yield into the new
     // MCP database. Existing tasks re-check this generation after every await.
     this.ingameBridge.resetForGame(params.gameID);
@@ -695,6 +711,10 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.lastGameID = params.gameID;
     this.gameID = params.gameID;  // Update current game ID
     this.turn = params.turn;  // Update current turn
+    const startTurn = params.data?.startTurn;
+    this.startTurn = typeof startTurn === 'number' ? startTurn : 0;
+    // No turn played yet: a new game, or a save made on its first turn.
+    const freshGame = params.turn === this.startTurn;
     this.seedMismatch = false;  // Scoped to the bound game; recomputed below.
     logger.warn(`Game context switching to ${params.gameID} at turn ${params.turn}${playerRestart ? ' (started from inside Civ V)' : ''}`);
 
@@ -756,6 +776,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     if (!await this.verifyRandomSeeds(playerRestart)) return;
 
     await this.writeConfiguredSeedMetadata();
+    if (request) await this.recordGameRequest(params.gameID, request);
+    await this.observeGameSettings();
 
     // Persist the resolved seating map (and cycle coordinates, if any) into
     // the per-game telemetry metadata. The seating claim is guaranteed to
@@ -835,11 +857,11 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     const controlSeats = this.resolveControlSeats();
     const humanID = controlSeats.observerOverridePlayerID;
     const overrideLine = buildObserverOverrideLua(humanID);
-    if (this.config.autoPlay && params.turn === 0) {
+    if (this.config.autoPlay && freshGame) {
       // Autoplay. The override must precede SetAIAutoPlay — the team-visibility
       // copy happens only at autoplay activation.
       //
-      // Pause the human seat *before* SetAIAutoPlay so its turn 0 (capital
+      // Pause the human seat *before* SetAIAutoPlay so its first turn (capital
       // founding + the engine's auto-pick doResearch) is held until the human
       // decides. The seat's execute() init resume-game already ran during player
       // creation, so this proactive pause is the net state. The decision is
@@ -868,17 +890,17 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
       });
     }
     if (this.config.autoPlay && !isVisualMode(this.config.production)) {
-      void this.tryEnterStrategicView(this.config.gameMode === 'start' && params.turn === 0);
+      void this.tryEnterStrategicView(this.config.gameMode === 'start' && freshGame);
     }
 
     // Start production controller (recording waits for render events)
     await this.obsCall('startProduction', () => this.production!.start());
 
-    // Present the human's turn-0 decision now that the load screen is closed and
+    // Present the human's first-turn decision now that the load screen is closed and
     // autoplay is running — so the VoxDeorumHumanDecision panel listener exists.
-    // The seat was paused above, so its turn 0 stays held until the human submits;
+    // The seat was paused above, so its first turn stays held until the human submits;
     // the execute() loop then enacts the decision and issues the first resume-game.
-    if (params.turn === 0 && this.humanPlayerID !== undefined) {
+    if (freshGame && this.humanPlayerID !== undefined) {
       this.activePlayers.get(this.humanPlayerID)?.notifyTurn(params.turn, 'startup');
     }
   }
@@ -1059,6 +1081,46 @@ return false`,
   }
 
   /**
+   * Arm the launch request after a successful start. Only an automated new game that this
+   * session launched counts; a desktop start that attached to a running game does not.
+   */
+  private armGameRequest(luaScript: string): void {
+    const launched = luaScript === 'StartGame.lua' && (this.standalone !== undefined || !voxCivilization.isAttached());
+    this.pendingGameRequest = launched ? this.gameSettings : undefined;
+  }
+
+  /**
+   * Record the settings an automated launch asked for in the game it bound. The write names that game,
+   * so MCP refuses it once it serves another one, such as a restart that arrived during this switch.
+   * A refused or failed write only loses the record, so it is logged and play continues.
+   */
+  private async recordGameRequest(gameID: string, request: ResolvedGameSettings): Promise<void> {
+    try {
+      const result = await mcpClient.callTool("set-metadata", {
+        Key: "requestedGameSettings",
+        Value: JSON.stringify({ host: this.standalone ? 'headless' : 'desktop', ...request }),
+        ExpectedGameID: gameID,
+      }, { retry: false, emitToolError: false }) as { isError?: boolean; content?: { text?: string }[] };
+      if (result?.isError) throw new Error(result.content?.[0]?.text ?? 'set-metadata failed');
+    } catch (error) {
+      logger.warn(`Did not record the requested game settings for ${gameID}: ${errorMessage(error)}`);
+    }
+  }
+
+  /**
+   * Ask MCP for the bound game's settings before play resumes. MCP records the settings and,
+   * once per game, the observed setup (climate, sea level, city-states and civilizations).
+   * A failure only loses that record, so it is logged and play continues.
+   */
+  private async observeGameSettings(): Promise<void> {
+    try {
+      await mcpClient.callTool("get-game-settings", {}, { retry: false, emitToolError: false });
+    } catch (error) {
+      logger.warn(`Could not record the game's observed settings: ${errorMessage(error)}`);
+    }
+  }
+
+  /**
    * Compare configured fixed seeds with Civ's observed pregame seeds.
    *
    * This intentionally reads `syncRandSeed`/`mapRandSeed` metadata rather than
@@ -1220,7 +1282,7 @@ return false`,
    * Best-effort switch to strategic view for non-visual autoplay, where it only
    * saves rendering work. Callers start it without awaiting: if the game fails
    * or never answers, play simply continues in the normal view, and nothing
-   * downstream (production start, the human's turn-0 decision) waits on it.
+   * downstream (production start, the human's first-turn decision) waits on it.
    */
   private async tryEnterStrategicView(isFreshGame: boolean): Promise<void> {
     try {
@@ -1392,15 +1454,19 @@ return false`,
     }
     // The next game bound comes from the relaunch, so its seeds are checked strictly.
     this.recoveryPending = true;
+    // Only a fresh new-game retry re-arms the launch request.
+    this.pendingGameRequest = undefined;
     if (this.standalone) {
       this.dllConnected = false;
       this.heldTurns.clear();
     }
 
-    // VP64 first publishes a checkpoint on turn one. Only a fresh launch that
-    // never reached it may retry with the same seeds and a new game identity.
+    // VP64 first publishes a checkpoint after the game's first turn. Only a fresh
+    // launch that never reached it may retry with the same seeds and a new game
+    // identity. Turns count from the start turn, which a later start era moves past 0.
+    const turnsPlayed = (this.turn ?? this.startTurn) - this.startTurn;
     const retryFresh = this.config.gameMode === 'start' && (this.standalone
-      ? (this.turn ?? 0) <= 1 && !await this.standalone.hasCheckpoint()
+      ? turnsPlayed <= 1 && !await this.standalone.hasCheckpoint()
       : this.state === 'starting');
     if (this.abortController.signal.aborted) return;
     if (retryFresh && this.standalone) {
@@ -1412,7 +1478,6 @@ return false`,
     }
     const luaScript = retryFresh ? 'StartGame.lua' :
       this.config.gameMode === 'wait' ? 'LoadMods.lua' : 'LoadGame.lua';
-    const playerCount = this.computePlayerCount(luaScript);
 
     // Game crashed unexpectedly
     logger.error(`Game process crashed with exit code: ${exitCode}`);
@@ -1442,8 +1507,11 @@ return false`,
       logger.info(`Starting Civilization V with ${luaScript} to recover from crash...`);
     }
     // The active claim's seeds stay valid across the crash/recovery boundary,
-    // so the recovered run stays on the same cycle cell.
-    const started = await this.host.startGame(luaScript, playerCount, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.config.mapScript);
+    // so the recovered run stays on the same cycle cell. A fresh retry passes
+    // the same settings object as the first launch, so it starts the same game.
+    const started = await this.host.startGame(luaScript, isVisualMode(this.config.production), this.seatingClaim?.seeds,
+      retryFresh ? this.gameSettings : undefined);
+    if (started) this.armGameRequest(luaScript);
     if (this.standalone && started) this.armReconnectTimer();
 
     if (!started) {
@@ -1451,18 +1519,5 @@ return false`,
       await this.shutdown();
       return;
     }
-  }
-
-  /**
-   * Derive the launch player count from the `llmPlayers` config. Returns
-   * `undefined` outside the fresh-start path (LoadGame / LoadMods inherit
-   * the player count from the save file). Single source of truth for the
-   * calculation shared by `start()` and `handleGameExit()`.
-   */
-  private computePlayerCount(luaScript: string): number | undefined {
-    if (this.config.gameMode !== 'start' || luaScript !== 'StartGame.lua') return undefined;
-    const playerIds = Object.keys(this.config.llmPlayers).map(Number);
-    if (playerIds.length === 0) return undefined;
-    return Math.max(...playerIds) + 1;
   }
 }

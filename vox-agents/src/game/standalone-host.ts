@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { createLogger } from '../utils/logger.js';
 import { getStandaloneFolders, prepareStandalone } from './standalone-config.js';
+import type { ResolvedGameSettings } from './game-settings.js';
 import { isPortable, launcherOwnershipKey, portableLayout } from '../portable/layout.js';
 import { stopWinePrefix, toWindowsPaths, wineCommandTimeoutMs, wineEnvironment } from '../portable/wine.js';
 
@@ -135,8 +136,8 @@ export class StandaloneHost {
   }
 
   /** Launch VP64 directly, through Wine on Linux; MCP handles game readiness once the server connects. */
-  async startGame(luaName: string, playerCount?: number, _visualMode?: boolean,
-    seeds?: RandomSeedsConfig, mapScript?: string): Promise<boolean> {
+  async startGame(luaName: string, _visualMode?: boolean,
+    seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
     if (this.child || this.closing) return false;
     if (this.portable && !process.env[launcherOwnershipKey]) {
       throw new Error('Start headless games on Linux with scripts/vox-deorum.sh, which owns the Wine prefix');
@@ -146,7 +147,7 @@ export class StandaloneHost {
     try {
       if (stopFailure) throw stopFailure;
       if (this.child || this.closing) return false;
-      spawned = await this.launch(luaName, release, playerCount, seeds, mapScript);
+      spawned = await this.launch(luaName, release, seeds, settings);
       return spawned;
     } finally {
       if (!spawned) release();
@@ -154,8 +155,8 @@ export class StandaloneHost {
   }
 
   /** Prepare and spawn one game. The slot release passes to the game's exit once it spawns. */
-  private async launch(luaName: string, release: () => void, playerCount?: number,
-    seeds?: RandomSeedsConfig, mapScript?: string): Promise<boolean> {
+  private async launch(luaName: string, release: () => void,
+    seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
     const { userDir, gameDir } = await getStandaloneFolders();
     const saveDir = join(userDir, 'ModdedSaves', 'single');
     const autosaveDir = join(saveDir, 'auto');
@@ -188,7 +189,7 @@ export class StandaloneHost {
     try {
       const toGamePaths = this.portable ? (paths: string[]) => toWindowsPaths(paths, env) : undefined;
       const { executable, configPath } = await prepareStandalone({
-        runDir, playerCount, seeds: this.gameSeeds, mapScript, loadSave, autosaveDir, prefix: this.prefix,
+        runDir, seeds: this.gameSeeds, settings, loadSave, autosaveDir, prefix: this.prefix,
         preparedGame: this.portable ? gameDir : undefined, toGamePaths,
       });
       if (this.closing) return false;

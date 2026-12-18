@@ -1,0 +1,182 @@
+-- Run the desktop StartGame template against fake front-end data and check what it asks Civ V to do.
+-- The settings tables below have the shape VoxCivilization.toGameSettingsLua writes.
+local file = assert(io.open("vox-agents/scripts/StartGame.template.lua"))
+local template = file:read("*a")
+file:close()
+
+-- A GameInfo table: rows by type and ID, and a call that iterates rows matching a filter.
+local function infoTable(rows)
+  local lookup = {}
+  for _, row in ipairs(rows) do
+    lookup[row.Type] = row
+    lookup[row.ID] = row
+  end
+  return setmetatable(lookup, { __call = function(_, filter)
+    local i = 0
+    return function()
+      while true do
+        i = i + 1
+        local row = rows[i]
+        if not row then return nil end
+        local match = true
+        for key, value in pairs(type(filter) == "table" and filter or {}) do
+          if row[key] ~= value then match = false end
+        end
+        if match then return row end
+      end
+    end
+  end })
+end
+
+-- Rows with sequential IDs from a list of type keys.
+local function typed(types, first)
+  local rows = {}
+  for index, key in ipairs(types) do rows[index] = { ID = (first or 0) + index - 1, Type = key } end
+  return rows
+end
+
+local GameInfoFake = {
+  Worlds = infoTable(typed({ "WORLDSIZE_DUEL", "WORLDSIZE_TINY", "WORLDSIZE_SMALL", "WORLDSIZE_STANDARD", "WORLDSIZE_LARGE", "WORLDSIZE_HUGE" })),
+  HandicapInfos = infoTable(typed({ "HANDICAP_SETTLER", "HANDICAP_CHIEFTAIN", "HANDICAP_WARLORD", "HANDICAP_PRINCE",
+    "HANDICAP_KING", "HANDICAP_EMPEROR", "HANDICAP_IMMORTAL", "HANDICAP_DEITY" })),
+  GameSpeeds = infoTable(typed({ "GAMESPEED_MARATHON", "GAMESPEED_EPIC", "GAMESPEED_STANDARD", "GAMESPEED_QUICK" })),
+  Eras = infoTable(typed({ "ERA_ANCIENT", "ERA_CLASSICAL", "ERA_MEDIEVAL", "ERA_RENAISSANCE", "ERA_INDUSTRIAL",
+    "ERA_MODERN", "ERA_POSTMODERN", "ERA_FUTURE" })),
+  Climates = infoTable(typed({ "CLIMATE_TEMPERATE", "CLIMATE_TROPICAL", "CLIMATE_ARID", "CLIMATE_ROCKY", "CLIMATE_COLD" })),
+  SeaLevels = infoTable(typed({ "SEALEVEL_LOW", "SEALEVEL_MEDIUM", "SEALEVEL_HIGH" })),
+  Victories = infoTable(typed({ "VICTORY_TIME", "VICTORY_SPACE_RACE", "VICTORY_DOMINATION", "VICTORY_CULTURAL", "VICTORY_DIPLOMATIC" })),
+  -- The game returns database flags as booleans; a numeric flag must work too.
+  Civilizations = infoTable({
+    { ID = 5, Type = "CIVILIZATION_ENGLAND", Playable = true, AIPlayable = true },
+    { ID = 30, Type = "CIVILIZATION_ROME", Playable = 1, AIPlayable = 1 },
+    { ID = 40, Type = "CIVILIZATION_HUMAN_ONLY", Playable = true, AIPlayable = false },
+    { ID = 41, Type = "CIVILIZATION_LEADERLESS", Playable = true, AIPlayable = true },
+    { ID = 43, Type = "CIVILIZATION_MINOR", Playable = false, AIPlayable = false },
+  }),
+  Leaders = infoTable(typed({ "LEADER_ELIZABETH", "LEADER_AUGUSTUS" })),
+  Civilization_Leaders = infoTable({
+    { ID = 0, Type = "", CivilizationType = "CIVILIZATION_ENGLAND", LeaderheadType = "LEADER_ELIZABETH" },
+    { ID = 1, Type = "", CivilizationType = "CIVILIZATION_ROME", LeaderheadType = "LEADER_AUGUSTUS" },
+    { ID = 2, Type = "", CivilizationType = "CIVILIZATION_LEADERLESS", LeaderheadType = "LEADER_MISSING" },
+  }),
+}
+
+local common = [[
+  tables = { mapSize = "Worlds", difficulty = "HandicapInfos", speed = "GameSpeeds", era = "Eras", climate = "Climates", seaLevel = "SeaLevels" },
+  civilizationProblems = { unknown = "is unknown", notMajor = "is not a playable major civilization", notAI = "cannot be played by the AI", noLeader = "has no leader" },
+  failureMarker = "VoxDeorumLaunchFailure test-launch:",
+]]
+
+-- Run one generated script through mod activation and the start frame. Returns what it did.
+local function run(settings, slots)
+  local calls, printed, started = {}, {}, {}
+  local now = 1000
+  local frame
+  local afterMods = {}
+  local function record(name)
+    return function(...) calls[#calls + 1] = { name, ... } end
+  end
+  local PreGame = {
+    SetRandomWorldSize = record("SetRandomWorldSize"), SetWorldSize = record("SetWorldSize"),
+    SetNumMinorCivs = record("SetNumMinorCivs"), SetHandicap = record("SetHandicap"),
+    SetGameSpeed = record("SetGameSpeed"), SetVictory = record("SetVictory"), SetCivilization = record("SetCivilization"),
+  }
+  local Modding = {
+    GetLatestInstalledModVersion = function() return 1 end,
+    EnableMod = function() end, DisableMod = function() end, ActivateEnabledMods = function() end,
+  }
+  Threads = { { StateName = "FrontEnd", PreGame = PreGame, Modding = Modding, GameInfo = GameInfoFake } }
+  GameInfo = nil
+  os.time = function() return now end
+  print = function(text) printed[#printed + 1] = tostring(text) end
+  Automation = {
+    SetEventFunction = function(_, f) frame = f end,
+    SetGameCoreInit = function(t) started.t = t end,
+  }
+  Events = {
+    AfterModsActivate = { Add = function(f) afterMods[#afterMods + 1] = f end },
+    SerialEventStartGame = function() started.game = true end,
+  }
+
+  local source = template
+    :gsub("{{GAME_SETTINGS}}", function() return "{\n" .. settings .. common .. "}" end)
+    :gsub("{{PLAYER_SLOTS}}", function() return slots end)
+    :gsub("{{REQUIRED_MODS}}", "{}")
+    :gsub("{{DISABLED_MODS}}", "{}")
+  assert(loadstring(source))()
+
+  afterMods[1]()          -- vanilla activation
+  now = now + 3
+  frame()                 -- activates our mods
+  afterMods[1]()          -- custom mods active
+  now = now + 3
+  frame()                 -- starts the game
+  return calls, printed, started
+end
+
+local function describe(call)
+  local parts = {}
+  for i = 2, #call do parts[#parts + 1] = tostring(call[i]) end
+  return call[1] .. "(" .. table.concat(parts, ",") .. ")"
+end
+
+local function sequence(calls)
+  local names = {}
+  for _, call in ipairs(calls) do names[#names + 1] = describe(call) end
+  return table.concat(names, " ")
+end
+
+-- A config without a game block: no PreGame calls, defaults in the init table, sea level Medium.
+do
+  local calls, printed, started = run([[
+  majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
+  assignCivilizations = false, civilizations = {  },
+]], "{ 2, 2 }")
+  assert(#calls == 0, sequence(calls))
+  assert(started.game and started.t.worldSize == 0 and started.t.era == 0 and started.t.climate == 0 and started.t.seaLevel == 1)
+  assert(started.t.slot[1] == 2 and started.t.slot[2] == 2 and started.t.autorunTurnDelay == 1)
+  for _, line in ipairs(printed) do assert(not line:find("VoxDeorumLaunchFailure"), line) end
+end
+
+-- Every setting: world size before the city-state count, difficulty on player 0, every victory by
+-- membership, and a civilization or random for every seat after the size.
+do
+  local calls, _, started = run([[
+  majors = 4, mapSize = "WORLDSIZE_TINY", cityStates = 3, difficulty = "HANDICAP_IMMORTAL", speed = "GAMESPEED_QUICK",
+  era = "ERA_CLASSICAL", climate = "CLIMATE_TROPICAL", seaLevel = "SEALEVEL_HIGH", victories = { "VICTORY_DOMINATION" },
+  assignCivilizations = true, civilizations = { { seat = 1, type = "CIVILIZATION_ROME" }, { seat = 3, type = "CIVILIZATION_ENGLAND" } },
+]], "{ 2, 2, 2, 2 }")
+  assert(sequence(calls) == "SetRandomWorldSize(false) SetWorldSize(1) SetNumMinorCivs(3) SetHandicap(0,6) SetGameSpeed(3) "
+    .. "SetVictory(0,false) SetVictory(1,false) SetVictory(2,true) SetVictory(3,false) SetVictory(4,false) "
+    .. "SetCivilization(0,-1) SetCivilization(1,30) SetCivilization(2,-1) SetCivilization(3,5)", sequence(calls))
+  assert(started.game and started.t.worldSize == 1 and started.t.era == 1 and started.t.climate == 1 and started.t.seaLevel == 2)
+end
+
+-- A game block without picks still resets every seat, so a saved LastCiv cannot fill seat 0.
+do
+  local calls = run([[
+  majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
+  assignCivilizations = true, civilizations = {  },
+]], "{ 2, 2 }")
+  assert(sequence(calls) == "SetCivilization(0,-1) SetCivilization(1,-1)", sequence(calls))
+end
+
+-- Refused settings print this launch's marker with the field and never start the game.
+local refusals = {
+  { [[civilizations = { { seat = 1, type = "CIVILIZATION_RMOE" } },]], "game.civilizations[1]: CIVILIZATION_RMOE is unknown" },
+  { [[civilizations = { { seat = 0, type = "CIVILIZATION_MINOR" } },]], "game.civilizations[0]: CIVILIZATION_MINOR is not a playable major civilization" },
+  { [[civilizations = { { seat = 1, type = "CIVILIZATION_HUMAN_ONLY" } },]], "game.civilizations[1]: CIVILIZATION_HUMAN_ONLY cannot be played by the AI" },
+  { [[civilizations = { { seat = 1, type = "CIVILIZATION_LEADERLESS" } },]], "game.civilizations[1]: CIVILIZATION_LEADERLESS has no leader" },
+  { [[civilizations = {  }, difficulty = "HANDICAP_MISSING",]], "game.difficulty: HANDICAP_MISSING is not in the game data" },
+  { [[civilizations = {  }, victories = { "VICTORY_TIME", "VICTORY_RELIGION" },]], "game.victories: VICTORY_RELIGION is not in the game data" },
+}
+for _, case in ipairs(refusals) do
+  local calls, printed, started = run([[
+  majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
+  assignCivilizations = true, ]] .. case[1] .. "\n", "{ 2, 2 }")
+  assert(#calls == 0, sequence(calls))
+  assert(not started.t and not started.game, case[2])
+  assert(printed[#printed] == "VoxDeorumLaunchFailure test-launch: " .. case[2], printed[#printed])
+end
+
+io.write("start-game-settings: ok\n")
