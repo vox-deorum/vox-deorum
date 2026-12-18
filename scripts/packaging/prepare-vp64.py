@@ -36,7 +36,7 @@ def release_dll():
             incoming = Path(tmp) / vd.DLL
             result = subprocess.run(['curl.exe', '-fsSL', '--retry', '2', '-o', incoming, url])
             if result.returncode:
-                sys.exit(f'Cannot download {tag}. Check the connection and confirm the DLL build was promoted.')
+                sys.exit(f'Cannot download {tag}. Check the connection and confirm the push workflow published the DLL.')
             if vd.sha(incoming) != pin['sha256']:
                 sys.exit(f'SHA-256 mismatch: {url}')
             incoming.replace(dll)

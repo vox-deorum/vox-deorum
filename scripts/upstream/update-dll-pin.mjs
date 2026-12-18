@@ -32,8 +32,8 @@ export function updateDllPin(root, dryRun = false) {
     if (!error.message.includes('HTTP 404')) throw error;
     throw new Error(
       `GitHub could not find or access release ${repo}@${tag} (HTTP 404). ` +
-      'CI uploads an artifact only. Check repository access or publish the matching build ' +
-      'as described in docs/developers/distribution/releasing.md#the-pre-built-dll.'
+      'Check repository access and wait for the vox-deorum-vp64 push build to publish. ' +
+      'See docs/developers/distribution/releasing.md#the-pre-built-dll.'
     );
   }
   const asset = release.assets.find(item => item.name === 'CvGameCore_Expansion2.dll');

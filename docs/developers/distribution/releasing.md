@@ -34,22 +34,9 @@ The message is the `release_notes` input when one is given. Otherwise the workfl
 
 The installer and source setup share `scripts/dll-release-info.json`. It pins the full `civ5-dll` commit and the SHA-256 of its x64 Release gamecore. Setup verifies the checkout and binary, including cache hits. MCP reads the VP version and DLL release tag from `scripts/.dll-cache/`.
 
-To promote a successful **Build Vox Deorum x64** push on `vox-deorum-vp64`, check out its exact commit in `civ5-dll`. From the parent checkout, run the following in PowerShell. Use a fresh output folder. The `gh release create` step publishes the DLL and matching symbols on GitHub.
+On each push to `vox-deorum-vp64`, **Build Vox Deorum x64** publishes the Release DLL and matching PDB as `vd-x64-<full commit SHA>` after Debug and Release pass. Reruns preserve existing releases. Pull requests and manual runs do not publish.
 
-```powershell
-$repo = 'CIVITAS-John/vox-populi'
-$sha = git -C civ5-dll rev-parse HEAD
-$run = gh run list -R $repo --workflow build_vd.yml --branch vox-deorum-vp64 --event push --commit $sha --status success --limit 1 --json databaseId --jq '.[0].databaseId'
-if (!$run) { throw 'Missing successful x64 build' }
-$dir = "temp/pin-$run"
-gh run download $run -R $repo -n vd-x64-release -D $dir
-if ($LASTEXITCODE) { throw 'Download failed' }
-gh release create "vd-x64-$sha" -R $repo --target $sha --latest=false --notes "VD x64 Release from run $run" "$dir/CvGameCore_Expansion2.dll" "$dir/CvGameCore_Expansion2.pdb"
-if ($LASTEXITCODE) { throw 'Publication failed' }
-npm run update:dll
-```
-
-Use `npm run update:dll -- --dry-run` to inspect a published release without writing the pin. Commit the pin and the submodule pointer together. Ordinary CI runs do not publish releases.
+Wait for the push workflow to finish, then run `npm run update:dll` from the parent checkout with `civ5-dll` at that commit. Add `-- --dry-run` to inspect the release without writing the pin. Commit the pin and the submodule pointer together.
 
 `scripts/packaging/prepare-vp64.py` uses the submodule deployment helpers to stage the official live server, proxy, helper and supporting files with the VD x64 gamecore. It updates the manifest and purity hashes, checks the live libraries and stages EUI assets and the mod. The standard 22-civ VP DLL from the submodule supplies the verified x86 fallback. The standalone server cannot serve a live client.
 
