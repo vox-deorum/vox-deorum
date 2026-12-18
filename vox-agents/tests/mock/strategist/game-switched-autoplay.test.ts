@@ -44,6 +44,23 @@ vi.mock('../../../src/game/vox-civilization.js', () => ({
   },
 }));
 
+const standalone = vi.hoisted(() => ({
+  prefix: 'test',
+  onGameExit: vi.fn(),
+  hasCheckpoint: vi.fn(async () => true),
+  startGame: vi.fn(async () => true),
+  killGame: vi.fn(async () => true),
+  close: vi.fn(async (requestClose: () => Promise<unknown>) => { await requestClose(); }),
+  destroy: vi.fn(),
+}));
+
+vi.mock('../../../src/game/standalone-host.js', () => ({
+  StandaloneHost: class {
+    /** Share launch and shutdown spies across the test session. */
+    constructor() { Object.assign(this, standalone); }
+  },
+}));
+
 vi.mock('../../../src/agents/models/resolution.js', () => ({
   ensureModelsResolved: modelMocks.ensureModelsResolved,
   selectModelReference: modelMocks.selectModelReference,
@@ -114,6 +131,69 @@ const luaScripts = () => mcp.calls('lua-executor').map((c) => String(c.args.Scri
 const luaCalls = () => mcp.calls('lua-executor').map((c) => c.args);
 
 describe('strategist session startup', () => {
+  /** Start a session without seats so only host and notification behavior is exercised. */
+  async function launch(headless = true) {
+    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: true }));
+    mcp.respondWith('set-production-mode', textResult(true));
+    if (!headless) vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
+    const manager = { attachGameID: vi.fn(), releaseCell: vi.fn() };
+    const s = new StrategistSession({
+      name: 'recovery', type: 'strategist', gameMode: 'start', autoPlay: headless, llmPlayers: {},
+    }, manager as any, { seatingMap: {}, rotation: 0, seedIndex: 0, claimedAt: 'trivial' }, headless);
+    const started = s.start();
+    await vi.waitFor(() => expect(mcp.connect).toHaveBeenCalled());
+    return { s, manager, started };
+  }
+
+  it('reports failed standalone shutdown after archiving and still releases all resources', async () => {
+    const { s, manager, started } = await launch();
+    await gameSwitched(s, 0);
+    standalone.close.mockRejectedValueOnce(new Error('child still running'));
+    standalone.destroy.mockClear();
+    mcp.disconnect.mockClear();
+    mcp.emitNotification({ event: 'PlayerVictory', gameID: 'G1', turn: 301, playerID: 7 });
+    await expect(started).rejects.toThrow(/child still running/);
+    expect(standalone.destroy).toHaveBeenCalledOnce();
+    expect(mcp.disconnect).toHaveBeenCalledOnce();
+    expect(manager.releaseCell).toHaveBeenCalledWith(expect.anything(), true);
+  });
+
+  it('continues listening after a desktop transition fails', async () => {
+    const { s, started } = await launch(false);
+    try {
+      mcp.failWith('lua-executor', 'desktop disconnected');
+      mcp.emitNotification({ event: 'GameSwitched', gameID: 'G1', turn: 0 });
+      await vi.waitFor(() => expect(luaScripts()).toHaveLength(1));
+      mcp.respondWith('lua-executor', structuredResult({ Success: true }));
+      mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 0 });
+      await vi.waitFor(() => expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2' }));
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it.each([true, false])('retries a fresh standalone game only before its first checkpoint (checkpoint: %s)', async (checkpoint) => {
+    const { s, manager, started } = await launch();
+    try {
+      await gameSwitched(s, 0);
+      standalone.hasCheckpoint.mockResolvedValueOnce(checkpoint);
+      await standalone.onGameExit.mock.calls.at(-1)![0](1);
+      mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 0 });
+      if (checkpoint) {
+        await expect(started).rejects.toThrow(/G2/);
+        expect(s.getStatus()).toMatchObject({ state: 'error', gameID: 'G1' });
+        expect(manager.attachGameID).toHaveBeenCalledOnce();
+      } else {
+        await vi.waitFor(() => expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2' }));
+        expect(manager.attachGameID).toHaveBeenCalledTimes(2);
+      }
+    } finally {
+      await s.shutdown();
+    }
+    if (!checkpoint) await started;
+  });
+
   it('should join an already loaded game after production setup when MCP is already connected', async () => {
     vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
     const productionReady = deferred();
@@ -645,6 +725,47 @@ describe('handleGameSwitched player preparation', () => {
   function rememberPlayers(s: StrategistSession): void {
     preparedPlayers.push(...(s as any).activePlayers.values());
   }
+
+  it('keeps standalone paused until the seat is ready and closes on archived victory', async () => {
+    vi.mocked(voxCivilization.updateSkipAnimations).mockClear();
+    vi.mocked(voxCivilization.startGame).mockClear();
+    standalone.startGame.mockClear();
+    standalone.close.mockClear();
+    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: true }));
+    mcp.respondWith('set-production-mode', textResult(true));
+    const ready = deferred();
+    execute.mockImplementation(async (onReady: () => void) => {
+      await ready.promise;
+      onReady();
+    });
+    const s = new StrategistSession({
+      name: 'self-play', type: 'strategist', gameMode: 'start', autoPlay: true,
+      llmPlayers: { 7: { strategist: 'none-strategist' } },
+    }, { attachGameID: vi.fn(), releaseCell: vi.fn() } as any,
+    { seatingMap: { 7: 7 }, rotation: 0, seedIndex: 0, claimedAt: 'trivial' }, true);
+    const started = s.start();
+    try {
+      await vi.waitFor(() => expect(mcp.connect).toHaveBeenCalled());
+      expect(standalone.startGame).toHaveBeenCalled();
+      expect(voxCivilization.startGame).not.toHaveBeenCalled();
+      expect(voxCivilization.updateSkipAnimations).not.toHaveBeenCalled();
+      mcp.emitNotification({ event: 'GameSwitched', gameID: 'G-headless', turn: 0 });
+      await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
+      rememberPlayers(s);
+      const resume = expect.stringContaining('Game.SetPausePlayer(-1)');
+      expect(luaScripts()).not.toContainEqual(resume);
+      ready.resolve();
+      await vi.waitFor(() => expect(luaScripts()).toContainEqual(resume));
+      expect(standalone.close).not.toHaveBeenCalled();
+      mcp.emitNotification({ event: 'PlayerVictory', gameID: 'G-headless', turn: 301, playerID: 7 });
+      await started;
+      expect(standalone.close).toHaveBeenCalledOnce();
+      expect(luaScripts()).toContainEqual(expect.stringContaining('Events.UserRequestClose()'));
+    } finally {
+      ready.resolve();
+      await s.shutdown();
+    }
+  });
 
   it('should restore each active mark on reconnect and attempt every clear during shutdown', async () => {
     const s = preparedSession(false);

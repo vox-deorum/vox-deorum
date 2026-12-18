@@ -357,12 +357,14 @@ describe('VoxCivilization (mock tier)', () => {
         .mockResolvedValueOnce(true).mockResolvedValue(false);
 
       // Two misses, a successful check, then two more misses.
-      await vi.advanceTimersByTimeAsync(25_000);
+      const pollMs = 3000;
+      await vi.advanceTimersByTimeAsync(5 * pollMs);
+      expect(mIsRunning).toHaveBeenCalledTimes(5);
       expect(onExit).not.toHaveBeenCalled();
       expect(civ.isGameRunning()).toBe(true);
 
       // The third consecutive miss confirms the exit.
-      await vi.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(pollMs);
       expect(mIsRunning).toHaveBeenCalledWith(909);
       expect(onExit).toHaveBeenCalledWith(0);
       expect(civ.isGameRunning()).toBe(false);

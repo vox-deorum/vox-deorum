@@ -32,6 +32,8 @@ const logger = createLogger('strategist-loop');
 
 export interface StrategistLoopOptions {
   config: StrategistSessionConfig;
+  /** Launch each repetition with the standalone server instead of desktop Civ V. */
+  headless?: boolean;
   /** Caps iterations; pass `Number.POSITIVE_INFINITY` for auto-repetition. */
   maxRepetitions: number;
   /** Stop when the current seating x seed cycle is complete instead of rolling over. */
@@ -51,6 +53,7 @@ export interface StrategistLoopOptions {
   shouldStop?: () => boolean;
 }
 
+/** Run successive games with the same host selection and seating cycle. */
 export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<void> {
   const seatingManager = new SeatingStateManager({
     ...buildSeatingManagerOptions(opts.config),
@@ -74,7 +77,7 @@ export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<vo
       }
     }
 
-    const session = new StrategistSession(opts.config, seatingManager, claim);
+    const session = new StrategistSession(opts.config, seatingManager, claim, opts.headless);
     opts.onSession?.(session);
     try {
       await session.start();

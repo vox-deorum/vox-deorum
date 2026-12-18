@@ -60,12 +60,19 @@ How the game starts is chosen at launch and is not saved in a config:
 | (none)         | Start a new game.        |
 | `--load`, `-l` | Load a save.             |
 | `--wait`, `-w` | Wait for a manual start. |
+| `--headless` | Run autoplay in the local VP64 Release server. Supports `--load`; requires AI seats and no visual production. |
 
 Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay`/`-a`, `--repetition`/`-r`, and `--seed`.
 
+For example, run `scripts\vox-deorum.cmd strategist --config self-play.json --headless` after building the [Release server](../../../civ5-dll/building.md) and loading the Vox Deorum mods in desktop Civ V. Close Civ V first. The server uses the VP64 installer's game and user folders to copy the modded databases and Lua files into a private directory. It waits for game identity and seat setup before playing. After MCP archives victory, the session closes the server and the loop can start the next game.
+
+Headless `--load` picks the latest save under `ModdedSaves\single`, skipping victory files and numbered slots from finished standalone games. Crash recovery uses the latest completed slot with this session's prefix in `single\auto`, falling back to the original load file if needed. The session checks the game ID again before resuming. A fresh game interrupted before the first checkpoint on turn one retries with the same seeds and a new game ID.
+
+Use ASCII paths for the Release build, temporary folder and saves because VP64 reads paths through the Windows code page. For a custom Bridge connection, set `gamepipe_ID` or `gamepipe_TCP_PORT` in the launch environment. Each game keeps up to five numbered saves and a victory save. After an unexpected exit the console reports where to find the server logs.
+
 ## Crash recovery
 
-`VoxCivilization` checks the Civ V process ID every five seconds. It reports an exit after three consecutive checks fail to find the process. A successful check resets the count.
+`VoxCivilization` checks the desktop Civ V process ID every three seconds. It reports an exit after three consecutive checks fail to find the process. A successful check resets the count. The standalone host listens for its child process to exit directly.
 
 When the DLL disconnects, the session gives the game three minutes (`reconnectTimeoutMs`) to come back. Only `DLLConnected` ends the deadline. A bridge reconnect or `GameSwitched` alone does not, since MCP still has setup to finish. A newer disconnect replaces the deadline, and a process exit or shutdown cancels it.
 

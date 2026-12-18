@@ -14,7 +14,7 @@ import { loadConfigFromFile, getConfigsDir } from "../agents/config/load.js";
 import { StrategistSession } from "./session/strategist-session.js";
 import { runStrategistLoop } from "./session/loop.js";
 import { resolveMaxRepetitions } from "./session/repetition.js";
-import { StrategistSessionConfig } from "../types/config.js";
+import { isHumanControl, isVisualMode, type StrategistSessionConfig } from "../types/config.js";
 import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import * as readline from 'node:readline';
@@ -34,6 +34,10 @@ const { values } = parseArgs({
       type: 'string',
       short: 'c',
       default: 'play-simple.json'
+    },
+    headless: {
+      type: 'boolean',
+      default: false
     },
     load: {
       type: 'boolean',
@@ -73,6 +77,7 @@ const { values } = parseArgs({
 const configFile = values.config as string;
 const isLoadMode = values.load as boolean;
 const isWaitMode = values.wait as boolean;
+const headless = values.headless === true;
 
 // Default configuration (interactive mode)
 const defaultConfig: StrategistSessionConfig = {
@@ -165,6 +170,11 @@ const sessionConfig: StrategistSessionConfig = {
   ),
   gameMode,
 };
+
+if (headless && (isWaitMode || !sessionConfig.autoPlay || isHumanControl(sessionConfig) || isVisualMode(sessionConfig.production))) {
+  logger.error('--headless requires autoplay with AI seats and no visual production. Use a new game or --load instead of --wait.');
+  process.exit(1);
+}
 
 try {
   // Validate config-file seeds before applying CLI overrides. This catches bad
@@ -269,7 +279,7 @@ process.stdin.on('data', (key) => {
  * Runs configured number of game sessions with the selected strategist.
  */
 async function main() {
-  logger.info(`Starting in ${sessionConfig.gameMode} mode`);
+  logger.info(`Starting in ${sessionConfig.gameMode} mode${headless ? ' (headless)' : ''}`);
 
   // "auto" repetition runs until the seating × seed cycle completes; the loop itself terminates
   // on `claimNextCell() === null` (cycle finished), so here we only set the cap.
@@ -278,6 +288,7 @@ async function main() {
   try {
     await runStrategistLoop({
       config: sessionConfig,
+      headless,
       maxRepetitions,
       stopAfterCurrentCycle: isAutoRepetition && cycleEnabled,
       onSession: (s) => { session = s; },

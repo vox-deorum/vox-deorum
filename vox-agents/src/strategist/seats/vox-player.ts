@@ -311,12 +311,19 @@ export class VoxPlayer {
     await this.strategistMarkWrite;
   }
 
+  /** Start the long-running loop and wait only for the seat's initial DLL writes. */
+  startUntilReady(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.execute(resolve).then(() => reject(new Error(`Seat ${this.playerID} stopped before startup`)), reject);
+    });
+  }
+
   /**
    * Main execution loop with observation span.
    * Processes turn notifications and executes the strategist agent for each turn.
    * Tracks telemetry and token usage throughout the game.
    */
-  async execute(): Promise<void> {
+  async execute(onReady?: () => void): Promise<void> {
     const tracer = trace.getTracer('vox-player');
     const span = tracer.startSpan(`player.${this.parameters.gameID}.${this.playerID}`, {
       attributes: {
@@ -340,6 +347,8 @@ export class VoxPlayer {
 
         // Resume the game in case the vox agent was aborted
         await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
+
+        onReady?.();
 
         while (!this.aborted) {
 

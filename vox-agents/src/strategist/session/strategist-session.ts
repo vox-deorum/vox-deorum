@@ -12,6 +12,7 @@ import { mcpClient, type GameEventNotification } from "../../agents/mcp/mcp-clie
 import { VoxPlayer } from "../seats/vox-player.js";
 import { HumanDecisionBus, type HumanDecisionSubmission } from "../seats/human-decision-bus.js";
 import { IngameBridge } from "../../diplomacy/ingame/ingame-bridge.js";
+import { StandaloneHost } from "../../game/standalone-host.js";
 import { voxCivilization } from "../../game/vox-civilization.js";
 import { setTimeout } from 'node:timers/promises';
 import { VoxSession } from "../../agents/runtime/vox-session.js";
@@ -40,6 +41,9 @@ import {
   buildStrategicViewLua,
 } from "../../game/control-lua.js";
 
+/** Process operations shared by desktop Civ V and a session-owned VP64 child. */
+type GameHost = Pick<typeof voxCivilization, 'startGame' | 'onGameExit' | 'killGame' | 'destroy'>;
+
 const logger = createLogger('StrategistSession');
 const markClearTimeoutMs = 3000;
 /** How long Civ V gets to finish reconnecting after the DLL drops before the session treats it as hung. */
@@ -53,6 +57,8 @@ const reconnectTimeoutMs = 180_000;
  * @class
  */
 export class StrategistSession extends VoxSession<StrategistSessionConfig> {
+  private readonly host: GameHost;
+  private readonly standalone?: StandaloneHost;
   private activePlayers = new Map<number, VoxPlayer>();
   private finishPromise: Promise<void>;
   private victoryResolve?: () => void;
@@ -113,6 +119,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private claimReleased = false;
   /** Set on PlayerVictory — the MCP server only sends this after the game archive is on disk, so it's the single "succeeded" signal. */
   private victoryObserved = false;
+  /** A child still running after shutdown must block the next repetition. */
+  private closeError?: Error;
 
   /**
    * Wire the session against the manager that owns the cycle state (so
@@ -122,7 +130,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * recovered from the launched game on `GameSwitched`. The loop owns the
    * manager and cycle progression; the session just runs the game.
    */
-  constructor(config: StrategistSessionConfig, seatingManager: SeatingStateManager, seatingClaim: SeatingClaim | null) {
+  constructor(config: StrategistSessionConfig, seatingManager: SeatingStateManager, seatingClaim: SeatingClaim | null, headless = false) {
     super(config);
     this.finishPromise = new Promise((resolve) => {
       this.victoryResolve = resolve;
@@ -131,8 +139,67 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.seatingManager = seatingManager;
     this.seatingClaim = seatingClaim ?? undefined;
 
-    voxCivilization.onGameExit(this.handleGameExit.bind(this));
-    voxCivilization.onGameBound(this.handleGameBound.bind(this));
+    if (headless) this.standalone = new StandaloneHost();
+    this.host = this.standalone ?? voxCivilization;
+    this.host.onGameExit(code => this.handleGameExit(code).catch(error => this.failSession(error)));
+    if (!headless) voxCivilization.onGameBound(this.handleGameBound.bind(this));
+  }
+
+  /** Configure desktop rendering, capture and observer settings before launch. */
+  private async configureDesktop(): Promise<void> {
+    // Human-control sessions ride the existing visual-mode gating: animations
+    // on, no strategic-view toggle, and the DLL AI-turn cooldown. Normalize an
+    // unset/'none' production to 'test' so all of that engages from one config.
+    // Explicit 'livestream'/'recording' pass through (recording a human session
+    // is legitimate).
+    if (isHumanControl(this.config) && !isVisualMode(this.config.production)) {
+      logger.warn(
+        `Human-control session: normalizing production mode from '${this.config.production ?? 'none'}' to 'test' ` +
+        `(animations on, normal view, no observer UI).`
+      );
+      this.config.production = 'test';
+    }
+
+    // Configure animation skipping based on mode (skip in full-auto mode)
+    if (isVisualMode(this.config.production)) {
+      await voxCivilization.updateSkipAnimations(false);   // animations play for viewers
+    } else if (!this.isInteractiveMode) {
+      await voxCivilization.updateSkipAnimations(true);    // skip animations in full-auto mode
+    } else {
+      // Interactive non-visual: a human is playing — undo the quick-combat/
+      // quick-movement flags a previous observe session wrote. The ini is only
+      // read at launch, so a live-takeover keeps old values until Civ restarts.
+      await voxCivilization.updateSkipAnimations(false);
+    }
+
+    // Launch the DirectX 11 build unless the user turned it off.
+    voxCivilization.setUseDX11(config.useDX11 !== false);
+
+    // Initialize OBS for recording/livestreaming (before game launch so scenes
+    // are ready). The executable is a first guess; handleGameBound corrects it
+    // once a real process is bound.
+    const obsReady = await this.obsCall('initialize',
+      () => obsManager.initialize(this.config.production!, config.obs, voxCivilization.getGameExecutable())
+    );
+    if (obsReady) {
+      this.production = new ProductionController(obsManager, this.config.production!);
+      logger.info('OBS initialized successfully for production mode');
+    } else if (isObsMode(this.config.production)) {
+      logger.warn('OBS initialization failed — session will continue without recording');
+    }
+
+    // Enable AI Observer mod in non-interactive mode, but never for human
+    // control: the human watches the plain client through their civ's fog of
+    // war, with no observer overlays.
+    voxCivilization.setAiObserver(!this.isInteractiveMode && !isHumanControl(this.config));
+  }
+
+  /** Surface asynchronous setup and recovery failures to the repetition loop. */
+  private failSession(error: unknown): void {
+    if (this.abortController.signal.aborted) return;
+    this.onStateChange('error', errorMessage(error));
+    this.abortController.abort();
+    this.victoryResolve?.();
   }
 
   /**
@@ -179,51 +246,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         );
       }
 
-      // Human-control sessions ride the existing visual-mode gating: animations
-      // on, no strategic-view toggle, and the DLL AI-turn cooldown. Normalize an
-      // unset/'none' production to 'test' so all of that engages from one config.
-      // Explicit 'livestream'/'recording' pass through (recording a human session
-      // is legitimate).
-      if (isHumanControl(this.config) && !isVisualMode(this.config.production)) {
-        logger.warn(
-          `Human-control session: normalizing production mode from '${this.config.production ?? 'none'}' to 'test' ` +
-          `(animations on, normal view, no observer UI).`
-        );
-        this.config.production = 'test';
-      }
-
-      // Configure animation skipping based on mode (skip in full-auto mode)
-      if (isVisualMode(this.config.production)) {
-        await voxCivilization.updateSkipAnimations(false);   // animations play for viewers
-      } else if (!this.isInteractiveMode) {
-        await voxCivilization.updateSkipAnimations(true);    // skip animations in full-auto mode
-      } else {
-        // Interactive non-visual: a human is playing — undo the quick-combat/
-        // quick-movement flags a previous observe session wrote. The ini is only
-        // read at launch, so a live-takeover keeps old values until Civ restarts.
-        await voxCivilization.updateSkipAnimations(false);
-      }
-
-      // Launch the DirectX 11 build unless the user turned it off.
-      voxCivilization.setUseDX11(config.useDX11 !== false);
-
-      // Initialize OBS for recording/livestreaming (before game launch so scenes
-      // are ready). The executable is a first guess; handleGameBound corrects it
-      // once a real process is bound.
-      const obsReady = await this.obsCall('initialize',
-        () => obsManager.initialize(this.config.production!, config.obs, voxCivilization.getGameExecutable())
-      );
-      if (obsReady) {
-        this.production = new ProductionController(obsManager, this.config.production!);
-        logger.info('OBS initialized successfully for production mode');
-      } else if (isObsMode(this.config.production)) {
-        logger.warn('OBS initialization failed — session will continue without recording');
-      }
-
-      // Enable AI Observer mod in non-interactive mode, but never for human
-      // control: the human watches the plain client through their civ's fog of
-      // war, with no observer overlays.
-      voxCivilization.setAiObserver(!this.isInteractiveMode && !isHumanControl(this.config));
+      if (!this.standalone) await this.configureDesktop();
 
       // In wait mode, prompt the user to start the game manually
       if (this.config.gameMode === 'wait') {
@@ -233,10 +256,12 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       // The seed set comes from the (always-present) seating claim; trivial
       // mode supplies seedSets[0] directly, cycle mode picks per cell.
-      const started = await voxCivilization.startGame(luaScript, playerCount, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.config.mapScript);
+      const started = await this.host.startGame(luaScript, playerCount, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.config.mapScript);
       if (!started) {
         throw new Error('Failed to start Civilization V');
       }
+
+      if (this.standalone) this.armReconnectTimer();
 
       // A new connection gets GameSwitched even when the game is already loaded.
       if (mcpClient.connected) await mcpClient.disconnect();
@@ -257,7 +282,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
           if (this.abortController.signal.aborted || mcpKillCounter !== this.mcpKillCounter) return;
           this.mcpKillCounter++;
           logger.error(`Critical MCP tool error in ${toolName}, killing game process`, error);
-          await voxCivilization.killGame();
+          await this.host.killGame();
         });
       });
 
@@ -270,41 +295,12 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         }
         if (this.abortController.signal.aborted) return;
 
-        // The notification now has 'event' field instead of 'message'
-        switch (params.event) {
-          case "PlayerDoneTurn":
-            await this.handlePlayerDoneTurn(params);
-            break;
-          case "GameSwitched":
-            await this.handleGameSwitched(params);
-            break;
-          case "PlayerVictory":
-            await this.handlePlayerVictory(params);
-            break;
-          case "HumanDecision":
-            this.handleHumanDecision(params);
-            break;
-          case "DiplomacyPanelOpened":
-          case "DiplomacyChatMessage":
-          case "DiplomacyDealAction":
-          case "DiplomacyTranscriptRequest":
-            this.ingameBridge.handleNotification(params);
-            break;
-          case "DLLConnected":
-            // Transition to running state when DLL connects (game is initialized)
-            await this.handleDLLConnected(params);
-            break;
-          case "DLLDisconnected":
-            this.handleDLLDisconnected();
-            break;
-          case "PlayerPanelSwitch":
-          case "AnimationStarted":
-            await this.obsCall('handleRenderEvent',
-              () => this.production!.handleRenderEvent(params.event, params));
-            break;
-          default:
-            logger.info(`Received game event notification: ${params.event}`, params);
-            break;
+        try {
+          await this.handleNotification(params);
+        } catch (error) {
+          // Desktop tool failures already trigger process recovery via onToolError.
+          if (this.standalone) this.failSession(error);
+          else logger.error(`Failed to handle ${params.event}`, error);
         }
       });
 
@@ -312,17 +308,58 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       // Wait for victory, shutdown, or a fatal setup validation failure.
       await this.finishPromise;
+      if (this.closeError) throw this.closeError;
       if (this.state === 'error') {
         throw new Error(this.errorMessage ?? 'Strategist session failed');
       }
     } catch (error) {
+      if (this.state === 'stopped') throw error;
       this.ingameBridge.dispose();
       this.detachMcpListeners();
       logger.error('Session failed with error:', error);
       this.onStateChange('error', errorMessage(error));
-      await voxCivilization.restoreLaunchSettings();
+      if (!this.standalone) await voxCivilization.restoreLaunchSettings();
       sessionRegistry.unregister(this.id);
       throw error;
+    }
+  }
+
+  /** Dispatch events after the MCP connection and production mode are ready. */
+  private async handleNotification(params: GameEventNotification): Promise<void> {
+    switch (params.event) {
+      case "PlayerDoneTurn":
+        await this.handlePlayerDoneTurn(params);
+        break;
+      case "GameSwitched":
+        await this.handleGameSwitched(params);
+        break;
+      case "PlayerVictory":
+        await this.handlePlayerVictory(params);
+        break;
+      case "HumanDecision":
+        this.handleHumanDecision(params);
+        break;
+      case "DiplomacyPanelOpened":
+      case "DiplomacyChatMessage":
+      case "DiplomacyDealAction":
+      case "DiplomacyTranscriptRequest":
+        this.ingameBridge.handleNotification(params);
+        break;
+      case "DLLConnected":
+        // Transition to running state when DLL connects (game is initialized)
+        await this.handleDLLConnected(params);
+        break;
+      case "DLLDisconnected":
+        this.handleDLLDisconnected();
+        break;
+      case "PlayerPanelSwitch":
+      case "AnimationStarted":
+        await this.obsCall('handleRenderEvent',
+          () => this.production!.handleRenderEvent(params.event, params));
+        break;
+      default:
+        logger.info(`Received game event notification: ${params.event}`, params);
+        break;
     }
   }
 
@@ -399,9 +436,16 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     try {
       await this.clearStrategistMarks(players);
 
-      // For a clean autoplay victory, ask Civ to close itself first so the
-      // save file is written before MCP copies it into the archive.
-      if (wasVictory && this.config.autoPlay) {
+      // MCP sends PlayerVictory after archiving. Keep the child responsive until then.
+      if (this.standalone) {
+        const prefix = JSON.stringify(this.standalone.prefix);
+        await this.standalone.close(() => mcpClient.callTool("lua-executor", {
+          Script: `if VoxDeorumHost == ${prefix} then Events.UserRequestClose() end`, Target: "client",
+        }, { retry: false, emitToolError: false })).catch(error => {
+          this.closeError = new Error(`Failed to close standalone game: ${errorMessage(error)}`);
+          logger.error(this.closeError.message);
+        });
+      } else if (wasVictory && this.config.autoPlay) {
         await this.requestVoluntaryGameShutdown();
       } else {
         // No autoplay victory path — give in-flight player work a chance to flush
@@ -414,8 +458,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         logger.warn(`mcpClient.disconnect failed (non-fatal): ${errorMessage(err)}`);
       });
 
-      await voxCivilization.restoreLaunchSettings().catch(() => { });
-      voxCivilization.destroy();
+      if (!this.standalone) await voxCivilization.restoreLaunchSettings().catch(() => { });
+      this.host.destroy();
 
       // The seating release mirrors the session outcome. A victory in a player
       // restart with different seeds does not complete the scheduled cell.
@@ -477,7 +521,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     logger.info(`Requesting voluntary shutdown of the game...`);
     mcpClient.callTool("lua-executor", { Script: `Events.UserRequestClose();`, Target: "client" }).catch(() => null);
     await setTimeout(5000);
-    const killed = await voxCivilization.killGame();
+    const killed = await this.host.killGame();
     logger.info(`Sent killing signals to the game: ${killed}`);
   }
 
@@ -590,6 +634,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // If nothing is changing, ignore this
     if (!params.gameID || params.gameID === this.lastGameID) return;
     if (this.state === 'stopping' || this.state === 'stopped') return;
+    if (this.standalone && this.lastGameID) {
+      throw new Error(`Standalone recovery expected game ${this.lastGameID}, received ${params.gameID}`);
+    }
     // Decide the seed policy before anything changes or awaits. Only a player
     // restart inside a running Civ V process may roll different seeds; the first
     // launch, an attachment and crash recovery must reproduce the claim's seeds.
@@ -598,6 +645,19 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // so nothing resumes play before the new game's seeds are verified.
     this.pendingSwitches++;
     try {
+      if (this.standalone) {
+        // MCP can replay a previous client's GameSwitched while our child is still loading.
+        try {
+          await this.checkStandalone(params.gameID, false);
+        } catch (error) {
+          logger.warn(`Waiting for the standalone game: ${errorMessage(error)}`);
+          return;
+        }
+        if (this.lastGameID === params.gameID || this.abortController.signal.aborted) return;
+        // DLLConnected can arrive during the identity query, before lastGameID is bound.
+        this.dllConnected = true;
+        this.recoveryPending = false;
+      }
       await this.switchGame({ ...params, gameID: params.gameID }, playerRestart);
     } finally {
       this.pendingSwitches--;
@@ -623,7 +683,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // Civ has read config.ini by the time a game is in, so put the user's
     // settings back now rather than at session end. A later crash or a killed
     // session then cannot leave the launch overrides behind.
-    await voxCivilization.restoreLaunchSettings();
+    if (!this.standalone) await voxCivilization.restoreLaunchSettings();
 
     // Load/wait mode binds to a game launched outside our control (typically a
     // resumed controlled save). Its seeds + seating are already baked in, so
@@ -639,7 +699,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         logger.error(message);
         this.onStateChange('error', message);
         this.abortController.abort();
-        await voxCivilization.killGame();
+        await this.host.killGame();
         this.victoryResolve?.();
         return;
       }
@@ -718,7 +778,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       logger.error(message);
       this.onStateChange('error', message);
       this.abortController.abort();
-      await voxCivilization.killGame();
+      await this.host.killGame();
       this.victoryResolve?.();
       return;
     }
@@ -729,9 +789,16 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       await this.disposePlayers(players);
       return;
     }
+    const ready: Promise<void>[] = [];
     for (const player of players) {
       this.activePlayers.set(player.playerID, player);
-      player.execute();
+      if (this.standalone) ready.push(player.startUntilReady());
+      else void player.execute();
+    }
+    if (this.standalone) {
+      await Promise.all(ready);
+      await this.checkStandalone(params.gameID, true);
+      return;
     }
 
     await setTimeout(3000);
@@ -792,6 +859,25 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     }
   }
 
+  /** Check both the child's launch token and MCP's persisted game ID in the same call that releases the pause. */
+  private async checkStandalone(gameID: string, resume: boolean): Promise<void> {
+    if (!this.standalone || this.abortController.signal.aborted) return;
+    const response = unwrapMcpResponse(await mcpClient.callTool("lua-executor", {
+      Target: "client",
+      Script: `if VoxDeorumHost ~= ${JSON.stringify(this.standalone.prefix)} then return false end
+for row in Modding.OpenSaveData().Query("SELECT Value FROM Deorum WHERE Key='GameID'") do
+  if row.Value ~= ${JSON.stringify(gameID)} then return false end
+  ${resume ? 'Game.SetPausePlayer(-1)' : ''}
+  return true
+end
+return false`,
+    }, { retry: false, emitToolError: false }), "lua-executor");
+    if (!response.Success || response.Result !== true) {
+      throw new Error(`Could not verify standalone host and game ${gameID}`);
+    }
+    this.clearReconnectTimer();
+  }
+
   /** Release prepared players whose loops never started. A failed release is logged and skipped. */
   private async disposePlayers(players: VoxPlayer[]): Promise<void> {
     for (const player of players) {
@@ -810,10 +896,14 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     // The game finished setup: retire the hang deadline before any await. MCP
     // checks the game ID before this notification, so any recovery switch has
     // already captured its policy and later switches come from the player.
+    if (this.standalone && !this.lastGameID) return; // GameSwitched verifies the first binding.
     this.clearReconnectTimer();
-    this.recoveryPending = false;
+    if (this.standalone && this.dllConnected) return;
     if (!this.dllConnected) {
       this.dllConnected = true;
+      if (this.standalone && this.recoveryPending && this.lastGameID) {
+        await this.checkStandalone(this.lastGameID, false);
+      }
       // A reconnected DLL restores its event IDs from the save. Pipe and SSE can report the same
       // connection, so reset deduplication once per transition.
       this.ingameBridge.resetEventDedup();
@@ -823,9 +913,10 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
         player.clearStartupAcknowledgement();
         player.resetRefreshFailures();
       }
-      // Mark writes log their own failures, so recovery does not wait for them.
-      for (const player of players) void player.setStrategistMark(true);
+      const marks = players.map(player => player.setStrategistMark(true));
+      if (this.standalone) await Promise.all(marks);
     }
+    this.recoveryPending = false;
     await this.recoverGame();
     this.releaseHeldTurns();
   }
@@ -837,15 +928,22 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
    */
   private handleDLLDisconnected(): void {
     this.dllConnected = false;
+    logger.warn('The DLL disconnected');
+    this.armReconnectTimer();
+  }
+
+  /** Also bound the initial and replacement child's wait for a verified MCP game. */
+  private armReconnectTimer(): void {
     this.clearReconnectTimer();
-    logger.warn(`The DLL is no longer connected. Waiting up to ${reconnectTimeoutMs / 1000} seconds for the game to come back...`);
+    logger.info(`Waiting up to ${reconnectTimeoutMs / 1000} seconds for the DLL to connect...`);
     const timer = globalThis.setTimeout(() => {
       if (this.reconnectTimer !== timer) return;
       this.reconnectTimer = undefined;
-      if (this.dllConnected || this.state !== 'running') return;
-      this.onStateChange('error');
+      if (this.abortController.signal.aborted || this.dllConnected) return;
+      if (!this.standalone && this.state !== 'running') return;
+      if (!this.standalone) this.onStateChange('error');
       logger.warn(`The DLL did not reconnect within ${reconnectTimeoutMs / 1000} seconds. Trying to restart the game...`);
-      void voxCivilization.killGame();
+      void this.host.killGame();
     }, reconnectTimeoutMs);
     this.reconnectTimer = timer;
   }
@@ -992,7 +1090,7 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     logger.error(message);
     this.onStateChange('error', message);
     this.abortController.abort();
-    await voxCivilization.killGame();
+    await this.host.killGame();
     this.victoryResolve?.();
     return false;
   }
@@ -1066,6 +1164,11 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
       // Reset model identity on all players so it gets re-sent to the fresh game
       for (const player of this.activePlayers.values()) {
         player.context.resetModelIdentity();
+      }
+      if (this.standalone) {
+        if (!this.lastGameID) throw new Error("Standalone recovery has no game ID");
+        await this.checkStandalone(this.lastGameID, true);
+        return;
       }
       // Recovery relaunches with LoadGame.lua, which reloads the most recent
       // save — and that save can predate this session's control decisions
@@ -1243,9 +1346,23 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     }
     // The next game bound comes from the relaunch, so its seeds are checked strictly.
     this.recoveryPending = true;
+    if (this.standalone) {
+      this.dllConnected = false;
+      this.heldTurns.clear();
+    }
 
-    // If the game wasn't initialized, use the appropriate script based on mode
-    const luaScript = this.config.gameMode === 'start' && this.state === 'starting' ? 'StartGame.lua' :
+    // VP64 first publishes a checkpoint on turn one. Only a fresh launch that
+    // never reached it may retry with the same seeds and a new game identity.
+    const retryFresh = this.config.gameMode === 'start' && (this.standalone
+      ? (this.turn ?? 0) <= 1 && !await this.standalone.hasCheckpoint()
+      : this.state === 'starting');
+    if (this.abortController.signal.aborted) return;
+    if (retryFresh && this.standalone) {
+      this.lastGameID = this.gameID = undefined;
+      for (const player of this.activePlayers.values()) player.abort(false);
+      this.activePlayers.clear();
+    }
+    const luaScript = retryFresh ? 'StartGame.lua' :
       this.config.gameMode === 'wait' ? 'LoadMods.lua' : 'LoadGame.lua';
     const playerCount = this.computePlayerCount(luaScript);
 
@@ -1257,6 +1374,7 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     // Bounded retries — shutdown() handles stopProduction internally.
     if (this.crashRecoveryAttempts >= this.MAX_RECOVERY_ATTEMPTS) {
       logger.error(`Maximum recovery attempts (${this.MAX_RECOVERY_ATTEMPTS}) exceeded. Shutting down session.`);
+      if (this.standalone) throw new Error('Standalone recovery attempts exhausted');
       await this.shutdown();
       return;
     }
@@ -1277,7 +1395,8 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     }
     // The active claim's seeds stay valid across the crash/recovery boundary,
     // so the recovered run stays on the same cycle cell.
-    const started = await voxCivilization.startGame(luaScript, playerCount, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.config.mapScript);
+    const started = await this.host.startGame(luaScript, playerCount, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.config.mapScript);
+    if (this.standalone && started) this.armReconnectTimer();
 
     if (!started) {
       logger.error('Failed to restart the game');
