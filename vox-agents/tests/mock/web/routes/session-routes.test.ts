@@ -167,6 +167,17 @@ describe('session routes', () => {
       expect(runStrategistLoop).not.toHaveBeenCalled();
     });
 
+    it('refuses a retention section, which only headless runs support, before starting the loop', async () => {
+      (runStrategistLoop as Mock).mockClear();
+      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
+      const res = await request(app)
+        .post('/api/session/start')
+        .send({ config: { llmPlayers: { 0: {} }, autoPlay: true, retention: {} } });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/--headless/);
+      expect(runStrategistLoop).not.toHaveBeenCalled();
+    });
+
     it('starts the strategist loop with the request game mode, not a stored mode', async () => {
       (runStrategistLoop as Mock).mockClear();
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);

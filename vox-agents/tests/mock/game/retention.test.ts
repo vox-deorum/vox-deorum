@@ -1,0 +1,150 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  checkRetainedArchive, discardAttemptFolder, publishRetainedGame, resolveRetention, retentionDefaults, retentionProblem,
+  type ResolvedRetention, type RetainedArchive,
+} from '../../../src/game/retention.js';
+
+let root: string;
+let attempt: string;
+let destination: string;
+let run: string;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'vd-retention-'));
+  attempt = join(root, 'data', 'G1-archive-1234');
+  destination = join(root, 'archive', 'self-play');
+  run = join(root, 'runs', 'vd-abc');
+  await mkdir(attempt, { recursive: true });
+  await mkdir(join(run, 'Logs'), { recursive: true });
+  for (const name of ['G1_1.db', 'G1-player-7.db', 'G1_2.Civ5Save', 'G1.zip']) await writeFile(join(attempt, name), name);
+  await writeFile(join(run, 'server.log'), 'log');
+  await writeFile(join(run, 'Logs', 'Lua.log'), 'lua');
+  // Copied assets that pruning could not remove, such as a database Windows kept locked.
+  await mkdir(join(run, 'cache'));
+  await writeFile(join(run, 'cache', 'stats.db'), 'cache');
+  await writeFile(join(run, 'Civ5DebugDatabase.db'), 'assets');
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+/** A complete archive report for game G1 with every optional copy present. */
+function archive(): RetainedArchive {
+  return {
+    gameID: 'G1', winner: 3, turn: 301, victoryType: 2, folder: attempt, attemptId: 'a1',
+    database: join(attempt, 'G1_1.db'), save: join(attempt, 'G1_2.Civ5Save'), recording: join(attempt, 'G1.zip'),
+    telemetry: [{ source: join(root, 'telemetry', 'G1-player-7.db'), archive: join(attempt, 'G1-player-7.db') }],
+  };
+}
+
+/** Publish game G1 with the given options and its one seat and run folder. */
+const publish = (retention: ResolvedRetention, report = archive()) => publishRetainedGame({
+  archive: report, retention, destination, seats: [join(attempt, 'G1-player-7.db')], runDirs: [run], summary: { gameID: 'G1' },
+});
+
+/** Every file below the destination, with forward slashes. */
+async function published(): Promise<string[]> {
+  const entries = await readdir(destination, { recursive: true, withFileTypes: true }).catch(() => []);
+  return entries.filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name).slice(destination.length + 1).replaceAll('\\', '/')).sort();
+}
+
+describe('retention settings', () => {
+  it('fills the defaults: summary and final save only', () => {
+    expect(resolveRetention({})).toEqual({ gameDatabase: false, seatTelemetry: false, rlRecording: false, saves: 'final', logs: false });
+    expect(resolveRetention({ gameDatabase: true, saves: 'none' })).toEqual({ ...retentionDefaults, gameDatabase: true, saves: 'none' });
+  });
+
+  it('names the field of a wrong value or an unknown option', () => {
+    expect(() => resolveRetention({ saves: 'all' })).toThrow(/retention\.saves/);
+    expect(() => resolveRetention({ logs: 'yes' })).toThrow(/retention\.logs/);
+    expect(() => resolveRetention({ gameDB: true })).toThrow(/retention\.gameDB/);
+    expect(() => resolveRetention([])).toThrow(/object/);
+  });
+
+  it('accepts retention only for headless runs and leaves configs without it alone', () => {
+    expect(retentionProblem({}, false)).toBeUndefined();
+    expect(retentionProblem({ retention: {} }, true)).toBeUndefined();
+    expect(retentionProblem({ retention: {} }, false)).toMatch(/--headless/);
+    expect(retentionProblem({ retention: { saves: 'all' } as any }, true)).toMatch(/retention\.saves/);
+  });
+});
+
+describe('checkRetainedArchive', () => {
+  /** A victory notification as MCP sends it for a retained game. */
+  const victory = (data: Record<string, unknown> = {}) => ({
+    playerID: 3, turn: 301,
+    data: {
+      gameID: 'G1', hostPrefix: 'VD-1', victoryType: 2, archiveSucceeded: true, archiveFolder: attempt,
+      databasePath: join(attempt, 'G1_1.db'), savePath: join(attempt, 'G1_2.Civ5Save'), recordingPath: null,
+      attemptId: 'a1', archivedTelemetry: archive().telemetry, ...data,
+    },
+  });
+  const expected = { gameID: 'G1', prefix: 'VD-1', retention: retentionDefaults };
+
+  it('accepts a complete archive of this host and game', () => {
+    expect(checkRetainedArchive(victory(), expected)).toMatchObject({
+      gameID: 'G1', winner: 3, turn: 301, victoryType: 2, save: join(attempt, 'G1_2.Civ5Save'), recording: undefined,
+    });
+  });
+
+  it('refuses a failed, partial or foreign archive', () => {
+    expect(checkRetainedArchive(victory({ archiveSucceeded: false }), expected)).toMatch(/did not complete/);
+    expect(checkRetainedArchive(victory({ archiveSucceeded: undefined }), expected)).toMatch(/did not complete/);
+    expect(checkRetainedArchive(victory({ savePath: null }), expected)).toMatch(/victory save/);
+    expect(checkRetainedArchive(victory(), { ...expected, retention: { ...retentionDefaults, rlRecording: true } })).toMatch(/recording/);
+    expect(checkRetainedArchive(victory({ hostPrefix: 'VD-2' }), expected)).toMatch(/host/);
+    expect(checkRetainedArchive(victory({ gameID: 'G2' }), expected)).toMatch(/game/);
+  });
+
+  it('needs no save copy when saves are none', () => {
+    expect(checkRetainedArchive(victory({ savePath: null }), { ...expected, retention: { ...retentionDefaults, saves: 'none' } }))
+      .toMatchObject({ save: undefined });
+  });
+});
+
+describe('publishRetainedGame', () => {
+  it('publishes only the summary and the final save by default', async () => {
+    await publish(retentionDefaults);
+    expect(await published()).toEqual(['G1.json', 'G1_2.Civ5Save']);
+    expect(JSON.parse(await readFile(join(destination, 'G1.json'), 'utf8'))).toEqual({ gameID: 'G1' });
+  });
+
+  it.each([
+    [{ gameDatabase: true, saves: 'none' as const }, ['G1.json', 'G1_1.db']],
+    [{ seatTelemetry: true, saves: 'none' as const }, ['G1-player-7.db', 'G1.json']],
+    [{ gameDatabase: true, seatTelemetry: true, rlRecording: true }, ['G1-player-7.db', 'G1.json', 'G1.zip', 'G1_1.db', 'G1_2.Civ5Save']],
+    [{ logs: true, saves: 'none' as const }, ['G1-logs/vd-abc/Logs/Lua.log', 'G1-logs/vd-abc/server.log', 'G1.json']],
+  ])('publishes each requested artifact on its own, and never copied assets: %o', async (options, files) => {
+    await publish({ ...retentionDefaults, ...options });
+    expect(await published()).toEqual(files);
+  });
+
+  it('leaves no summary or partial copies when the final copy fails, and keeps the local files', async () => {
+    const report = { ...archive(), save: join(attempt, 'missing.Civ5Save') };
+    await expect(publish({ ...retentionDefaults, gameDatabase: true, logs: true }, report)).rejects.toThrow();
+    expect(await published()).toEqual([]);
+    expect((await readdir(attempt)).sort()).toEqual(['G1-player-7.db', 'G1.zip', 'G1_1.db', 'G1_2.Civ5Save']);
+    expect(await readdir(run)).toContain('server.log');
+  });
+
+  it('refuses to replace a file already in the archive folder and leaves it in place', async () => {
+    await mkdir(destination, { recursive: true });
+    await writeFile(join(destination, 'G1_2.Civ5Save'), 'earlier');
+    await expect(publish({ ...retentionDefaults, gameDatabase: true })).rejects.toThrow(/already exists/);
+    expect(await published()).toEqual(['G1_2.Civ5Save']);
+    expect(await readFile(join(destination, 'G1_2.Civ5Save'), 'utf8')).toBe('earlier');
+  });
+
+  it('removes only an attempt folder named for its game', async () => {
+    const other = join(root, 'data', 'G2-archive-1');
+    await mkdir(other);
+    await expect(discardAttemptFolder({ ...archive(), folder: other })).rejects.toThrow();
+    await discardAttemptFolder(archive());
+    expect(await readdir(join(root, 'data'))).toEqual(['G2-archive-1']);
+  });
+});

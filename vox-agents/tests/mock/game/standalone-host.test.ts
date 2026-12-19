@@ -2,12 +2,13 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStandaloneFolders, prepareStandalone } from '../../../src/game/standalone-config.js';
 import { StandaloneHost } from '../../../src/game/standalone-host.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
+import { retentionDefaults } from '../../../src/game/retention.js';
 
 vi.mock('node:child_process', () => ({ spawn: vi.fn() }));
 vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn() }));
@@ -102,6 +103,81 @@ describe('StandaloneHost', () => {
     } finally {
       await rm(runDir, { recursive: true, force: true });
     }
+  });
+
+  it('leaves capture to the environment and passes no retention without the section', async () => {
+    vi.stubEnv('VOX_RL_CAPTURE', '1');
+    await host.startGame('StartGame.lua');
+    expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('1');
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0].retention).toBeUndefined();
+    const { runDir } = vi.mocked(prepareStandalone).mock.lastCall![0];
+    await host.close(async () => child.emit('close', 0));
+    await vi.waitFor(async () => expect(await readdir(runDir).catch(() => 'removed')).toBe('removed'));
+  });
+
+  it('lets a retained game decide capture and keeps each run\'s logs across relaunches', async () => {
+    vi.stubEnv('VOX_RL_CAPTURE', '1');
+    host = new StandaloneHost(retentionDefaults);
+    const runs: string[] = [];
+    try {
+      await host.startGame('StartGame.lua');
+      const first = vi.mocked(prepareStandalone).mock.lastCall![0];
+      runs.push(first.runDir);
+      expect(first.retention).toEqual(retentionDefaults);
+      expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('0');
+      await writeFile(join(first.runDir, 'server.log'), 'crash');
+      await writeFile(join(first.runDir, 'turn-times.tsv'), 'turn\tseconds\tupdates\n');
+      await writeFile(join(first.runDir, 'Civ5DebugDatabase.db'), 'copy');
+      await mkdir(join(first.runDir, 'game', 'Assets'), { recursive: true });
+      child.emit('close', 1);
+      await host.startGame('StartGame.lua');
+      runs.push(vi.mocked(prepareStandalone).mock.lastCall![0].runDir);
+      expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('0');
+      await host.close(async () => child.emit('close', 0));
+      expect(await host.retainedRuns()).toEqual(runs);
+      expect((await readdir(runs[0]!)).sort()).toEqual(['server.log', 'turn-times.tsv']);
+    } finally {
+      for (const run of runs) await rm(run, { recursive: true, force: true });
+    }
+  });
+
+  it('turns capture on for a retained recording at every launch, even when the launcher turned it off', async () => {
+    vi.stubEnv('VOX_RL_CAPTURE', '0');
+    host = new StandaloneHost({ ...retentionDefaults, rlRecording: true });
+    const runs: string[] = [];
+    try {
+      await host.startGame('StartGame.lua');
+      runs.push(vi.mocked(prepareStandalone).mock.lastCall![0].runDir);
+      expect(vi.mocked(prepareStandalone).mock.lastCall![0].retention).toMatchObject({ rlRecording: true });
+      expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('1');
+      child.emit('close', 1);
+      await host.startGame('StartGame.lua');
+      runs.push(vi.mocked(prepareStandalone).mock.lastCall![0].runDir);
+      expect(vi.mocked(spawn)).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('1');
+      await host.close(async () => child.emit('close', 0));
+    } finally {
+      for (const run of runs) await rm(run, { recursive: true, force: true });
+    }
+  });
+
+  it('discards only its own run folders and saves after publication, never the loaded save', async () => {
+    host = new StandaloneHost(retentionDefaults);
+    const other = await save('VD-other-1.Civ5Save', 1);
+    const otherTemporary = await save('VD-other-2.Civ5Save.tmp', 1);
+    const input = await save('AutoSave.Civ5Save', 2);
+    await host.startGame('LoadGame.lua');
+    const { runDir, loadSave } = vi.mocked(prepareStandalone).mock.lastCall![0];
+    expect(loadSave).toBe(input);
+    await save(`${host.prefix}-1.Civ5Save`, 3);
+    // The server leaves its temporary copy when a locked slot cannot be replaced.
+    await save(`${host.prefix}-2.Civ5Save.tmp`, 3);
+    await save(`${host.prefix}-Victory.Civ5Save`, 4);
+    await host.close(async () => child.emit('close', 0));
+    await host.discardGameFiles();
+    expect((await readdir(autosave)).sort()).toEqual([basename(input), basename(other), basename(otherTemporary)]);
+    await expect(readdir(runDir)).rejects.toThrow();
+    expect(await host.retainedRuns()).toEqual([]);
   });
 
   it('never falls back to another game after a fresh start', async () => {

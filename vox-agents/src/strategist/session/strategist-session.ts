@@ -14,6 +14,15 @@ import { VoxPlayer } from "../seats/vox-player.js";
 import { HumanDecisionBus, type HumanDecisionSubmission } from "../seats/human-decision-bus.js";
 import { IngameBridge } from "../../diplomacy/ingame/ingame-bridge.js";
 import { StandaloneHost } from "../../game/standalone-host.js";
+import {
+  checkRetainedArchive, discardAttemptFolder, publishRetainedGame, resolveRetention,
+  type ResolvedRetention, type RetainedArchive,
+} from "../../game/retention.js";
+import { buildGameSummary, type SeatInput } from "../../game/game-summary.js";
+import { packageRoot } from "../../portable/layout.js";
+import { Strategist } from "../strategist.js";
+import { formatModelReference } from "../../agents/models/model-reference.js";
+import path from "node:path";
 import { voxCivilization } from "../../game/vox-civilization.js";
 import { resolveGameSettings, type ResolvedGameSettings } from "../../game/game-settings.js";
 import { setTimeout } from 'node:timers/promises';
@@ -123,6 +132,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private claimReleased = false;
   /** Set on PlayerVictory — the MCP server only sends this after the game archive is on disk, so it's the single "succeeded" signal. */
   private victoryObserved = false;
+  /** The config's retention with defaults, for a headless game that opted in. */
+  private readonly retention?: ResolvedRetention;
+  /** A retained game's complete local archive, accepted from its victory. */
+  private retainedArchive?: RetainedArchive;
+  /** When the accepted victory arrived, for the summary's elapsed time. */
+  private victoryTime = 0;
+  /** Set once a retained game's summary and requested files are published; then the game counts as complete. */
+  private published = false;
   /** A child still running after shutdown must block the next repetition. */
   private closeError?: Error;
   /** New-game settings, resolved once in start mode. Every automated new-game launch uses this object. */
@@ -155,7 +172,10 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.seatingManager = seatingManager;
     this.seatingClaim = seatingClaim ?? undefined;
 
-    if (headless) this.standalone = new StandaloneHost();
+    if (headless) {
+      this.retention = config.retention === undefined ? undefined : resolveRetention(config.retention);
+      this.standalone = new StandaloneHost(this.retention);
+    }
     this.host = this.standalone ?? voxCivilization;
     // An exit error means the game could not be confirmed stopped, so recovery must not start another.
     this.host.onGameExit((code: number | null, error?: Error) =>
@@ -472,6 +492,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
           this.closeError = new Error(`Failed to close standalone game: ${errorMessage(error)}`);
           logger.error(this.closeError.message);
         });
+        if (this.retention) this.published = await this.finishRetainedGame(players);
       } else if (wasVictory && this.config.autoPlay) {
         await this.requestVoluntaryGameShutdown();
       }
@@ -485,8 +506,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       this.host.destroy();
 
       // The seating release mirrors the session outcome. A victory in a player
-      // restart with different seeds does not complete the scheduled cell.
-      await this.releaseSeatingClaim(this.victoryObserved && !this.seedMismatch);
+      // restart with different seeds does not complete the scheduled cell, and
+      // neither does a retained game that was not published.
+      await this.releaseSeatingClaim(this.succeeded && !this.seedMismatch);
     } finally {
       sessionRegistry.unregister(this.id);
       this.victoryResolve?.();
@@ -532,10 +554,82 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   /**
    * Whether this session completed successfully. PlayerVictory from MCP is
    * deferred until after archival is on disk, so observing it is sufficient.
+   * A retained game also needs its summary and requested files published.
    * Only meaningful once `state === 'stopped'`.
    */
   get succeeded(): boolean {
-    return this.victoryObserved;
+    return this.retention ? this.published : this.victoryObserved;
+  }
+
+  /**
+   * Publish a retained game once its seats closed and its host exited: the summary and the
+   * requested files go to the config's archive folder, then this game's local archive copies,
+   * run folders and saves are removed. Without a complete archive, or after any failure, every
+   * local file stays for investigation or `--load`.
+   *
+   * @returns whether the game was published
+   */
+  private async finishRetainedGame(players: VoxPlayer[]): Promise<boolean> {
+    const standalone = this.standalone!;
+    const archive = this.retainedArchive;
+    const runDirs = await standalone.retainedRuns();
+    const destination = path.join(packageRoot, 'mcp-server', 'archive', this.config.name);
+    let published = false;
+    if (archive && !this.closeError) {
+      try {
+        // A victory during a game switch finds no running seats, which must not read as all seats archived.
+        const configured = Object.keys(this.config.llmPlayers).length;
+        if (players.length !== configured) throw new Error(`${players.length} of ${configured} seats were running at the end`);
+        const assignments = this.getPlayerAssignments();
+        const seats: Record<number, SeatInput> = {};
+        for (const player of players) {
+          const snapshot = player.finishedSnapshot;
+          if (!snapshot) throw new Error(`seat ${player.playerID} did not finish its telemetry snapshot`);
+          const { strategist, configSlot } = assignments[player.playerID]!;
+          seats[player.playerID] = { strategist, model: this.seatModel(strategist, this.config.llmPlayers[configSlot]), telemetry: snapshot.archive };
+        }
+        const summary = await buildGameSummary({
+          archive, config: this.config.name, retention: this.retention!, version: config.versionInfo,
+          startTurn: this.startTurn, elapsedSeconds: (this.victoryTime - this.startTime.getTime()) / 1000, seats, runDirs,
+        });
+        await publishRetainedGame({
+          archive, retention: this.retention!, destination, seats: Object.values(seats).map(seat => seat.telemetry), runDirs, summary,
+        });
+        published = true;
+      } catch (error) {
+        logger.error(`Could not publish game ${archive.gameID}: ${errorMessage(error)}`);
+      }
+    }
+    if (!published) {
+      if (!this.gameID && runDirs.length === 0) return false;
+      logger.warn(`Game ${this.gameID ?? '(not bound)'} was not published and does not count as complete. ` +
+        `Kept its server logs (${runDirs.join(', ') || 'none'}), its saves with prefix ${standalone.prefix}` +
+        `${archive ? ` and its archive copies in ${archive.folder}` : ''}.`);
+      return false;
+    }
+    logger.info(`Published game ${archive!.gameID} to ${destination}`);
+    try {
+      await discardAttemptFolder(archive!);
+      await standalone.discardGameFiles();
+    } catch (error) {
+      logger.warn(`Published game ${archive!.gameID}, but could not remove all of its local files: ${errorMessage(error)}`);
+    }
+    return true;
+  }
+
+  /**
+   * The model a seat's strategist runs at its own size, as its model steps record it, or null for
+   * one that leaves strategy to the built-in AI. The agent's selection applies its reasoning tier
+   * and the seat's model overrides.
+   */
+  private seatModel(strategist: string, playerConfig?: PlayerConfig): string | null {
+    const agent = agentRegistry.get(strategist);
+    if (!agent || (agent instanceof Strategist && !agent.controlsStrategy)) return null;
+    try {
+      return formatModelReference(agent.getModel(undefined as never, undefined, playerConfig?.llms ?? {}));
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -1308,7 +1402,8 @@ return false`,
     logger.warn(`Player ${params.playerID} has won the game on turn ${params.turn}!`);
 
     this.victoryObserved = true;
-    this.grantArchivePermissions(params);
+    const seatsArchived = this.grantArchivePermissions(params);
+    if (this.retention) this.acceptRetainedArchive(params, seatsArchived);
 
     if (this.config.autoPlay) {
       // Unified shutdown handles voluntary game close, MCP disconnect,
@@ -1327,21 +1422,42 @@ return false`,
    * Pass the archive result in a PlayerVictory notification to the seats. MCP lists the telemetry
    * databases whose archive copies succeeded and the attempt that made them; each seat keeps only
    * its own entry, and a seat missing from the list loses any earlier permission. A notification
-   * for another game grants nothing.
+   * for another game, or for a retained game another host played, grants nothing.
+   *
+   * @returns whether every seat received permission for its own database
    */
-  private grantArchivePermissions(params: GameEventNotification): void {
-    const data = (params.data ?? {}) as { gameID?: unknown; attemptId?: unknown; archivedTelemetry?: unknown };
-    if (data.gameID !== this.gameID) {
-      logger.warn(`PlayerVictory names game ${String(data.gameID)}, not ${this.gameID}; telemetry databases are kept.`);
+  private grantArchivePermissions(params: GameEventNotification): boolean {
+    const data = (params.data ?? {}) as { gameID?: unknown; hostPrefix?: unknown; attemptId?: unknown; archivedTelemetry?: unknown };
+    if (data.gameID !== this.gameID || (this.retention && data.hostPrefix !== this.standalone!.prefix)) {
+      logger.warn(`PlayerVictory names game ${String(data.gameID)}${this.retention ? ` on host ${String(data.hostPrefix)}` : ''}, ` +
+        `not ${this.gameID}${this.retention ? ` on host ${this.standalone!.prefix}` : ''}; telemetry databases are kept.`);
       for (const player of this.activePlayers.values()) player.revokeArchivePermission();
-      return;
+      return false;
     }
     const attemptId = typeof data.attemptId === 'string' ? data.attemptId : undefined;
     const databases = Array.isArray(data.archivedTelemetry)
       ? data.archivedTelemetry.filter((entry): entry is ArchivedDatabase =>
         typeof entry?.source === 'string' && typeof entry?.archive === 'string')
       : [];
-    for (const player of this.activePlayers.values()) player.setArchivePermission(attemptId, databases);
+    let all = true;
+    for (const player of this.activePlayers.values()) all = player.setArchivePermission(attemptId, databases) && all;
+    return all;
+  }
+
+  /**
+   * Accept a retained game's archive for publication only when MCP reports it complete for this
+   * game and host, with every requested copy and every seat's telemetry. Otherwise the game
+   * stops as usual but cannot count as complete.
+   */
+  private acceptRetainedArchive(params: GameEventNotification, seatsArchived: boolean): void {
+    const archive = checkRetainedArchive(params, { gameID: this.gameID, prefix: this.standalone!.prefix, retention: this.retention! });
+    const problem = typeof archive === 'string' ? archive : seatsArchived ? undefined : 'MCP did not archive every seat\'s telemetry';
+    if (problem) {
+      logger.error(`Game ${this.gameID} cannot be published: ${problem}`);
+      return;
+    }
+    this.retainedArchive = archive as RetainedArchive;
+    this.victoryTime = Date.now();
   }
 
   /**

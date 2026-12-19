@@ -182,8 +182,17 @@ export function gitShow(repo: string, path: string): string {
   return execFileSync('git', ['-C', repo, 'show', `HEAD:${path}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+/** The checkout's short HEAD commit, or undefined outside a Git checkout. */
+export function gitCommit(repo: string): string | undefined {
+  try {
+    return execFileSync('git', ['-C', repo, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Copy every package input into an empty staging folder. */
-export async function stagePackage(sources: ExportSources, stage: string, readTracked = gitShow): Promise<void> {
+export async function stagePackage(sources: ExportSources, stage: string, readTracked = gitShow, readCommit = gitCommit): Promise<void> {
   const { repo, gameDir, userDir } = sources;
   const layout = portableLayout(stage);
   for (const { path, files, optional } of copied) {
@@ -194,6 +203,10 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
       filter: async item => !files || (await stat(item)).isDirectory() || files.test(basename(item)),
     });
   }
+
+  // The exported folder has no Git, so it reads the checkout's commit from its version file.
+  const version = JSON.parse(await readFile(join(repo, 'version.json'), 'utf8')) as Record<string, unknown>;
+  await writeFile(join(stage, 'version.json'), JSON.stringify({ ...version, commit: readCommit(repo) }, null, 2) + '\n');
 
   // The root manifest keeps workspaces and runtime dependencies; development scripts stay behind.
   const manifest = JSON.parse(await readFile(join(repo, 'package.json'), 'utf8')) as Record<string, unknown>;
@@ -226,14 +239,14 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
 }
 
 /** Stage, validate and publish the folder. Returns the problems that stopped it, if any. */
-export async function exportLinuxPackage(sources: ExportSources, output: string, readTracked = gitShow): Promise<PackageProblem[]> {
+export async function exportLinuxPackage(sources: ExportSources, output: string, readTracked = gitShow, readCommit = gitCommit): Promise<PackageProblem[]> {
   const prerequisites = await findPrerequisites(sources, readTracked);
   if (prerequisites.length) return prerequisites;
   const stage = `${output}.staging`;
   await rm(stage, { recursive: true, force: true });
   await mkdir(stage, { recursive: true });
   try {
-    await stagePackage(sources, stage, readTracked);
+    await stagePackage(sources, stage, readTracked, readCommit);
     const problems = await validatePackage(stage, 'This is an exporter fault; report it with the message above.');
     if (problems.length) return problems;
     // Keep the previous folder until the new one is in place.

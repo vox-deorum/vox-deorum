@@ -370,6 +370,23 @@ export interface GameSettingsConfig {
 }
 
 /**
+ * What a finished headless autoplay game keeps besides its summary. Every field is optional;
+ * `{}` keeps only the summary and the final save. See `game/retention.ts`.
+ */
+export interface RetentionConfig {
+  /** Publish the archived MCP game database. Defaults to false. */
+  gameDatabase?: boolean;
+  /** Publish the archived seat telemetry databases. Defaults to false. */
+  seatTelemetry?: boolean;
+  /** Record RL training data during play and publish its ZIP. Defaults to false. */
+  rlRecording?: boolean;
+  /** `final` publishes the victory save; `none` publishes no save. Defaults to `final`. */
+  saves?: 'final' | 'none';
+  /** Publish the game server's logs of a successful game. Defaults to false. */
+  logs?: boolean;
+}
+
+/**
  * Configuration specific to Strategist sessions.
  * Extends base config with player-specific LLM settings.
  */
@@ -420,4 +437,10 @@ export interface StrategistSessionConfig extends SessionConfig {
 
   /** Production mode controlling animations and OBS integration */
   production?: ProductionMode;
+
+  /**
+   * What each finished game keeps. Only `--headless` autoplay accepts it; without it every
+   * launch mode keeps its usual files.
+   */
+  retention?: RetentionConfig;
 }

@@ -81,7 +81,9 @@ export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<vo
     opts.onSession?.(session);
     try {
       await session.start();
-      logger.info(`Session ${i} completed successfully`);
+      // A retained game counts only once its summary and requested files are published.
+      if (!opts.config.retention || session.succeeded) logger.info(`Session ${i} completed successfully`);
+      else logger.warn(`Session ${i} ended without a published game; its seating slot was released for retry`);
     } finally {
       await session.shutdown();
       opts.onSession?.(null);

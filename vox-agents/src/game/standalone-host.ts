@@ -9,6 +9,7 @@ import type { RandomSeedsConfig } from '../types/config.js';
 import { createLogger } from '../utils/logger.js';
 import { getStandaloneFolders, prepareStandalone } from './standalone-config.js';
 import type { ResolvedGameSettings } from './game-settings.js';
+import { copiedRunFiles, type ResolvedRetention } from './retention.js';
 import { isPortable, launcherOwnershipKey, portableLayout } from '../portable/layout.js';
 import { stopWinePrefix, toWindowsPaths, wineCommandTimeoutMs, wineEnvironment } from '../portable/wine.js';
 
@@ -95,8 +96,19 @@ async function cleanup(runDir: string, crashed = false): Promise<void> {
   }
 }
 
+/** Remove a retained game's copied assets and caches, keeping its logs and timings until publication. */
+async function pruneRun(runDir: string): Promise<void> {
+  try {
+    for (const name of await readdir(runDir)) {
+      if (copiedRunFiles.test(name)) await rm(join(runDir, name), { recursive: true, force: true, maxRetries: 3 });
+    }
+  } catch (error) {
+    logger.warn(`Cannot remove copied files from ${runDir}`, error);
+  }
+}
+
 /** Keep model credentials out of the game and recordings outside the disposable run directory. */
-function gameEnvironment(userDir: string, portable: boolean): NodeJS.ProcessEnv {
+function gameEnvironment(userDir: string, portable: boolean, retention?: ResolvedRetention): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...(portable ? wineEnvironment() : {}),
     VOX_RL_CAPTURE_ROOT: process.env.VOX_RL_CAPTURE_ROOT
@@ -108,6 +120,8 @@ function gameEnvironment(userDir: string, portable: boolean): NodeJS.ProcessEnv 
   for (const key of [...keys, 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
+  // A retained game's config decides capture on every launch, whatever the launcher's environment says.
+  if (retention) env.VOX_RL_CAPTURE = retention.rlRecording ? '1' : '0';
   return env;
 }
 
@@ -124,6 +138,34 @@ export class StandaloneHost {
   private launched = false;
   private closing = false;
   private readonly callbacks = new Set<GameExitCallback>();
+  /** A retained game's run folders in launch order, kept until the session publishes or fails the game. */
+  private readonly runDirs: string[] = [];
+  /** Copied files still being removed from exited retained runs. */
+  private readonly pruning: Promise<void>[] = [];
+
+  /** With `retention`, capture follows the config and each run's logs wait for the session's decision. */
+  constructor(private readonly retention?: ResolvedRetention) {}
+
+  /** Wait for exited runs to drop their copied files, then list this game's run folders in launch order. */
+  async retainedRuns(): Promise<string[]> {
+    await Promise.all(this.pruning);
+    return [...this.runDirs];
+  }
+
+  /**
+   * Remove this game's run folders and its numbered and victory saves after the game was published,
+   * including the `.tmp` copy the server leaves when it cannot replace a locked save.
+   * Saves of other prefixes, including a `--load` input save, are never touched.
+   */
+  async discardGameFiles(): Promise<void> {
+    await Promise.all(this.pruning);
+    for (const runDir of this.runDirs.splice(0)) await rm(runDir, { recursive: true, force: true, maxRetries: 3 });
+    if (!this.autosaveDir) return;
+    for (const name of await readdir(this.autosaveDir)) {
+      const slot = name.startsWith(this.prefix) ? name.slice(this.prefix.length) : '';
+      if (/^-(\d+|Victory)\.Civ5Save(\.tmp)?$/.test(slot)) await rm(join(this.autosaveDir, name), { force: true, maxRetries: 3 });
+    }
+  }
 
   /** Notify the session of unexpected exits and watchdog kills, or of a game that could not be confirmed stopped. */
   onGameExit(callback: GameExitCallback): void {
@@ -184,13 +226,13 @@ export class StandaloneHost {
       await mkdir(runRoot, { recursive: true });
     }
     const runDir = await mkdtemp(join(runRoot, 'vd-'));
-    const env = gameEnvironment(userDir, this.portable);
+    const env = gameEnvironment(userDir, this.portable, this.retention);
     let spawned = false;
     try {
       const toGamePaths = this.portable ? (paths: string[]) => toWindowsPaths(paths, env) : undefined;
       const { executable, configPath } = await prepareStandalone({
         runDir, seeds: this.gameSeeds, settings, loadSave, autosaveDir, prefix: this.prefix,
-        preparedGame: this.portable ? gameDir : undefined, toGamePaths,
+        preparedGame: this.portable ? gameDir : undefined, toGamePaths, retention: this.retention,
       });
       if (this.closing) return false;
       let command = executable;
@@ -208,6 +250,7 @@ export class StandaloneHost {
       });
       spawned = true;
       this.child = child;
+      if (this.retention) this.runDirs.push(runDir);
       const game: WineGame | undefined = this.portable ? { env } : undefined;
       this.wine = game;
       this.exited = new Promise(done => {
@@ -215,11 +258,12 @@ export class StandaloneHost {
           const finish = (error?: Error) => {
             this.child = undefined;
             this.wine = undefined;
-            done();
-            release();
             // Wine may still hold the run files when its stop is unconfirmed, so keep them.
             if (error) logger.error(`Keeping ${runDir}: the game may still be using it.`);
+            else if (this.retention) this.pruning.push(pruneRun(runDir));
             else void cleanup(runDir, !this.closing || code !== 0);
+            done();
+            release();
             if (!this.closing && child.pid !== undefined) {
               for (const callback of this.callbacks) error ? callback(code, error) : callback(code);
             }

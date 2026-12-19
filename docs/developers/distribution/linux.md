@@ -52,7 +52,7 @@ You need a working Windows checkout ([Setup](setup.md)) and a game prepared for 
 
    If something is missing, each `[ERROR]` line names it and the next line gives the fix, for example `Fix: cd civ5-dll; .\build_vd.cmd --release`. All missing inputs are listed in one run, including the Release build and compiled services when the VP64 install cannot be found. The previous export, if any, stays in place.
 
-The export takes compiled services with their prompts, Lua scripts and MCP strategy tables (`mcp-server/docs/strategies`), the Release server and its DLLs, the standalone game files, and three cache databases (`Civ5DebugDatabase.db`, `Localization-Merged.db`, `Civ5ModsDatabase.db`). It also adds a key-free built-in AI config as `vox-agents/configs/self-play.json`. Inside each copied folder it takes only the expected file types: `.exe` and `.dll` from the Release `bin`, `.js` from compiled services, `.md` prompts, `.lua` scripts and `.patch` files. It never copies `.env` files, local `config.json` overrides, other configs, seating progress, telemetry, logs, saves or `node_modules`.
+The export takes compiled services with their prompts, Lua scripts and MCP strategy tables (`mcp-server/docs/strategies`), the Release server and its DLLs, the standalone game files, and three cache databases (`Civ5DebugDatabase.db`, `Localization-Merged.db`, `Civ5ModsDatabase.db`). It also adds a key-free built-in AI config as `vox-agents/configs/self-play.json`, and records the checkout's commit in `version.json` because the folder has no Git. Inside each copied folder it takes only the expected file types: `.exe` and `.dll` from the Release `bin`, `.js` from compiled services, `.md` prompts, `.lua` scripts and `.patch` files. It never copies `.env` files, local `config.json` overrides, other configs, seating progress, telemetry, logs, saves or `node_modules`.
 
 ## 2. Copy the folder
 
@@ -167,6 +167,8 @@ ls mcp-server/archive/self-play
 
 Expected: a `.Civ5Save` and a `.db` for each game ID. To run the configured batch of 1,000 games, leave out `--repetition 2`.
 
+For large batches, add a `retention` section to the config to keep only a summary and the files you choose from each game. For example, `"retention": { "rlRecording": true }` leaves `<gameID>.json`, the final save and `<gameID>.zip` per game in `mcp-server/archive/self-play` and removes the game's other files. See [Keep selected files per game](../vox-agents/agents/strategists/game-session.md#keep-selected-files-per-game) for the options and what a failed game keeps.
+
 Keys work as on Windows: **Ctrl+A** stops after the current game, **Ctrl+P** pauses or resumes, and **Ctrl+C** stops everything in order. A second Ctrl+C force-stops Vox Agents.
 
 ## 5. Save, resume and recovery
@@ -228,7 +230,9 @@ Expected: the log shows the strategist for player 1 calling the model each turn.
 | What | Where, relative to the folder |
 | --- | --- |
 | Archived games | `mcp-server/archive/<config name>` |
-| RL recordings, when started with `VOX_RL_CAPTURE=1` | `Documents/My Games/Sid Meier's Civilization 5/VoxDeorumRL` while a game runs, then packaged into the archive |
+| Game summaries, with `retention` | `mcp-server/archive/<config name>/<gameID>.json`, beside the files the config keeps |
+| Files of a game that failed with `retention` | Its run folders in `temp/runs/vd-*`, its saves in `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single/auto` and its archive copies in `mcp-server/data/<gameID>-archive-*` |
+| RL recordings, when started with `VOX_RL_CAPTURE=1` or with `rlRecording` in `retention` | `Documents/My Games/Sid Meier's Civilization 5/VoxDeorumRL` while a game runs, then packaged into the archive |
 | Saves | `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single` |
 | Launcher log | `logs/launcher.log` |
 | Bridge and MCP console output | `logs/bridge-service.out.log`, `logs/mcp-server.out.log` |
@@ -236,7 +240,7 @@ Expected: the log shows the strategist for player 1 calling the model each turn.
 | Telemetry | `vox-agents/telemetry` |
 | Crash diagnostics of the server | `temp/runs/vd-*` |
 
-To record for RL, start the launcher with the switch: `VOX_RL_CAPTURE=1 scripts/vox-deorum.sh strategist --config self-play.json --headless`.
+To record for RL, start the launcher with the switch: `VOX_RL_CAPTURE=1 scripts/vox-deorum.sh strategist --config self-play.json --headless`. A config with a `retention` section ignores the switch and records only with `"rlRecording": true`.
 
 **Clean shutdown.** Press Ctrl+C once and wait for `All services stopped.` The launcher stops Vox Agents first, which closes the game. It then confirms that nothing is left in the folder's Wine prefix before it stops MCP and Bridge. It never stops Wine programs outside this folder.
 

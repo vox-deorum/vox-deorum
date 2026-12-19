@@ -16,7 +16,7 @@ A game session runs one game of Civilization V from launch to victory. If the pl
    | `GameSwitched` | Rebinds to the new game ID and replaces the active seats. Outgoing seats stop without clearing marks. This also happens when the player restarts or starts a new game from inside Civ V. See [New game inside Civ V](#new-game-inside-civ-v). |
    | `DLLConnected` | Means the game finished setting up. Ends the hang deadline and reapplies marks for active strategist seats whose strategist controls strategy on a new DLL connection. A mark only counts while the connection that set it is still active. |
    | `DLLDisconnected` | Starts a three-minute hang deadline. See [Crash recovery](#crash-recovery). |
-   | `PlayerVictory` | Shuts down gracefully once the game's archive is safely on disk. |
+   | `PlayerVictory` | Shuts down gracefully once the game's archive is safely on disk. With [`retention`](#keep-selected-files-per-game), the game counts as complete only after its summary is published. |
 
 4. **Stop.** The session aborts the active player loops and gives mark clears for seats whose strategist controls strategy up to three seconds before moving on. It logs any failures and continues teardown. Each loop closes its context and workspace store as it exits.
 
@@ -32,6 +32,7 @@ Sessions are configured by JSON files in `vox-agents/configs/` (type `Strategist
 | `production` | Animation and recording behavior. See [Media](recording.md). |
 | `game` | New-game settings: map, size, city-states, difficulty, speed, era, climate, sea level, victories and a civilization per seat. See [Game settings](#game-settings). |
 | `mapScript` | Same as `game.mapScript`, kept for older configs. See [Game settings](#game-settings). |
+| `retention` | What each headless autoplay game keeps. See [Keep selected files per game](#keep-selected-files-per-game). |
 
 Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat. They are described in [Files](../../workspace/files.md), [Tiers and triage](../../models/tiers-and-triage.md), and [Prompt files](../../framework/prompt-files.md).
 
@@ -184,7 +185,57 @@ scripts\vox-deorum.cmd strategist --config self-play.json --headless --load --re
 
 Automatic [crash recovery](#crash-recovery) uses only the latest completed slot with this session's prefix in `single\auto`, falling back to the original load file if needed. The session checks the game ID again before resuming. A fresh game interrupted on turn zero or one before its first checkpoint retries with the same seeds and a new game ID. After an unexpected exit the console reports where to find the server logs.
 
-Each game keeps up to five numbered saves and a separate victory save. Rotation leaves older games intact, so allow space for six saves per game in addition to the archive.
+Each game keeps up to five numbered saves and a separate victory save. Rotation leaves older games intact, so allow space for six saves per game in addition to the archive. [`retention`](#keep-selected-files-per-game) removes them once a game is published.
+
+### Keep selected files per game
+
+A large batch can keep one small summary and only the files it needs from each game. Add the optional `retention` section to the session config. This example keeps the summary, the final save and the RL recording of each game:
+
+```json
+{
+  "name": "self-play",
+  "type": "strategist",
+  "autoPlay": true,
+  "repetition": 1000,
+  "llmPlayers": { "7": { "strategist": "none-strategist" } },
+  "retention": {
+    "gameDatabase": false,
+    "seatTelemetry": false,
+    "rlRecording": true,
+    "saves": "final",
+    "logs": false
+  }
+}
+```
+
+Only `--headless` autoplay accepts `retention`, on Windows and Linux, for new games and `--load`. A desktop start, including Start in the dashboard, refuses such a config and asks you to run with `--headless` or remove the section, since desktop Civ V shares its saves with the player. A config without `retention` behaves as before in every mode.
+
+`"retention": {}` uses the defaults. Each option works on its own:
+
+| Option | Default | When set |
+| --- | --- | --- |
+| `gameDatabase` | `false` | `true` publishes the archived MCP game database, `<gameID>_<time>.db`. |
+| `seatTelemetry` | `false` | `true` publishes each seat's telemetry database, `<gameID>-player-<N>.db`. |
+| `rlRecording` | `false` | `true` turns RL capture on for every launch of the game and publishes `<gameID>.zip`. With `false`, capture stays off even when the launcher sets `VOX_RL_CAPTURE=1`. |
+| `saves` | `"final"` | `"final"` publishes the victory save, `<gameID>_<time>.Civ5Save`. With `--load` that is the new victory save, never the loaded file. `"none"` publishes no save. |
+| `logs` | `false` | `true` publishes the game server's run folders under `<gameID>-logs/<run folder>/`, without the copied game assets and caches, even ones a locked file kept on disk. Service logs stay in their usual folders. |
+
+**What a published game leaves.** At victory MCP archives the game into a private folder next to its working database, `mcp-server/data/<gameID>-archive-<id>/`, and reports what it copied ([MCP side](../../../mcp-server/knowledge/events.md#headless-autoplay-with-retention)). The session waits until every seat has closed and refreshed its telemetry copy and the server has exited, including the Wine prefix stop on Linux. It then copies the requested files into `mcp-server/archive/<config name>/` and writes `<gameID>.json` there last. After that it deletes the private archive folder, the game's run folders and the game's numbered and victory saves, including a `.Civ5Save.tmp` the server left when a save slot was locked. It never deletes another game's saves or the save `--load` started from. MCP and the seats have already deleted their working databases after refreshing the archive copies, the same cleanup they do without `retention`.
+
+**The summary.** `<gameID>.json` holds only what the game already recorded:
+
+| Field | Holds |
+| --- | --- |
+| `gameID`, `config`, `retention` | The game, the config name and the options in effect. |
+| `build` | `version` and `commit` of Vox Deorum (a Linux export carries the commit in `version.json`), `vp` and `vpDll` as MCP recorded them, and SHA-256 prefixes of the standalone server (`server`) and its gamecore DLL (`gamecore`), read when the game is published. |
+| `settings` | `requested`, the settings a new game was launched with; `observed`, the setup it started with; and `reported`, the settings the game reports. See [Recorded settings](#recorded-settings). Never the raw config, environment, model options or prompts. |
+| `seeds` | `map` and `sync`, the seeds the game used. |
+| `outcome` | The winner's player ID and the numeric victory type. |
+| `turns` | `start`, `final` and `played`. |
+| `players` | One entry per major civilization: `id`, `civilization`, `leader`, `strategist` and `model`, the strategist's default model with the seat's overrides and its reasoning effort, such as `openai/gpt-5@medium` (null for the built-in AI; `none-strategist` seats have no model), `lastTurn` (before the final turn for an eliminated player), `score`, `era`, `cities`, `population`, and `usage`, the token counts per model summed over the seat's model steps and evaluations. No provider records cost, so there is none. |
+| `performance` | `elapsedSeconds` from launch to victory, including crash recovery, and `timedTurns` and `secondsPerTurn` from the server's `turn-times.tsv`. A turn replayed after a crash counts once, and the idle row is left out. |
+
+**When a game counts.** A game is complete only once its summary is written. The session's success, the "completed successfully" log line and the [seating cell](#repeating-games) all wait for it. When MCP reports an incomplete archive, a seat was not running or kept its telemetry, a file with the same name is already in the archive folder, or a copy fails, for example on a full results disk, the game fails: the files copied so far are removed, an existing file is never replaced, no summary is written, the seating cell is released for a retry under the usual limits, and the next game starts. Exhausted crash recovery still stops the run as before. Whatever the options say, a failed game keeps its run folders with the server logs and `turn-times.tsv`, its numbered and victory saves and its private archive folder, so you can investigate it or resume it with `--load`. The console names these paths.
 
 ## Crash recovery
 

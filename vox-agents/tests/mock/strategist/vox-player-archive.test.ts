@@ -130,10 +130,13 @@ describe('VoxPlayer archive cleanup', () => {
     // Work after the archive, including a span still buffered when the seat closes.
     commit(player, 'late');
     span(player, 'final');
+    expect(player.finishedSnapshot).toBeUndefined();
     await Promise.all([player.dispose(), player.dispose()]);
 
     expect(remaining(database.source)).toEqual([]);
     expect(contents(database.archive)).toEqual({ spans: ['early', 'final'], notes: 1 });
+    // The refreshed archive is the seat's final snapshot, which a retained game publishes.
+    expect(player.finishedSnapshot).toEqual({ source: database.source, archive: database.archive });
   });
 
   it('matches its own entry by canonical path and loses permission when a later notification omits it', async () => {
@@ -143,10 +146,11 @@ describe('VoxPlayer archive cleanup', () => {
     const database = await archiveSeat();
     const other = files(1);
     const spelled = process.platform === 'win32' ? database.source.toUpperCase() : database.source;
-    player.setArchivePermission('attempt-1', [other, { source: spelled, archive: database.archive }]);
-    player.setArchivePermission('attempt-2', [other]);
+    expect(player.setArchivePermission('attempt-1', [other, { source: spelled, archive: database.archive }])).toBe(true);
+    expect(player.setArchivePermission('attempt-2', [other])).toBe(false);
     await player.dispose();
     expect(remaining(database.source)).toEqual(['']);
+    expect(player.finishedSnapshot).toBeUndefined();
   });
 
   it('keeps its database when a later archive attempt replaced the one that granted permission', async () => {
@@ -157,6 +161,7 @@ describe('VoxPlayer archive cleanup', () => {
     fs.writeFileSync(path.join(root, '.archive-guard', `${gameID}.attempt`), 'attempt-2');
     await player.dispose();
     expect(remaining(database.source)).toEqual(['']);
+    expect(player.finishedSnapshot).toBeUndefined();
   });
 
   it('keeps its database when a run does not unwind before close', async () => {
@@ -178,6 +183,7 @@ describe('VoxPlayer archive cleanup', () => {
     vi.spyOn(sqliteExporter, 'forceFlush').mockRejectedValueOnce(new Error('failed batch'));
     await player.execute(() => player.abort(true));
     expect(remaining(database.source)).toEqual(['']);
+    expect(player.finishedSnapshot).toBeUndefined();
   });
 
   it('waits for a pending batch that has not reached the closing seat yet', async () => {

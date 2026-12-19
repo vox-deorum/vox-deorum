@@ -62,7 +62,8 @@ async function prepareInputs(): Promise<void> {
   const digest = createHash('sha256').update('gamecore').digest('hex');
   await put(join(repo, 'scripts', 'dll-release-info.json'), JSON.stringify({ commit: 'abc', sha256: digest }));
   await put(join(repo, 'package.json'), JSON.stringify({ name: 'vox-deorum', scripts: { build: 'x', postinstall: 'patch-package' }, dependencies: { a: '1' } }));
-  for (const file of ['version.json', 'package-lock.json', 'patches/a.patch',
+  await put(join(repo, 'version.json'), JSON.stringify({ major: 0, minor: 15, revision: 0 }));
+  for (const file of ['package-lock.json', 'patches/a.patch',
     'bridge-service/package.json', 'bridge-service/dist/index.js',
     'mcp-server/package.json', 'mcp-server/dist/index.js', 'mcp-server/lua/a.lua', 'vox-agents/dist-ui/index.html',
     'vox-agents/prompts/shared/b.md',
@@ -208,6 +209,13 @@ describe('exportLinuxPackage', () => {
     expect(await readFile(join(output, 'scripts', '.dll-cache', 'version.txt'), 'utf8')).toBe('5.0.1\n');
     expect(await readFile(join(output, 'scripts', '.dll-cache', 'release-tag.txt'), 'utf8')).toBe('vd-x64-abc\n');
     expect(await exists(`${output}.staging`)).toBe(false);
+  });
+
+  it('records the checkout commit in the shipped version file for machines without Git', async () => {
+    await prepareInputs();
+    expect(await exportLinuxPackage(sources, output, readTracked, () => 'abc1234')).toEqual([]);
+    expect(JSON.parse(await readFile(join(output, 'version.json'), 'utf8')))
+      .toEqual({ major: 0, minor: 15, revision: 0, commit: 'abc1234' });
   });
 
   it('names a local gamecore by its digest when it is not the pinned release', async () => {

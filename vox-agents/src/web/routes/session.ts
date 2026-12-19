@@ -9,6 +9,7 @@ import { Router, Request, Response } from 'express';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
 import { resolveMaxRepetitions } from '../../strategist/session/repetition.js';
+import { retentionProblem } from '../../game/retention.js';
 import { Model, SessionConfig, StrategistSessionConfig } from '../../types/config.js';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
@@ -194,6 +195,13 @@ export function createSessionRoutes(): Router {
 
       if (!strategistConfig.llmPlayers || typeof strategistConfig.llmPlayers !== 'object') {
         sendError(res, 400, 'Config must include llmPlayers configuration');
+        return;
+      }
+
+      // The dashboard always starts desktop Civ V, which cannot keep a retention section's promises.
+      const retentionError = retentionProblem(strategistConfig, false);
+      if (retentionError) {
+        sendError(res, 400, retentionError);
         return;
       }
 

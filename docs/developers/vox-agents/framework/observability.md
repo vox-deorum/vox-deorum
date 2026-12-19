@@ -44,7 +44,7 @@ The hierarchy follows a few conventions worth knowing before writing queries. Th
 
 Modules use named Winston loggers from `src/utils/logger.ts`; `console.log` is banned in production code. Output goes to the console, `logs/error.log`, and `logs/combined.log`. When the web server runs, an SSE stream feeds the dashboard's Debug page, with source and level filters.
 
-Startup version information comes from `version.json`. `src/agents/config/version.ts` adds a Git commit hash only when the project root has `.git` metadata, and skips it silently otherwise, so installed builds need no Git.
+Startup version information comes from `version.json`. `src/agents/config/version.ts` adds a Git commit hash when the project root has `.git` metadata. Otherwise it uses the `commit` a Linux export writes into `version.json`, or none, so installed builds need no Git.
 
 ## Inspecting agent behavior
 

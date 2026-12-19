@@ -24,6 +24,7 @@ import { startWebServer } from "../web/server.js";
 import { processManager } from "../agents/runtime/process-manager.js";
 import { mergeRandomSeeds, parseSeedArgument, validateRandomSeeds, validateRandomSeedsList } from "../game/random-seeds.js";
 import type { RandomSeedsConfig } from "../types/config.js";
+import { retentionProblem } from "../game/retention.js";
 
 const logger = createLogger('Strategists');
 
@@ -173,6 +174,12 @@ const sessionConfig: StrategistSessionConfig = {
 
 if (headless && (isWaitMode || !sessionConfig.autoPlay || isHumanControl(sessionConfig) || isVisualMode(sessionConfig.production))) {
   logger.error('--headless requires autoplay with AI seats and no visual production. Use a new game or --load instead of --wait.');
+  process.exit(1);
+}
+
+const retentionError = retentionProblem(sessionConfig, headless);
+if (retentionError) {
+  logger.error(retentionError);
   process.exit(1);
 }
 

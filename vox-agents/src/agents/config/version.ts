@@ -2,8 +2,8 @@
  * @module agents/config/version
  *
  * Resolve the running build's version triple from `version.json` plus
- * the current short git commit hash when available. Used at startup for logs and as
- * the MCP client identifier.
+ * the current short git commit hash when available, or the commit an export recorded.
+ * Used at startup for logs, game summaries and as the MCP client identifier.
  */
 
 import fs from 'fs';
@@ -34,8 +34,9 @@ export function loadVersionInfo(): VersionInfo | undefined {
     const versionData = JSON.parse(fs.readFileSync(versionPath, 'utf-8'));
     const { major = 0, minor = 0, revision = 0 } = versionData;
 
-    // Installed builds have no Git metadata; worktrees use a .git file.
-    let commit: string | undefined;
+    // Installed builds have no Git metadata; worktrees use a .git file. A Linux export
+    // records its checkout's commit in version.json instead.
+    let commit: string | undefined = typeof versionData.commit === 'string' ? versionData.commit : undefined;
     if (fs.existsSync(path.join(projectRoot, '.git'))) {
       try {
         commit = execSync('git rev-parse --short HEAD', {

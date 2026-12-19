@@ -117,6 +117,8 @@ export class VoxPlayer {
   private readonly databasePath?: string;
   /** Set by the session when the game's archive holds this seat's database. */
   private archivePermission?: ArchivePermission;
+  /** The archive copy this seat refreshed with its final telemetry before deleting its database. */
+  private finalSnapshot?: ArchivedDatabase;
   private closePromise?: Promise<void>;
   private cleanupRevoked = false;
   private resolveClosing!: () => void;
@@ -309,15 +311,26 @@ export class VoxPlayer {
    * Accept or replace the archive permission from a PlayerVictory notification. The seat keeps a
    * permission only for the archive copy of its own telemetry database; every other entry, or an
    * empty list, clears the earlier one.
+   *
+   * @returns whether the seat now holds a permission for its own database
    */
-  setArchivePermission(attemptId: string | undefined, databases: ArchivedDatabase[]): void {
-    if (this.cleanupRevoked) return;
+  setArchivePermission(attemptId: string | undefined, databases: ArchivedDatabase[]): boolean {
+    if (this.cleanupRevoked) return false;
     const own = this.databasePath && pathKey(this.databasePath);
     const database = own ? databases.find((entry) => pathKey(entry.source) === own) : undefined;
     this.archivePermission = attemptId && database ? { attemptId, database } : undefined;
     if (this.archivePermission) {
       this.logger.info(`Player ${this.playerID} may delete ${database!.source} after it closes; the archive holds ${database!.archive}`);
     }
+    return !!this.archivePermission;
+  }
+
+  /**
+   * After {@link whenClosed}: the archive copy this seat refreshed with its final telemetry, or
+   * undefined when the seat kept its database instead.
+   */
+  get finishedSnapshot(): ArchivedDatabase | undefined {
+    return this.finalSnapshot;
   }
 
   /** Drop any archive permission, so this seat's telemetry database is kept. */
@@ -388,9 +401,10 @@ export class VoxPlayer {
       this.logger.warn(`Keeping ${source}: it is still open in this process`);
       return;
     }
-    await cleanUpSeatDatabase(sqliteExporter.rootDir, this.parameters.gameID, permission.attemptId, permission.database,
+    const removed = await cleanUpSeatDatabase(sqliteExporter.rootDir, this.parameters.gameID, permission.attemptId, permission.database,
       undefined, () => this.cleanupRevoked || !sqliteExporter.isContextClean(this.context.id)
         ? 'seat cleanup was revoked or telemetry did not finish cleanly' : undefined);
+    if (removed) this.finalSnapshot = permission.database;
   }
 
   /**

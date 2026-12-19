@@ -97,6 +97,17 @@ it('configures a paused Standard game with private assets and only gameplay mods
   expect(await readFile(join(runDir, 'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua'), 'utf8')).toBe('map');
 });
 
+it('names the host in host.lua and adds the live save and capture choices only for a retained game', async () => {
+  activateMods();
+  const runDir = join(root, 'run');
+  const options = { runDir, autosaveDir: root, prefix: 'VD-id', seeds: { map: 1, sync: 2 }, settings: eightSeats() };
+  await prepareStandalone(options);
+  expect(await readFile(join(runDir, 'host.lua'), 'utf8')).toBe('VoxDeorumHost = "VD-id"\n');
+  await prepareStandalone({ ...options, retention: { saves: 'none', rlRecording: true } });
+  expect(await readFile(join(runDir, 'host.lua'), 'utf8'))
+    .toBe('VoxDeorumHost = "VD-id"\nVoxDeorumRetention = { saves = "none", rlRecording = true }\n');
+});
+
 it('lets the checkpoint supply seeds and mod metadata on reload', async () => {
   const loadSave = join(root, 'test.Civ5Save');
   const { configPath } = await prepareStandalone({ runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', loadSave });

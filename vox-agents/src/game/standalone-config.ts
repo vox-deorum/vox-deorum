@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { validateRandomSeeds } from './random-seeds.js';
+import type { ResolvedRetention } from './retention.js';
 import { isPortable, portableLayout, portableUserDir, serverFiles } from '../portable/layout.js';
 import {
   civilizationProblem,
@@ -26,6 +27,8 @@ interface StandaloneOptions {
   preparedGame?: string;
   /** Convert native absolute paths to what the server reads. Windows passes them through. */
   toGamePaths?: (paths: string[]) => Promise<string[]>;
+  /** A retained game's save and recording choices, which MCP reads live at victory. */
+  retention?: Pick<ResolvedRetention, 'saves' | 'rlRecording'>;
 }
 
 /** Find the same installation used by the VP64 installer, or the exported folder on Linux. */
@@ -198,7 +201,11 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   lines.push(...mods.map(mod => `save_mod=${mod}`));
   if (lines.some(line => /[\r\n\0]/.test(line))) throw new Error('Invalid character in standalone configuration');
   if (!options.preparedGame) await stageGameAssets(gameDir, join(userDir, 'MODS'), game);
-  await writeFile(join(runDir, 'host.lua'), `VoxDeorumHost = "${options.prefix}"\n`);
+  // MCP reads these live values, so a loaded save never restores an older game's choices.
+  const retention = options.retention
+    ? `VoxDeorumRetention = { saves = "${options.retention.saves}", rlRecording = ${options.retention.rlRecording} }\n`
+    : '';
+  await writeFile(join(runDir, 'host.lua'), `VoxDeorumHost = "${options.prefix}"\n${retention}`);
   const configPath = join(runDir, 'server.cfg');
   await writeFile(configPath, lines.join('\n') + '\n');
   return { executable, configPath };
