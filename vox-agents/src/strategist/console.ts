@@ -25,6 +25,7 @@ import { processManager } from "../agents/runtime/process-manager.js";
 import { mergeRandomSeeds, parseSeedArgument, validateRandomSeeds, validateRandomSeedsList } from "../game/random-seeds.js";
 import type { RandomSeedsConfig } from "../types/config.js";
 import { retentionProblem } from "../game/retention.js";
+import { GameDataError } from "../gamedata/store.js";
 
 const logger = createLogger('Strategists');
 
@@ -303,7 +304,8 @@ async function main() {
       shouldStop: () => shuttingdownAfter,
     });
   } catch (error) {
-    logger.error('Session failed:', error);
+    // The session has already shown a game data failure with its fix.
+    if (!(error instanceof GameDataError)) logger.error('Session failed:', error);
     process.exit(1);
   } finally {
     await processManager.shutdown('main-complete');

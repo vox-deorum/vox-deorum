@@ -7,10 +7,11 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { createLogger } from '../utils/logger.js';
-import { getStandaloneFolders, prepareStandalone } from './standalone-config.js';
+import { getStandaloneFolders, prepareStandalone, readSaveMods, type StandaloneGameData } from './standalone-config.js';
 import type { ResolvedGameSettings } from './game-settings.js';
 import { copiedRunFiles, type ResolvedRetention } from './retention.js';
 import { isPortable, launcherOwnershipKey, portableLayout } from '../portable/layout.js';
+import { ensureGameData, GameDataError, snapshotGameAssets } from '../gamedata/store.js';
 import { stopWinePrefix, toWindowsPaths, wineCommandTimeoutMs, wineEnvironment } from '../portable/wine.js';
 
 const logger = createLogger('StandaloneHost');
@@ -72,6 +73,32 @@ async function newestSave(directory: string, prefix?: string): Promise<string | 
     }
   }
   return latest;
+}
+
+/**
+ * Refuse to load a save whose mods differ from the game data's. A loaded game keeps its save's mod
+ * list in every later save, so only then do its saves list the mod versions its game data used.
+ * Mods are compared by ID and version, in any order.
+ */
+async function checkSaveMods(save: string, saveMods: string[]): Promise<void> {
+  let listed: string[];
+  try {
+    listed = await readSaveMods(save);
+  } catch (error) {
+    throw new GameDataError(`Game data: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  const key = (mod: string) => mod.split('|', 2).join('|');
+  const describe = (mods: string[]) => mods.map(mod => {
+    const [, version, ...name] = mod.split('|');
+    return `${name.join('|')} v${version}`;
+  }).join(', ') || 'none';
+  const saveOnly = listed.filter(mod => !saveMods.some(other => key(other) === key(mod)));
+  const buildOnly = saveMods.filter(mod => !listed.some(other => key(other) === key(mod)));
+  if (!saveOnly.length && !buildOnly.length) return;
+  throw new GameDataError(`Game data: ${save} was saved with other mods than the installed ones ` +
+    `(only in the save: ${describe(saveOnly)}; only installed: ${describe(buildOnly)}). A loaded game keeps its save's ` +
+    'mod list, so its saves would not match its game data. Fix: enable the mod versions the save lists in Civ V\'s ' +
+    'Mods menu, then exit, or start a new game.');
 }
 
 /** Keep crash diagnostics in place while removing private databases and copied assets. */
@@ -142,6 +169,11 @@ export class StandaloneHost {
   private readonly runDirs: string[] = [];
   /** Copied files still being removed from exited retained runs. */
   private readonly pruning: Promise<void>[] = [];
+  /**
+   * The Windows game data snapshot under `temp/runs/<prefix>`, taken at the first launch. Every
+   * recovery copies from it, even after the mods change, and MCP reads it for this host's game.
+   */
+  private gameData?: StandaloneGameData;
 
   /** With `retention`, capture follows the config and each run's logs wait for the session's decision. */
   constructor(private readonly retention?: ResolvedRetention) {}
@@ -219,6 +251,14 @@ export class StandaloneHost {
         sync: seeds?.sync ?? randomInt(1, 0x100000000),
       };
     }
+    if (!this.portable && !this.gameData) {
+      this.gameData = await this.takeSnapshot();
+      if (this.closing) {
+        await this.discardSnapshot();
+        return false;
+      }
+    }
+    if (loadSave && this.gameData) await checkSaveMods(loadSave, this.gameData.saveMods);
 
     let runRoot = tmpdir();
     if (this.portable) {
@@ -233,6 +273,7 @@ export class StandaloneHost {
       const { executable, configPath } = await prepareStandalone({
         runDir, seeds: this.gameSeeds, settings, loadSave, autosaveDir, prefix: this.prefix,
         preparedGame: this.portable ? gameDir : undefined, toGamePaths, retention: this.retention,
+        gameData: this.gameData,
       });
       if (this.closing) return false;
       let command = executable;
@@ -298,18 +339,55 @@ export class StandaloneHost {
     return this.child !== child && !stopFailure;
   }
 
-  /** A close request can lose its IPC reply. The child exit is authoritative. */
+  /**
+   * A close request can lose its IPC reply. The child exit is authoritative. Once the game has
+   * stopped for good, the host removes its game data snapshot.
+   */
   async close(requestClose: () => Promise<unknown>): Promise<void> {
     this.closing = true;
     const child = this.child;
     if (!child) {
       if (stopFailure) throw stopFailure;
+      await this.discardSnapshot();
       return;
     }
     void Promise.resolve().then(requestClose).catch(error => logger.debug('VP64 close request disconnected', error));
     await Promise.race([this.exited, delay(10000, undefined, { ref: false })]);
     if (this.child === child && !await this.killGame()) throw stopFailure ?? new Error('VP64 failed to exit');
     if (stopFailure) throw stopFailure;
+    await this.discardSnapshot();
+  }
+
+  /**
+   * Copy the current game data build into this host's own folder, which serves the whole game, and
+   * keep the save list and runtime assets of the mod versions the build used.
+   */
+  private async takeSnapshot(): Promise<StandaloneGameData> {
+    const dir = join(portableLayout().runs, this.prefix);
+    try {
+      const { manifest } = await ensureGameData(dir);
+      await snapshotGameAssets(manifest, dir);
+      return { dir, saveMods: manifest.saveMods };
+    } catch (error) {
+      await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+      if (error instanceof GameDataError) throw error;
+      throw new GameDataError(`Game data: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+
+  /**
+   * Remove the snapshot after the game's final exit. MCP closes its readers when the game
+   * disconnects, so Windows may refuse the delete for a few seconds; the retries wait for that.
+   */
+  private async discardSnapshot(): Promise<void> {
+    const gameData = this.gameData;
+    if (!gameData) return;
+    this.gameData = undefined;
+    try {
+      await rm(gameData.dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    } catch (error) {
+      logger.warn(`Cannot remove the game data snapshot ${gameData.dir}; delete it when no game is running`, error);
+    }
   }
 
   /** Detach session callbacks after shutdown. */

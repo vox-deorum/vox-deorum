@@ -163,9 +163,27 @@ On Linux, `StandaloneHost` runs the server through `wine` in the folder's own pr
 
 1. Build the [Release server](../../../civ5-dll/building.md) with `.\build_vd.cmd --release` from `civ5-dll`. The host expects `temp\vp64\release\bin\VP64Server.exe` and its DLLs under the repository root. Use ASCII paths for the build, temporary folder and saves because VP64 reads paths through the Windows code page.
 2. Check `%LOCALAPPDATA%\Vox Populi 64-bit patch\installer-folders.txt`. The host reads the installed game from `gamedir` and the Civ V user folder from `mygames`.
-3. Load Community Patch, Vox Populi and Vox Deorum in desktop Civ V, then exit. Repeat after mod changes or if startup reports missing Vox Deorum data. Each launch copies `cache\Civ5DebugDatabase.db`, `cache\Localization-Merged.db` and the required Lua assets into a private folder. New games read the active mods from `cache\Civ5ModsDatabase.db`.
+3. Enable Community Patch, Vox Populi and Vox Deorum in Civ V's Mods menu once, then exit. The launch reads this selection but does not need desktop Civ V to load the mods again after they change.
 
 From the repository root, check two games before running the configured batch of 1,000. For a custom Bridge connection, set `gamepipe_ID` or `gamepipe_TCP_PORT` in the launch environment.
+
+#### Game data
+
+Each headless game, including a new `--load`, builds or reuses gameplay and localization databases made by the Release server instead of reading desktop Civ V's cache:
+
+1. Before the game starts, its host takes the store lock in `temp\gamedata\lock.db`, reads the inputs (game files, enabled mods, installed mod files, user `Text` files and the Release server) and compares their fingerprint with the build named by `temp\gamedata\current.json`.
+2. A matching build is reused and logged as `Game data: up to date`. Otherwise the host logs `Game data: building for ...`, builds in a temporary `build-` folder, checks both databases, renames the folder to the fingerprint and points `current.json` at it. Games that start together wait for the first build and reuse it.
+3. Before releasing the lock, the host copies `Civ5DebugDatabase.db`, `Localization-Merged.db` and `manifest.json` into the game's own snapshot, `temp\runs\VD-<host UUID>`, and removes older builds from the store.
+4. Before the first launch, the host also stages the base game assets and the selected Community Patch and Vox Populi scripts in the snapshot, checking their bytes against the manifest. Each launch copies both databases and these assets into a private run folder. A new game lists the snapshot's mods in its save header. If you update or replace a mod mid-game, a recovered game keeps its own rules, text and Lua scripts, and the next game picks up the change. If the snapshot disappears, recovery stops instead of switching to newer data.
+5. When the game ends and MCP has closed its readers, the host deletes the snapshot. After a hard crash, delete leftover `temp\runs\VD-*` folders while no game runs.
+
+MCP reads the same snapshot. With `--headless`, `scripts\vox-deorum.cmd` sets `DB_GAME_DATA_PATH` to `temp\runs`, and MCP opens `temp\runs\<host>\Civ5DebugDatabase.db` and `Localization-Merged.db` read-only for the game that names that host. See [Headless game data snapshots](../../../mcp-server/database/overview.md#headless-game-data-snapshots).
+
+A loaded game keeps the mod list in its save's header, while its rules come from the build. Before it loads a save, including a crash recovery checkpoint, the host compares the save's mod IDs and versions with the build's. If they differ, it refuses the load with a `Game data:` line that names the mods only in the save and only installed. Enable the mod versions the save lists in Civ V's Mods menu, then exit, or start a new game. A recovery checkpoint keeps the list of the game it continues, so it passes this check.
+
+When the game data cannot be built, the launch prints one line starting with `Game data:` that names the cause and stops without retrying other games. Common causes are a required mod missing from the Mods menu selection, a missing Release server or one built before database-only builds, and a server failure. If a build lacks Vox Deorum's data, the line names its `build.log`, which lists any database file errors. A failed build keeps its `build.log` in a `temp\gamedata\build-*` folder until the next successful build. If a game's own snapshot turns out missing or damaged when it starts or recovers, the launch error names the snapshot instead of desktop Civ V, and the game stops.
+
+After a change to the builder or to VP or VD's database files, compare a fresh build with desktop Civ V's cache using `npm run gamedata -w vox-agents -- --compare`, as described in [Game data comparison](../../../testing.md#game-data-comparison). Headless play does not need this check.
 
 ```cmd
 scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 2

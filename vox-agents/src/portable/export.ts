@@ -14,7 +14,7 @@ import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cacheFiles, packageRoot, portableLayout, serverFiles, strategyFiles } from './layout.js';
 import { entryPoints, validatePackage, type PackageProblem } from './validate.js';
-import { checkGameDatabases, getStandaloneFolders, saveMods, stageGameAssets } from '../game/standalone-config.js';
+import { checkGameDatabases, exportedScriptMods, getStandaloneFolders, saveMods, stageGameAssets } from '../game/standalone-config.js';
 
 /** Where the game's inputs come from on the Windows machine. */
 export interface ExportSources {
@@ -228,7 +228,7 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
     if (entry.isFile() && serverBinaries.test(entry.name)) await copyFile(join(bin, entry.name), join(layout.bin, entry.name));
   }
 
-  await stageGameAssets(gameDir, join(userDir, 'MODS'), layout.game);
+  await stageGameAssets(gameDir, exportedScriptMods.map(folder => join(userDir, 'MODS', folder)), layout.game);
   await mkdir(layout.cache, { recursive: true });
   for (const file of cacheFiles) await copyFile(join(userDir, 'cache', file), join(layout.cache, file));
 

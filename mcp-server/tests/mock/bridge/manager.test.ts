@@ -159,6 +159,17 @@ afterEach(async () => {
 });
 
 describe('BridgeManager HTTP caller outcomes', () => {
+  it.each([true, false])('keeps a newer DLL status event (%s) over a delayed health reply', async connected => {
+    let reply!: (response: any) => void;
+    getSpy.mockImplementationOnce(() => new Promise(resolve => { reply = resolve; }));
+    const health = manager.checkHealth();
+    manager.connectSSE();
+    eventSourceInstances.at(-1)!.onmessage!({ data: JSON.stringify({ type: 'dll_status', payload: { connected } }) });
+    reply({ result: { success: true, dll_connected: !connected, uptime: 1, version: 'x' } });
+    await health;
+    expect(manager.dllConnected).toBe(connected);
+  });
+
   it('reports bridge health and connection state to callers', async () => {
     getSpy.mockResolvedValueOnce({
       result: { success: true, dll_connected: true, uptime: 42, version: '1.2.3' },

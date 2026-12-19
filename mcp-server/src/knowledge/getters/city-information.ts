@@ -32,6 +32,7 @@ let cacheGeneration = -1;
  * Creates a unified cache of building tech requirements and unlock relationships
  */
 async function buildRelationshipCache(): Promise<void> {
+  gameDatabase.assertGameDataReadable();
   // Return if already cached from the current database
   const generation = gameDatabase.getGeneration();
   if (buildingRelationshipCache !== null && descriptionToClassCache !== null && cacheGeneration === generation) {

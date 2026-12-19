@@ -442,8 +442,9 @@ describe('connections and game switches', () => {
     await campCleared(99_000_001);
     expect([manager.getTurn(), manager.getActivePlayerId()]).toEqual([99, 0]);
 
-    // The event stream reconnects. The game's identity read reports turn 99 and player 4, while a
-    // turn 100 event arrives before it returns.
+    // The event pipe takes over from SSE, calling the connected listener with no disconnect first.
+    // The game's identity read reports turn 99 and player 4, while a turn 100 event arrives before
+    // it returns.
     vi.spyOn(MCPServer.getInstance().getBridgeManager(), 'dllConnected', 'get').mockReturnValue(true);
     game = { gameId: 'game-one', turn: 99, activePlayerId: 4 };
     const identity = holdIdentity();
@@ -536,9 +537,9 @@ describe('connections and game switches', () => {
     expect(await manager.isGameVerified()).toBe(true);
     const before = notices.length;
 
-    // The event stream reconnects with no DLL status, so another game may be loaded now, such as a
-    // turn 200 save. The identity read that would tell is held, then finds no game. A turn 201
-    // checkpoint arrives meanwhile.
+    // The event pipe takes over from SSE with no disconnect first and no DLL status, so another
+    // game may be loaded now, such as a turn 200 save. The identity read that would tell is held,
+    // then finds no game. A turn 201 checkpoint arrives meanwhile.
     vi.spyOn(MCPServer.getInstance().getBridgeManager(), 'dllConnected', 'get').mockReturnValue(true);
     const identity = holdIdentity(() => ({ success: false }));
     const check = bridgeConnected();
@@ -597,8 +598,9 @@ describe('connections and game switches', () => {
       .filter(context => (context as LuaFunction).name === 'getTableChecksums').length;
     expect([checksums(), reloadMappings.mock.calls.length, captureCalls()]).toEqual([1, 1, ['register']]);
 
-    // Game two was loaded while the event stream was down. The stream reconnects with no DLL
-    // status, and a game two event of the next turn arrives while the check reads the identity.
+    // Game two was loaded while MCP was not receiving events. The event pipe takes over from SSE
+    // with no disconnect first and no DLL status, and a game two event of the next turn arrives
+    // while the check reads the identity.
     vi.spyOn(MCPServer.getInstance().getBridgeManager(), 'dllConnected', 'get').mockReturnValue(true);
     game = { gameId: 'game-two', turn: start, activePlayerId: 2 };
     const identity = holdIdentity();

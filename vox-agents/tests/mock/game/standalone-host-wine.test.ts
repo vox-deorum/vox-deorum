@@ -79,6 +79,8 @@ describe('StandaloneHost under Wine', () => {
     await host.startGame('StartGame.lua');
     const options = vi.mocked(prepareStandalone).mock.lastCall![0];
     expect(options.preparedGame).toBe(join(userDir, 'game'));
+    // The export still ships its own cache files, so no game data build runs here.
+    expect(options.gameData).toBeUndefined();
     expect(await options.toGamePaths!(['/a b/c'])).toEqual(['Z:\\a b\\c']);
     const [command, args, spawnOptions] = vi.mocked(spawn).mock.lastCall!;
     expect(command).toBe('wine');

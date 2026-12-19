@@ -184,7 +184,8 @@ export async function buildGameData(inputs: GameDataInputs, folder: string): Pro
     buildLocalization(inputs, localization, onError);
     applyActions(inputs, gameplay, localization, onError);
     await postProcess(inputs, folder, gameplay, localization);
-    checkGameDatabases(gameplay, localization);
+    checkGameDatabases(gameplay, localization,
+      `Check that Vox Deorum's database files in MODS still add it (file errors, if any, are in ${log}), then launch again.`);
     await verifyGameDataInputs(inputs);
     writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ ...inputs, errors }, null, 2) + '\n');
     appendFileSync(log, `Built in ${((Date.now() - start) / 1000).toFixed(2)} s, ${errors} database file errors\n`);

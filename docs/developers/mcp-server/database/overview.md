@@ -1,21 +1,23 @@
 # mcp-server: Database
 
-If you're tracing a rules lookup in the [MCP server](../overview.md), start with the [database manager](../../../../mcp-server/src/database/manager.ts). To explain what the Composite Bowman does, the server reads the Civilization V cache for the loaded mod set. The [knowledge store](../knowledge/overview.md) records what happened in a particular game.
+If you're tracing a rules lookup in the [MCP server](../overview.md), start with the [database manager](../../../../mcp-server/src/database/manager.ts). To explain what the Composite Bowman does, the server reads the Civilization V rules and text for the loaded mod set. By default that is the desktop game's cache. A headless game on Windows has its own [game data snapshot](#headless-game-data-snapshots) instead. The [knowledge store](../knowledge/overview.md) records what happened in a particular game.
+
+The diagram shows the default path, with the desktop cache:
 
 ```mermaid
 flowchart TD
-    Cache["Game cache<br/>rules and localizations"] --> Queries["Database queries<br/>summaries and full reports"]
+    Cache["Desktop game cache<br/>rules and localizations"] --> Queries["Database queries<br/>summaries and full reports"]
     Cache --> Verify["Mapping check<br/>compare the cache with the game"]
     Game["Live game<br/>locale and table checksums"] --> Verify
     Verify -->|"match"| Context["Game context<br/>publish language and mappings"]
     Game -->|"tooltips for full reports"| Queries
 ```
 
-The server opens the cache first so tools can read rules data. Separately, it verifies the ID mappings before advertising the game to clients. Some queries also call the live game for tooltips or to check whether the game enables the tactical **flavors**, a set of AI preferences.
+On this path, the server opens the cache at startup so tools can read rules data before a game connects. Separately, it verifies the ID mappings before advertising the game to clients. A headless snapshot works the other way around: tools read nothing from it until its mapping check passes. Some queries also call the live game for tooltips or to check whether the game enables the tactical **flavors**, a set of AI preferences.
 
 ## Two read-only databases
 
-Civilization V puts the files in `My Games/Sid Meier's Civilization 5/cache/` under its Documents folder. The [MCP configuration guide](../configuration.md#finding-the-games-database-files) explains how the server finds that folder and how to override it with `database.documentsPath`.
+On the default path, Civilization V puts the files in `My Games/Sid Meier's Civilization 5/cache/` under its Documents folder. The [MCP configuration guide](../configuration.md#finding-the-games-database-files) explains how the server finds that folder and how to override it with `database.documentsPath`.
 
 | File | Holds |
 | --- | --- |
@@ -26,7 +28,28 @@ Civilization V puts the files in `My Games/Sid Meier's Civilization 5/cache/` un
 
 ### Waiting for the database files
 
+This wait applies only to the default desktop path. With headless snapshots, startup opens no database, as the next section describes.
+
 If either file cannot be opened or read, startup logs the SQLite error and retries every five seconds with no attempt limit. A missing file shows as `SQLITE_CANTOPEN` ("unable to open database file"), and a file the game is still writing can show as `SQLITE_NOTADB`. If it keeps retrying, start Civilization V with Vox Populi enabled and check that both files exist and are readable at the path the server uses.
+
+### Headless game data snapshots
+
+A [headless game](../../vox-agents/agents/strategists/game-session.md#game-data) on Windows does not use the desktop cache. Its host copies a build of the two files into its own snapshot folder, `temp\runs\VD-<host UUID>`, and the game's `VoxDeorumHost` value names that folder. When `database.gameDataPath` (or `DB_GAME_DATA_PATH`) is set, which `scripts\vox-deorum.cmd` does with the absolute path of `temp\runs` when its command includes `--headless`, the server reads only these snapshots:
+
+1. Startup opens no database and does not wait for one. The MCP transport and Bridge connection start at once, and rules lookups report that game data is unavailable until a game connects.
+2. On each DLL connection, before the mapping check, the knowledge manager reads `VoxDeorumHost` from the game's client Lua context through the Bridge. A value of the form `VD-<UUID>` selects `<gameDataPath>\VD-<UUID>`, and the server opens `Civ5DebugDatabase.db` and `Localization-Merged.db` there read-only. It never reads `temp\gamedata\current.json` or the desktop cache.
+3. The mapping check then runs against those files on the same connection. Tools read nothing from the snapshot until the check passes. The server then publishes the readers, the mappings and the language together, so a query never mixes one host's rules with another host's text.
+4. When the DLL disconnects, the server stops new external reads and advances the database generation at once, so no cached summary outlives the connection. It records the events already received with that snapshot's rules and text, then clears the mappings and closes the readers after queries already running finish. The host can delete its snapshot when the game ends. A crashed game that recovers reconnects with the same host and reopens the same snapshot.
+
+Every connection is checked afresh, even when the server missed the exit before it. The Bridge sends the DLL status only when it changes, and neither event feed replays it. On reconnect after a feed drop, MCP refreshes the DLL status through the Bridge health check before asking the game anything. It treats a game found this way, or at startup, as a new connection. When the event pipe takes over from SSE without a drop, the connection stays open and keeps its snapshot. See [DLL-status events](../knowledge/events.md#dll-status-events) for the rest of what a new connection repeats.
+
+| Connection | Outcome |
+| --- | --- |
+| The game has no `VoxDeorumHost`, such as a desktop game, or the value is not `VD-<UUID>` | Game data is unavailable. The server pauses the game, as for a rebuild failure. |
+| The snapshot folder is missing, a file cannot be opened, or a file is not a game database | Same as above, with the folder and SQLite error in the log. The server closes the files, so the host can still delete the folder. |
+| The DLL disconnects, or another connection starts, before the check finishes | The server drops that check without pausing or notifying clients. The next connection is checked against its own snapshot. |
+
+Without the setting, the server reads the desktop cache as described above. The Linux export still uses the cache files it ships.
 
 ## Localization and TXT_KEY resolution
 
@@ -51,13 +74,13 @@ The cache's English `TXT_KEY_POLICY_LEGALISM` entry is a separate check for Vox 
 ### Connection outcomes
 
 - **Checksums unavailable or incomplete:** The server defers verification without requesting a pause.
-- **Cache mismatch:** The server reopens the two files once and checks again. For other database errors, the server skips that retry.
+- **Cache mismatch:** On the desktop path, the server reopens the two files once and checks again. For other database errors, the server skips that retry. A headless snapshot does not change during its game, so a mismatch there fails the check at once.
 - **Rebuild fails:** The server clears the database-backed mappings, keeps the previous effective language, closes the previous game's store, and requests a pause. It withholds `GameSwitched` and `DLLConnected` and drops incoming game events after the store closes.
 - **Verified:** The server publishes the mappings and language together. It sends `GameSwitched` when the game identity changes and to new clients joining a verified game.
 
 If a rebuild fails, check the logged error and cache path. The server checks again when the DLL reconnects.
 
-Each successful rebuild advances the **database generation**, a counter that tells database-query summaries and city building caches to refresh the next time they are used.
+Each successful rebuild advances the **database generation**, a counter that tells database-query summaries and city building caches to refresh the next time they are used. Retiring a published headless snapshot advances it too. A database query that sees the generation change while it runs starts over, so its answer comes from one set of files, or reports that game data is unavailable until a game connects.
 
 ## Database query tools
 

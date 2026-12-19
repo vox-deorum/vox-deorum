@@ -43,6 +43,7 @@ A `config.json` looks like this:
 | `bridgeService.eventPipe.name` | `vox-deorum-events` | `EVENTPIPE_NAME` | Event-pipe identifier. Must match the bridge's `eventpipe.name`. |
 | `database.language` | `auto` | `DB_LANGUAGE` | Language for database text lookups. `auto` follows the game's locale on each verified connection, using `en_US` before a game connects or when its locale is unavailable. An explicit language code overrides automatic selection. See [localization](database/overview.md#localization-and-txt_key-resolution). |
 | `database.documentsPath` | auto-detected | `DB_DOCUMENTS_PATH` | Documents folder holding the game's cache. See below. |
+| `database.gameDataPath` | unset | `DB_GAME_DATA_PATH` | Folder of headless game data snapshots, one subfolder per standalone host. When set, the server ignores the desktop cache and opens the snapshot of each connected game. `scripts\vox-deorum.cmd` sets it to the repository's `temp\runs` when the command includes `--headless`, as in `scripts\vox-deorum.cmd strategist --config self-play.json --headless`. A relative path resolves from the working directory. See [headless game data snapshots](database/overview.md#headless-game-data-snapshots). |
 | `logging.level` | `info` | `LOG_LEVEL` | One of `error`, `warn`, `info`, `debug`. |
 | `server.name` | `vox-deorum-mcp-server` | `MCP_SERVER_NAME` | Server identity reported over MCP and on `/health`. |
 | `server.version` | `1.0.0` | `MCP_SERVER_VERSION` | Server version reported over MCP and on `/health`. |
@@ -81,7 +82,7 @@ Several values a reader might go looking for are fixed in the source. They are l
 | 1 second | Delay before retrying a dropped event stream | `mcp-server/src/bridge/manager.ts` |
 | 50 / 5 connections | Standard and fast HTTP connection pools to the bridge | `mcp-server/src/bridge/http-client.ts` |
 | 11 minutes | HTTP header and body timeouts to the bridge, allowing its 10-minute DLL timeout to return | `mcp-server/src/bridge/http-client.ts` |
-| 5 seconds | Retry interval while waiting for the game database | `mcp-server/src/database/manager.ts` |
+| 5 seconds | Retry interval while waiting for the desktop game database | `mcp-server/src/database/manager.ts` |
 | 30 seconds | Knowledge auto-save interval | `mcp-server/src/knowledge/manager.ts`, described in the [knowledge store guide](knowledge/overview.md) |
 | 10 MB, 5 or 10 files | Log file rotation size and retention | `mcp-server/src/utils/logger.ts` |
 

@@ -5,7 +5,7 @@
 
 import { createLogger } from '../utils/logger.js';
 import { bridgeManager, gameDatabase, MCPServer } from '../server.js';
-import { enumMappingTables, type TableChecksum } from '../database/manager.js';
+import { enumMappingTables, GameDataUnavailableError, type TableChecksum } from '../database/manager.js';
 import { GameIdentity, syncGameIdentity } from './getters/game-identity.js';
 import { eventTurn, KnowledgeStore, storeScope, type RetainedVictory } from './store.js';
 import { eventSchemas } from './schema/events/index.js';
@@ -133,6 +133,13 @@ export class KnowledgeManager {
   /** Game events, context checks, switches and shutdown run one at a time, in arrival order. */
   private transitions: Promise<void> = Promise.resolve();
   private shuttingDown = false;
+  /**
+   * Whether the event feed dropped since the last feed connect. A game can connect or exit meanwhile
+   * with no status reaching MCP, so the bridge's last reported DLL status cannot be trusted.
+   */
+  private feedDropped = false;
+  /** The provisional connection waiting for fresh DLL status after a feed drop. */
+  private feedRefresh?: DllConnection;
 
   private config = {
     databasePath: 'data/',
@@ -144,18 +151,79 @@ export class KnowledgeManager {
    */
   async initialize() {
     bridgeManager.on('connected', () => this.onBridgeConnected());
+    bridgeManager.on('disconnected', () => this.onBridgeDisconnected());
     bridgeManager.on('gameEvent', (data: BridgeGameEvent) => this.receive(data));
     this.startAutoSave();
   }
 
+  /** End the connection when the event feed drops, since its DLL statuses can no longer reach MCP. */
+  private onBridgeDisconnected(): void {
+    this.feedDropped = true;
+    bridgeManager.resetFunctions();
+    this.retireConnection();
+  }
+
+  /**
+   * Start a new connection: checks and switches in progress are dropped, and the next check verifies
+   * the live game afresh. With game data snapshots, the snapshot closes after the events already
+   * received, so they still record with its rules and text; its readers close after their running
+   * queries, so its host can delete it.
+   */
+  private retireConnection(): void {
+    const store = this.connection ? this.knowledgeStore : undefined;
+    this.connection = undefined;
+    if (gameDatabase.usesGameDataSnapshots()) {
+      gameDatabase.retireGameData();
+    }
+    void this.serialize(async () => {
+      await this.closeGameDataSnapshot();
+      // A missed disconnect may have loaded an earlier save. Keep the report
+      // ceiling and resync semantics of an observed DLL disconnect.
+      await store?.setResyncing();
+    });
+  }
+
+  /** Close the bound snapshot, logging a failed close. Runs inside a serialized task. */
+  private async closeGameDataSnapshot(): Promise<void> {
+    if (!gameDatabase.usesGameDataSnapshots()) return;
+    try {
+      await gameDatabase.releaseGameData();
+    } catch (error) {
+      logger.warn('Could not close the game data readers', error);
+    }
+  }
+
   /**
    * Check a game the DLL is already connected to. The startup health check can find one, and its
-   * earlier dll_status is not replayed when MCP subscribes to the event stream.
+   * earlier dll_status is not replayed when MCP subscribes to the event stream. After a feed drop,
+   * refresh DLL status before making queued Lua calls, since a game may have connected unseen.
    */
-  private onBridgeConnected(): Promise<void> {
+  private async onBridgeConnected(): Promise<void> {
     logger.info('Bridge Service connected');
-    if (this.shuttingDown || !bridgeManager.dllConnected) return Promise.resolve();
+    if (this.shuttingDown) return;
+    if (this.feedDropped) {
+      this.feedDropped = false;
+      const connection = this.connection = this.feedRefresh = newConnection();
+      return this.checkGameContext(connection, this.refreshDllStatus(connection));
+    }
+    // SSE-to-pipe takeover does not invalidate a status refresh already in progress.
+    if (!bridgeManager.dllConnected || (this.feedRefresh && this.feedRefresh === this.connection)) return;
     return this.checkGameContext(this.connection ??= newConnection());
+  }
+
+  /** Refresh a dropped feed's status, ignoring replies to a connection that has since ended. */
+  private async refreshDllStatus(connection: DllConnection): Promise<boolean> {
+    try {
+      await bridgeManager.checkHealth();
+    } catch {
+      // The bridge manager logs health failures; wait for the next DLL status or feed reconnect.
+    } finally {
+      if (this.feedRefresh === connection) this.feedRefresh = undefined;
+    }
+    if (this.connection !== connection || this.shuttingDown) return false;
+    if (bridgeManager.dllConnected) return true;
+    this.connection = undefined;
+    return false;
   }
 
   /**
@@ -197,7 +265,9 @@ export class KnowledgeManager {
 
   /** Verify a newly connected DLL's game, register the capture hooks and announce the connection. */
   private async onDllConnected(): Promise<void> {
-    const connection = this.connection ??= newConnection();
+    // Every connection is checked afresh, even when the exit before it was missed
+    this.retireConnection();
+    const connection = this.connection = newConnection();
     await this.checkGameContext(connection);
     // A check started before the DLL was up may have failed for lack of a game; try once more now that it is
     if (connection.mappingsReady === undefined && this.connection === connection) await this.checkGameContext(connection);
@@ -207,17 +277,21 @@ export class KnowledgeManager {
   }
 
   /**
-   * Forget the connection and announce it at once. The resync mark waits behind the events received
-   * before the disconnect, so they are recorded first; the first event of the next connection then
-   * decides which stored events to replace.
+   * Forget the connection and announce it at once. With game data snapshots, the snapshot closes
+   * and the store is marked for resync behind the events received before the disconnect, so they
+   * are recorded first; the first event of the next connection then decides which stored events to
+   * replace.
    */
   private onDllDisconnected(): Promise<void> {
-    if (!this.connection) return Promise.resolve();
-    // A reload or a different game may change the tables, so rebuild the mappings on the next connection
+    const wasConnected = this.connection !== undefined;
     this.connection = undefined;
+    if (gameDatabase.usesGameDataSnapshots()) gameDatabase.retireGameData();
     const store = this.knowledgeStore;
-    MCPServer.getInstance().sendNotification("DLLDisconnected", -1, -1, -1);
-    return this.serialize(async () => store?.setResyncing());
+    if (wasConnected) MCPServer.getInstance().sendNotification("DLLDisconnected", -1, -1, -1);
+    return this.serialize(async () => {
+      await this.closeGameDataSnapshot();
+      await store?.setResyncing();
+    });
   }
 
   /**
@@ -240,12 +314,13 @@ export class KnowledgeManager {
         if (!connection || !verified || (await verified) !== store || !this.isActiveStore(store)) return;
         // The check latest on arrival has finished, so the connection's timeline is the event's own.
         // Instructions from a game the connection ran before a restart do not carry over.
-        const outcome = await store.handleGameEvent(id, data.type, data.payload, data.visibility, data.extraPayload, {
+        const record = () => store.handleGameEvent(id, data.type, data.payload, data.visibility, data.extraPayload, {
           snapshot: data.snapshot, snapshotError: data.snapshotError, warned: connection.captureWarnings,
           timeline: connection.timeline,
           directives: connection.directives === receivedDirectives ? directives : undefined,
           isOriginCurrent: () => this.connection === connection && this.settledStore(connection) === store,
         });
+        const outcome = gameDatabase.usesGameDataSnapshots() ? await gameDatabase.recordWithGameData(record) : await record();
         // The archive goes on outside the ordered intake; a retained game then closes in turn
         archive = outcome?.victory?.then(victory => victory ? this.finishRetainedVictory(store, victory) : undefined)
           .catch(error => { logger.error(`Victory event ${id} failed:`, error); });
@@ -329,7 +404,7 @@ export class KnowledgeManager {
    * Check game context and detect changes. The connection's events received from now on wait for
    * this check's outcome.
    */
-  private checkGameContext(connection: DllConnection): Promise<void> {
+  private checkGameContext(connection: DllConnection, refreshedStatus?: Promise<boolean>): Promise<void> {
     const check: ContextCheck = {
       store: Promise.resolve(undefined), heldTurn: -1, heldMinTurn: Infinity, confirmed: false, ceiling: Infinity,
       settled: false,
@@ -337,6 +412,7 @@ export class KnowledgeManager {
     const run = this.serialize(async () => {
       let verified: KnowledgeStore | undefined;
       try {
+        if (refreshedStatus && !await refreshedStatus) return undefined;
         if (!this.shuttingDown && this.connection === connection) verified = await this.checkGameContextNow(connection, check);
       } finally {
         // Settled within the serialized task, so it holds before anything queued after the check runs
@@ -406,6 +482,7 @@ export class KnowledgeManager {
    * warnings, so the next steps check and register for the game it now runs.
    */
   private restartConnection(connection: DllConnection): void {
+    if (gameDatabase.usesGameDataSnapshots()) gameDatabase.retireGameData();
     connection.mappingsReady = undefined;
     connection.visibilityRegistered = undefined;
     connection.checkpointRegistered = undefined;
@@ -485,14 +562,29 @@ export class KnowledgeManager {
   }
 
   /**
-   * Reload the enum mappings and verify them with the live game's table checksums.
-   * Without a game to ask, it gives up quietly and retries on the next connection.
-   * A mismatch pauses the game and stays failed until the DLL reconnects.
+   * Reload the enum mappings and verify them with the live game's table checksums. With game data
+   * snapshots, first open the snapshot of the host this same connection names.
+   * Without a game to ask, it gives up quietly and retries on the next connection, and a check the
+   * DLL disconnected from is dropped. A mismatch or missing game data pauses the game and stays
+   * failed until the DLL reconnects.
    */
   private async loadEnumMappings(connection: DllConnection): Promise<boolean> {
     try {
+      if (gameDatabase.usesGameDataSnapshots()) {
+        // The client context runs the host's lua_probe, as StrategistSession's own identity checks do.
+        const host = await bridgeManager.executeLuaScript('return VoxDeorumHost', 'client');
+        if (this.connection !== connection) return false;
+        if (!host.success) {
+          logger.warn('Could not read the headless host from the game, retrying on the next connection', host.error);
+          connection.mappingsReady = undefined;
+          return false;
+        }
+        await gameDatabase.bindGameData(host.result);
+        if (this.connection !== connection) return false;
+      }
       this.tableChecksums ??= LuaFunction.fromFile('get-table-checksums.lua', 'getTableChecksums', ['tableNames']);
       const response = await this.tableChecksums.execute(enumMappingTables.map(([tableName]) => tableName).join(','));
+      if (this.connection !== connection) return false;
       if (!response.success) {
         logger.warn('Could not read table checksums from the game, retrying on the next connection', response.error);
         connection.mappingsReady = undefined;
@@ -514,13 +606,17 @@ export class KnowledgeManager {
       const language = typeof envelope.language === 'string' && envelope.language.trim() && envelope.language !== 'auto'
         ? envelope.language : undefined;
       await gameDatabase.reloadMappings(tables, language);
+      if (this.connection !== connection) return false;
       this.gameLanguage = language;
       return true;
     } catch (error) {
-      logger.error(`Enum mappings do not match the live game, pausing the game: ${error instanceof Error ? error.message : String(error)}`);
+      if (this.connection !== connection) return false;
+      const problem = error instanceof GameDataUnavailableError ? 'Game data is unavailable' : 'Enum mappings do not match the live game';
+      logger.error(`${problem}, pausing the game: ${error instanceof Error ? error.message : String(error)}`);
       // Stop advertising the previous game: its store would be read with mappings that don't fit the live game
       await this.closeGameContext();
-      await bridgeManager.pauseGame();
+      // Never pause a game that connected while the store closed
+      if (this.connection === connection) await bridgeManager.pauseGame();
       return false;
     }
   }
@@ -611,12 +707,15 @@ export class KnowledgeManager {
   }
 
   /**
-   * Switch to a new game context
+   * Switch to a new game context. When the DLL connection changes during the switch, nothing is
+   * announced and the game is left unidentified, so the next check switches again and announces
+   * the game it finds.
    */
   private async switchGameContext(identity: GameIdentity, connection: DllConnection, check: ContextCheck): Promise<void> {
     await this.closeGameContext();
-    if (this.shuttingDown) return;
+    if (this.shuttingDown || this.connection !== connection) return;
     const live = await syncGameIdentity();
+    if (this.connection !== connection) return;
     if (!live || live.gameId !== identity.gameId) {
       logger.warn(`Game ${identity.gameId} changed while its predecessor closed; waiting for the next context check`);
       return;
@@ -629,12 +728,16 @@ export class KnowledgeManager {
     await this.openKnowledge(identity.gameId);
     await this.refreshNewspaperGameCatalog();
     if (this.shuttingDown) return;
+    const lastId = parseInt(await this.getStore().getMetadata("lastID") ?? "-1");
+    if (this.connection !== connection) {
+      if (this.gameIdentity === identity) this.gameIdentity = undefined;
+      return;
+    }
     this.startAutoSave();
 
     // Notify our clients
-    MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(),
-        parseInt(await this.getStore().getMetadata("lastID") ?? "-1"),
-        { gameID: identity.gameId, startTurn: identity.startTurn, Timeline: connection.timeline ?? null });
+    MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(), lastId,
+      { gameID: identity.gameId, startTurn: identity.startTurn, Timeline: connection.timeline ?? null });
   }
 
   /** Save current rules for offline replay, retrying on reconnect if the last build failed. */

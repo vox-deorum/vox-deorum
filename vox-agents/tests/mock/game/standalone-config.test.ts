@@ -1,12 +1,15 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { prepareStandalone } from '../../../src/game/standalone-config.js';
+import { prepareStandalone, readSaveMods, stageGameAssets } from '../../../src/game/standalone-config.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
+import { resolveGameDataInputs } from '../../../src/gamedata/inputs.js';
+import { snapshotGameAssets } from '../../../src/gamedata/store.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
 import { gameDataSql } from '../../helpers/game-data.js';
+import { createGameDataInstall, requiredModIds, writeFixture } from '../../helpers/game-data-install.js';
 
 // The mock tier does not build VP64Server.exe.
 vi.mock('node:fs/promises', async importOriginal => ({
@@ -15,22 +18,45 @@ vi.mock('node:fs/promises', async importOriginal => ({
 
 let root: string;
 
-/** Make a minimal desktop cache in a private fixture. */
-function createDatabase(name: string, sql: string): void {
-  const db = new Database(join(root, 'cache', name));
+/** Make a database in the fixture's game data snapshot, or in its exported cache for Linux. */
+function createDatabase(name: string, sql: string, folder: 'snapshot' | 'cache' = 'snapshot'): void {
+  const db = new Database(join(root, folder, name));
   db.exec(sql);
   db.close();
+}
+
+const requiredMods = ['d1b6328c-ff44-4b0d-aad7-c657f83610cd|152|(1) CP', '8411a7a8-dad3-4622-a18e-fcc18324c799|17|(2) VP',
+  '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e|1|(5) VD'];
+
+/** The host's game data snapshot, with the save header list its build manifest gives. */
+const gameData = () => ({
+  dir: join(root, 'snapshot'), saveMods: requiredMods,
+});
+
+/** A .Civ5Save header listing `mods`, as the game and the server write it, followed by a body. */
+function saveHeader(mods: [id: string, version: number, name: string][]): Buffer {
+  const number = (value: number) => { const bytes = Buffer.alloc(4); bytes.writeUInt32LE(value); return bytes; };
+  const text = (value: string) => Buffer.concat([number(Buffer.byteLength(value)), Buffer.from(value)]);
+  return Buffer.concat([
+    Buffer.from('CIV5'), number(8), text('1.0.3.279'), text('403694'), number(120), Buffer.from([0]),
+    ...['CIVILIZATION_ROME', 'HANDICAP_PRINCE', 'ERA_ANCIENT', 'ERA_MEDIEVAL', 'GAMESPEED_STANDARD', 'WORLDSIZE_SMALL',
+      'Assets\\Maps\\Communitu_79a.lua'].map(text),
+    number(1), Buffer.alloc(16, 7), number(1), text('Gods and Kings'),
+    number(mods.length), ...mods.flatMap(([id, version, name]) => [text(id), number(version), text(name)]),
+    text(''), text(''), text('PLAYERCOLOR_ROME'), Buffer.alloc(16), text('VP 5.0'), Buffer.from('body'),
+  ]);
 }
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'vd-config-'));
   vi.stubEnv('LOCALAPPDATA', root);
-  for (const folder of ['Vox Populi 64-bit patch', 'cache', 'Assets', 'Locale', 'run',
+  for (const folder of ['Vox Populi 64-bit patch', 'cache', 'snapshot', 'Assets', 'Locale', 'run',
     'MODS/(1) Community Patch', 'MODS/(2) Vox Populi']) {
     await mkdir(join(root, folder), { recursive: true });
   }
   await writeFile(join(root, 'Vox Populi 64-bit patch', 'installer-folders.txt'), `mygames\t${root}\r\ngamedir\t${root}\r\n`);
   await writeFile(join(root, 'MODS/(2) Vox Populi/Communitu_79a.lua'), 'map');
+  await stageGameAssets(root, [join(root, 'MODS/(1) Community Patch'), join(root, 'MODS/(2) Vox Populi')], join(root, 'snapshot/game'));
   createDatabase('Civ5DebugDatabase.db', `CREATE TABLE CustomModOptions AS SELECT 'IPC_CHANNEL' Name, 1 Value;\n${gameDataSql}`);
   createDatabase('Localization-Merged.db', "CREATE TABLE Language_en_US AS SELECT 'TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF' Tag");
 });
@@ -46,24 +72,10 @@ const eightSeats = (game?: GameSettingsConfig, mapScript?: string) => resolveGam
   game, mapScript,
 });
 
-/** Activate the three required gameplay mods in a fixture mods database. */
-function activateMods(): void {
-  createDatabase('Civ5ModsDatabase.db', `
-    CREATE TABLE Mods(ModID, Version, Activated, Title);
-    INSERT INTO Mods VALUES
-      ('04c67ca5-d408-4b9e-be1b-bbc00e67fd8e',1,1,'(5) VD'),
-      ('8411a7a8-dad3-4622-a18e-fcc18324c799',17,1,'(2) VP'),
-      ('d1b6328c-ff44-4b0d-aad7-c657f83610cd',152,1,'(1) CP');
-    CREATE TABLE ModProperties AS
-      SELECT ModID, Version, 'Name' Name, Title Value FROM Mods UNION ALL
-      SELECT ModID, Version, 'AffectsSavedGames', '1' FROM Mods;
-  `);
-}
-
 /** Prepare a new game and return its server.cfg lines without the mod list. */
 async function newGameLines(settings: ReturnType<typeof eightSeats>): Promise<string[]> {
   const { configPath } = await prepareStandalone({
-    runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', seeds: { map: 1, sync: 2 }, settings,
+    runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', seeds: { map: 1, sync: 2 }, settings, gameData: gameData(),
   });
   return (await readFile(configPath, 'utf8')).trim().split('\n').filter(line => !line.startsWith('save_mod='));
 }
@@ -73,7 +85,126 @@ const todaysGameLines = ['map_script=Assets\\Maps\\Communitu_79a.lua', 'world_si
   'speed=2', 'era=0', 'handicap=3', 'climate=0', 'sea_level=1', 'victories=0,1,2,3,4',
   'seed_map=1', 'exe_seed=1', 'seed_sync=2'];
 
-it('configures a paused Standard game with private assets and only gameplay mods in the save header', async () => {
+it('configures a paused Standard game with private assets and the snapshot build\'s mods in the save header', async () => {
+  const runDir = join(root, 'run');
+  const { configPath } = await prepareStandalone({
+    runDir, autosaveDir: root, prefix: 'vd-id', seeds: { map: 417, sync: 4294967295 }, settings: eightSeats(), gameData: gameData(),
+  });
+  const lines = (await readFile(configPath, 'utf8')).split('\n');
+  expect(lines).toEqual(expect.arrayContaining(['start_paused=1', 'world_size=3', 'majors=8', 'city_states=16',
+    'seed_sync=4294967295', 'autosave_prefix=vd-id', `db=${join(runDir, 'Civ5DebugDatabase.db')}`]));
+  expect(lines.filter(line => line.startsWith('save_mod='))).toEqual(requiredMods.map(mod => `save_mod=${mod}`));
+  expect(await readFile(join(runDir, 'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua'), 'utf8')).toBe('map');
+});
+
+it('copies private databases from the snapshot, never from the desktop cache', async () => {
+  // A desktop cache without Vox Deorum data would fail the VD data check if it were read.
+  createDatabase('Civ5DebugDatabase.db', 'CREATE TABLE CustomModOptions(Name, Value)', 'cache');
+  const runDir = join(root, 'run');
+  await prepareStandalone({ runDir, autosaveDir: root, prefix: 'vd-id', seeds: { map: 1, sync: 2 }, settings: eightSeats(), gameData: gameData() });
+  const copy = new Database(join(runDir, 'Civ5DebugDatabase.db'));
+  copy.exec("UPDATE CustomModOptions SET Value = 0 WHERE Name = 'IPC_CHANNEL'");
+  copy.close();
+  const snapshot = new Database(join(root, 'snapshot', 'Civ5DebugDatabase.db'), { readonly: true });
+  expect(snapshot.prepare("SELECT Value FROM CustomModOptions WHERE Name = 'IPC_CHANNEL'").pluck().get()).toBe(1);
+  snapshot.close();
+});
+
+it('prepares recovery with the selected scripts even after the installed mod is replaced, and the next game uses the new version', async () => {
+  // Community Patch v2 is activated and v3 is installed beside it, each in its own folder with its own scripts.
+  const folders = createGameDataInstall(join(root, 'install'));
+  writeFixture(join(folders.userDir, 'MODS/CP v2/Lua/patch.lua'), 'v2');
+  writeFixture(join(folders.userDir, 'MODS/CP v3/Lua/patch.lua'), 'v3');
+  writeFixture(join(folders.userDir, 'MODS/VP/Maps/Communitu_79a.lua'), 'map');
+  const manifest = { ...await resolveGameDataInputs(folders), errors: 0 };
+  const runDir = join(root, 'run');
+  const dir = join(root, 'snapshot');
+  await rm(join(dir, 'game'), { recursive: true });
+  await snapshotGameAssets(manifest, dir);
+  const options = { runDir, autosaveDir: root, prefix: 'vd-id', loadSave: join(root, 'test.Civ5Save'), gameData: { dir, saveMods: manifest.saveMods } };
+  await prepareStandalone(options);
+  const overlay = join(runDir, 'game/Assets/DLC/VoxDeorum');
+  expect(await readFile(join(overlay, 'CP v2/Lua/patch.lua'), 'utf8')).toBe('v2');
+  expect(await readFile(join(overlay, 'VP/Maps/Communitu_79a.lua'), 'utf8')).toBe('map');
+  expect((await readdir(overlay)).sort()).toEqual(['CP v2', 'VD.Civ5Pkg', 'VP']);
+
+  // The CP update removes v2, and VP and the base map also change in place.
+  await rm(join(folders.userDir, 'MODS/CP v2'), { recursive: true });
+  writeFixture(join(folders.userDir, 'MODS/VP/Maps/Communitu_79a.lua'), 'new map');
+  writeFixture(join(folders.gameDir, 'Assets/Maps/Fixture.lua'), '4');
+  const activations = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
+  activations.prepare('UPDATE Mods SET Version = ? WHERE ModID = ?').run('3', requiredModIds[0]);
+  activations.close();
+  await rm(runDir, { recursive: true });
+  await mkdir(runDir);
+  await prepareStandalone(options);
+  expect(await readFile(join(overlay, 'CP v2/Lua/patch.lua'), 'utf8')).toBe('v2');
+  expect(await readFile(join(overlay, 'VP/Maps/Communitu_79a.lua'), 'utf8')).toBe('map');
+  expect(await readFile(join(runDir, 'game/Assets/Maps/Fixture.lua'), 'utf8')).toBe('3');
+
+  // A new host resolves a new manifest and stages the new files.
+  const next = { ...await resolveGameDataInputs(folders), errors: 0 };
+  expect(next.saveMods).toContain(`${requiredModIds[0]}|3|CP v3`);
+  const nextDir = join(root, 'next-snapshot');
+  await snapshotGameAssets(next, nextDir);
+  for (const file of ['Civ5DebugDatabase.db', 'Localization-Merged.db']) await copyFile(join(dir, file), join(nextDir, file));
+  await rm(runDir, { recursive: true });
+  await mkdir(runDir);
+  await prepareStandalone({ ...options, gameData: { dir: nextDir, saveMods: next.saveMods } });
+  expect(await readFile(join(overlay, 'CP v3/Lua/patch.lua'), 'utf8')).toBe('v3');
+  expect(await readFile(join(overlay, 'VP/Maps/Communitu_79a.lua'), 'utf8')).toBe('new map');
+  expect((await readdir(overlay)).sort()).toEqual(['CP v3', 'VD.Civ5Pkg', 'VP']);
+});
+
+it('reads the mod list of a save header in its stored form', async () => {
+  const file = join(root, 'game.Civ5Save');
+  await writeFile(file, saveHeader([
+    ['{D1B6328C-FF44-4B0D-AAD7-C657F83610CD}', 152, '(1) Community Patch'], ['8411a7a8-dad3-4622-a18e-fcc18324c799', 17, 'Name|with bars'],
+  ]));
+  expect(await readSaveMods(file)).toEqual(['d1b6328c-ff44-4b0d-aad7-c657f83610cd|152|(1) Community Patch',
+    '8411a7a8-dad3-4622-a18e-fcc18324c799|17|Name|with bars']);
+  await writeFile(file, saveHeader([]).subarray(0, 40));
+  await expect(readSaveMods(file)).rejects.toThrow(/header is cut short/);
+});
+
+it('names the snapshot, not desktop Civ V, when a game\'s copy lacks Vox Deorum data, and keeps the cache fix on Linux', async () => {
+  createDatabase('Civ5DebugDatabase.db', "UPDATE CustomModOptions SET Value = 0 WHERE Name = 'IPC_CHANNEL'");
+  const options = { runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', loadSave: join(root, 'test.Civ5Save') };
+  const failure = prepareStandalone({ ...options, gameData: gameData() });
+  await expect(failure).rejects.toThrow(`Missing Vox Deorum data in ${join(root, 'run', 'Civ5DebugDatabase.db')}. ` +
+    `This game's game data snapshot in ${join(root, 'snapshot')} is damaged, so the game cannot continue. Start a new game.`);
+  for (const file of ['Civ5DebugDatabase.db', 'Localization-Merged.db']) await copyFile(join(root, 'snapshot', file), join(root, 'cache', file));
+  await expect(prepareStandalone({ ...options, preparedGame: join(root, 'prepared') })).rejects.toThrow(/Load the mods in Civ V first/);
+});
+
+it('refuses to recover a game whose snapshot is gone', async () => {
+  await rm(join(root, 'snapshot'), { recursive: true });
+  const loadSave = join(root, 'test.Civ5Save');
+  await expect(prepareStandalone({ runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', loadSave, gameData: gameData() }))
+    .rejects.toThrow(/game data snapshot in .*snapshot is missing or incomplete/);
+  await expect(readFile(join(root, 'run', 'server.cfg'))).rejects.toThrow();
+});
+
+it('names the host in host.lua and adds the live save and capture choices only for a retained game', async () => {
+  const runDir = join(root, 'run');
+  const options = { runDir, autosaveDir: root, prefix: 'VD-id', seeds: { map: 1, sync: 2 }, settings: eightSeats(), gameData: gameData() };
+  await prepareStandalone(options);
+  expect(await readFile(join(runDir, 'host.lua'), 'utf8')).toBe('VoxDeorumHost = "VD-id"\n');
+  await prepareStandalone({ ...options, retention: { saves: 'none', rlRecording: true } });
+  expect(await readFile(join(runDir, 'host.lua'), 'utf8'))
+    .toBe('VoxDeorumHost = "VD-id"\nVoxDeorumRetention = { saves = "none", rlRecording = true }\n');
+});
+
+it('lets the checkpoint supply seeds and mod metadata on reload', async () => {
+  const loadSave = join(root, 'test.Civ5Save');
+  const { configPath } = await prepareStandalone({ runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', loadSave, gameData: gameData() });
+  const config = await readFile(configPath, 'utf8');
+  expect(config).toContain(`load_save=${loadSave}`);
+  expect(config).not.toMatch(/^(save_mod|seed_sync|seed_map)=/m);
+});
+
+it('converts every absolute server path at the Wine boundary and uses the exported cache and game in place', async () => {
+  for (const file of ['Civ5DebugDatabase.db', 'Localization-Merged.db']) await copyFile(join(root, 'snapshot', file), join(root, 'cache', file));
   createDatabase('Civ5ModsDatabase.db', `
     CREATE TABLE Mods(ModID, Version, Activated, Title);
     INSERT INTO Mods VALUES
@@ -84,49 +215,7 @@ it('configures a paused Standard game with private assets and only gameplay mods
     CREATE TABLE ModProperties AS
       SELECT ModID, Version, 'Name' Name, Title Value FROM Mods UNION ALL
       SELECT ModID, Version, 'AffectsSavedGames', IIF(ModID='ui','0','1') FROM Mods;
-  `);
-  const runDir = join(root, 'run');
-  const { configPath } = await prepareStandalone({
-    runDir, autosaveDir: root, prefix: 'vd-id', seeds: { map: 417, sync: 4294967295 }, settings: eightSeats(),
-  });
-  const lines = (await readFile(configPath, 'utf8')).split('\n');
-  expect(lines).toEqual(expect.arrayContaining(['start_paused=1', 'world_size=3', 'majors=8', 'city_states=16',
-    'seed_sync=4294967295', 'autosave_prefix=vd-id', `db=${join(runDir, 'Civ5DebugDatabase.db')}`]));
-  expect(lines.filter(line => line.startsWith('save_mod=')).map(line => line.split('|').at(-1)))
-    .toEqual(['(1) CP', '(2) VP', '(5) VD']);
-  expect(await readFile(join(runDir, 'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua'), 'utf8')).toBe('map');
-});
-
-it('names the host in host.lua and adds the live save and capture choices only for a retained game', async () => {
-  activateMods();
-  const runDir = join(root, 'run');
-  const options = { runDir, autosaveDir: root, prefix: 'VD-id', seeds: { map: 1, sync: 2 }, settings: eightSeats() };
-  await prepareStandalone(options);
-  expect(await readFile(join(runDir, 'host.lua'), 'utf8')).toBe('VoxDeorumHost = "VD-id"\n');
-  await prepareStandalone({ ...options, retention: { saves: 'none', rlRecording: true } });
-  expect(await readFile(join(runDir, 'host.lua'), 'utf8'))
-    .toBe('VoxDeorumHost = "VD-id"\nVoxDeorumRetention = { saves = "none", rlRecording = true }\n');
-});
-
-it('lets the checkpoint supply seeds and mod metadata on reload', async () => {
-  const loadSave = join(root, 'test.Civ5Save');
-  const { configPath } = await prepareStandalone({ runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', loadSave });
-  const config = await readFile(configPath, 'utf8');
-  expect(config).toContain(`load_save=${loadSave}`);
-  expect(config).not.toMatch(/^(save_mod|seed_sync|seed_map)=/m);
-});
-
-it('converts every absolute server path at the Wine boundary and uses the prepared game in place', async () => {
-  createDatabase('Civ5ModsDatabase.db', `
-    CREATE TABLE Mods(ModID, Version, Activated, Title);
-    INSERT INTO Mods VALUES
-      ('04c67ca5-d408-4b9e-be1b-bbc00e67fd8e',1,1,'(5) VD'),
-      ('8411a7a8-dad3-4622-a18e-fcc18324c799',17,1,'(2) VP'),
-      ('d1b6328c-ff44-4b0d-aad7-c657f83610cd',152,1,'(1) CP');
-    CREATE TABLE ModProperties AS
-      SELECT ModID, Version, 'Name' Name, Title Value FROM Mods UNION ALL
-      SELECT ModID, Version, 'AffectsSavedGames', '1' FROM Mods;
-  `);
+  `, 'cache');
   const runDir = join(root, 'run with spaces');
   await mkdir(runDir);
   const preparedGame = join(root, 'prepared game');
@@ -134,8 +223,10 @@ it('converts every absolute server path at the Wine boundary and uses the prepar
     runDir, autosaveDir: join(root, 'auto saves'), prefix: 'vd-id', seeds: { map: 1, sync: 2 }, preparedGame, settings: eightSeats(),
     toGamePaths: async paths => paths.map(path => `Z:${path}`),
   });
-  const settings = Object.fromEntries((await readFile(configPath, 'utf8')).trim().split('\n')
-    .filter(line => !line.startsWith('save_mod=')).map(line => line.split(/=(.*)/s).slice(0, 2)));
+  const lines = (await readFile(configPath, 'utf8')).trim().split('\n');
+  // The exported cache's selection still supplies the save header on Linux, gameplay mods only.
+  expect(lines.filter(line => line.startsWith('save_mod=')).map(line => line.split('|').at(-1))).toEqual(['(1) CP', '(2) VP', '(5) VD']);
+  const settings = Object.fromEntries(lines.filter(line => !line.startsWith('save_mod=')).map(line => line.split(/=(.*)/s).slice(0, 2)));
   for (const key of ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', 'db_dll', 'loc_dll', 'autosave_dir', 'lua_probe']) {
     expect(settings[key], key).toMatch(/^Z:/);
   }
@@ -146,13 +237,11 @@ it('converts every absolute server path at the Wine boundary and uses the prepar
 });
 
 it('writes the same new-game lines as before for a config without game settings, in the same order', async () => {
-  activateMods();
   const lines = await newGameLines(eightSeats());
   expect(lines.slice(lines.indexOf('map_script=Assets\\Maps\\Communitu_79a.lua'))).toEqual(todaysGameLines);
 });
 
 it('writes the same lines for a top-level mapScript as for the same game.mapScript', async () => {
-  activateMods();
   const top = await newGameLines(eightSeats(undefined, 'Assets/Maps/Continents.lua'));
   expect(top).toContain('map_script=Assets\\Maps\\Continents.lua');
   expect(top.filter(line => !line.startsWith('map_script='))).toEqual(
@@ -161,7 +250,6 @@ it('writes the same lines for a top-level mapScript as for the same game.mapScri
 });
 
 it('writes every configured setting as the game database ID, and a civilization only for configured seats', async () => {
-  activateMods();
   const lines = await newGameLines(eightSeats({
     mapSize: 'Large', cityStates: 3, difficulty: 'Immortal', speed: 'Quick', era: 'Classical', climate: 'Tropical',
     seaLevel: 'High', victories: ['Domination'], civilizations: { 0: 'CIVILIZATION_ENGLAND', 7: 'CIVILIZATION_ROME' },
@@ -172,7 +260,6 @@ it('writes every configured setting as the game database ID, and a civilization 
 });
 
 it('uses the chosen size for the default city-state count', async () => {
-  activateMods();
   expect(await newGameLines(eightSeats({ mapSize: 'Huge' }))).toEqual(expect.arrayContaining(['world_size=5', 'city_states=24']));
 });
 
@@ -183,13 +270,11 @@ it.each([
   ['CIVILIZATION_LEADERLESS', 'game.civilizations[1]: CIVILIZATION_LEADERLESS has no leader'],
   ['CIVILIZATION_BROKEN_LINK', 'game.civilizations[1]: CIVILIZATION_BROKEN_LINK has no leader'],
 ])('refuses %s before writing server.cfg', async (type, message) => {
-  activateMods();
   await expect(newGameLines(eightSeats({ civilizations: { 1: type } }))).rejects.toThrow(message);
   await expect(readFile(join(root, 'run', 'server.cfg'))).rejects.toThrow();
 });
 
 it('names the field when the game data lacks a type key', async () => {
-  activateMods();
   createDatabase('Civ5DebugDatabase.db', "DELETE FROM HandicapInfos WHERE Type = 'HANDICAP_DEITY'");
   await expect(newGameLines(eightSeats({ difficulty: 'Deity' }))).rejects.toThrow('game.difficulty: HANDICAP_DEITY is not in the game data');
 });

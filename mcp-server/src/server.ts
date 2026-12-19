@@ -284,7 +284,7 @@ export class MCPServer {
     await server.connect(transport);
 
     // Send GameSwitched notification to the newly connected client, once the game's mappings are verified
-    const verified = this.bridgeManager.dllConnected && await this.knowledgeManager.isGameVerified();
+    const verified = await this.knowledgeManager.isGameVerified() && this.bridgeManager.dllConnected;
     const gameId = this.knowledgeManager.getGameId();
     const startTurn = this.knowledgeManager.getStartTurn();
     if (verified && gameId !== "") {

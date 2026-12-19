@@ -14,6 +14,7 @@ import { VoxPlayer } from "../seats/vox-player.js";
 import { HumanDecisionBus, type HumanDecisionSubmission } from "../seats/human-decision-bus.js";
 import { IngameBridge } from "../../diplomacy/ingame/ingame-bridge.js";
 import { StandaloneHost } from "../../game/standalone-host.js";
+import { GameDataError } from "../../gamedata/store.js";
 import {
   checkRetainedArchive, discardAttemptFolder, fullArchiveRetention, publishClaimedGame, publishRetainedGame, resolveRetention,
   type ResolvedRetention, type RetainedArchive,
@@ -366,7 +367,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       if (this.state === 'stopped') throw error;
       this.ingameBridge.dispose();
       this.detachMcpListeners();
-      logger.error('Session failed with error:', error);
+      // A game data failure already names its cause and fix, so it is shown once and stops a worker
+      // instead of failing every place it could claim.
+      if (error instanceof GameDataError) {
+        this.retryable = false;
+        logger.error(error.message);
+      } else {
+        logger.error('Session failed with error:', error);
+      }
       this.onStateChange('error', errorMessage(error));
       if (!this.standalone) await voxCivilization.restoreLaunchSettings();
       sessionRegistry.unregister(this.id);

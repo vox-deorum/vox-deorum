@@ -6,6 +6,7 @@
 import { Kysely, SqliteDialect, sql } from 'kysely';
 import Database from 'better-sqlite3';
 import { setTimeout } from 'node:timers/promises';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createLogger } from '../utils/logger.js';
 import path from 'path';
 import fs from 'fs/promises';
@@ -35,6 +36,37 @@ export interface TableChecksum {
 /** Thrown when the cache database does not match the live game, so its ID-to-name mappings would be wrong. */
 export class MappingMismatchError extends Error {
   name = 'MappingMismatchError';
+}
+
+/** Thrown when the connected game names no headless host or its game data snapshot cannot be read. */
+export class GameDataUnavailableError extends Error {
+  name = 'GameDataUnavailableError';
+}
+
+/** The `VD-<UUID>` prefix a Windows standalone host gives its game, which names its snapshot folder. */
+export const standaloneHostPattern = /^VD-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/**
+ * Open a read-only Kysely reader. Destroying it waits until the query holding its single
+ * connection finishes, so closing a snapshot never cuts off work already running on it.
+ */
+function openReader<T>(file: string): Kysely<T> {
+  const dialect = new SqliteDialect({ database: async () => new Database(file, { readonly: true }) });
+  const createDriver = dialect.createDriver.bind(dialect);
+  dialect.createDriver = () => {
+    const driver = createDriver();
+    const destroy = driver.destroy.bind(driver);
+    driver.destroy = async () => {
+      const connection = await driver.acquireConnection();
+      try {
+        await destroy();
+      } finally {
+        await driver.releaseConnection(connection);
+      }
+    };
+    return driver;
+  };
+  return new Kysely<T>({ dialect });
 }
 
 /**
@@ -101,6 +133,19 @@ function clearDatabaseMappings(): void {
   delete enumMappings.BeliefName;
 }
 
+/** The gameplay and localization readers of one database folder, always used as a pair. */
+interface Readers {
+  folder: string;
+  main: Kysely<MainDB>;
+  text: Kysely<LocalizationDB>;
+}
+
+/** Close a reader pair after the queries running on it finish. */
+async function closeReaders(readers?: Readers): Promise<void> {
+  await readers?.main.destroy();
+  await readers?.text.destroy();
+}
+
 /**
  * Manages SQLite database connections and queries for Civilization V using Kysely
  */
@@ -110,8 +155,19 @@ export class DatabaseManager {
   private requestedLanguage: string;
   private language: string;
   private initialized = false;
-  // Bumped whenever the mappings are rebuilt for a verified game, so caches of database reads know to refresh
+  // Bumped whenever the mappings are rebuilt for a verified game or a snapshot is released, so caches of database reads know to refresh
   private generation = 0;
+  /** Root of headless games' snapshots. Unset, the server reads the desktop cache. */
+  private readonly gameDataRoot?: string;
+  /** The standalone host whose snapshot is bound, kept across a disconnect so a reconnect reopens it. */
+  private host?: string;
+  /** A bound snapshot's readers, which serve no reads until the mapping check passes and publishes them. */
+  private pending?: Readers;
+  /** Bumped on retirement, so a binding or check that a disconnect overtook never publishes. */
+  private binding = 0;
+  /** External reads stop immediately on disconnect, before the ordered event queue drains. */
+  private retiring = true;
+  private readonly recordingReader = new AsyncLocalStorage<Kysely<MainDB>>();
 
   /**
    * Create a new DatabaseManager instance
@@ -119,10 +175,11 @@ export class DatabaseManager {
   constructor() {
     this.requestedLanguage = config.database?.language ?? 'auto';
     this.language = this.requestedLanguage === 'auto' ? 'en_US' : this.requestedLanguage;
+    this.gameDataRoot = config.database?.gameDataPath;
   }
 
   /**
-   * Initialize database connections
+   * Initialize database connections. With game data snapshots, nothing opens until a game connects.
    */
   public async initialize(): Promise<void> {
     if (this.initialized) {
@@ -130,6 +187,11 @@ export class DatabaseManager {
     }
 
     logger.info('Initializing DatabaseManager');
+    if (this.gameDataRoot) {
+      logger.info(`Game data opens when a headless game connects, from its snapshot under ${this.gameDataRoot}`);
+      this.initialized = true;
+      return;
+    }
 
     // Open the database files, retrying every 5 seconds until both exist.
     // Enum mappings are built later, once a game connects (see initializeMappings).
@@ -147,67 +209,179 @@ export class DatabaseManager {
   }
 
   /**
-   * Resolve the paths of the main and localization databases in the Civ V cache folder
+   * Resolve the paths of the main and localization databases: the bound host's snapshot, or the
+   * Civ V cache folder without game data snapshots
    */
   private async getDatabasePaths(): Promise<{ mainDbPath: string; localizationDbPath: string }> {
-    const documentsPath = await getDocumentsPath();
-    const civ5Path = path.join(documentsPath, 'My Games', 'Sid Meier\'s Civilization 5', 'cache');
+    let folder: string;
+    if (this.gameDataRoot) {
+      if (!this.host) throw new GameDataUnavailableError('No headless game has connected yet.');
+      folder = path.join(this.gameDataRoot, this.host);
+    } else {
+      folder = path.join(await getDocumentsPath(), 'My Games', 'Sid Meier\'s Civilization 5', 'cache');
+    }
     return {
-      mainDbPath: path.join(civ5Path, 'Civ5DebugDatabase.db'),
-      localizationDbPath: path.join(civ5Path, 'Localization-Merged.db'),
+      mainDbPath: path.join(folder, 'Civ5DebugDatabase.db'),
+      localizationDbPath: path.join(folder, 'Localization-Merged.db'),
     };
+  }
+
+  /**
+   * Open fresh read-only connections to both databases and read from each, so a cache the game is
+   * still writing fails here instead of on first use
+   */
+  private async openReaders(): Promise<Readers> {
+    const { mainDbPath, localizationDbPath } = await this.getDatabasePaths();
+
+    // Kysely opens the files through these factories on first use, and only closes handles it opened itself
+    const readers = {
+      folder: path.dirname(mainDbPath), main: openReader<MainDB>(mainDbPath), text: openReader<LocalizationDB>(localizationDbPath),
+    };
+    try {
+      await sql`SELECT count(*) FROM sqlite_master`.execute(readers.main);
+      await sql`SELECT count(*) FROM sqlite_master`.execute(readers.text);
+    } catch (error) {
+      await closeReaders(readers);
+      throw error;
+    }
+    return readers;
   }
 
   /**
    * Open fresh read-only connections to both databases, then close any previous ones
    */
   private async openConnections(): Promise<void> {
-    const { mainDbPath, localizationDbPath } = await this.getDatabasePaths();
+    await this.publish(await this.openReaders());
+  }
 
-    // Kysely opens the files through these factories on first use, and only closes handles it opened itself
-    const mainDb = new Kysely<MainDB>({
-      dialect: new SqliteDialect({ database: async () => new Database(mainDbPath, { readonly: true }) }),
-    });
-    const localizationDb = new Kysely<LocalizationDB>({
-      dialect: new SqliteDialect({ database: async () => new Database(localizationDbPath, { readonly: true }) }),
-    });
+  /**
+   * Serve reads from a reader pair, replacing the previous pair in one step, so no read sees one
+   * folder's rules with another's text. The previous pair closes after its running queries.
+   */
+  private publish(readers: Readers): Promise<void> {
+    const previous = this.published();
+    this.mainDb = readers.main;
+    this.localizationDb = readers.text;
+    this.retiring = false;
+    logger.info(`Connected to game databases at ${readers.folder}`);
+    return closeReaders(previous);
+  }
 
-    // Read from both files now, so a cache the game is still writing fails here instead of on first use
-    try {
-      await sql`SELECT count(*) FROM sqlite_master`.execute(mainDb);
-      await sql`SELECT count(*) FROM sqlite_master`.execute(localizationDb);
-    } catch (error) {
-      await mainDb.destroy();
-      await localizationDb.destroy();
-      throw error;
+  /** The reader pair currently serving reads, if any. */
+  private published(): Readers | undefined {
+    if (!this.mainDb || !this.localizationDb) return undefined;
+    return { folder: '', main: this.mainDb, text: this.localizationDb };
+  }
+
+  /** Whether the server reads each headless game's snapshot instead of the desktop cache. */
+  public usesGameDataSnapshots(): boolean {
+    return this.gameDataRoot !== undefined;
+  }
+
+  /**
+   * Open the snapshot of the connected game's standalone host read-only. Its readers serve no reads
+   * until {@link reloadMappings} verifies them against the live game. A different host also clears the
+   * previous host, so a reconnect reopens only the snapshot of the game that is actually connected.
+   * @param host - The live `VoxDeorumHost` value
+   * @throws GameDataUnavailableError when the value is not a standalone host prefix, its snapshot cannot
+   * be read, or the game disconnected while it opened
+   */
+  public async bindGameData(host: unknown): Promise<void> {
+    const released = this.releaseGameData();
+    const binding = this.binding;
+    await released;
+    if (binding !== this.binding) throw new GameDataUnavailableError('The game disconnected while its game data opened.');
+    const valid = typeof host === 'string' && standaloneHostPattern.test(host);
+    this.host = valid ? host : undefined;
+    if (!valid) {
+      throw new GameDataUnavailableError(`The connected game is not a headless Vox Deorum game (VoxDeorumHost is ${JSON.stringify(host) ?? 'nil'}). ` +
+        'This MCP server reads only the game data of games started with --headless.');
     }
+    const folder = path.join(this.gameDataRoot!, host);
+    let readers: Readers;
+    try {
+      readers = await this.openReaders();
+    } catch (error) {
+      throw new GameDataUnavailableError(`Cannot read the game data of ${host} in ${folder}: ` +
+        `${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+    if (binding !== this.binding) {
+      await closeReaders(readers);
+      throw new GameDataUnavailableError(`The game of ${host} disconnected while its game data opened.`);
+    }
+    this.pending = readers;
+  }
 
-    const previous = [this.mainDb, this.localizationDb];
-    this.mainDb = mainDb;
-    this.localizationDb = localizationDb;
-    logger.info(`Connected to game databases at ${path.dirname(mainDbPath)}`);
+  /** Invalidate an in-flight binding and stop external reads, preserving readers for queued events. */
+  public retireGameData(): void {
+    if (!this.gameDataRoot) return;
+    this.binding++;
+    if (!this.retiring) this.generation++;
+    this.retiring = true;
+  }
 
-    for (const db of previous) await db?.destroy();
+  /** Let a previously verified event use its snapshot while it drains before the ordered release. */
+  public recordWithGameData<T>(record: () => Promise<T>): Promise<T> {
+    if (!this.mainDb) throw this.unavailable('Database');
+    return this.recordingReader.run(this.mainDb, record);
+  }
+
+  /** Refuse new reads (including cached queries) until a headless connection's mapping check passes. */
+  public assertGameDataReadable(): void {
+    if (!this.gameDataRoot) return;
+    const recording = this.recordingReader.getStore();
+    if (!this.mainDb || (recording ? recording !== this.mainDb : this.retiring)) throw this.unavailable('Database');
+  }
+
+  /**
+   * Stop serving the bound snapshot at once, and close its readers once the queries running on them
+   * finish, so the host can delete the snapshot. The mappings and cached reads built from it are
+   * dropped with it. Reads fail until the next binding passes its check, which may reopen the same host.
+   */
+  public async releaseGameData(): Promise<void> {
+    if (!this.gameDataRoot) return;
+    this.retireGameData();
+    const published = this.published();
+    const pending = this.pending;
+    this.mainDb = undefined;
+    this.localizationDb = undefined;
+    this.pending = undefined;
+    if (published) {
+      clearDatabaseMappings();
+    }
+    await closeReaders(published);
+    await closeReaders(pending);
+  }
+
+  /** Explain why no database is open: before initialize, or before a headless game binds its snapshot. */
+  private unavailable(kind: string): Error {
+    return this.gameDataRoot && this.initialized
+      ? new GameDataUnavailableError(`${kind} is not available until a headless game connects.`)
+      : new Error(`${kind} not initialized. Call initialize() first.`);
   }
 
   /**
    * Get localized text for a given key
    */
   public async localize(key: string, language: string = this.language): Promise<string> {
+    this.assertGameDataReadable();
     if (!this.localizationDb) {
-      throw new Error('Localization database not initialized. Call initialize() first.');
+      throw this.unavailable('Localization database');
     }
 
+    // Both lookups use the same file, even if a game switch publishes another one meanwhile
+    const text = this.localizationDb;
     try {
-      const result = await this.localizationDb
-        .selectFrom('LocalizedText')
-        .select('Text')
-        .where('Language', '=', language)
-        .where('Tag', '=', key)
-        .executeTakeFirst();
-      
-      if (result?.Text != null) return result.Text;
-      return language === 'en_US' ? key : await this.localize(key, 'en_US');
+      for (const current of language === 'en_US' ? [language] : [language, 'en_US']) {
+        const result = await text
+          .selectFrom('LocalizedText')
+          .select('Text')
+          .where('Language', '=', current)
+          .where('Tag', '=', key)
+          .executeTakeFirst();
+        if (result?.Text != null) return result.Text;
+      }
+      return key;
     } catch (error) {
       logger.error('Localization lookup failed:', error);
       return key; // Return key as fallback
@@ -225,10 +399,15 @@ export class DatabaseManager {
    * Convert TXT_KEY_* strings in results to localized text
    */
   public async localizeObjects<T extends Record<any, any>[]>(results: T, depth: number = 0, language: string = this.language): Promise<T> {
+    this.assertGameDataReadable();
     if (!this.localizationDb) {
-      throw new Error('Localization database not initialized. Call initialize() first.');
+      throw this.unavailable('Localization database');
     }
+    return this.localizeWith(this.localizationDb, results, depth, language);
+  }
 
+  /** Convert TXT_KEY_* strings in results to localized text from one localization database. */
+  private async localizeWith<T extends Record<any, any>[]>(text: Kysely<LocalizationDB>, results: T, depth: number, language: string): Promise<T> {
     // Pattern to match TXT_KEY_* references, including those within strings
     const TXT_KEY_PATTERN = /\{(TXT_KEY_[A-Z_0-9]+)\}|(TXT_KEY_[A-Z_0-9]+)/g;
 
@@ -258,7 +437,7 @@ export class DatabaseManager {
     const localizationMap = new Map<string, string>();
     
     try {
-      const localizations = await this.localizationDb
+      const localizations = await text
         .selectFrom('LocalizedText')
         .select(['Tag', 'Text'])
         .where('Language', '=', language)
@@ -273,7 +452,7 @@ export class DatabaseManager {
       });
       const unresolved = [...txtKeys].filter(key => !localizationMap.has(key));
       if (language !== 'en_US' && unresolved.length > 0) {
-        const english = await this.localizationDb.selectFrom('LocalizedText').select(['Tag', 'Text'])
+        const english = await text.selectFrom('LocalizedText').select(['Tag', 'Text'])
           .where('Language', '=', 'en_US').where('Tag', 'in', unresolved).execute();
         for (const { Tag, Text } of english) {
           if (Tag && Text != null && !localizationMap.has(Tag)) localizationMap.set(Tag, stripTags(Text) ?? '');
@@ -322,15 +501,16 @@ export class DatabaseManager {
       logger.warn('Maximum localization recursion depth reached', results);
       return results;
     }
-    return await this.localizeObjects(results, depth + 1, language);
+    return await this.localizeWith(text, results, depth + 1, language);
   }
 
   /**
    * Get the main database instance for direct Kysely queries
    */
   public getDatabase(): Kysely<MainDB> {
+    this.assertGameDataReadable();
     if (!this.mainDb) {
-      throw new Error('Database not initialized. Call initialize() first.');
+      throw this.unavailable('Database');
     }
     return this.mainDb;
   }
@@ -366,7 +546,11 @@ export class DatabaseManager {
       await this.localizationDb.destroy();
       this.localizationDb = undefined;
     }
-    
+
+    const pending = this.pending;
+    this.pending = undefined;
+    await closeReaders(pending);
+
     this.initialized = false;
   }
 
@@ -379,10 +563,14 @@ export class DatabaseManager {
 
   /**
    * Rebuild the enum mappings for the connected game.
-   * If the open connections don't match, the cache may have been rewritten since they were opened, so the files are
-   * reopened and checked once more. Reopening only on a mismatch keeps queries running on the current connections safe.
-   * Clear the database-backed mappings if the retry fails, so IDs from the wrong game cannot be used.
-   * @throws MappingMismatchError if the cache databases do not match the live game
+   * With game data snapshots, check the readers {@link bindGameData} opened and only then serve reads from
+   * them; an invalid or mismatched snapshot is closed without ever serving a read.
+   * With the desktop cache, if the open connections don't match, the cache may have been rewritten since they were
+   * opened, so the files are reopened and checked once more. Reopening only on a mismatch keeps queries running on
+   * the current connections safe.
+   * Clear the database-backed mappings if the check fails, so IDs from the wrong game cannot be used.
+   * @throws MappingMismatchError if the databases do not match the live game
+   * @throws GameDataUnavailableError if no snapshot is bound, it cannot be read, or the game disconnected meanwhile
    */
   async reloadMappings(gameChecksums: Record<string, TableChecksum>, gameLanguage?: string): Promise<void> {
     const reportedLanguage = typeof gameLanguage === 'string' && gameLanguage.trim() && gameLanguage !== 'auto'
@@ -393,14 +581,15 @@ export class DatabaseManager {
     } else if (reportedLanguage && language !== reportedLanguage) {
       logger.warn('Configured database language differs from game locale', { language, gameLanguage: reportedLanguage });
     }
+    if (this.gameDataRoot) return await this.checkSnapshot(gameChecksums, language);
     try {
       try {
-        await this.initializeMappings(gameChecksums, language);
+        await this.initializeMappings(this.publishedOrThrow(), gameChecksums, language);
       } catch (error) {
         if (!(error instanceof MappingMismatchError)) throw error;
         logger.info('Reopening the game database files to check again', { reason: error.message });
         await this.openConnections();
-        await this.initializeMappings(gameChecksums, language);
+        await this.initializeMappings(this.publishedOrThrow(), gameChecksums, language);
       }
     } catch (error) {
       clearDatabaseMappings();
@@ -408,25 +597,59 @@ export class DatabaseManager {
     }
   }
 
+  /** The reader pair serving reads, or the error that explains why there is none. */
+  private publishedOrThrow(): Readers {
+    const readers = this.published();
+    if (!readers) throw this.unavailable('Database');
+    return readers;
+  }
+
   /**
-   * Publish database-backed mappings together after every checksum and localization check passes.
+   * Check the bound snapshot against the live game and publish it with its mappings. A release during
+   * the check wins: its readers are already closed and nothing is published.
+   */
+  private async checkSnapshot(gameChecksums: Record<string, TableChecksum>, language: string): Promise<void> {
+    const readers = this.pending;
+    const binding = this.binding;
+    if (!readers) throw new GameDataUnavailableError('No headless game data is open for the connected game.');
+    try {
+      await this.initializeMappings(readers, gameChecksums, language, () => {
+        if (binding !== this.binding) throw new GameDataUnavailableError(`The game of ${this.host} disconnected while its game data was checked.`);
+        this.pending = undefined;
+        void this.publish(readers);
+      });
+    } catch (error) {
+      if (binding === this.binding) {
+        this.pending = undefined;
+        await closeReaders(readers);
+      }
+      if (error instanceof MappingMismatchError || error instanceof GameDataUnavailableError) throw error;
+      throw new GameDataUnavailableError(`The game data of ${this.host} in ${readers.folder} is invalid: ` +
+        `${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+
+  /**
+   * Install database-backed mappings together after every checksum and localization check passes.
+   * `publish`, when given, runs in the same step, so the readers start serving reads with their mappings.
    * @throws MappingMismatchError if a table or the Vox Populi text does not match the live game
    */
-  private async initializeMappings(gameChecksums: Record<string, TableChecksum>, language: string): Promise<void> {
+  private async initializeMappings(readers: Readers, gameChecksums: Record<string, TableChecksum>, language: string,
+    publish?: () => void): Promise<void> {
     const mappings: Record<string, Record<number, string>> = {};
     const mismatches: string[] = [];
 
     for (const [tableName, mappedName] of enumMappingTables) {
-      const rows = await this.getDatabase().selectFrom(tableName as any).selectAll().execute() as Record<string, unknown>[];
+      const rows = await readers.main.selectFrom(tableName as any).selectAll().execute() as Record<string, unknown>[];
       const local = tableChecksum(rows as { ID: unknown; Type: unknown }[]);
       const game = gameChecksums[tableName];
       if (local.Count !== game?.Count || local.Checksum !== game.Checksum) {
         mismatches.push(`${tableName} (database ${local.Count} rows, game ${game?.Count ?? 'none'})`);
         continue;
       }
-      mappings[mappedName] = await this.buildEnumMapping(rows, language);
+      mappings[mappedName] = await this.buildEnumMapping(readers.text, rows, language);
       if (tableName === 'Beliefs') {
-        mappings.BeliefName = await this.buildEnumMapping(rows, language, 'ShortDescription');
+        mappings.BeliefName = await this.buildEnumMapping(readers.text, rows, language, 'ShortDescription');
       }
     }
 
@@ -435,7 +658,7 @@ export class DatabaseManager {
     }
 
     // The localization DB is a separate file, so also check that Vox Populi's text changes are in
-    const renamed = await this.localizationDb!
+    const renamed = await readers.text
       .selectFrom('LocalizedText')
       .select('Text')
       .where('Language', '=', 'en_US')
@@ -446,6 +669,7 @@ export class DatabaseManager {
     }
 
     for (const [alias, source] of Object.entries(enumMappingAliases)) mappings[alias] = mappings[source];
+    publish?.();
     clearDatabaseMappings();
     Object.assign(enumMappings, mappings);
     this.language = language;
@@ -454,8 +678,8 @@ export class DatabaseManager {
   }
 
   /**
-   * Get the database generation, which changes whenever the mappings are rebuilt for a verified game.
-   * Caches of database reads compare it to know when to refresh.
+   * Get the database generation, which changes whenever the mappings are rebuilt for a verified game
+   * or a headless game's snapshot is released. Caches of database reads compare it to know when to refresh.
    */
   public getGeneration(): number {
     return this.generation;
@@ -464,7 +688,8 @@ export class DatabaseManager {
   /**
    * Turn a table's rows into an ID-to-label mapping using the selected text field or a readable Type.
    */
-  private async buildEnumMapping(rows: Record<string, unknown>[], language: string, label = 'Description'): Promise<Record<number, string>> {
+  private async buildEnumMapping(text: Kysely<LocalizationDB>, rows: Record<string, unknown>[], language: string,
+    label = 'Description'): Promise<Record<number, string>> {
     const tableMap: Record<number, string> = { "-1": "None" };
     for (const row of rows) {
       if (!('ID' in row)) continue;
@@ -476,7 +701,7 @@ export class DatabaseManager {
         tableMap[id] = changeCase.pascalCase(type.includes('_') ? type.split('_').slice(1).join('_') : type);
       }
     }
-    return await this.localizeObject(tableMap, language);
+    return (await this.localizeWith(text, [tableMap], 0, language))[0];
   }
 
   /**

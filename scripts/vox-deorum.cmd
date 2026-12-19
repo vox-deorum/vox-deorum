@@ -55,6 +55,7 @@ set "CHILD_COMMAND_SUFFIX="
 set "KEEP_OPEN="
 set "VOX_MODE="
 set "ADDITIONAL_ARGS="
+set "HEADLESS="
 for %%a in (%*) do (
     if /i "%%~a"=="--keep-open" (
         set "KEEP_OPEN=1"
@@ -63,10 +64,14 @@ for %%a in (%*) do (
     ) else if not defined VOX_MODE (
         set "VOX_MODE=%%~a"
     ) else (
+        if /i "%%~a"=="--headless" set "HEADLESS=1"
         set "ADDITIONAL_ARGS=!ADDITIONAL_ARGS! %%a"
     )
 )
 if not defined VOX_MODE set "VOX_MODE=webui"
+
+:: Headless games each get a game data snapshot under temp\runs; MCP reads the connected game's own.
+if defined HEADLESS for %%i in ("%~dp0..\temp\runs") do set "DB_GAME_DATA_PATH=%%~fi"
 
 :: Remove -- prefix if present
 set "VOX_MODE=%VOX_MODE:--=-%"
@@ -109,6 +114,7 @@ echo(    Vox Deorum Services Manager
 echo(========================================
 echo(
 echo [INFO] Mode: %VOX_MODE%
+if defined HEADLESS echo [INFO] MCP reads each headless game's data from !DB_GAME_DATA_PATH!
 if defined KEEP_OPEN echo [INFO] Service windows will remain open after their commands exit.
 echo [INFO] Starting services in order...
 echo.

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
 import { spawn } from 'node:child_process';
 import { coreFiles } from '../../../src/gamedata/core-files.js';
@@ -9,118 +8,25 @@ import { buildGameData, gameplayFile, localizationFile, postProcess } from '../.
 import { resolveGameDataInputs, type GameDataFolders } from '../../../src/gamedata/inputs.js';
 import { compareDatabases } from '../../../src/gamedata/compare.js';
 import { serverFiles, packageRoot } from '../../../src/portable/layout.js';
+import {
+  createGameDataInstall, installMod, mockDatabaseServer as mockServer, queryRows as rows, requiredModIds as ids, writeFixture as write,
+} from '../../helpers/game-data-install.js';
 
 vi.mock('node:child_process', () => ({ spawn: vi.fn() }));
 
-const ids = ['d1b6328c-ff44-4b0d-aad7-c657f83610cd', '8411a7a8-dad3-4622-a18e-fcc18324c799', '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e'];
 let root: string;
 let folders: GameDataFolders;
 
-/** Create fixture files with their parent directories. */
-function write(path: string, text: string) {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text);
-}
-
-/** Create a minimal installed mod with its own ordered action files. */
+/** Install another mod in this test's fixture. */
 function mod(directory: string, id: string, version: number, after: string | undefined, sql: string) {
-  const path = join(folders.userDir, 'MODS', directory);
-  write(join(path, 'test.modinfo'), `<Mod id="${id}" version="${version}">
-    <Properties><Name>${directory}</Name><AffectsSavedGames>1</AffectsSavedGames></Properties>
-    <Dependencies>${after ? `<Mod id="${after}"/>` : ''}</Dependencies>
-    <Actions><OnModActivated><UpdateDatabase>action.sql</UpdateDatabase></OnModActivated></Actions></Mod>`);
-  write(join(path, 'action.sql'), sql);
-}
-
-/** Query a finished database without modifying it. */
-function rows(path: string, query: string): unknown[] {
-  const db = new Database(path, { readonly: true });
-  try { return db.prepare(query).all(); }
-  finally { db.close(); }
-}
-
-/** Simulate the database-only server, testing its staged inputs and explicit CLI contract. */
-function mockServer(result: 'success' | 'usage' | 'no-marker' | 'failure', beforeExit?: () => void) {
-  vi.mocked(spawn).mockImplementation(((_executable: string, args: string[]) => {
-    expect(args).toHaveLength(2);
-    expect(args[0]).toBe('--build-database');
-    const config = Object.fromEntries(readFileSync(args[1], 'utf8').trim().split('\n').map(line => {
-      const pos = line.indexOf('=');
-      return [line.slice(0, pos), line.slice(pos + 1)];
-    }));
-    const process = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
-    queueMicrotask(() => {
-      if (result === 'usage') process.stderr.emit('data', Buffer.from('usage: server.exe --config <file>'));
-      if (result === 'success') {
-        const marker = join(config.run_dir, 'database-built-v1.ok');
-        write(marker, 'database-built-v1\n');
-        const script = readFileSync(join(config.game_dir, 'Assets/Maps/Fixture.lua'), 'utf8');
-        const db = new Database(config.db);
-        db.prepare('INSERT INTO MapScripts VALUES (?, ?)').run('Assets\\Maps\\Fixture.lua', Number(script));
-        db.close();
-      }
-      beforeExit?.();
-      process.emit('close', result === 'usage' || result === 'failure' ? 1 : 0);
-    });
-    return process;
-  }) as typeof spawn);
+  installMod(folders, directory, id, version, after, sql);
 }
 
 beforeEach(() => {
   const parent = join(packageRoot, 'temp');
   mkdirSync(parent, { recursive: true });
   root = mkdtempSync(join(parent, 'gamedata-test-'));
-  folders = { gameDir: join(root, 'game'), userDir: join(root, 'user'), binDir: join(root, 'bin') };
-  const game = folders.gameDir;
-  mkdirSync(game, { recursive: true });
-  writeFileSync(join(game, 'CivilizationV.exe'), Buffer.from('FileVersion\0\u00001, 0, 3, 279, (403694) (11/19/2014)\0', 'utf16le'));
-  write(join(game, 'Assets/SQL/Civ5EngineDatabaseSchema.sql'), `
-    CREATE TABLE ApplicationInfo(Version TEXT NOT NULL);
-    CREATE TABLE ScannedFiles(Path TEXT PRIMARY KEY, DateTime INTEGER);
-    CREATE TABLE DownloadableContent(PackageID, FriendlyNameKey, DescriptionKey, Version, IsFiraxisContent, IsActive, IsBaseContentUpgrade);
-    CREATE TABLE MapScripts(FileName TEXT, DefaultValue INTEGER);
-    CREATE TABLE Civilizations(Type TEXT UNIQUE, PackageID TEXT);
-    CREATE TABLE Leaders(Type TEXT UNIQUE, PackageID TEXT);
-    CREATE TABLE ValuesTable(Value TEXT);
-    CREATE TABLE CustomModOptions(Name TEXT, Value INTEGER);
-    INSERT INTO CustomModOptions VALUES ('IPC_CHANNEL',1);
-  `);
-  write(join(game, 'Assets/SQL/Civ5LocalizationDatabaseSchema.sql'), `
-    CREATE TABLE Languages(ID INTEGER PRIMARY KEY AUTOINCREMENT, Type, TableName);
-    CREATE TABLE LanguagePriorities(LanguageSet, Language, Priority);
-    CREATE TABLE LocalizedText(Language,Tag,Text,Gender,Plurality,PRIMARY KEY(Language,Tag));
-    CREATE TABLE Language_en_US(ID INTEGER PRIMARY KEY AUTOINCREMENT, Tag TEXT UNIQUE, Text, Gender, Plurality);
-    CREATE TABLE ScannedFiles(Path, DateTime);
-  `);
-  write(join(game, 'Assets/SQL/Civ5DlcLocalizationDatabaseSchema.sql'), `
-    CREATE TABLE LocalizedText(Language,Tag,Text,Gender,Plurality,PRIMARY KEY(Language,Tag));
-    CREATE VIEW Language_en_US AS SELECT Tag,Text,Gender,Plurality FROM LocalizedText WHERE Language='en_US';
-    CREATE TRIGGER Language_en_US_insert INSTEAD OF INSERT ON Language_en_US BEGIN
-      INSERT INTO LocalizedText VALUES ('en_US',NEW.Tag,NEW.Text,NEW.Gender,NEW.Plurality);
-    END;
-  `);
-  for (const file of coreFiles) write(join(game, file), '<GameData/>');
-  write(join(game, coreFiles[0]), '<GameData><ValuesTable><Row Value="base"/></ValuesTable><Civilizations><Row Type="base"/></Civilizations></GameData>');
-  for (const file of ['Civ5ArtDefines_UnitMembers.xml', 'Civ5ArtDefines_Units.xml', 'Civ5ArtDefines_UnitMemberTemplates.xml'])
-    write(join(game, 'Assets/Units', file), '<GameData/>');
-  write(join(game, 'Assets/Gameplay/XML/NewText/English.xml'), '<GameData><Languages><Row ID="0" Type="en_US" TableName="Language_en_US"/></Languages></GameData>');
-  write(join(game, 'Assets/Gameplay/XML/NewText/en_US/text.xml'), '<GameData><Language_en_US><Row Tag="TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF" Text="base"/></Language_en_US></GameData>');
-  write(join(folders.userDir, 'Text/user.xml'), '<GameData><Language_en_US><Row Tag="user" Text="old"/></Language_en_US></GameData>');
-  write(join(game, 'Assets/DLC/Fixture/Test.Civ5Pkg'), '<Civ5Package><GUID>{AAA}</GUID><SteamApp>1</SteamApp><GameData>action.xml</GameData><TextData>text.xml</TextData></Civ5Package>');
-  write(join(game, 'Assets/DLC/Fixture/action.xml'), '<GameData><ValuesTable><Row Value="package"/></ValuesTable><Civilizations><Row Type="dlc"/></Civilizations><Leaders><Row Type="dlc-leader"/></Leaders></GameData>');
-  write(join(game, 'Assets/DLC/Fixture/Text/en_US/text.xml'), '<GameData><Language_en_US><Row Tag="dlc" Text="package text"/></Language_en_US></GameData>');
-  write(join(game, 'Assets/Maps/Fixture.lua'), '3');
-  write(join(game, 'Assets/Gameplay/Lua/include.lua'), 'include');
-  for (const file of Object.values(serverFiles)) write(join(folders.binDir, file), 'binary');
-  mkdirSync(join(folders.userDir, 'cache'), { recursive: true });
-  const db = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
-  db.exec('CREATE TABLE Mods(RowID INTEGER PRIMARY KEY, ModID TEXT, Version TEXT, Activated INTEGER); CREATE TABLE ModProperties(ModID,Version,Name,Value)');
-  [2, 1, 0].forEach(i => db.prepare('INSERT INTO Mods(ModID,Version,Activated) VALUES (?, ?, 1)').run(ids[i], i === 0 ? '2' : '1'));
-  db.close();
-  mod('CP v2', ids[0], 2, undefined, "INSERT INTO ValuesTable VALUES ('cp2')");
-  mod('CP v3', ids[0], 3, undefined, "INSERT INTO ValuesTable VALUES ('cp3')");
-  mod('VP', ids[1], 1, ids[0], "INSERT INTO ValuesTable VALUES ('vp'); INSERT INTO Language_en_US(Tag,Text) VALUES ('mod','attached')");
-  mod('VD', ids[2], 1, ids[1], "INSERT INTO ValuesTable VALUES ('vd')");
+  folders = createGameDataInstall(root);
   mockServer('success');
 });
 

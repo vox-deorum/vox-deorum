@@ -21,7 +21,7 @@ export abstract class DatabaseQueryTool<
    */
   protected cachedSummaries: TSummary[] | null = null;
 
-  // Database generation the cached summaries were read from; a verified reload invalidates them
+  // Database generation the cached summaries were read from; a verified reload or a released snapshot invalidates them
   private cachedGeneration = -1;
 
   /**
@@ -113,16 +113,21 @@ export abstract class DatabaseQueryTool<
   }
 
   /**
-   * Get cached summaries or fetch new ones
+   * Get cached summaries or fetch new ones. A read that a game switch overlapped may mix two games'
+   * rules and text, so it is read again from the current game instead of being returned or cached.
    */
   public async getSummaries(): Promise<TSummary[]> {
-    const generation = gameDatabase.getGeneration();
-    if (this.cachedSummaries && this.cachedGeneration === generation) return this.cachedSummaries;
+    for (;;) {
+      gameDatabase.assertGameDataReadable();
+      const generation = gameDatabase.getGeneration();
+      if (this.cachedSummaries && this.cachedGeneration === generation) return this.cachedSummaries;
 
-    const results = await this.fetchSummaries();
-    this.cachedSummaries = await gameDatabase.localizeObjects(results);
-    this.cachedGeneration = generation;
-    return this.cachedSummaries;
+      const summaries = await gameDatabase.localizeObjects(await this.fetchSummaries());
+      if (gameDatabase.getGeneration() !== generation) continue;
+      this.cachedSummaries = summaries;
+      this.cachedGeneration = generation;
+      return summaries;
+    }
   }
 
   /**
@@ -130,6 +135,8 @@ export abstract class DatabaseQueryTool<
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     try {
+      gameDatabase.assertGameDataReadable();
+      const generation = gameDatabase.getGeneration();
       const summaries = await this.getSummaries();
       
       let results = summaries;
@@ -166,7 +173,10 @@ export abstract class DatabaseQueryTool<
       if (this.formatItem) {
         localized = localized.map(item => this.formatItem!(item));
       }
-      
+      // A game switch during the query may have mixed two games' data; answer from the current game
+      if (gameDatabase.getGeneration() !== generation) return await this.execute(args);
+      gameDatabase.assertGameDataReadable();
+
       return {
         Count: results.length,
         Items: localized,

@@ -189,13 +189,25 @@ it('pauses on an initial mismatch and opens the game only after a compatible rec
   expect(manager.getGameId()).toBe('');
   expect(() => manager.getStore()).toThrow();
 
+  // The failed connection is not checked again, even once the mappings would match.
   mappingsMatch = true;
-  await dllStatus(true);
+  expect(await manager.isGameVerified()).toBe(false);
   expect(manager.getGameId()).toBe('');
   await dllStatus(false);
   await dllStatus(true);
   expect(manager.getGameId()).toBe('game-one');
   expect(await manager.isGameVerified()).toBe(true);
+});
+
+it('checks every connect status afresh, even when the exit before it was missed', async () => {
+  await dllStatus(true);
+  expect(await manager.isGameVerified()).toBe(true);
+  // The next game's tables differ, and its connect status arrives without an exit status first.
+  mappingsMatch = false;
+  await dllStatus(true);
+  expect(paused).toBe(true);
+  expect(await manager.isGameVerified()).toBe(false);
+  expect(manager.getGameId()).toBe('');
 });
 
 it('closes the previous store on a later mismatch and withholds events until recovery', async () => {
@@ -236,6 +248,9 @@ it('retries missing and malformed checksum replies without pausing or exposing a
 });
 
 it('announces DLL disconnect and reconnect and resumes event intake', async () => {
+  // Without a game data path, MCP keeps the desktop cache and never asks the game for a headless host.
+  const readHost = vi.spyOn(bridgeManager, 'executeLuaScript');
+  const releaseGameData = vi.spyOn(gameDatabase, 'releaseGameData');
   client = await connectNotificationClient();
   await dllStatus(true);
   expect(await manager.isGameVerified()).toBe(true);
@@ -246,6 +261,8 @@ it('announces DLL disconnect and reconnect and resumes event intake', async () =
   expect(await manager.isGameVerified()).toBe(true);
   expect(manager.getGameId()).toBe('game-one');
   expect(paused).toBe(false);
+  expect(readHost).not.toHaveBeenCalledWith('return VoxDeorumHost', 'client');
+  expect(releaseGameData).not.toHaveBeenCalled();
 
   await campCleared(10_000_001, 8);
   expect(await manager.getStore().getDatabase().selectFrom('GameEvents').select(['ID', 'Payload']).execute()).toMatchObject([
@@ -429,6 +446,8 @@ it('detects a same-game rewind across a stream outage and caps reads through hea
     return retainedHeads();
   });
   // No DLL status, only the event stream returning after a load at turn 90.
+  vi.spyOn(bridgeManager, 'checkHealth').mockResolvedValue(true);
+  bridgeManager.emit('disconnected');
   game.turn = 90;
   const check = bridgeConnected();
   let arrivals: Promise<void>[] = [];

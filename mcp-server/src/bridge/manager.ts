@@ -69,6 +69,8 @@ export class BridgeManager extends EventEmitter {
   private eventPipeConnected: boolean = false;
   private connectionRetryTimeout: NodeJS.Timeout | null = null;
   private isDllConnected: boolean = false;
+  /** Orders health requests and received DLL status events, so a late health reply cannot undo an event. */
+  private dllStatusRevision = 0;
   private httpClient: HttpClient;
   private shuttingDown = false;
 
@@ -89,14 +91,15 @@ export class BridgeManager extends EventEmitter {
    * Check if the Bridge Service is healthy and connected
    */
   public async checkHealth(): Promise<HealthResponse> {
+    const revision = ++this.dllStatusRevision;
     try {
       const response = await this.httpClient.get<{ result: HealthResponse }>('/health');
       const data = response.result;
-      this.isDllConnected = data.dll_connected;
+      if (revision === this.dllStatusRevision) this.isDllConnected = data.dll_connected;
       return data;
     } catch (error: unknown) {
       logger.error('Health check failed:', error);
-      this.isDllConnected = false;
+      if (revision === this.dllStatusRevision) this.isDllConnected = false;
       throw error;
     }
   }
@@ -378,6 +381,7 @@ export class BridgeManager extends EventEmitter {
    */
   private handleGameEvent(data: GameEvent): void {
     if (data.type == "dll_status") {
+      this.dllStatusRevision++;
       if (this.isDllConnected != data.payload.connected as boolean) {
         this.isDllConnected = data.payload.connected as boolean;
         logger.warn("DLL connected status changed: " + this.isDllConnected);

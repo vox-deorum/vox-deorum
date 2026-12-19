@@ -52,6 +52,11 @@ export interface MCPServerConfig {
   database?: {
     language?: string;
     documentsPath?: string;
+    /**
+     * Root of the per-game snapshots that headless launches write under `temp/runs`. When set,
+     * the server reads each connected game's own snapshot instead of the desktop cache.
+     */
+    gameDataPath?: string;
   };
   logging: {
     level: string;
@@ -148,6 +153,7 @@ export function loadConfig(): MCPServerConfig {
   const bridgePort = parseInt(process.env.BRIDGE_SERVICE_PORT || '') || fileConfig.bridgeService?.endpoint?.port || defaultConfig.bridgeService.endpoint.port;
   const eventPipeEnabled = process.env.EVENTPIPE_ENABLED === 'true' || fileConfig.bridgeService?.eventPipe?.enabled || defaultConfig.bridgeService.eventPipe?.enabled || false;
   const eventPipeName = process.env.EVENTPIPE_NAME || fileConfig.bridgeService?.eventPipe?.name || defaultConfig.bridgeService.eventPipe?.name || 'vox-deorum-events';
+  const gameDataPath = process.env.DB_GAME_DATA_PATH || fileConfig.database?.gameDataPath;
 
   const config: MCPServerConfig = {
     server: {
@@ -186,7 +192,8 @@ export function loadConfig(): MCPServerConfig {
     },
     database: {
       language: process.env.DB_LANGUAGE || fileConfig.database?.language || defaultConfig.database?.language,
-      documentsPath: process.env.DB_DOCUMENTS_PATH || fileConfig.database?.documentsPath || defaultConfig.database?.documentsPath
+      documentsPath: process.env.DB_DOCUMENTS_PATH || fileConfig.database?.documentsPath || defaultConfig.database?.documentsPath,
+      gameDataPath: gameDataPath ? path.resolve(gameDataPath) : undefined
     },
     logging: {
       level: process.env.LOG_LEVEL || fileConfig.logging?.level || defaultConfig.logging.level
@@ -200,6 +207,7 @@ export function loadConfig(): MCPServerConfig {
     server: config.server,
     transport: config.transport,
     bridgeService: config.bridgeService,
+    gameDataPath: config.database?.gameDataPath,
     logging: { level: config.logging.level }
   });
 

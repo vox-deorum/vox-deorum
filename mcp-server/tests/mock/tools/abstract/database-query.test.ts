@@ -10,7 +10,7 @@ import createGetTechnologyTool from '../../../../src/tools/databases/get-technol
 import { connectToolClient, type ToolClient } from '../../tool-client.js';
 
 vi.mock('../../../../src/server.js', () => ({
-  gameDatabase: { getDatabase: vi.fn(), getGeneration: vi.fn(), localizeObjects: vi.fn() },
+  gameDatabase: { getDatabase: vi.fn(), getGeneration: vi.fn(), localizeObjects: vi.fn(), assertGameDataReadable: vi.fn() },
   bridgeManager: { callLuaFunction: vi.fn(), executeLuaScript: vi.fn() },
   knowledgeManager: { runAdmitted: (run: () => unknown) => run() },
 }));
