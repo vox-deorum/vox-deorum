@@ -46,22 +46,40 @@
  * lock file (`*.seating.json.lock`). All read-modify-write is atomic under the
  * lock. Stale-lock recovery and stale-claim reclaim handle dead processes.
  *
+ * # Named experiments
+ *
+ * With `experiment` set, every worker of one experiment shares
+ * `<experiment>/seating.json` instead. Each game issued is a numbered *place*
+ * (0, 1, 2, ...) up to the total, across as many cycles as it takes: place `n`
+ * plays the cell at offset `n mod cycleSize` of cycle `floor(n / cycleSize)`,
+ * generated exactly as the unnamed manager generates that cycle. Workers renew
+ * their claims; a place left unrenewed for {@link claimExpiryMs} is
+ * reclaimed and started fresh. A place completes only through
+ * {@link SeatingStateManager.publishGame}, which renames the staged game folder
+ * into `mcp-server/archive/<config name>/<gameID>/` under the lock. A published
+ * folder is the proof of completion, so a worker lost between the rename and
+ * the state write still counts.
+ *
  * # Code layout
  *
- * This file is intentionally thin — it's the public manager class. The actual
- * mechanics live in three sibling modules:
- *   - [`./cycle.js`](cycle.ts) — pure cycle math (shuffles, fresh-state, reset).
- *   - [`./cells.js`](cells.ts) — pure cell ops (pickCell, get/setCell, status checks).
- *   - [`./io.js`](io.ts)       — file lock + atomic state read/write + load/init.
+ * The public manager uses helpers in four sibling modules:
+ *   - [`./cycle.js`](cycle.ts): pure cycle math (shuffles, fresh-state, reset).
+ *   - [`./cells.js`](cells.ts): pure cell ops (pickCell, get/setCell, status checks).
+ *   - [`./places.js`](places.ts): pure place ops for named experiments (expiry, ownership, counts).
+ *   - [`./io.js`](io.ts): file lock, atomic state read/write and load/init.
  */
 
+import fs from 'fs';
+import { rm } from 'fs/promises';
 import os from 'os';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import { setTimeout } from 'node:timers/promises';
 import { createLogger } from '../../utils/logger.js';
+import { errorMessage } from '../../utils/errors.js';
 import { getConfigsDir } from '../../agents/config/load.js';
 import { processManager } from '../../agents/runtime/process-manager.js';
-import { resetCycleInPlace } from './cycle.js';
+import { buildFreshState, resetCycleInPlace } from './cycle.js';
 import {
   allCompleted,
   buildSeatingMap,
@@ -75,14 +93,18 @@ import {
 } from './cells.js';
 import {
   loadOrInit,
+  readExperimentUnlocked,
   readStateUnlocked,
   withLock,
   writeStateUnlocked,
 } from './io.js';
+import { claimExpiryMs, countPlaces, isClaimExpired, ownsPlace } from './places.js';
 import type {
   CellEntry,
   CellStatus,
+  ExperimentOptions,
   ObservedSeating,
+  PlaceEntry,
   SeatingClaim,
   SeatingCycleCell,
   SeatingState,
@@ -105,6 +127,13 @@ const SEATING_WAIT_RETRY_MS = 60_000;
 /** Identifier embedded in `claimedBy` so we can distinguish our own crashes from others'. */
 function runnerId(): string {
   return `${os.hostname()}#${process.pid}`;
+}
+
+/** Ensure a folder name selects a single directory within its parent. */
+function checkDirectoryName(name: string): void {
+  if (!name || name === '.' || name === '..' || path.posix.basename(name) !== name || path.win32.basename(name) !== name) {
+    throw new Error(`Invalid directory name: ${name}`);
+  }
 }
 
 /**
@@ -131,10 +160,24 @@ function seedsMatchObserved(
  *
  * One manager corresponds to one config name — instances are not interchangeable.
  * Distinct configs (or distinct `(N, K, M)` shapes for the same name) use
- * separate state files automatically.
+ * separate state files automatically. In a named experiment one manager is one
+ * worker: it gets a fresh {@link workerId} and shares the experiment's record
+ * with every other worker.
  */
 export class SeatingStateManager {
   private readonly configName: string;
+  /** Named experiment settings, or undefined for the per-config cycle. */
+  private readonly experiment?: ExperimentOptions;
+  /** Places a named experiment issues in total; `auto` resolves to one cycle. */
+  private readonly total: number;
+  /** Name used in log and lock messages: the experiment folder's name, or the config name. */
+  private readonly label: string;
+  /**
+   * This worker's identity on its claims: a fresh UUID in a named experiment, so
+   * workers that share a host name and process numbering never mix, or
+   * `${hostname}#${pid}` otherwise.
+   */
+  readonly workerId: string;
   /** Sorted ascending — fixes the "i-th configured slot" ordering used by `buildSeatingMap`. */
   private readonly configSlotsSorted: number[];
   private readonly totalSeats: number;
@@ -154,7 +197,7 @@ export class SeatingStateManager {
    * True when the cycle has nothing to schedule — neither seat randomization
    * is requested nor multiple seed sets are configured. In this mode the
    * manager produces an in-memory identity claim per `claimNextCell()` call
-   * and never touches the filesystem.
+   * and never touches the filesystem unless this is a named experiment.
    */
   private readonly trivial: boolean;
 
@@ -213,12 +256,27 @@ export class SeatingStateManager {
     // `undefined`) the manager may still run a cycle for multi-seed configs;
     // in that case seatingSeed defaults to 0 and is never observed by callers.
     this.seatingSeed = typeof opts.randomizeSeating === 'number' ? opts.randomizeSeating : 0;
-    this.statePath = path.join(getConfigsDir(), `${this.configName}.seating.json`);
-    this.lockPath = `${this.statePath}.lock`;
     // Only literal `false`/`undefined` disable the cycle; `0` is a valid seed
     // that engages the cycle, same as any other number.
     const seatingDisabled = opts.randomizeSeating === undefined || opts.randomizeSeating === false;
     this.trivial = seatingDisabled && opts.seedCount === 1;
+
+    this.experiment = opts.experiment;
+    if (opts.experiment) {
+      checkDirectoryName(this.configName);
+      this.statePath = path.join(opts.experiment.dir, 'seating.json');
+      this.workerId = randomUUID();
+      this.label = path.basename(opts.experiment.dir);
+      // A trivial setup is one identity place per cycle.
+      const cycleSize = this.trivial ? 1 : this.totalSeats * this.seedCount;
+      this.total = opts.experiment.repetition === 'auto' ? cycleSize : opts.experiment.repetition;
+    } else {
+      this.statePath = path.join(getConfigsDir(), `${this.configName}.seating.json`);
+      this.workerId = runnerId();
+      this.label = this.configName;
+      this.total = 0;
+    }
+    this.lockPath = `${this.statePath}.lock`;
   }
 
   /**
@@ -272,10 +330,14 @@ export class SeatingStateManager {
    * The wait short-circuits when `processManager.isShuttingDown` flips, in
    * which case we also return `null` so the caller exits cleanly.
    *
+   * In a named experiment the claim is a numbered place instead (see
+   * {@link claimPlace}), and `null` means no place is free to start right now.
+   *
    * @returns A {@link SeatingClaim} carrying everything the session needs to
    *   start the game, or `null` if the cycle is finished / we're shutting down.
    */
   async claimNextCell(): Promise<SeatingClaim | null> {
+    if (this.experiment) return processManager.isShuttingDown ? null : this.claimPlace();
     if (this.trivial) {
       // No persistent state in trivial mode — every call returns the same
       // identity claim. Callers can still `releaseCell`/`attachGameID` on it;
@@ -379,6 +441,10 @@ export class SeatingStateManager {
    *   rather than silently fall back to a new cell.
    */
   async claimMatchingCell(observed: ObservedSeating): Promise<SeatingClaim> {
+    if (this.experiment) {
+      // The cycle-state writer below would replace the experiment's record.
+      throw new Error(`Experiment "${this.label}" only starts fresh games; it cannot resume a loaded game`);
+    }
     if (this.trivial) {
       // Single identity cell — there is nothing to match; behaves like claimNextCell.
       return this.buildTrivialClaim();
@@ -460,11 +526,16 @@ export class SeatingStateManager {
    * slot, and trampling them would corrupt the cycle. Safe to call even if
    * the state file has been deleted between claim and release.
    *
+   * In a named experiment only {@link publishGame} completes a place, so a
+   * release returns the place for retry (one failed attempt) whatever the
+   * flags say, unless its attached game is already published.
+   *
    * @param archived  Whether the MCP `GameArchived` notification reported
    *   success. When omitted, defaults to `success` for backward compatibility
    *   with call sites that pre-date the archive-gating change.
    */
   async releaseCell(claim: SeatingClaim, success: boolean, archived?: boolean): Promise<void> {
+    if (this.experiment) return this.releasePlace(claim, success);
     if (this.trivial) return;
     const ourId = runnerId();
     const isArchived = archived ?? success;
@@ -538,9 +609,13 @@ export class SeatingStateManager {
    * relaunched game's id.
    *
    * No-ops with a warning if the cell has been stolen since the claim
-   * (claimedAt mismatch) or if the state file has gone missing.
+   * (claimedAt mismatch) or if the state file has gone missing. In a named
+   * experiment it also records the game's final folder,
+   * `mcp-server/archive/<config name>/<gameID>`, so any later worker can tell
+   * whether the game was published.
    */
   async attachGameID(claim: SeatingClaim, gameID: string): Promise<void> {
+    if (this.experiment) return this.attachPlace(claim, gameID);
     if (this.trivial) return;
     const ourId = runnerId();
     return withLock(this.lockPath, ourId, this.configName, () => {
@@ -574,6 +649,10 @@ export class SeatingStateManager {
    * the lock to avoid observing a torn state mid-write.
    */
   async isCycleFinished(): Promise<boolean> {
+    if (this.experiment) {
+      const counts = await this.getCellStatusCounts();
+      return counts.completed + counts.failed === this.total;
+    }
     if (this.trivial) return false;
     const ourId = runnerId();
     return withLock(this.lockPath, ourId, this.configName, () => {
@@ -595,6 +674,7 @@ export class SeatingStateManager {
    * to the more permissive {@link isCycleFinished}.
    */
   async isCycleComplete(): Promise<boolean> {
+    if (this.experiment) return (await this.getCellStatusCounts()).completed === this.total;
     if (this.trivial) return false;
     const ourId = runnerId();
     return withLock(this.lockPath, ourId, this.configName, () => {
@@ -610,8 +690,15 @@ export class SeatingStateManager {
     });
   }
 
-  /** Aggregate cell counts by status across the current cycle — used for operator summaries. */
+  /**
+   * Aggregate cell counts by status across the current cycle — used for
+   * operator summaries. In a named experiment the counts cover the places up to
+   * the total (unissued places count as pending), so they add up to the total.
+   */
   async getCellStatusCounts(): Promise<CellStatusCounts> {
+    if (this.experiment) {
+      return this.withExperimentLock(() => countPlaces(readExperimentUnlocked(this.statePath), this.total));
+    }
     if (this.trivial) {
       // No persistent cells in trivial mode — report a single perpetually-pending
       // cell so operator summaries don't surface a zero state.
@@ -629,6 +716,287 @@ export class SeatingStateManager {
       });
       return countsHelper(state);
     });
+  }
+
+  /**
+   * Record that this worker is still playing `claim`'s place. Call it about
+   * once a minute until the place is published or released; a place left
+   * unrenewed for {@link claimExpiryMs} goes to the next worker that looks
+   * for work. Always true outside a named experiment.
+   *
+   * @returns false when this worker no longer holds the place, so its game
+   *   can no longer be published or released.
+   */
+  async renewClaim(claim: SeatingClaim): Promise<boolean> {
+    if (!this.experiment) return true;
+    return this.withExperimentLock(() => {
+      const state = readExperimentUnlocked(this.statePath);
+      const entry = state?.places[String(claim.place)];
+      if (!state || !ownsPlace(entry, this.workerId, claim)) {
+        logger.warn(`Cannot renew place ${claim.place} of "${this.label}": this worker no longer holds it`);
+        return false;
+      }
+      entry.renewedAt = new Date().toISOString();
+      writeStateUnlocked(this.statePath, state);
+      return true;
+    });
+  }
+
+  /**
+   * The folder where this worker stages `claim`'s publication before
+   * {@link publishGame}. It sits on the experiment's filesystem outside the
+   * archive tree, so the publishing rename is atomic, and it is named after the
+   * place and worker, so a worker that reclaims an abandoned place can discard
+   * the old copy. Staged files never count. The caller creates the folder and
+   * removes it after publishing, whatever the result.
+   */
+  stagingDir(claim: SeatingClaim): string {
+    if (!this.experiment || claim.place === undefined || claim.attempt === undefined) {
+      throw new Error('stagingDir needs a named experiment claim');
+    }
+    return this.stagingPath(claim.place, this.workerId, claim.attempt);
+  }
+
+  /**
+   * Publish `gameID` as `claim`'s place and mark it completed. Under the lock:
+   * check that this worker still holds the place with that game attached,
+   * rename {@link stagingDir} into the game's final folder without replacing
+   * an existing one, then record completion. Copy the files into the staging
+   * folder before calling; nothing is copied under the lock.
+   *
+   * If the final folder already exists, the game was published earlier and
+   * the place is only recorded as completed. A rename or write error throws;
+   * releasing the claim afterwards still records the place as completed when
+   * the rename went through.
+   *
+   * @returns true when the place is completed with this game; false when this
+   *   worker no longer holds it or holds it for another game, in which case
+   *   nothing was moved.
+   */
+  async publishGame(claim: SeatingClaim, gameID: string): Promise<boolean> {
+    const experiment = this.experiment;
+    if (!experiment) throw new Error('publishGame needs a named experiment');
+    return this.withExperimentLock(() => {
+      const state = readExperimentUnlocked(this.statePath);
+      const key = String(claim.place);
+      const entry = state?.places[key];
+      if (!state || !ownsPlace(entry, this.workerId, claim) || entry.gameID !== gameID || !entry.gameFolder) {
+        logger.warn(
+          `Not publishing game ${gameID} as place ${claim.place} of "${this.label}": ` +
+          `this worker no longer holds the place with that game`
+        );
+        return false;
+      }
+      const finalDir = path.join(experiment.dir, entry.gameFolder);
+      if (this.isPublished(entry)) {
+        logger.warn(`Game ${gameID} is already published at ${finalDir}; recording place ${claim.place} as completed`);
+      } else {
+        fs.mkdirSync(path.dirname(finalDir), { recursive: true });
+        fs.renameSync(this.stagingDir(claim), finalDir);
+      }
+      state.places[key] = this.completedEntry(entry, this.workerId);
+      writeStateUnlocked(this.statePath, state);
+      logger.info(`Published game ${gameID} as place ${claim.place} of ${this.total} in "${this.label}"`);
+      return true;
+    });
+  }
+
+  /**
+   * Claim the lowest-numbered place that is free: never issued, released for
+   * retry, or held by a worker that stopped renewing. An unrenewed place is
+   * settled first. If its game is already published it is recorded as
+   * completed; otherwise it costs one attempt and is reclaimed, or given up
+   * once the attempt budget is spent. Returns null at once when every place
+   * up to the total is completed, given up or held by a live worker.
+   */
+  private async claimPlace(): Promise<SeatingClaim | null> {
+    const abandoned: string[] = [];
+    const claim = await this.withExperimentLock(() => {
+      const state = readExperimentUnlocked(this.statePath) ?? { places: {} };
+      const now = Date.now();
+      let changed = false;
+      for (let place = 0; place < this.total; place++) {
+        const key = String(place);
+        let entry: PlaceEntry | undefined = state.places[key];
+        if (entry?.status === 'in-progress') {
+          if (!isClaimExpired(entry, now)) continue;
+          const holder = entry.claimedBy ?? 'unknown';
+          abandoned.push(this.stagingPath(place, holder, entry.failureCount ?? 0));
+          changed = true;
+          if (this.isPublished(entry)) {
+            state.places[key] = this.completedEntry(entry, holder);
+            logger.warn(
+              `Place ${place} of "${this.label}": ${holder} stopped renewing after publishing game ` +
+              `${entry.gameID}; recorded it as completed`
+            );
+            continue;
+          }
+          entry = this.chargeFailure(entry);
+          state.places[key] = entry;
+          logger.warn(
+            `Place ${place} of "${this.label}": ${holder} stopped renewing; ` +
+            `${entry.status === 'failed' ? 'giving it up' : 'reclaiming it'} ` +
+            `(failureCount=${entry.failureCount}/${this.maxCellFailures})`
+          );
+          if (entry.status === 'failed') continue;
+        } else if (entry && entry.status !== 'pending') {
+          continue;
+        }
+
+        const claimedAt = new Date(now).toISOString();
+        state.places[key] = {
+          status: 'in-progress',
+          claimedAt,
+          claimedBy: this.workerId,
+          renewedAt: claimedAt,
+          // A new attempt must attach its own game before it can publish.
+          failureCount: entry?.failureCount,
+        };
+        const claim = this.dealPlace(place, claimedAt, entry?.failureCount ?? 0);
+        writeStateUnlocked(this.statePath, state);
+        logger.info(
+          `Claimed place ${place} of ${this.total} in "${this.label}" as worker ${this.workerId} ` +
+          `(rotation=${claim.rotation}, seedIndex=${claim.seedIndex}, seatingMap=${JSON.stringify(claim.seatingMap)}, ` +
+          `failureCount=${entry?.failureCount ?? 0}/${this.maxCellFailures})`
+        );
+        return claim;
+      }
+      if (changed) writeStateUnlocked(this.statePath, state);
+      return null;
+    });
+
+    // Abandoned staging copies never count; discard them outside the lock.
+    for (const dir of abandoned) {
+      try {
+        await rm(dir, { recursive: true, force: true });
+      } catch (err) {
+        logger.warn(`Failed to remove abandoned staging folder ${dir}: ${errorMessage(err)}`);
+      }
+    }
+    if (!claim) logger.info(`No place left to start in "${this.label}"`);
+    return claim;
+  }
+
+  /** Named-experiment release: see {@link releaseCell}. */
+  private async releasePlace(claim: SeatingClaim, success: boolean): Promise<void> {
+    await this.withExperimentLock(() => {
+      const state = readExperimentUnlocked(this.statePath);
+      const key = String(claim.place);
+      const entry = state?.places[key];
+      if (!state || !ownsPlace(entry, this.workerId, claim)) {
+        logger.warn(`Skipping release of place ${claim.place} in "${this.label}": this worker no longer holds it`);
+        return;
+      }
+      if (this.isPublished(entry)) {
+        state.places[key] = this.completedEntry(entry, this.workerId);
+        writeStateUnlocked(this.statePath, state);
+        logger.info(`Place ${claim.place} of "${this.label}": game ${entry.gameID} is already published; recorded as completed`);
+        return;
+      }
+      if (success) {
+        logger.warn(`Place ${claim.place} of "${this.label}" has no published game; releasing it for retry`);
+      }
+      const released = this.chargeFailure(entry);
+      state.places[key] = released;
+      writeStateUnlocked(this.statePath, state);
+      logger.info(
+        `Released place ${claim.place} of "${this.label}" as ${released.status} ` +
+        `(failureCount=${released.failureCount}/${this.maxCellFailures})`
+      );
+    });
+  }
+
+  /** Named-experiment attach: see {@link attachGameID}. */
+  private async attachPlace(claim: SeatingClaim, gameID: string): Promise<void> {
+    await this.withExperimentLock(() => {
+      const state = readExperimentUnlocked(this.statePath);
+      const entry = state?.places[String(claim.place)];
+      if (!state || !ownsPlace(entry, this.workerId, claim)) {
+        logger.warn(`Skipping attachGameID for place ${claim.place} in "${this.label}": this worker no longer holds it`);
+        return;
+      }
+      checkDirectoryName(gameID);
+      const gameFolder = path.posix.join('mcp-server', 'archive', this.configName, gameID);
+      if (entry.gameID === gameID && entry.gameFolder === gameFolder) return;
+      entry.gameID = gameID;
+      entry.gameFolder = gameFolder;
+      writeStateUnlocked(this.statePath, state);
+      logger.info(`Attached gameID=${gameID} to place ${claim.place} of "${this.label}"`);
+    });
+  }
+
+  /**
+   * Deal place `place`: generate its cycle exactly as the unnamed manager
+   * generates cycle number `floor(place / cycleSize)` and take the cell at the
+   * place's offset in that cycle's consume order. A trivial setup deals the
+   * identity seating with the single seed set.
+   */
+  private dealPlace(place: number, claimedAt: string, attempt: number): SeatingClaim {
+    if (this.trivial) return { ...this.buildTrivialClaim(), place, claimedAt, attempt };
+    const cycleSize = this.totalSeats * this.seedCount;
+    const cycle = buildFreshState({
+      totalSeats: this.totalSeats,
+      seedCount: this.seedCount,
+      configSlotsSorted: this.configSlotsSorted,
+      completedCycles: Math.floor(place / cycleSize),
+      seatingSeed: this.seatingSeed,
+    });
+    const { rotation, seedIndex } = cycle.consumeOrder[place % cycleSize];
+    return {
+      place,
+      attempt,
+      rotation,
+      seedIndex,
+      seatingMap: buildSeatingMap(cycle.basePerm, rotation, this.configSlotsSorted),
+      seeds: this.seedSets[seedIndex],
+      claimedAt,
+    };
+  }
+
+  /** Charge one failed attempt: back to pending, or given up once the budget is spent. */
+  private chargeFailure(entry: PlaceEntry): PlaceEntry {
+    const failureCount = (entry.failureCount ?? 0) + 1;
+    return {
+      status: failureCount >= this.maxCellFailures ? 'failed' : 'pending',
+      gameID: entry.gameID,
+      gameFolder: entry.gameFolder,
+      failureCount,
+    };
+  }
+
+  /** The completed form of a place whose game sits in its final folder. */
+  private completedEntry(entry: PlaceEntry, completedBy: string): PlaceEntry {
+    return {
+      status: 'completed',
+      gameID: entry.gameID,
+      gameFolder: entry.gameFolder,
+      failureCount: entry.failureCount,
+      archivedAt: new Date().toISOString(),
+      completedBy,
+    };
+  }
+
+  /** Whether a place's attached game already sits in its final folder. */
+  private isPublished(entry: PlaceEntry): boolean {
+    if (!entry.gameFolder) return false;
+    const folder = path.join(this.experiment!.dir, entry.gameFolder);
+    const stat = fs.statSync(folder, { throwIfNoEntry: false });
+    if (!stat) return false;
+    if (!stat.isDirectory()) throw new Error(`Expected a published game directory at ${folder}`);
+    return true;
+  }
+
+  /** Staging folder of `workerId`'s attempt at `place`; see {@link stagingDir}. */
+  private stagingPath(place: number, workerId: string, attempt: number): string {
+    const name = `${place}-${workerId}-${attempt}`;
+    checkDirectoryName(name);
+    return path.join(this.experiment!.dir, 'staging', name);
+  }
+
+  /** Run `fn` under the experiment's lock, creating the experiment folder on first use. */
+  private withExperimentLock<T>(fn: () => T): Promise<T> {
+    fs.mkdirSync(this.experiment!.dir, { recursive: true });
+    return withLock(this.lockPath, this.workerId, this.label, fn);
   }
 
   /**

@@ -5,8 +5,9 @@
  *
  * The lock is implemented via exclusive-create on a sibling `.lock` file with
  * stale-lock recovery so a dead holder can't strand the cycle. State reads and
- * writes are atomic at the file-system level (tmp + rename); reads tolerate
- * missing/corrupt files by returning null.
+ * writes are atomic at the file-system level (tmp + rename); cycle-state reads
+ * tolerate missing/corrupt files by returning null, while a named experiment's
+ * record must parse or the read throws.
  *
  * `loadOrInit` is the one helper here that's not purely I/O: it composes a read
  * with shape validation and falls back to a fresh state built by `cycle.ts` when
@@ -19,7 +20,7 @@ import { setTimeout } from 'node:timers/promises';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { arraysEqual, buildFreshState } from './cycle.js';
-import type { SeatingState } from './types.js';
+import type { ExperimentState, SeatingState } from './types.js';
 
 const logger = createLogger('SeatingIO');
 
@@ -122,8 +123,33 @@ export function readStateUnlocked(statePath: string): SeatingState | null {
   }
 }
 
+/**
+ * Read a named experiment's progress record. Only a missing file means a new
+ * experiment (null); an unreadable or malformed record throws so its history is
+ * never replaced by an empty run.
+ */
+export function readExperimentUnlocked(statePath: string): ExperimentState | null {
+  let raw: string;
+  try {
+    raw = fs.readFileSync(statePath, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw new Error(`Cannot read experiment progress ${statePath}: ${errorMessage(err)}`);
+  }
+  let state: ExperimentState;
+  try {
+    state = JSON.parse(raw) as ExperimentState;
+  } catch (err) {
+    throw new Error(`Cannot parse experiment progress ${statePath}: ${errorMessage(err)}`);
+  }
+  if (!state || typeof state.places !== 'object' || state.places === null || Array.isArray(state.places)) {
+    throw new Error(`${statePath} is not an experiment progress record (invalid "places")`);
+  }
+  return state;
+}
+
 /** Atomic write via temp file + rename — readers never see a torn JSON. */
-export function writeStateUnlocked(statePath: string, state: SeatingState): void {
+export function writeStateUnlocked(statePath: string, state: SeatingState | ExperimentState): void {
   const tmp = `${statePath}.tmp`;
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
   fs.writeFileSync(tmp, JSON.stringify(state, null, 2));

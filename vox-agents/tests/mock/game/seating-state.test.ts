@@ -18,7 +18,7 @@ vi.mock('../../../src/agents/config/load.js', async (importOriginal) => {
 // Imports come AFTER vi.mock so the mocked module is used by SeatingStateManager.
 import { SeatingStateManager } from '../../../src/game/seating/state.js';
 import { buildSeatingMap, seatingMapsEqual } from '../../../src/game/seating/cells.js';
-import type { SeatingClaim, SeatingState } from '../../../src/game/seating/types.js';
+import type { ExperimentState, SeatingClaim, SeatingState, SeatingStateManagerOptions } from '../../../src/game/seating/types.js';
 
 let testCounter = 0;
 /** Produce a per-test unique config name so parallel state files never collide. */
@@ -1069,5 +1069,194 @@ describe('SeatingStateManager — claimMatchingCell (load/wait resume)', () => {
     expect(cell.gameID).toBe('game-xyz');        // preserved for forensics
     expect(cell.claimedAt).not.toBe(oldClaimedAt); // fresh timestamp
     expect(claim.claimedAt).toBe(cell.claimedAt);  // claim carries the on-disk claimedAt
+  });
+});
+
+describe('SeatingStateManager — named experiments', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-experiment-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** Make a worker sharing this test's experiment. The default setup has identity seating. */
+  function worker(repetition: number | 'auto', options: Partial<SeatingStateManagerOptions> = {}) {
+    return new SeatingStateManager({
+      configName: 'self-play', configSlots: [1], totalSeats: 2,
+      seedCount: 1, seedSets: [undefined],
+      ...options, experiment: { dir, repetition },
+    });
+  }
+
+  /** Read the shared record without going through the manager. */
+  function progress(): ExperimentState {
+    return JSON.parse(fs.readFileSync(path.join(dir, 'seating.json'), 'utf8'));
+  }
+
+  /** Simulate worker loss by ageing only the last renewal. */
+  function expire(claim: SeatingClaim) {
+    const state = progress();
+    state.places[String(claim.place)].renewedAt = new Date(Date.now() - 301_000).toISOString();
+    fs.writeFileSync(path.join(dir, 'seating.json'), JSON.stringify(state));
+  }
+
+  /** Attach a game and stage its output, as the headless loop will do. */
+  async function stage(mgr: SeatingStateManager, claim: SeatingClaim, gameID: string) {
+    await mgr.attachGameID(claim, gameID);
+    const folder = mgr.stagingDir(claim);
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, `${gameID}.json`), gameID);
+    return folder;
+  }
+
+  /** Path to the example game's shared final directory. */
+  function published(gameID: string) {
+    return path.join(dir, 'mcp-server', 'archive', 'self-play', gameID);
+  }
+
+  it('shares even identity places, retries a failure, and rejects a displaced worker', async () => {
+    const a = worker(2);
+    const b = worker(2);
+    expect(a.workerId).not.toBe(b.workerId);
+    const [first, second] = await Promise.all([mustClaim(a), mustClaim(b)]);
+    expect(new Set([first.place, second.place])).toEqual(new Set([0, 1]));
+    expect(first.seatingMap).toEqual({ '1': 1 });
+    expect(await b.claimNextCell()).toBeNull();
+
+    await a.releaseCell(first, false);
+    const retry = await mustClaim(a);
+    expect(retry.place).toBe(first.place);
+    expect(retry.attempt).toBe(1);
+    // A late event from even the same worker's former attempt cannot change the retry.
+    await a.releaseCell(first, false);
+    expect(await a.renewClaim(retry)).toBe(true);
+    expect(progress().places[String(retry.place)].claimedAt).toBe(retry.claimedAt);
+
+    const oldStage = await stage(a, retry, 'lost');
+    // Simulate a long-running game. Renewing it extends the lease without
+    // changing the claim's identity.
+    const state = progress();
+    retry.claimedAt = new Date(Date.now() - 600_000).toISOString();
+    state.places[String(retry.place)].claimedAt = retry.claimedAt;
+    state.places[String(retry.place)].renewedAt = retry.claimedAt;
+    fs.writeFileSync(path.join(dir, 'seating.json'), JSON.stringify(state));
+    expect(await a.renewClaim(retry)).toBe(true);
+    expect(progress().places[String(retry.place)].claimedAt).toBe(retry.claimedAt);
+    expect(await b.claimNextCell()).toBeNull();
+    expire(retry);
+    const reclaimed = await mustClaim(b);
+    expect(reclaimed.place).toBe(first.place);
+    expect(reclaimed.attempt).toBe(2);
+    expect(reclaimed.seatingMap).toEqual(first.seatingMap);
+    expect(progress().places[String(reclaimed.place)].gameID).toBeUndefined();
+    expect(fs.existsSync(oldStage)).toBe(false);
+    // The reclaimed attempt attaches a new game. The stale owner cannot renew,
+    // attach, publish, or release it, even when it knows that game's ID.
+    await stage(b, reclaimed, 'fresh');
+    const before = progress();
+    expect(await a.renewClaim(retry)).toBe(false);
+    await a.attachGameID(retry, 'fresh');
+    expect(await a.publishGame(retry, 'fresh')).toBe(false);
+    await a.releaseCell(retry, false);
+    expect(progress()).toEqual(before);
+    expect(await b.publishGame(reclaimed, 'lost')).toBe(false);
+    expect(await b.publishGame(reclaimed, 'fresh')).toBe(true);
+    expect(await b.getCellStatusCounts()).toEqual({ completed: 1, failed: 0, pending: 0, inProgress: 1 });
+    expect(await a.claimNextCell()).toBeNull();
+  });
+
+  it('preserves published games on resume, including a worker lost just after rename', async () => {
+    const a = worker(2);
+    const b = worker(2);
+    const first = await mustClaim(a);
+    await stage(a, first, 'done');
+    expect(await a.publishGame(first, 'done')).toBe(true);
+    const interrupted = await mustClaim(b);
+    const staged = await stage(b, interrupted, 'renamed');
+    // Staging by itself does not complete a place.
+    expect(await a.getCellStatusCounts()).toEqual({ completed: 1, failed: 0, pending: 0, inProgress: 1 });
+    fs.renameSync(staged, published('renamed'));
+    expire(interrupted);
+
+    // The same named experiment can be extended without a shape reset or
+    // losing the earlier config name's archive location.
+    const resumed = worker(3, { configName: 'different', totalSeats: 3, randomizeSeating: 0 });
+    const extension = await mustClaim(resumed);
+    expect(extension.place).toBe(2);
+    expect(progress().places['1']).toMatchObject({ status: 'completed', gameID: 'renamed', completedBy: b.workerId });
+    expect(progress().places['1'].failureCount ?? 0).toBe(0);
+    expect(fs.readFileSync(path.join(published('done'), 'done.json'), 'utf8')).toBe('done');
+    expect(fs.readFileSync(path.join(published('renamed'), 'renamed.json'), 'utf8')).toBe('renamed');
+    expect(await resumed.isCycleFinished()).toBe(false);
+    expect(await resumed.getCellStatusCounts()).toEqual({ completed: 2, failed: 0, pending: 0, inProgress: 1 });
+    expect(await resumed.claimNextCell()).toBeNull();
+
+    // A failure after rename can also be reconciled by the current owner on release.
+    const newStage = await stage(resumed, extension, 'extension');
+    const final = path.join(dir, 'mcp-server', 'archive', 'different', 'extension');
+    fs.mkdirSync(path.dirname(final), { recursive: true });
+    fs.renameSync(newStage, final);
+    await resumed.releaseCell(extension, false);
+    expect(await resumed.isCycleComplete()).toBe(true);
+    expect(progress().places['2']).toMatchObject({ status: 'completed', completedBy: resumed.workerId });
+  });
+
+  it('persists the fifth failure, schedules the rest, and settles a last expired place', async () => {
+    const a = worker(2);
+    const b = worker(2);
+    for (let i = 0; i < 5; i++) {
+      const claim = await mustClaim(a);
+      expect(claim.place).toBe(0);
+      await a.releaseCell(claim, false);
+    }
+    // Four recorded failures followed by abandonment exhaust the last place.
+    for (let i = 0; i < 4; i++) {
+      const claim = await mustClaim(b);
+      expect(claim.place).toBe(1);
+      await b.releaseCell(claim, false);
+    }
+    expire(await mustClaim(b));
+    expect(await a.claimNextCell()).toBeNull();
+    expect(progress().places['0']).toMatchObject({ status: 'failed', failureCount: 5 });
+    expect(progress().places['1']).toMatchObject({ status: 'failed', failureCount: 5 });
+    expect(await a.isCycleFinished()).toBe(true);
+    expect(await a.isCycleComplete()).toBe(false);
+  });
+
+  it('deals the same seating and seed order across overlapping cycles, including seed zero', async () => {
+    const options = { configName: uniqueConfigName('named-order'), configSlots: [1], totalSeats: 2,
+      seedCount: 2, seedSets: [{ sync: 5 }, undefined], randomizeSeating: 0 };
+    const unnamed = new SeatingStateManager(options);
+    const a = worker('auto', options);
+    const b = worker('auto', options);
+    const extended = worker(5, options);
+    for (let i = 0; i < 5; i++) {
+      if (i === 4) {
+        expect(await a.claimNextCell()).toBeNull();
+        expect(await b.claimNextCell()).toBeNull();
+      }
+      const named = await mustClaim(i === 4 ? extended : i % 2 === 0 ? a : b);
+      const ordinary = await mustClaim(unnamed);
+      expect(named.place).toBe(i);
+      expect(named).toMatchObject({ rotation: ordinary.rotation, seedIndex: ordinary.seedIndex,
+        seatingMap: ordinary.seatingMap, seeds: ordinary.seeds });
+      await unnamed.releaseCell(ordinary, true);
+      // Leave the named games in play so the fifth place overlaps the first cycle.
+    }
+    expect(await extended.claimNextCell()).toBeNull();
+  });
+
+  it('uses one place for trivial auto and refuses to replace unreadable progress', async () => {
+    const a = worker('auto');
+    await mustClaim(a);
+    expect(await a.claimNextCell()).toBeNull();
+    const file = path.join(dir, 'seating.json');
+    fs.writeFileSync(file, '{broken');
+    await expect(worker(2).claimNextCell()).rejects.toThrow();
+    expect(fs.readFileSync(file, 'utf8')).toBe('{broken');
   });
 });

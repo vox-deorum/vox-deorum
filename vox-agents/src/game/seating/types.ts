@@ -22,7 +22,10 @@ export interface CellEntry {
   status: CellStatus;
   /** ISO timestamp when the cell was claimed. Present only for `in-progress`. */
   claimedAt?: string;
-  /** `${hostname}#${pid}` of the claiming runner. Present only for `in-progress`. */
+  /**
+   * `${hostname}#${pid}` of the claiming runner, or the worker UUID in a named
+   * experiment. Present only for `in-progress`.
+   */
   claimedBy?: string;
   /**
    * Civ V gameID associated with this cell:
@@ -39,7 +42,8 @@ export interface CellEntry {
   /** ISO timestamp of the successful archive notification. Set together with `status='completed'`. */
   archivedAt?: string;
   /**
-   * `${hostname}#${pid}` of the runner that completed the game on this cell.
+   * `${hostname}#${pid}` of the runner that completed the game on this cell,
+   * or the worker UUID that published a place in a named experiment.
    * Set whenever the underlying game reached `PlayerVictory` (regardless of
    * archive outcome — both the `completed` branch and the archive-but-missing
    * failure branch record it). Lets operators attribute games across machines
@@ -47,6 +51,37 @@ export interface CellEntry {
    * game gets retried due to a missed archive notification.
    */
   completedBy?: string;
+}
+
+/**
+ * One numbered game ("place") of a named experiment. Places are numbered from 0
+ * across cycles; place `n` plays the cell at offset `n mod cycleSize` of cycle
+ * `floor(n / cycleSize)`. The statuses, failure budget and attribution are the
+ * same as for a cycle cell.
+ */
+export interface PlaceEntry extends CellEntry {
+  /** ISO timestamp of the holder's last renewal. Present only for `in-progress`. */
+  renewedAt?: string;
+  /**
+   * Final folder of the attached game relative to the experiment directory,
+   * e.g. `mcp-server/archive/self-play/<gameID>`. A published game is this
+   * folder existing.
+   */
+  gameFolder?: string;
+}
+
+/** On-disk progress record of a named experiment, `<experiment>/seating.json`. */
+export interface ExperimentState {
+  /** `places[String(n)]` for every place issued so far. */
+  places: Record<string, PlaceEntry>;
+}
+
+/** Shared progress settings for a named experiment. */
+export interface ExperimentOptions {
+  /** The experiment's shared directory, e.g. `/results/hard-ai`. */
+  dir: string;
+  /** Total game count, or `auto` for one seating × seed cycle. */
+  repetition: number | 'auto';
 }
 
 /** Coordinate of one scheduled seating rotation and seed set pairing. */
@@ -98,6 +133,10 @@ export interface ObservedSeating {
 
 /** Result of a successful claim — pass to `releaseCell` when the game ends. */
 export interface SeatingClaim {
+  /** Place number in a named experiment; absent for unnamed runs. */
+  place?: number;
+  /** Attempt number (zero-based), distinguishing retries of the same place. */
+  attempt?: number;
   rotation: number;
   seedIndex: number;
   /** Mapping configSlot (string) → actual game player ID for this game. */
@@ -137,8 +176,8 @@ export interface SeatingStateManagerOptions {
    * Whether the configured slots should be randomized across seats.
    *
    * - `false` / `undefined` AND `seedSets.length === 1`: cycle is trivial —
-   *   the manager returns an in-memory identity claim and skips all filesystem
-   *   persistence (no `*.seating.json`, no lock).
+   *   the manager returns an identity claim. Unnamed runs skip all filesystem
+   *   persistence (no `*.seating.json`, no lock); named runs persist each place.
    * - `true`: alias for `0` — engages the cycle with seed `0`.
    * - `<uint32>`: engages the cycle with that seed. Both `basePerm` and
    *   `consumeOrder` are derived from `seedrandom(seed + completedCycles)`,
@@ -148,4 +187,9 @@ export interface SeatingStateManagerOptions {
    * Defaults to `false`.
    */
   randomizeSeating?: boolean | number;
+  /**
+   * Share numbered places with every worker of a named experiment through
+   * `<dir>/seating.json`. Unset keeps the per-config cycle file.
+   */
+  experiment?: ExperimentOptions;
 }
