@@ -34,7 +34,7 @@ import fs from 'fs/promises';
 import { execFile, execFileSync } from 'node:child_process';
 import os from 'os';
 import path from 'path';
-import { archiveGameData } from '../../../../src/knowledge/helpers/archive.js';
+import { archiveGameData, archiveRetainedGameData } from '../../../../src/knowledge/helpers/archive.js';
 
 const streamPath = 'segments/player-0/turn-3/world-1/stream.bin';
 const streamBytes = Buffer.from([1, 2, 3, 4]);
@@ -105,6 +105,7 @@ describe('archiveGameData capture wiring', () => {
   }
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     process.chdir(originalCwd);
     await fs.rm(root, { recursive: true, force: true });
   });
@@ -169,5 +170,26 @@ describe('archiveGameData capture wiring', () => {
     await expect(fs.readFile(zipPath, 'utf8')).resolves.toBe('PRIOR ZIP');
     await expect(fs.readFile(path.join(captureRoot, streamPath))).resolves.toEqual(streamBytes);
     await expect(fs.readFile(result!.savePath, 'utf8')).resolves.toBe('SAVE');
+  });
+
+  it('packages requested capture from the host root and snapshots a game with saves disabled', async () => {
+    const hostRoot = path.join(root, 'custom-captures');
+    const databasePath = path.join(workDir, 'data', `${gameId}.db`);
+    vi.stubEnv('VOX_RL_CAPTURE_ROOT', hostRoot);
+    await writeRecording(path.join(hostRoot, gameId));
+    await writeRecording(captureRoot);
+    await writeDatabase(databasePath, 'game');
+    await fs.rm(savesDir, { recursive: true });
+
+    const result = await archiveRetainedGameData({ gameId, databasePath }, {
+      prefix: 'VD-test-host', saves: 'none', rlRecording: true,
+    });
+    expect(result.complete).toBe(true);
+    expect(result.save).toBeUndefined();
+    expect(readDatabase(result.database!.archive)).toBe('game');
+    expect(result.recording).toBe(path.join(result.folder!, `${gameId}.zip`));
+    await expect(fs.access(result.recording!)).resolves.toBeUndefined();
+    await expect(fs.access(path.join(hostRoot, gameId))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(fs.access(captureRoot)).resolves.toBeUndefined();
   });
 });

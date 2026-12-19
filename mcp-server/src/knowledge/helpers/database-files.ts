@@ -344,6 +344,25 @@ export async function readArchiveAttempt(telemetryRoot: string, gameId: string):
 }
 
 /**
+ * Whether this attempt still grants cleanup permission. Check synchronously immediately before
+ * removing a working database, while holding the archive guard. A supersession marker is enough
+ * to revoke permission even before the next attempt takes the guard.
+ */
+export function isCurrentArchiveAttempt(telemetryRoot: string, gameId: string, attemptId: string): boolean {
+  try {
+    fs.statSync(path.join(guardFolder(telemetryRoot), `${gameId}.superseding`));
+    return false;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+  }
+  try {
+    return fs.readFileSync(attemptFile(telemetryRoot, gameId), 'utf8').trim() === attemptId;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Remove a game's archive attempt ID, so permission from an earlier attempt can no longer be used.
  * Removal is atomic, and a brief sharing conflict on Windows is retried.
  */

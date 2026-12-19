@@ -49,6 +49,8 @@ import createGetNewspaperEvidenceTool from '../../../src/tools/knowledge/get-new
 import { createSaveNewspaperCheckTool } from '../../../src/tools/knowledge/newspaper-publication.js';
 import { sql } from 'kysely';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
+import type { HostRetention } from '../../../src/knowledge/helpers/archive.js';
+import { supersedeArchiveAttempt } from '../../../src/knowledge/helpers/database-files.js';
 
 const originalCwd = process.cwd();
 let manager: KnowledgeManager;
@@ -57,6 +59,7 @@ let workDir: string;
 let savesDir: string;
 let game: GameIdentity;
 let mappingsMatch: boolean;
+let retention: HostRetention | undefined;
 let notify: ReturnType<typeof vi.spyOn>;
 let receive: (event: Omit<GameEvent, 'timestamp'> & { id?: number }) => Promise<void>;
 let removeListeners: () => void;
@@ -115,6 +118,7 @@ beforeEach(async () => {
   fs.cpSync(path.join(originalCwd, 'lua'), path.join(workDir, 'lua'), { recursive: true });
   process.chdir(workDir);
   mockEnv.documentsPath = path.join(root, 'documents');
+  vi.stubEnv('LOCALAPPDATA', path.join(root, 'local'));
   savesDir = path.join(mockEnv.documentsPath, 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single', 'auto');
   fs.mkdirSync(savesDir, { recursive: true });
   fs.writeFileSync(path.join(savesDir, 'auto.Civ5Save'), 'SAVE');
@@ -124,11 +128,14 @@ beforeEach(async () => {
   (manager as any).config.databasePath = path.join(workDir, 'data');
   game = { gameId: 'game-one', turn: 10, activePlayerId: 1 };
   mappingsMatch = true;
+  retention = undefined;
   vi.spyOn(gameDatabase, 'reloadMappings').mockImplementation(async () => {
     if (!mappingsMatch) throw new MappingMismatchError('Units differ');
   });
   vi.spyOn(bridgeManager, 'pauseGame').mockResolvedValue(true);
-  vi.spyOn(bridgeManager, 'executeLuaScript').mockResolvedValue({ success: true } as never);
+  vi.spyOn(bridgeManager, 'executeLuaScript').mockImplementation(async (_script, target) => ({
+    success: true, result: target === 'client' ? retention ?? false : undefined,
+  }));
   vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
   vi.spyOn(LuaFunction.prototype, 'register').mockResolvedValue(true);
   vi.spyOn(LuaFunction.prototype, 'execute').mockImplementation(async function (this: LuaFunction) {
@@ -161,6 +168,7 @@ afterEach(async () => {
   removeListeners();
   await manager.shutdown();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   process.chdir(originalCwd);
   fs.rmSync(root, { recursive: true, force: true });
 });
@@ -230,6 +238,117 @@ it('still sends PlayerVictory after a failed attempt and keeps the database', as
     'PlayerVictory', 1, expect.any(Number), 10_000_001, { gameID: 'game-one', attemptId: null, archivedTelemetry: [] },
   ]]);
   await manager.shutdown();
+  expect(fs.existsSync(gameDb('game-one'))).toBe(true);
+  expect(fs.existsSync(seatDb('game-one'))).toBe(true);
+});
+
+it('reports the exact host save and closed game snapshot for a retained victory', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'final', rlRecording: false };
+  const save = path.join(savesDir, 'VD-host-one-Victory.Civ5Save');
+  fs.writeFileSync(save, 'VICTORY');
+  // A newer save and additional telemetry for a similarly named game are not selected.
+  fs.writeFileSync(path.join(savesDir, 'VD-host-two-Victory.Civ5Save'), 'OTHER');
+  fs.utimesSync(save, new Date('2026-01-01'), new Date('2026-01-01'));
+  writeSeat('game-one');
+  writeSeat('game-one-other');
+  const store = manager.getStore();
+  await store.setMetadata('requestedGameSettings', '{"map":"Continents"}');
+  await store.setMetadata('mapRandSeed', '123');
+
+  // Add a write after the initial snapshot, but before the store can finish closing.
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const admitted = store.admit(async () => {
+    await gate;
+    await store.setMetadata('syncRandSeed', '456');
+  });
+  const done = victory(10_000_001);
+  try {
+    await vi.waitFor(() => expect(store.isClosing()).toBe(true));
+    expect(victories()).toHaveLength(0);
+  } finally { release(); }
+  await Promise.all([done, admitted]);
+
+  const [notification] = victories();
+  expect(notification.slice(0, 4)).toEqual(['PlayerVictory', 1, 10, 10_000_001]);
+  const report = notification[4] as any;
+  expect(report).toMatchObject({
+    gameID: 'game-one', hostPrefix: retention.prefix, victoryType: 2,
+    archiveSucceeded: true, attemptId: expect.any(String), recordingPath: null,
+    archivedTelemetry: [{ source: seatDb('game-one'), archive: expect.any(String) }],
+  });
+  expect(path.dirname(report.archiveFolder)).toBe(path.dirname(gameDb('game-one')));
+  expect(path.dirname(report.databasePath)).toBe(report.archiveFolder);
+  expect(fs.readFileSync(report.savePath, 'utf8')).toBe('VICTORY');
+  expect(fs.existsSync(gameDb('game-one'))).toBe(false);
+  expect(fs.existsSync(seatDb('game-one'))).toBe(true);
+  expect(readFile(report.databasePath, 'requestedGameSettings').value).toBe('{"map":"Continents"}');
+  expect(readFile(report.databasePath, 'mapRandSeed').value).toBe('123');
+  expect(readFile(report.databasePath, 'syncRandSeed')).toEqual({ value: '456', events: [10_000_001] });
+  expect(Number(readFile(report.databasePath, 'victoryType').value)).toBe(2);
+  expect(store.isInitialized()).toBe(false);
+  expect(archivedGameDbs()).toHaveLength(0);
+});
+
+it('reports a partial retained archive as failed without substituting a different save', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'final', rlRecording: false };
+  writeSeat('game-one');
+  await victory(10_000_001);
+  const report = victories()[0][4] as any;
+  expect(report).toMatchObject({
+    gameID: 'game-one', hostPrefix: retention.prefix, archiveSucceeded: false,
+    savePath: null, databasePath: expect.any(String),
+    archivedTelemetry: [{ source: seatDb('game-one'), archive: expect.any(String) }],
+  });
+  expect(Number(readFile(report.databasePath, 'victoryType').value)).toBe(2);
+  expect(fs.existsSync(path.join(savesDir, 'auto.Civ5Save'))).toBe(true);
+});
+
+it('reports failure and keeps the working database if the retained snapshot cannot be refreshed', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'none', rlRecording: false };
+  const backup = Database.prototype.backup;
+  let copies = 0;
+  vi.spyOn(Database.prototype, 'backup').mockImplementation(function (this: Database.Database, dest, options) {
+    if (this.name === gameDb('game-one') && ++copies === 2) return Promise.reject(new Error('refresh failed'));
+    return backup.call(this, dest, options);
+  });
+  await victory(10_000_001);
+  const report = victories()[0][4] as any;
+  expect(report).toMatchObject({ archiveSucceeded: false, savePath: null, databasePath: expect.any(String) });
+  expect(fs.existsSync(gameDb('game-one'))).toBe(true);
+  expect(fs.existsSync(report.databasePath)).toBe(true);
+});
+
+it('reports a failed retained victory even when recording its last event ID fails', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'none', rlRecording: false };
+  const store = manager.getStore();
+  const write = store.setMetadata.bind(store);
+  vi.spyOn(store, 'setMetadata').mockImplementation(async (key, value) => {
+    if (key === 'lastID') throw new Error('last event ID write failed');
+    await write(key, value);
+  });
+  await victory(10_000_001);
+  expect(victories()[0][4]).toMatchObject({ archiveSucceeded: false, hostPrefix: retention.prefix });
+  expect(fs.existsSync(gameDb('game-one'))).toBe(true);
+});
+
+it('grants no retained cleanup permission after a newer attempt supersedes it before close', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'none', rlRecording: false };
+  writeSeat('game-one');
+  const store = manager.getStore();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const admitted = store.admit(() => gate);
+  const done = victory(10_000_001);
+  try {
+    await vi.waitFor(() => expect(store.isClosing()).toBe(true));
+    const newer = await supersedeArchiveAttempt(path.dirname(path.dirname(seatDb('game-one'))), 'game-one');
+    await newer.release();
+  } finally { release(); }
+  await Promise.all([done, admitted]);
+  expect(victories()[0][4]).toMatchObject({
+    archiveSucceeded: false, attemptId: null, archivedTelemetry: [],
+  });
   expect(fs.existsSync(gameDb('game-one'))).toBe(true);
   expect(fs.existsSync(seatDb('game-one'))).toBe(true);
 });

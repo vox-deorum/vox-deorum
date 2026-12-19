@@ -23,9 +23,13 @@ import { explainEnums } from './helpers/enum.js';
 import { detectChanges } from './helpers/changes.js';
 import { MCPServer } from '../server.js';
 import { getPlayerInformations } from './getters/player-information.js';
-import { archiveGameData, defaultTelemetryRoot, type ArchiveResult } from './helpers/archive.js';
 import {
-  supersedeArchiveAttempt, pathKey, refreshArchiveAndRemove, type ArchivedDatabase,
+  archiveGameData, archiveRetainedGameData, defaultTelemetryRoot,
+  type ArchiveResult, type HostRetention, type RetainedArchiveResult,
+} from './helpers/archive.js';
+import {
+  acquireArchiveGuard, isCurrentArchiveAttempt, supersedeArchiveAttempt,
+  pathKey, refreshArchiveAndRemove, type ArchivedDatabase,
 } from './helpers/database-files.js';
 import { syncGameIdentity } from './getters/game-identity.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -44,6 +48,39 @@ import { readVpVersionMetadata } from '../utils/vp-version.js';
 import { LiveNewspaperStore } from '../newspaper/archive/live-store.js';
 
 const logger = createLogger('KnowledgeStore');
+
+/** A completed archive attempt to be finalized by KnowledgeManager outside admitted work. */
+export interface RetainedVictory {
+  gameId: string;
+  hostPrefix: string;
+  playerId: number;
+  victoryType: number;
+  turn: number;
+  eventId: number;
+  archive: RetainedArchiveResult;
+}
+
+/** Read the standalone host's live launch policy, never a value stored in a loaded save. */
+async function readHostRetention(): Promise<HostRetention | undefined> {
+  try {
+    const response = await bridgeManager.executeLuaScript(
+      'if VoxDeorumRetention == nil then return false end ' +
+      'return { prefix = VoxDeorumHost, saves = VoxDeorumRetention.saves, rlRecording = VoxDeorumRetention.rlRecording }',
+      'client',
+    );
+    const value = response.result as Partial<HostRetention> | undefined;
+    if (response.success && typeof value?.prefix === 'string' && /^VD-[a-zA-Z0-9-]+$/.test(value.prefix) &&
+        (value.saves === 'final' || value.saves === 'none') && typeof value.rlRecording === 'boolean') {
+      return { prefix: value.prefix, saves: value.saves, rlRecording: value.rlRecording };
+    }
+    if (!response.success || (response.result !== false && response.result !== undefined)) {
+      logger.warn('Could not read the live standalone retention policy', response.error ?? response.result);
+    }
+  } catch (error) {
+    logger.warn('Could not read the live standalone retention policy:', error);
+  }
+  return undefined;
+}
 
 // List of event types renamed for better understanding
 const renamedEventTypes: Record<string, string> = {
@@ -141,6 +178,12 @@ export class KnowledgeStore {
   private victoryChain: Promise<void> = Promise.resolve();
   /** The game database copy made by this store's last successful archive attempt, consumed on close. */
   private archivedDatabase?: ArchivedDatabase;
+  /** The guarded attempt for a retained victory, even if it copied no seats. */
+  private retainedAttemptId?: string;
+  /** Only one retained victory can initiate close for a given store. */
+  private retainedVictoryStarted = false;
+  /** Whether close refreshed the game database snapshot and retired its working file. */
+  private archiveFinalized = false;
   /** Write tasks that have started and not yet ended, even when the queue already timed them out. */
   private runningWrites = new Set<Promise<unknown>>();
   /** Set when a write failed since the last victory began; the working database is then kept. */
@@ -157,6 +200,9 @@ export class KnowledgeStore {
     this.closing = false;
     this.sealed = false;
     this.closePromise = undefined;
+    this.retainedAttemptId = undefined;
+    this.retainedVictoryStarted = false;
+    this.archiveFinalized = false;
 
     // Ensure the directory for the database file exists
     const dbDir = path.dirname(dbPath);
@@ -434,7 +480,40 @@ export class KnowledgeStore {
       logger.warn(`Keeping ${archived.source}: another store still has it open`);
       return;
     }
-    await refreshArchiveAndRemove(archived, () => openFiles.has(pathKey(archived.source)) ? 'another store reopened it' : undefined);
+    const attemptId = this.retainedAttemptId;
+    const gameId = this.gameId!;
+    const telemetryRoot = defaultTelemetryRoot();
+    const check = () => {
+      if (openFiles.has(pathKey(archived.source))) return 'another store reopened it';
+      if (attemptId && (!this.isCurrent(gameId) || !isCurrentArchiveAttempt(telemetryRoot, gameId, attemptId))) {
+        return 'the retained archive attempt is no longer current';
+      }
+      return undefined;
+    };
+    // Ordinary archives already have their store's permission. A retained archive also needs
+    // its attempt to be current during final refresh and removal.
+    let release: (() => Promise<void>) | undefined;
+    try {
+      if (attemptId) {
+        release = await acquireArchiveGuard(telemetryRoot, gameId);
+        if (!release) return;
+      }
+      const reason = check();
+      if (reason) {
+        logger.warn(`Keeping ${archived.source}: ${reason}`);
+        return;
+      }
+      this.archiveFinalized = await refreshArchiveAndRemove(archived, check);
+    } catch (error) {
+      logger.warn(`Could not finish archive cleanup of ${archived.source}:`, error);
+    } finally {
+      await release?.();
+    }
+  }
+
+  /** Whether the last archive was refreshed successfully during this store's close. */
+  wasArchiveFinalized(): boolean {
+    return this.archiveFinalized;
   }
 
   /**
@@ -447,16 +526,16 @@ export class KnowledgeStore {
   /**
    * Handle incoming game events by validating against schemas
    */
-  async handleGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<void> {
-    const admitted = await this.admit(async () => {
-      await this.processGameEvent(id, type, payload, visibilityFlags, extraPayload);
-      return true;
-    });
+  async handleGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<RetainedVictory | undefined> {
+    const admitted = await this.admit(async () => ({
+      victory: await this.processGameEvent(id, type, payload, visibilityFlags, extraPayload),
+    }));
     if (!admitted) logger.debug(`Dropped ${type} event ${id}: the knowledge store is closing`);
+    return admitted?.victory;
   }
 
   /** Validate, store and forward one admitted game event. */
-  private async processGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<void> {
+  private async processGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<RetainedVictory | undefined> {
     try {
       // Check if we have a schema for this event type
       if (!(type in eventSchemas)) {
@@ -499,23 +578,29 @@ export class KnowledgeStore {
         if (extraPayload)
           Object.assign(data, extraPayload);
         
-        // Store the event
-        await this.storeGameEvent(id, mappedType, data, visibilityFlags);
-        await this.setMetadata("lastID", id.toString());
+        // Store the event. Even a failed victory write must let an opted-in session receive
+        // a failed archive result and tear down instead of waiting indefinitely.
+        let eventWriteFailed = false;
+        try {
+          await this.storeGameEvent(id, mappedType, data, visibilityFlags);
+          await this.setMetadata("lastID", id.toString());
+        } catch (error) {
+          if (type !== "PlayerVictory" || typeof data.PlayerID !== "number") throw error;
+          eventWriteFailed = true;
+          logger.error('Could not record the victory event:', error);
+        }
 
         // Handle special events for notification
         if (typeof data.PlayerID === "number") {
           // Special: Victory. The PlayerVictory notification is held until
-          // after the full archive flow completes — that way receipt of
-          // PlayerVictory is itself the archive-completion signal on the
-          // client side (no separate GameArchived needed). A standalone
+          // after the archive attempt completes. For retained games the
+          // manager also closes the store before sending the notification. A standalone
           // heartbeat is sent first to reset undici's bodyTimeout on the
           // SSE channel before the (potentially 5+ minute) replay save.
           if (type == "PlayerVictory") {
-            const victory = this.victoryChain.then(() => this.handleVictory(id, data));
-            this.victoryChain = victory.catch(() => undefined);
-            await victory;
-            return;
+            const victory = this.victoryChain.then(() => this.handleVictory(id, data, eventWriteFailed));
+            this.victoryChain = victory.then(() => undefined, () => undefined);
+            return await victory;
           }
           // Track active player on turn events
           if (type === "PlayerDoTurn") {
@@ -553,6 +638,7 @@ export class KnowledgeStore {
     } catch (error) {
       logger.error('Error handling game event: ' + String(error), payload);
     }
+    return undefined;
   }
 
   /** Whether this store is still the manager's store for `gameId`. */
@@ -569,15 +655,24 @@ export class KnowledgeStore {
    * standalone heartbeat resets undici's bodyTimeout on the SSE channel before the (potentially
    * 5+ minute) replay save.
    */
-  private async handleVictory(id: number, data: any): Promise<void> {
+  private async handleVictory(id: number, data: any, eventWriteFailed: boolean): Promise<RetainedVictory | undefined> {
+    if (this.retainedVictoryStarted) return;
     const gameId = this.gameId!;
     const databasePath = this.databasePath!;
     const telemetryRoot = defaultTelemetryRoot();
+    MCPServer.getInstance().sendHeartbeat();
+    // Preserve the ordinary event intake behavior when recording the event threw.
+    let retention = eventWriteFailed ? await readHostRetention() : undefined;
+    if (eventWriteFailed && !retention) return;
     // An earlier attempt's permission ends here, here and in Vox Agents.
     this.archivedDatabase = undefined;
+    if (eventWriteFailed) this.writeFailed = true;
     const guard = await supersedeArchiveAttempt(telemetryRoot, gameId);
+    retention ??= await readHostRetention();
+    if (retention) this.retainedVictoryStarted = true;
 
     let result: ArchiveResult | null = null;
+    let retainedResult: RetainedArchiveResult = { complete: false, telemetry: [] };
     try {
       MCPServer.getInstance().sendHeartbeat();
       await this.setMetadata("victoryPlayerID", data.PlayerID);
@@ -610,20 +705,40 @@ export class KnowledgeStore {
 
       if (!this.isCurrent(gameId)) {
         logger.warn(`Skipping the archive of game ${gameId}: its knowledge store was replaced`);
-        return;
+      } else if (retention) {
+        retainedResult = await archiveRetainedGameData({
+          gameId, databasePath, telemetryRoot, guardHeld: guard.held,
+          isLiveGame: async () => {
+            if ((await syncGameIdentity())?.gameId !== gameId) return false;
+            return (await readHostRetention())?.prefix === retention.prefix;
+          },
+        }, retention);
+      } else {
+        const experiment = await this.getMetadata('experiment') ?? "none";
+        result = await archiveGameData({
+          gameId, experiment, databasePath, telemetryRoot,
+          guardHeld: guard.held,
+          // Civ V may have loaded another game during the waits; its autosave must not stand in for this one.
+          isLiveGame: async () => (await syncGameIdentity())?.gameId === gameId,
+        });
       }
-      const experiment = await this.getMetadata('experiment') ?? "none";
-      result = await archiveGameData({
-        gameId, experiment, databasePath, telemetryRoot,
-        guardHeld: guard.held,
-        // Civ V may have loaded another game during the waits; its autosave must not stand in for this one.
-        isLiveGame: async () => (await syncGameIdentity())?.gameId === gameId,
-      });
     } catch (error) {
       logger.error(`Victory archive of game ${gameId} failed:`, error);
       result = null;
     } finally {
       await guard.release();
+    }
+
+    if (retention) {
+      if (this.isCurrent(gameId) && retainedResult.attemptId) {
+        this.retainedAttemptId = retainedResult.attemptId;
+        this.archivedDatabase = retainedResult.database;
+      }
+      // Do not close inside this admitted event; close waits for it to leave.
+      return {
+        gameId, hostPrefix: retention.prefix, playerId: data.PlayerID, victoryType: data.VictoryType,
+        turn: Math.floor(id / 1000000), eventId: id, archive: retainedResult,
+      };
     }
 
     if (!this.isCurrent(gameId)) {
@@ -637,6 +752,7 @@ export class KnowledgeStore {
       attemptId: result?.attemptId ?? null,
       archivedTelemetry: result?.telemetry ?? [],
     });
+    return undefined;
   }
 
   /**

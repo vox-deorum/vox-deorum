@@ -4,13 +4,14 @@
 
 import fs from 'fs/promises';
 import path from 'path';
+import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { getDocumentsPath } from '../../utils/config.js';
 import { createLogger } from '../../utils/logger.js';
 import {
-  pathKey, publishArchiveAttempt, replaceSnapshot, snapshotDatabase, supersedeArchiveAttempt, type ArchivedDatabase,
+  pathKey, publishArchiveAttempt, replaceSnapshot, snapshotDatabase, supersedeArchiveAttempt, type ArchivedDatabase, type HeldArchiveGuard,
 } from './database-files.js';
 
 export { snapshotDatabase } from './database-files.js';
@@ -27,12 +28,21 @@ interface SaveFileInfo {
   modifiedTime: Date;
 }
 
+/** Civilization V's per-user folder under Documents, shared with the standalone host. */
+async function civ5UserFolder(): Promise<string> {
+  return path.join(await getDocumentsPath(), 'My Games', 'Sid Meier\'s Civilization 5');
+}
+
+/** The modded single-player autosave folder, where the standalone host also writes its saves. */
+async function autosaveFolder(): Promise<string> {
+  return path.join(await civ5UserFolder(), 'ModdedSaves', 'single', 'auto');
+}
+
 /**
  * Find the newest save file in Civilization V's autosave directory
  */
 async function findLatestSaveFile(): Promise<SaveFileInfo | null> {
-  const documentsPath = await getDocumentsPath();
-  const savesPath = path.join(documentsPath, 'My Games', 'Sid Meier\'s Civilization 5', 'ModdedSaves', 'single', 'auto');
+  const savesPath = await autosaveFolder();
   try {
     // Check if directory exists
     try {
@@ -165,9 +175,61 @@ export interface ArchiveResult {
   attemptId?: string;
 }
 
+/**
+ * What a standalone host asked to keep from its game, read live from its `host.lua` probe. Only a
+ * host whose session config has `retention` sets these.
+ */
+export interface HostRetention {
+  /** The host's unique save prefix, such as `VD-<uuid>`. */
+  prefix: string;
+  /** `final` copies the host's victory save; `none` copies no save. */
+  saves: 'final' | 'none';
+  /** Whether the host enabled DLL capture and wants its recording packaged. */
+  rlRecording: boolean;
+}
+
+/** What one archive attempt for a retained game copied into its own local folder. */
+export interface RetainedArchiveResult {
+  /** The attempt's folder beside the working game database. */
+  folder?: string;
+  /** Whether every copy the host asked for succeeded, before the store's final refresh. */
+  complete: boolean;
+  /** The copy of the host's victory save. */
+  save?: string;
+  /** The game database and its copy, when the copy succeeded. */
+  database?: ArchivedDatabase;
+  /** Seat telemetry databases and their copies, for copies that succeeded and may be cleaned up. */
+  telemetry: ArchivedDatabase[];
+  /** The attempt ID that the database and seat cleanup must match. */
+  attemptId?: string;
+  /** The packaged recording, `<gameId>.zip`. */
+  recording?: string;
+}
+
 /** The Vox Agents telemetry folder, next to the MCP server's working folder. */
 export function defaultTelemetryRoot(): string {
   return path.resolve('..', 'vox-agents', 'telemetry');
+}
+
+/** The standalone host uses the installer-selected user folder on Windows. */
+async function standaloneUserFolder(): Promise<string> {
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    const settings = path.join(process.env.LOCALAPPDATA, 'Vox Populi 64-bit patch', 'installer-folders.txt');
+    try {
+      const contents = await fs.readFile(settings, 'utf8');
+      const userDir = contents.match(/^mygames\t(.+)$/m)?.[1]?.trim();
+      if (userDir) return userDir;
+    } catch (error) {
+      logger.debug(`Could not read standalone user folder: ${String(error)}`);
+    }
+  }
+  return civ5UserFolder();
+}
+
+/** The root the DLL writes recordings under: `VOX_RL_CAPTURE_ROOT`, as the standalone host passes it, or its default. */
+async function captureRoot(): Promise<string> {
+  const root = process.env.VOX_RL_CAPTURE_ROOT;
+  return root ? path.resolve(root) : path.join(await standaloneUserFolder(), 'VoxDeorumRL');
 }
 
 /** Escape a string for use inside a regular expression. */
@@ -183,15 +245,17 @@ const seatShaped = /-player-\d+\.db$/;
  * exclusively: files from different strategist folders that would land on the same archive name are
  * skipped and kept, and an existing archive copy is never overwritten. Returns the copies of this
  * game's exact seat files, which their owners may clean up. Other files, such as a
- * `.telepathist.db`, replace their earlier copy as before and are never cleaned up.
+ * `.telepathist.db`, replace their earlier copy as before and are never cleaned up; `seatsOnly`
+ * leaves them out.
  */
-async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePath: string): Promise<ArchivedDatabase[]> {
+async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePath: string, seatsOnly = false): Promise<{ seats: ArchivedDatabase[]; complete: boolean }> {
   const seats: ArchivedDatabase[] = [];
+  let complete = true;
   try {
     await fs.access(telemetryRoot);
   } catch {
     logger.error(`Telemetry directory not found or inaccessible: ${telemetryRoot}`);
-    return seats;
+    return { seats, complete: false };
   }
 
   const files = await fs.readdir(telemetryRoot, { recursive: true });
@@ -201,6 +265,7 @@ async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePa
   for (const file of files) {
     const name = path.basename(file);
     if (!name.startsWith(gameId) || !name.endsWith('.db')) continue;
+    if (seatsOnly && !seatName.test(name)) continue;
     const key = pathKey(path.join(archivePath, name));
     byDestination.set(key, [...byDestination.get(key) ?? [], path.join(telemetryRoot, file)]);
   }
@@ -221,6 +286,7 @@ async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePa
       continue;
     }
     if (sources.length > 1) {
+      complete = false;
       logger.warn(`Skipping telemetry files that share one archive name; all are kept: ${sources.join(', ')}`);
       continue;
     }
@@ -232,6 +298,7 @@ async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePa
       logger.info(`Archived telemetry file: ${source}`);
       if (seatName.test(path.basename(source))) seats.push({ source, archive: dest });
     } catch (error) {
+      complete = false;
       if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
         logger.warn(`Telemetry archive ${dest} already exists; it is kept and ${source} is not deleted`);
       } else {
@@ -241,7 +308,93 @@ async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePa
   }
   if (copied > 0) logger.info(`Archived ${copied} telemetry files`);
   else logger.warn(`No telemetry files archived for game ID: ${gameId}`);
-  return seats;
+  return { seats, complete };
+}
+
+/** Take the attempt's archive guard, unless its caller already took it or tried. */
+async function attemptGuard(attempt: Omit<ArchiveAttempt, 'experiment'>, telemetryRoot: string): Promise<HeldArchiveGuard> {
+  return attempt.guardHeld === undefined
+    ? await supersedeArchiveAttempt(telemetryRoot, attempt.gameId, attempt.guardTimeoutMs)
+    : { held: attempt.guardHeld, release: async () => undefined };
+}
+
+/** Where one attempt copies a game's databases and recording. */
+interface GameFileCopy {
+  gameId: string;
+  databasePath: string;
+  telemetryRoot: string;
+  archivePath: string;
+  /** Whether the attempt holds the game's archive guard; telemetry is copied only then. */
+  guardHeld: boolean;
+  /** The game's capture folder to package, if any. */
+  captureSource?: () => Promise<string>;
+  /** Copy only the game's seat telemetry databases. */
+  seatsOnly?: boolean;
+}
+
+/** What copying a game's databases and recording produced. Only copies that succeeded are listed. */
+interface CopiedGameFiles {
+  database?: ArchivedDatabase;
+  telemetry: ArchivedDatabase[];
+  /** Whether all matching telemetry files were copied under the guard. */
+  telemetryCopied: boolean;
+  /** The published recording package. */
+  recording?: string;
+}
+
+/**
+ * Copy the game database, the game's telemetry and, when a capture folder is given, its finalized
+ * recording into the archive folder.
+ * A failed copy is logged and left out of the result.
+ */
+async function copyGameFiles(copy: GameFileCopy): Promise<CopiedGameFiles> {
+  const { gameId, telemetryRoot, archivePath } = copy;
+
+  // Copy the database file
+  let database: ArchivedDatabase | undefined;
+  const dbSource = path.resolve(copy.databasePath);
+  const dbDest = path.join(archivePath, `${gameId}_${Date.now()}.db`);
+  try {
+    await snapshotDatabase(dbSource, dbDest);
+    database = { source: dbSource, archive: dbDest };
+    logger.info(`Archived database file: ${dbDest}`);
+  } catch (error) {
+    logger.warn(`Database file not found or could not be copied: ${dbSource}`, error);
+  }
+
+  // Copy telemetry only under the guard, so a seat cleanup never runs during the copy.
+  let telemetry: ArchivedDatabase[] = [];
+  let telemetryCopied = false;
+  if (copy.guardHeld) {
+    try {
+      const result = await archiveTelemetry(gameId, telemetryRoot, archivePath, copy.seatsOnly);
+      telemetry = result.seats;
+      telemetryCopied = result.complete;
+    } catch (error) {
+      logger.error(`Could not archive telemetry for game ${gameId}:`, error);
+    }
+  } else {
+    logger.warn(`Skipping telemetry archive for game ${gameId}: its archive guard is taken`);
+  }
+
+  // Publish the finalized DLL recording through the recording archive script,
+  // which also clears the game's capture folder once the package is published.
+  let recording: string | undefined;
+  if (copy.captureSource) {
+    try {
+      const rawPackage = await archiveRawCaptureRecording(gameId, await copy.captureSource(), archivePath);
+      if (rawPackage.status === 'ok') {
+        recording = path.join(archivePath, `${gameId}.zip`);
+        logger.info(`Raw capture package archived for game ${gameId}`);
+      } else if (rawPackage.status === 'failed') {
+        logger.warn(`Failed to archive raw capture package for game ${gameId}: ${rawPackage.detail ?? 'unknown error'}`);
+      }
+    } catch (error) {
+      logger.warn('Capture recording archival failed unexpectedly:', error);
+    }
+  }
+
+  return { database, telemetry, telemetryCopied, recording };
 }
 
 /**
@@ -258,9 +411,7 @@ export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveR
     logger.error('No game ID available');
     return null;
   }
-  const guard = attempt.guardHeld === undefined
-    ? await supersedeArchiveAttempt(telemetryRoot, gameId, attempt.guardTimeoutMs)
-    : { held: attempt.guardHeld, release: async () => undefined };
+  const guard = await attemptGuard(attempt, telemetryRoot);
   let saveDest: string | undefined;
   try {
     // Find the latest save file, only while this game is still the live one
@@ -290,44 +441,13 @@ export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveR
     }
     logger.info(`Archived save file: ${saveFileName}`);
 
-    // Copy the database file
-    let database: ArchivedDatabase | undefined;
-    const dbSource = path.resolve(attempt.databasePath);
-    const dbDest = path.join(archivePath, `${gameId}_${Date.now()}.db`);
-    try {
-      await snapshotDatabase(dbSource, dbDest);
-      database = { source: dbSource, archive: dbDest };
-      logger.info(`Archived database file: ${dbDest}`);
-    } catch (error) {
-      logger.warn(`Database file not found or could not be copied: ${dbSource}`, error);
-    }
-
-    // Copy telemetry only under the guard, so a seat cleanup never runs during the copy.
-    let telemetry: ArchivedDatabase[] = [];
-    if (guard.held) {
-      try {
-        telemetry = await archiveTelemetry(gameId, telemetryRoot, archivePath);
-      } catch (error) {
-        logger.error(`Could not archive telemetry for game ${gameId}:`, error);
-      }
-    } else {
-      logger.warn(`Skipping telemetry archive for game ${gameId}: its archive guard is taken`);
-    }
-
-    // Publish the finalized DLL recording through the recording archive script,
-    // which also clears the game's capture folder once the package is published.
-    try {
-      const documentsPath = await getDocumentsPath();
-      const sourceRoot = path.join(documentsPath, 'My Games', 'Sid Meier\'s Civilization 5', 'VoxDeorumRL', gameId);
-      const rawPackage = await archiveRawCaptureRecording(gameId, sourceRoot, archivePath);
-      if (rawPackage.status === 'ok') {
-        logger.info(`Raw capture package archived for game ${gameId}`);
-      } else if (rawPackage.status === 'failed') {
-        logger.warn(`Failed to archive raw capture package for game ${gameId}: ${rawPackage.detail ?? 'unknown error'}`);
-      }
-    } catch (error) {
-      logger.warn('Capture recording archival failed unexpectedly:', error);
-    }
+    const copies = await copyGameFiles({
+      gameId, databasePath: attempt.databasePath, telemetryRoot, archivePath,
+      guardHeld: guard.held,
+      captureSource: async () => path.join(await civ5UserFolder(), 'VoxDeorumRL', gameId),
+    });
+    const { database } = copies;
+    let { telemetry } = copies;
 
     let attemptId: string | undefined;
     if (telemetry.length > 0) {
@@ -347,4 +467,55 @@ export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveR
   } finally {
     await guard.release();
   }
+}
+
+/**
+ * Archive an opted-in standalone game into its own local attempt folder. Every requested copy
+ * must succeed; a missing victory save never falls back to another save or prevents the other
+ * copies. The session checks the expected seats and finishes their snapshots separately.
+ */
+export async function archiveRetainedGameData(
+  attempt: Omit<ArchiveAttempt, 'experiment'>,
+  retention: HostRetention,
+): Promise<RetainedArchiveResult> {
+  const { gameId, databasePath } = attempt;
+  const telemetryRoot = attempt.telemetryRoot ?? defaultTelemetryRoot();
+  const result: RetainedArchiveResult = { complete: false, telemetry: [] };
+  const guard = await attemptGuard(attempt, telemetryRoot);
+  try {
+    if (attempt.isLiveGame && !await attempt.isLiveGame()) return result;
+    const folder = path.join(path.dirname(path.resolve(databasePath)), `${gameId}-archive-${randomUUID()}`);
+    await fs.mkdir(folder);
+    result.folder = folder;
+
+    if (retention.saves === 'final') {
+      try {
+        const source = path.join(await standaloneUserFolder(), 'ModdedSaves', 'single', 'auto', `${retention.prefix}-Victory.Civ5Save`);
+        const dest = path.join(folder, `${gameId}_${Date.now()}.Civ5Save`);
+        await fs.copyFile(source, dest);
+        result.save = dest;
+      } catch (error) {
+        logger.warn(`Could not archive victory save for host ${retention.prefix}:`, error);
+      }
+    }
+    const copies = await copyGameFiles({
+      gameId, databasePath, telemetryRoot, archivePath: folder, guardHeld: guard.held,
+      seatsOnly: true,
+      captureSource: retention.rlRecording ? async () => path.join(await captureRoot(), gameId) : undefined,
+    });
+    result.database = copies.database;
+    result.recording = copies.recording;
+    // Only a current, guarded attempt may grant cleanup permission, even for a partial archive.
+    if ((attempt.isLiveGame && !await attempt.isLiveGame()) || !guard.held) return result;
+    result.attemptId = await publishArchiveAttempt(telemetryRoot, gameId);
+    result.telemetry = copies.telemetry;
+    result.complete = !!copies.database && copies.telemetryCopied
+      && (retention.saves === 'none' || !!result.save)
+      && (!retention.rlRecording || !!result.recording);
+  } catch (error) {
+    logger.error(`Could not archive retained game ${gameId}:`, error);
+  } finally {
+    await guard.release();
+  }
+  return result;
 }

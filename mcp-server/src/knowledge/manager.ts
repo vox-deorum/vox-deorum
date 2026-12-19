@@ -7,7 +7,9 @@ import { createLogger } from '../utils/logger.js';
 import { bridgeManager, gameDatabase, MCPServer } from '../server.js';
 import { enumMappingTables, type TableChecksum } from '../database/manager.js';
 import { GameIdentity, syncGameIdentity } from './getters/game-identity.js';
-import { KnowledgeStore, storeScope } from './store.js';
+import { KnowledgeStore, storeScope, type RetainedVictory } from './store.js';
+import { defaultTelemetryRoot } from './helpers/archive.js';
+import { isCurrentArchiveAttempt } from './helpers/database-files.js';
 import path from 'path';
 import { MaxMajorCivs } from './schema/base.js';
 import { LuaFunction } from '../bridge/lua-function.js';
@@ -118,7 +120,8 @@ export class KnowledgeManager {
           // The context check itself may close this store, so wait before admitting the event.
           await this.transitions;
           if (!this.isActiveStore(store)) return;
-          await store.handleGameEvent(data.id, data.type, data.payload, data.visibility, data.extraPayload);
+          const victory = await store.handleGameEvent(data.id, data.type, data.payload, data.visibility, data.extraPayload);
+          if (victory) await this.finishRetainedVictory(store, victory);
         }
       }
     });
@@ -133,6 +136,42 @@ export class KnowledgeManager {
     const run = this.transitions.then(task);
     this.transitions = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * Close the exact store that archived the retained game, after the event leaves admitted work.
+   * A context switch that has already closed or replaced it cannot give the session permission
+   * to remove working databases. Report failure as well as success to start session teardown.
+   */
+  private finishRetainedVictory(store: KnowledgeStore, victory: RetainedVictory): Promise<void> {
+    return this.serialize(async () => {
+      let finalized = false;
+      const matchingStore = this.isActiveStore(store) && store.getGameId() === victory.gameId;
+      if (matchingStore) {
+        try {
+          MCPServer.getInstance().sendHeartbeat();
+          await this.closeGameContext();
+          finalized = store.wasArchiveFinalized();
+        } catch (error) {
+          logger.error(`Could not finish the retained archive of game ${victory.gameId}:`, error);
+        }
+      }
+      const { archive } = victory;
+      const currentAttempt = matchingStore && !!archive.attemptId &&
+        isCurrentArchiveAttempt(defaultTelemetryRoot(), victory.gameId, archive.attemptId);
+      MCPServer.getInstance().sendNotification("PlayerVictory", victory.playerId, victory.turn, victory.eventId, {
+        gameID: victory.gameId,
+        hostPrefix: victory.hostPrefix,
+        victoryType: victory.victoryType,
+        archiveSucceeded: currentAttempt && archive.complete && finalized,
+        archiveFolder: archive.folder ?? null,
+        databasePath: archive.database?.archive ?? null,
+        savePath: archive.save ?? null,
+        recordingPath: archive.recording ?? null,
+        attemptId: currentAttempt ? archive.attemptId : null,
+        archivedTelemetry: currentAttempt ? archive.telemetry : [],
+      });
+    });
   }
 
   /**

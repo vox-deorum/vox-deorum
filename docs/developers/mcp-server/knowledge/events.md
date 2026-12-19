@@ -88,11 +88,27 @@ Each victory belongs to the store that received it: it archives that store's own
 
 Check the archive or logs for the outcome. A missing autosave stops archiving, and individual database, telemetry, or capture copies can fail. A seat telemetry database is not copied, and is kept, when its archive name already exists (for example, a seat that started fresh after an earlier cleanup) or when two strategist folders hold files with the same name. Other telemetry files of the game, such as a `<gameId>-player-<N>.telepathist.db` with generated summaries, replace their earlier archive copy and are never deleted.
 
+#### Headless autoplay with retention
+
+When the standalone host opts into retention, MCP reads `VoxDeorumHost` (the host's unique save prefix) and `VoxDeorumRetention` (`saves` and `rlRecording`) from the live client Lua context. It archives into a private `<gameId>-archive-<uuid>/` folder beside the working game database. The copies include the game database and exact seat telemetry files even when the session intends to discard them after extracting its summary. With `saves: "final"`, only the host's `<prefix>-Victory.Civ5Save` is copied; with `saves: "none"`, there is no save copy. A missing requested save fails the attempt but does not stop the database copies. Capture is packaged only when requested, from `VOX_RL_CAPTURE_ROOT` or the default Civilization V user folder's `VoxDeorumRL` directory.
+
+After the victory event leaves admitted work, the knowledge manager closes that same store and refreshes its game database snapshot before sending `PlayerVictory`. The notification retains the player ID, turn, event ID and the ordinary data fields and adds:
+
+| Field | Meaning |
+| --- | --- |
+| `hostPrefix` | The standalone host that played the game. |
+| `victoryType` | The victory type from the event. |
+| `archiveSucceeded` | True only when the requested copies and final game database refresh and removal succeeded under the current attempt. |
+| `archiveFolder` | Absolute local attempt folder, or `null` if none was created. |
+| `databasePath`, `savePath`, `recordingPath` | Absolute paths of successful copies, or `null` for missing or unrequested copies. A database copy reported on failure may precede the final refresh. |
+
+The attempt ID also protects final game database cleanup and is present for a guarded attempt even with no seats. A failed or superseded attempt cannot report success; a stale store or superseded attempt grants no seat cleanup permission. A partial archive may still grant permission for individual successfully copied seats. The session checks the game and host identities, verifies every expected seat and waits for those seats to finish their snapshots before publishing its summary and requested artifacts. A false or absent archive result cannot count as completion. Without retention, the ordinary archive and notification behavior above stays the same.
+
 ### Deleting working databases after the archive
 
 Each owner deletes its working database when it closes it, and only if the archive then holds everything in it:
 
-- **Game database** (`mcp-server/data/<gameId>.db`): the store closes on a game switch, after a mapping mismatch, or at server shutdown. Closing stops admitting tool calls, events, render events and autosaves, waits for work already admitted (including a victory still in progress), writes the final save, and closes the connection. If the store's last victory archived the database, the archive copy is rebuilt from the closed database, replacing the earlier copy, and the working database and its `-wal` and `-shm` files are deleted. A game reopened under the same ID waits for this and starts with a fresh database.
+- **Game database** (`mcp-server/data/<gameId>.db`): the store closes on a game switch, after a mapping mismatch, at server shutdown, or after a retained victory. Closing stops admitting tool calls, events, render events and autosaves, waits for work already admitted (including a victory still in progress), writes the final save, and closes the connection. If the store's last victory archived the database, the archive copy is rebuilt from the closed database, replacing the earlier copy, and the working database and its `-wal` and `-shm` files are deleted. A game reopened under the same ID waits for this and starts with a fresh database.
 - **Seat telemetry databases**: each seat deletes its own after it closes, as described in [the workspace store page](../../vox-agents/workspace/store.md#after-the-game-is-archived).
 
 | Situation | Working database |
