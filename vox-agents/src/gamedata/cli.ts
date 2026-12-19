@@ -1,18 +1,29 @@
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import winston from 'winston';
 import { packageRoot } from '../portable/layout.js';
 import { buildGameData, gameplayFile, localizationFile, resolveGameDataInputs } from './build.js';
 import { compareDatabases } from './compare.js';
+import type { GameDataFolders } from './inputs.js';
 
 const logger = winston.createLogger({ transports: [new winston.transports.Console()], format: winston.format.simple() });
 
-/** Build into a fresh folder and optionally compare against the desktop cache. */
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  if (args.some(arg => arg !== '--compare')) throw new Error('Usage: npm run gamedata -w vox-agents -- --compare');
+/**
+ * Build into a fresh folder and optionally compare against the desktop cache. With `--fingerprint`,
+ * print only the input fingerprint, before creating any output or building.
+ */
+export async function main(args = process.argv.slice(2), folders?: GameDataFolders): Promise<void> {
+  const fingerprintOnly = args.length === 1 && args[0] === '--fingerprint';
+  if (!fingerprintOnly && args.some(arg => arg !== '--compare')) {
+    throw new Error('Usage: npm run gamedata -w vox-agents -- [--compare | --fingerprint]');
+  }
   const start = Date.now();
-  const inputs = await resolveGameDataInputs();
+  const inputs = await resolveGameDataInputs(folders);
+  if (fingerprintOnly) {
+    process.stdout.write(`${inputs.fingerprint}\n`);
+    return;
+  }
   const temp = join(packageRoot, 'temp', 'gamedata-check');
   mkdirSync(temp, { recursive: true });
   const folder = mkdtempSync(join(temp, 'build-'));
@@ -31,7 +42,9 @@ async function main(): Promise<void> {
   else logger.info('Game data matches desktop (apart from accepted differences).');
 }
 
-main().catch(error => {
-  logger.error(String(error));
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(error => {
+    logger.error(String(error));
+    process.exitCode = 1;
+  });
+}

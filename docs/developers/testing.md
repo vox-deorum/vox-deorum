@@ -134,6 +134,14 @@ The command builds from the current game files, activated mods, installed mod ma
 - Localization `ScannedFiles` rows, which desktop uses to track its cache.
 - `sqlite_stat1` and `sqlite_stat4`, which hold SQLite query planner estimates and samples that can differ by engine version. All other tables, including `sqlite_sequence`, are checked.
 
+To check whether the game data inputs have changed without building databases, use the same installation and Release binaries:
+
+```sh
+npm run --silent gamedata -w vox-agents -- --fingerprint
+```
+
+This prints only the SHA-256 input fingerprint on success. It reads the installed game files, enabled mods, user text and Release server binaries without creating an output folder or running the server. Missing or invalid inputs still fail with diagnostics.
+
 The builder orders mods after their dependencies and references, choosing the lowest activation RowID from Civ V's selection database among eligible mods. The CP, VP, EUI and VD comparison verifies their dependency order; independent desktop ties remain unverified. A difference with another mod set still fails the comparison unless it is one of the accepted differences above.
 
 ### Vox agents UI: a suite of its own
