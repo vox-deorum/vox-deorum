@@ -105,6 +105,11 @@
         "Value": {
           "type": "string",
           "description": "The metadata value"
+        },
+        "ExpectedGameID": {
+          "description": "Optional game identity guard that rejects the write when the store belongs to another game.",
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
