@@ -106,7 +106,8 @@ describe('launcher arguments', () => {
     const env = serviceEnvironment(root, 4112, 'vd-abc');
     const user = join(root, 'Documents', 'My Games', "Sid Meier's Civilization 5");
     expect(env).toMatchObject({
-      DB_DOCUMENTS_PATH: join(root, 'Documents'), CONFIGS_DIR: join(root, 'vox-agents', 'configs'),
+      DB_DOCUMENTS_PATH: join(root, 'Documents'), DB_GAME_DATA_PATH: resolve(join(root, 'temp', 'runs')),
+      CONFIGS_DIR: join(root, 'vox-agents', 'configs'),
       VOX_RL_CAPTURE_ROOT: join(user, 'VoxDeorumRL'), gamepipe_TCP_PORT: '4112', gamepipe_ID: 'vd-abc',
       VOX_DEORUM_LAUNCHER: '1', VOX_DEORUM_PACKAGE: resolve(root),
     });
@@ -226,7 +227,10 @@ describe('processes left by a launcher that died', () => {
     await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
     for (const [name, child] of children) {
       const env = (child as unknown as { options: SpawnOptions }).options.env!;
-      expect(env, name).toMatchObject({ VOX_DEORUM_PACKAGE: resolve(root), VOX_DEORUM_SERVICE: name });
+      expect(env, name).toMatchObject({
+        VOX_DEORUM_PACKAGE: resolve(root), VOX_DEORUM_SERVICE: name,
+        DB_DOCUMENTS_PATH: join(root, 'Documents'), DB_GAME_DATA_PATH: resolve(join(root, 'temp', 'runs')),
+      });
     }
     exit('vox-agents', 0);
     expect(await run).toBe(0);
@@ -250,6 +254,17 @@ describe('Supervisor', () => {
     await rm(join(root, '.wine'), { recursive: true });
     expect(await supervisor().run()).toBe(1);
     expect(events).toEqual([]);
+  });
+
+  it('creates the Civ V user tree when the export omitted empty Documents folders', async () => {
+    const run = supervisor().run();
+    await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
+    const user = join(root, 'Documents', 'My Games', "Sid Meier's Civilization 5");
+    for (const folder of [user, join(user, 'ModdedSaves', 'single', 'auto'), join(user, 'VoxDeorumRL')]) {
+      await expect(access(folder), folder).resolves.toBeUndefined();
+    }
+    exit('vox-agents', 0);
+    expect(await run).toBe(0);
   });
 
   it('reaps stale games, starts in order, and stops in reverse once Vox Agents finishes', async () => {

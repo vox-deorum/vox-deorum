@@ -16,11 +16,13 @@
  */
 
 import Database from 'better-sqlite3';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createLogger } from '../utils/logger.js';
-import { packageRoot } from '../portable/layout.js';
+import {
+  gameDataLogFile, gameDataManifestFile, gameDataPointerFile, packageRoot,
+} from '../portable/layout.js';
 import { checkGameDatabases } from '../game/standalone-config.js';
 import { buildGameData, gameplayFile, localizationFile, resolveGameDataInputs } from './build.js';
 import { readInput, type GameDataFolders, type GameDataInputs, type InputFile } from './inputs.js';
@@ -71,13 +73,14 @@ export async function snapshotGameAssets(manifest: GameDataManifest, destination
 export interface GameDataStoreOptions {
   store?: string;
   folders?: GameDataFolders;
+  /** Also copy build.log into the destination, as the Linux export needs it. */
+  includeBuildLog?: boolean;
 }
 
-export const manifestFile = 'manifest.json';
+export const manifestFile = gameDataManifestFile;
 /** The files a snapshot holds; the build log stays in the store. */
 export const snapshotFiles = [gameplayFile, localizationFile, manifestFile] as const;
 
-const pointerFile = 'current.json';
 const lockFile = 'lock.db';
 const lockRetryMs = 250;
 
@@ -124,6 +127,11 @@ async function publishedBuild(folder: string, fingerprint: string): Promise<Game
   try {
     if (manifest.fingerprint !== fingerprint) throw new Error(`its manifest describes ${manifest.fingerprint}`);
     checkGameDatabases(join(folder, gameplayFile), join(folder, localizationFile), 'Building it again.');
+    try {
+      await access(join(folder, gameDataLogFile));
+    } catch {
+      throw new Error(`its ${gameDataLogFile} is missing`);
+    }
     return manifest;
   } catch (error) {
     logger.warn(`Game data: ignoring an incomplete build in ${folder}: ${error instanceof Error ? error.message : String(error)}`);
@@ -150,9 +158,9 @@ async function publishBuild(store: string, inputs: GameDataInputs, folder: strin
 
 /** Replace the pointer to the newest build in one rename, so a reader never sees a partial file. */
 async function writePointer(store: string, fingerprint: string): Promise<void> {
-  const temporary = join(store, `${pointerFile}.tmp`);
+  const temporary = join(store, `${gameDataPointerFile}.tmp`);
   await writeFile(temporary, JSON.stringify({ fingerprint }) + '\n');
-  await rename(temporary, join(store, pointerFile));
+  await rename(temporary, join(store, gameDataPointerFile));
 }
 
 /** Remove every store folder except the current build: older builds and abandoned or failed ones. */
@@ -167,10 +175,11 @@ async function pruneStore(store: string, fingerprint: string): Promise<void> {
   }
 }
 
-/** Copy a build's databases and manifest to a private folder. */
-async function copySnapshot(folder: string, destination: string): Promise<void> {
+/** Copy a build's databases and manifest to a private folder, optionally with its build log. */
+async function copySnapshot(folder: string, destination: string, includeBuildLog = false): Promise<void> {
   await mkdir(destination, { recursive: true });
   for (const file of snapshotFiles) await copyFile(join(folder, file), join(destination, file));
+  if (includeBuildLog) await copyFile(join(folder, gameDataLogFile), join(destination, gameDataLogFile));
 }
 
 /**
@@ -190,7 +199,7 @@ export async function ensureGameData(destination: string, options: GameDataStore
       if (manifest) logger.info(`Game data: up to date (${folder})`);
       else manifest = await publishBuild(store, inputs, folder);
       await writePointer(store, inputs.fingerprint);
-      await copySnapshot(folder, destination);
+      await copySnapshot(folder, destination, options.includeBuildLog);
       await pruneStore(store, inputs.fingerprint);
       return { fingerprint: inputs.fingerprint, manifest };
     });

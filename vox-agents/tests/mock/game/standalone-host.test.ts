@@ -21,6 +21,7 @@ vi.mock('../../../src/game/standalone-config.js', () => ({
   prepareStandalone: vi.fn(),
   getStandaloneFolders: vi.fn(),
   readSaveMods: vi.fn(),
+  checkGameDatabases: vi.fn(),
 }));
 vi.mock('../../../src/gamedata/store.js', async importOriginal => ({
   ...await importOriginal<typeof import('../../../src/gamedata/store.js')>(),

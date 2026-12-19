@@ -65,6 +65,7 @@ export function serviceEnvironment(root: string, port: number, id: string): Node
   return {
     ...process.env,
     DB_DOCUMENTS_PATH: layout.documents,
+    DB_GAME_DATA_PATH: resolve(layout.runs),
     CONFIGS_DIR: layout.configs,
     VOX_RL_CAPTURE_ROOT: join(layout.userDir, 'VoxDeorumRL'),
     gamepipe_TCP_PORT: String(port),
@@ -243,6 +244,12 @@ export class Supervisor {
       await this.deps.stopPrefix();
       await mkdir(runDir, { recursive: true });
       await mkdir(this.layout.logs, { recursive: true });
+      // The export omits empty folders, so create the Civ V user tree the server and MCP write to.
+      for (const folder of [
+        this.layout.userDir,
+        join(this.layout.userDir, 'ModdedSaves', 'single', 'auto'),
+        join(this.layout.userDir, 'VoxDeorumRL'),
+      ]) await mkdir(folder, { recursive: true });
       const port = await freeLoopbackPort();
       const id = `vd-${randomBytes(4).toString('hex')}`;
       const env = serviceEnvironment(root, port, id);

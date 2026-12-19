@@ -11,7 +11,7 @@ flowchart LR
 
 Only the game server runs under Wine. Bridge, MCP and Vox Agents run as native Linux Node processes and reach the game over loopback TCP. The launcher picks the port and instance name for each run. The folder runs one game at a time and supports built-in AI and LLM strategists. It does not support human seats, `--wait` or visual production.
 
-For automated games on Docker or Apptainer, complete steps 1 and 2 and go directly to [Container batches](#container-batches). The image includes Node, 64-bit Wine and the exported game.
+For automated games on Docker or Apptainer, complete steps 1 and 2 and go directly to [Container batches](#container-batches). The image includes Node, 64-bit Wine, the exported game files and the shipped game data build.
 
 ## Verification commands
 
@@ -40,7 +40,7 @@ You need a working Windows checkout ([Setup](setup.md)) and a game prepared for 
 
    Expected: `temp\vp64\release\bin\VP64Server.exe` exists.
 
-2. Start Civ V once with Community Patch, Vox Populi and Vox Deorum enabled in **Mods**, reach the mod menu, then exit. This fills the Civ V cache the export copies. Repeat after mod changes.
+2. Start Civ V once with Community Patch, Vox Populi and Vox Deorum enabled in **Mods**, reach the mod menu, then exit. Civ V records this mod selection in its database. The export reads the installed mods and game files and builds its own game data; it does not copy the desktop cache.
 
 3. Export:
 
@@ -50,9 +50,9 @@ You need a working Windows checkout ([Setup](setup.md)) and a game prepared for 
 
    Expected: the services build, then `[INFO] Wrote <checkout>\scripts\dist\vox-deorum-linux. Copy this whole folder to Linux or WSL and run: bash setup.sh`.
 
-   If something is missing, each `[ERROR]` line names it and the next line gives the fix, for example `Fix: cd civ5-dll; .\build_vd.cmd --release`. All missing inputs are listed in one run, including the Release build and compiled services when the VP64 install cannot be found. The previous export, if any, stays in place.
+   If something is missing, each `[ERROR]` line names it and the next line gives the fix, for example `Fix: cd civ5-dll; .\build_vd.cmd --release`. All missing inputs are listed in one run, including the Release build and compiled services when the VP64 install cannot be found. Game data build failures name the cause and fix, such as a mod not enabled in Civ V's Mods menu, an unreadable mod database, a missing game file or a Release server without database-only mode. The previous export, if any, stays in place.
 
-The export takes compiled services with their prompts, Lua scripts and MCP strategy tables (`mcp-server/docs/strategies`), the Release server and its DLLs, the standalone game files, and three cache databases (`Civ5DebugDatabase.db`, `Localization-Merged.db`, `Civ5ModsDatabase.db`). It also adds a key-free built-in AI config as `vox-agents/configs/self-play.json`, and records the checkout's commit in `version.json` because the folder has no Git. Inside each copied folder it takes only the expected file types: `.exe` and `.dll` from the Release `bin`, `.js` from compiled services, `.md` prompts, `.lua` scripts and `.patch` files. It never copies `.env` files, local `config.json` overrides, other configs, seating progress, telemetry, logs, saves or `node_modules`.
+The export takes compiled services with their prompts, Lua scripts and MCP strategy tables (`mcp-server/docs/strategies`), the standalone game files, and the game data build in `temp/gamedata/<fingerprint>/` (`Civ5DebugDatabase.db`, `Localization-Merged.db`, `manifest.json` and `build.log`) with `temp/gamedata/current.json` naming that folder. It copies only the server binaries and DLLs recorded in the build manifest, and only the game assets and selected mod scripts recorded there, checking their bytes against it. The Release `bin` save utility `civ5save.exe` and symbols stay behind. It also adds a key-free built-in AI config as `vox-agents/configs/self-play.json`, and records the checkout's commit in `version.json` because the folder has no Git. For the remaining copied folders it takes only the expected file types: `.js` from compiled services, `.md` prompts, `.lua` scripts and `.patch` files. It never copies `.env` files, local `config.json` overrides, other configs, seating progress, telemetry, session logs, saves, desktop caches, store locks or `node_modules`.
 
 ## 2. Copy the folder
 
@@ -78,7 +78,7 @@ mkdir -p ~/vox-deorum && tar -xzf vox-deorum-linux.tar.gz -C ~/vox-deorum --stri
 cd ~/vox-deorum
 ```
 
-Expected: `ls` shows `setup.sh`, `scripts`, `game`, `Documents`, `temp` and the three service folders.
+Expected: `ls` shows `setup.sh`, `scripts`, `game`, `temp` and the three service folders.
 
 ## Container batches
 
@@ -88,6 +88,8 @@ Use a fresh export on x86-64 Linux or WSL. From the copied folder, build once wi
 docker build -t vd-auto:local .
 bash run-batch.sh docker 10
 ```
+
+The image copies `temp/gamedata/current.json` and the four files of the build it names, plus the Release server binaries. After changing mods, game files or the Release server on Windows, run `npm run package:linux` again and rebuild the image with the new export before running more batches.
 
 This runs ten built-in AI games in sequence with external networking disabled. Each invocation is an independent anonymous worker: it creates a separate `results/batch.*` folder, printed at startup, and runs its own game count. Look under `mcp-server/archive/self-play/` there for the save and database per completed game. Check `temp/runs/vd-*/turn-times.tsv` for progress. [Logs and autosaves](#7-archives-recordings-shutdown-and-updates) use the same paths relative to that batch folder, because the worker links its working folders into it. Stopping a worker keeps its results. A new invocation starts a fresh batch.
 
@@ -190,9 +192,9 @@ Setup prints four steps:
 | `1/4` | Checks x86-64, Node, npm, `wine`, `wineserver`, and `winepath`. |
 | `2/4` | Runs `npm ci --omit=dev`. Native modules download Linux builds. The Windows-only `windows-mutex-prebuilt` is optional, so its failed install is skipped. |
 | `3/4` | Creates the folder's own 64-bit Wine prefix in `.wine` without a display. |
-| `4/4` | Checks path conversion, every file the game needs, the cache databases and active mods, and loads SQLite and DuckDB. |
+| `4/4` | Checks path conversion, every required file, the shipped game data pointer, fingerprint, build files, manifest save list and Vox Deorum markers, and loads SQLite and DuckDB. |
 
-Expected last lines: `[setup] Setup finished.` followed by the command for step 4. Rerunning setup is safe. Later launches install and compile nothing.
+Expected last lines: `[setup] Setup finished.` followed by the command for step 4. If a check reports `Missing ...` or a shipped game data build problem, export again on Windows with `npm run package:linux` and copy the whole folder over. Rerunning setup is safe. Later launches install and compile nothing.
 
 ## 4. Built-in AI self-play and repetition
 
@@ -222,6 +224,8 @@ Keys work as on Windows: **Ctrl+A** stops after the current game, **Ctrl+P** pau
 ## 5. Save, resume and recovery
 
 Each game keeps up to five numbered autosaves and a victory save in `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single/auto`. Copy a save from another machine into `ModdedSaves/single` to load it.
+
+When a save's header lists different mod IDs or versions from the export's shipped game data build, the launch refuses to load it with a `Game data:` line. Civ V's Mods menu cannot change a Linux export's build. Export again on Windows with the mod versions the save lists, copy the new folder over, or start a new game. A save or crash recovery checkpoint made from a game started on that export keeps its mod list and passes this check.
 
 **Resume.** Start a run, stop it with Ctrl+C after a few turns, then:
 
@@ -320,7 +324,9 @@ When a `diff` shows your own changes, copy that file over the new one, for examp
 bash setup.sh
 ```
 
-This keeps your configs and seating progress (`vox-agents/configs/*.seating.json`, without the `.lock` files of a running launcher), credentials, MCP game knowledge, archives, telemetry, saves and recordings. It keeps the new cache, game files and binaries. When everything works, delete the old folder.
+This keeps your configs and seating progress (`vox-agents/configs/*.seating.json`, without the `.lock` files of a running launcher), credentials, MCP game knowledge, archives, telemetry, saves and recordings. It keeps the new shipped game data build under `temp/gamedata`, game files and binaries. When everything works, delete the old folder.
+
+After changing mods, game files or the Release server on Windows, run `npm run package:linux` again to build and validate a fresh shipped game data build under `temp/gamedata`, then copy the new folder. The export writes `temp/gamedata/current.json` and one `temp/gamedata/<fingerprint>/` folder. For containers, rebuild the image from the new export with `docker build -t vd-auto:local .`, and convert it to a new SIF for Apptainer, because the image contains a copy of the shipped build.
 
 ## Troubleshooting
 
@@ -334,7 +340,7 @@ This keeps your configs and seating progress (`vox-agents/configs/*.seating.json
 | `Processes from an earlier launch are still running` | Run the `kill -9` command the message names, then start again. |
 | `Vox Agents (PID n) could not be stopped` | The launcher left the game alone so Vox Agents cannot restart it. Start the launcher again; it stops both first. |
 | `Start headless games on Linux with scripts/vox-deorum.sh` | Vox Agents was started directly. Use the launcher, which owns the Wine prefix. |
-| `Missing ...` or `Fix: Export the folder again` | The copy is incomplete. Export again on Windows and copy the whole folder. |
+| `Missing ...`, `The shipped game data build ... is incomplete`, or `Fix: Export the folder again` | The copy is incomplete or its shipped game data build is missing or inconsistent. Export again on Windows with `npm run package:linux` and copy the whole folder over. Rebuild container images from the new export. |
 | `Bridge Service exited during startup` | Read `logs/bridge-service.out.log`. Another program may be using port 5000 (`ss -ltnp | grep 5000`). The same applies to MCP on port 4000. |
 | The game never connects | Read `vox-agents/logs` and the newest `temp/runs/vd-*` folder. Check that `.wine` was created by this folder's setup. |
 | `Cannot confirm that the game stopped` | Run `WINEPREFIX="$PWD/.wine" wineserver -k` in the folder, then start again. |
@@ -346,9 +352,9 @@ The Windows tests cover the launcher, host and exporter with fakes. These points
 - `npm ci --omit=dev` installs Linux builds of `better-sqlite3` and DuckDB from the Windows-generated lockfile, skips `windows-mutex-prebuilt`, and applies the `patch-package` patch (step 3).
 - Wine 9 initializes a 64-bit prefix using its built-in C++ runtime without a display (step 3).
 - `wineserver -k` and `wineserver -w` stop and confirm an empty prefix, including after the Wine wrapper exits before the game (steps 4 and 5).
-- VP64 reads `Z:\...` paths from `winepath`, including the apostrophe and spaces in the Civ V folder name, and reads the shared `game` folder without writing to it (step 4).
+- VP64 reads `Z:\...` paths from `winepath`, including the apostrophe and spaces in the Civ V folder name, and reads the exported `game` folder without writing to it (step 4).
 - The server needs no display and listens on the launcher's loopback TCP port, where Bridge connects (step 4).
 - Case-sensitive file names in the exported game files match what the server and map scripts request (step 4).
 - MCP reaches Bridge's event socket at `/tmp/app.vox-deorum-events` (step 4).
 - The launcher lock is an abstract Unix socket that Linux frees when the launcher dies. The `VOX_DEORUM_PACKAGE` marker in `/proc/<pid>/environ` identifies services an earlier launcher left running (steps 4 and 5).
-- The Release `bin` folder needs only its `.exe` and `.dll` files at run time (step 4).
+- The Release `bin` files named by the game data manifest are enough at run time; `civ5save.exe` and symbols are not needed (step 4).

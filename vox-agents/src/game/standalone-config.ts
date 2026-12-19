@@ -1,10 +1,12 @@
-import { access, copyFile, cp, lstat, mkdir, open, readFile, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { access, copyFile, cp, mkdir, open, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { validateRandomSeeds } from './random-seeds.js';
 import type { ResolvedRetention } from './retention.js';
-import { isPortable, portableLayout, portableUserDir, serverFiles } from '../portable/layout.js';
+import {
+  gameplayFile, isPortable, localizationFile, portableLayout, portableUserDir, serverFiles,
+} from '../portable/layout.js';
 import {
   civilizationProblem,
   defaultCityStates,
@@ -23,13 +25,11 @@ interface StandaloneOptions {
   /** The resolved settings for a new game; a loaded save keeps its own. */
   settings?: ResolvedGameSettings;
   loadSave?: string;
-  /** A VFS prepared once by the exporter. Without it, each launch copies one from the game. */
-  preparedGame?: string;
   /** Convert native absolute paths to what the server reads. Windows passes them through. */
   toGamePaths?: (paths: string[]) => Promise<string[]>;
   /** A retained game's save and recording choices, which MCP reads live at victory. */
   retention?: Pick<ResolvedRetention, 'saves' | 'rlRecording'>;
-  /** The host's game data snapshot on Windows. Without it, a launch copies the exported cache (Linux). */
+  /** The host's immutable game data snapshot: databases, manifest and staged runtime game files. */
   gameData?: StandaloneGameData;
 }
 
@@ -41,9 +41,6 @@ export interface StandaloneGameData {
   saveMods: string[];
 }
 
-/** The Community Patch and Vox Populi mod folders under MODS whose scripts a desktop export stages. */
-export const exportedScriptMods = ['(1) Community Patch', '(2) Vox Populi'];
-
 /** Find the same installation used by the VP64 installer, or the exported folder on Linux. */
 export async function getStandaloneFolders(): Promise<{ gameDir: string; userDir: string }> {
   if (isPortable()) return { gameDir: portableLayout().game, userDir: portableUserDir() };
@@ -54,50 +51,6 @@ export async function getStandaloneFolders(): Promise<{ gameDir: string; userDir
   const userDir = contents.match(/^mygames\t(.+)$/m)?.[1]?.trim();
   if (!gameDir || !userDir) throw new Error(`Missing gamedir or mygames in ${settings}`);
   return { gameDir, userDir };
-}
-
-/**
- * Copy only files the standalone VFS needs, leaving desktop assets untouched: the game's own
- * scripts and packages, and the Lua files of the given mod folders in a top-priority overlay.
- */
-export async function stageGameAssets(game: string, scriptMods: string[], target: string): Promise<void> {
-  for (const folder of ['Assets', 'Locale']) {
-    await cp(join(game, folder), join(target, folder), {
-      recursive: true,
-      filter: async file => /\.(lua|civ5pkg|dat)$/i.test(file) || (await lstat(file)).isDirectory()
-    });
-  }
-
-  // The server searches packages by priority and resolves map includes by filename.
-  const overlay = join(target, 'Assets', 'DLC', 'VoxDeorum');
-  await mkdir(overlay, { recursive: true });
-  await writeFile(join(overlay, 'VD.Civ5Pkg'), '<Priority>9999</Priority>');
-  for (const folder of scriptMods) {
-    await cp(folder, join(overlay, basename(folder)), {
-      recursive: true,
-      filter: async file => /\.lua$/i.test(file) || (await lstat(file)).isDirectory()
-    });
-  }
-}
-
-/** Read activated gameplay mods in numbered folder order, excluding UI-only mods. */
-export function saveMods(cache: string): string[] {
-  const db = new Database(join(cache, 'Civ5ModsDatabase.db'), { readonly: true });
-  try {
-    const mods = db.prepare(`
-      SELECT m.ModID, m.Version, n.Value AS Name
-      FROM Mods m JOIN ModProperties n USING(ModID, Version)
-      JOIN ModProperties a USING(ModID, Version)
-      WHERE m.Activated AND n.Name = 'Name' AND a.Name = 'AffectsSavedGames' AND a.Value = '1'
-      ORDER BY n.Value
-    `).all() as { ModID: string; Version: string; Name: string }[];
-    for (const id of ['d1b6328c-ff44-4b0d-aad7-c657f83610cd', '8411a7a8-dad3-4622-a18e-fcc18324c799', '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e']) {
-      if (!mods.some(mod => mod.ModID === id)) throw new Error(`Required mod ${id} is inactive in ${cache}`);
-    }
-    return mods.map(mod => `${mod.ModID}|${mod.Version}|${mod.Name}`);
-  } finally {
-    db.close();
-  }
 }
 
 /**
@@ -147,9 +100,6 @@ export async function readSaveMods(file: string): Promise<string[]> {
   return mods;
 }
 
-/** The fix for a desktop cache, or a cache exported from one, that lacks Vox Deorum data. */
-export const loadModsFix = 'Load the mods in Civ V first.';
-
 /** Detect game data without Vox Deorum's IPC channel or text before launching a server without IPC. */
 function checkDatabase(file: string, query: string, fix: string): void {
   const db = new Database(file, { readonly: true });
@@ -164,7 +114,7 @@ function checkDatabase(file: string, query: string, fix: string): void {
  * Check the gameplay and localization databases the server will load.
  * @param fix - What the user should do when the data is missing, which depends on where it came from
  */
-export function checkGameDatabases(db: string, localization: string, fix = loadModsFix): void {
+export function checkGameDatabases(db: string, localization: string, fix: string): void {
   checkDatabase(db, "SELECT 1 FROM CustomModOptions WHERE Name = 'IPC_CHANNEL' AND Value = 1", fix);
   checkDatabase(localization, "SELECT 1 FROM Language_en_US WHERE Tag = 'TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF'", fix);
 }
@@ -225,32 +175,30 @@ const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', '
   'autosave_dir', 'lua_probe', 'load_save'];
 
 /**
- * Prepare one private Release server launch with fresh writable copies of the game databases, so
- * a crash never damages the source of the next recovery. On Windows the copies come from the
- * host's game data snapshot; on Linux from the exported cache.
+ * Prepare one private Release server launch with fresh writable copies of the game databases
+ * and runtime files, so a crash never damages the source of the next recovery. Every launch
+ * copies from the host's immutable game data snapshot.
  */
 export async function prepareStandalone(options: StandaloneOptions): Promise<{ executable: string; configPath: string }> {
   const { runDir, loadSave, seeds, gameData } = options;
   if (!/^[a-zA-Z0-9_-]+$/.test(options.prefix)) throw new Error('Invalid standalone autosave prefix');
+  if (!gameData) throw new Error('A standalone game requires a game data snapshot');
   const bin = portableLayout().bin;
   const executable = join(bin, serverFiles.executable);
   await access(executable);
-  const { gameDir, userDir } = await getStandaloneFolders();
-  const cache = join(userDir, 'cache');
-  const source = gameData?.dir ?? cache;
-  const db = join(runDir, 'Civ5DebugDatabase.db');
-  const localization = join(runDir, 'Localization-Merged.db');
-  const game = options.preparedGame ?? join(runDir, 'game');
+  const source = gameData.dir;
+  const db = join(runDir, gameplayFile);
+  const localization = join(runDir, localizationFile);
+  const game = join(runDir, 'game');
   try {
-    await copyFile(join(source, 'Civ5DebugDatabase.db'), db);
-    await copyFile(join(source, 'Localization-Merged.db'), localization);
-    if (gameData) await cp(join(source, 'game'), game, { recursive: true });
+    await copyFile(join(source, gameplayFile), db);
+    await copyFile(join(source, localizationFile), localization);
+    await cp(join(source, 'game'), game, { recursive: true });
   } catch (error) {
-    if (!gameData) throw error;
     throw new Error(`This game's game data snapshot in ${source} is missing or incomplete, so the game cannot continue.`, { cause: error });
   }
-  checkGameDatabases(db, localization, gameData
-    ? `This game's game data snapshot in ${source} is damaged, so the game cannot continue. Start a new game.` : loadModsFix);
+  checkGameDatabases(db, localization,
+    `This game's game data snapshot in ${source} is damaged, so the game cannot continue. Start a new game.`);
 
   const settings: Record<string, string | number> = {
     run_dir: runDir, game_dir: game, db, loc_db: localization,
@@ -261,7 +209,7 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
     autosave_dir: options.autosaveDir, autosave_prefix: options.prefix,
     lua_probe: join(runDir, 'host.lua')
   };
-  const mods = loadSave ? [] : gameData?.saveMods ?? saveMods(cache);
+  const mods = loadSave ? [] : gameData.saveMods;
   if (loadSave) {
     settings.load_save = loadSave;
   } else {
@@ -281,10 +229,6 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   const lines = Object.entries(settings).map(([key, value]) => `${key}=${value}`);
   lines.push(...mods.map(mod => `save_mod=${mod}`));
   if (lines.some(line => /[\r\n\0]/.test(line))) throw new Error('Invalid character in standalone configuration');
-  if (!options.preparedGame && !gameData) {
-    const scriptMods = exportedScriptMods.map(folder => join(userDir, 'MODS', folder));
-    await stageGameAssets(gameDir, scriptMods, game);
-  }
   // MCP reads these live values, so a loaded save never restores an older game's choices.
   const retention = options.retention
     ? `VoxDeorumRetention = { saves = "${options.retention.saves}", rlRecording = ${options.retention.rlRecording} }\n`

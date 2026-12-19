@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomInt, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, cp, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -11,7 +11,8 @@ import { getStandaloneFolders, prepareStandalone, readSaveMods, type StandaloneG
 import type { ResolvedGameSettings } from './game-settings.js';
 import { copiedRunFiles, type ResolvedRetention } from './retention.js';
 import { isPortable, launcherOwnershipKey, portableLayout } from '../portable/layout.js';
-import { ensureGameData, GameDataError, snapshotGameAssets } from '../gamedata/store.js';
+import { loadShippedBuild, shippedBuildFix } from '../portable/validate.js';
+import { ensureGameData, GameDataError, snapshotFiles, snapshotGameAssets } from '../gamedata/store.js';
 import { stopWinePrefix, toWindowsPaths, wineCommandTimeoutMs, wineEnvironment } from '../portable/wine.js';
 
 const logger = createLogger('StandaloneHost');
@@ -95,10 +96,12 @@ async function checkSaveMods(save: string, saveMods: string[]): Promise<void> {
   const saveOnly = listed.filter(mod => !saveMods.some(other => key(other) === key(mod)));
   const buildOnly = saveMods.filter(mod => !listed.some(other => key(other) === key(mod)));
   if (!saveOnly.length && !buildOnly.length) return;
+  const fix = isPortable()
+    ? 'export again on Windows with the mod versions the save lists, then copy the folder over, or start a new game.'
+    : 'enable the mod versions the save lists in Civ V\'s Mods menu, then exit, or start a new game.';
   throw new GameDataError(`Game data: ${save} was saved with other mods than the installed ones ` +
     `(only in the save: ${describe(saveOnly)}; only installed: ${describe(buildOnly)}). A loaded game keeps its save's ` +
-    'mod list, so its saves would not match its game data. Fix: enable the mod versions the save lists in Civ V\'s ' +
-    'Mods menu, then exit, or start a new game.');
+    `mod list, so its saves would not match its game data. Fix: ${fix}`);
 }
 
 /** Keep crash diagnostics in place while removing private databases and copied assets. */
@@ -170,8 +173,8 @@ export class StandaloneHost {
   /** Copied files still being removed from exited retained runs. */
   private readonly pruning: Promise<void>[] = [];
   /**
-   * The Windows game data snapshot under `temp/runs/<prefix>`, taken at the first launch. Every
-   * recovery copies from it, even after the mods change, and MCP reads it for this host's game.
+   * The game data snapshot under `temp/runs/<prefix>`, taken at the first launch. Every recovery
+   * copies from it, even after the mods change, and MCP reads it for this host's game.
    */
   private gameData?: StandaloneGameData;
 
@@ -231,7 +234,7 @@ export class StandaloneHost {
   /** Prepare and spawn one game. The slot release passes to the game's exit once it spawns. */
   private async launch(luaName: string, release: () => void,
     seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
-    const { userDir, gameDir } = await getStandaloneFolders();
+    const { userDir } = await getStandaloneFolders();
     const saveDir = join(userDir, 'ModdedSaves', 'single');
     const autosaveDir = join(saveDir, 'auto');
     await mkdir(autosaveDir, { recursive: true });
@@ -251,14 +254,14 @@ export class StandaloneHost {
         sync: seeds?.sync ?? randomInt(1, 0x100000000),
       };
     }
-    if (!this.portable && !this.gameData) {
-      this.gameData = await this.takeSnapshot();
+    if (!this.gameData) {
+      this.gameData = this.portable ? await this.takePortableSnapshot() : await this.takeSnapshot();
       if (this.closing) {
         await this.discardSnapshot();
         return false;
       }
     }
-    if (loadSave && this.gameData) await checkSaveMods(loadSave, this.gameData.saveMods);
+    if (loadSave) await checkSaveMods(loadSave, this.gameData.saveMods);
 
     let runRoot = tmpdir();
     if (this.portable) {
@@ -272,8 +275,7 @@ export class StandaloneHost {
       const toGamePaths = this.portable ? (paths: string[]) => toWindowsPaths(paths, env) : undefined;
       const { executable, configPath } = await prepareStandalone({
         runDir, seeds: this.gameSeeds, settings, loadSave, autosaveDir, prefix: this.prefix,
-        preparedGame: this.portable ? gameDir : undefined, toGamePaths, retention: this.retention,
-        gameData: this.gameData,
+        toGamePaths, retention: this.retention, gameData: this.gameData,
       });
       if (this.closing) return false;
       let command = executable;
@@ -368,6 +370,31 @@ export class StandaloneHost {
       const { manifest } = await ensureGameData(dir);
       await snapshotGameAssets(manifest, dir);
       return { dir, saveMods: manifest.saveMods };
+    } catch (error) {
+      await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+      if (error instanceof GameDataError) throw error;
+      throw new GameDataError(`Game data: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+
+  /**
+   * Copy the validated shipped build and its prepared runtime game folder into this host's own
+   * folder. Linux uses the build as shipped and never builds or reads a desktop cache.
+   */
+  private async takePortableSnapshot(): Promise<StandaloneGameData> {
+    const layout = portableLayout();
+    const dir = join(layout.runs, this.prefix);
+    const { build, problems } = await loadShippedBuild(layout.root);
+    if (!build) {
+      const details = problems.map(entry => entry.problem).join(' ');
+      throw new GameDataError(`Game data: The shipped game data build in ${layout.gamedata} is incomplete. ${details} ` +
+        `Fix: ${shippedBuildFix}`);
+    }
+    try {
+      await mkdir(dir, { recursive: true });
+      for (const file of snapshotFiles) await copyFile(join(build.folder, file), join(dir, file));
+      await cp(join(layout.game), join(dir, 'game'), { recursive: true });
+      return { dir, saveMods: build.manifest.saveMods };
     } catch (error) {
       await rm(dir, { recursive: true, force: true, maxRetries: 3 });
       if (error instanceof GameDataError) throw error;

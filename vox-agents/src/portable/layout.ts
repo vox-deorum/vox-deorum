@@ -36,9 +36,9 @@ export function portableLayout(root = packageRoot) {
     root,
     documents,
     userDir,
-    cache: join(userDir, 'cache'),
     bin: join(root, 'temp', 'vp64', 'release', 'bin'),
     game: join(root, 'game'),
+    gamedata: join(root, 'temp', 'gamedata'),
     prefix: join(root, '.wine'),
     runs: join(root, 'temp', 'runs'),
     logs: join(root, 'logs'),
@@ -67,5 +67,12 @@ export const strategyFiles = [
   'economic.json', 'event-categories.json', 'flavors.json', 'grand-flavor.json', 'grand-strategy.json', 'military.json',
 ] as const;
 
-/** Cache databases MCP and the host read; the exporter ships exactly these three. */
-export const cacheFiles = ['Civ5DebugDatabase.db', 'Localization-Merged.db', 'Civ5ModsDatabase.db'] as const;
+/** The exported game data build lives under `temp/gamedata` with one pointer and one build folder. */
+export const gameDataPointerFile = 'current.json';
+export const gameDataManifestFile = 'manifest.json';
+export const gameDataLogFile = 'build.log';
+export const gameplayFile = 'Civ5DebugDatabase.db';
+export const localizationFile = 'Localization-Merged.db';
+
+/** The four files of one complete shipped game data build. */
+export const shippedBuildFiles = [gameplayFile, localizationFile, gameDataManifestFile, gameDataLogFile] as const;

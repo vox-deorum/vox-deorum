@@ -3,16 +3,14 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, writeFileSync, appendFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { checkGameDatabases } from '../game/standalone-config.js';
-import { serverFiles } from '../portable/layout.js';
+import { gameplayFile, localizationFile, serverFiles } from '../portable/layout.js';
 import { loadArt } from './art.js';
 import { applyXml, ident, readXml } from './xml.js';
 import { readInput, verifyGameDataInputs, type GameDataInputs, type InputFile } from './inputs.js';
 
 export { resolveGameDataInputs } from './inputs.js';
 export type { GameDataInputs } from './inputs.js';
-
-export const gameplayFile = 'Civ5DebugDatabase.db';
-export const localizationFile = 'Localization-Merged.db';
+export { gameplayFile, localizationFile };
 
 /** Open a fresh database with the foreign-key checking behavior of the desktop loader. */
 function openDatabase(path: string): Database.Database {

@@ -9,12 +9,19 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, dirname, join } from 'node:path';
+import { access, copyFile, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { cacheFiles, packageRoot, portableLayout, serverFiles, strategyFiles } from './layout.js';
+import Database from 'better-sqlite3';
+import {
+  gameDataPointerFile, packageRoot, portableLayout, serverFiles, shippedBuildFiles, strategyFiles,
+} from './layout.js';
 import { entryPoints, validatePackage, type PackageProblem } from './validate.js';
-import { checkGameDatabases, exportedScriptMods, getStandaloneFolders, saveMods, stageGameAssets } from '../game/standalone-config.js';
+import { getStandaloneFolders } from '../game/standalone-config.js';
+import { readInput } from '../gamedata/inputs.js';
+import { ensureGameData, GameDataError, snapshotGameAssets } from '../gamedata/store.js';
 
 /** Where the game's inputs come from on the Windows machine. */
 export interface ExportSources {
@@ -78,9 +85,6 @@ const linuxFiles: Record<string, string> = {
   'setup.sh': 'scripts/linux/setup.sh',
 };
 
-/** The Release bundle ships only the server and the DLLs it loads; configs, logs and symbols stay behind. */
-const serverBinaries = /\.(exe|dll)$/i;
-
 /** Report whether a path exists. */
 async function exists(path: string): Promise<boolean> {
   return access(path).then(() => true, () => false);
@@ -135,7 +139,7 @@ export async function findCheckoutPrerequisites(repo: string, readTracked = gitS
   return problems;
 }
 
-/** List every missing game input: the installed game, mods, VP64 manifest and the loaded mod cache. */
+/** List game inputs needed before the game data build: the installed game folders and VP64 release manifest. */
 export async function findGamePrerequisites({ gameDir, userDir }: Omit<ExportSources, 'repo'>): Promise<PackageProblem[]> {
   const problems: PackageProblem[] = [];
   for (const folder of ['Assets', 'Locale']) {
@@ -143,31 +147,9 @@ export async function findGamePrerequisites({ gameDir, userDir }: Omit<ExportSou
       problems.push({ problem: `Missing ${join(gameDir, folder)}`, fix: 'Install Civ V and Vox Populi 64-bit with the VP64 installer, which records the game folder.' });
     }
   }
-  for (const folder of ['(1) Community Patch', '(2) Vox Populi']) {
-    if (!await exists(join(userDir, 'MODS', folder))) {
-      problems.push({ problem: `Missing mod folder ${join(userDir, 'MODS', folder)}`, fix: 'Install Vox Populi and Vox Deorum (scripts\\install.cmd).' });
-    }
-  }
   const manifest = join(userDir, 'MODS', '(1) Community Patch', 'VP64', 'manifest.json');
   if (!await exists(manifest)) {
     problems.push({ problem: `Missing VP64 release manifest ${manifest}`, fix: 'Install Vox Populi 64-bit with the VP64 installer.' });
-  }
-  const loadMods = 'Start Civ V, enable Community Patch, Vox Populi and Vox Deorum in Mods, reach the mod menu, then exit.';
-  const cache = join(userDir, 'cache');
-  const missing = [];
-  for (const file of cacheFiles) {
-    if (!await exists(join(cache, file))) missing.push(file);
-  }
-  if (missing.length) {
-    problems.push({ problem: `Missing ${missing.join(', ')} in ${cache}`, fix: loadMods });
-  } else {
-    for (const check of [() => checkGameDatabases(join(cache, cacheFiles[0]), join(cache, cacheFiles[1])), () => saveMods(cache)]) {
-      try {
-        check();
-      } catch (error) {
-        problems.push({ problem: error instanceof Error ? error.message : String(error), fix: loadMods });
-      }
-    }
   }
   return problems;
 }
@@ -222,15 +204,40 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
     await writeFile(join(stage, target), (await readFile(join(repo, source), 'utf8')).replace(/\r\n/g, '\n'), { mode: 0o755 });
   }
 
-  const bin = portableLayout(repo).bin;
-  await mkdir(layout.bin, { recursive: true });
-  for (const entry of await readdir(bin, { withFileTypes: true })) {
-    if (entry.isFile() && serverBinaries.test(entry.name)) await copyFile(join(bin, entry.name), join(layout.bin, entry.name));
-  }
+  const sourceLayout = portableLayout(repo);
+  const bin = sourceLayout.bin;
 
-  await stageGameAssets(gameDir, exportedScriptMods.map(folder => join(userDir, 'MODS', folder)), layout.game);
-  await mkdir(layout.cache, { recursive: true });
-  for (const file of cacheFiles) await copyFile(join(userDir, 'cache', file), join(layout.cache, file));
+  // Use the checkout's game data store, the same one desktop launches share, and copy into a
+  // private staging folder so later store changes cannot alter the build this export ships.
+  const snapshot = await mkdtemp(join(tmpdir(), 'vd-gamedata-'));
+  try {
+    const { fingerprint, manifest } = await ensureGameData(snapshot, {
+      store: sourceLayout.gamedata,
+      folders: { gameDir, userDir, binDir: bin },
+      includeBuildLog: true,
+    });
+    const build = join(layout.gamedata, fingerprint);
+    await mkdir(build, { recursive: true });
+    for (const file of shippedBuildFiles) await copyFile(join(snapshot, file), join(build, file));
+    await writeFile(join(layout.gamedata, gameDataPointerFile), JSON.stringify({ fingerprint }) + '\n');
+
+    // Stage the same digest-checked runtime assets and processing binaries the manifest names.
+    try {
+      await snapshotGameAssets(manifest, stage);
+      await mkdir(layout.bin, { recursive: true });
+      for (const file of manifest.binaries) {
+        if (file.root !== 'binDir') throw new Error(`The build manifest names a binary outside the Release bin folder: ${file.path}`);
+        const target = join(layout.bin, file.path);
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, readInput(manifest, file));
+      }
+    } catch (error) {
+      if (error instanceof GameDataError) throw error;
+      throw new GameDataError(`Game data: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  } finally {
+    await rm(snapshot, { recursive: true, force: true });
+  }
 
   const vp = JSON.parse(await readFile(join(userDir, 'MODS', '(1) Community Patch', 'VP64', 'manifest.json'), 'utf8')) as { release: string };
   await mkdir(layout.dllCache, { recursive: true });
@@ -238,28 +245,98 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
   await writeFile(join(layout.dllCache, 'release-tag.txt'), await releaseTag(repo, join(bin, serverFiles.dll)) + '\n');
 }
 
-/** Stage, validate and publish the folder. Returns the problems that stopped it, if any. */
-export async function exportLinuxPackage(sources: ExportSources, output: string, readTracked = gitShow, readCommit = gitCommit): Promise<PackageProblem[]> {
-  const prerequisites = await findPrerequisites(sources, readTracked);
-  if (prerequisites.length) return prerequisites;
-  const stage = `${output}.staging`;
-  await rm(stage, { recursive: true, force: true });
-  await mkdir(stage, { recursive: true });
+/** Publication queues keyed by resolved output, so exports in one process take turns. */
+const publishing = new Map<string, Promise<unknown>>();
+
+/** Run `work` after any earlier publication to the same output in this process has finished. */
+function serializePublication<T>(output: string, work: () => Promise<T>): Promise<T> {
+  const key = resolve(output);
+  const previous = publishing.get(key) ?? Promise.resolve();
+  const result = previous.then(work, work);
+  const tail = result.then(() => undefined, () => undefined);
+  publishing.set(key, tail);
+  void tail.finally(() => {
+    if (publishing.get(key) === tail) publishing.delete(key);
+  });
+  return result;
+}
+
+/** SQLite database beside the output that serializes publication swaps across processes. */
+export function publicationLockFile(output: string): string {
+  return join(dirname(resolve(output)), `.${basename(output)}.publish.lock.db`);
+}
+
+const publicationRetryMs = 250;
+
+/** Hold the output lock across processes; the OS releases it if the holding process dies. */
+async function withPublicationLock<T>(output: string, work: () => Promise<T>): Promise<T> {
+  await mkdir(dirname(resolve(output)), { recursive: true });
+  const lock = new Database(publicationLockFile(output), { timeout: 0 });
   try {
-    await stagePackage(sources, stage, readTracked, readCommit);
-    const problems = await validatePackage(stage, 'This is an exporter fault; report it with the message above.');
-    if (problems.length) return problems;
-    // Keep the previous folder until the new one is in place.
+    for (;;) {
+      try {
+        lock.exec('BEGIN IMMEDIATE');
+        break;
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'SQLITE_BUSY') throw error;
+        await delay(publicationRetryMs);
+      }
+    }
+    try {
+      return await work();
+    } finally {
+      lock.exec('ROLLBACK');
+    }
+  } finally {
+    lock.close();
+  }
+}
+
+/**
+ * Move a validated staging folder into place. Callers hold the output lock across processes, and
+ * the previous folder is restored when a swap fails or was interrupted before completing.
+ */
+export async function publishPackage(stage: string, output: string): Promise<void> {
+  await withPublicationLock(output, async () => {
     const previous = `${output}.previous`;
-    await rm(previous, { recursive: true, force: true });
-    if (await exists(output)) await rename(output, previous);
+    if (await exists(previous)) {
+      if (await exists(output)) await rm(previous, { recursive: true, force: true });
+      else await rename(previous, output);
+    }
+    const hadOutput = await exists(output);
+    if (hadOutput) await rename(output, previous);
     try {
       await rename(stage, output);
     } catch (error) {
-      if (await exists(previous)) await rename(previous, output);
+      if (hadOutput && await exists(previous) && !await exists(output)) await rename(previous, output);
       throw error;
     }
     await rm(previous, { recursive: true, force: true });
+  });
+}
+
+/** Stage, validate and publish the folder. Returns the problems that stopped it, if any. */
+export function exportLinuxPackage(sources: ExportSources, output: string, readTracked = gitShow, readCommit = gitCommit): Promise<PackageProblem[]> {
+  return serializePublication(output, () => exportPackageLocked(sources, output, readTracked, readCommit));
+}
+
+/** Stage and validate an export, then publish it under the output's cross-process lock. */
+async function exportPackageLocked(sources: ExportSources, output: string,
+  readTracked: (repo: string, path: string) => string, readCommit: (repo: string) => string | undefined): Promise<PackageProblem[]> {
+  const prerequisites = await findPrerequisites(sources, readTracked);
+  if (prerequisites.length) return prerequisites;
+  await mkdir(dirname(output), { recursive: true });
+  const stage = await mkdtemp(join(dirname(output), `${basename(output)}.staging-`));
+  try {
+    try {
+      await stagePackage(sources, stage, readTracked, readCommit);
+    } catch (error) {
+      if (error instanceof GameDataError) return failure(error, 'Fix the cause named above, then run npm run package:linux again.');
+      throw error;
+    }
+    const problems = await validatePackage(stage, 'This is an exporter fault; report it with the message above.');
+    if (problems.length) return problems;
+    await publishPackage(stage, output);
     return [];
   } finally {
     await rm(stage, { recursive: true, force: true });

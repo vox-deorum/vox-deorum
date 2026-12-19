@@ -6,8 +6,13 @@
 !setup.sh
 !scripts/**
 !game/**
-!Documents/**/cache/*.db
-!temp/vp64/release/bin/*.exe
+!temp/gamedata/current.json
+!temp/gamedata/*/Civ5DebugDatabase.db
+!temp/gamedata/*/Localization-Merged.db
+!temp/gamedata/*/manifest.json
+!temp/gamedata/*/build.log
+temp/gamedata/build-*/**
+!temp/vp64/release/bin/VP64Server.exe
 !temp/vp64/release/bin/*.dll
 !docs/**
 !*/package.json

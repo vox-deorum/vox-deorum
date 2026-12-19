@@ -75,9 +75,12 @@ else
   unset VD_AUTOPLAY_DIR
 fi
 cd "$work"
-cp -R /opt/vd/{bridge-service,mcp-server,vox-agents,Documents,scripts,temp,version.json,package.json} .
+# temp carries the shipped game data build and server binaries; each worker gets its own copy.
+cp -R /opt/vd/{bridge-service,mcp-server,vox-agents,scripts,temp,version.json,package.json} .
 ln -s /opt/vd/{node_modules,game,docs} .
 userdir="Documents/My Games/Sid Meier's Civilization 5"
+# The image does not ship empty Documents folders, so create the private user tree before linking.
+mkdir -p "$userdir"
 for path in logs bridge-service/logs mcp-server/{logs,archive,data} vox-agents/{logs,telemetry} temp/runs \
             "$userdir/ModdedSaves" "$userdir/VoxDeorumRL"; do
   if [[ -n $name ]]; then

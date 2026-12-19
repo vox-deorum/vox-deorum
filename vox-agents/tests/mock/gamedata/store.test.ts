@@ -245,4 +245,15 @@ describe('game data store', () => {
     expect(second.fingerprint).toBe(first.fingerprint);
     expect(readdirSync(join(root, 'b')).sort()).toEqual([...snapshotFiles].sort());
   });
+
+  it('rebuilds a published folder that is missing its build log before copying a snapshot with the log', async () => {
+    const first = await ensure('a');
+    rmSync(join(store, first.fingerprint, 'build.log'));
+    const second = await ensureGameData(join(root, 'b'), { store, folders, includeBuildLog: true });
+    expect(builds()).toBe(2);
+    expect(second.fingerprint).toBe(first.fingerprint);
+    expect(readdirSync(join(root, 'b')).sort()).toEqual(['build.log', ...snapshotFiles].sort());
+    expect(readFileSync(join(root, 'b', 'build.log'), 'utf8')).toMatch(/Built in/);
+    expect(existsSync(join(store, second.fingerprint, 'build.log'))).toBe(true);
+  });
 });
