@@ -89,7 +89,7 @@ docker build -t vd-auto:local .
 bash run-batch.sh docker 10
 ```
 
-This runs ten built-in AI games in sequence with external networking disabled. Each invocation creates a separate `results/batch.*` folder, printed at startup. Look under `mcp-server/archive/self-play/` there for the save and database per completed game. Check `temp/runs/vd-*/turn-times.tsv` for progress. [Logs and autosaves](#7-archives-recordings-shutdown-and-updates) use the same paths relative to that batch folder. Stopping a worker keeps its results. A new invocation starts a fresh batch.
+This runs ten built-in AI games in sequence with external networking disabled. Each invocation is an independent anonymous worker: it creates a separate `results/batch.*` folder, printed at startup, and runs its own game count. Look under `mcp-server/archive/self-play/` there for the save and database per completed game. Check `temp/runs/vd-*/turn-times.tsv` for progress. [Logs and autosaves](#7-archives-recordings-shutdown-and-updates) use the same paths relative to that batch folder, because the worker links its working folders into it. Stopping a worker keeps its results. A new invocation starts a fresh batch.
 
 For Apptainer, convert the same image on a machine with both tools:
 
@@ -111,6 +111,44 @@ seq 4 | xargs -P 4 -I{} bash -c 'bash run-batch.sh docker 5 >worker-{}.log 2>&1'
 ```
 
 Omit the seed for varied games. To reproduce one starting position, pass `sync:map` after the count, for example `bash run-batch.sh docker 1 2711673248:3991659078`. Prefix either launcher command with `VOX_RL_CAPTURE=1` to record training data.
+
+### Share one experiment across workers
+
+A named experiment plays one total game count across any number of workers, and resubmitting its name continues the same work. Run one command per worker from the folder that holds the shared `results/` directory. All workers of one experiment need the same `--name`, config file and `--repetition` value. These two commands do the same work with Docker and Apptainer:
+
+```bash
+bash run-batch.sh docker --name hard-ai --config ./play.json --repetition 1000
+bash run-batch.sh apptainer --name hard-ai --config ./play.json --repetition 1000
+```
+
+One invocation starts one worker. `--repetition 1000` is the total for the experiment, not games per worker: one worker plays all 1,000 games in sequence, and 32 workers share the same 1,000 games between them. Start as many copies of the command as you want workers; for example, four Docker workers share 20 games:
+
+```bash
+seq 4 | xargs -P 4 -I{} bash -c 'bash run-batch.sh docker --name hard-ai --config ./play.json --repetition 20 >worker-{}.log 2>&1'
+```
+
+Omit `--repetition` to use the config's `repetition`, or pass `auto` for one shared seating and seed cycle. Keep the optional `--seed` override. `--name` selects a single folder directly under `results/` and leaves the config's JSON `name` alone; a config named `self-play` still archives its games under `self-play`.
+
+**Resume and extend.** Stop the workers and run the same command again with the same `--name` and config to continue. Completed games stay and are never played again, and unfinished games from stopped workers start again after their claims expire. The new launch can use a different number of workers. Raising `--repetition` extends the experiment; already completed games still count toward the larger total. Changing the config between launches is not checked.
+
+**Mounts and permissions.** The launcher mounts `./results` at `/results` writable and the worker creates the one folder `results/<name>` for the experiment. Pass the host config file with `--config`; the launcher mounts that file read-only at `/opt/vd-config.json`, and the worker copies it into its private `vox-agents/configs/` folder before starting the normal headless strategist. The results filesystem must support exclusive file creation and atomic directory rename, the config file must be readable by the worker user, and workers need local scratch space and clocks close enough for claim renewal. Docker keeps external networking disabled. Apptainer keeps its private node-local scratch as for anonymous runs; set `TMPDIR` to scratch with at least 2 GiB free per worker. `VOX_RL_CAPTURE=1` works as in anonymous runs.
+
+**Private scratch and progress.** Named workers keep their Wine prefixes, saves, run folders, service logs, game and telemetry databases and recordings on local scratch, not in `results/`. Only `seating.json` and published games reach the shared folder. The scratch and any failed-game files are removed when the worker exits; a retry starts the game fresh. Each worker logs shared progress on entry and exit, for example `Experiment "hard-ai": 600/1000 completed, 32 in play, 0 given up`, and names its failures. Progress is also in `results/hard-ai/seating.json`; per-game turn times stay in the worker's private `temp/runs/vd-*/turn-times.tsv`.
+
+**Claims and lost workers.** A live worker renews each claim once a minute. A claim not renewed for five minutes is abandoned: the next worker looking for work checks whether its game was already published, and otherwise counts one failed attempt, reclaims the place and starts that game fresh. A place can fail up to five attempts before it is given up and reported. If a worker disappears and you submit the same command again before five minutes pass, the new workers can play free places but may exit with the abandoned game still in play. Run the command again after the claim expires to retry it.
+
+**What counts as a game.** A game is complete only after its folder is published by the rename below. The worker copies the game's output from private scratch into a temporary folder under `results/hard-ai/staging/` without holding the seating lock. Under the lock it confirms its claim still owns the attached game ID, renames that folder into the archive without replacing an existing game folder, and records the place completed. Staging folders never count. A published folder counts even if the worker stops before updating `seating.json`; the next worker records it as completed.
+
+With a `retention` section, the renamed folder holds the `<gameID>.json` summary and the files the section selects, as described in [Keep selected files per game](../vox-agents/agents/strategists/game-session.md#keep-selected-files-per-game). Without `retention`, it holds the full game archive: the game database, final seat snapshots, the victory save and, when `VOX_RL_CAPTURE=1` enables capture, `<gameID>.zip`, with no summary. An ordinary victory notification alone does not count because the copies can fail or the database can still be refreshed.
+
+For experiment `hard-ai` and a config whose JSON `name` is `self-play`, the shared layout is:
+
+```text
+results/hard-ai/seating.json
+results/hard-ai/mcp-server/archive/self-play/<gameID>/
+```
+
+`results/hard-ai/staging/` holds temporary copies while a worker publishes; copies left by a lost worker are removed when another worker reclaims the place.
 
 ## 3. Install system packages and run setup
 
@@ -242,7 +280,7 @@ Expected: the log shows the strategist for player 1 calling the model each turn.
 
 To record for RL, start the launcher with the switch: `VOX_RL_CAPTURE=1 scripts/vox-deorum.sh strategist --config self-play.json --headless`. A config with a `retention` section ignores the switch and records only with `"rlRecording": true`.
 
-For named headless workers, `VD_AUTOPLAY_DIR` selects the shared results directory, for example `/results/hard-ai`. The published games go in `mcp-server/archive/<config name>/<gameID>/` under that directory, and the shared count lives in `seating.json`. A game counts when its complete directory is published. All working files still belong to the individual worker. See [named headless workers](../vox-agents/agents/strategists/game-session.md#named-headless-workers) for the file selection and completion rules.
+For named headless workers, including the container launcher's `--name` mode, `VD_AUTOPLAY_DIR` selects the shared results directory, for example `/results/hard-ai`. The published games go in `mcp-server/archive/<config name>/<gameID>/` under that directory, and the shared count lives in `seating.json`. A game counts when its complete directory is published. All working files still belong to the individual worker. See [named headless workers](../vox-agents/agents/strategists/game-session.md#named-headless-workers) for the file selection and completion rules.
 
 **Clean shutdown.** Press Ctrl+C once and wait for `All services stopped.` The launcher stops Vox Agents first, which closes the game. It then confirms that nothing is left in the folder's Wine prefix before it stops MCP and Bridge. It never stops Wine programs outside this folder.
 
