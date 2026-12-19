@@ -3,6 +3,11 @@ import * as z from "zod";
 /** Delimiter framing event-pipe messages between the bridge service and MCP server. */
 export const eventPipeDelimiter = "!@#$%^!";
 
+/** Reserved gameplay Lua function name for synchronous capture of a gamecore event. */
+export function eventCaptureName(eventType: string): string {
+  return `!CaptureGameEvent.${eventType}`;
+}
+
 /**
  * Socket path that the bridge's node-ipc event server listens on: a named pipe on Windows
  * and a Unix socket under /tmp elsewhere, as node-ipc derives them from its default root.

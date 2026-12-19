@@ -74,7 +74,15 @@ export interface ProductionModeMessage extends IPCMessage {
  * };
  * ```
  */
-export interface GameEvent {
+export interface SnapshotFields {
+  snapshot?: unknown;
+  snapshotError?: {
+    code: 'CAPTURE_FAILED' | 'SNAPSHOT_TOO_LARGE';
+    message: string;
+  };
+}
+
+export interface GameEvent extends SnapshotFields {
   id?: number;
   type: string;
   payload: Record<string, any>;
@@ -85,7 +93,7 @@ export interface GameEvent {
 /**
  * IPC message for game event
  */
-export interface GameEventMessage extends IPCMessage {
+export interface GameEventMessage extends IPCMessage, SnapshotFields {
   type: 'game_event';
   id?: number;
   event: string;

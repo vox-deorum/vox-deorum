@@ -11,10 +11,13 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import net from 'node:net';
-import { EventPipe } from '../../../src/services/event-pipe.js';
+import { EventPipe, eventPipe } from '../../../src/services/event-pipe.js';
+import { dllConnector } from '../../../src/services/dll-connector.js';
+import '../../../src/routes/events.js';
 import { config } from '../../../src/utils/config.js';
 import { globalMockDLL } from '../../setup.js';
 import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
+import { recordLogs } from '../../test-utils/helpers.js';
 
 const DELIMITER = '!@#$%^!';
 
@@ -28,6 +31,7 @@ class RawPipeClient {
   private readonly pending: Array<(message: any) => void> = [];
   private buffer = '';
   readonly received: any[] = [];
+  readonly frames: string[] = [];
 
   constructor(private readonly socket: net.Socket) {
     socket.setEncoding('utf8');
@@ -44,6 +48,7 @@ class RawPipeClient {
       index = this.buffer.indexOf(DELIMITER);
       if (!frame) continue;
 
+      this.frames.push(frame);
       const message = JSON.parse(frame);
       this.received.push(message);
       const waiter = this.pending.shift();
@@ -200,6 +205,66 @@ describe('EventPipe', () => {
       expect(pipe!.getStats().clients).toBe(1);
     }, { timeout: TEST_TIMEOUTS.SHORT, interval: 20 });
   });
+
+  it('relays large captures with literal delimiters and keeps pending bytes on their original socket', async () => {
+    config.eventpipe.enabled = true;
+    pipe = new EventPipe();
+    await pipe.start();
+    const first = await connectClient(config.eventpipe.name);
+    sockets.push(first);
+    await first.next();
+    const events = [
+      { id: 1, type: 'PlayerDoTurn', payload: {} },
+      { id: 2, type: 'PlayerDoneTurn', payload: {}, snapshot: {
+        [DELIMITER]: (DELIMITER + '@#$%^! café🌐').repeat(180000)
+      } },
+      { id: 3, type: 'PlayerDoneTurn', payload: {},
+        snapshotError: { code: 'CAPTURE_FAILED' as const, message: DELIMITER } },
+      { id: 4, type: 'PlayerDoTurn', payload: {} }
+    ];
+    pipe.broadcastBatch(events);
+    const second = await connectClient(config.eventpipe.name);
+    sockets.push(second);
+    expect((await second.next()).type).toBe('connected');
+    const next = { id: 5, type: 'PlayerDoTurn', payload: {} };
+    pipe.broadcastBatch([next]);
+    expect(await second.next()).toEqual(next);
+    for (const event of [...events, next])
+      expect(await first.next(10000)).toEqual(event);
+  }, 20000);
+
+  it('relays DLL events in order with ordinary frame bytes unchanged and bounded logs', async () => {
+    config.eventpipe.enabled = true;
+    // The event routes broadcast through the shared instance.
+    pipe = eventPipe;
+    await pipe.start();
+    const client = await connectClient(config.eventpipe.name);
+    sockets.push(client);
+    await client.next();
+    const marker = 'snapshot-marker-5c1e';
+    const messages = [
+      { type: 'game_event', id: 81000001, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+      { type: 'game_event', id: 81000002, event: 'PlayerDoneTurn', payload: { PlayerID: 63 }, visibility: [0],
+        snapshot: { Marker: marker, [DELIMITER]: (DELIMITER + '@#$%^! café🌐').repeat(180000) } },
+      { type: 'game_event', id: 82000001, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
+        snapshotError: { code: 'CAPTURE_FAILED', message: 'Example ' + DELIMITER } },
+      { type: 'game_event', id: 82000002, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+    ];
+    const logs = recordLogs();
+    try {
+      for (const message of messages) dllConnector.emit('game_event', message);
+      for (const { event, ...data } of messages)
+        expect(await client.next(10000)).toEqual({ ...data, type: event });
+      // Ordinary events keep the exact bytes the relay sent before captures existed.
+      expect(client.frames[1]).toBe('{"type":"PlayerDoTurn","id":81000001,"payload":{"PlayerID":0}}');
+      expect(client.frames[4]).toBe('{"type":"PlayerDoTurn","id":82000002,"payload":{"PlayerID":0}}');
+      const text = logs.lines.join('\n');
+      expect(text).not.toContain(marker);
+      expect(text).toMatch(/Broadcast batch of 1 events \(\d{7,} bytes\)/);
+    } finally {
+      logs.restore();
+    }
+  }, 20000);
 
   it('should leave the endpoint closed when disabled', async () => {
     config.eventpipe.enabled = false;

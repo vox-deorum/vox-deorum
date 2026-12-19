@@ -89,11 +89,13 @@ The manager also receives game events. It subscribes to the bridge's event feed,
 | Event pipe | First, when `bridgeService.eventPipe.enabled` is on (off by default) | A local named pipe. The setting must match the bridge's own `eventpipe.enabled`; see [configuration.md](configuration.md). |
 | SSE | When the pipe errors or is disabled | Served from the bridge's `/events` endpoint. The manager switches to SSE on any pipe error and leaves a working pipe in place. |
 
+Only one feed emits events at a time. When the pipe fails, the manager retires that socket, opens SSE unless it is already open, and keeps retrying the pipe every second. When the pipe connects again, it closes SSE before reading pipe data. A late message, error or close from a retired socket or SSE stream is ignored. Events are not deduplicated by ID, because a reload or replay can reuse IDs.
+
 The manager then handles each message in three steps:
 
-1. **Frame.** Messages on the pipe are separated by a delimiter. One read can carry several events or half of one, so the manager reassembles complete messages from a buffer.
-2. **Parse and handle DLL status.** Each complete message is parsed. A `dll_status` message also updates the manager's view of the connection; on disconnect it resets the registered Lua functions, so stale registrations are not reused when the game comes back.
-3. **Re-emit.** Every message is emitted as a `gameEvent` for the rest of the server.
+1. **Frame.** Messages on the pipe are separated by a delimiter. One read can carry several events or part of one, and an event with a snapshot can be many megabytes. Each socket's frame reader (`bridge/frame-reader.ts`) scans only new text for the delimiter and joins a message once it is complete. A message left unfinished by a dropped socket is discarded with it.
+2. **Parse and handle DLL status.** Each complete message is parsed. A message that fails to parse, or whose handler throws, is logged with its size and skipped without affecting the next one. A `dll_status` message also updates the manager's view of the connection; on disconnect it resets the registered Lua functions, so stale registrations are not reused when the game comes back.
+3. **Re-emit.** Every message is emitted as a `gameEvent` for the rest of the server, including any `snapshot` or `snapshotError`. Receipt of an event with either field is logged at info level with its ID, type, outcome and size, never its contents.
 
 What happens to a `gameEvent` next, including validation, visibility analysis and storage, is covered in the [event processing guide](knowledge/events.md).
 
@@ -104,10 +106,10 @@ The link is expected to drop and recover: the game restarts, a save reloads, the
 | Situation | What the manager does |
 | --- | --- |
 | Startup | Sends a resume request in case an earlier run left the game paused. |
-| The event stream drops | Schedules a reconnect one second later, trying the event pipe first when it is enabled, then SSE. The delay is a fixed constant in `bridge/manager.ts`. |
+| The event stream drops | Schedules a reconnect one second later, trying the event pipe first when it is enabled, then SSE. While SSE stands in for the pipe, the pipe retry repeats every second. The delay is a fixed constant in `bridge/manager.ts`. |
 | The DLL disconnects | Drops pending Lua calls with a `QUEUE_DROPPED` error and resumes draining once the connection returns. |
 | A health check is requested | Checks the bridge's health endpoint, which reports the bridge's state and whether the DLL behind it is connected. |
-| The server shuts down | Stops the queue loop, drops anything still pending, disconnects both event streams and releases the HTTP client. |
+| The server shuts down | Stops the queue loop, drops anything still pending, cancels the reconnect timer, disconnects both event streams and releases the HTTP client. |
 
 ## Where this sits
 

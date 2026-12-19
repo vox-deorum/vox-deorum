@@ -97,18 +97,18 @@ Manual pause (`POST /external/pause`) holds a named Windows mutex that the game 
 
 ## Message framing
 
-Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)).
+Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)). The bridge writes the leading `!` of a delimiter inside a JSON string, for example in a Lua script, as `\u0021`, so the DLL never splits a request there. The DLL does the same in events that carry a snapshot.
 
-The pipe and TCP both deliver a byte stream, so the connector keeps a running buffer of incoming bytes:
+The pipe and TCP both deliver a byte stream. Each connection attempt gets its own UTF-8 decoder and frame reader (`src/utils/frame-reader.ts`), which for every read:
 
-1. Appends the new bytes to the buffer.
-2. Splits off every complete message up to a delimiter and handles it.
-3. Keeps any trailing partial message until the rest arrives.
+1. Searches only the new text, plus the last six characters of the previous read, for the delimiter.
+2. Hands over every complete message, in order.
+3. Keeps a trailing partial message as a list of pieces and joins them once the delimiter arrives, so a multi-megabyte [event snapshot](../mcp-server/knowledge/events.md#capturing-state-with-an-event) is scanned and copied once.
 
 - A UTF-8 decoder keeps a multi-byte character that is split across two reads, and a delimiter split across reads is found once the rest arrives.
-- The buffer is cleared whenever the connection drops, so a half-received message never spills into the next connection.
+- A dropped connection takes its reader and decoder with it, and late callbacks from its socket are ignored, so a half-received message never spills into the next connection.
 - The DLL sometimes emits raw control characters inside JSON strings. The connector escapes them before parsing; a `TODO` records that the fix belongs on the DLL side.
-- A message that still fails to parse is logged and dropped. The connector keeps running.
+- A message that still fails to parse is logged with its size, without its text, and dropped. The connector keeps running.
 
 ## Sending and tracking responses
 
@@ -135,9 +135,9 @@ A send attempted while disconnected returns a `DLL_DISCONNECTED` error response 
 
 The link is built to survive either side restarting, and the bridge never gives up on the game. When the connection drops unexpectedly, the connector:
 
-1. Marks itself disconnected and clears its incoming buffer.
+1. Retires the connection, closing its socket and dropping its partial message, and marks itself disconnected.
 2. Immediately settles every pending request with `DLL_DISCONNECTED`, so no caller is left hanging.
-3. Schedules a reconnection attempt.
+3. Schedules a reconnection attempt, which opens a new connection with its own buffer.
 
 | Part | Value | Where it is set |
 | --- | --- | --- |
@@ -165,10 +165,10 @@ Manual pause is unaffected, because the bridge holds that mutex itself (Windows 
 
 Unlike an unexpected drop, a graceful shutdown must not trigger a reconnect. The connector handles it in order:
 
-1. Sets a shutting-down flag that suppresses the reconnection loop, clears the connected flag, and drops the incoming buffer.
+1. Sets a shutting-down flag that suppresses the reconnection loop and clears the connected flag.
 2. Settles any remaining pending requests with a `DLL_DISCONNECTED` response carrying the message that the service was shutting down.
-3. Clears its reconnection timer and disconnects the pipe.
-4. When the pipe was connected, waits up to 2 seconds for the disconnect to be acknowledged, then returns either way so shutdown cannot hang.
+3. Clears its reconnection timer and retires the current attempt, so later callbacks from its socket are ignored and its partial message is dropped.
+4. Disconnects the pipe and emits `disconnected` itself, without waiting for an acknowledgement.
 
 Because the flag is checked throughout, a disconnect during shutdown does not start a reconnect. A shutdown during the first connection attempt, such as a TCP game that is slow to pair, settles that attempt at once, and `BridgeService.start` then returns without opening the event pipe.
 
@@ -185,7 +185,7 @@ The bridge can also run a second, outbound-only named pipe that broadcasts game 
 | Settings | `eventpipe.enabled` (built-in `false`; `true` in the committed `config.json`) and `eventpipe.name` (`vox-deorum-events`). |
 | On a client joining | A welcome message addressed to that client alone, so existing subscribers see nothing. |
 | On shutdown | One goodbye broadcast to everybody. |
-| Batching | The same 50 ms and 100-event window the SSE stream uses, with DLL status changes flushed immediately. |
+| Batching | The same 50 ms and 100-event window the SSE stream uses, with DLL status changes flushed immediately. An event with `snapshot` or `snapshotError` flushes the events before it and is then sent alone, on both SSE and the pipe. |
 | Transport | The same `node-ipc` raw-buffer mode and the same `!@#$%^!` delimiter as the DLL pipe, so a client buffers and splits incoming bytes exactly as the bridge does for the DLL. |
 
 The wire format is in [event-pipe.md](../../../bridge-service/docs/event-pipe.md), which also links a complete client example.
@@ -202,6 +202,8 @@ When an expected game event never reaches SSE or the event pipe, the cause is us
 | A field is `0` or `1` instead of `false` or `true` | Schema fields with a `!` prefix are converted from integers to booleans. |
 | A large event never arrives and the game log reports `Refusing overflowed event` | The event's JSON did not fit the DLL's message buffer, so the DLL dropped it and logged the refusal. |
 | An event you send with `Game.BroadcastEvent` keeps its Lua payload, and a blacklisted name still arrives | The Lua broadcast path skips the blacklist and the schema, so the payload is sent exactly as Lua built it. |
+| An event arrives with `snapshotError` instead of `snapshot` | Its [capture](../mcp-server/knowledge/events.md#capturing-state-with-an-event) failed or was too large. The event itself is unchanged, and the error message says why. |
+| The event in flight when the DLL, bridge or a subscriber disconnected never arrives | A disconnect at either hop can lose the event being written. The DLL discards output queued for the old connection, including a capture that finishes after it ended, and neither hop replays it. The next connection starts at the next complete event. Restoring the game's event log is the [MCP store's resync](../mcp-server/knowledge/events.md#ordinary-game-events), not the transport's job. |
 
 ## See also
 

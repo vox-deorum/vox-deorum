@@ -11,6 +11,7 @@ import { config } from '../utils/config.js';
 import { LuaFunction } from './lua-function.js';
 import { HttpClient, HttpError } from './http-client.js';
 import { eventPipeDelimiter, eventPipePath, LuaResponseSchema, type LuaTarget } from './protocol.js';
+import { FrameReader } from './frame-reader.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fetch } from 'undici';
 import type * as z from 'zod';
@@ -36,9 +37,14 @@ export interface HealthResponse {
  * SSE event from Bridge Service
  */
 export interface GameEvent {
+  id?: number;
   type: string;
   payload: Record<string, unknown>;
   timestamp: string;
+  extraPayload?: Record<string, unknown>;
+  visibility?: number[];
+  snapshot?: unknown;
+  snapshotError?: { code: 'CAPTURE_FAILED' | 'SNAPSHOT_TOO_LARGE'; message: string };
 }
 
 /**
@@ -64,7 +70,7 @@ export class BridgeManager extends EventEmitter {
   private connectionRetryTimeout: NodeJS.Timeout | null = null;
   private isDllConnected: boolean = false;
   private httpClient: HttpClient;
-  private eventPipeBuffer: string = '';
+  private shuttingDown = false;
 
   /**
    * Create a new BridgeManager instance
@@ -294,86 +300,77 @@ export class BridgeManager extends EventEmitter {
    * Connect to event pipe for game events
    */
   public connectEventPipe(): void {
+    if (this.shuttingDown || this.eventPipeSocket) return;
     const pipeName = config.bridgeService.eventPipe!.name;
     const pipePath = eventPipePath(pipeName);
     logger.info(`Attempting to connect to event pipe: ${pipePath}`);
 
-    // Clean up existing socket if any. Drop its listeners first so a late 'close'
-    // from the old socket can't drive reconnection against the new one.
-    if (this.eventPipeSocket) {
-      this.eventPipeSocket.removeAllListeners();
-      this.eventPipeSocket.destroy();
-      this.eventPipeSocket = null;
-    }
+    const socket = net.createConnection(pipePath);
+    const reader = new FrameReader(eventPipeDelimiter);
+    this.eventPipeSocket = socket;
+    socket.setEncoding('utf8');
 
-    // Create socket and connect to named pipe
-    this.eventPipeSocket = net.createConnection(pipePath);
-    this.eventPipeSocket.setEncoding('utf8');
-
-    this.eventPipeSocket.on('connect', () => {
+    socket.on('connect', () => {
+      if (this.eventPipeSocket !== socket) return;
+      this.closeSSE();
       logger.info('Event pipe connection established');
       this.eventPipeConnected = true;
       this.emit('connected');
       this.clearRetryTimeout();
     });
 
-    this.eventPipeSocket.on('data', (data: string) => {
-      // Append to buffer
-      this.eventPipeBuffer += data;
-
-      // Process all complete messages framed by the bridge event-pipe protocol.
-      const messages = this.eventPipeBuffer.split(eventPipeDelimiter);
-
-      // Keep the last incomplete message in buffer (if any)
-      this.eventPipeBuffer = messages.pop() || '';
-
-      // Process each complete message
-      messages.forEach(message => {
-        const trimmed = message.trim();
-        if (trimmed === '') return;
-
-        try {
-          const event = JSON.parse(trimmed) as GameEvent;
-          this.handleGameEvent(event);
-        } catch (error) {
-          logger.error('Failed to parse event pipe message:', error);
-        }
-      });
-
-      logger.debug(`Pipe message handled: ${messages.length}, remaining ${this.eventPipeBuffer.length}`);
-    });
-
-    this.eventPipeSocket.on('end', () => {
-      logger.warn('Event pipe disconnected (end), retrying');
-      this.eventPipeConnected = false;
-      this.emit('disconnected');
-      this.scheduleReconnect();
-    });
-
-    this.eventPipeSocket.on('close', () => {
-      logger.warn('Event pipe disconnected (close), retrying');
-      this.eventPipeConnected = false;
-      this.emit('disconnected');
-      this.scheduleReconnect();
-    });
-
-    this.eventPipeSocket.on('error', (error: Error) => {
-      this.eventPipeConnected = false;
-
-      // The pipe is unavailable, so fall back to SSE. connectSSE() is now a no-op
-      // when an SSE stream is already open or connecting, so repeated pipe-retry
-      // failures no longer tear down and reopen a healthy fallback stream (~1s churn).
-      logger.error('Event pipe connection failed, falling back to SSE', error);
-      // Unlike disconnectStreams() and the cleanup at the top of connectEventPipe(),
-      // we intentionally keep this socket's listeners. This is a live failure (not a
-      // shutdown), so letting the following 'close' emit 'disconnected' and schedule a
-      // reconnect is desired, alongside the immediate connectSSE() fallback below.
-      if (this.eventPipeSocket) {
-        this.eventPipeSocket.destroy();
-        this.eventPipeSocket = null;
+    socket.on('data', (data: string) => {
+      if (this.eventPipeSocket !== socket || !this.eventPipeConnected) return;
+      for (const message of reader.read(data)) {
+        if (this.eventPipeSocket !== socket) break;
+        this.receiveEvent(message);
       }
-      this.connectSSE();
     });
+
+    // Retire the socket before destroying it: end, close and error can all fire.
+    const retire = () => {
+      if (this.eventPipeSocket !== socket) return;
+      const wasConnected = this.eventPipeConnected;
+      this.eventPipeSocket = null;
+      this.eventPipeConnected = false;
+      socket.destroy();
+      if (wasConnected) this.emit('disconnected');
+      this.connectSSE();
+      this.scheduleReconnect();
+    };
+    socket.on('end', retire);
+    socket.on('close', retire);
+    socket.on('error', (error: Error) => {
+      if (this.eventPipeSocket !== socket) return;
+      logger.error('Event pipe connection failed, falling back to SSE', error);
+      retire();
+    });
+  }
+
+  /**
+   * Decode and emit one complete event from either feed. A parse or handler failure stays
+   * with its own frame, and the log carries sizes and outcomes, never the snapshot or a
+   * parser excerpt.
+   */
+  private receiveEvent(message: string): void {
+    if (!message.trim()) return;
+    const bytes = Buffer.byteLength(message);
+    let label = `event (${bytes} bytes)`;
+    let parsed = false;
+    try {
+      const event = JSON.parse(message) as GameEvent;
+      parsed = true;
+      label = `event ${event.id ?? 'unknown'} ${event.type} (${bytes} bytes)`;
+      // Captures are rare and their receipt is evidence, so they log at info.
+      const capture = event.snapshotError?.code ?? (event.snapshot !== undefined ? 'snapshot' : undefined);
+      if (capture) logger.info(`Received ${label}, capture: ${capture}`);
+      else logger.debug(`Received ${label}`);
+      this.handleGameEvent(event);
+    } catch (error) {
+      // A parser message can quote the frame, so a parse failure logs only its size.
+      if (!parsed) logger.error(`Failed to parse ${label}`);
+      else logger.error(`Failed to handle ${label}: ${error instanceof Error ? error.message.slice(0, 200) : 'unknown error'}`);
+    }
   }
 
   /**
@@ -407,7 +404,7 @@ export class BridgeManager extends EventEmitter {
    */
   public connectSSE(): void {
     // Don't switch to SSE if we're already connected via event pipe
-    if (this.eventPipeConnected) {
+    if (this.shuttingDown || this.eventPipeConnected) {
       logger.debug('Event pipe is connected, not switching to SSE');
       return;
     }
@@ -415,40 +412,36 @@ export class BridgeManager extends EventEmitter {
     // If SSE is already open or mid-connect, leave it alone. This method used to
     // unconditionally tear down and reopen the stream, which (paired with the
     // event-pipe retry loop) reconnected SSE roughly once a second.
-    if (this.sseConnection && this.sseConnection.readyState !== EventSource.CLOSED) {
+    if (this.sseConnection) {
       logger.debug('SSE connection already active, not reconnecting');
       return;
     }
 
-    if (this.sseConnection) {
-      this.sseConnection.close();
-      this.sseConnection = null;
-    }
-
     try {
       logger.info('Connecting to SSE stream');
-      this.sseConnection = new EventSource(`${this.baseUrl}/events`, {
+      const source = new EventSource(`${this.baseUrl}/events`, {
         fetch
       });
+      this.sseConnection = source;
 
-      this.sseConnection.onopen = () => {
+      source.onopen = () => {
+        if (this.sseConnection !== source) return;
         logger.info('SSE connection established');
         this.emit('connected');
-        this.clearRetryTimeout();
+        if (!config.bridgeService.eventPipe?.enabled) this.clearRetryTimeout();
+        else this.scheduleReconnect();
       };
 
-      this.sseConnection.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data) as GameEvent;
-          this.handleGameEvent(data);
-        } catch (error) {
-          logger.error('Failed to parse SSE event:', error);
-        }
+      source.onmessage = (event) => {
+        if (this.sseConnection !== source) return;
+        this.receiveEvent(event.data);
       };
 
-      this.sseConnection.onerror = (error) => {
+      source.onerror = (error) => {
+        if (this.sseConnection !== source) return;
         logger.error('SSE connection error:', error);
         this.emit('disconnected');
+        this.closeSSE();
         this.scheduleReconnect();
       };
     } catch (error) {
@@ -461,10 +454,12 @@ export class BridgeManager extends EventEmitter {
    * Schedule reconnection (tries event pipe first if enabled, then SSE)
    */
   private scheduleReconnect(): void {
-    this.clearRetryTimeout();
+    if (this.shuttingDown || this.connectionRetryTimeout) return;
     const delay = 1000; // Start with 1 second delay
     logger.info(`Scheduling reconnection in ${delay}ms`);
     this.connectionRetryTimeout = setTimeout(() => {
+      this.connectionRetryTimeout = null;
+      if (this.shuttingDown) return;
       // Try event pipe first if enabled
       if (config.bridgeService.eventPipe?.enabled) {
         this.connectEventPipe();
@@ -493,19 +488,22 @@ export class BridgeManager extends EventEmitter {
     // Disconnect event pipe if connected. Drop listeners first so its 'close'
     // does not try to fall back to SSE while we are intentionally shutting down.
     if (this.eventPipeSocket) {
-      this.eventPipeSocket.removeAllListeners();
-      this.eventPipeSocket.destroy();
+      const socket = this.eventPipeSocket;
       this.eventPipeSocket = null;
       this.eventPipeConnected = false;
+      socket.destroy();
       logger.info('Event pipe connection closed');
     }
 
-    // Disconnect SSE if connected. Clear onerror first so the manual close does
-    // not schedule a reconnect.
-    if (this.sseConnection) {
-      this.sseConnection.onerror = null;
-      this.sseConnection.close();
-      this.sseConnection = null;
+    this.closeSSE();
+  }
+
+  /** Invalidate SSE callbacks before closing the original source. */
+  private closeSSE(): void {
+    const source = this.sseConnection;
+    this.sseConnection = null;
+    if (source) {
+      source.close();
       logger.info('SSE connection closed');
     }
   }
@@ -607,6 +605,7 @@ export class BridgeManager extends EventEmitter {
 
     // Stop queue processor
     this.queueProcessorRunning = false;
+    this.shuttingDown = true;
 
     // Drop all pending queue items
     this.dropAllPendingCalls('BridgeManager shutting down');

@@ -106,9 +106,9 @@ const jsonFormat = winston.format.combine(
 );
 
 /**
- * Create and configure the logger instance
+ * Create and configure the logger instance. Every `createLogger` child writes through it.
  */
-const logger = winston.createLogger({
+export const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
   transports: [
     // Console transport with enhanced formatting

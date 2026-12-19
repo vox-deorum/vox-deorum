@@ -12,7 +12,7 @@ import { dllConnector } from '../../../src/services/dll-connector.js';
 import { pauseManager } from '../../../src/services/pause-manager.js';
 import config from '../../../src/utils/config.js';
 import { globalMockDLL } from '../../setup.js';
-import { TestServer } from '../../test-utils/helpers.js';
+import { recordLogs, TestServer } from '../../test-utils/helpers.js';
 import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
 
 const DELIMITER = '!@#$%^!';
@@ -54,15 +54,24 @@ function collectMessages(
   count: number,
   timeout: number = TEST_TIMEOUTS.SHORT
 ): Promise<any[]> {
+  return collectRawMessages(source, count, timeout).then(messages => messages.map(data => JSON.parse(data)));
+}
+
+/** Attach a collector for the data text of the next `count` message events, in order. */
+function collectRawMessages(
+  source: EventSource,
+  count: number,
+  timeout: number = TEST_TIMEOUTS.SHORT
+): Promise<string[]> {
   return new Promise((resolve, reject) => {
-    const messages: any[] = [];
+    const messages: string[] = [];
     const timer = setTimeout(() => {
       source.removeEventListener('message', handler);
       reject(new Error(`Timeout waiting for ${count} SSE messages, got ${messages.length}`));
     }, timeout);
 
     const handler = (event: MessageEvent) => {
-      messages.push(JSON.parse(event.data));
+      messages.push(event.data);
       if (messages.length === count) {
         clearTimeout(timer);
         source.removeEventListener('message', handler);
@@ -196,6 +205,40 @@ describe('SSE Service', () => {
       vi.useRealTimers();
     }
   });
+
+  it('relays captures with the original events and preserves optional field absence', async () => {
+    const client = openClient();
+    await waitForSSEEvent(client, 'connected');
+    const marker = 'snapshot-marker-3e9b';
+    const events = [
+      { id: 81000001, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+      { id: 81000002, event: 'PlayerDoneTurn', payload: { PlayerID: 63 }, visibility: [0],
+        extraPayload: { name: 'Rome' },
+        snapshot: { Turn: 81, Marker: marker, [DELIMITER]: 'café🌐'.repeat(400000) } },
+      { id: 82000001, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
+        snapshotError: { code: 'CAPTURE_FAILED', message: 'Example ' + DELIMITER } },
+      { id: 82000002, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+    ];
+    const logs = recordLogs();
+    try {
+      const received = collectRawMessages(client, events.length, 15000);
+      globalMockDLL!.sendRawData(events.map(event =>
+        JSON.stringify({ type: 'game_event', ...event }).replace(/!(?=@#\$%\^!)/g, '\\u0021') + DELIMITER
+      ).join(''));
+      const raw = await received;
+      expect(raw.map(data => JSON.parse(data))).toEqual(events.map(({ event, ...data }) => ({ ...data, type: event })));
+      // Ordinary events keep the exact data text the relay sent before captures existed.
+      expect(raw[0]).toBe('{"id":81000001,"type":"PlayerDoTurn","payload":{"PlayerID":0}}');
+      expect(raw[3]).toBe('{"id":82000002,"type":"PlayerDoTurn","payload":{"PlayerID":0}}');
+      // The DLL reader and SSE relay log the snapshot's size, never its contents.
+      const text = logs.lines.join('\n');
+      expect(text).not.toContain(marker);
+      expect(text).toMatch(/Received DLL frame \(\d{7,} bytes\)/);
+      expect(text).toMatch(/Flushed 1 events \(\d{7,} bytes\)/);
+    } finally {
+      logs.restore();
+    }
+  }, 20000);
 
   it('should flush at the size limit and on a DLL status change', async () => {
     const client = openClient();

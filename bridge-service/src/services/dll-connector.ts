@@ -27,11 +27,21 @@ import { createLogger } from '../utils/logger.js';
 import { config } from '../utils/config.js';
 import { IPCMessage } from '../types/event.js';
 import { APIResponse, ErrorCode, respondError, respondSuccess } from '../types/api.js';
+import { FrameReader } from '../utils/frame-reader.js';
 
 const logger = createLogger('DLLConnector');
 
 /** Frame delimiter shared by both transports. */
 const delimiter = '!@#$%^!';
+
+/**
+ * Serialize one message for the DLL. A delimiter inside a string, such as in a Lua script,
+ * would split the frame, so its leading bang is sent as \u0021, which the DLL's JSON parser
+ * decodes. Messages without the delimiter keep their exact bytes.
+ */
+function encodeFrame(message: unknown): string {
+  return JSON.stringify(message).replace(/!(?=@#\$%\^!)/g, '\\u0021');
+}
 /** Loopback address the game listens on in TCP mode. */
 const tcpHost = '127.0.0.1';
 /** How long a TCP attempt waits for the game's connection_ready. */
@@ -41,13 +51,15 @@ export const pairingTimeoutMs = 5000;
  * One TCP connection attempt. Callbacks from an earlier attempt's socket compare
  * against the current attempt and are ignored once it has finished.
  */
-interface TcpAttempt {
-  port: number;
+interface ConnectionAttempt {
+  port?: number;
   instance: string;
   paired: boolean;
   finished: boolean;
   timer?: NodeJS.Timeout;
   resolve: (connected: boolean) => void;
+  reader: FrameReader;
+  decoder: StringDecoder;
 }
 
 /**
@@ -111,9 +123,7 @@ export class DLLConnector extends EventEmitter {
   private pendingRequests: Map<string, PendingRequest> = new Map();
   private reconnectAttempts: number = 0;
   private reconnectTimer?: NodeJS.Timeout;
-  private messageBuffer: string = ''; // Buffer for incomplete messages
-  private decoder = new StringDecoder('utf8'); // Keeps a multibyte character split across chunks
-  private tcpAttempt?: TcpAttempt; // Current TCP attempt, if the TCP transport is in use
+  private attempt?: ConnectionAttempt;
 
   constructor() {
     super();
@@ -138,9 +148,15 @@ export class DLLConnector extends EventEmitter {
     if (config.gamepipe.tcpPort !== undefined) return this.connectTcp(config.gamepipe.tcpPort);
     return new Promise((resolve) => {
       logger.info(`Connecting to DLL over named pipe with ID: ${config.gamepipe.id}`);
-
+      const attempt: ConnectionAttempt = {
+        instance: config.gamepipe.id, paired: false, finished: false, resolve,
+        reader: new FrameReader(delimiter), decoder: new StringDecoder('utf8')
+      };
+      this.attempt = attempt;
       ipc.connectTo(config.gamepipe.id, () => {
         ipc.of[config.gamepipe.id].on('connect', () => {
+          if (!this.isCurrent(attempt)) return;
+          attempt.paired = true;
           this.connected = true;
           this.reconnectAttempts = 0;
           logger.info('Connected to DLL successfully');
@@ -148,28 +164,16 @@ export class DLLConnector extends EventEmitter {
           
           // Wait for 100ms for Windows Named Pipe to work
           setTimeout(() => {
-            resolve(true);
+            resolve(this.isCurrent(attempt));
           }, 100);
         }).on('disconnect', () => {
-          if (this.shuttingDown) {
-            logger.warn('Disconnected from DLL, shutting down...');
-          } else {
-            if (this.connected)
-              logger.warn('Disconnected from DLL, reconnecting...');
-            this.handleDisconnection();
-          }
-          this.emit('disconnected');
+          this.failAttempt(attempt, 'Disconnected from DLL');
         }).on('error', (error: Error) => {
-          if (!this.connected) {
-            // For initial connection failures, also start reconnection attempts
-            logger.warn(`Could not connect to DLL: ${error.message}, waiting for the game and mod to load...`);
-            this.handleDisconnection();
-            resolve(false);
-          } else {
-            logger.error('IPC error:', error);
-          }
+          this.failAttempt(attempt, attempt.paired
+            ? `IPC error: ${error.message}`
+            : `Could not connect to DLL: ${error.message}, waiting for the game and mod to load...`);
         }).on('data', (data: Buffer) => {
-          this.receive(data);
+          if (this.isCurrent(attempt) && attempt.paired) this.receive(data, attempt);
         });
       });
     });
@@ -182,11 +186,12 @@ export class DLLConnector extends EventEmitter {
    */
   private connectTcp(port: number): Promise<boolean> {
     const id = config.gamepipe.id;
-    this.resetMessageState();
-
     return new Promise((resolve) => {
-      const attempt: TcpAttempt = { port, instance: id, paired: false, finished: false, resolve };
-      this.tcpAttempt = attempt;
+      const attempt: ConnectionAttempt = {
+        port, instance: id, paired: false, finished: false, resolve,
+        reader: new FrameReader(delimiter), decoder: new StringDecoder('utf8')
+      };
+      this.attempt = attempt;
       logger.info(`Connecting to DLL over TCP at ${tcpHost}:${port}, instance "${id}"`);
 
       ipc.connectToNet(id, tcpHost, port, () => {
@@ -194,12 +199,12 @@ export class DLLConnector extends EventEmitter {
         client.on('connect', () => {
           if (!this.isCurrent(attempt) || attempt.paired) return;
           attempt.timer = setTimeout(() => {
-            this.failTcpAttempt(attempt, `No Vox Deorum game answered on ${tcpHost}:${port} within ${pairingTimeoutMs / 1000} s (expected instance "${id}")`);
+            this.failAttempt(attempt, `No Vox Deorum game answered on ${tcpHost}:${port} within ${pairingTimeoutMs / 1000} s (expected instance "${id}")`);
           }, pairingTimeoutMs);
           try {
             client.emit(JSON.stringify({ type: 'connection_hello', instance: id }) + delimiter);
           } catch (error) {
-            this.failTcpAttempt(attempt, `Could not send connection_hello on ${tcpHost}:${port}: ${String(error)}`);
+            this.failAttempt(attempt, `Could not send connection_hello on ${tcpHost}:${port}: ${String(error)}`);
           }
         }).on('data', (data: Buffer) => {
           if (!this.isCurrent(attempt)) return;
@@ -207,41 +212,36 @@ export class DLLConnector extends EventEmitter {
         }).on('error', (error: Error) => {
           if (!this.isCurrent(attempt)) return;
           if (!attempt.paired) {
-            this.failTcpAttempt(attempt, `Could not connect to DLL at ${tcpHost}:${port}: ${error.message}, waiting for the game and mod to load...`);
+            this.failAttempt(attempt, `Could not connect to DLL at ${tcpHost}:${port}: ${error.message}, waiting for the game and mod to load...`);
           } else {
-            logger.error('IPC error:', error);
+            this.failAttempt(attempt, `IPC error: ${error.message}`);
           }
         }).on('disconnect', () => {
           if (!this.isCurrent(attempt)) return;
           if (!attempt.paired) {
-            this.failTcpAttempt(attempt, `Connection to ${tcpHost}:${port} closed before the game confirmed instance "${id}"`);
+            this.failAttempt(attempt, `Connection to ${tcpHost}:${port} closed before the game confirmed instance "${id}"`);
             return;
           }
-          attempt.finished = true;
-          if (this.shuttingDown) {
-            logger.warn('Disconnected from DLL, shutting down...');
-          } else {
-            logger.warn('Disconnected from DLL, reconnecting...');
-            this.handleDisconnection();
-          }
-          this.emit('disconnected');
+          this.failAttempt(attempt, 'Disconnected from DLL');
         });
       });
     });
   }
 
-  /** Whether a TCP callback still belongs to the live attempt. */
-  private isCurrent(attempt: TcpAttempt): boolean {
-    return this.tcpAttempt === attempt && !attempt.finished;
+  /** Whether a pipe or TCP callback still belongs to the live attempt. */
+  private isCurrent(attempt: ConnectionAttempt): boolean {
+    return this.attempt === attempt && !attempt.finished;
   }
 
   /**
-   * End an unpaired TCP attempt: log once, close its socket, drop partial data,
-   * settle connect() false and schedule exactly one retry unless shutting down.
+   * End an attempt or its connection on either transport: log once, close its socket,
+   * drop its partial frame and decoder, settle connect() false and schedule exactly one
+   * retry unless shutting down. Later callbacks from that socket are ignored.
    */
-  private failTcpAttempt(attempt: TcpAttempt, reason: string): void {
+  private failAttempt(attempt: ConnectionAttempt, reason: string): void {
     if (!this.isCurrent(attempt)) return;
     attempt.finished = true;
+    this.attempt = undefined;
     clearTimeout(attempt.timer);
     if (!this.shuttingDown) logger.warn(reason);
     ipc.disconnect(attempt.instance);
@@ -254,7 +254,7 @@ export class DLLConnector extends EventEmitter {
    * Check the game's first reply on a TCP attempt. Only connection_ready carrying exactly
    * our instance name pairs; anything else fails the attempt.
    */
-  private handlePairingReply(message: string, attempt: TcpAttempt): void {
+  private handlePairingReply(message: string, attempt: ConnectionAttempt): void {
     let reply: Record<string, unknown> | undefined;
     try {
       reply = JSON.parse(message.trim());
@@ -273,11 +273,11 @@ export class DLLConnector extends EventEmitter {
       return;
     }
     if (reply?.type === 'connection_refused') {
-      this.failTcpAttempt(attempt, `Game at ${where} refused instance "${attempt.instance}": ${String(reply.reason ?? 'no reason')} (game instance "${String(reply.instance ?? 'unknown')}")`);
+      this.failAttempt(attempt, `Game at ${where} refused instance "${attempt.instance}": ${String(reply.reason ?? 'no reason')} (game instance "${String(reply.instance ?? 'unknown')}")`);
     } else if (reply?.type === 'connection_ready') {
-      this.failTcpAttempt(attempt, `Game at ${where} is instance "${String(reply.instance)}", expected "${attempt.instance}"`);
+      this.failAttempt(attempt, `Game at ${where} is instance "${String(reply.instance)}", expected "${attempt.instance}"`);
     } else {
-      this.failTcpAttempt(attempt, `Unexpected first message from ${where} while pairing instance "${attempt.instance}": ${message.slice(0, 200)}`);
+      this.failAttempt(attempt, `Unexpected first message from ${where} while pairing instance "${attempt.instance}": ${message.slice(0, 200)}`);
     }
   }
 
@@ -286,20 +286,12 @@ export class DLLConnector extends EventEmitter {
    * still pairing, the first frame is the pairing reply; frames after it in the same
    * read go through the normal handler.
    */
-  private receive(data: Buffer, attempt?: TcpAttempt): void {
-    // Add incoming data to the buffer, decoding only whole characters
-    this.messageBuffer += this.decoder.write(data);
-
-    // Process all complete messages (those ending with delimiter)
-    let delimiterIndex = this.messageBuffer.indexOf(delimiter);
-    while (delimiterIndex !== -1) {
-      // Extract the complete message (without delimiter) and remove it from the buffer
-      const message = this.messageBuffer.substring(0, delimiterIndex);
-      this.messageBuffer = this.messageBuffer.substring(delimiterIndex + delimiter.length);
-
+  private receive(data: Buffer, attempt: ConnectionAttempt): void {
+    for (const message of attempt.reader.read(attempt.decoder.write(data))) {
+      if (!this.isCurrent(attempt)) return;
       if (message.trim()) {
-        logger.debug('Received message: ' + message);
-        if (attempt && !attempt.paired) {
+        logger.debug(`Received DLL frame (${Buffer.byteLength(message)} bytes)`);
+        if (!attempt.paired) {
           this.handlePairingReply(message, attempt);
           // A failed pairing has dropped the buffer and closed the socket
           if (!this.isCurrent(attempt)) return;
@@ -308,13 +300,6 @@ export class DLLConnector extends EventEmitter {
         }
       }
 
-      delimiterIndex = this.messageBuffer.indexOf(delimiter);
-    }
-
-    // Any remaining data in the buffer is an incomplete message
-    // It will be processed when the rest arrives
-    if (this.messageBuffer.length > 0) {
-      logger.debug(`Buffering incomplete message (${this.messageBuffer.length} bytes)`);
     }
   }
 
@@ -333,8 +318,8 @@ export class DLLConnector extends EventEmitter {
           return '\\u' + ('0000' + char.charCodeAt(0).toString(16)).slice(-4);
         });
         data = JSON.parse(sanitized);
-      } catch (parseError) {
-        logger.error('Failed to parse JSON message from DLL:' + parseError, message);
+      } catch {
+        logger.error(`Failed to parse JSON message from DLL (${Buffer.byteLength(message)} bytes)`);
         return;
       }
       // Route based on message type
@@ -361,14 +346,6 @@ export class DLLConnector extends EventEmitter {
   }
 
   /**
-   * Drop any buffered text and partial character so a new connection starts clean.
-   */
-  private resetMessageState(): void {
-    this.messageBuffer = '';
-    this.decoder = new StringDecoder('utf8');
-  }
-
-  /**
    * Settle every pending request with DLL_DISCONNECTED and clear the map.
    */
   private settlePending(message: string): void {
@@ -384,9 +361,6 @@ export class DLLConnector extends EventEmitter {
    */
   private handleDisconnection(): void {
     this.connected = false;
-
-    // Clear the message buffer on disconnection
-    this.resetMessageState();
 
     this.settlePending('Lost connection to DLL while waiting for a response');
 
@@ -464,7 +438,7 @@ export class DLLConnector extends EventEmitter {
 
     // Send all messages as a batch
     try {
-      const batchData = messagesWithIds.map(msg => JSON.stringify(msg)).join(delimiter);
+      const batchData = messagesWithIds.map(encodeFrame).join(delimiter);
       ipc.of[config.gamepipe.id].emit(batchData + delimiter);
       logger.debug(`Sent batch of ${messagesWithIds.length} messages to DLL`);
       // Emit event for testing
@@ -523,7 +497,7 @@ export class DLLConnector extends EventEmitter {
     }
 
     try {
-      ipc.of[config.gamepipe.id].emit(JSON.stringify(message) + delimiter);
+      ipc.of[config.gamepipe.id].emit(encodeFrame(message) + delimiter);
       logger.debug('Sent no-wait message to DLL:', message);
       // Emit event for testing
       this.emit('ipc_send', message);
@@ -546,10 +520,8 @@ export class DLLConnector extends EventEmitter {
    */
   public async disconnect(): Promise<void> {
     logger.info('Disconnecting from DLL');
-    const wasConnected = this.connected;
     this.shuttingDown = true;
     this.connected = false;
-    this.resetMessageState();
 
     // Clear pending requests
     this.settlePending('The service was shutting down');
@@ -561,45 +533,18 @@ export class DLLConnector extends EventEmitter {
     }
 
     // Settle a TCP attempt that is still pairing so its connect() caller is not left waiting
-    const attempt = this.tcpAttempt;
-    if (attempt && !attempt.paired && !attempt.finished) {
+    const attempt = this.attempt;
+    this.attempt = undefined;
+    if (attempt) {
       attempt.finished = true;
       clearTimeout(attempt.timer);
       attempt.resolve(false);
     }
 
-    if (!ipc.of[config.gamepipe.id]) {
-      logger.info('Already disconnected from DLL');
-      return;
-    }
-
-    if (!wasConnected) {
+    if (ipc.of[config.gamepipe.id]) {
       ipc.disconnect(config.gamepipe.id);
-      logger.info('Cleaned up disconnected DLL IPC client');
-      return;
+      this.emit('disconnected');
     }
-
-    // Create a promise that resolves when disconnected event is emitted
-    const disconnectedPromise = new Promise<void>((resolve) => {
-      const timeout = setTimeout(() => {
-        // If disconnected event doesn't fire within 2 seconds, resolve anyway
-        logger.warn('Disconnect timeout - resolving without event');
-        resolve();
-      }, 2000);
-
-      this.once('disconnected', () => {
-        clearTimeout(timeout);
-        setTimeout(() => {
-          resolve();
-        }, 200);
-      });
-    });
-
-    // Disconnect IPC
-    ipc.disconnect(config.gamepipe.id);
-
-    // Wait for disconnected event or timeout
-    await disconnectedPromise;
     logger.info('Disconnected from DLL successfully');
   }
 

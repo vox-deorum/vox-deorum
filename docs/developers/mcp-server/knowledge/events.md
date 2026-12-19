@@ -14,7 +14,7 @@ flowchart TD
 
 The Bridge Service broadcasts to pipe and Server-Sent Events (SSE) clients. The MCP server prefers the local named pipe when `bridgeService.eventPipe.enabled` is on (off by default), and uses SSE if the pipe is off or unavailable. See the [bridge integration guide](../bridge.md#consuming-the-event-stream) for configuration and retries.
 
-The [bridge message](../../../../bridge-service/src/types/event.ts) carries `type` and `payload`. Ordinary events carry an event `id` and may include `extraPayload` and `visibility`. There is no common timestamp field. DLL status messages can omit the ID; render cues carry `time` and `turn` inside the payload.
+The [bridge message](../../../../bridge-service/src/types/event.ts) carries `type` and `payload`. Ordinary events carry an event `id` and may include `extraPayload` and `visibility`, and an event from a hook with a [registered capture](#capturing-state-with-an-event) also carries `snapshot` or `snapshotError`. There is no common timestamp field. DLL status messages can omit the ID; render cues carry `time` and `turn` inside the payload.
 
 ## DLL-status events
 
@@ -58,6 +58,86 @@ The two diplomatic hooks run before consuming the unit so a named Great Diplomat
 **Spy reports.** Both `get-diplomatic-events` formats require recorded visibility, `SourcePlayerID` matching the requester, a different major-civ target (slots 0 through 21), and a recognized result. For example, Egypt can see its own operation in Rome if it has recorded access. Rome cannot retrieve it through this tool.
 
 The tool reads spy notifications stored as `EspionageResult` or under the older `EspionageNotificationData` name. The native `EspionageResult` hook supplies `SpyOwnerID` and city coordinates instead of `SourcePlayerID` and `TargetPlayerID`, so it does not qualify.
+
+## Capturing state with an event
+
+A **capture** is a gameplay Lua function that MCP registers for one hook. The game runs it while it is still handling that hook, waits for the result, and sends the result in the event's `snapshot` field. The snapshot therefore describes the game at the moment of the event, even when MCP handles the event turns later. A separate Lua read requested after the event would wait in the game's queue and could describe a later turn.
+
+```mermaid
+sequenceDiagram
+    participant M as MCP server
+    participant D as Game DLL
+    participant B as Bridge
+    M->>D: Register !CaptureGameEvent.PlayerDoneTurn in gameplay Lua
+    Note over D: PlayerDoneTurn fires on turn 81
+    D->>D: Visibility postprocessor, then the capture
+    D->>B: game_event 81000412 with snapshot of turn 81
+    B->>M: The same event at its place in the stream
+```
+
+Nothing registers a capture in normal play yet, and the knowledge store ignores both new fields: the [turn collectors](#special-events-that-do-more-than-get-recorded) still read state with separate Lua calls. The manual [capture probe](../../../../scripts/tests/event-capture-probe.mjs) exercises the path end to end.
+
+### Registering a capture
+
+Name the function with `eventCaptureName(eventType)` from [`bridge/protocol.ts`](../../../../mcp-server/src/bridge/protocol.ts), for example `!CaptureGameEvent.PlayerDoneTurn`, and register it through `executeLuaScript(script, "gameplay")`. The function receives the hook name and the event's payload and returns the snapshot, or `nil` to send the event without one:
+
+```lua
+Game.RegisterFunction("!CaptureGameEvent.PlayerDoneTurn", function(eventType, payload)
+  if payload.PlayerID ~= 63 then return nil end  -- Only the barbarian slot, which ends the round
+  return { Turn = Game.GetGameTurn(), Players = readPlayers() }
+end)
+```
+
+| Rule | Reason |
+| --- | --- |
+| Register in gameplay Lua. | The capture runs where the visibility postprocessor runs. On desktop VP64, registering the name from client Lua raises a Lua error and leaves an existing gameplay registration in place. 32-bit and standalone VP64 have one Lua state, so either target works there. |
+| Register again on every new DLL connection and after loading a save, and unregister with `Game.UnregisterFunction` when done. | Loading a save restarts the connection service and clears every registration. A bridge or MCP reconnect without a load keeps the old registration, so the new one replaces it. |
+| Read game state only, through gameplay bindings. Do not change state, fire events, or wait on anything outside the game, including `Game.CallExternal` and `Game.ProcessConnectionMessages`. | The game waits for the capture. Work it starts could overtake the event it describes. |
+| Return `nil` for events that need no snapshot. | An event whose capture returns `nil` is sent exactly as it would be without a capture. |
+| Keep it fast. | Every selected hook holds the game for the whole capture. Each one adds a `Capture` line with its timings to the DLL's connection log. |
+
+Hooks fired inside a city capture or a city's destruction are held until that operation ends, so their captures see the state after it. `PlayerDoneTurn` is never held back.
+
+### What a snapshot can hold
+
+The DLL converts the result without calling metamethods or coercing values:
+
+| Lua value | JSON |
+| --- | --- |
+| `true`, `false`, a finite number, a UTF-8 string | The same value. Whole numbers up to 2^53 stay integers. Other numbers keep up to 17 significant digits, so `0.1` stays `0.1` and the largest finite double stays finite. `false`, `0` and `""` are snapshots like any other. |
+| A table whose keys are exactly 1 to N | An array. |
+| Any other table with string or whole-number keys, including `{}` | An object. A whole-number key becomes its decimal string, so `{ [8192] = x }` becomes `{ "8192": x }`. |
+| A function, userdata, thread, NaN or infinity, a string that is not UTF-8 or holds a NUL byte, a table key that is not a string or whole number such as `{ [1.5] = true }`, a table with a metatable, a table that contains itself, more than 32 nested tables, or keys that collide in JSON such as `1` and `"1"` | The event is sent with a `CAPTURE_FAILED` error. The same table may appear in several places. |
+
+| Limit | Value | What happens beyond it |
+| --- | --- | --- |
+| Snapshot JSON | 16 MiB, counted after escaping, without the rest of the event | `SNAPSHOT_TOO_LARGE` |
+| Conversion memory | 32 MiB of ArduinoJson pool. Each hook starts from the pool size of its last success, 64 KiB at first, and doubles it until the snapshot fits. | `SNAPSHOT_TOO_LARGE` |
+
+For scale, the [capture probe](../../../../scripts/tests/event-capture-probe.mjs) took the player summaries, cities, every major civilization's options and victory progress at the end of four rounds of a late-game Standard map game on VP64 headless (turns 378 to 381, 21 or 22 living players, 92 cities). Each snapshot was 276 to 280 KB of JSON and used about 545 KB of pool, so both limits leave a margin of more than 50 times. It held the game for 80 to 135 ms, almost all of it in the Lua reads. Large maps and the 32-bit build have not been measured yet.
+
+### When a capture fails
+
+The event is still sent with its original `id`, `payload`, `extraPayload` and `visibility`, and play continues. In place of `snapshot` it carries a `snapshotError`, whose message has at most 256 UTF-8 bytes:
+
+```json
+"snapshotError": { "code": "CAPTURE_FAILED", "message": "attempt to index a nil value" }
+```
+
+| Code | When |
+| --- | --- |
+| `CAPTURE_FAILED` | The function raised an error or is missing from gameplay Lua, the result is not plain data as described above, or snapshot memory could not be allocated. The message names the cause, such as the Lua error or `Snapshot contains a table that contains itself`. |
+| `SNAPSHOT_TOO_LARGE` | The snapshot passed one of the limits above. |
+
+### Delivery
+
+| Situation | Result |
+| --- | --- |
+| The bridge or MCP reads slowly but stays connected | Every event arrives whole and in order. The DLL finishes a partly sent event before starting the next, and the bridge sends each event with a snapshot right after the events before it. Each snapshot still describes its own event's turn. |
+| A capture fails | The original event with `snapshotError`, as above. |
+| The DLL-to-bridge or bridge-to-MCP link drops mid-event | That event can be lost. The DLL discards output queued for the old connection and any capture that finishes after it ended, and neither hop replays or substitutes anything. The new connection starts at its next complete event. Register the capture again. |
+
+A transport reconnect is separate from game resync: after a disconnect the [store](#ordinary-game-events) replaces its event log from the next event it sees, which the game's own replay can supply. MCP does not deduplicate by event ID, because a reload or replay can reuse IDs.
 
 ## Special events that do more than get recorded
 

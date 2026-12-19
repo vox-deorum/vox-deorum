@@ -322,11 +322,30 @@ The DLL sends these from two sources:
   "event": string,                 // Event name (e.g., "PlayerDoTurn")
   "payload"?: object,              // Event-specific data
   "extraPayload"?: object,         // Added by a Lua post-processor
-  "visibility"?: number[]          // Player visibility, added by a Lua post-processor
+  "visibility"?: number[],         // Player visibility, added by a Lua post-processor
+  "snapshot"?: unknown,            // Result of a registered event capture
+  "snapshotError"?: {              // Sent instead of snapshot when the capture failed
+    "code": "CAPTURE_FAILED" | "SNAPSHOT_TOO_LARGE",
+    "message": string              // At most 256 UTF-8 bytes
+  }
 }
 ```
 
 The bridge renames `event` to `type` before it broadcasts the event to SSE or the event pipe, so subscribers see a different shape; see [event-pipe.md](event-pipe.md).
+
+**Event captures.** When MCP registers a capture for a forwarded hook, the DLL runs it while the game is still handling the hook and sends the result in `snapshot`, which can be several megabytes. A capture that fails sends `snapshotError` instead, with the same `id`, `payload`, `extraPayload` and `visibility`. A hook without a capture, or whose capture returns `nil`, has neither field and the same bytes as before. The [events page](../../docs/developers/mcp-server/knowledge/events.md#capturing-state-with-an-event) owns the capture contract.
+
+**Example with a snapshot:**
+
+```json
+{
+  "type": "game_event",
+  "id": 81000412,
+  "event": "PlayerDoneTurn",
+  "payload": { "PlayerID": 63, "NextPlayerID": 0 },
+  "snapshot": { "Turn": 81, "Players": [], "Cities": [] }
+}
+```
 
 **Example:**
 
@@ -448,9 +467,11 @@ Contract:
 
 ## Message Batching
 
-Several messages can share one write. They are joined by the delimiter, and the write ends with it:
+Several messages can share one write, and one message can span many writes. They are joined by the delimiter, and the write ends with it:
 
 `{"type":"lua_call","function":"GetUnit","args":[1],"id":"uuid1"}!@#$%^!{"type":"lua_call","function":"GetCity","args":[2],"id":"uuid2"}!@#$%^!`
+
+A message never contains the delimiter text, even when a string in it does, in two cases: every message the bridge sends to the DLL, such as a `lua_execute` script, and a `game_event` with `snapshot` or `snapshotError` from the DLL. The sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. Other messages from the DLL are sent as before.
 
 ## Type Definitions
 

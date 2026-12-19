@@ -112,12 +112,16 @@ After the pipe connects or a TCP bridge pairs, both transports run the same `Run
 | Step | Named pipe | Loopback TCP |
 | --- | --- | --- |
 | Read | Non-blocking `ReadFile` | Non-blocking `recv` |
-| Write | Sends every queued message in 32 KB chunks, then flushes, as before | Keeps the current framed message and its offset across would-block, never takes the next one until it is fully sent, and sends at most 256 KB per pass so reads and shutdown stay serviced |
+| Write | Non-blocking `WriteFile` of at most 32 KB | Non-blocking `send` of at most 32 KB |
 | Idle | `Sleep(20)` | Waits up to 20 ms on the socket, waking for input, for writability while a message is half sent, or for an extra client |
+
+Writing works the same on both transports. The loop keeps the current framed message and how much of it was sent. A short write advances by the bytes written. A full pipe (zero bytes written, `ERROR_PIPE_BUSY` or `ERROR_NO_DATA`) or a would-block socket returns to the loop, which reads and checks for a disconnect before trying again and idles as above when nothing else is waiting. The next message never starts until the current one is fully sent, and each pass sends at most 256 KB so reads and shutdown stay serviced. Any other write error ends the connection. The pipe no longer calls `FlushFileBuffers`, which would block the pipe thread until a slow reader caught up.
 
 Each pass queues up to 100 complete frames already in the buffer before reading more, so a burst of more than 100 requests in one read is never left waiting for further input. When frames remain, the loop runs again without idling. A pass that hits the limit logs `Reached max messages per iteration limit`, adding `complete frames still buffered` when the next pass will pick up a frame without new input. The 10 MB guard on an incomplete message is unchanged. The framing buffer and any half-sent message belong to the connection, so neither leaks into the next one.
 
 Nothing a departed bridge sent acts after teardown, on either transport. `EndClientConnection` empties the incoming queue, and a pause or production-mode message that a drain had already taken is checked against the connection it arrived on, under the same lock teardown uses, and dropped if that connection has closed. So a bridge that sends `pause_player` and exits before the game drains it leaves the player released and production mode off until the next bridge restores them.
+
+Nothing meant for a departed bridge reaches the next one either. Under the outgoing-queue lock, `EndClientConnection` marks the client gone and empties the outgoing queue, and a new connection advances the connection counter. A forwarded hook reads the counter when it starts and queues its event only if that connection is still current, so an event or [capture](#event-capture) that finishes after a reconnect is dropped and logged. Other outgoing messages, such as `lua_register`, are queued as before.
 
 ## Framing
 
@@ -125,8 +129,8 @@ A write boundary says nothing about where a message ends: one message can span s
 
 | Direction | Behavior |
 | --- | --- |
-| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. |
-| Incoming | Bytes accumulate in a buffer, and every complete segment up to a delimiter is queued as one message. |
+| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In an event with a capture result or error, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. |
+| Incoming | Bytes accumulate in a buffer, and every complete segment up to a delimiter is queued as one message. The bridge writes a delimiter inside a JSON string, such as one in a Lua script, with its leading `!` as `\u0021`, which the JSON parser decodes. |
 
 A single pipe write can therefore carry a batch of messages, which is how the bridge amortizes per-message overhead. The delimiter is a literal shared with the bridge, so the two ends have to stay in step; the bridge describes the same framing in its [connection page](../bridge-service/connection.md#message-framing).
 
@@ -190,7 +194,7 @@ Outgoing, game to bridge:
 | `type` | Purpose |
 | --- | --- |
 | `lua_response` | Result or error for a `lua_execute` or `lua_call`, tagged with the request `id`. |
-| `game_event` | A game event the bridge cares about. Gamecore events carry a payload shaped by the event's schema and an `id` of turn × 1,000,000 (a million sequence slots per turn) plus a running sequence. Lua broadcasts may carry a free-form table and get an id only when they ask for it. Gamecore events on the blacklist or without a schema are dropped before sending. |
+| `game_event` | A game event the bridge cares about. Gamecore events carry a payload shaped by the event's schema and an `id` of turn × 1,000,000 (a million sequence slots per turn) plus a running sequence. A gamecore event whose hook has a registered capture also carries `snapshot` or `snapshotError` ([Event capture](#event-capture)). Lua broadcasts may carry a free-form table and get an id only when they ask for it. Gamecore events on the blacklist or without a schema are dropped before sending. |
 | `lua_register` / `lua_unregister` | Sent when game-side Lua registers or drops a callable function, so the bridge learns what it may call. |
 | `external_call` | The game invoking a bridge-implemented function, carrying an `id` the bridge echoes back in its `external_response`, and an `async` flag that is true when game Lua passed a callback instead of waiting. |
 | `echo_response` | Answer to any message whose `type` matches no handler; it names the unmatched type in `original`. Doubles as a connectivity check. |
@@ -223,6 +227,33 @@ Inside the game, the service keeps registered functions in a private Lua registr
 
 - The service avoids `luaL_ref`. Its numbered slots come from a free list that the engine and every UI context share without a lock, while the service runs Lua from both the game-core and UI threads. A lost race on that list can give two functions the same slot, so calls to one silently run the other. Name keys avoid the list entirely.
 - If a function's entry is missing, `lua_call` answers `INVALID_FUNCTION`, and the MCP server registers the function again and retries.
+
+## Event capture
+
+An **event capture** lets MCP read game state at the moment of a forwarded hook. MCP registers a gameplay Lua function named `!CaptureGameEvent.<hook>`, and `ForwardGameEvent` runs it before the game continues and sends the result with the event. The contract for capture authors, including limits and error codes, is on the MCP [events page](../mcp-server/knowledge/events.md#capturing-state-with-an-event).
+
+**Registration.** `RegisterLuaFunction` treats the `!CaptureGameEvent.` prefix as reserved. It resolves the owner as for any function and, on desktop VP64, refuses a client-state owner before replacing or announcing anything, so `Game.RegisterFunction` raises a Lua error there. On single-state builds the owner is the shared gameplay state. Each registration adds the hook to a short list under the function lock, starting at a 64 KiB pool; replacing resets the pool, and unregistering or `ReleaseResources` removes it. With the list empty, a hook does no extra work. Otherwise it compares its name in place, without allocating.
+
+**At the hook.** Only a connected, forwarded gamecore hook with a schema can capture. In order, `ForwardGameEvent`:
+
+1. Reads the connection counter on entry, before any Lua work, and builds the event as before, including the visibility postprocessor and the 2 KB overflow check.
+2. Takes the drain section and checks that the service is still initialized and the connection still current. Otherwise it drops the event and logs `dropped: its connection ended`.
+3. Serializes the plain event and prebuilds the `CAPTURE_FAILED` and `SNAPSHOT_TOO_LARGE` frames, before Lua runs or any large buffer is allocated.
+4. Checks that the function is still registered to the gameplay state, then takes the gameplay Lua lock and runs one `lua_cpcall`. Inside that protected call it pushes the function and its arguments, calls it, converts the result and serializes it, so a Lua error at any step, including running out of memory while pushing arguments, ends up as `CAPTURE_FAILED`. C++ failures are caught inside and never cross Lua. The result stays on the Lua stack until serialization ends, because converted strings point into Lua's memory, and the stack top is restored on every exit.
+5. Converts the result with its own checked converter, not `ConvertLuaToJsonValue`, which would silently drop or coerce values. A number that is not a whole number up to 2^53 is stored as raw JSON text with the fewest of 15, 16 or 17 significant digits that reads back exactly, because ArduinoJson's own float output keeps only nine decimals. A full pool retries with a doubled pool up to 32 MiB, releasing the old one first. Each table's entries are allocated before their contents, which keeps sibling slots adjacent so ArduinoJson's 16-bit slot offsets on Win32 cannot overflow.
+6. Writes the event and snapshot into one owned frame that ends with the delimiter, escaping delimiters and raw control bytes, and stops at 16 MiB of snapshot JSON. A `nil` result sends the plain event unchanged. The prebuilt error frame is kept until this frame is complete, so a failed allocation at any point still sends the event with `snapshotError`.
+7. Queues the frame by swapping it into the outgoing queue, after checking the connection counter under the queue lock, then applies the existing 20 ms throttle when five or more messages are waiting.
+
+Each capture logs one `Capture` line to the connection log with its event ID, hook, outcome, frame and snapshot bytes, pool use, and the milliseconds spent in Lua, conversion, serialization, queueing and throttling, and in total from lookup to the end of the throttle. Neither the DLL, the bridge nor MCP logs snapshot contents.
+
+**Test faults.** The capture probe checks two failures that Lua cannot cause. Start the game with the environment variable `VOX_DEORUM_CAPTURE_FAULT` set to one of these words, and `Setup` logs a warning and arms the fault for each game load:
+
+| Value | Effect on the first capture that returns a value |
+| --- | --- |
+| `allocation` | The first pool allocation counts as failed. |
+| `serialization` | Encoding throws after the snapshot is written but before its frame is complete. |
+
+Either way the event arrives with `CAPTURE_FAILED`, its `Capture` line shows `fault=<value>`, and later captures run normally. Captures that return `nil` leave the fault armed.
 
 ## Flow control and game pacing
 

@@ -63,8 +63,19 @@ import { EventEmitter } from 'node:events';
 import { BridgeManager, type GameEvent } from '../../../src/bridge/manager.js';
 import { HttpClient, HttpError } from '../../../src/bridge/http-client.js';
 import { config } from '../../../src/utils/config.js';
+import { logger } from '../../../src/utils/logger.js';
 
 const PIPE_DELIM = '!@#$%^!';
+
+/** Record the message of every log entry at any level, including debug, until restored. */
+function recordLogs(): { lines: string[]; restore: () => void } {
+  const lines: string[] = [];
+  const spy = vi.spyOn(logger, 'write').mockImplementation((info: any) => {
+    lines.push(String(info.message));
+    return true;
+  });
+  return { lines, restore: () => spy.mockRestore() };
+}
 
 /** A minimal fake of the net.Socket the event pipe uses. */
 class FakeSocket extends EventEmitter {
@@ -486,9 +497,39 @@ describe('BridgeManager event-pipe parsing', () => {
     socket.emit('connect');
 
     const good: GameEvent = { type: 'ok', payload: {}, timestamp: 'ts' };
-    socket.emit('data', '{not json}' + PIPE_DELIM + JSON.stringify(good) + PIPE_DELIM);
+    // Valid JSON that is not an event object fails on its own, like unparsable text.
+    socket.emit('data', '{not json}' + PIPE_DELIM + 'null' + PIPE_DELIM + JSON.stringify(good) + PIPE_DELIM);
 
     expect(received).toEqual([good]);
+  });
+
+  it('preserves large captures and error events across delimiter splits and tiny chunks', () => {
+    const received: GameEvent[] = [];
+    manager.on('gameEvent', event => received.push(event));
+    manager.connectEventPipe();
+    socket.emit('connect');
+    const marker = 'snapshot-marker-0d7a';
+    const events = [
+      { id: 1, type: 'PlayerDoTurn', payload: {} },
+      { id: 2, type: 'PlayerDoneTurn', payload: {},
+        snapshot: { Marker: marker, [PIPE_DELIM]: 'café🌐'.repeat(400000) } },
+      { id: 3, type: 'PlayerDoneTurn', payload: {}, snapshotError: { code: 'CAPTURE_FAILED', message: PIPE_DELIM } },
+      { id: 4, type: 'PlayerDoTurn', payload: {} }
+    ];
+    const logs = recordLogs();
+    try {
+      for (const event of events) {
+        const frame = JSON.stringify(event).replace(/!(?=@#\$%\^!)/g, '\\u0021');
+        for (let pos = 0; pos < frame.length; pos += 37)
+          socket.emit('data', frame.slice(pos, pos + 37));
+        for (const character of PIPE_DELIM) socket.emit('data', character);
+      }
+    } finally {
+      logs.restore();
+    }
+    expect(received).toEqual(events);
+    expect(logs.lines.filter(line => line.includes(marker))).toEqual([]);
+    expect(logs.lines).toContainEqual(expect.stringMatching(/ 2 PlayerDoneTurn \(\d{7,} bytes\).*snapshot/));
   });
 });
 
@@ -524,6 +565,69 @@ describe('BridgeManager event-pipe -> SSE fallback & reconnect', () => {
     es.onmessage?.({ data: JSON.stringify(ev) });
 
     expect(received).toEqual([ev]);
+  });
+
+  it('delivers ordinary, large capture and error events in order over SSE without logging snapshots', () => {
+    const received: GameEvent[] = [];
+    manager.on('gameEvent', event => received.push(event));
+    const logs = recordLogs();
+    try {
+      manager.connectEventPipe();
+      socket.emit('error', new Error('pipe gone'));
+      const es = eventSourceInstances[0];
+      es.onopen?.();
+      const marker = 'snapshot-marker-91c4';
+      const events = [
+        { id: 1, type: 'PlayerDoTurn', payload: {}, timestamp: 't1' },
+        { id: 2, type: 'PlayerDoneTurn', payload: {}, timestamp: 't2',
+          snapshot: { Marker: marker, [PIPE_DELIM]: 'café🌐'.repeat(400000) } },
+        { id: 3, type: 'PlayerDoneTurn', payload: {}, timestamp: 't3',
+          snapshotError: { code: 'CAPTURE_FAILED' as const, message: marker } },
+        { id: 4, type: 'PlayerDoTurn', payload: {}, timestamp: 't4' },
+      ];
+      for (const event of events) es.onmessage?.({ data: JSON.stringify(event) });
+
+      expect(received).toEqual(events);
+      expect(logs.lines.filter(line => line.includes(marker))).toEqual([]);
+      expect(logs.lines).toContainEqual(expect.stringMatching(/ 2 PlayerDoneTurn \(\d{7,} bytes\).*snapshot/));
+      expect(logs.lines).toContainEqual(expect.stringMatching(/ 3 PlayerDoneTurn \(\d+ bytes\).*CAPTURE_FAILED/));
+    } finally {
+      logs.restore();
+    }
+  });
+
+  it('drops interrupted frames and retired callbacks when switching between feeds', () => {
+    const received: GameEvent[] = [];
+    manager.on('gameEvent', event => received.push(event));
+    manager.connectEventPipe();
+    socket.emit('connect');
+    const oldData = socket.listeners('data')[0];
+    socket.emit('data', '{"type":"stale","snapshot":"' + 'x'.repeat(2000000));
+    socket.emit('end');
+    const es = eventSourceInstances[0];
+    es.onopen?.();
+    const sseEvent = { id: 2, type: 'PlayerDoneTurn', payload: {}, snapshot: false };
+    es.onmessage?.({ data: JSON.stringify(sseEvent) });
+    const oldSSE = es.onmessage;
+    const oldSSEError = es.onerror;
+    const replacement = new FakeSocket();
+    netHolder.nextSocket = replacement;
+    vi.advanceTimersByTime(1000);
+    replacement.emit('connect');
+    expect(es.closed).toBe(true);
+    oldData('"}' + PIPE_DELIM);
+    oldSSE?.({ data: JSON.stringify(sseEvent) });
+    oldSSEError?.(new Error('late error'));
+    socket.emit('close');
+    const next = { id: 3, type: 'PlayerDoneTurn', payload: {}, snapshot: { Turn: 1 } };
+    replacement.emit('data', JSON.stringify(next) + PIPE_DELIM);
+    expect(received).toEqual([sseEvent, next]);
+    manager.disconnectStreams();
+    replacement.emit('data', JSON.stringify(next) + PIPE_DELIM);
+    replacement.emit('close');
+    vi.advanceTimersByTime(2000);
+    expect(received).toEqual([sseEvent, next]);
+    expect(eventSourceInstances).toHaveLength(1);
   });
 
   it('continues delivering pipe events without opening an SSE fallback while the pipe is healthy', () => {

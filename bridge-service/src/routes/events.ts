@@ -106,7 +106,7 @@ function flushEventBuffer(): void {
   if (eventChannel.activeSessions.length > 0) {
     try {
       eventChannel.activeSessions.map(session => session.batch(buffer));
-      logger.debug(`Flushed ${eventsForPipe.length} events to ${eventChannel.sessionCount} SSE clients`);
+      logger.debug(`Flushed ${eventsForPipe.length} events (${Buffer.byteLength(buffer.read())} bytes) to ${eventChannel.sessionCount} SSE clients`);
     } catch (error) {
       logger.error('Error flushing SSE event buffer:', error);
     }
@@ -133,6 +133,8 @@ function scheduleFlush(): void {
  * @param critical If true, flush the buffer immediately after adding this event
  */
 function broadcastEvent(gameEvent: GameEvent, critical: boolean = false): void {
+  const captured = gameEvent.snapshot !== undefined || gameEvent.snapshotError !== undefined;
+  if (captured) flushEventBuffer();
   // Add event to SSE buffer
   eventBuffer.push({
     id: gameEvent.id,
@@ -140,13 +142,15 @@ function broadcastEvent(gameEvent: GameEvent, critical: boolean = false): void {
     payload: gameEvent.payload,
     extraPayload: gameEvent.extraPayload,
     visibility: gameEvent.visibility,
+    snapshot: gameEvent.snapshot,
+    snapshotError: gameEvent.snapshotError,
   }, 'message');
 
   // Add event to pipe buffer
   eventArrayForPipe.push(gameEvent);
 
   // Determine if we should flush
-  if (critical || eventArrayForPipe.length >= BATCH_SIZE_LIMIT) {
+  if (critical || captured || eventArrayForPipe.length >= BATCH_SIZE_LIMIT) {
     flushEventBuffer();
   } else {
     scheduleFlush();
@@ -171,7 +175,9 @@ dllConnector.on('game_event', (eventData: GameEventMessage) => {
     id: eventData.id,
     payload: eventData.payload,
     extraPayload: eventData.extraPayload,
-    visibility: eventData.visibility
+    visibility: eventData.visibility,
+    snapshot: eventData.snapshot,
+    snapshotError: eventData.snapshotError
   });
 });
 

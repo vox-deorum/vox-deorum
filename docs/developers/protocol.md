@@ -53,9 +53,13 @@ This direction is a continuous push, not a request/response.
 
 **1. The game emits an event.** As turns play out, the gamecore fires events the connection service cares about, but only because the [civ5-mod](civ5-mod/overview.md) armed the `EVENTS_*` options at activation. Each becomes a `game_event` message with a unique id derived from the turn and a running sequence number, queued outbound and written to the pipe.
 
+If MCP registered a **capture** for that hook, the game first runs it in gameplay Lua and waits for the result, then sends it in the event's `snapshot` field. The snapshot therefore describes the game at the event's moment, even when MCP reads it turns later. A capture that fails sends `snapshotError` with the original event ([capturing state with an event](mcp-server/knowledge/events.md#capturing-state-with-an-event)).
+
 **2. The bridge fans it out.** The bridge connector sees an inbound message that matches no pending request, so it re-emits it by `type`. The event routes pick it up and broadcast it over **Server-Sent Events** to HTTP clients, over a **second outbound named pipe** to local subscribers, or both.
 
-Both transports use the same `!@#$%^!` framing. Events are batched on a short time and count window so a busy turn doesn't flood subscribers ([bridge-service/connection.md](bridge-service/connection.md)).
+The event pipe separates events with the same `!@#$%^!` delimiter as the DLL pipe. SSE sends each event as its own SSE message, so its JSON data can hold the delimiter text as written. Events are batched on a short time and count window so a busy turn doesn't flood subscribers, and an event with a snapshot is sent alone, right after the events before it ([bridge-service/connection.md](bridge-service/connection.md)).
+
+While each link stays connected, every event arrives whole and in the order the game produced it, however slowly a reader drains. A disconnect at either hop can lose the event being written. Neither hop replays it, and the next connection starts at the next complete event. This is separate from game resync, where the MCP store replaces its event log after a reload or reconnect.
 
 **3. The MCP server consumes and stores it.** The `BridgeManager` subscribes to that feed, preferring the local event pipe and falling back to SSE ([mcp-server/bridge.md](mcp-server/bridge.md)). Each event is validated against its schema, analyzed for visibility (who could see it), and recorded in the knowledge store. Periodic state snapshots fill in the rest. See [how game events are processed](mcp-server/knowledge/events.md) and [what the knowledge store records](mcp-server/knowledge/overview.md).
 

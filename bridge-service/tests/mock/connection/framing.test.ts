@@ -6,7 +6,7 @@
  * below guard the wire contract rather than DLLConnector's decoder directly.
  */
 
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { DLLConnector } from '../../../src/services/dll-connector.js';
 import { waitForEvent } from '../../test-utils/helpers.js';
@@ -78,6 +78,39 @@ describe('DLLConnector framing', () => {
     await expect(pending).resolves.toMatchObject({ success: true, result: 'café' });
   });
 
+  it('delivers large captures and their neighbors whole and in order', async () => {
+    const events = [
+      { type: 'game_event', id: 81000001, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+      { type: 'game_event', id: 81000002, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
+        snapshot: { Turn: 81, [delimiter]: (delimiter + '@#$%^! café🌐').repeat(180000) } },
+      { type: 'game_event', id: 82000001, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
+        snapshotError: { code: 'CAPTURE_FAILED', message: delimiter } },
+      { type: 'game_event', id: 82000002, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+    ];
+    const received: unknown[] = [];
+    const append = (event: unknown) => received.push(event);
+    connector.on('game_event', append);
+    try {
+      const framed = events.map(event => JSON.stringify(event).replace(/!(?=@#\$%\^!)/g, '\\u0021')).join(delimiter) + delimiter;
+      const bytes = Buffer.from(framed);
+      for (let offset = 0; offset < bytes.length; offset += 32767)
+        peer.sendBytes(bytes.subarray(offset, offset + 32767));
+      await vi.waitFor(() => expect(received).toHaveLength(events.length), { timeout: 10000 });
+      expect(received).toEqual(events);
+    } finally {
+      connector.off('game_event', append);
+    }
+  });
+
+  it('sends a request whose script contains the delimiter as one frame', async () => {
+    const script = `return { ["${delimiter}"] = "${delimiter}@#$%^! café" }`;
+    const pending = connector.send({ type: 'lua_execute', script }, 2000);
+    const request = await peer.waitForMessage((message) => message.type === 'lua_execute');
+    expect(request.script).toBe(script);
+    peer.sendFrames(JSON.stringify({ type: 'lua_response', id: request.id, success: true, result: true }));
+    await expect(pending).resolves.toMatchObject({ success: true, result: true });
+  });
+
   // C2, C3, C4: one write, out of order, with a bad frame and an unknown id.
   it('settles each request from its own reply in a coalesced write', async () => {
     const first = connector.send({ type: 'lua_call', function: 'BatchFirst', args: {} }, 2000);
@@ -122,4 +155,44 @@ describe('DLLConnector framing', () => {
 
     await expect(pending).resolves.toMatchObject({ success: true, result: 'fresh' });
   });
+
+  // A capture cut by a disconnect is dropped; the next connection's capture arrives whole, once.
+  it('drops a large capture cut by a disconnect and delivers the next capture once', async () => {
+    const received: unknown[] = [];
+    const append = (event: unknown) => received.push(event);
+    const reads = vi.spyOn(connector as any, 'receive');
+    connector.on('game_event', append);
+    try {
+      const cut = { type: 'game_event', id: 90000001, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
+        snapshot: { Turn: 90, Text: 'café🌐'.repeat(300000) } };
+      const bytes = Buffer.from(JSON.stringify(cut));
+      // Stop halfway through the snapshot, inside a four-byte character.
+      const end = bytes.indexOf(Buffer.from('🌐'), Math.floor(bytes.length / 2)) + 2;
+      const disconnected = waitForEvent(connector, 'disconnected', 5000);
+      const reconnected = waitForEvent(connector, 'connected', 5000);
+      const clientConnected = waitForEvent(peer, 'client_connected', 5000);
+      peer.sendBytes(bytes.subarray(0, end));
+      // Disconnect only once the connector holds the whole prefix, apart from the split character.
+      await vi.waitFor(() => {
+        const read = reads.mock.calls.reduce((sum, [data]) => sum + Buffer.byteLength(data as any), 0);
+        expect(read).toBeGreaterThanOrEqual(end - 2);
+      }, { timeout: 5000 });
+
+      await peer.stop();
+      await disconnected;
+      await peer.start();
+      await Promise.all([reconnected, clientConnected]);
+
+      const next = { ...cut, id: 91000001, snapshot: { Turn: 91, Text: '🌐café'.repeat(300000) } };
+      const ordinary = { type: 'game_event', id: 91000002, event: 'PlayerDoTurn', payload: { PlayerID: 0 } };
+      const framed = Buffer.from(JSON.stringify(next) + delimiter + JSON.stringify(ordinary) + delimiter);
+      for (let offset = 0; offset < framed.length; offset += 65531)
+        peer.sendBytes(framed.subarray(offset, offset + 65531));
+      await vi.waitFor(() => expect(received).toHaveLength(2), { timeout: 10000 });
+      expect(received).toEqual([next, ordinary]);
+    } finally {
+      connector.off('game_event', append);
+      reads.mockRestore();
+    }
+  }, 20000);
 });

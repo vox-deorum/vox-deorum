@@ -86,11 +86,17 @@ export class EventPipe {
 
     try {
       // Send as a batch using the delimiter format (same as dll-connector)
-      const batchData = events.map(event => JSON.stringify(event)).join('!@#$%^!');
+      const batchData = events.map(event => {
+        const json = JSON.stringify(event);
+        // Replace the leading bang, including when delimiter occurrences overlap.
+        return event.snapshot !== undefined || event.snapshotError !== undefined
+          ? json.replace(/!(?=@#\$%\^!)/g, '\\u0021')
+          : json;
+      }).join('!@#$%^!');
       ipc.server.broadcast(batchData + '!@#$%^!');
 
       if (this.connectedClientsCount > 0)
-        logger.debug(`Broadcast batch of ${events.length} events to ${this.connectedClientsCount} clients`);
+        logger.debug(`Broadcast batch of ${events.length} events (${Buffer.byteLength(batchData)} bytes) to ${this.connectedClientsCount} clients`);
     } catch (error) {
       logger.error('Error broadcasting event batch:', error);
     }

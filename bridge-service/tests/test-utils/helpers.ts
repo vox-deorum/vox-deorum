@@ -2,12 +2,35 @@
  * Common test helper functions for bridge-service tests
  */
 
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import request from 'supertest';
 import { Application } from 'express';
 import type { Server } from 'node:http';
 import bridgeService from '../../src/service.js';
 import { pauseManager } from '../../src/services/pause-manager.js';
+import { logger } from '../../src/utils/logger.js';
+
+/**
+ * Record the text of every log entry at any level, including debug, until restored.
+ * Each entry joins the message with its extra arguments, so a test can check what a
+ * log line would show.
+ */
+export function recordLogs(): { lines: string[]; restore: () => void } {
+  const lines: string[] = [];
+  const text = (value: unknown) => {
+    if (value instanceof Error) return value.message;
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  };
+  const spy = vi.spyOn(logger, 'write').mockImplementation((info: any) => {
+    lines.push([String(info.message), ...(info[Symbol.for('splat')] ?? []).map(text)].join(' '));
+    return true;
+  });
+  return { lines, restore: () => spy.mockRestore() };
+}
 
 /**
  * Check the HTTP error envelope and, if requested, part of its message.
