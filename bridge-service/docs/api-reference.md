@@ -128,6 +128,8 @@ Get detailed service statistics including connection info, function counts, even
 curl http://127.0.0.1:5000/stats
 ```
 
+While an isolated TCP game is paired, `dll` also includes `instance` (the accepted instance name), `remotePort` (the socket's actual remote port) and `pauseMutex` (the private mutex confirmed by the game). These fields disappear on disconnect. Compare them and `eventPipe.pipeName` with the isolated launch's discovery file.
+
 ### Graceful Shutdown
 
 **POST** `/shutdown`
@@ -374,7 +376,7 @@ curl http://127.0.0.1:5000/external/functions
 
 **POST** `/external/pause`
 
-Pause the game by holding the Windows mutex `TurnByTurn` until `POST /external/resume`. This pause is independent of per-player auto-pause.
+Pause the game by holding the Windows mutex `TurnByTurn` until `POST /external/resume`. An isolated TCP game uses its confirmed `VOX_DEORUM_PAUSE_MUTEX_NAME` instead. This pause is independent of per-player auto-pause.
 
 **Request Body:** `{}` (empty object)
 

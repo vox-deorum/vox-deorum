@@ -21,6 +21,7 @@
 import ipc from 'node-ipc';
 import { EventEmitter } from 'events';
 import { StringDecoder } from 'node:string_decoder';
+import type { Socket } from 'node:net';
 import { v4 as uuidv4 } from 'uuid';
 import guardTimeout from 'guard-timeout';
 import { createLogger } from '../utils/logger.js';
@@ -60,6 +61,7 @@ interface ConnectionAttempt {
   resolve: (connected: boolean) => void;
   reader: FrameReader;
   decoder: StringDecoder;
+  pairing?: { instance: string; pauseMutex: string; remotePort: number };
 }
 
 /**
@@ -263,6 +265,16 @@ export class DLLConnector extends EventEmitter {
     }
     const where = `${tcpHost}:${attempt.port}`;
     if (reply?.type === 'connection_ready' && reply.instance === attempt.instance) {
+      const pauseMutex = config.gamepipe.pauseMutex;
+      if (pauseMutex !== undefined) {
+        const client = ipc.of[attempt.instance] as (typeof ipc.of[string]) & { socket?: Socket };
+        const remotePort = client.socket?.remotePort;
+        if (reply.pauseMutex !== pauseMutex || remotePort !== attempt.port || remotePort === undefined) {
+          this.failAttempt(attempt, `Game at ${where} did not confirm private pause mutex "${pauseMutex}" (received "${String(reply.pauseMutex)}"). Use the matching Release DLL from this checkout.`);
+          return;
+        }
+        attempt.pairing = { instance: reply.instance, pauseMutex: reply.pauseMutex, remotePort };
+      }
       clearTimeout(attempt.timer);
       attempt.paired = true;
       this.connected = true;
@@ -555,7 +567,8 @@ export class DLLConnector extends EventEmitter {
     return {
       connected: this.connected,
       pendingRequests: this.pendingRequests.size,
-      reconnectAttempts: this.reconnectAttempts
+      reconnectAttempts: this.reconnectAttempts,
+      ...this.attempt?.pairing
     };
   }
 }

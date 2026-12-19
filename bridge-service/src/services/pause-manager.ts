@@ -5,6 +5,7 @@
 import { createLogger } from '../utils/logger.js';
 import { dllConnector } from './dll-connector.js';
 import { IPCMessage, PauseMessage, ProductionModeMessage } from '../types/event.js';
+import { config } from '../utils/config.js';
 
 const logger = createLogger('PauseManager');
 export const MaxCivs = 64; // From base.js schema
@@ -34,7 +35,7 @@ class PauseManager {
   // Manual pause state (only external/manual pauses); the game is paused while mutex !== null
   private mutex: any = null;
   private readonly mutexName =
-    (process.env.NODE_ENV === 'test' && process.env.TEST_PAUSE_MUTEX_NAME) || 'TurnByTurn';
+    config.gamepipe.pauseMutex ?? ((process.env.NODE_ENV === 'test' && process.env.TEST_PAUSE_MUTEX_NAME) || 'TurnByTurn');
   // Vox Deorum: Production mode state (synced with DLL)
   private productionMode = false;
 

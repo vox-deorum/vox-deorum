@@ -98,6 +98,33 @@ scripts\vox-deorum.cmd --keep-open
 
 The launcher prefers a bundled Node under `node/` and falls back to a system install. It automatically runs the compiled build (`dist/`) when source isn't present, or the source directly when it is.
 
+### Isolated Windows headless checks
+
+Use a separate developer checkout, with the matching [Release DLL and standalone server](../civ5-dll/building.md) built there. Do not deploy the test build. If another Vox Deorum session is running, opt into a private headless launch:
+
+```powershell
+$env:VD_ISOLATED_RUN_DIR = "$PWD\temp\checks\settings-check-1"
+scripts\vox-deorum.cmd strategist --config self-play.json --headless
+Remove-Item Env:VD_ISOLATED_RUN_DIR
+```
+
+Set the variable to an absolute, unused directory under the checkout's `temp/checks`. The launcher creates it and refuses an existing directory. It also refuses a path over 108 characters. The game cannot open files whose path exceeds the Windows limit of 260 characters, and its deepest recording files sit about 150 characters below the run directory. For example, a checkout path of 86 characters leaves nine characters for the name after `\temp\checks\`. Use a local built-in AI config (for example, [self-play.json](../../../scripts/linux/self-play.json)) to run without model credentials. The launcher selects its own HTTP ports, game TCP port and instance, event pipe and pause mutex. It starts each service after discovering the previous one's actual address, then publishes `endpoints.json` for this run. Ordinary launches still require ports 4000 and 5000.
+
+Press Q or create an empty `stop` file in the run directory from another terminal to stop the isolated stack. The launcher owns all its descendants through a Windows Job Object; shutdown cannot kill a different Civilization V process. The run directory retains diagnostics and private saves. `--keep-open` and `--wait` are unavailable in this mode.
+
+A fresh run has no saves, so an isolated `--load` needs `VD_ISOLATED_LOAD_SAVE`, the absolute path of one `.Civ5Save` file. The launcher copies it into the run's private `ModdedSaves\single` folder before starting any service, and that copy is the only save the game can load. For example, to resume a checkpoint that an earlier check left behind:
+
+```powershell
+$env:VD_ISOLATED_RUN_DIR = "$PWD\temp\checks\resume-1"
+$env:VD_ISOLATED_LOAD_SAVE = "$PWD\temp\checks\settings-check-1\Documents\My Games\Sid Meier's Civilization 5\ModdedSaves\single\auto\VD-2bc16883-43dc-4f33-933a-669d3759bec4-12.Civ5Save"
+scripts\vox-deorum.cmd strategist --config self-play.json --headless --load
+Remove-Item Env:VD_ISOLATED_RUN_DIR, Env:VD_ISOLATED_LOAD_SAVE
+```
+
+The source file is only read. The launcher refuses `--load` without the variable, the variable without `--load`, a missing or empty file, a victory copy (`-Victory.Civ5Save`), and a name whose private copy would exceed the 259-character path limit. In each case it stops before creating the run directory.
+
+The [check procedure](../testing.md#isolated-windows-headless-checks) covers discovering the MCP endpoint, waiting for game readiness, and stopping from a script. Use this mode only for headless checks in separate checkouts; checks editing installed mod inputs, desktop games and shared experiment outputs still need exclusive access.
+
 To run a single service by hand during development, use its own scripts in `bridge-service/`, `mcp-server/`, or `vox-agents/`:
 
 - `npm run dev` for watch mode with hot reload.

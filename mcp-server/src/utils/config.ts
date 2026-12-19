@@ -154,6 +154,10 @@ export function loadConfig(): MCPServerConfig {
   const eventPipeEnabled = process.env.EVENTPIPE_ENABLED === 'true' || fileConfig.bridgeService?.eventPipe?.enabled || defaultConfig.bridgeService.eventPipe?.enabled || false;
   const eventPipeName = process.env.EVENTPIPE_NAME || fileConfig.bridgeService?.eventPipe?.name || defaultConfig.bridgeService.eventPipe?.name || 'vox-deorum-events';
   const gameDataPath = process.env.DB_GAME_DATA_PATH || fileConfig.database?.gameDataPath;
+  if (process.env.VD_ISOLATED_RUN_DIR &&
+      (!path.isAbsolute(process.env.DB_DOCUMENTS_PATH ?? '') || !path.isAbsolute(process.env.DB_GAME_DATA_PATH ?? ''))) {
+    throw new Error('Isolated MCP Server requires private DB_DOCUMENTS_PATH and DB_GAME_DATA_PATH');
+  }
 
   const config: MCPServerConfig = {
     server: {

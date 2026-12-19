@@ -192,4 +192,32 @@ describe('archiveGameData capture wiring', () => {
     await expect(fs.access(path.join(hostRoot, gameId))).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(fs.access(captureRoot)).resolves.toBeUndefined();
   });
+
+  it('takes only private saves and recordings when the installed user folder has newer files', async () => {
+    const installed = path.join(root, 'installed');
+    const appData = path.join(root, 'localappdata');
+    vi.stubEnv('LOCALAPPDATA', appData);
+    vi.stubEnv('VD_ISOLATED_RUN_DIR', root);
+    vi.stubEnv('VOX_RL_CAPTURE_ROOT', path.dirname(captureRoot));
+    await writeFileUnder(appData, 'Vox Populi 64-bit patch/installer-folders.txt', `mygames\t${installed}\n`);
+    const installedSaves = path.join(installed, 'ModdedSaves', 'single', 'auto');
+    await writeFileUnder(installedSaves, 'AutoSave.Civ5Save', 'UNRELATED');
+    await writeFileUnder(installedSaves, 'VD-test-host-Victory.Civ5Save', 'UNRELATED VICTORY');
+    await writeRecording(path.join(installed, 'VoxDeorumRL', gameId));
+    await fs.utimes(path.join(savesDir, 'auto.Civ5Save'), 1, 1);
+    const latest = await archive();
+    expect(await fs.readFile(latest!.savePath, 'utf8')).toBe('SAVE');
+    const databasePath = path.join(workDir, 'data', `${gameId}.db`);
+    await writeDatabase(databasePath, 'game');
+    await writeRecording(captureRoot);
+    await writeFileUnder(savesDir, 'VD-test-host-Victory.Civ5Save', 'PRIVATE VICTORY');
+    const result = await archiveRetainedGameData({ gameId, databasePath }, {
+      prefix: 'VD-test-host', saves: 'final', rlRecording: true,
+    });
+    expect(result.complete).toBe(true);
+    expect(await fs.readFile(result.save!, 'utf8')).toBe('PRIVATE VICTORY');
+    await expect(fs.access(captureRoot)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await fs.readFile(path.join(installedSaves, 'VD-test-host-Victory.Civ5Save'), 'utf8')).toBe('UNRELATED VICTORY');
+    expect(await fs.readFile(path.join(installed, 'VoxDeorumRL', gameId, streamPath))).toEqual(streamBytes);
+  });
 });

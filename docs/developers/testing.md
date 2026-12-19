@@ -85,6 +85,41 @@ Only the resolved `mock` tier uses the Node socket guard and blocks unfaked chil
 
 The browser tier uses installed Edge or Chrome to render built assets from a loopback fixture host. The Pictogram Bulletin test checks page requests against that host. Page request interception cannot measure browser or operating-system background traffic.
 
+### Isolated Windows headless checks
+
+Use the [isolated Windows launcher](distribution/setup.md#isolated-windows-headless-checks) when checking a real headless game while another stack holds ports 4000 and 5000. Build the matching Release gamecore and server in a separate checkout. No deployment or model keys are needed for a built-in AI game.
+
+A check script follows these steps:
+
+1. Choose an absolute, unused `temp/checks/<name>` directory in the checkout, with a short name so the whole path stays within 108 characters. Set `VD_ISOLATED_RUN_DIR` in the child environment and start `scripts\vox-deorum.cmd strategist --config self-play.json --headless`. Keep the launcher process and the chosen path. The launcher creates the directory exclusively. To resume a save instead, also set `VD_ISOLATED_LOAD_SAVE` to its absolute path and add `--load`; the launcher [copies that save](distribution/setup.md#isolated-windows-headless-checks) into the run's private saves before any service starts.
+2. Wait up to four minutes for its `endpoints.json` file, while checking that the launcher still runs. The file appears atomically, after all three HTTP services have listened. For example:
+
+   ```json
+   {
+     "bridge": "http://127.0.0.1:52114",
+     "mcp": "http://127.0.0.1:52115/mcp",
+     "gamepipe": "vd-2bc1688343dc4f33933a669d3759bec4",
+     "gameTcpPort": 52116,
+     "pauseMutex": "TurnByTurn_vd-2bc1688343dc4f33933a669d3759bec4",
+     "eventPipe": "events_vd-2bc1688343dc4f33933a669d3759bec4"
+   }
+   ```
+
+3. Validate all fields. Connect an MCP HTTP client to `mcp` and install a handler for `vox-deorum/game-event` before connecting. Wait for `GameSwitched` and keep `data.gameID` for assertions. A newly connected client receives this notification even if the game's mappings were already ready. Give this step its own deadline (the real check allows 15 minutes for a first game data build), separate from the service discovery deadline. HTTP health alone is insufficient for game queries.
+4. Call game tools such as `get-game-settings` and observe subsequent `PlayerDoneTurn` events. For connection checks, compare the discovery identity with `GET /stats` at `bridge`: `dll.instance`, `dll.remotePort`, `dll.pauseMutex`, and `eventPipe.pipeName`. Recovery keeps these identities and the private save prefix. Fail on invalid discovery, an early exit, disconnect before a query, or timeout. Never substitute default ports or reuse an earlier run's discovery.
+5. In a finally block, close the MCP client and write an empty `stop` file to the same directory. Allow up to 210 seconds for the launcher to finish (Vox Agents first, then MCP and Bridge, with forced job cleanup if needed). If the launcher hangs, terminate its own PowerShell owner after checking the PID and start time recorded in `owner.json`. Closing its job handle stops only its descendants. Confirm exit before cleaning transient files; keep the private results and diagnostics. Never search for an image name to kill.
+
+Run the repeatable checks from the repository root:
+
+```powershell
+node scripts/tests/isolated-launcher-check.mjs
+node scripts/tests/isolated-headless-check.mjs
+```
+
+The launcher check uses fake services and default-port listeners, tests refusal and cancellation, and checks whether surviving descendants are terminated. If either default is already held, it observes the original listener PID without connecting or stopping it. The game check starts a two-seat built-in AI game, verifies settings, advance, pause and recovery before stopping, then tests abrupt teardown. In Sloth request the Windows game-check resource for the second command.
+
+Private saves and recordings live under the run's `Documents` folder; native run directories and diagnostics live under the run's `tmp` folder. Knowledge, telemetry, archive and game-data snapshots stay in the checkout. Installed game inputs are read by the [game data builder](vox-agents/agents/strategists/game-session.md#game-data). Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds or launchers in the same checkout.
+
 ### Game data comparison
 
 After a change to the game data builder, VP or VD's database files, compare the generated gameplay and localization databases against desktop Civ V. On Windows, build the [Release standalone server](civ5-dll/building.md), enable CP, VP, EUI Compatibility Files and VD in Civ V, and exit after loading the mods. If the installed mods changed since the last desktop load, repeat that load to refresh the reference cache. Run from the repository root with Civ V closed:

@@ -9,5 +9,6 @@ export function configureMockBindings(): void {
   process.env.EVENTPIPE_NAME = `vox-deorum-events-test-${id}`;
   process.env.EVENTPIPE_ENABLED = 'false';
   process.env.TEST_PAUSE_MUTEX_NAME = `vox-deorum-pause-test-${id}`;
+  delete process.env.VOX_DEORUM_PAUSE_MUTEX_NAME;
   delete process.env.BRIDGE_SHUTDOWN_URL_FILE;
 }

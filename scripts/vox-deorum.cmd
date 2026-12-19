@@ -38,6 +38,7 @@ if not defined NODE_FOUND (
 :: Exit if no Node.js found
 if not defined NODE_FOUND (
     echo [ERROR] Node.js not found. Install it or place a portable version in: %BUNDLED_NODE%
+    if defined VD_ISOLATED_RUN_DIR goto :isolated_invalid
     pause
     exit /b 1
 )
@@ -45,6 +46,7 @@ if not defined NODE_FOUND (
 where curl >nul 2>&1
 if errorlevel 1 (
     echo [ERROR] curl.exe not found in PATH. Windows curl is required for graceful shutdown.
+    if defined VD_ISOLATED_RUN_DIR goto :isolated_invalid
     pause
     exit /b 1
 )
@@ -56,6 +58,8 @@ set "KEEP_OPEN="
 set "VOX_MODE="
 set "ADDITIONAL_ARGS="
 set "HEADLESS="
+set "WAIT_GAME="
+set "LOAD_GAME="
 for %%a in (%*) do (
     if /i "%%~a"=="--keep-open" (
         set "KEEP_OPEN=1"
@@ -65,10 +69,42 @@ for %%a in (%*) do (
         set "VOX_MODE=%%~a"
     ) else (
         if /i "%%~a"=="--headless" set "HEADLESS=1"
+        if /i "%%~a"=="--wait" set "WAIT_GAME=1"
+        if /i "%%~a"=="-w" set "WAIT_GAME=1"
+        if /i "%%~a"=="--load" set "LOAD_GAME=1"
+        if /i "%%~a"=="-l" set "LOAD_GAME=1"
         set "ADDITIONAL_ARGS=!ADDITIONAL_ARGS! %%a"
     )
 )
 if not defined VOX_MODE set "VOX_MODE=webui"
+
+if defined VD_ISOLATED_RUN_DIR (
+    if /i not "%VOX_MODE%"=="strategist" (
+        echo [ERROR] VD_ISOLATED_RUN_DIR requires the strategist mode.
+        goto :isolated_invalid
+    )
+    if not defined HEADLESS (
+        echo [ERROR] VD_ISOLATED_RUN_DIR requires --headless.
+        goto :isolated_invalid
+    )
+    if defined KEEP_OPEN (
+        echo [ERROR] VD_ISOLATED_RUN_DIR cannot be used with --keep-open.
+        goto :isolated_invalid
+    )
+    if defined WAIT_GAME (
+        echo [ERROR] VD_ISOLATED_RUN_DIR cannot be used with --wait.
+        goto :isolated_invalid
+    )
+    rem A fresh run has no saves, so --load needs the one save the launcher copies in before startup.
+    if defined LOAD_GAME if not defined VD_ISOLATED_LOAD_SAVE (
+        echo [ERROR] An isolated --load needs VD_ISOLATED_LOAD_SAVE, the .Civ5Save file to copy into the run's private saves.
+        goto :isolated_invalid
+    )
+    if defined VD_ISOLATED_LOAD_SAVE if not defined LOAD_GAME (
+        echo [ERROR] VD_ISOLATED_LOAD_SAVE is only used with --load.
+        goto :isolated_invalid
+    )
+)
 
 :: Headless games each get a game data snapshot under temp\runs; MCP reads the connected game's own.
 if defined HEADLESS for %%i in ("%~dp0..\temp\runs") do set "DB_GAME_DATA_PATH=%%~fi"
@@ -90,6 +126,15 @@ if not exist "%~dp0..\vox-agents\src\index.ts" (
     :: Map webui to start; all other modes pass through as-is
     if "%VOX_MODE%"=="webui" set "VOX_MODE=start"
 )
+
+:: Determine service commands based on source availability.
+set "BRIDGE_COMMAND=start"
+if not exist "%~dp0..\bridge-service\src\index.ts" set "BRIDGE_COMMAND=start:dist"
+set "MCP_COMMAND=start"
+if not exist "%~dp0..\mcp-server\src\index.ts" set "MCP_COMMAND=start:dist"
+
+:: Isolated runs have their own process containment and sequential discovery.
+if defined VD_ISOLATED_RUN_DIR goto :isolated_start
 
 set "RUN_ID=%RANDOM%%RANDOM%%RANDOM%"
 set "GRACEFUL_STOP_TIMEOUT=30"
@@ -118,18 +163,6 @@ if defined HEADLESS echo [INFO] MCP reads each headless game's data from !DB_GAM
 if defined KEEP_OPEN echo [INFO] Service windows will remain open after their commands exit.
 echo [INFO] Starting services in order...
 echo.
-
-:: Determine bridge-service command based on source availability
-set "BRIDGE_COMMAND=start"
-if not exist "%~dp0..\bridge-service\src\index.ts" (
-    set "BRIDGE_COMMAND=start:dist"
-)
-
-:: Determine mcp-server command based on source availability
-set "MCP_COMMAND=start"
-if not exist "%~dp0..\mcp-server\src\index.ts" (
-    set "MCP_COMMAND=start:dist"
-)
 
 set "BRIDGE_PID="
 set "MCP_PID="
@@ -544,3 +577,11 @@ if defined KEEP_OPEN (
 call :cleanup_temp_files
 endlocal
 exit /b 1
+
+:isolated_invalid
+endlocal
+exit /b 1
+
+:isolated_start
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0isolated-run.ps1"
+endlocal & exit /b %errorlevel%

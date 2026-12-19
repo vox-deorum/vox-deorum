@@ -114,6 +114,7 @@ describe('DLL connection over loopback TCP', () => {
     for (const peer of peers.splice(0)) await peer.stop();
     config.gamepipe.id = saved.id;
     config.gamepipe.tcpPort = saved.tcpPort;
+    config.gamepipe.pauseMutex = saved.pauseMutex;
     config.eventpipe.enabled = saved.eventpipe.enabled;
     config.eventpipe.name = saved.eventpipe.name;
   });
@@ -134,6 +135,33 @@ describe('DLL connection over loopback TCP', () => {
     const event = waitForEvent(dllConnector, 'game_event', 3000);
     peer.sendFrames({ type: 'game_event', id: 1, event: 'TurnStarted', payload: { turn: 3 } });
     expect(await event).toMatchObject({ event: 'TurnStarted', payload: { turn: 3 } });
+  });
+
+  it('refuses a stale or wrong pause contract and reports the accepted identity through recovery', async () => {
+    const peer = await startPeer('game-private');
+    useTcp(peer.port, 'game-private');
+    config.gamepipe.pauseMutex = 'TurnByTurn_private';
+    expect(await dllConnector.connect()).toBe(false);
+    expect(dllConnector.getStats()).not.toHaveProperty('instance');
+    expect(peer.messages).toEqual([]);
+
+    peer.pauseMutex = 'TurnByTurn_wrong';
+    const refused = waitForEvent(dllConnector, 'disconnected', 5000);
+    await refused;
+    expect(dllConnector.isConnected()).toBe(false);
+    expect(peer.messages).toEqual([]);
+
+    peer.pauseMutex = config.gamepipe.pauseMutex;
+    await waitForEvent(dllConnector, 'connected', 5000);
+    const stats = { instance: peer.instance, pauseMutex: peer.pauseMutex, remotePort: peer.port };
+    expect(dllConnector.getStats()).toMatchObject(stats);
+    const disconnected = waitForEvent(dllConnector, 'disconnected', 5000);
+    const reconnected = waitForEvent(dllConnector, 'connected', 5000);
+    peer.dropClient();
+    await disconnected;
+    expect(dllConnector.getStats()).not.toHaveProperty('pauseMutex');
+    await reconnected;
+    expect(dllConnector.getStats()).toMatchObject(stats);
   });
 
   it('reassembles split frames and splits combined ones', async () => {

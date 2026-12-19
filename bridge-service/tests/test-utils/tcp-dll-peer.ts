@@ -33,6 +33,7 @@ export class TcpDllPeer extends EventEmitter {
   /** Connections accepted, including refused and extra ones. */
   connections = 0;
   mode: TcpPeerMode = 'pair';
+  pauseMutex?: string;
   port = 0;
   /**
    * Bytes sent with every reply that ends an unpaired connection, in the same write: after
@@ -159,7 +160,7 @@ export class TcpDllPeer extends EventEmitter {
       return;
     }
     this.paired = true;
-    socket.write(JSON.stringify({ type: 'connection_ready', instance: this.instance }) + delimiter);
+    socket.write(JSON.stringify({ type: 'connection_ready', instance: this.instance, pauseMutex: this.pauseMutex }) + delimiter);
     this.emit('paired', socket);
   }
 

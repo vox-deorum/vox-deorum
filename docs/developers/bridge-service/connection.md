@@ -1,6 +1,6 @@
 # bridge-service: DLL Connection
 
-The bridge talks to the game over a Windows named pipe by default, or over loopback TCP when the game runs under Wine on Linux. The **DLL connector** (`bridge-service/src/services/dll-connector.ts`) owns that link: connecting, framing messages, tracking responses, and recovering from disconnects.
+The bridge talks to the game over a Windows named pipe by default, or over loopback TCP for isolated Windows checks and games under Wine on Linux. The **DLL connector** (`bridge-service/src/services/dll-connector.ts`) owns that link: connecting, framing messages, tracking responses, and recovering from disconnects.
 
 The bridge is the **sole client** of the game's pipe or TCP port; the DLL is the server that creates it and waits. This page describes the bridge end and [civ5-dll/connection.md](../civ5-dll/connection.md) describes the DLL end. They share one wire format, so read them together.
 
@@ -84,12 +84,15 @@ sequenceDiagram
 
 - The bridge sends `connection_hello` as soon as the socket connects. The message shapes are in [message-types.md](../../../bridge-service/docs/message-types.md#connection-setup-tcp-only).
 - Only `connection_ready` with exactly the bridge's own name pairs. A refusal, any other first message, a close, an error, or 5 seconds of silence fails the attempt.
+- For private pausing, `connection_ready` must also include the matching `pauseMutex` value. A missing or different name fails pairing and reports that the matching Release DLL is needed. While connected, `GET /stats` reports the accepted name, mutex and actual socket remote port.
 - A failed attempt logs one warning naming the port and both names where known, closes the socket, drops any partial data, resolves `connect()` to `false` and schedules exactly one retry with the normal backoff. `BridgeService.start()` therefore finishes and starts the event pipe even while the game is unreachable.
 - Until `connection_ready`, calls return `DLL_DISCONNECTED` and the external and pause managers send nothing, so no Lua call or registration reaches an unpaired game.
 - Messages that arrive in the same read as `connection_ready` are handled normally after it.
 - The game accepts one bridge. A second client is accepted and closed at once, and the first bridge is not disturbed.
 
 The check assumes trusted local processes. Any local process can read or copy the name, so it is not authentication. It catches a wrong port and a stale bridge, but it cannot tell apart two games that share both a port and a name. Give games that could overlap their own port and their own name, and keep a game's name the same across its restarts so its bridge re-pairs. [configuration.md](configuration.md#running-several-games) has a worked setup.
+
+For [isolated Windows checks](../testing.md#isolated-windows-headless-checks), the launcher assigns both the TCP identity and a fresh `EVENTPIPE_NAME`, enables the event pipe in Bridge and MCP, and discovers their actual HTTP addresses. It also sets the same private `VOX_DEORUM_PAUSE_MUTEX_NAME` on Bridge and the game. All manual and automatic whole-game pause requests use that mutex; per-player pause continues over the paired game connection.
 
 ### Manual pause on Linux
 

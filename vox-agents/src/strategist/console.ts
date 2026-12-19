@@ -81,6 +81,11 @@ const isLoadMode = values.load as boolean;
 const isWaitMode = values.wait as boolean;
 const headless = values.headless === true;
 
+if (process.env.VD_ISOLATED_RUN_DIR && (!headless || isWaitMode)) {
+  logger.error('VD_ISOLATED_RUN_DIR requires --headless with a new game or --load.');
+  process.exit(1);
+}
+
 // Default configuration (interactive mode)
 const defaultConfig: StrategistSessionConfig = {
   name: 'default',
@@ -298,7 +303,7 @@ async function main() {
       config: sessionConfig,
       headless,
       maxRepetitions,
-      experimentDir: headless && gameMode === 'start' ? process.env.VD_AUTOPLAY_DIR : undefined,
+      experimentDir: headless && gameMode === 'start' && !process.env.VD_ISOLATED_RUN_DIR ? process.env.VD_AUTOPLAY_DIR : undefined,
       stopAfterCurrentCycle: isAutoRepetition && cycleEnabled,
       onSession: (s) => { session = s; },
       shouldStop: () => shuttingdownAfter,

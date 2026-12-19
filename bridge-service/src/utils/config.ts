@@ -52,6 +52,7 @@ interface ServiceConfig {
   gamepipe: {
     id: string;
     tcpPort?: number;
+    pauseMutex?: string;
   };
   eventpipe: {
     enabled: boolean;
@@ -128,6 +129,16 @@ function resolveTcpPort(envValue: string | undefined, fileGamepipe: unknown): nu
   return port;
 }
 
+/** An explicit private pause mutex must be safe and usable with TCP pairing. */
+function resolvePauseMutex(tcpPort: number | undefined): string | undefined {
+  const name = process.env.VOX_DEORUM_PAUSE_MUTEX_NAME;
+  if (name === undefined) return undefined;
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(name) || name.toLowerCase() === 'turnbyturn' || tcpPort === undefined) {
+    throw new Error('VOX_DEORUM_PAUSE_MUTEX_NAME requires a private name (1 to 128 letters, digits, underscores or hyphens) and a game TCP port');
+  }
+  return name;
+}
+
 /**
  * Load configuration from file and environment variables
  *
@@ -164,6 +175,8 @@ export function loadConfig(configPath: string = path.join(process.cwd(), 'config
   }
 
   // Build final configuration with environment variable overrides
+  const tcpPort = resolveTcpPort(process.env.gamepipe_TCP_PORT, fileConfig.gamepipe);
+  const pauseMutex = resolvePauseMutex(tcpPort);
   const config: ServiceConfig = {
     rest: {
       port: parseNumericEnv(process.env.PORT) ?? fileConfig.rest?.port ?? defaultConfig.rest.port,
@@ -171,7 +184,8 @@ export function loadConfig(configPath: string = path.join(process.cwd(), 'config
     },
     gamepipe: {
       id: process.env.gamepipe_ID || fileConfig.gamepipe?.id || defaultConfig.gamepipe.id,
-      tcpPort: resolveTcpPort(process.env.gamepipe_TCP_PORT, fileConfig.gamepipe)
+      tcpPort,
+      ...(pauseMutex === undefined ? {} : { pauseMutex })
     },
     eventpipe: {
       enabled: eventPipeEnabledOverride ?? fileConfig.eventpipe?.enabled ?? defaultConfig.eventpipe.enabled,

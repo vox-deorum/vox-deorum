@@ -22,6 +22,24 @@ beforeEach(() => {
   // The suite's setup may export these; each case sets only what it tests
   vi.stubEnv('gamepipe_TCP_PORT', undefined);
   vi.stubEnv('gamepipe_ID', undefined);
+  vi.stubEnv('VOX_DEORUM_PAUSE_MUTEX_NAME', undefined);
+});
+
+describe('private pause mutex', () => {
+  it('requires TCP and accepts an explicit private name', () => {
+    writeConfig();
+    vi.stubEnv('VOX_DEORUM_PAUSE_MUTEX_NAME', 'TurnByTurn_private');
+    expect(() => loadConfig(configPath)).toThrow(/TCP port/);
+    vi.stubEnv('gamepipe_TCP_PORT', '7805');
+    expect(loadConfig(configPath).gamepipe.pauseMutex).toBe('TurnByTurn_private');
+  });
+
+  it.each(['', 'TurnByTurn', 'Global\\TurnByTurn', 'invalid name'])('rejects unsafe override %j', name => {
+    writeConfig();
+    vi.stubEnv('gamepipe_TCP_PORT', '7805');
+    vi.stubEnv('VOX_DEORUM_PAUSE_MUTEX_NAME', name);
+    expect(() => loadConfig(configPath)).toThrow(/VOX_DEORUM_PAUSE_MUTEX_NAME/);
+  });
 });
 
 afterEach(() => {

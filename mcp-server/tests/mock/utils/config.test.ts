@@ -32,6 +32,7 @@ describe('loadConfig', () => {
 
     afterEach(() => {
       vi.restoreAllMocks();
+      vi.unstubAllEnvs();
       if (originalPort === undefined) {
         delete process.env.MCP_PORT;
       } else {
@@ -58,6 +59,36 @@ describe('loadConfig', () => {
       process.env.MCP_PORT = '0';
 
       expect(loadConfig().transport.port).toBe(0);
+    });
+
+    it('uses the isolated origins, feed and database paths over a conflicting config', () => {
+      useConfigFile({
+        transport: { type: 'stdio', port: 4000 },
+        bridge: { url: 'http://127.0.0.1:5000' },
+        bridgeService: { endpoint: { host: 'localhost', port: 5000 }, eventPipe: { enabled: true, name: 'shared' } },
+        database: { documentsPath: 'shared', gameDataPath: 'shared' },
+      });
+      const documents = path.join(tempDirs[0], 'Documents');
+      const gameData = path.join(tempDirs[0], 'runs');
+      vi.stubEnv('VD_ISOLATED_RUN_DIR', tempDirs[0]);
+      vi.stubEnv('DB_DOCUMENTS_PATH', documents);
+      vi.stubEnv('DB_GAME_DATA_PATH', gameData);
+      vi.stubEnv('MCP_TRANSPORT', 'http');
+      vi.stubEnv('MCP_HOST', '127.0.0.1');
+      vi.stubEnv('MCP_PORT', '0');
+      vi.stubEnv('BRIDGE_SERVICE_URL', 'http://127.0.0.1:52114');
+      vi.stubEnv('BRIDGE_SERVICE_HOST', '127.0.0.1');
+      vi.stubEnv('BRIDGE_SERVICE_PORT', '52114');
+      vi.stubEnv('EVENTPIPE_ENABLED', 'true');
+      vi.stubEnv('EVENTPIPE_NAME', 'events_private');
+      expect(loadConfig()).toMatchObject({
+        transport: { type: 'http', port: 0, host: '127.0.0.1' },
+        bridge: { url: 'http://127.0.0.1:52114' },
+        bridgeService: { endpoint: { host: '127.0.0.1', port: 52114 }, eventPipe: { enabled: true, name: 'events_private' } },
+        database: { documentsPath: documents, gameDataPath: gameData },
+      });
+      vi.stubEnv('DB_DOCUMENTS_PATH', undefined);
+      expect(() => loadConfig()).toThrow(/DB_DOCUMENTS_PATH/);
     });
 
     it('should fall back to the default port when nothing is configured', () => {

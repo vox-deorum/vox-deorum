@@ -53,9 +53,12 @@ vi.mock('eventsource', () => ({
 // node:net's namespace is not configurable in ESM, so we cannot vi.spyOn its
 // createConnection. Mock the module and route createConnection to a per-test
 // socket supplied through this hoisted holder.
-const netHolder = vi.hoisted(() => ({ nextSocket: null as any }));
+const netHolder = vi.hoisted(() => ({ nextSocket: null as any, paths: [] as unknown[] }));
 vi.mock('node:net', () => ({
-  createConnection: (..._args: any[]) => netHolder.nextSocket,
+  createConnection: (path: unknown) => {
+    netHolder.paths.push(path);
+    return netHolder.nextSocket;
+  },
 }));
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -63,6 +66,7 @@ import { EventEmitter } from 'node:events';
 import { BridgeManager, type GameEvent } from '../../../src/bridge/manager.js';
 import { HttpClient, HttpError } from '../../../src/bridge/http-client.js';
 import { config } from '../../../src/utils/config.js';
+import { eventPipePath } from '../../../src/bridge/protocol.js';
 import { logger } from '../../../src/utils/logger.js';
 
 const PIPE_DELIM = '!@#$%^!';
@@ -156,6 +160,7 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   eventSourceInstances.length = 0;
+  netHolder.paths.length = 0;
 });
 
 describe('BridgeManager HTTP caller outcomes', () => {
@@ -653,6 +658,20 @@ describe('BridgeManager event-pipe -> SSE fallback & reconnect', () => {
 
     expect(received).toEqual([event]);
     expect(eventSourceInstances).toHaveLength(0);
+  });
+
+  it('uses the selected private event pipe and falls back only to its own bridge', () => {
+    const original = config.bridgeService.eventPipe;
+    config.bridgeService.eventPipe = { name: 'events_vd-private', enabled: true };
+    try {
+      manager.connectEventPipe();
+      expect(netHolder.paths).toEqual([eventPipePath('events_vd-private')]);
+      socket.emit('error', new Error('private pipe disconnected'));
+      expect(eventSourceInstances).toHaveLength(1);
+      expect(new URL(eventSourceInstances[0].url).origin).toBe('http://test-bridge:9999');
+    } finally {
+      config.bridgeService.eventPipe = original;
+    }
   });
 
   it.each([

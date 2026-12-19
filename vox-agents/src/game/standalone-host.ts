@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { copyFile, cp, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { createLogger } from '../utils/logger.js';
@@ -145,6 +145,7 @@ function gameEnvironment(userDir: string, portable: boolean, retention?: Resolve
       ? resolve(process.env.VOX_RL_CAPTURE_ROOT) : join(userDir, 'VoxDeorumRL'),
     VOX_DEORUM_PIPE_NAME: process.env.gamepipe_ID || process.env.VOX_DEORUM_PIPE_NAME,
     VOX_DEORUM_TCP_PORT: process.env.gamepipe_TCP_PORT || process.env.VOX_DEORUM_TCP_PORT,
+    VOX_DEORUM_PAUSE_MUTEX_NAME: process.env.VOX_DEORUM_PAUSE_MUTEX_NAME,
   };
   const keys = portable ? [] : ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
   for (const key of [...keys, 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
@@ -234,7 +235,14 @@ export class StandaloneHost {
   /** Prepare and spawn one game. The slot release passes to the game's exit once it spawns. */
   private async launch(luaName: string, release: () => void,
     seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
-    const { userDir } = await getStandaloneFolders();
+    let userDir: string;
+    if (!this.portable && process.env.VD_ISOLATED_RUN_DIR) {
+      const documents = process.env.DB_DOCUMENTS_PATH;
+      if (!documents || !isAbsolute(documents)) throw new Error('Isolated headless game requires a private DB_DOCUMENTS_PATH');
+      userDir = join(documents, 'My Games', "Sid Meier's Civilization 5");
+    } else {
+      ({ userDir } = await getStandaloneFolders());
+    }
     const saveDir = join(userDir, 'ModdedSaves', 'single');
     const autosaveDir = join(saveDir, 'auto');
     await mkdir(autosaveDir, { recursive: true });

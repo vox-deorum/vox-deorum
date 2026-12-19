@@ -439,7 +439,8 @@ On [loopback TCP](../../docs/developers/bridge-service/connection.md#loopback-tc
 ```typescript
 {
   "type": "connection_ready",
-  "instance": string       // The game's own name, equal to the hello's
+  "instance": string,      // The game's own name, equal to the hello's
+  "pauseMutex"?: string    // Effective private external pause mutex, when supplied
 }
 ```
 
@@ -460,7 +461,7 @@ Contract:
 | Rule | Game | Bridge |
 | --- | --- | --- |
 | Deadline | Closes without a reply if no well-formed hello arrives within 5 s. | Fails the attempt if no `connection_ready` arrives within 5 s. |
-| What pairs | A hello whose `instance` equals its name. | A `connection_ready` whose `instance` equals its `gamepipe.id` exactly. |
+| What pairs | A hello whose `instance` equals its name. | A `connection_ready` whose `instance` equals its `gamepipe.id` exactly, and whose `pauseMutex` matches if private pausing was requested. |
 | Anything else first | Closes without a reply. | Fails the attempt, closes, and retries with the normal backoff. |
 | Before pairing | Sends nothing else and accepts no calls. | Reports disconnected; sends return `DLL_DISCONNECTED`. |
 | Bytes after the first message in the same read | Kept for normal framing. | Handled as normal messages. |
