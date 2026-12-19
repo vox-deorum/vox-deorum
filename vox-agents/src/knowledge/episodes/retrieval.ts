@@ -8,6 +8,7 @@
  * - formatEpisodeResults: formats episode results as markdown for LLM consumption
  */
 
+import { splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { Kysely } from 'kysely';
 import { createLogger } from '../../utils/logger.js';
 import { buildLiveGameStateVector } from '../../archivist/pipeline/game-state-vector.js';
@@ -142,7 +143,7 @@ export async function requestEpisodesFromTelemetry(
         const output = typeof attrs['tool.output'] === 'string'
           ? JSON.parse(attrs['tool.output'])
           : attrs['tool.output'];
-        toolOutputs.set(span.name, output);
+        toolOutputs.set(span.name, output && typeof output === "object" ? splitReportTurn(output).report : output);
       }
     }
 

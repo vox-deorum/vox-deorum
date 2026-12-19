@@ -72,6 +72,22 @@ const events = {
 };
 
 describe('buildDiplomacyBackgroundMessage', () => {
+  it('uses the recorded picture and historical deal window even when the live turn is later', async () => {
+    const { context, callTool } = makeContext({ 'get-diplomatic-events': events });
+    const bound = {
+      ...params, asOf: 20_000_040, timeline: 'A', liveTurn: 60,
+      gameStates: { 20: { cities, players } },
+    };
+    const result = await buildDiplomacyBackgroundMessage(context, bound, thread());
+    expect(callTool).toHaveBeenCalledTimes(1);
+    expect(callTool).toHaveBeenCalledWith('get-diplomatic-events', {
+      PlayerID: 3, OtherPlayerID: 1, AsOf: 20_000_040, Timeline: 'A',
+      FromTurn: 5, ToTurn: 20, Formatted: false,
+    }, expect.objectContaining({ asOf: 20_000_040, timeline: 'A' }));
+    expect(result.text).toContain('will expire at turn 48');
+    expect(result.players).toEqual(players);
+  });
+
   it('renders all three sections, keying cities by civ name and deals viewer-first', async () => {
     const { context } = makeContext({ 'get-cities': cities, 'get-players': players, 'get-diplomatic-events': events });
 

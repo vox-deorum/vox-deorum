@@ -264,4 +264,20 @@ describe("requestBriefing publication", () => {
     expect(state.reports["briefing"]).toBe("briefing text");
     expect(store.history().map((commit) => commit.kind)).toEqual(["init"]);
   });
+
+  it("should cache a chat briefing without replacing the decision's file from the same turn", async () => {
+    const decision = makeState(4);
+    const { context: decisionContext, release: releaseDecision } = fakeContext({ outputs: ["decision"] });
+    releaseDecision();
+    await requestBriefing("combined", decision, decisionContext, makeParameters(4, { 4: decision }));
+    const chat = makeState(4);
+    const { context, release, calls } = fakeContext({ outputs: ["chat"] });
+    release();
+    const parameters = { ...makeParameters(4, { 4: chat }), liveTurn: 5 };
+    expect(await requestBriefing("combined", chat, context, parameters)).toBe("chat");
+    expect(await requestBriefing("combined", chat, context, parameters)).toBe("chat");
+    expect(calls).toHaveLength(1);
+    expect(archived(4, "combined")).toBe("decision\n");
+    expect(decision.reports["briefing"]).toBe("decision");
+  });
 });

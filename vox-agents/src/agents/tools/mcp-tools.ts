@@ -18,6 +18,8 @@ import { VoxContext } from "../runtime/vox-context.js";
 import { AgentParameters } from "../runtime/vox-agent.js";
 import { HeadingConfig } from './json-to-markdown.js';
 import { filterAutoCompleteSchema } from './mcp-schema.js';
+import { hasReportErrorCode, noPictureErrorCode, splitReportTurn, timelineMismatchErrorCode } from '../../../../mcp-server/dist/tools/knowledge/report-wire.js';
+import { abortRun } from "../runtime/vox-run.js";
 
 const tracer = trace.getTracer('vox-tools');
 
@@ -27,6 +29,11 @@ const tracer = trace.getTracer('vox-tools');
  */
 export function isFailedToolResult(result: unknown): boolean {
   return result == null || (isRecord(result) && (result.isError === true || result.Success === false));
+}
+
+/** Recognize a report error in its normalized MCP envelope or a thrown error. */
+export function isReportError(result: unknown, code: string): boolean {
+  return hasReportErrorCode(result instanceof Error ? result.message : JSON.stringify(result), code);
 }
 
 /**
@@ -118,6 +125,8 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
         // arguments must stay byte-identical to what the model actually sent,
         // because the Codex proxy compares them against its stored pending call.
         const callArgs = (tool._meta as any)?.autoComplete ? { ...args } : args;
+        const parameters = (options.toolCallId !== "manual" && context.activeRoot
+          ? context.currentParameters : options.context) as Record<string, unknown> | undefined;
         if ((tool._meta as any)?.autoComplete) {
           ((tool._meta as any)?.autoComplete as string[]).forEach(
             key => {
@@ -125,21 +134,35 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
               if (camelKey.endsWith("Id")) camelKey = camelKey.substring(0, camelKey.length - 2) + "ID";
               // Only auto-fill when the context actually has a value; never clobber
               // an explicitly-passed arg (e.g. get-events `Original: true`) with undefined.
-              const value = (options.context as any)?.[camelKey];
+              const value = parameters?.[camelKey];
               if (value !== undefined) callArgs[key] = value;
             }
           )
         }
 
+        const boundReport = (tool._meta as any)?.autoComplete?.includes("AsOf");
+        if (boundReport && parameters && "asOf" in parameters &&
+            (typeof parameters.asOf !== "number" || typeof parameters.timeline !== "string")) {
+          return { isError: true, content: [{ type: "text", text: `${noPictureErrorCode}: No recorded context is available.` }] };
+        }
+        context.activeRoot?.abortController.signal.throwIfAborted();
         // Log inputs
         span.setAttributes({
           'tool.input': JSON.stringify(callArgs)
         });
         logger.info(`Calling tool ${tool.name}...`, callArgs);
 
-        // Call the tool
-        const rawResult = await mcpClient.callTool(tool.name, callArgs);
+        // Call the tool. A cancelled run's call stops waiting and is never retried, so a read or
+        // a game action cannot land on the connection that replaced the one it started on.
+        const signal = context.activeRoot?.abortController.signal;
+        const rawResult = signal
+          ? await mcpClient.callTool(tool.name, callArgs, { signal })
+          : await mcpClient.callTool(tool.name, callArgs);
         const result = normalizeMCPToolResult(rawResult);
+        if (boundReport && isReportError(result, timelineMismatchErrorCode) && context.activeRoot) {
+          abortRun(context.activeRoot, new Error(`${timelineMismatchErrorCode}: ${tool.name} was bound to a replaced connection.`));
+        }
+        context.activeRoot?.abortController.signal.throwIfAborted();
         logger.debug(`Tool call completed: ${tool.name}`);
 
         span.setAttributes({
@@ -163,7 +186,11 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
               })
             }
           }
-        } return result;
+        }
+        // Keep the wire label in telemetry and manual report readers, but never render it as
+        // an entry in a model-facing report.
+        return options.toolCallId !== "manual" && boundReport && isRecord(result) && !isFailedToolResult(result)
+          ? splitReportTurn(result).report : result;
       } catch (error) {
         logger.error(`Error calling MCP tool ${tool.name}:`, error);
         recordSpanError(span, error);

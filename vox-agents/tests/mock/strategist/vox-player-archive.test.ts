@@ -6,6 +6,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { notifyRecordedTurn } from '../../helpers/recorded-turn.js';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -235,7 +236,7 @@ describe('VoxPlayer archive cleanup', () => {
       }
       return original(name, args, parameters);
     });
-    const loop = player.execute(() => player.notifyTurn(2));
+    const loop = player.execute(() => notifyRecordedTurn(player, 2));
     await entered.promise;
     player.abort(true);
     await player.whenClosed();
@@ -273,9 +274,9 @@ describe('VoxPlayer archive cleanup', () => {
       return textResult(true);
     });
     mockMcpClient.respondWith('resume-game', textResult(true));
-    const loop = player.execute(() => player.notifyTurn(2));
+    const loop = player.execute(() => notifyRecordedTurn(player, 2));
     await turnEntered.promise;
-    player.notifyTurn(3);
+    notifyRecordedTurn(player, 3);
     await heldEntered.promise;
     return { player, loop, turnPause, heldPause };
   }
@@ -397,6 +398,7 @@ describe('StrategistSession archive permissions', () => {
       closed,
       abort: vi.fn(),
       setStrategistMark: vi.fn(async () => {}),
+      setReportTimeline: vi.fn(),
       setArchivePermission: vi.fn(),
       revokeArchivePermission: vi.fn(),
       whenClosed: () => closed.promise,

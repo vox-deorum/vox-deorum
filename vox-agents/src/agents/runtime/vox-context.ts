@@ -657,6 +657,14 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
     }
   }
 
+  /** Cancel runs bound to a connection superseded by a newly verified report context. */
+  public abortStaleReportRuns(timeline: string, includeUnbound = false): void {
+    for (const run of this.activeRuns.values()) {
+      const bound = (run.parameters as TParameters & { timeline?: string }).timeline;
+      if ((includeUnbound || bound !== undefined) && bound !== timeline) abortRun(run);
+    }
+  }
+
   /** Stop admitting roots and detached work as soon as the owning seat is stopped. */
   public stopRoots(successful = false): void {
     this.closing = true;

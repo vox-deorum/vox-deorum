@@ -96,6 +96,28 @@ describe('MCP client tool retry policy', () => {
     expect(dispatch).toHaveBeenCalledTimes(2);
   });
 
+  it.each([false, true])('should never send a cancelled game action again after the transport drops (cancelled before the failure: %s)', async (early) => {
+    vi.useFakeTimers();
+    const { client, dispatch, disconnect, reconnect } = fixture();
+    const run = new AbortController();
+    const failure = new Error('Transport disconnected');
+    dispatch.mockImplementationOnce(async () => {
+      disconnect();
+      // The session cancels the seat's run as soon as the transport reports the loss.
+      if (early) run.abort(new Error('connection lost'));
+      throw failure;
+    });
+    const pending = client.callTool('set-research', { PlayerID: 1, Technology: 'TECH_WRITING' }, { signal: run.signal });
+    const settled = expect(pending).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(200);
+    if (!early) run.abort(new Error('connection lost'));
+    reconnect();
+    await vi.advanceTimersByTimeAsync(200);
+    await settled;
+    expect(dispatch).toHaveBeenCalledOnce();
+    expect(dispatch.mock.calls[0][2]).toMatchObject({ signal: run.signal });
+  });
+
   it('should reject an already disconnected nonretrying call without dispatching to the SDK', async () => {
     const { client, dispatch, disconnect } = fixture();
     disconnect();

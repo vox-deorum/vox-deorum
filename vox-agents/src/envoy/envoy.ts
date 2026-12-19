@@ -110,7 +110,7 @@ export abstract class Envoy<TParameters extends AgentParameters = AgentParameter
     lastStep: StepResult<Record<string, Tool>>
   ): void {
     // Add the messages to the record with metadata
-    const currentTurn = parameters.turn;
+    const currentTurn = parameters.liveTurn ?? parameters.turn;
     const currentDatetime = new Date();
     // The exact prefix the prompt renderer scaffolds spoken rows with — built by the SAME helper,
     // so the strip can never drift from what the model actually saw and echoed.

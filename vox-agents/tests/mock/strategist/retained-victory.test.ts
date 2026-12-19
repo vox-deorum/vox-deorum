@@ -83,7 +83,7 @@ function session(retention: object | undefined, seat: Record<string, unknown> = 
   (s as any).state = 'running';
   (s as any).gameID = 'G1';
   (s as any).activePlayers.set(7, {
-    playerID: 7, abort: vi.fn(), setStrategistMark: vi.fn(async () => {}), setArchivePermission: vi.fn(() => true),
+    playerID: 7, abort: vi.fn(), setStrategistMark: vi.fn(async () => {}), setReportTimeline: vi.fn(), setArchivePermission: vi.fn(() => true),
     revokeArchivePermission: vi.fn(), whenClosed: async () => {}, finishedSnapshot: snapshot, getContextId: () => 'G1-player-7',
     ...seat,
   });

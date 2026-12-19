@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { notifyRecordedTurn } from '../../helpers/recorded-turn.js';
 
 // Make the player's promise-based sleeps instant (turn polling + the post-shutdown settle wait).
 vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));
@@ -72,12 +73,12 @@ async function runOverflowingTurns(withBash: boolean) {
   let turns = 0;
   vi.spyOn(player.context, 'withRun').mockImplementation((options: VoxRunOptions<StrategistParameters>, cb) =>
     realWithRun(options, cb as never).then((result) => {
-      if (++turns < 2) player.notifyTurn(turns + 1);
+      if (++turns < 2) notifyRecordedTurn(player, turns + 1);
       else player.abort(true);
       return result;
     }));
 
-  player.notifyTurn(1);
+  notifyRecordedTurn(player, 1);
   const resolveTools = vi.spyOn(agentRegistry.get<StrategistParameters>(playerConfig.strategist)!, 'getRunTools');
   try {
     await player.execute();

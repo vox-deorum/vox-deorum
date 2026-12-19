@@ -173,8 +173,12 @@ export async function requestBriefing(
 
   const promise = generateBriefing(agentName, input, state, context).then((text) => {
     if (!text) return text;
-    // Archive before publishing, so a published briefing always matches its archived file
-    context.records()?.recordBriefing(state.turn, briefingKinds[reportKey], text, context.currentSignal());
+    context.activeRoot?.abortController.signal.throwIfAborted();
+    // Chat pictures may share a calendar turn with a different decision. Keep their
+    // briefings in the chat cache and telemetry instead of overwriting decision records.
+    if (parameters.liveTurn === undefined) {
+      context.records()?.recordBriefing(state.turn, briefingKinds[reportKey], text, context.currentSignal());
+    }
     state.reports[reportKey] = text;
     return text;
   });
@@ -245,7 +249,7 @@ export function createBriefingTool(context: VoxContext<StrategistParameters>): T
     execute: async (input, parameters) => {
       const state = getGameState(parameters, parameters.turn);
       if (!state) {
-        return "No game state available for briefing retrieval.";
+        return "No recorded picture is available for briefing retrieval.";
       }
       const sections = await Promise.all(
         input.Categories.map(async (cat: BriefingMode) => ({

@@ -1,3 +1,4 @@
+import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { MaxMajorCivs } from '../../../../mcp-server/dist/knowledge/schema/base.js';
 import { mcpClient, type GameEventNotification } from '../../agents/mcp/mcp-client.js';
 import { resolveGameSpeedMultiplier } from '../../knowledge/game-speed.js';
@@ -161,14 +162,17 @@ export class LiveNewspaperPublisher {
         }
       }
     }).catch(error => {
-      logger.warn('Could not reload live newspaper checkpoints', { gameId, error: errorMessage(error) });
+      if (!hasReportErrorCode(errorMessage(error), noPictureErrorCode)) {
+        logger.warn('Could not reload live newspaper checkpoints', { gameId, error: errorMessage(error) });
+      }
     });
     return game.reloading;
   }
 
   /** Read the current roster: defeated, unmet, and barbarian entries are text, not player records. */
   private async readPlayers(): Promise<Map<number, LivePlayer>> {
-    const report = livePlayersSchema.parse(await callLiveTool('get-players', {}));
+    const wire = await callLiveTool('get-players', {});
+    const report = livePlayersSchema.parse(splitReportTurn(wire).report);
     return new Map(Object.entries(report).flatMap(([id, player]) =>
       typeof player === 'string' ? [] : [[Number(id), player] as const]));
   }
@@ -218,7 +222,13 @@ export class LiveNewspaperPublisher {
   private async publishRound(game: LiveGame, cutoffTurn: number, scope: NewspaperGameScope): Promise<void> {
     await game.reloading;
     if (!scope.isCurrent()) return;
-    const players = await this.readPlayers();
+    let players: Map<number, LivePlayer>;
+    try {
+      players = await this.readPlayers();
+    } catch (error) {
+      if (hasReportErrorCode(errorMessage(error), noPictureErrorCode)) return;
+      throw error;
+    }
     if (!scope.isCurrent()) return;
     const settings = game.settings ?? await this.readSettings(game, scope);
     if (!scope.isCurrent()) return;

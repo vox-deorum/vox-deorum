@@ -95,10 +95,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * The latest turn per player that arrived while recovery or a switch was unconfirmed.
    * Delivered once play resumes, so no seat or autoplay acts on an unverified game.
    */
-  private heldTurns = new Map<number, GameEventNotification>();
+  private heldTurns: GameEventNotification[] = [];
+  private reportTimeline?: string;
+  private readonly retiredReportTimelines = new Set<string>();
+  private latestReportNotice = -1;
   private production?: ProductionController;
   private removeNotificationListener?: () => void;
   private removeToolErrorListener?: () => void;
+  private removeConnectionListener?: () => void;
   private readonly MAX_RECOVERY_ATTEMPTS = 3;
 
   /**
@@ -337,6 +341,17 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         });
       });
 
+      // A lost MCP transport cancels the seats' work at once. The timeline stays, so a reconnect
+      // to the same verified connection carries on.
+      this.removeConnectionListener = mcpClient.onConnectionChange({
+        lost: () => {
+          for (const player of this.activePlayers.values()) player.handleConnectionLost();
+        },
+        reconnected: () => {
+          void this.confirmReconnect().catch(error => logger.warn('Could not confirm the MCP reconnect', error));
+        },
+      });
+
       // Register notification handler for game events
       this.removeNotificationListener = mcpClient.onNotification(async (params) => {
         try {
@@ -571,6 +586,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.removeNotificationListener = undefined;
     this.removeToolErrorListener?.();
     this.removeToolErrorListener = undefined;
+    this.removeConnectionListener?.();
+    this.removeConnectionListener = undefined;
   }
 
   /**
@@ -774,7 +791,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // verified the seeds and replaced the seats, hold the turn: the game may be
     // one the strict seed check is about to reject.
     if (this.recoveryPending || this.pendingSwitches > 0) {
-      this.heldTurns.set(params.playerID, params);
+      this.heldTurns.push(params);
       return;
     }
     await this.recoverGame();
@@ -784,22 +801,75 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   /** Deliver turns held during recovery or a switch, once neither is pending and play is running. */
   private releaseHeldTurns(): void {
     if (this.recoveryPending || this.pendingSwitches > 0) return;
-    const held = [...this.heldTurns.values()];
-    this.heldTurns.clear();
+    const held = this.heldTurns.splice(0);
     if (this.state !== 'running') return;
     for (const params of held) this.deliverTurn(params);
+    this.releaseOwedResumes();
+  }
+
+  /**
+   * Release holds that turns cancelled by a connection change left behind. Runs only once the
+   * new or restored connection is verified and delivering turns, after any held turn is queued,
+   * so a seat with a queued turn releases its hold through that turn instead.
+   */
+  private releaseOwedResumes(): void {
+    for (const player of this.activePlayers.values()) void player.releaseOwedResume();
+  }
+
+  /**
+   * After the MCP transport reconnects, carry on when MCP still serves the same verified timeline.
+   * A different timeline waits for its own verified notices, which retire the old one.
+   */
+  private async confirmReconnect(): Promise<void> {
+    const timeline = this.reportTimeline;
+    if (!timeline || this.abortController.signal.aborted) return;
+    const result = await mcpClient.callTool('get-report-context', {}, { retry: false, emitToolError: false });
+    const recorded = unwrapMcpResponse(result, 'get-report-context');
+    if (recorded.Timeline === timeline && this.reportTimeline === timeline) this.releaseHeldTurns();
   }
 
   /** Pass one turn to its seat and track progress. */
   private deliverTurn(params: GameEventNotification): void {
-    if (this.turn !== params.turn) {
-      this.crashRecoveryAttempts = Math.max(0, this.crashRecoveryAttempts - 0.5);
+    if (params.gameID && params.gameID !== this.lastGameID) return;
+    const timeline = params.data?.Timeline;
+    if (typeof timeline !== 'string' || !Number.isInteger(params.latestID)) return;
+    if (!this.acceptReportTimeline(timeline)) return;
+    if (params.latestID > this.latestReportNotice) {
+      this.latestReportNotice = params.latestID;
+      if (this.turn !== params.turn) this.crashRecoveryAttempts = Math.max(0, this.crashRecoveryAttempts - 0.5);
+      this.turn = params.turn;
     }
     const player = this.activePlayers.get(params.playerID);
     if (player) {
-      player.notifyTurn(params.turn);
-      this.turn = params.turn;  // Update current turn
+      player.notifyTurn(params.turn, 'done', {
+        asOf: params.latestID,
+        timeline,
+        steered: params.data?.Steered === true
+      });
     }
+    // A delivered notice proves the connection is verified and playing.
+    this.releaseOwedResumes();
+  }
+
+  /** Reject replayed notices from a retired connection and invalidate seats on a new one. */
+  public override acceptReportTimeline(timeline: string): boolean {
+    if (this.retiredReportTimelines.has(timeline)) return false;
+    if (this.reportTimeline !== timeline) {
+      if (this.reportTimeline) this.retiredReportTimelines.add(this.reportTimeline);
+      this.reportTimeline = timeline;
+      this.latestReportNotice = -1;
+      for (const player of this.activePlayers.values()) player.setReportTimeline(timeline);
+    }
+    return true;
+  }
+
+  /** Stop old runs immediately and discard turn notices still queued from the connection. */
+  private invalidateReportTimeline(): void {
+    if (this.reportTimeline) this.retiredReportTimelines.add(this.reportTimeline);
+    this.reportTimeline = undefined;
+    this.latestReportNotice = -1;
+    this.heldTurns.length = 0;
+    for (const player of this.activePlayers.values()) player.setReportTimeline();
   }
 
   /**
@@ -811,6 +881,17 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * player restarts or starts a new game from inside Civ V.
    */
   private handleGameSwitched(params: GameEventNotification): Promise<void> {
+    if (typeof params.data?.Timeline === 'string' && this.retiredReportTimelines.has(params.data.Timeline)) {
+      return Promise.resolve();
+    }
+    if (this.lastGameID && params.gameID !== this.lastGameID) {
+      const incoming = this.heldTurns.filter(turn => typeof params.data?.Timeline === 'string'
+        ? turn.data?.Timeline === params.data.Timeline
+        : turn.gameID === params.gameID);
+      this.invalidateReportTimeline();
+      this.heldTurns.push(...incoming);
+    }
+    if (typeof params.data?.Timeline === 'string') this.acceptReportTimeline(params.data.Timeline);
     // Hold turns from the moment the notification arrives, including time queued behind a switch.
     this.pendingSwitches++;
     const run = this.switchChain.then(() => this.handleGameSwitchedOnce(params)).finally(() => {
@@ -990,6 +1071,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     }
     const ready: Promise<void>[] = [];
     for (const player of players) {
+      if (this.reportTimeline) player.setReportTimeline(this.reportTimeline);
       this.activePlayers.set(player.playerID, player);
       if (this.standalone) ready.push(player.startUntilReady());
       else void player.execute();
@@ -1093,6 +1175,10 @@ return false`,
    * Reapply marks once per DLL connection and check for crash recovery on every notification.
    */
   private async handleDLLConnected(_params: GameEventNotification): Promise<void> {
+    const changed = typeof _params.data?.Timeline === 'string' &&
+      this.reportTimeline !== undefined && this.reportTimeline !== _params.data.Timeline;
+    if (typeof _params.data?.Timeline === 'string' && !this.acceptReportTimeline(_params.data.Timeline)) return;
+    if (changed) this.dllConnected = false;
     // The game finished setup: retire the hang deadline before any await. MCP
     // checks the game ID before this notification, so any recovery switch has
     // already captured its policy and later switches come from the player.
@@ -1127,6 +1213,7 @@ return false`,
    * is killed once, and the process-exit handler relaunches it.
    */
   private handleDLLDisconnected(): void {
+    this.invalidateReportTimeline();
     this.dllConnected = false;
     logger.warn('The DLL disconnected');
     this.armReconnectTimer();
@@ -1635,11 +1722,12 @@ return false`,
     }
     // The next game bound comes from the relaunch, so its seeds are checked strictly.
     this.recoveryPending = true;
+    this.invalidateReportTimeline();
     // Only a fresh new-game retry re-arms the launch request.
     this.pendingGameRequest = undefined;
     if (this.standalone) {
       this.dllConnected = false;
-      this.heldTurns.clear();
+      this.heldTurns.length = 0;
     }
 
     // VP64 first publishes a checkpoint after the game's first turn. Only a fresh

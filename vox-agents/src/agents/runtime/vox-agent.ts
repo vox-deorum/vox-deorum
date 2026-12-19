@@ -12,6 +12,7 @@ import { z } from "zod";
 import { Model, ReasoningEffort } from "../../types/index.js";
 import type { VoxContext } from "./vox-context.js";
 import type { ExecuteTokenOutput } from "./vox-run.js";
+import type { RecordsView } from "../workspace/player-workspace.js";
 import { getModelConfig, type ModelSize, resolveToolFraming, selectModelReference } from "../models/models.js";
 import { getValidCalls, hasOnlyTerminalCalls } from "../tools/terminal-tools.js";
 import { buildClosingReminder } from "../prompts/closing-reminder.js";
@@ -32,6 +33,10 @@ export interface AgentParameters {
   gameID: string;
   /** Current game turn number */
   turn: number;
+  /** Live conversation turn when reports are bound to an earlier recorded turn. */
+  liveTurn?: number;
+  /** The records a run bound to a recorded picture reads through bash, instead of head. */
+  recordsView?: RecordsView;
   /** Optional cleanup method for releasing resources (database connections, etc.) */
   close?: () => Promise<void>;
 }

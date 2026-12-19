@@ -39,15 +39,35 @@ export function makeMockContext(opts: {
   baseParameters?: any;
   session?: { getTurn: () => number | undefined };
   execute?: (...args: any[]) => any;
+  callTool?: (name: string, args: Record<string, unknown>, parameters: any) => unknown;
 } = {}) {
   let base = opts.baseParameters;
   let current = base;
   const runHandles: { signal: AbortSignal; abort: ReturnType<typeof vi.fn> }[] = [];
+  let currentHandle: typeof runHandles[number] | undefined;
   const ctx: any = {
     id: 'g-player-3',
-    session: opts.session,
+    session: opts.session && { ...opts.session, acceptReportTimeline: () => true },
     execute: opts.execute ?? vi.fn(),
     abort: vi.fn(),
+    abortStaleReportRuns: vi.fn(),
+    currentSignal: () => currentHandle!.signal,
+    callTool: vi.fn(async (name, args, parameters) => {
+      if (opts.callTool) return opts.callTool(name, args, parameters);
+      const turn = opts.session?.getTurn() ?? base.turn;
+      const picture = base.gameStates?.[turn] ?? {};
+      switch (name) {
+        case 'get-report-context': return { GameID: base.gameID, Timeline: 'test-timeline', CheckpointID: turn * 1_000_000 + 42, EventID: turn * 1_000_000 + 42 };
+        case 'get-game-settings': return { YouAre: { PlayerID: base.playerID, Name: 'Germany', Leader: 'Bismarck' } };
+        case 'get-players': return { ...picture.players, _Turn: turn };
+        case 'get-cities': return { ...picture.cities, _Turn: turn };
+        case 'get-options': return { ...picture.options, _Turn: turn };
+        case 'get-military-report': return { ...picture.military, _Turn: turn };
+        case 'get-victory-progress': return { ...picture.victory, _Turn: turn };
+        case 'get-events': return picture.events ?? {};
+        default: return {};
+      }
+    }),
     getBaseParameters: () => base,
     setBaseParameters: (p: any) => { base = p; current = p; },
     get currentParameters() { return current; },
@@ -64,11 +84,14 @@ export function makeMockContext(opts: {
       };
       runHandles.push(handle);
       const prev = current;
+      const prevHandle = currentHandle;
       current = composed;
+      currentHandle = handle;
       try {
         return await cb(handle);
       } finally {
         current = prev;
+        currentHandle = prevHandle;
       }
     },
   };

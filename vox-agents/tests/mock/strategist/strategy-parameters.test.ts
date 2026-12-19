@@ -66,14 +66,26 @@ describe("strategy-parameters", () => {
       expect(state.players).toEqual({ "1": { Civilization: "Rome" } });
     });
 
-    it("passes through cursor and mode args to the relevant tools", async () => {
+    it("passes the fixed checkpoint to every report and keeps labels out of content", async () => {
       registerReportTools(ctx);
-      const params = makeStrategistParameters({ turn: 5, after: 12, before: 34, mode: "Flavor" });
+      ctx.respondWith("get-players", { _Turn: 4, "1": { Civilization: "Rome" } });
+      ctx.respondWith("get-cities", { _Turn: 5 });
+      ctx.respondWith("get-options", { _Turn: 4, IsStrategist: true, Waiting: ["Technology"] });
+      ctx.respondWith("get-military-report", { _Turn: 5 });
+      ctx.respondWith("get-victory-progress", { _Turn: 4 });
+      const params = makeStrategistParameters({ turn: 5, after: 12, before: 34, asOf: 34, timeline: "A", mode: "Flavor" });
 
-      await refreshGameState(ctx.asContext(), params);
+      const state = await refreshGameState(ctx.asContext(), params);
 
-      expect(ctx.calls("get-events")[0].args).toEqual({ After: 12, Before: 34 });
-      expect(ctx.calls("get-options")[0].args).toEqual({ Mode: "Flavor" });
+      expect(ctx.calls("get-events")[0].args).toEqual({ After: 12, Before: 34, AsOf: 34, Timeline: "A" });
+      expect(ctx.calls("get-options")[0].args).toEqual({ Mode: "Flavor", AsOf: 34, Timeline: "A" });
+      expect(ctx.calls().every(call => call.args.AsOf === 34 && call.args.Timeline === "A")).toBe(true);
+      expect(state.players).toEqual({ "1": { Civilization: "Rome" } });
+      expect(state.cities).toEqual({});
+      expect(state.options).toEqual({});
+      expect(state.military).toEqual({});
+      expect(state.victory).toEqual({});
+      expect(state.waiting).toEqual(["Technology"]);
     });
 
     it("does NOT call get-game-settings when metadata is already present", async () => {
@@ -441,10 +453,12 @@ describe("strategy-parameters", () => {
   });
 
   describe("buildGameContextMessages", () => {
-    it("throws when no game state is available near the turn", () => {
+    it("includes identity without report content when no picture is available", () => {
       const params = makeStrategistParameters({ turn: 5, gameStates: {} });
 
-      expect(() => buildGameContextMessages(params)).toThrow(/No game state available near turn 5/);
+      const messages = buildGameContextMessages(params);
+      expect(messages).toHaveLength(1);
+      expect(messages[0].content).toContain("Rome");
     });
 
     it("renders section headers and projects metadata and dynamic state", () => {

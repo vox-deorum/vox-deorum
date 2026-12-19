@@ -164,6 +164,21 @@ describe('live newspaper publisher', () => {
   afterEach(() => publisher.stop());
 
   describe('rounds', () => {
+    it('waits for the first recorded roster without advancing publication schedules', async () => {
+      mcp.respondWith('get-players', errorResult('NO_PICTURE: no recorded summaries'));
+      await notify('GameSwitched', { gameID: 'fresh' });
+      await round(8);
+      expect(mcp.calls('get-newspaper-checkpoint')).toEqual([]);
+      expect(mcp.calls('save-newspaper-check')).toEqual([]);
+      mcp.respondWith('get-players', structuredResult({ _Turn: 8, 0: firstPlayer }));
+      await round(9);
+      expect(check).toHaveBeenCalledOnce();
+      expect(mcp.calls('save-newspaper-check')).toEqual([{
+        name: 'save-newspaper-check',
+        args: expect.objectContaining({ PlayerID: 0, CutoffTurn: 8 })
+      }]);
+    });
+
     it('should check only due majors at the previous turn, using Epic game speed', async () => {
       mcp.respondWith('get-game-settings', structuredResult({
         Success: true, Result: { GameSpeed: 'Epic', MapSize: 'Small', StartEra: 'Ancient', MaxTurns: 750 },

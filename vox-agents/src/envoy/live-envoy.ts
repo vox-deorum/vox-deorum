@@ -248,6 +248,6 @@ export abstract class LiveEnvoy extends Envoy<StrategistParameters> {
    */
   protected getHint(parameters: StrategistParameters, input: EnvoyThread): string {
     const { name: civName, leader } = this.getSelfIdentity(input);
-    return `**HINT**: You represent ${civName}, serving ${leader}. You are speaking to ${this.formatUserDescription(input)}. The time is at turn ${parameters.turn}.`;
+    return `**HINT**: You represent ${civName}, serving ${leader}. You are speaking to ${this.formatUserDescription(input)}. The time is at turn ${parameters.liveTurn ?? parameters.turn}.`;
   }
 }

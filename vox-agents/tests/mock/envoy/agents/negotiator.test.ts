@@ -620,13 +620,12 @@ describe('getInitialMessages task determination', () => {
       gameStates: {
         5: {
           options: { Relationships: { Rome: { Public: -50, Private: -30, Rationale: 'Keep Rome weak.', UpdatedTurn: 4 } } },
-          players: {},
+          players: { '3': { Relationships: { Rome: 'War' } }, '1': { Relationships: { Rome: ['Denounced them'] } } },
         },
       },
     } as any;
     const callTool = vi.fn(async (name: string) => (({
       'get-cities': {},
-      'get-players': { '3': { Relationships: { Rome: 'War' } }, '1': { Relationships: { Rome: ['Denounced them'] } } },
       'get-diplomatic-events': {},
     }) as Record<string, unknown>)[name]);
 

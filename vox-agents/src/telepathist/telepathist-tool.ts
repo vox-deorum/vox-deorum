@@ -6,6 +6,7 @@
  * the span hierarchy: turns -> agent spans -> step spans -> tool call spans.
  */
 
+import { splitReportTurn } from "../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { Tool as VercelTool } from 'ai';
 import { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
 import { z, ZodType } from 'zod';
@@ -409,6 +410,7 @@ export abstract class TelepathistTool<TInput = any> {
    */
   protected formatToolOutput(toolName: string, output: any): string {
     if (!output || typeof output !== 'object') return String(output ?? '');
+    if ("_Turn" in output) output = splitReportTurn(output).report;
 
     const mcpTool = this.mcpToolMap?.get(toolName);
     const config = (mcpTool?._meta as any)?.markdownConfig;

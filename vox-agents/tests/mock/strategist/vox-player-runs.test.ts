@@ -10,6 +10,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { notifyRecordedTurn } from '../../helpers/recorded-turn.js';
 
 // Make the player's promise-based sleeps instant (turn polling + the post-shutdown settle wait).
 // Tests can observe each sleep through `sleepHook.onSleep` to change state between polls.
@@ -80,6 +81,28 @@ beforeEach(() => {
 });
 
 describe('VoxPlayer strategist mark', () => {
+  it('restores a missing mark before a no-picture refresh fails and resumes the held seat', async () => {
+    const player = new VoxPlayer({
+      playerID: 1, slot: '1', playerConfig, gameID: 'no-picture', initialTurn: 10,
+      humanDecisionBus: new HumanDecisionBus()
+    });
+    const calls: string[] = [];
+    mcp.onTool('set-strategist', () => { calls.push('mark'); return textResult(true); });
+    vi.spyOn(player.context, 'callTool').mockImplementation(async name => {
+      calls.push(name);
+      if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
+      if (name === 'get-options') return { isError: true, error: 'NO_PICTURE' } as never;
+      return {} as never;
+    });
+    const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
+    sleepHook.onSleep = ms => { if (ms === 10) player.abort(); };
+    notifyRecordedTurn(player, 10, 'done', false);
+    await player.execute();
+    expect(calls.filter(name => ['mark', 'get-options', 'pause-game', 'resume-game'].includes(name)))
+      .toEqual(['mark', 'resume-game', 'pause-game', 'mark', 'get-options', 'resume-game']);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it.each([
     { strategist: 'simple-strategist', failFirstMark: false },
     { strategist: 'simple-strategist', failFirstMark: true },
@@ -120,7 +143,7 @@ describe('VoxPlayer strategist mark', () => {
           throw error;
         })
         .finally(() => {
-          if (!turnErrors.length && options.overrides?.turn === 1) player.notifyTurn(2);
+          if (!turnErrors.length && options.overrides?.turn === 1) notifyRecordedTurn(player, 2, 'done', false);
           else player.abort();
         }));
     // End the loop if it ever polls for an unqueued turn, even if a run never opened.
@@ -128,7 +151,7 @@ describe('VoxPlayer strategist mark', () => {
       if (ms === 10) player.abort();
     };
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
 
     const marks = ['set-strategist'];
@@ -136,7 +159,7 @@ describe('VoxPlayer strategist mark', () => {
     expect(calls).toEqual([
       ...marks, 'resume-game',
       'get-options', 'resume-game',
-      'get-options', ...marks, 'keep-status-quo', 'resume-game',
+      ...marks, 'get-options', 'keep-status-quo', 'resume-game',
     ]);
     expect(mcp.calls('set-strategist').map(call => call.args)).toEqual(
       [...marks, ...marks].map(() => ({ PlayerID: 1, Active: true })),
@@ -164,11 +187,11 @@ describe('VoxPlayer none-strategist seat', () => {
     let turn = 1;
     sleepHook.onSleep = (ms) => {
       if (ms !== 10) return;
-      if (turn < 3) player.notifyTurn(++turn);
+      if (turn < 3) notifyRecordedTurn(player, ++turn);
       else player.abort();
     };
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
 
     expect(player.context.getBaseParameters()?.mode).toBe('Strategy');
@@ -204,11 +227,11 @@ describe('VoxPlayer passive strategist declared under another name', () => {
     let turn = 1;
     sleepHook.onSleep = (ms) => {
       if (ms !== 10) return;
-      if (turn < 3) player.notifyTurn(++turn);
+      if (turn < 3) notifyRecordedTurn(player, ++turn);
       else player.abort();
     };
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
     await player.setStrategistMark(true);
     await player.setStrategistMark(false);
@@ -254,7 +277,7 @@ describe('VoxPlayer per-turn root runs', () => {
       overridesSeen.push(options.overrides ?? {});
       return realWithRun(options, cb as never).then((result) => {
         if (overridesSeen.length === 1) {
-          player.notifyTurn(2); // queue a second turn once turn 1 has settled (running=false)
+          notifyRecordedTurn(player, 2); // queue a second turn once turn 1 has settled (running=false)
         } else {
           player.abort(true); // stop the loop after the second turn
         }
@@ -262,14 +285,14 @@ describe('VoxPlayer per-turn root runs', () => {
       });
     });
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
 
     // Two roots, one per turn, each with run-local overrides.
     expect(overridesSeen).toHaveLength(2);
-    expect(overridesSeen[0]).toEqual({ turn: 1, before: 1_999_999, after: 0 });
+    expect(overridesSeen[0]).toEqual({ turn: 1, before: 1_999_999, after: 0, asOf: 1_999_999, timeline: 'recorded-0' });
     // Turn 2's `after` is turn 1's `before`: the event cursor advanced after turn 1's refresh.
-    expect(overridesSeen[1]).toEqual({ turn: 2, before: 2_999_999, after: 1_999_999 });
+    expect(overridesSeen[1]).toEqual({ turn: 2, before: 2_999_999, after: 1_999_999, asOf: 2_999_999, timeline: 'recorded-0' });
 
     // The strategist ran once per turn.
     expect(execute).toHaveBeenCalledTimes(2);
@@ -298,7 +321,7 @@ describe('VoxPlayer per-turn root runs', () => {
     vi.spyOn(player.context, 'execute').mockImplementation(async () => {
       player.abort();
     });
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
 
     await player.execute();
 
@@ -339,12 +362,12 @@ describe('VoxPlayer per-turn root runs', () => {
     vi.spyOn(player.context, 'withRun').mockImplementation((options: VoxRunOptions<StrategistParameters>, cb) =>
       realWithRun(options, cb as never).then((result) => {
         turnsStarted++;
-        if (turnsStarted < 12) player.notifyTurn(turnsStarted + 1);
+        if (turnsStarted < 12) notifyRecordedTurn(player, turnsStarted + 1);
         else player.abort(true);
         return result;
       }));
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
 
     // With the default cache of 10 turns, turn 1 stays pending through turn 10 and is then released.
@@ -387,12 +410,12 @@ describe('VoxPlayer strategist triage', () => {
     vi.spyOn(player.context, 'withRun').mockImplementation((options: VoxRunOptions<StrategistParameters>, cb) =>
       realWithRun(options, cb as never).then((result) => {
         turnsRun++;
-        if (turnsRun < turns) player.notifyTurn(turnsRun + 1);
+        if (turnsRun < turns) notifyRecordedTurn(player, turnsRun + 1);
         else player.abort(true);
         return result;
       }));
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
     return { callTool, execute, decisionTurns };
   }
@@ -478,7 +501,7 @@ describe('VoxPlayer session pause gate', () => {
       if (sleeps > resumeAfterSleeps) player.abort(true);
     };
 
-    player.notifyTurn(1);
+    notifyRecordedTurn(player, 1);
     await player.execute();
     return { whilePaused, turnsRun };
   }
@@ -555,14 +578,14 @@ describe('VoxPlayer refresh failure pause', () => {
         turnIndex++;
         if (turnIndex < outcomes.length) {
           betweenTurns?.(player);
-          player.notifyTurn(turns[turnIndex]);
+          notifyRecordedTurn(player, turns[turnIndex]);
         } else player.abort(true);
       }
       return {} as never;
     });
     vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
 
-    player.notifyTurn(turns[0]);
+    notifyRecordedTurn(player, turns[0]);
     await player.execute();
     return pausedAfterTurn;
   }

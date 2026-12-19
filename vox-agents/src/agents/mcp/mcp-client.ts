@@ -31,6 +31,8 @@ export interface MCPToolCallOptions {
   retry?: boolean;
   /** Set to false when the caller handles failures without session recovery. */
   emitToolError?: boolean;
+  /** Cancel an in-flight read and any wait for a reconnect. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -227,9 +229,12 @@ export class MCPClient extends EventEmitter {
       if (!this.isConnected || this.transport !== transport) return;
       const msg = error.message ?? String(error);
       logger.warn(`MCP transport error, reconnecting: ${msg}`);
+      // Listeners cancel work bound to the old connection before any call can reach a new one.
+      this.emit('connectionLost');
       try {
         await this.disconnect();
         await this.connect();
+        this.emit('reconnected');
       } catch (err) {
         // Swallow — rethrowing makes this an unhandledRejection, which is
         // exactly what we're trying to escape. callTool's retry loop will
@@ -443,6 +448,20 @@ export class MCPClient extends EventEmitter {
   }
 
   /**
+   * Register handlers for a transport failure and for the reconnect that follows it.
+   *
+   * @returns A function that removes both handlers
+   */
+  onConnectionChange(handlers: { lost: () => void; reconnected: () => void }): () => void {
+    this.on('connectionLost', handlers.lost);
+    this.on('reconnected', handlers.reconnected);
+    return () => {
+      this.off('connectionLost', handlers.lost);
+      this.off('reconnected', handlers.reconnected);
+    };
+  }
+
+  /**
    * Register a handler for tool errors.
    * Handler will be called when tool execution fails.
    *
@@ -466,6 +485,7 @@ export class MCPClient extends EventEmitter {
    * @throws Error if the tool call fails after retries or if arguments are invalid
    */
   async callTool(name: string, args: Record<string, unknown> = {}, options: MCPToolCallOptions = {}): Promise<unknown> {
+    options.signal?.throwIfAborted();
     if (!this.isConnected) {
       throw new Error('Not connected to MCP server');
     }
@@ -475,10 +495,12 @@ export class MCPClient extends EventEmitter {
         // Leave time for the bridge to report a ten-minute DLL timeout.
         const result = await this.client.callTool({ name, arguments: args }, undefined, {
           timeout: toolTimeoutMs,
-          resetTimeoutOnProgress: true
+          resetTimeoutOnProgress: true,
+          signal: options.signal,
         });
         return result;
       } catch (error) {
+        options.signal?.throwIfAborted();
         if (error instanceof Error && error.message?.indexOf("Invalid arguments") !== -1) {
           throw error;
         } else if (options.retry === false || I === 3) {
@@ -487,7 +509,7 @@ export class MCPClient extends EventEmitter {
         } else logger.error(`Failed to call tool ${name}. Retrying ${I}...`, error);
         // Wait until reconnected
         while (!this.isConnected) {
-          await setTimeout(100);
+          await setTimeout(100, undefined, { signal: options.signal });
         }
       }
     }

@@ -3,8 +3,9 @@
  *
  * One player's file workspace: a just-bash shell whose virtual filesystem mounts the seat's
  * records, notes, and game reference from its versioned workspace store, any named shared
- * folders, and a scratch `/tmp`. Store mounts are rebuilt from head for every command, and the
- * command's note changes are committed afterwards. Disk mounts sit under the telemetry folder.
+ * folders, and a scratch `/tmp`. Store mounts are rebuilt from head for every command (a run bound
+ * to a recorded picture pins its records instead), and the command's note changes are committed
+ * afterwards. Disk mounts sit under the telemetry folder.
  * Everything outside the mounts lives in memory for one command only.
  */
 
@@ -17,7 +18,7 @@ import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { journalStorePath, stampJournal } from './journal.js';
 import { StoreFs } from './store-fs.js';
-import type { Manifest, PathChange, WorkspaceStore } from './workspace-store.js';
+import type { CommitID, Manifest, ManifestEntry, PathChange, WorkspaceStore } from './workspace-store.js';
 
 const logger = createLogger('PlayerWorkspace');
 
@@ -205,12 +206,45 @@ function seedWorkspaceGuide(directory: string): void {
   }
 }
 
-/** Who a command's note commit is attributed to. */
+/**
+ * The records a run bound to a recorded picture may read: the store version from before the run
+ * resolved its picture, without turn folders after the picture's turn. Records written later,
+ * such as a decision that finishes during a chat message, stay out of the run's view.
+ */
+export interface RecordsView {
+  /** The store version the records mount shows. */
+  commit: CommitID;
+  /** The newest turn folder shown; -1 shows none. */
+  maxTurn: number;
+}
+
+/** Who a command's note commit is attributed to, and which records the command sees. */
 export interface WorkspaceCommandInfo {
   /** The game turn of the command's parameters, or null when unknown. */
   turn?: number | null;
   /** The running agent's name; defaults to `host`. */
   author?: string;
+  /** Pin the records mount for a bound run; head by default. */
+  records?: RecordsView;
+}
+
+/**
+ * Keep the records at or before a turn. The catalog of a trimmed view would name hidden turns,
+ * so it is left out.
+ */
+function recordsUpTo(tree: Manifest, maxTurn: number): Manifest {
+  const shown = new Map<string, ManifestEntry>();
+  let trimmed = false;
+  for (const [storePath, entry] of tree) {
+    const turn = /^records\/turn-(\d+)(?:\/|$)/.exec(storePath);
+    if (turn && Number(turn[1]) > maxTurn) {
+      trimmed = true;
+      continue;
+    }
+    shown.set(storePath, entry);
+  }
+  if (trimmed) shown.delete(`records/${workspaceCatalogFile}`);
+  return shown;
 }
 
 /** One command's shell, its writable notes view, if any, and the version it was built from. */
@@ -268,7 +302,7 @@ export class PlayerWorkspace implements Workspace {
   async exec(command: string, signal?: AbortSignal, info: WorkspaceCommandInfo = {}): Promise<WorkspaceExecResult> {
     let opened: OpenWorkspace;
     try {
-      opened = await this.open();
+      opened = await this.open(info.records);
     } catch (error) {
       logger.error('Could not open workspace', { error });
       return failure(`Could not open the workspace: ${errorMessage(error)}`);
@@ -292,10 +326,10 @@ export class PlayerWorkspace implements Workspace {
 
   /**
    * Build a shell for one command. Disk folders and shared guides are created on first use; store
-   * views come from head. A writable notes view without a guide gets the default one as a touched
-   * file, so it is committed with this command.
+   * views come from head, except records pinned by a bound run. A writable notes view without a
+   * guide gets the default one as a touched file, so it is committed with this command.
    */
-  private async open(): Promise<OpenWorkspace> {
+  private async open(records?: RecordsView): Promise<OpenWorkspace> {
     this.diskFilesystems ??= this.mounts.flatMap((mount) => {
       if (!('realPath' in mount)) return [];
       fs.mkdirSync(mount.realPath, { recursive: true });
@@ -307,9 +341,11 @@ export class PlayerWorkspace implements Workspace {
 
     let notes: StoreFs | undefined;
     const manifest = this.store.manifest();
+    const recorded = records ? recordsUpTo(this.store.manifest(records.commit), records.maxTurn) : manifest;
     for (const mount of this.mounts) {
       if (!('storePrefix' in mount)) continue;
-      const view = new StoreFs(this.store, manifest, mount.storePrefix, { readOnly: mount.access !== 'write' });
+      const version = mount.scope === 'records' ? recorded : manifest;
+      const view = new StoreFs(this.store, version, mount.storePrefix, { readOnly: mount.access !== 'write' });
       if (mount.scope === 'game' && mount.access === 'write') {
         notes = view;
         const guide = `/${workspaceGuideFile}`;

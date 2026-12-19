@@ -56,6 +56,7 @@ export class MockMcpClient {
   private handlers = new Map<string, ToolHandler>();
   private notificationListeners: Array<(data: unknown) => void> = [];
   private toolErrorListeners: Array<(error: { toolName: string; error: unknown }) => void> = [];
+  private connectionListeners: Array<{ lost: () => void; reconnected: () => void }> = [];
   private toolList: unknown[] = [];
 
   /** Every `callTool` invocation, in order. */
@@ -90,6 +91,11 @@ export class MockMcpClient {
 
   onToolError = vi.fn((handler: (error: { toolName: string; error: unknown }) => void): void => {
     this.toolErrorListeners.push(handler);
+  });
+
+  onConnectionChange = vi.fn((handlers: { lost: () => void; reconnected: () => void }): () => void => {
+    this.connectionListeners.push(handlers);
+    return () => { this.connectionListeners = this.connectionListeners.filter((entry) => entry !== handlers); };
   });
 
   // ---- controller helpers (test-facing) ----
@@ -134,11 +140,22 @@ export class MockMcpClient {
     for (const listener of this.toolErrorListeners) listener(error);
   }
 
+  /** Drive a transport loss to every connection listener. */
+  emitConnectionLost(): void {
+    for (const listener of this.connectionListeners) listener.lost();
+  }
+
+  /** Drive a completed transport reconnect to every connection listener. */
+  emitReconnected(): void {
+    for (const listener of this.connectionListeners) listener.reconnected();
+  }
+
   /** Clear all registrations, recorded calls, and mock-fn history; restore connected. */
   reset(): void {
     this.handlers.clear();
     this.notificationListeners = [];
     this.toolErrorListeners = [];
+    this.connectionListeners = [];
     this.toolList = [];
     this.callLog = [];
     this.connected = true;
@@ -148,6 +165,7 @@ export class MockMcpClient {
     this.disconnect.mockClear();
     this.onNotification.mockClear();
     this.onToolError.mockClear();
+    this.onConnectionChange.mockClear();
   }
 }
 

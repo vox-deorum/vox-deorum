@@ -5,6 +5,7 @@
  * Provides endpoints for starting, stopping, and monitoring game sessions.
  */
 
+import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { Router, Request, Response } from 'express';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
@@ -406,7 +407,7 @@ export function createSessionRoutes(): Router {
       const result = await mcpClient.callTool('get-players', {});
 
       let playersData = unwrapMcpResponse(result, 'get-players');
-      playersData = (playersData.Result ?? playersData) as Record<string, unknown>;
+      playersData = splitReportTurn((playersData.Result ?? playersData) as Record<string, unknown>).report;
 
       const players = Object.fromEntries(Object.entries(playersData as PlayersReport).filter(([, data]) => typeof data === 'object' && data !== null && data.IsMajor === true)) as PlayersReport;
 
@@ -418,6 +419,10 @@ export function createSessionRoutes(): Router {
       };
       res.json(response);
     } catch (error) {
+      if (hasReportErrorCode(errorMessage(error), noPictureErrorCode)) {
+        sendError(res, 409, 'Game not loaded yet');
+        return;
+      }
       logger.error('Failed to get players summary', { error });
       sendError(res, 500, `Failed to get players summary: ${errorMessage(error)}`);
     }

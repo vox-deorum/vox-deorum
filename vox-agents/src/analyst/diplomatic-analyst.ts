@@ -13,7 +13,7 @@ import type { PreparedAgentState } from "../agents/runtime/vox-agent.js";
 import type { ExecuteTokenOutput } from "../agents/runtime/vox-run.js";
 import { Analyst, AnalystInput, AnalystReport } from "./analyst.js";
 import { VoxContext } from "../agents/runtime/vox-context.js";
-import { getGameState, StrategistParameters } from "../strategist/strategy-parameters.js";
+import { getGameState, reportBound, StrategistParameters } from "../strategist/strategy-parameters.js";
 import { areTeammates } from "../strategist/pacing/utils.js";
 import { renderSystemPrompt } from "../agents/prompts/prompt-files.js";
 
@@ -173,7 +173,8 @@ export class DiplomaticAnalyst extends Analyst {
       }];
     }
     const playerIDs = [...new Set([input.FromPlayerID, ...input.AboutPlayerIDs])];
-    const results = await Promise.all(playerIDs.map(playerID => context.callTool("get-diplomatic-events", {
+    const results = parameters.liveTurn !== undefined && !parameters.timeline ? [] : await Promise.all(playerIDs.map(playerID => context.callTool("get-diplomatic-events", {
+      ...reportBound(parameters),
       PlayerID: parameters.playerID,
       OtherPlayerID: playerID,
       FromTurn: Math.max(0, parameters.turn - historyTurns),

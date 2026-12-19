@@ -3,20 +3,18 @@
  *
  * The game-state background the diplomat and negotiator see by default alongside a conversation:
  * the two civilizations' cities, the deals currently in force between them (from the game, with
- * turns remaining), and the deals recently concluded between them. This is grounding pulled fresh
- * from the game, distinct from the diplomat's on-the-table deal context (which reflects the agent
+ * turns remaining), and the deals recently concluded between them. These come from the message's
+ * recorded picture, distinct from the diplomat's on-the-table deal context (which reflects the agent
  * transcript's in-flight proposal, see {@link ../diplomat.ts}).
  *
- * All three sub-fetches are perspective-aware so cities and standing deals carry the right
- * visibility. They pass `PlayerID = the voiced seat`, but MCP auto-completion of `PlayerID` (see
- * `wrapMCPTool` in agents/tools/mcp-tools.ts) overwrites it with `parameters.playerID` whenever that
- * is defined, so the explicit value only takes effect when the parameters carry no seat. We do NOT reuse the strategist's cached `GameState` (fetched with
- * no perspective, so it strips `DiplomaticDeals` and over-shares cities), nor do we adjust
- * `refreshGameState` (that would ripple into the strategist and its briefers).
+ * Reuse the run's clean city and player reports for its voiced seat. Any other viewer and all
+ * diplomatic events use the same recorded bound and the correct perspective through MCP.
  */
 
 import type { VoxContext } from "../../agents/runtime/vox-context.js";
-import { getRecentGameState, type StrategistParameters } from "../../strategist/strategy-parameters.js";
+import { getRecentGameState, reportBound, type StrategistParameters } from "../../strategist/strategy-parameters.js";
+import { splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
+import { isFailedToolResult } from "../../agents/tools/mcp-tools.js";
 import { areTeammates } from "../../strategist/pacing/utils.js";
 import type { EnvoyThread } from "../../types/index.js";
 import { identityOf } from "../../diplomacy/transcript/transcript-utils.js";
@@ -207,34 +205,37 @@ export async function buildDiplomacyBackgroundMessage(
     return {};
   }
 
-  if (parameters.playerID !== undefined && parameters.playerID !== viewerID) {
-    logger.warn("Envoy seat differs from parameters.playerID; MCP auto-completion will fetch from parameters.playerID", {
-      viewerID,
-      playerID: parameters.playerID,
-    });
-  }
-
   const selfCiv = selfIdentity?.name ?? `Player ${viewerID}`;
   const counterpartCiv = counterpartIdentity.name ?? `Player ${counterpartID}`;
   const window = opts?.recentTurnWindow ?? DEFAULT_RECENT_TURN_WINDOW;
+  const state = parameters.gameStates?.[parameters.turn];
+  if (parameters.liveTurn !== undefined && !state) return {};
+  const viewer = { ...parameters, playerID: viewerID };
+  const bound = reportBound(parameters);
 
   // Three perspective-aware fetches in parallel; callTool swallows errors (→ undefined), so each
   // section degrades independently.
-  const [cities, players, events] = await Promise.all([
-    context.callTool<CitiesReport>("get-cities", { PlayerID: viewerID }, parameters),
-    context.callTool<PlayersReport>("get-players", { PlayerID: viewerID }, parameters),
+  const [citiesWire, playersWire, eventsWire] = await Promise.all([
+    parameters.playerID === viewerID && state?.cities ? state.cities :
+      context.callTool<CitiesReport>("get-cities", { ...bound, PlayerID: viewerID }, viewer),
+    parameters.playerID === viewerID && state?.players ? state.players :
+      context.callTool<PlayersReport>("get-players", { ...bound, PlayerID: viewerID }, viewer),
     context.callTool<Record<string, unknown[]>>(
       "get-diplomatic-events",
       {
         PlayerID: viewerID,
+        ...bound,
         OtherPlayerID: counterpartID,
         FromTurn: Math.max(0, parameters.turn - window),
         ToTurn: parameters.turn,
         Formatted: false,
       },
-      parameters
+      viewer
     ),
   ]);
+  const cities = citiesWire && !isFailedToolResult(citiesWire) ? splitReportTurn(citiesWire).report : undefined;
+  const players = playersWire && !isFailedToolResult(playersWire) ? splitReportTurn(playersWire).report : undefined;
+  const events = isFailedToolResult(eventsWire) ? undefined : eventsWire;
 
   // The voiced seat's own city group and player row should always be present after a successful
   // fetch; a miss means a name-key mismatch (identity name vs. get-cities keying, localization drift,

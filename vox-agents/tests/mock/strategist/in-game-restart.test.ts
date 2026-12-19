@@ -98,6 +98,10 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
     revokeArchivePermission() {}
     notifyTurn(turn: number) { shared.events.push(`turn:${this.gameID}:${turn}`); }
     async setStrategistMark() {}
+    setReportTimeline() {}
+    handleConnectionLost() { shared.events.push(`lost:${this.gameID}`); }
+    releases = 0;
+    async releaseOwedResume() { this.releases++; }
     clearStartupAcknowledgement() {}
     resetRefreshFailures() {}
     getContextId() { return undefined; }
@@ -123,6 +127,7 @@ let mcp: ReturnType<typeof installMockMcpClient>;
 let stores: Map<string, GameStore>;
 /** The game whose store MCP currently has open. */
 let currentGame: string;
+let connection: number;
 
 /** The store for a game, created empty on first use. */
 function storeOf(gameID: string): GameStore {
@@ -148,6 +153,7 @@ beforeEach(() => {
   shared.players.length = 0;
   stores = new Map();
   currentGame = 'none';
+  connection = 0;
   mcp.respondWith('set-production-mode', textResult(true));
   mcp.respondWith('set-strategist', textResult(true));
   mcp.onTool('lua-executor', (args) => {
@@ -179,7 +185,13 @@ const flush = async () => {
 
 /** Emit one MCP notification and let the session handle it. */
 async function notify(params: Record<string, unknown>) {
-  mcp.emitNotification(params);
+  if (params.event === 'DLLDisconnected') connection++;
+  mcp.emitNotification({
+    gameID: currentGame,
+    latestID: Number(params.turn ?? 0) * 1_000_000 + 42,
+    data: { Timeline: `${currentGame}-${connection}`, Steered: false },
+    ...params,
+  });
   await flush();
 }
 
@@ -210,7 +222,8 @@ async function startBound(options: { autoPlay?: boolean } = {}) {
   await switchTo('G1', 5);
   await notify({ event: 'DLLConnected' });
   expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G1' });
-  const exit = vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0] as (code: number | null) => Promise<void>;
+  const exitGame = vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0] as (code: number | null) => Promise<void>;
+  const exit = (code: number | null) => { connection++; return exitGame(code); };
   vi.mocked(voxCivilization.startGame).mockClear();
   return { s, started, claim, manager, exit };
 }
@@ -332,6 +345,51 @@ describe('reconnect deadline', () => {
     await vi.advanceTimersByTimeAsync(deadlineMs * 2);
 
     expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+});
+
+describe('report timelines', () => {
+  it('should not deliver a late turn notice from the connection a reconnect replaced', async () => {
+    const { s, started } = await startBound();
+    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 6 });
+    await notify({ event: 'DLLDisconnected' });
+    await notify({ event: 'DLLConnected' });
+    const from = shared.events.length;
+
+    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7, data: { Timeline: 'G1-0', Steered: false } });
+    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+
+    expect(shared.events.slice(from).filter((e) => e.startsWith('turn:'))).toEqual(['turn:G1:7']);
+    await s.shutdown();
+    await started;
+  });
+
+  it('should cancel seats when the MCP transport drops and release their holds only on the same verified timeline', async () => {
+    const { s, started } = await startBound();
+    const [seat] = seatsFor('G1');
+    const from = shared.events.length;
+    const releases = seat.releases;
+
+    mcp.emitConnectionLost();
+    await flush();
+    expect(shared.events.slice(from)).toEqual(['lost:G1']);
+
+    // A reconnect that lands on another connection waits for that connection's own DLL notices.
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'G1', Timeline: 'G1-other', CheckpointID: 6_000_042, EventID: 6_000_050 }));
+    mcp.emitReconnected();
+    await flush();
+    expect(seat.releases).toBe(releases);
+
+    // The same verified timeline releases the cancelled turn's hold and keeps taking its notices.
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'G1', Timeline: 'G1-0', CheckpointID: 6_000_042, EventID: 6_000_050 }));
+    mcp.emitReconnected();
+    await flush();
+    expect(seat.releases).toBe(releases + 1);
+    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    expect(shared.events.slice(from).filter((e) => e.startsWith('turn:'))).toEqual(['turn:G1:7']);
+
     await s.shutdown();
     await started;
   });

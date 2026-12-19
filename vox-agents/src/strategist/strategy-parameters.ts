@@ -5,12 +5,12 @@ import { renderSection, type SectionKey } from "../knowledge/sections.js";
 import { splitEntries } from "../knowledge/records.js";
 import { isFailedToolResult } from "../agents/tools/mcp-tools.js";
 import { isRecord } from "../utils/guards.js";
-import type { CitiesReport } from "../../../mcp-server/dist/tools/knowledge/get-cities.js";
-import type { PlayersReport } from "../../../mcp-server/dist/tools/knowledge/get-players.js";
+import type { CitiesReport, CitiesWireReport } from "../../../mcp-server/dist/tools/knowledge/get-cities.js";
+import type { PlayersReport, PlayersWireReport } from "../../../mcp-server/dist/tools/knowledge/get-players.js";
 import type { ConsolidatedEventsReport, EventsReport } from "../../../mcp-server/dist/tools/knowledge/get-events.js";
-import type { MilitaryReport } from "../../../mcp-server/dist/tools/knowledge/get-military-report.js";
-import type { OptionsReport } from "../../../mcp-server/dist/tools/knowledge/get-options.js";
-import type { VictoryProgressReport } from "../../../mcp-server/dist/tools/knowledge/get-victory-progress.js";
+import type { MilitaryReport, MilitaryWireReport } from "../../../mcp-server/dist/tools/knowledge/get-military-report.js";
+import type { OptionsReport, OptionsWireReport } from "../../../mcp-server/dist/tools/knowledge/get-options.js";
+import type { VictoryProgressReport, VictoryProgressWireReport } from "../../../mcp-server/dist/tools/knowledge/get-victory-progress.js";
 import type { GameMetadata } from "../../../mcp-server/dist/tools/knowledge/get-game-settings.js"
 import { StrategyDecisionType } from "../types/config.js";
 import type { HumanDecisionBus } from "./seats/human-decision-bus.js";
@@ -18,6 +18,8 @@ import { cacheBreakpoint } from "../agents/models/cache-breakpoint.js";
 import { dropLeastImportantEvents, maxEventTrimLevel } from "../knowledge/events/event-importance.js";
 import { filterRelayedReports } from "../knowledge/events/event-filters.js";
 import { workspaceRecordsPath } from "../agents/workspace/player-workspace.js";
+import { splitReportTurn } from "../../../mcp-server/dist/tools/knowledge/report-wire.js";
+import type { ReportContext } from "../../../mcp-server/dist/tools/knowledge/get-report-context.js";
 
 /**
  * Parameters for the strategist agent
@@ -27,6 +29,9 @@ export interface StrategistParameters extends AgentParameters {
   after: number;
   /** Fetch events equals to or before this ID */
   before: number;
+  /** Inclusive recorded event bound and verified connection for this run. */
+  asOf?: number;
+  timeline?: string;
   /** Metadata of the game */
   metadata?: GameMetadata;
   /** A short-term working memory of the agent */
@@ -53,6 +58,9 @@ export interface StrategistParameters extends AgentParameters {
 export interface GameState {
   /** The turn number. */
   turn: number;
+  /** The recorded context used for all of this state's reports. */
+  asOf?: number;
+  timeline?: string;
   /** Player information including civilizations, leaders, and diplomacy */
   players?: PlayersReport;
   /**
@@ -69,10 +77,8 @@ export interface GameState {
    * The exclusive lower event-ID bound the cached {@link GameState.events} slice was fetched with
    * (the `after` passed to `get-events`). A smaller value means a *wider* window. Recorded so
    * {@link ensureGameState} can detect when a cached entry does NOT cover a wider requested range:
-   * the strategist fetches `after = its event cursor` (which can reach back across a dropped turn),
-   * while a live chat refreshes only the current turn (`after = turn * 1_000_000`). Without this,
-   * a chat-populated narrow entry would let the strategist short-circuit its wider fetch and lose
-   * the dropped turn's events. `undefined` marks a hand-built/legacy entry whose coverage is
+   * the strategist fetches `after = its event cursor` (which can reach back across a dropped turn).
+   * A wider fetch of the same bound may replace the original slice. `undefined` marks a hand-built/legacy entry whose coverage is
    * treated as sufficient, so existing callers are unaffected.
    */
   eventsAfter?: number;
@@ -88,9 +94,9 @@ export interface GameState {
   cities?: CitiesReport;
   /** Available strategic and tactical options */
   options?: OptionsReport;
-  /** Live DLL mark reported by the options fetch, separate from decision data. */
+  /** Mark at the exact turn-end checkpoint, separate from decision data. */
   isStrategist?: boolean;
-  /** Live choices the DLL is waiting for the strategist to make this turn. */
+  /** Held choices captured at the exact turn end. */
   waiting?: OptionsReport["Waiting"];
   /** Military units, positions, and combat status */
   military?: MilitaryReport;
@@ -127,6 +133,30 @@ function extractErrorText(result: unknown): string {
     }
   }
   return 'Unknown error';
+}
+
+/** Resolve the current verified context once, without using the live turn as a report bound. */
+export async function resolveReportContext(
+  context: VoxContext<StrategistParameters>, parameters: StrategistParameters
+): Promise<ReportContext> {
+  const result = await context.callTool<ReportContext>("get-report-context", {}, parameters);
+  if (isFailedToolResult(result) || result?.GameID !== parameters.gameID ||
+      typeof result.Timeline !== "string" || !Number.isInteger(result.CheckpointID) ||
+      !Number.isInteger(result.EventID)) {
+    throw new Error(`Failed to resolve report context: ${extractErrorText(result)}`);
+  }
+  context.activeRoot?.abortController.signal.throwIfAborted();
+  return result;
+}
+
+/** Pass the same inclusive bound to each state and event report. */
+export function reportBound(parameters: StrategistParameters): Record<string, unknown> {
+  return parameters.asOf === undefined ? {} : { AsOf: parameters.asOf, Timeline: parameters.timeline };
+}
+
+/** Check whether a cached report belongs to this exact run context. */
+function matchesContext(state: GameState | undefined, parameters: StrategistParameters): state is GameState {
+  return !!state && state.asOf === parameters.asOf && state.timeline === parameters.timeline;
 }
 
 /** Return whether settings can identify the requested player, or describe a general game. */
@@ -187,29 +217,36 @@ export async function refreshGameState(
   const metadata = await ensureGameMetadata(context, parameters, false);
 
   // Get the information
-  const [players, events, cities, options, victory, military] = await Promise.all([
-    context.callTool<PlayersReport>("get-players", {}, parameters),
+  const bound = reportBound(parameters);
+  const [playersWire, events, citiesWire, optionsWire, victoryWire, militaryWire] = await Promise.all([
+    context.callTool<PlayersWireReport>("get-players", bound, parameters),
     // Fetch every event since the last fetched ID (parameters.after is the cursor,
-    // advanced one turn per processed turn by the strategist loop). A turn that was
+    // advanced only through the actual bound by the strategist loop). A turn that was
     // dropped before it could be processed folds its events into this window, so
     // nothing is lost. Decision turns reassemble these per-turn slices via
     // mergeCachedEvents. We fetch the consolidated (optimized) format so strategists
     // and briefers get the compact turn-keyed report; pacing interruption checks
     // parse that same consolidated shape.
-    context.callTool<EventsReport>("get-events", { After: parameters.after, Before: parameters.before }, parameters),
-    context.callTool<CitiesReport>("get-cities", {}, parameters),
-    context.callTool<OptionsReport>("get-options", { Mode: parameters.mode }, parameters),
-    context.callTool<VictoryProgressReport>("get-victory-progress", {}, parameters),
-    context.callTool<MilitaryReport>("get-military-report", {}, parameters),
+    context.callTool<EventsReport>("get-events", { ...bound, After: parameters.after, Before: parameters.before }, parameters),
+    context.callTool<CitiesWireReport>("get-cities", bound, parameters),
+    context.callTool<OptionsWireReport>("get-options", { ...bound, Mode: parameters.mode }, parameters),
+    context.callTool<VictoryProgressWireReport>("get-victory-progress", bound, parameters),
+    context.callTool<MilitaryWireReport>("get-military-report", bound, parameters),
   ]);
 
   // Validate all results are defined and not errors
-  if (isFailedToolResult(players)) throw new Error(`Failed to fetch players: ${extractErrorText(players)}`);
+  if (isFailedToolResult(playersWire)) throw new Error(`Failed to fetch players: ${extractErrorText(playersWire)}`);
   if (isFailedToolResult(events)) throw new Error(`Failed to fetch events: ${extractErrorText(events)}`);
-  if (isFailedToolResult(cities)) throw new Error(`Failed to fetch cities: ${extractErrorText(cities)}`);
-  if (!options || isFailedToolResult(options)) throw new Error(`Failed to fetch options: ${extractErrorText(options)}`);
-  if (isFailedToolResult(victory)) throw new Error(`Failed to fetch victory: ${extractErrorText(victory)}`);
-  if (isFailedToolResult(military)) throw new Error(`Failed to fetch military: ${extractErrorText(military)}`);
+  if (isFailedToolResult(citiesWire)) throw new Error(`Failed to fetch cities: ${extractErrorText(citiesWire)}`);
+  if (!optionsWire || isFailedToolResult(optionsWire)) throw new Error(`Failed to fetch options: ${extractErrorText(optionsWire)}`);
+  if (isFailedToolResult(victoryWire)) throw new Error(`Failed to fetch victory: ${extractErrorText(victoryWire)}`);
+  if (isFailedToolResult(militaryWire)) throw new Error(`Failed to fetch military: ${extractErrorText(militaryWire)}`);
+  // Drop the wire turn labels before any consumer iterates the reports.
+  const { report: players } = splitReportTurn<PlayersReport>(playersWire!);
+  const { report: cities } = splitReportTurn<CitiesReport>(citiesWire!);
+  const { report: options } = splitReportTurn<OptionsReport>(optionsWire);
+  const { report: victory } = splitReportTurn<VictoryProgressReport>(victoryWire!);
+  const { report: military } = splitReportTurn<MilitaryReport>(militaryWire!);
   const { IsStrategist, Waiting, ...strategicOptions } = options;
 
   // Publish nothing from a cancelled refresh. Everything from here to the return is synchronous,
@@ -217,22 +254,20 @@ export async function refreshGameState(
   signal?.throwIfAborted();
   parameters.metadata = metadata;
 
-  // Store the freshly-fetched snapshot. When an entry for this turn already exists (a concurrent
-  // same-turn refresh), update its fields IN PLACE rather than replacing the object reference.
+  // Store the freshly-fetched snapshot. When an entry for this exact bound already exists,
+  // update its fields in place rather than replacing the object reference.
   // Briefing dedup (briefing-utils) and the strategist's selected pacing window close over the
   // specific GameState instance, so swapping the map entry for a fresh object would orphan any
   // in-flight briefing promise (its `finally` would no longer match the live entry) and drop the
-  // derived `mergedEvents` decision window. The non-event fields take the newest fetch. For
-  // `events` the WIDER-covering slice wins: a smaller `after` covers a wider range, and the
-  // strategist's range (reaching back across a dropped turn) is a superset of a chat's narrow
-  // current-turn range — it must never be clobbered by a later narrow same-turn refresh. At equal
+  // derived `mergedEvents` decision window. The report fields describe the same picture. For
+  // `events` the wider-covering slice wins: a smaller `after` covers a wider range. At equal
   // coverage (same `after`, or legacy entries with unknown coverage) the larger serialized report
   // wins, because concurrent same-turn refreshes settle in any order and a fuller report must
   // survive a smaller late arrival. `reports`, `_pendingBriefings`, and `mergedEvents` are left
   // untouched.
   const existing = parameters.gameStates[parameters.turn];
   let currentState: GameState;
-  if (existing) {
+  if (matchesContext(existing, parameters)) {
     existing.players = players;
     existing.cities = cities;
     existing.options = strategicOptions;
@@ -268,15 +303,15 @@ export async function refreshGameState(
       victory,
       reports: {},
       turn: parameters.turn,
+      asOf: parameters.asOf,
+      timeline: parameters.timeline,
       eventsAfter: parameters.after
     };
     parameters.gameStates[parameters.turn] = currentState;
   }
 
-  // Cull old game states relative to the HIGHEST cached turn, not this run's turn, so a lagging
-  // strategist refresh never deletes a newer chat snapshot — and never deletes an entry just for
-  // being "later" than this run's turn. Pending decisions pin their history until success;
-  // the shared marker also applies to concurrent chat refreshes.
+  // Cull old game states relative to the highest cached turn. Pending decisions pin their
+  // history until success. Chat caches are separate and contain only the message's picture.
   const highestTurn = Math.max(...Object.keys(parameters.gameStates).map(Number));
   const oldestAllowedTurn = Math.min(
     highestTurn - cullLimit,
@@ -301,13 +336,8 @@ export async function refreshGameState(
  * another's promise. A same-turn concurrent refresh updates the existing cached entry in place
  * (see {@link refreshGameState}), so both callers still converge on the same `GameState` object.
  *
- * The cache hit is COVERAGE-AWARE: a cached entry satisfies the request only when its events slice
- * covers the requested event range. A live chat refreshes the current turn narrowly
- * (`after = turn * 1_000_000`) while a lagging strategist refreshes a wider range
- * (`after = its event cursor`, which can reach back across a turn dropped while it was busy).
- * Keying the hit on turn alone would let a chat-populated narrow entry short-circuit the
- * strategist's wider fetch — the strategist would skip the fetch, advance its cursor past the
- * dropped turn, and those events would be lost forever. A smaller `after` is a wider window, so
+ * The cache hit requires the same timeline, turn and bound, with an events slice that
+ * covers the requested event range. A smaller `after` is a wider window, so
  * the cache covers the request iff `eventsAfter <= parameters.after`. `eventsAfter === undefined`
  * marks a hand-built/legacy entry whose coverage is treated as sufficient (existing callers
  * unaffected). When coverage is insufficient we refresh, and the in-place merge keeps the wider
@@ -325,7 +355,7 @@ export async function ensureGameState(
 ): Promise<GameState> {
   // Return the cached state only when it covers the requested event range (see above).
   const cached = parameters.gameStates[parameters.turn];
-  if (cached && (cached.eventsAfter === undefined || cached.eventsAfter <= parameters.after)) {
+  if (matchesContext(cached, parameters) && (cached.eventsAfter === undefined || cached.eventsAfter <= parameters.after)) {
     await ensureGameMetadata(context, parameters);
     return cached;
   }
@@ -383,11 +413,8 @@ export function getGameState(
  */
 export function buildGameContextMessages(parameters: StrategistParameters): ModelMessage[] {
   const state = getGameState(parameters, parameters.turn);
-  if (!state) {
-    throw new Error(`No game state available near turn ${parameters.turn}`);
-  }
   const { YouAre, ...SituationData } = parameters.metadata || {};
-  const { Options: _Options, ...Strategy } = state.options || {};
+  const { Options: _Options, ...Strategy } = state?.options || {};
 
   return [{
       role: "system",
@@ -396,14 +423,14 @@ export function buildGameContextMessages(parameters: StrategistParameters): Mode
         renderSection("civilization", YouAre),
       ].join("\n\n").trim(),
       providerOptions: { ...cacheBreakpoint }
-    }, {
+    }, ...(state ? [{
       role: "user",
       content: [
         renderSection("victory", state.victory),
         renderSection("players", state.players),
         renderSection("strategies", Strategy, { description: "Strategies: existing strategic decisions from your leader." }),
       ].join("\n\n").trim()
-  }];
+  } as ModelMessage] : [])];
 }
 
 /**

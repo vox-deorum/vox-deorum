@@ -200,10 +200,10 @@ export function createExecutionFrame<TParameters extends AgentParameters>(
   return { root, input, agentName, memo: new Map(), timeoutRefresh: () => {} };
 }
 
-/** Abort one root run (idempotent). */
-export function abortRun<TParameters extends AgentParameters>(run: RootRun<TParameters>): void {
+/** Abort one root run (idempotent), optionally saying why. */
+export function abortRun<TParameters extends AgentParameters>(run: RootRun<TParameters>, reason?: unknown): void {
   if (run.abortController.signal.aborted) return;
-  run.abortController.abort();
+  run.abortController.abort(reason);
 }
 
 /** Build the caller-facing handle for a root run. */

@@ -64,7 +64,7 @@ function createControlledTelemetryParams(
     {
       contextId: 'controlled-context', turn, traceId: `trace-${turn}`, spanId: `players-${turn}`,
       parentSpanId: `root-${turn}`, name: 'mcp-tool.get-players', startTime: turn + 1,
-      attributes: { 'tool.output': { CallerFact: `FACT_TURN_${turn}` } },
+      attributes: { 'tool.output': { ...(turn === 10 ? { _Turn: 12345 } : {}), CallerFact: `FACT_TURN_${turn}` } },
     },
   ]));
   controlledDatabases.push(db);
@@ -140,6 +140,7 @@ describe('GetSituationTool turn selection', () => {
     const result = sections.join('\n');
 
     expect(result).toContain('FACT_TURN_10');
+    expect(result).not.toContain('12345');
     expect(result).not.toContain('FACT_TURN_5');
     expect(result).not.toContain('FACT_TURN_15');
   });

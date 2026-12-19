@@ -21,7 +21,7 @@
 import { agentRegistry } from '../../agents/runtime/agent-registry.js';
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
 import type { StrategistParameters } from '../../strategist/strategy-parameters.js';
-import { ensureGameState, turnEventWindow } from '../../strategist/strategy-parameters.js';
+import { prepareChatPicture } from '../../knowledge/chat-context.js';
 import type {
   ChatMessageRequest,
   ChatStreamSink,
@@ -255,8 +255,16 @@ export async function runChatTurn(
 
     const overrides: Partial<StrategistParameters> | undefined = thread.contextType === 'live'
       ? {
-        turn: currentTurn,
-        ...turnEventWindow(currentTurn),
+        turn: -1,
+        liveTurn: currentTurn,
+        after: -1,
+        before: -1,
+        asOf: -1,
+        timeline: undefined,
+        gameStates: {},
+        workingMemory: {},
+        lastDecisionTurn: undefined,
+        _decisionEventWindow: undefined,
       }
       : undefined;
     let contextLengthFailed = false;
@@ -268,13 +276,13 @@ export async function runChatTurn(
       });
 
       const params = run.parameters;
-      if (thread.contextType === 'live' && params.gameStates && !params.gameStates[params.turn]) {
-        await ensureGameState(voxContext, params);
+      if (thread.contextType === 'live') {
+        await prepareChatPicture(voxContext, params);
       }
       // A thread opened before this seat had any cached game state (fresh launch, load, crash
       // recovery) froze missing identities; repair it now that the state above is ensured, so
       // this same turn's diplomacy background sees the pair's civ names.
-      if (thread.diplomacy) backfillThreadIdentities(thread, voxContext);
+      if (thread.diplomacy) backfillThreadIdentities(thread, voxContext, params);
 
       if (!voice) {
         emitError('Could not resolve the voicing agent for this conversation');

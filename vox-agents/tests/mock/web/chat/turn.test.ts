@@ -213,8 +213,9 @@ describe('runChatTurn row contract', () => {
         currentInput: input,
         currentParameters: { turn: 5, playerID: input.agent },
       } as never) as any;
+      // The seat's own identity comes from the game settings even without a recorded picture.
       await tool.execute(
-        { Message: '[Turn 5] Player 3: Agreed.' },
+        { Message: '[Turn 5] Germany, the diplomat: Agreed.' },
         { toolCallId: 'send-clean', messages: [] },
       );
       // Envoy.stopCheck reuses the same cleaner before retaining the native response trajectory.

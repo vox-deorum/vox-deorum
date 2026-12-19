@@ -38,13 +38,17 @@ export function resolveHumanSeat(assignments?: Record<number, PlayerAssignment>)
 export function civIdentity(
   context: VoxContext<StrategistParameters> | undefined,
   playerID: number,
+  runParameters?: StrategistParameters,
 ): ParticipantIdentity | undefined {
-  const parameters = context?.getBaseParameters();
+  const parameters = runParameters ?? context?.getBaseParameters();
   if (!parameters || playerID < 0 || !parameters.gameStates) return undefined;
 
-  const ceiling = currentTurnOf(context) ?? Number.MAX_SAFE_INTEGER;
+  const ceiling = runParameters?.turn ?? currentTurnOf(context) ?? Number.MAX_SAFE_INTEGER;
   const data = getRecentGameState(parameters, ceiling)?.players?.[playerID.toString()];
-  if (typeof data !== 'object' || data === null) return undefined;
+  if (typeof data !== 'object' || data === null) {
+    const identity = parameters.metadata?.YouAre;
+    return identity?.PlayerID === playerID ? { name: identity.Name, leader: identity.Leader } : undefined;
+  }
 
   const civilization = (data as Record<string, unknown>).Civilization;
   const leader = (data as Record<string, unknown>).Leader;
@@ -68,9 +72,10 @@ export function civIdentity(
 export function backfillThreadIdentities(
   thread: EnvoyThread,
   context: VoxContext<StrategistParameters> | undefined,
+  parameters?: StrategistParameters,
 ): void {
-  if (!thread.player1Identity) thread.player1Identity = civIdentity(context, thread.player1ID);
-  if (!thread.player2Identity) thread.player2Identity = civIdentity(context, thread.player2ID);
+  if (!thread.player1Identity) thread.player1Identity = civIdentity(context, thread.player1ID, parameters);
+  if (!thread.player2Identity) thread.player2Identity = civIdentity(context, thread.player2ID, parameters);
 }
 
 /** Format a participant identity for display. */

@@ -62,9 +62,12 @@ export function createBashTool<TParameters extends AgentParameters>(context: Vox
         return failure(`Could not open the workspace: ${errorMessage(error)}`);
       }
       if (!workspace) return failure('No workspace is available for this player.');
+      // A chat bound to a recorded picture tags its notes with the live turn, so a reload rewinds
+      // them, and reads only the records from before its picture.
       return workspace.exec(input.Command, context.currentSignal(), {
-        turn: parameters.turn ?? null,
+        turn: parameters.liveTurn ?? parameters.turn ?? null,
         author: context.currentAgentName ?? 'host',
+        records: parameters.recordsView,
       });
     },
     toModelText: bashResultText,

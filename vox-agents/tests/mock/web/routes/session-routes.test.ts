@@ -25,7 +25,7 @@ import sessionRoutes from '../../../../src/web/routes/session.js';
 import { config } from '../../../../src/agents/config/load.js';
 import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
 import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
-import { installMockMcpClient, structuredResult } from '../../../helpers/mock-mcp-client.js';
+import { installMockMcpClient, structuredResult, errorResult } from '../../../helpers/mock-mcp-client.js';
 import type { PlayerAssignment } from '../../../../src/types/api.js';
 
 const app = express();
@@ -334,6 +334,7 @@ describe('session routes', () => {
       mcp.respondWith(
         'get-players',
         structuredResult({
+          _Turn: 1,
           '0': { IsMajor: true, Civilization: 'Rome' },
           '1': { IsMajor: false, Civilization: 'Barbarians' },
           '2': 'string-entry',
@@ -355,6 +356,18 @@ describe('session routes', () => {
       const res = await request(app).get('/api/session/players-summary');
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error');
+    });
+
+    it('returns the existing not-ready response until summaries have been recorded', async () => {
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
+        id: 's1', getTurn: () => 1, getPlayerAssignments: () => ({})
+      } as never);
+      mcp.respondWith('get-players', errorResult('NO_PICTURE'));
+      expect((await request(app).get('/api/session/players-summary')).status).toBe(409);
+      mcp.respondWith('get-players', structuredResult({ _Turn: 1, 0: { IsMajor: true, Civilization: 'Rome' } }));
+      const res = await request(app).get('/api/session/players-summary');
+      expect(res.status).toBe(200);
+      expect(Object.keys(res.body.players)).toEqual(['0']);
     });
   });
 });

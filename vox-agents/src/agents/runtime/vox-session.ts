@@ -80,6 +80,11 @@ export abstract class VoxSession<TConfig extends SessionConfig = SessionConfig> 
     return this.turn;
   }
 
+  /** Admit a verified report timeline, rejecting one already retired by this session. */
+  acceptReportTimeline(_timeline: string): boolean {
+    return true;
+  }
+
   /** Whether the session is currently paused (agent loops held in place). */
   isPaused(): boolean {
     return this.paused;
