@@ -212,6 +212,7 @@ describe('SSE Service', () => {
     const marker = 'snapshot-marker-3e9b';
     const events = [
       { id: 81000001, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+      { event: 'ProbeBroadcast', payload: { [DELIMITER + '\x01']: (DELIMITER + '@#$%^! café🌐\x02').repeat(10000) } },
       { id: 81000002, event: 'PlayerDoneTurn', payload: { PlayerID: 63 }, visibility: [0],
         extraPayload: { name: 'Rome' },
         snapshot: { Turn: 81, Marker: marker, [DELIMITER]: 'café🌐'.repeat(400000) } },
@@ -229,7 +230,7 @@ describe('SSE Service', () => {
       expect(raw.map(data => JSON.parse(data))).toEqual(events.map(({ event, ...data }) => ({ ...data, type: event })));
       // Ordinary events keep the exact data text the relay sent before captures existed.
       expect(raw[0]).toBe('{"id":81000001,"type":"PlayerDoTurn","payload":{"PlayerID":0}}');
-      expect(raw[3]).toBe('{"id":82000002,"type":"PlayerDoTurn","payload":{"PlayerID":0}}');
+      expect(raw[4]).toBe('{"id":82000002,"type":"PlayerDoTurn","payload":{"PlayerID":0}}');
       // The DLL reader and SSE relay log the snapshot's size, never its contents.
       const text = logs.lines.join('\n');
       expect(text).not.toContain(marker);

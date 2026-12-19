@@ -89,9 +89,7 @@ export class EventPipe {
       const batchData = events.map(event => {
         const json = JSON.stringify(event);
         // Replace the leading bang, including when delimiter occurrences overlap.
-        return event.snapshot !== undefined || event.snapshotError !== undefined
-          ? json.replace(/!(?=@#\$%\^!)/g, '\\u0021')
-          : json;
+        return json.replace(/!(?=@#\$%\^!)/g, '\\u0021');
       }).join('!@#$%^!');
       ipc.server.broadcast(batchData + '!@#$%^!');
 

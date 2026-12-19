@@ -398,7 +398,7 @@ These high-frequency or low-value hooks are never forwarded:
 - `PietyChange`
 - `PietyRateChange`
 
-Beyond the blacklist, `INVALIDATE_OBJECT_SYNC` is dropped before the list is checked, and `TileRevealed` is dropped when the unit owner is `-1` or is not a major civ. An event whose JSON overflows the DLL's message buffer is refused and logged there.
+Beyond the blacklist, `INVALIDATE_OBJECT_SYNC` is dropped before the list is checked, and `TileRevealed` is dropped when the unit owner is `-1` or is not a major civ. The DLL grows each base event from 128 KiB up to a 32 MiB conversion pool and caps escaped base JSON at 16 MiB. A failed base is refused and logged there; a Lua broadcast also raises a Lua error. A snapshot has its own limits and may fail without dropping the base.
 
 ## Other Messages
 
@@ -471,7 +471,7 @@ Several messages can share one write, and one message can span many writes. They
 
 `{"type":"lua_call","function":"GetUnit","args":[1],"id":"uuid1"}!@#$%^!{"type":"lua_call","function":"GetCity","args":[2],"id":"uuid2"}!@#$%^!`
 
-A message never contains the delimiter text, even when a string in it does, in two cases: every message the bridge sends to the DLL, such as a `lua_execute` script, and a `game_event` with `snapshot` or `snapshotError` from the DLL. The sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. Other messages from the DLL are sent as before.
+A message never contains the delimiter text, even when a string in it does, in two cases: every message the bridge sends to the DLL, such as a `lua_execute` script, and every `game_event` from the DLL. The sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. The DLL also escapes raw control bytes in every game event. Other messages from the DLL are sent as before.
 
 ## Type Definitions
 

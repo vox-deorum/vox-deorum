@@ -25,7 +25,7 @@ A client buffers incoming bytes and splits on the delimiter, exactly as the brid
 | Connected and reading | Every event, whole and in the order the DLL produced it. |
 | Connected but reading slowly | The same. Unsent bytes wait in that client's socket buffer, so the bridge's memory grows with the backlog, and other clients are not held up. |
 | Disconnects | Bytes still queued for that socket are dropped, including part of an event. A new connection starts with the `connected` welcome and then the next event the bridge flushes. Nothing is replayed. |
-| A string contains `!@#$%^!` | In an event with `snapshot` or `snapshotError`, the bridge writes the leading `!` as `\u0021`, so the delimiter never appears inside the event and JSON parsing restores the text. |
+| A string contains `!@#$%^!` | In every event, including ID-less broadcasts, the bridge writes the leading `!` as `\u0021`, so the delimiter never appears inside the event and JSON parsing restores the text. |
 
 SSE clients get the same order, whole events and slow-reader and disconnect behavior, with the SSE `connected` event as their welcome. The delimiter row is for the pipe only: SSE sends each event as its own SSE message, so its JSON data can hold `!@#$%^!` as written. The bridge's connection page covers [where events can go missing](../../docs/developers/bridge-service/connection.md#when-an-event-never-arrives) before they reach the bridge.
 
@@ -89,7 +89,7 @@ The pipe server sends `connected` to a client as it joins, addressed to that cli
 
 ## Client Example
 
-A client connects with `node-ipc` in raw buffer mode and parses each complete message. A pipe read can end in the middle of a message, so the client keeps the unfinished message for the next read. An event with a snapshot can be many megabytes, so the client keeps the unfinished message as pieces, scans only new text for the delimiter, and joins the pieces once. It clears them on every connect and disconnect, so a partial message left by a dropped connection cannot swallow the next connection's first message.
+A client connects with `node-ipc` in raw buffer mode and parses each complete message. A pipe read can end in the middle of a message, so the client keeps the unfinished message for the next read. A base event or snapshot can be many megabytes, so the client keeps the unfinished message as pieces, scans only new text for the delimiter, and joins the pieces once. It clears them on every connect and disconnect, so a partial message left by a dropped connection cannot swallow the next connection's first message.
 
 A read can also end inside a multibyte UTF-8 character, such as the `é` in a city name. With `encoding = "utf8"`, `node-ipc` decodes the socket as a stream and holds such a byte back until the rest arrives. The snippet still decodes through a streaming `StringDecoder`, as the bridge's own pipe reader in `src/services/dll-connector.ts` does, so it stays correct if `node-ipc` ever hands over raw bytes.
 

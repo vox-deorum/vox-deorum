@@ -112,7 +112,9 @@ The DLL converts the result without calling metamethods or coercing values:
 | Limit | Value | What happens beyond it |
 | --- | --- | --- |
 | Snapshot JSON | 16 MiB, counted after escaping, without the rest of the event | `SNAPSHOT_TOO_LARGE` |
-| Conversion memory | 32 MiB of ArduinoJson pool. Each hook starts from the pool size of its last success, 64 KiB at first, and doubles it until the snapshot fits. | `SNAPSHOT_TOO_LARGE` |
+| Conversion memory | 32 MiB of ArduinoJson pool. Each hook starts from the pool size of its last success, 128 KiB at first, and doubles it until the snapshot fits. | `SNAPSHOT_TOO_LARGE` |
+
+The snapshot limits are independent of the base event limits. The base event also grows from 128 KiB to a 32 MiB conversion pool and can contain up to 16 MiB of escaped JSON. If the base fits and a selected snapshot does not, the base still arrives with `snapshotError`.
 
 For scale, the [capture probe](../../../../scripts/tests/event-capture-probe.mjs) took the player summaries, cities, every major civilization's options and victory progress at the end of four rounds of a late-game Standard map game on VP64 headless (turns 378 to 381, 21 or 22 living players, 92 cities). Each snapshot was 276 to 280 KB of JSON and used about 545 KB of pool, so both limits leave a margin of more than 50 times. It held the game for 80 to 135 ms, almost all of it in the Lua reads. Large maps and the 32-bit build have not been measured yet.
 

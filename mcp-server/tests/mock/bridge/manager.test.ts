@@ -511,6 +511,7 @@ describe('BridgeManager event-pipe parsing', () => {
     const marker = 'snapshot-marker-0d7a';
     const events = [
       { id: 1, type: 'PlayerDoTurn', payload: {} },
+      { type: 'ProbeBroadcast', payload: { [PIPE_DELIM + '\x01']: (PIPE_DELIM + '@#$%^! café🌐\x02').repeat(10000) } },
       { id: 2, type: 'PlayerDoneTurn', payload: {},
         snapshot: { Marker: marker, [PIPE_DELIM]: 'café🌐'.repeat(400000) } },
       { id: 3, type: 'PlayerDoneTurn', payload: {}, snapshotError: { code: 'CAPTURE_FAILED', message: PIPE_DELIM } },

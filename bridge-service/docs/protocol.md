@@ -127,7 +127,7 @@ sequenceDiagram
 ```
 
 - A forwarded game hook always carries a numeric `id` and a `payload`, and a Lua post-processor may add `extraPayload` and `visibility`. A `Game.BroadcastEvent` event carries `id` only when `generateId` is truthy and `payload` only when the second argument is a table. Such an event skips the schema and the blacklist.
-- The DLL drops blacklisted events and events whose JSON overflows its buffer. The raw message shape, the event id format and the blacklist are in [message-types.md](message-types.md#game-event); the consumer-side fields are in [event-pipe.md](event-pipe.md).
+- The DLL drops blacklisted hooks and base events that cannot fit in a growing 32 MiB conversion pool or exceed 16 MiB of escaped JSON. A selected snapshot has the same independent limits; if it fails the base arrives with `snapshotError`. Every game event is escaped for delimiter framing on both pipe hops. The raw message shape, the event id format and the blacklist are in [message-types.md](message-types.md#game-event); the consumer-side fields are in [event-pipe.md](event-pipe.md).
 - The bridge adds a `dll_status` event (`payload.connected`, no `id`) when the DLL connects or disconnects. It batches events for 50 ms or until 100 events are queued, and flushes `dll_status` at once.
 
 ### Pausing

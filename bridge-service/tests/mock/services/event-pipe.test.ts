@@ -215,6 +215,7 @@ describe('EventPipe', () => {
     await first.next();
     const events = [
       { id: 1, type: 'PlayerDoTurn', payload: {} },
+      { type: 'ProbeBroadcast', payload: { [DELIMITER + '\x01']: (DELIMITER + '@#$%^! café🌐\x02').repeat(10000) } },
       { id: 2, type: 'PlayerDoneTurn', payload: {}, snapshot: {
         [DELIMITER]: (DELIMITER + '@#$%^! café🌐').repeat(180000)
       } },
@@ -244,6 +245,7 @@ describe('EventPipe', () => {
     const marker = 'snapshot-marker-5c1e';
     const messages = [
       { type: 'game_event', id: 81000001, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+      { type: 'game_event', event: 'ProbeBroadcast', payload: { [DELIMITER + '\x01']: (DELIMITER + '@#$%^! café🌐\x02').repeat(10000) } },
       { type: 'game_event', id: 81000002, event: 'PlayerDoneTurn', payload: { PlayerID: 63 }, visibility: [0],
         snapshot: { Marker: marker, [DELIMITER]: (DELIMITER + '@#$%^! café🌐').repeat(180000) } },
       { type: 'game_event', id: 82000001, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
@@ -257,7 +259,7 @@ describe('EventPipe', () => {
         expect(await client.next(10000)).toEqual({ ...data, type: event });
       // Ordinary events keep the exact bytes the relay sent before captures existed.
       expect(client.frames[1]).toBe('{"type":"PlayerDoTurn","id":81000001,"payload":{"PlayerID":0}}');
-      expect(client.frames[4]).toBe('{"type":"PlayerDoTurn","id":82000002,"payload":{"PlayerID":0}}');
+      expect(client.frames[5]).toBe('{"type":"PlayerDoTurn","id":82000002,"payload":{"PlayerID":0}}');
       const text = logs.lines.join('\n');
       expect(text).not.toContain(marker);
       expect(text).toMatch(/Broadcast batch of 1 events \(\d{7,} bytes\)/);

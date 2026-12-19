@@ -97,7 +97,7 @@ Manual pause (`POST /external/pause`) holds a named Windows mutex that the game 
 
 ## Message framing
 
-Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)). The bridge writes the leading `!` of a delimiter inside a JSON string, for example in a Lua script, as `\u0021`, so the DLL never splits a request there. The DLL does the same in events that carry a snapshot.
+Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)). The bridge writes the leading `!` of a delimiter inside a JSON string, for example in a Lua script, as `\u0021`, so the DLL never splits a request there. The DLL does the same for every game event and escapes raw control bytes in those events. The bridge also escapes delimiters in every event forwarded on its event pipe to MCP.
 
 The pipe and TCP both deliver a byte stream. Each connection attempt gets its own UTF-8 decoder and frame reader (`src/utils/frame-reader.ts`), which for every read:
 
@@ -107,7 +107,7 @@ The pipe and TCP both deliver a byte stream. Each connection attempt gets its ow
 
 - A UTF-8 decoder keeps a multi-byte character that is split across two reads, and a delimiter split across reads is found once the rest arrives.
 - A dropped connection takes its reader and decoder with it, and late callbacks from its socket are ignored, so a half-received message never spills into the next connection.
-- The DLL sometimes emits raw control characters inside JSON strings. The connector escapes them before parsing; a `TODO` records that the fix belongs on the DLL side.
+- The DLL can still emit raw control characters in non-event messages, such as `lua_response`. The connector escapes them before parsing; the remaining DLL-side fix concerns those messages.
 - A message that still fails to parse is logged with its size, without its text, and dropped. The connector keeps running.
 
 ## Sending and tracking responses
@@ -200,7 +200,7 @@ When an expected game event never reaches SSE or the event pipe, the cause is us
 | `TileRevealed` never arrives for some players | The DLL forwards it only when the revealing unit is owned by a major civ. |
 | A list field, or its count, looks missing | The hook passes a list as a count plus items, and the DLL turns them into one JSON array named by the schema's `*` entry. `DealMade` sends `payload.TradedItems` as an array of objects; there is no count property. A schema field after the hook's last argument is left out. |
 | A field is `0` or `1` instead of `false` or `true` | Schema fields with a `!` prefix are converted from integers to booleans. |
-| A large event never arrives and the game log reports `Refusing overflowed event` | The event's JSON did not fit the DLL's message buffer, so the DLL dropped it and logged the refusal. |
+| A large event never arrives and the game log reports `Refusing event` | The DLL could not build its base event. The log names the event, source, ID if present, and failure: 32 MiB conversion pool, 16 MiB escaped JSON, allocation or encoding. A snapshot failure alone preserves the base event. |
 | An event you send with `Game.BroadcastEvent` keeps its Lua payload, and a blacklisted name still arrives | The Lua broadcast path skips the blacklist and the schema, so the payload is sent exactly as Lua built it. |
 | An event arrives with `snapshotError` instead of `snapshot` | Its [capture](../mcp-server/knowledge/events.md#capturing-state-with-an-event) failed or was too large. The event itself is unchanged, and the error message says why. |
 | The event in flight when the DLL, bridge or a subscriber disconnected never arrives | A disconnect at either hop can lose the event being written. The DLL discards output queued for the old connection, including a capture that finishes after it ended, and neither hop replays it. The next connection starts at the next complete event. Restoring the game's event log is the [MCP store's resync](../mcp-server/knowledge/events.md#ordinary-game-events), not the transport's job. |

@@ -129,7 +129,7 @@ A write boundary says nothing about where a message ends: one message can span s
 
 | Direction | Behavior |
 | --- | --- |
-| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In an event with a capture result or error, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. |
+| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In every game event, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. |
 | Incoming | Bytes accumulate in a buffer, and every complete segment up to a delimiter is queued as one message. The bridge writes a delimiter inside a JSON string, such as one in a Lua script, with its leading `!` as `\u0021`, which the JSON parser decodes. |
 
 A single pipe write can therefore carry a batch of messages, which is how the bridge amortizes per-message overhead. The delimiter is a literal shared with the bridge, so the two ends have to stay in step; the bridge describes the same framing in its [connection page](../bridge-service/connection.md#message-framing).
@@ -228,20 +228,33 @@ Inside the game, the service keeps registered functions in a private Lua registr
 - The service avoids `luaL_ref`. Its numbered slots come from a free list that the engine and every UI context share without a lock, while the service runs Lua from both the game-core and UI threads. A lost race on that list can give two functions the same slot, so calls to one silently run the other. Name keys avoid the list entirely.
 - If a function's entry is missing, `lua_call` answers `INVALID_FUNCTION`, and the MCP server registers the function again and retries.
 
+## Game event construction
+
+Forwarded hooks, Lua broadcasts and C++ broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.
+
+| Part | Starting pool | Maximum pool | Maximum escaped JSON |
+| --- | --- | --- | --- |
+| Base event, including payload, extraPayload and visibility | 128 KiB per event | 32 MiB | 16 MiB |
+| Captured snapshot | 128 KiB initially, then last successful pool for the hook | 32 MiB | 16 MiB |
+
+When conversion fills a pool, the DLL releases the failed document, doubles capacity and tries again up to the maximum. Both architectures use four-byte ArduinoJson slot offsets so a large nested child cannot push sibling slots out of range on Win32. The shared writer escapes literal frame delimiters (including overlapping occurrences) and raw control bytes. The limits count each part separately, after escaping and excluding the frame delimiter and snapshot field name. The relay readers have no size limit.
+
+A refused base event logs its source, name, ID when present and the failed limit or allocation/encoding error. It queues nothing and skips the capture. Lua broadcasts also raise a Lua error. A successfully enlarged base logs its name, ID when present and final pool capacity.
+
 ## Event capture
 
 An **event capture** lets MCP read game state at the moment of a forwarded hook. MCP registers a gameplay Lua function named `!CaptureGameEvent.<hook>`, and `ForwardGameEvent` runs it before the game continues and sends the result with the event. The contract for capture authors, including limits and error codes, is on the MCP [events page](../mcp-server/knowledge/events.md#capturing-state-with-an-event).
 
-**Registration.** `RegisterLuaFunction` treats the `!CaptureGameEvent.` prefix as reserved. It resolves the owner as for any function and, on desktop VP64, refuses a client-state owner before replacing or announcing anything, so `Game.RegisterFunction` raises a Lua error there. On single-state builds the owner is the shared gameplay state. Each registration adds the hook to a short list under the function lock, starting at a 64 KiB pool; replacing resets the pool, and unregistering or `ReleaseResources` removes it. With the list empty, a hook does no extra work. Otherwise it compares its name in place, without allocating.
+**Registration.** `RegisterLuaFunction` treats the `!CaptureGameEvent.` prefix as reserved. It resolves the owner as for any function and, on desktop VP64, refuses a client-state owner before replacing or announcing anything, so `Game.RegisterFunction` raises a Lua error there. On single-state builds the owner is the shared gameplay state. Each registration adds the hook to a short list under the function lock, starting at a 128 KiB pool; replacing resets the pool, and unregistering or `ReleaseResources` removes it. With the list empty, a hook does no extra work. Otherwise it compares its name in place, without allocating.
 
 **At the hook.** Only a connected, forwarded gamecore hook with a schema can capture. In order, `ForwardGameEvent`:
 
-1. Reads the connection counter on entry, before any Lua work, and builds the event as before, including the visibility postprocessor and the 2 KB overflow check.
+1. Reads the connection counter on entry, before any Lua work, and builds the event as before, including the visibility postprocessor, using the shared growth rule described above. The escaped base frame must fit before capture runs.
 2. Takes the drain section and checks that the service is still initialized and the connection still current. Otherwise it drops the event and logs `dropped: its connection ended`.
-3. Serializes the plain event and prebuilds the `CAPTURE_FAILED` and `SNAPSHOT_TOO_LARGE` frames, before Lua runs or any large buffer is allocated.
+3. Keeps the encoded base in its own string with reserved space for the error suffix, and prebuilds a fixed `CAPTURE_FAILED` suffix before Lua runs. A size failure replaces only the suffix with `SNAPSHOT_TOO_LARGE`.
 4. Checks that the function is still registered to the gameplay state, then takes the gameplay Lua lock and runs one `lua_cpcall`. Inside that protected call it pushes the function and its arguments, calls it, converts the result and serializes it, so a Lua error at any step, including running out of memory while pushing arguments, ends up as `CAPTURE_FAILED`. C++ failures are caught inside and never cross Lua. The result stays on the Lua stack until serialization ends, because converted strings point into Lua's memory, and the stack top is restored on every exit.
-5. Converts the result with its own checked converter, not `ConvertLuaToJsonValue`, which would silently drop or coerce values. A number that is not a whole number up to 2^53 is stored as raw JSON text with the fewest of 15, 16 or 17 significant digits that reads back exactly, because ArduinoJson's own float output keeps only nine decimals. A full pool retries with a doubled pool up to 32 MiB, releasing the old one first. Each table's entries are allocated before their contents, which keeps sibling slots adjacent so ArduinoJson's 16-bit slot offsets on Win32 cannot overflow.
-6. Writes the event and snapshot into one owned frame that ends with the delimiter, escaping delimiters and raw control bytes, and stops at 16 MiB of snapshot JSON. A `nil` result sends the plain event unchanged. The prebuilt error frame is kept until this frame is complete, so a failed allocation at any point still sends the event with `snapshotError`.
+5. Converts the result with its own checked converter, not `ConvertLuaToJsonValue`, which would silently drop or coerce values. A number that is not a whole number up to 2^53 is stored as raw JSON text with the fewest of 15, 16 or 17 significant digits that reads back exactly, because ArduinoJson's own float output keeps only nine decimals. A full pool retries with a doubled pool up to 32 MiB, releasing the old one first. Each table's entries are allocated before their contents, which keeps sibling slots adjacent.
+6. Writes the event and snapshot into one owned frame that ends with the delimiter, escaping delimiters and raw control bytes, and stops at 16 MiB of snapshot JSON. A `nil` result restores the original closing brace and delimiter. The separate base fallback is kept until the snapshot frame is complete, so a snapshot failure still sends the base event with `snapshotError`.
 7. Queues the frame by swapping it into the outgoing queue, after checking the connection counter under the queue lock, then applies the existing 20 ms throttle when five or more messages are waiting.
 
 Each capture logs one `Capture` line to the connection log with its event ID, hook, outcome, frame and snapshot bytes, pool use, and the milliseconds spent in Lua, conversion, serialization, queueing and throttling, and in total from lookup to the end of the throttle. Neither the DLL, the bridge nor MCP logs snapshot contents.

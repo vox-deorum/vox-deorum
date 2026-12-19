@@ -78,9 +78,10 @@ describe('DLLConnector framing', () => {
     await expect(pending).resolves.toMatchObject({ success: true, result: 'café' });
   });
 
-  it('delivers large captures and their neighbors whole and in order', async () => {
+  it('delivers large ordinary events and captures whole and in order', async () => {
     const events = [
       { type: 'game_event', id: 81000001, event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+      { type: 'game_event', event: 'ProbeBroadcast', payload: { [delimiter + '\x01']: (delimiter + '@#$%^! café🌐\x02').repeat(10000) } },
       { type: 'game_event', id: 81000002, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
         snapshot: { Turn: 81, [delimiter]: (delimiter + '@#$%^! café🌐').repeat(180000) } },
       { type: 'game_event', id: 82000001, event: 'PlayerDoneTurn', payload: { PlayerID: 63 },
