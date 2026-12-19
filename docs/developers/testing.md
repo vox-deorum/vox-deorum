@@ -85,6 +85,22 @@ Only the resolved `mock` tier uses the Node socket guard and blocks unfaked chil
 
 The browser tier uses installed Edge or Chrome to render built assets from a loopback fixture host. The Pictogram Bulletin test checks page requests against that host. Page request interception cannot measure browser or operating-system background traffic.
 
+### Game data comparison
+
+After a change to the game data builder, VP or VD's database files, compare the generated gameplay and localization databases against desktop Civ V. On Windows, build the [Release standalone server](civ5-dll/building.md), enable CP, VP, EUI Compatibility Files and VD in Civ V, and exit after loading the mods. If the installed mods changed since the last desktop load, repeat that load to refresh the reference cache. Run from the repository root with Civ V closed:
+
+```sh
+npm run gamedata -w vox-agents -- --compare
+```
+
+The command builds from the current game files, activated mods, installed mod manifests and user `Text` files, using a private copy of the Release server. It leaves Civ V's cache untouched. The output folder under `temp/gamedata-check` contains the two databases, input manifest and `build.log`. The comparison matches columns by name and counts duplicate rows. It exits with code 1 on unexpected differences. The accepted differences are:
+
+- Desktop's absolute `MODS` paths in the four map-script tables, which headless cannot select by path.
+- Localization `ScannedFiles` rows, which desktop uses to track its cache.
+- `sqlite_stat1` and `sqlite_stat4`, which hold SQLite query planner estimates and samples that can differ by engine version. All other tables, including `sqlite_sequence`, are checked.
+
+The builder orders mods after their dependencies and references, choosing the lowest activation RowID from Civ V's selection database among eligible mods. The CP, VP, EUI and VD comparison verifies their dependency order; independent desktop ties remain unverified. A difference with another mod set still fails the comparison unless it is one of the accepted differences above.
+
 ### Vox agents UI: a suite of its own
 
 `vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. Tests under `tests/mock/**` mirror the app: API clients, stores, composables, views, and components for chat, deals, logging, sessions, and telemetry.
