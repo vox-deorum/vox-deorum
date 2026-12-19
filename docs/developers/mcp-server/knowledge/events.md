@@ -9,7 +9,7 @@ flowchart TD
     C --> D{"KnowledgeManager<br/>routes by type"}
     D -->|"dll_status"| E["Connection state"]
     D -->|"Render:*"| F["RenderEvents<br/>and notification request"]
-    D -->|"ordinary"| G["Knowledge store<br/>validates and writes GameEvents"]
+    D -->|"ordinary, one at a time"| G["Knowledge store<br/>validates and writes GameEvents<br/>and turn checkpoints"]
 ```
 
 The Bridge Service broadcasts to pipe and Server-Sent Events (SSE) clients. The MCP server prefers the local named pipe when `bridgeService.eventPipe.enabled` is on (off by default), and uses SSE if the pipe is off or unavailable. See the [bridge integration guide](../bridge.md#consuming-the-event-stream) for configuration and retries.
@@ -18,27 +18,38 @@ The [bridge message](../../../../bridge-service/src/types/event.ts) carries `typ
 
 ## DLL-status events
 
-The [knowledge manager](../../../../mcp-server/src/knowledge/manager.ts) uses `dll_status` to track the connection. It needs an open store for both ordinary events and render cues, and ordinary events also wait for verified enum mappings (the game's IDs and their names).
+The [knowledge manager](../../../../mcp-server/src/knowledge/manager.ts) uses `dll_status` to track the connection. It needs an open store for both ordinary events and render cues, and ordinary events also wait for the connection's context check, which verifies the enum mappings (the game's IDs and their names) and the game.
 
-- **On connect**, it verifies the [enum mappings](../database/overview.md#enum-mappings) and checks or switches the game context before attempting to register the Lua postprocessor. If registration returns false, the manager logs the failure and still sends `DLLConnected`.
+- **On connect**, it verifies the [enum mappings](../database/overview.md#enum-mappings), checks or switches the game context, and registers two gameplay Lua hooks: the [visibility postprocessor](#ordinary-game-events) and the [turn checkpoint capture](#turn-checkpoints). It tries both even if one fails and logs each outcome. Once the check has verified the game and its store is open, it sends `DLLConnected`; a new MCP client is likewise told about a game only after this. Both wait for the connection's latest check, so a client is not told about a game while a later check is running or after one fails. Loading a save starts a new connection, so both hooks are registered again, even for the same game.
+- **When the event stream connects** without a `dll_status`, the bridge does not replay the earlier one. This happens when MCP starts with a game already running or when the event stream reconnects. If the DLL is connected, the manager runs the same check and registration without sending `DLLConnected`. A check that finds the connection's game again keeps its mappings and registrations. A check that finds a different game shows that the DLL loaded it unseen, for example while the stream was down, so the manager treats it as a new connection: it verifies the mappings and registers both hooks again before switching to it. The new game starts from its own turn, or a newer one received since the check began, and missing-capture warnings start over.
 - **If verification fails**, the manager can retry an unsuccessful checksum fetch. If the mappings differ, it closes the game context and pauses the game. Ordinary events stay blocked until the DLL reconnects and the mappings pass.
-- **On disconnect**, if the DLL was connected, the manager clears the mapping check, marks the open store for resync, and sends `DLLDisconnected`.
+- **On disconnect**, if the DLL was connected, the manager forgets the mapping check and registrations and sends `DLLDisconnected` at once. It marks the open store for resync only after the events received before the disconnect are recorded.
+- **On shutdown**, the manager stops taking events, waits for the queued ones, removes the capture with `Game.UnregisterFunction` while the bridge is still running, and closes the store. A failure to remove it is logged. A disconnected DLL clears its registrations when it loads a save anyway.
 
 ## Render events
 
-A **render cue** reports presentation activity such as a player panel switch. The manager strips `Render:` from the type and writes the cue name, `time`, `turn`, and remaining payload to `RenderEvents`.
+A **render cue** reports presentation activity such as a player panel switch. The manager strips `Render:` from the type and writes the cue name, `time`, `turn`, and remaining payload to `RenderEvents`. Render cues are handled on arrival, without waiting for ordinary events queued before them.
 
 The manager then calls [`MCPServer.sendNotification`](../../../../mcp-server/src/server.ts), which forwards only allow-listed names. The notification carries the turn and remaining payload. It uses the payload's numeric `playerID`, or `-1` if absent or nonnumeric. See the [OBS recording guide](../../vox-agents/agents/strategists/recording.md#productioncontroller-cutting-segments) for how these notifications start or extend a segment.
 
 ## Ordinary game events
 
-Before delivery, the DLL adds any extra fields and [visibility flags](overview.md#visibility-the-fog-of-war) returned by the registered [Lua postprocessor](../../../../mcp-server/lua/event-visibility.lua). The server uses those flags as received. Inside the [store](../../../../mcp-server/src/knowledge/store.ts), an ordinary event goes through these steps in order:
+Before delivery, the DLL adds any extra fields and [visibility flags](overview.md#visibility-the-fog-of-war) returned by the registered [Lua postprocessor](../../../../mcp-server/lua/event-visibility.lua). The server uses those flags as received.
 
-1. **Find the schema and advance the turn.** An unknown raw type is logged and dropped. The turn encoded as `floor(ID / 1,000,000)` advances the manager's current turn only if it is higher.
-2. **Resync if needed.** A store enters resync mode on opening or a DLL disconnect. The first ordinary event with a known schema prompts the store to delete `GameEvents` rows with `ID >=` its ID across the table, then leave resync mode. Replay can replace that tail. Other tables stay intact, and the triggering event can itself be dropped by the next steps.
+Every ordinary event belongs to a turn, encoded in its ID as `floor(ID / 1,000,000)`. Event `81000412` belongs to turn 81. The manager records ordinary events **one at a time in arrival order**, which is the game's order, so a slow event holds back the ones after it instead of finishing after them. On arrival, it does three things before the event waits its turn:
+
+- It binds the event to the store that is open, the current DLL connection and that connection's latest context check. The event is recorded only in the store that this check verified for the connection's game, so an event received during the check waits for it. It is dropped if the check fails or never finishes, for example when the game reports no identity or the DLL disconnects during the check, if the check finds a different game, or if another store has opened by the time its turn comes. Events received before a later check still go to the store verified before it. An event never moves to a game loaded later, and an event of a newly loaded game never reaches, or resyncs, the previous game's store.
+- If the event type is known, its turn advances the manager's **live turn** when it is higher, even if no store is open to take the event. Tools that read the live game, actions and [synthetic events](#injecting-events) use the live turn, so they stay current while MCP works through a backlog. While the connection's latest context check has not yet found which game the connection runs, the turns received wait with that check. They count once it finds the game and are dropped with their events if it fails, so a turn of a newly loaded game never reaches the previous game's live turn or the turn saved with its store. A new connection, including one that loads an earlier save, starts from the turn the game reports, or a newer turn received during its check, then follows later events. A later check of the same connection that finds the same game, such as after the event stream reconnects, keeps the live turn and active player and adds only newer turns received during the check, so neither moves back.
+- Game context checks and switches queue in the same order, so a check waits for the events received before it, and a reload of the enum mappings never changes the names of an event already received.
+
+Inside the [store](../../../../mcp-server/src/knowledge/store.ts), an ordinary event goes through these steps in order. The next event starts only after this one's writes:
+
+1. **Find the schema.** An unknown raw type is logged and dropped.
+2. **Resync if needed.** A store enters resync mode on opening or a DLL disconnect. The first ordinary event with a known schema prompts the store to delete `GameEvents` rows with `ID >=` its ID across the table, then leave resync mode. Replay can replace that tail. In the same transaction it removes the [checkpoint links](overview.md#checkpoint-provenance) of observations from those events. The observation rows themselves stay, as do other tables, and the triggering event can itself be dropped by the next steps.
 3. **Apply early exclusions.** Drop `TileRevealed` if `PlayerID >= MaxMajorCivs` (22) and `IdeologyAdopted` if `extraPayload.BranchLocked` is truthy. Also drop any event if `PlotX` or `PlotY` equals the sentinel `-2147483647`, or if a truthy `OldPopulation` equals `NewPopulation`.
 4. **Validate the original payload.** Zod checks it against the raw type's schema. An invalid payload is logged and dropped. See the [per-event payload reference](../../../../mcp-server/docs/events/md/) for individual layouts.
-5. **Write using the stored name.** Merge the extra fields into the validated payload, enrich and localize enum fields, and attempt the `GameEvents` write with the ID, stored type, and visibility flags. The row uses the manager's current turn, which may be higher than the encoded turn. The handler then updates `lastID`; an insert failure is logged and can still be followed by this update.
+5. **Write using the stored name.** Merge the extra fields into the validated payload, enrich and localize enum fields, and attempt the `GameEvents` write with the ID, stored type, and visibility flags. The row uses the event's own turn, even when MCP records it many turns later. The handler then updates `lastID`; an insert failure is logged and can still be followed by this update.
+6. **Record the turn checkpoint and notify.** `PlayerDoTurn` and `PlayerDoneTurn` update the active player, and `PlayerDoneTurn` first stores its [turn checkpoint](#turn-checkpoints). Then the store sends the event's notification, labeled with the event's turn. A client that reacts to a notification therefore finds that event, its checkpoint, and every earlier event stored.
 
 | Raw type | Stored type | When tracing it |
 | --- | --- | --- |
@@ -75,7 +86,7 @@ sequenceDiagram
     B->>M: The same event at its place in the stream
 ```
 
-Nothing registers a capture in normal play yet, and the knowledge store ignores both new fields: the [turn collectors](#special-events-that-do-more-than-get-recorded) still read state with separate Lua calls. The manual [capture probe](../../../../scripts/tests/event-capture-probe.mjs) exercises the path end to end.
+MCP registers one capture, for `PlayerDoneTurn`, to record [turn checkpoints](#turn-checkpoints). The manual [capture probe](../../../../scripts/tests/event-capture-probe.mjs) shares four of its Lua readers but registers its own round-only capture under the same name, which replaces MCP's capture, and removes it when it exits. Run the probe only on a separate test game and bridge with no normal MCP attached, or that game records no checkpoints.
 
 ### Registering a capture
 
@@ -137,24 +148,40 @@ The event is still sent with its original `id`, `payload`, `extraPayload` and `v
 | --- | --- |
 | The bridge or MCP reads slowly but stays connected | Every event arrives whole and in order. The DLL finishes a partly sent event before starting the next, and the bridge sends each event with a snapshot right after the events before it. Each snapshot still describes its own event's turn. |
 | A capture fails | The original event with `snapshotError`, as above. |
-| The DLL-to-bridge or bridge-to-MCP link drops mid-event | That event can be lost. The DLL discards output queued for the old connection and any capture that finishes after it ended, and neither hop replays or substitutes anything. The new connection starts at its next complete event. Register the capture again. |
+| The DLL-to-bridge or bridge-to-MCP link drops mid-event | That event can be lost. The DLL discards output queued for the old connection and any capture that finishes after it ended, and neither hop replays or substitutes anything. The new connection starts at its next complete event, and the knowledge manager registers the capture again. |
 
 A transport reconnect is separate from game resync: after a disconnect the [store](#ordinary-game-events) replaces its event log from the next event it sees, which the game's own replay can supply. MCP does not deduplicate by event ID, because a reload or replay can reuse IDs.
 
 ## Special events that do more than get recorded
 
-Turn events that pass the ordinary checks can refresh game state. These are the checkpoints for the [knowledge collectors](overview.md#collectors):
+Turn events that pass the ordinary checks also set the active player, and `PlayerDoneTurn` records a turn checkpoint. `PlayerVictory` starts the [archive](#victory-and-archives).
 
 | Event | Condition | Work triggered |
 | --- | --- | --- |
 | `PlayerDoTurn` | Any player | Set the active player to `PlayerID`. |
-| `PlayerDoneTurn` | A major civ (`PlayerID < 22`) | Refresh that civ's opinions, strategy, persona, and military report. |
-| `PlayerDoneTurn` | Barbarian slot (`PlayerID = 63`) | Take the round snapshot by convention: national summaries for living majors and city-states, cities for living players with cities, every player's options, and victory progress. |
-| `PlayerDoneTurn` | Any player | After any refresh, set the active player to `NextPlayerID` and notify clients. |
+| `PlayerDoneTurn` | A major civ (`PlayerID < 22`) | Record that civ's [turn checkpoint](#turn-checkpoints): opinions, strategy, persona and tactical zones. |
+| `PlayerDoneTurn` | A city-state (`PlayerID` 22 to 62) | Nothing. The capture returns `nil` before reading anything. |
+| `PlayerDoneTurn` | Barbarian slot (`PlayerID = 63`), which ends the round by convention | Record the round checkpoint: national summaries for living majors and city-states, cities of living players, options of every living major, and victory progress. |
+| `PlayerDoneTurn` | Any player | After the checkpoint, set the active player to `NextPlayerID` and notify clients. |
 
-The handler waits for the refresh reads, logs individual rejections, and continues to the notification.
+### Turn checkpoints
+
+A **turn checkpoint** records what the game looked like when a civilization finished its turn, so the history exists even when no seat asks for reports. The [capture](#capturing-state-with-an-event) `!CaptureGameEvent.PlayerDoneTurn` takes it inside the game while the game handles the event. The store records it under the event's turn when that event's turn to be recorded comes, however late that is.
+
+The [capture script](../../../../mcp-server/src/knowledge/turn-checkpoint-capture.ts) is assembled from the same Lua readers the [collectors](overview.md#collectors) call for live reads, and returns one section per collector, such as `PlayerOpinions` or `MilitaryReport`. Each section goes through that collector's own result processing, so a checkpoint stores the same tables, fields and visibility as a live read, without live-only fields such as the strategist flag in options. Each stored observation carries the event's turn and its [checkpoint link](overview.md#checkpoint-provenance). MCP sends no Lua requests while it records a checkpoint. To add a collector to the checkpoint, add its reader and section to the capture script and its result processor to `recordTurnCheckpoint` in the same file.
+
+A failure records less, never data from another turn:
+
+| Situation | Result |
+| --- | --- |
+| The event has no snapshot, for example because the capture was not registered yet, or it carries a `snapshotError` (`CAPTURE_FAILED` or `SNAPSHOT_TOO_LARGE`) | Nothing is recorded for that checkpoint, and the event and its notification still go through. The log warns once per reason on each DLL connection, with the event ID, player and reason, and logs repeats at debug level. MCP does not read the live game instead, because that read would describe a later turn. |
+| One section is missing, malformed or fails to save | That section is skipped with a warning naming it and the checkpoint. The other sections and later events are recorded. A section is malformed when a container its processing reads has the wrong shape, for example a military report without its zone table or an opinion that is not a list. An empty container, such as a round with no cities or a report with no zones, is valid and records nothing. |
+
+Each capture holds the game while it runs, and the DLL logs how long in a `Capture` line of its connection log. In a late-game Standard self-play run with 8 living majors and 92 cities, a major's capture spent about 1.3 to 3.3 ms in Lua, a round-end capture 69 to 110 ms, and a city-state capture under 0.1 ms. A whole round held the game about 200 to 240 ms, including the DLL's existing [20 ms throttle](../../civ5-dll/connection.md#event-capture) when five or more messages wait to be sent.
 
 ### Victory and archives
+
+The victory event is recorded in order under its own turn. Its archive work then runs alongside later events, which keep being recorded, and the `PlayerVictory` notification carries the event's turn.
 
 On `PlayerVictory`, the handler saves victory metadata, attempts to save a replay, waits about 15 seconds for the last writes, and then [archives](../../../../mcp-server/src/knowledge/helpers/archive.ts) the game. In `archive/<experiment>/`, the server copies the latest modded single-player autosave and tries to add backups of the game database (`<gameId>_<time>.db`) and the game's Vox Agents telemetry databases, plus the DLL capture package if available. SQLite backups work while the databases are still open and include committed changes from the write-ahead log (WAL) in self-contained files.
 

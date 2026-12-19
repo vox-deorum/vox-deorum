@@ -12,7 +12,7 @@ flowchart LR
 
 The main Vox Agents service and strategist console enable the [live publisher](../../../../../vox-agents/src/newspaper/live/publisher.ts) when their web server starts, even without a strategist session. Archivist, Oracle, and Telepathist start their web servers without it. The publisher binds on MCP's `GameSwitched` notification, including when it first connects to a loaded game, and rebinds after a DLL disconnect and reconnect.
 
-The barbarians' `PlayerDoneTurn` schedules a round for living majors whose papers are due. Its **cutoff**, the last turn included in the evidence, is the previous game turn. MCP accepts only cutoffs before the current turn. The default interval (`frequencyStandardTurns`) is five turns on Standard and eight on Epic. The editor works in a background thread so browsing can continue. When map geometry is unavailable, the editor uses the available settings and the publisher retries geometry next round.
+The barbarians' `PlayerDoneTurn` schedules a round for living majors whose papers are due. Its **cutoff**, the last turn included in the evidence, is the turn before the round that just ended. MCP announces rounds in game order, each with its own turn, even when it records them late. MCP accepts only cutoffs before the current turn. The default interval (`frequencyStandardTurns`) is five turns on Standard and eight on Epic. The editor works in a background thread so browsing can continue. When map geometry is unavailable, the editor uses the available settings and the publisher retries geometry next round.
 
 ## Live newspaper archive
 

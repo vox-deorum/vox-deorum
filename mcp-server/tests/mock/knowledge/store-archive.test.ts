@@ -242,6 +242,31 @@ it('still sends PlayerVictory after a failed attempt and keeps the database', as
   expect(fs.existsSync(seatDb('game-one'))).toBe(true);
 });
 
+it('records later events while a victory archives and labels the victory with its own turn', async () => {
+  const store = manager.getStore();
+  const held = holdVictory();
+  const victoryDone = victory(10_000_005);
+  await held.reached;
+
+  // Later events are recorded and announced while the archive is still waiting.
+  await campCleared(11_000_001);
+  await campCleared(12_000_002);
+  expect(manager.getTurn()).toBe(12);
+  expect(notify.mock.calls.filter(call => call[0] === 'BarbariansCampCleared').map(call => call.slice(2, 4)))
+    .toEqual([[11, 11_000_001], [12, 12_000_002]]);
+  expect(victories()).toEqual([]);
+
+  held.release();
+  await victoryDone;
+  expect(victories()).toEqual([[
+    'PlayerVictory', 1, 10, 10_000_005, expect.objectContaining({ gameID: 'game-one' }),
+  ]]);
+  const rows = (store as any).sqliteDb.prepare('SELECT ID, Turn FROM GameEvents ORDER BY ID').all();
+  expect(rows).toEqual([
+    { ID: 10_000_005, Turn: 10 }, { ID: 11_000_001, Turn: 11 }, { ID: 12_000_002, Turn: 12 },
+  ]);
+});
+
 it('reports the exact host save and closed game snapshot for a retained victory', async () => {
   retention = { prefix: 'VD-host-one', saves: 'final', rlRecording: false };
   const save = path.join(savesDir, 'VD-host-one-Victory.Civ5Save');

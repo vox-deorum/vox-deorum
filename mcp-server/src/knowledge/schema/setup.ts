@@ -4,7 +4,7 @@
  */
 
 import { Kysely } from 'kysely';
-import { MaxMajorCivs, type KnowledgeDatabase } from './base.js';
+import { checkpointTables, MaxMajorCivs, type KnowledgeDatabase } from './base.js';
 import {
   createPublicKnowledgeTable,
   createTimedKnowledgeTable,
@@ -36,6 +36,26 @@ async function ensureIntegerColumns(
         .addColumn(name, 'integer', (col) => col.defaultTo(defaultValue))
         .execute();
     }
+  }
+}
+
+/**
+ * Add the nullable checkpoint link to every table a turn checkpoint writes, keeping old rows with
+ * unknown provenance, and index it for lookups by checkpoint and for resync cleanup.
+ */
+async function ensureCheckpointColumns(db: Kysely<KnowledgeDatabase>): Promise<void> {
+  const tables = await db.introspection.getTables();
+  for (const tableName of checkpointTables) {
+    const table = tables.find(entry => entry.name === tableName);
+    if (table && !table.columns.some(column => column.name === 'CheckpointEventID')) {
+      await db.schema.alterTable(tableName).addColumn('CheckpointEventID', 'integer').execute();
+    }
+    await db.schema
+      .createIndex(`idx_${tableName.toLowerCase()}_checkpoint`)
+      .on(tableName)
+      .column('CheckpointEventID')
+      .ifNotExists()
+      .execute();
   }
 }
 
@@ -420,6 +440,8 @@ export async function setupKnowledgeDatabase(
     .columns(['Player1ID', 'Player2ID', 'ID'])
     .ifNotExists()
     .execute();
+
+  await ensureCheckpointColumns(db);
 
   return db;
 }

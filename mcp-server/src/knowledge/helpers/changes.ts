@@ -2,7 +2,7 @@
  * Utility functions for detecting changes in MutableKnowledge entries
  */
 
-const metadataFields = ['ID', 'Turn', 'Key', 'Version', 'IsLatest', 'CreatedAt', 'Changes'];
+const metadataFields = ['ID', 'Turn', 'Key', 'Version', 'IsLatest', 'CreatedAt', 'Changes', 'CheckpointEventID'];
 
 /**
  * Detect changes between two objects for MutableKnowledge versioning

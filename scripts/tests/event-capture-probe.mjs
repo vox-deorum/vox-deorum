@@ -1,5 +1,8 @@
 /**
- * Manual round snapshot probe, alongside normal MCP.
+ * Manual round snapshot probe. Run it only on a separate test game and bridge
+ * with no normal MCP attached: it registers its own capture under the
+ * production name !CaptureGameEvent.PlayerDoneTurn, which replaces MCP's turn
+ * checkpoint capture, and removes it on exit.
  *
  * node scripts/tests/event-capture-probe.mjs --rounds 5 --stall 10
  * node scripts/tests/event-capture-probe.mjs --fail --rounds 2
@@ -75,14 +78,8 @@ function readLua(file) {
   return readFile(new URL(`../../mcp-server/lua/${file}.lua`, import.meta.url), 'utf8');
 }
 
-const summary = await readLua('get-player-summary');
-assert(summary.includes('Game.RegisterFunction("${Name}", function(${Arguments})'));
-const playerReader = summary
-  .replace('Game.RegisterFunction("${Name}", function(${Arguments})', 'return function()')
-  .replace(/end\)\s*return true\s*$/, 'end');
-assert(!playerReader.includes('Game.RegisterFunction('));
 const readers = [
-  `local readPlayers = (function()\n${playerReader}\nend)()`,
+  `local function readPlayers()\n${await readLua('get-player-summary')}\nend`,
   `local function readCities()\n${await readLua('get-city-information')}\nend`,
   `local function readOptions(requestedPlayerID)\n${await readLua('get-player-options')}\nend`,
   `local function readVictory()\n${await readLua('get-victory-progress')}\nend`,

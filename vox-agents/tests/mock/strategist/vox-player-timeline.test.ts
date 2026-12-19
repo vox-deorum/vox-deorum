@@ -312,6 +312,33 @@ describe('VoxPlayer timeline', () => {
     });
   });
 
+  describe('ordered turn notifications', () => {
+    it('should pass each turn of a backlog announced faster than it passes them, once and in order, and reload for an earlier save', async () => {
+      const seat = makeSeat({ gameID: 'passive-backlog', initialTurn: 81, files: true, strategist: 'none-strategist' });
+      const rewind = vi.spyOn(seat.player.context.store!, 'rewind');
+      const realPassTurn = (seat.player as any).passTurn.bind(seat.player);
+      const passTurn = vi.spyOn(seat.player as any, 'passTurn');
+      // MCP announces turns 81 to 100 once each and in game order while it works through a
+      // backlog. Turns 81 to 90 arrive before the seat takes any of them, and turns 91 to 100
+      // while it passes turn 81 and writes its label. Then the game loads a turn 90 save and plays on.
+      const notify = (turns: number[]) => { for (const turn of turns) seat.player.notifyTurn(turn); };
+      const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+      passTurn.mockImplementationOnce(async (turn: number, reloadTurn: number | undefined) => {
+        notify([...range(91, 100), 90, 91]);
+        return realPassTurn(turn, reloadTurn);
+      });
+
+      await drive(seat.player, [() => notify(range(81, 90))]);
+
+      const backlog = range(81, 100);
+      expect(passTurn.mock.calls.map((call) => call[0])).toEqual([...backlog, 90, 91]);
+      // Only the earlier save starts a new timeline, and play continues on it.
+      expect(passTurn.mock.calls.map((call) => call[1])).toEqual([...backlog.map(() => undefined), 90, undefined]);
+      expect(rewind.mock.calls.map((call) => call[0])).toEqual([90]);
+      expect(seat.decisions).toEqual([]);
+    });
+  });
+
   describe('store seeding', () => {
     it('should seed a switched strategist store from the seat file under the old strategist', () => {
       const gameID = 'seeded-store';

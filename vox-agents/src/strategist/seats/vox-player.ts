@@ -91,6 +91,8 @@ export class VoxPlayer {
   private parameters: StrategistParameters & { _decisionEventWindow: { fromTurn: number } };
   private logger;
   private pendingTurn?: number;
+  /** Turns announced to a passive seat and not yet passed, oldest first. */
+  private readonly passiveTurns: number[] = [];
   private aborted = false;
   /** Order writes so a shutdown clear follows any set already in flight. */
   private strategistMarkWrite = Promise.resolve();
@@ -235,6 +237,8 @@ export class VoxPlayer {
   /**
    * Queue a turn notification for processing. A notification that arrives while the agent is
    * still processing the previous turn is dropped, and the seat is held until that turn finishes.
+   * A passive seat never holds the game, so MCP can announce turns faster than it passes them: it
+   * keeps every real notification, in order, and checks each for a reload when it takes it.
    *
    * The first real notification for the session's startup turn is consumed without processing that
    * turn again. Any other real notification at or below the last processed turn is a reload: the
@@ -255,10 +259,11 @@ export class VoxPlayer {
       return false;
     } else {
       if (this.startupTurn !== undefined && turn > this.startupTurn) this.startupTurn = undefined;
-      if (this.lastProcessedTurn !== undefined && turn <= this.lastProcessedTurn) {
-        this.pendingReload = Math.min(this.pendingReload ?? turn, turn);
-        this.logger.warn(`Turn ${turn} arrived after turn ${this.lastProcessedTurn} was processed; the seat reloads from turn ${this.pendingReload}.`);
+      if (!this.controlsStrategy) {
+        this.passiveTurns.push(turn);
+        return true;
       }
+      this.noteReload(turn);
     }
 
     if (this.running) {
@@ -269,6 +274,16 @@ export class VoxPlayer {
     const result = this.pendingTurn !== turn;
     this.pendingTurn = turn;
     return result;
+  }
+
+  /**
+   * Note a reload when a real turn is at or below the last processed turn: the lowest such turn
+   * stays pending, and the next accepted turn starts a new timeline from there.
+   */
+  private noteReload(turn: number): void {
+    if (this.lastProcessedTurn === undefined || turn > this.lastProcessedTurn) return;
+    this.pendingReload = Math.min(this.pendingReload ?? turn, turn);
+    this.logger.warn(`Turn ${turn} arrived after turn ${this.lastProcessedTurn} was processed; the seat reloads from turn ${this.pendingReload}.`);
   }
 
   /**
@@ -484,7 +499,7 @@ export class VoxPlayer {
 
         while (!this.aborted) {
 
-          const turnData = this.pendingTurn;
+          const turnData = this.passiveTurns[0] ?? this.pendingTurn;
           if (turnData === undefined) {
             this.running = false;
             await setTimeout(10);
@@ -508,8 +523,14 @@ export class VoxPlayer {
           }
 
           // Accept the turn. It counts as processed from here, before any work is awaited, so a
-          // repeated notification for it while it runs is detected as a reload.
-          this.pendingTurn = undefined;
+          // repeated notification for it while it runs is detected as a reload. A queued passive
+          // turn is checked for a reload now, against the turns passed before it.
+          if (this.passiveTurns.length > 0) {
+            this.passiveTurns.shift();
+            this.noteReload(turnData);
+          } else {
+            this.pendingTurn = undefined;
+          }
           const turn = turnData;
           const reloadTurn = this.pendingReload === undefined ? undefined : Math.min(this.pendingReload, turn);
           this.lastProcessedTurn = turn;

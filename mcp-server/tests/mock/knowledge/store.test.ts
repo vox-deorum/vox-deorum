@@ -194,22 +194,23 @@ describe('ordinary event intake', () => {
   it('records separate private military snapshots for human and AI seats at turn end', async () => {
     await seedPlayer(store, 1, { isHuman: 1 });
     await seedPlayer(store, 2, { isHuman: 0 });
-    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction, playerID) {
-      if (this.name !== 'getMilitaryReport') return { success: false };
-      return { success: true, result: [{}, {
-        0: { ZoneID: 0, Territory: 'None', Dominance: 'None', Domain: 'None', Units: { Rome: { 1: playerID === 1 ? 4 : 7 } } },
-      }] };
-    });
+    vi.mocked(LuaFunction.prototype.execute).mockClear();
+    /** A turn-end capture holding only the military report. */
+    const capture = (count: number) => ({ snapshot: { MilitaryReport: [{}, {
+      0: { ZoneID: 0, Territory: 'None', Dominance: 'None', Domain: 'None', Units: { Rome: { 1: count } } },
+    }] } });
 
-    await store.handleGameEvent(10_000_020, 'PlayerDoneTurn', { PlayerID: 1, NextPlayerID: 2 });
-    await store.handleGameEvent(10_000_021, 'PlayerDoneTurn', { PlayerID: 2, NextPlayerID: 3 });
+    await store.handleGameEvent(10_000_020, 'PlayerDoneTurn', { PlayerID: 1, NextPlayerID: 2 }, undefined, undefined, capture(4));
+    await store.handleGameEvent(10_000_021, 'PlayerDoneTurn', { PlayerID: 2, NextPlayerID: 3 }, undefined, undefined, capture(7));
 
     const zones = await store.getDatabase().selectFrom('TacticalZones').selectAll().orderBy('PlayerID').execute();
     expect(zones).toMatchObject([
-      { ZoneID: 0, PlayerID: 1, Turn: 10, Player1: 2, Player2: 0 },
-      { ZoneID: 0, PlayerID: 2, Turn: 10, Player1: 0, Player2: 2 },
+      { ZoneID: 0, PlayerID: 1, Turn: 10, CheckpointEventID: 10_000_020, Player1: 2, Player2: 0 },
+      { ZoneID: 0, PlayerID: 2, Turn: 10, CheckpointEventID: 10_000_021, Player1: 0, Player2: 2 },
     ]);
     expect(zones.map(zone => Object.values(zone.Units.Rome))).toEqual([[4], [7]]);
+    // The capture replaces the live reads.
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
   it('tracks the active seat and notifies even when a turn-end read fails', async () => {
@@ -272,53 +273,44 @@ describe('ordinary event intake', () => {
     expect(await store.getMetadata('lastID')).toBe('10000002');
   });
 
-  it('refreshes player, city, option and victory snapshots at barbarian turn end only', async () => {
-    let population = 5;
-    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
-      if (this.name === 'getPlayerSummary') {
-        return { success: true, result: [{
-          Key: 1, Cities: 1, Population: population, Gold: 65, GoldPerTurn: 8, Technologies: 4,
-        }] };
-      }
-      if (this.name === 'getCityInformation') {
-        return { success: true, result: [{
-          Key: 10, Owner: 'Augustus', Name: 'Rome', X: 3, Y: 4, Population: population,
-          DefenseStrength: 10, HitPoints: 100, MaxHitPoints: 100,
-          IsCapital: 1, IsPuppet: 0, IsOccupied: 0, IsCoastal: 0,
-          FoodStored: 0, FoodPerTurn: 1, ProductionStored: 0, ProductionPerTurn: 1,
-          GoldPerTurn: 1, SciencePerTurn: 1, CulturePerTurn: 1, FaithPerTurn: 0, TourismPerTurn: 0,
-          HappinessDelta: 0, RazingTurns: 0, ResistanceTurns: 0, BuildingCount: 0,
-          Wonders: [], ImportantBuildings: [], GreatWorkCount: 0, ProductionTurnsLeft: 0,
-        }] };
-      }
-      if (this.name === 'getPlayerOptions') {
-        return { success: true, result: [{ PlayerID: 1, Technologies: {}, FirstTenets: {}, FirstTenet: -1, Ideology: -1 }] };
-      }
-      if (this.name === 'getVictoryProgress') {
-        return { success: true, result: [{
-          DominationVictory: {}, ScienceVictory: { Contender: population }, CulturalVictory: {}, DiplomaticVictory: {},
-        }] };
-      }
-      return { success: false };
-    });
+  it('records player, city, option and victory snapshots at barbarian turn end only', async () => {
+    vi.mocked(LuaFunction.prototype.execute).mockClear();
+    /** A round-end capture with one player, one city, one option set and victory progress. */
+    const round = (population: number) => ({ snapshot: {
+      PlayerSummaries: [{ Key: 1, Cities: 1, Population: population, Gold: 65, GoldPerTurn: 8, Technologies: 4 }],
+      CityInformations: [{
+        Key: 10, Owner: 'Augustus', Name: 'Rome', X: 3, Y: 4, Population: population,
+        DefenseStrength: 10, HitPoints: 100, MaxHitPoints: 100,
+        IsCapital: 1, IsPuppet: 0, IsOccupied: 0, IsCoastal: 0,
+        FoodStored: 0, FoodPerTurn: 1, ProductionStored: 0, ProductionPerTurn: 1,
+        GoldPerTurn: 1, SciencePerTurn: 1, CulturePerTurn: 1, FaithPerTurn: 0, TourismPerTurn: 0,
+        HappinessDelta: 0, RazingTurns: 0, ResistanceTurns: 0, BuildingCount: 0,
+        Wonders: [], ImportantBuildings: [], GreatWorkCount: 0, ProductionTurnsLeft: 0,
+      }],
+      PlayerOptions: [{ PlayerID: 1, Technologies: {}, FirstTenets: {}, FirstTenet: -1, Ideology: -1 }],
+      VictoryProgress: [{
+        DominationVictory: {}, ScienceVictory: { Contender: population }, CulturalVictory: {}, DiplomaticVictory: {},
+      }],
+    } });
 
-    await store.handleGameEvent(10_000_025, 'PlayerDoneTurn', { PlayerID: 63, NextPlayerID: 1 });
-    expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 5 });
+    await store.handleGameEvent(10_000_025, 'PlayerDoneTurn', { PlayerID: 63, NextPlayerID: 1 }, undefined, undefined, round(5));
+    expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 5, Turn: 10, CheckpointEventID: 10_000_025 });
     expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Name: 'Rome', Population: 5 });
     expect(await store.getMutableKnowledge('VictoryProgress', 0)).toMatchObject({ ScienceVictory: { Contender: 5 } });
-    const options = () => store.getDatabase().selectFrom('PlayerOptions').select('PlayerID').execute();
-    expect(await options()).toEqual([{ PlayerID: 1 }]);
+    const options = () => store.getDatabase().selectFrom('PlayerOptions').select(['PlayerID', 'CheckpointEventID']).execute();
+    expect(await options()).toEqual([{ PlayerID: 1, CheckpointEventID: 10_000_025 }]);
 
-    population = 6;
-    await store.handleGameEvent(10_000_026, 'PlayerDoneTurn', { PlayerID: 1, NextPlayerID: 2 });
+    // A civilization's turn end ignores round sections.
+    await store.handleGameEvent(10_000_026, 'PlayerDoneTurn', { PlayerID: 1, NextPlayerID: 2 }, undefined, undefined, round(6));
     expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 5 });
     expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Population: 5 });
     expect(await store.getMutableKnowledge('VictoryProgress', 0)).toMatchObject({ ScienceVictory: { Contender: 5 } });
     expect(await options()).toHaveLength(1);
 
-    await store.handleGameEvent(10_000_027, 'PlayerDoneTurn', { PlayerID: 63, NextPlayerID: 1 });
-    expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 6 });
-    expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Population: 6 });
+    await store.handleGameEvent(11_000_027, 'PlayerDoneTurn', { PlayerID: 63, NextPlayerID: 1 }, undefined, undefined, round(6));
+    expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 6, Turn: 11, CheckpointEventID: 11_000_027 });
+    expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Population: 6, Turn: 11 });
     expect(await store.getMutableKnowledge('VictoryProgress', 0)).toMatchObject({ ScienceVictory: { Contender: 6 } });
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 });

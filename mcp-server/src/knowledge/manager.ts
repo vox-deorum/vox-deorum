@@ -7,19 +7,60 @@ import { createLogger } from '../utils/logger.js';
 import { bridgeManager, gameDatabase, MCPServer } from '../server.js';
 import { enumMappingTables, type TableChecksum } from '../database/manager.js';
 import { GameIdentity, syncGameIdentity } from './getters/game-identity.js';
-import { KnowledgeStore, storeScope, type RetainedVictory } from './store.js';
+import { eventTurn, KnowledgeStore, storeScope, type RetainedVictory } from './store.js';
+import { eventSchemas } from './schema/events/index.js';
 import { defaultTelemetryRoot } from './helpers/archive.js';
 import { isCurrentArchiveAttempt } from './helpers/database-files.js';
 import path from 'path';
 import { MaxMajorCivs } from './schema/base.js';
 import { LuaFunction } from '../bridge/lua-function.js';
 import type { GameEvent as BridgeGameEvent } from '../bridge/manager.js';
+import { turnCheckpointCaptureName, turnCheckpointCaptureScript } from './turn-checkpoint-capture.js';
 import {
   buildNewspaperGameCatalog, needsNewspaperGameCatalog, newspaperGameCatalogKey, newspaperGameCatalogVersion,
 } from '../newspaper/evidence/game-catalog.js';
 
 const logger = createLogger('KnowledgeManager');
 const RENDER_PREFIX = 'Render:';
+
+/**
+ * Registration, verification and context checks belong to one DLL connection. Loading a save
+ * starts a new connection. When a later check of the same connection finds a different game, the
+ * DLL reloaded without MCP seeing it, for example while the event stream was down, and the
+ * connection starts afresh.
+ */
+interface DllConnection {
+  mappingsReady?: Promise<boolean>;
+  visibilityRegistered?: boolean;
+  checkpointRegistered?: boolean;
+  /** The latest context check queued for this connection. Events arriving now are bound to it. */
+  check?: ContextCheck;
+  /** The game a check found this connection running. */
+  gameId?: string;
+  /** Missing-capture reasons already warned about on this connection. */
+  captureWarnings: Set<string>;
+}
+
+/** One context check of a connection, and what it decides for the events received while it is the latest. */
+interface ContextCheck {
+  /**
+   * The store the check opened or confirmed for the connection's game, or undefined when it
+   * verified none. An event is recorded only into the store verified by the check that was latest
+   * when the event arrived.
+   */
+  store: Promise<KnowledgeStore | undefined>;
+  /**
+   * The newest event turn received while this was the latest check and before it confirmed which
+   * game the connection runs. Those events may belong to another game, so their turns wait here
+   * and count only if the check finds the live game.
+   */
+  heldTurn: number;
+  /** Whether the check confirmed the connection runs the live game. Turns received after that advance the live turn at once. */
+  confirmed: boolean;
+}
+
+/** The state of a connection nothing has been verified or registered on yet. */
+const newConnection = (): DllConnection => ({ captureWarnings: new Set() });
 
 export function extractRenderEventForStorage(
   data: Pick<BridgeGameEvent, 'type' | 'payload'>
@@ -43,11 +84,10 @@ export class KnowledgeManager {
   private gameIdentity?: GameIdentity;
   private knowledgeStore?: KnowledgeStore;
   private autoSaveTimer: NodeJS.Timeout | null = null;
-  private dllConnected: boolean = false;
-  private mappingsReady?: Promise<boolean>;
+  private connection?: DllConnection;
   private gameLanguage?: string;
   private tableChecksums?: LuaFunction;
-  /** Game context checks, switches and shutdown run one at a time, in arrival order. */
+  /** Game events, context checks, switches and shutdown run one at a time, in arrival order. */
   private transitions: Promise<void> = Promise.resolve();
   private shuttingDown = false;
 
@@ -60,81 +100,133 @@ export class KnowledgeManager {
    * Setup event listeners for SSE and Bridge Service events
    */
   async initialize() {
-    bridgeManager.on('connected', () => {
-      logger.info('Bridge Service connected');
-      this.checkGameContext();
-    });
-    bridgeManager.on('gameEvent', async (data) => {
-      logger.debug(`Game event received: ${data.id ?? "unknown"} of ${data.type}`);
-      if (data.type == "dll_status") {
-        if (data.payload.connected === true) {
-          // Change the status
-          this.dllConnected = true;
-          await this.checkGameContext();
-          // A check started before the DLL was up may have failed for lack of a game; try once more now that it is
-          if (this.mappingsReady === undefined) await this.checkGameContext();
-          // Hold everything back when the mappings don't match the live game
-          if (!(await this.mappingsReady)) return;
-          // Register analytical functions
-          const eventVisibility = await LuaFunction.fromFile(
-            'event-visibility.lua',
-            '!PostProcessGameEvent',
-            ['eventType', 'payload'],
-            { '${MaxMajorCivs}': String(MaxMajorCivs) }
-          ).register();
-          if (!eventVisibility) logger.error("Failed to register the event visibility analysis function!");
-          // Send the notification
-          MCPServer.getInstance().sendNotification("DLLConnected", -1, -1, -1);
-        } else if (this.dllConnected) {
-          this.dllConnected = false;
-          // A reload or a different game may change the tables, so rebuild the mappings on the next connection
-          this.mappingsReady = undefined;
-          this.knowledgeStore?.setResyncing();
-          MCPServer.getInstance().sendNotification("DLLDisconnected", -1, -1, -1);
-        }
-      } else if (this.knowledgeStore) {
-        // The event belongs to the store current on arrival, even if a switch begins while it waits
-        const store = this.knowledgeStore;
-        if (store.isClosing()) return;
-        const renderEvent = extractRenderEventForStorage(data);
-        if (renderEvent) {
-          await store.admit(async () => {
-            await store.insertRenderEvent(
-              renderEvent.time,
-              renderEvent.turn,
-              renderEvent.event,
-              renderEvent.payload
-            );
-            // Forward render events as MCP notifications for downstream consumers (e.g., OBS segment recording)
-            MCPServer.getInstance().sendNotification(
-              renderEvent.event,
-              typeof renderEvent.payload.playerID === "number" ? renderEvent.payload.playerID : -1,
-              renderEvent.turn,
-              -1,
-              renderEvent.payload
-            );
-          });
-        } else {
-          // Stored events are named through the enum mappings: wait while they load, drop events after a mismatch
-          if (!(await this.mappingsReady)) return;
-          // The context check itself may close this store, so wait before admitting the event.
-          await this.transitions;
-          if (!this.isActiveStore(store)) return;
-          const victory = await store.handleGameEvent(data.id, data.type, data.payload, data.visibility, data.extraPayload);
-          if (victory) await this.finishRetainedVictory(store, victory);
-        }
-      }
-    });
+    bridgeManager.on('connected', () => this.onBridgeConnected());
+    bridgeManager.on('gameEvent', (data: BridgeGameEvent) => this.receive(data));
     this.startAutoSave();
   }
 
   /**
-   * Run a game context change after the ones already started, so only one store is ever opened or
-   * closed at a time.
+   * Check a game the DLL is already connected to. The startup health check can find one, and its
+   * earlier dll_status is not replayed when MCP subscribes to the event stream.
    */
-  private serialize(task: () => Promise<void>): Promise<void> {
+  private onBridgeConnected(): Promise<void> {
+    logger.info('Bridge Service connected');
+    if (this.shuttingDown || !bridgeManager.dllConnected) return Promise.resolve();
+    return this.checkGameContext(this.connection ??= newConnection());
+  }
+
+  /**
+   * Route one bridge event. Game events are recorded one at a time in arrival order, which is the
+   * game's order. The promise settles once the event is handled, including a victory's archive.
+   */
+  private receive(data: BridgeGameEvent): Promise<void> {
+    if (this.shuttingDown) return Promise.resolve();
+    logger.debug(`Game event received: ${data.id ?? "unknown"} of ${data.type}`);
+    if (data.type == "dll_status") {
+      return data.payload.connected === true ? this.onDllConnected() : this.onDllDisconnected();
+    }
+    // A known event's turn counts toward the live turn even when no store can take the event
+    const connection = this.connection;
+    if (connection && typeof data.id === 'number' && data.type in eventSchemas) this.receiveTurn(connection, eventTurn(data.id));
+    // The event belongs to the store current on arrival, even if a switch begins while it waits
+    const store = this.knowledgeStore;
+    if (!store || store.isClosing()) return Promise.resolve();
+    const renderEvent = extractRenderEventForStorage(data);
+    if (!renderEvent) return this.enqueueGameEvent(store, connection, data);
+    // Render cues skip the ordered intake and keep their own turn
+    return store.admit(async () => {
+      await store.insertRenderEvent(
+        renderEvent.time,
+        renderEvent.turn,
+        renderEvent.event,
+        renderEvent.payload
+      );
+      // Forward render events as MCP notifications for downstream consumers (e.g., OBS segment recording)
+      MCPServer.getInstance().sendNotification(
+        renderEvent.event,
+        typeof renderEvent.payload.playerID === "number" ? renderEvent.payload.playerID : -1,
+        renderEvent.turn,
+        -1,
+        renderEvent.payload
+      );
+    }).then(() => undefined);
+  }
+
+  /** Verify a newly connected DLL's game, register the capture hooks and announce the connection. */
+  private async onDllConnected(): Promise<void> {
+    const connection = this.connection ??= newConnection();
+    await this.checkGameContext(connection);
+    // A check started before the DLL was up may have failed for lack of a game; try once more now that it is
+    if (connection.mappingsReady === undefined && this.connection === connection) await this.checkGameContext(connection);
+    // Announce only a game the latest check verified, so clients are never pointed at a game that is no longer loaded
+    if (!(await this.verifiedStore(connection)) || this.shuttingDown) return;
+    MCPServer.getInstance().sendNotification("DLLConnected", -1, -1, -1);
+  }
+
+  /**
+   * Forget the connection and announce it at once. The resync mark waits behind the events received
+   * before the disconnect, so they are recorded first; the first event of the next connection then
+   * decides which stored events to replace.
+   */
+  private onDllDisconnected(): Promise<void> {
+    if (!this.connection) return Promise.resolve();
+    // A reload or a different game may change the tables, so rebuild the mappings on the next connection
+    this.connection = undefined;
+    const store = this.knowledgeStore;
+    MCPServer.getInstance().sendNotification("DLLDisconnected", -1, -1, -1);
+    return this.serialize(async () => store?.setResyncing());
+  }
+
+  /**
+   * Queue one game event behind everything received before it. It keeps the store, the connection
+   * and the connection's latest context check current on arrival. By its turn, that check is done.
+   */
+  private enqueueGameEvent(store: KnowledgeStore, connection: DllConnection | undefined, data: BridgeGameEvent): Promise<void> {
+    const id = data.id as number;
+    const verified = connection?.check?.store;
+    let archive: Promise<void> | undefined;
+    const recorded = this.serialize(async () => {
+      try {
+        // Record only into the store that the check latest on arrival verified for the connection's
+        // game. An event that arrived during a check that failed, was cut off or found another game
+        // is dropped, so it can never resync or fill the previous game's store. Events that arrived
+        // before a later check still drain into the store verified before it.
+        if (!connection || !verified || (await verified) !== store || !this.isActiveStore(store)) return;
+        const outcome = await store.handleGameEvent(id, data.type, data.payload, data.visibility, data.extraPayload, {
+          snapshot: data.snapshot, snapshotError: data.snapshotError, warned: connection.captureWarnings,
+        });
+        // The archive goes on outside the ordered intake; a retained game then closes in turn
+        archive = outcome?.victory?.then(victory => victory ? this.finishRetainedVictory(store, victory) : undefined)
+          .catch(error => { logger.error(`Victory event ${id} failed:`, error); });
+      } catch (error) {
+        logger.error(`Could not record event ${id} of ${data.type}:`, error);
+      }
+    });
+    return recorded.then(() => archive);
+  }
+
+  /**
+   * Count a received event's turn. Until the connection's latest check confirms which game it runs,
+   * the turn waits with that check, which applies it on finding the live game and drops it
+   * otherwise. After that, the live turn follows received turns on arrival, never moving back, so
+   * tools and actions see the current turn during a backlog.
+   */
+  private receiveTurn(connection: DllConnection, turn: number): void {
+    const check = connection.check;
+    if (!check) return;
+    if (!check.confirmed) check.heldTurn = Math.max(check.heldTurn, turn);
+    else if (connection.gameId === this.gameIdentity?.gameId) this.updateTurn(turn);
+  }
+
+  /**
+   * Run a game context change, or one game event's recording, after everything already queued, so
+   * only one store is ever opened or closed at a time and events keep the game's order. Events and
+   * context changes share this one chain, so a check or switch waits for the events received
+   * before it and the events received during it wait for its outcome.
+   */
+  private serialize<T>(task: () => Promise<T>): Promise<T> {
     const run = this.transitions.then(task);
-    this.transitions = run.catch(() => undefined);
+    this.transitions = run.then(() => undefined, () => undefined);
     return run;
   }
 
@@ -175,28 +267,122 @@ export class KnowledgeManager {
   }
 
   /**
-   * Check game context and detect changes
+   * Check game context and detect changes. The connection's events received from now on wait for
+   * this check's outcome.
    */
-  private checkGameContext(): Promise<void> {
-    return this.serialize(async () => {
-      if (!this.shuttingDown) await this.checkGameContextNow();
+  private checkGameContext(connection: DllConnection): Promise<void> {
+    const check: ContextCheck = { store: Promise.resolve(undefined), heldTurn: -1, confirmed: false };
+    const run = this.serialize(async () => {
+      if (this.shuttingDown || this.connection !== connection) return undefined;
+      return await this.checkGameContextNow(connection, check);
     });
+    check.store = run.catch(() => undefined);
+    connection.check = check;
+    return run.then(() => undefined);
   }
 
-  /** The body of {@link checkGameContext}, run inside a serialized transition. */
-  private async checkGameContextNow(): Promise<void> {
+  /**
+   * The body of {@link checkGameContext}, run inside a serialized transition.
+   * @returns the store verified for the connection's game, or undefined when none was
+   */
+  private async checkGameContextNow(connection: DllConnection, check: ContextCheck): Promise<KnowledgeStore | undefined> {
     // Never switch to a game (and start agents) before the mappings match it
-    if (!(await this.ensureEnumMappings())) return;
+    if (!(await this.ensureEnumMappings(connection)) || this.connection !== connection) return undefined;
     try {
       const gameIdentity = await syncGameIdentity();
-      if (gameIdentity && gameIdentity.gameId !== this.gameIdentity?.gameId) {
-        logger.info(`Game context change detected: ${this.gameIdentity?.gameId ?? "(empty)"} -> ${gameIdentity.gameId}`);
-        await this.switchGameContext(gameIdentity);
-        return;
+      if (!gameIdentity || this.connection !== connection) return undefined;
+      if (connection.gameId !== undefined && connection.gameId !== gameIdentity.gameId) {
+        // The DLL loaded another game unseen. Check it as a new connection; the turns held by this
+        // check belong to the new game.
+        logger.info(`The DLL now runs game ${gameIdentity.gameId} instead of ${connection.gameId}; checking it as a new connection`);
+        this.restartConnection(connection);
+        if (!(await this.ensureEnumMappings(connection)) || this.connection !== connection) return undefined;
       }
-      if (gameIdentity && this.knowledgeStore) await this.refreshNewspaperGameCatalog();
+      await this.registerCheckpointHooks(connection);
+      if (this.connection !== connection) return undefined;
+      if (gameIdentity.gameId !== this.gameIdentity?.gameId) {
+        logger.info(`Game context change detected: ${this.gameIdentity?.gameId ?? "(empty)"} -> ${gameIdentity.gameId}`);
+        await this.switchGameContext(gameIdentity, connection, check);
+      } else {
+        // A new connection to the same game, possibly an earlier save of it, starts from the game's
+        // turn and player. A later check of the same connection only adds the turns it held.
+        this.confirmGame(connection, check, this.gameIdentity, connection.gameId === undefined ? gameIdentity : undefined);
+        if (this.knowledgeStore) await this.refreshNewspaperGameCatalog();
+      }
+      // The connection's events now belong to the store this check opened or confirmed
+      if (this.connection === connection && connection.gameId === gameIdentity.gameId && this.gameIdentity?.gameId === gameIdentity.gameId) {
+        return this.knowledgeStore;
+      }
     } catch (error) {
       logger.error('Error checking game context:', error);
+    }
+    return undefined;
+  }
+
+  /**
+   * Forget what a connection verified and registered for its previous game, including its
+   * warnings, so the next steps check and register for the game it now runs.
+   */
+  private restartConnection(connection: DllConnection): void {
+    connection.mappingsReady = undefined;
+    connection.visibilityRegistered = undefined;
+    connection.checkpointRegistered = undefined;
+    connection.gameId = undefined;
+    connection.captureWarnings = new Set();
+  }
+
+  /**
+   * Record that a check found the connection running the live game. With a reported identity, as
+   * on a new connection, the live game starts from the turn and active player the game reported.
+   * Without one, as on a later check of the same connection, both stay. Either way the turns the
+   * check held count now if newer, and later received turns advance the live turn on arrival.
+   */
+  private confirmGame(connection: DllConnection, check: ContextCheck, live: GameIdentity, reported?: GameIdentity): void {
+    if (reported) {
+      live.turn = reported.turn;
+      live.activePlayerId = reported.activePlayerId;
+      connection.gameId = reported.gameId;
+    }
+    live.turn = Math.max(live.turn, check.heldTurn);
+    check.confirmed = true;
+  }
+
+  /**
+   * The store that a connection's latest context check verified, waiting for checks in progress,
+   * or undefined when that check verified none, the store has closed or the connection has ended.
+   */
+  private async verifiedStore(connection: DllConnection | undefined): Promise<KnowledgeStore | undefined> {
+    while (connection?.check && this.connection === connection) {
+      const check = connection.check;
+      const store = await check.store;
+      // A check queued meanwhile decides instead
+      if (connection.check !== check) continue;
+      return this.connection === connection && store && this.isActiveStore(store) ? store : undefined;
+    }
+    return undefined;
+  }
+
+  /** Register both gameplay hooks once per connection, retrying failures independently. */
+  private async registerCheckpointHooks(connection: DllConnection): Promise<void> {
+    if (!connection.visibilityRegistered) {
+      try {
+        connection.visibilityRegistered = await LuaFunction.fromFile(
+          'event-visibility.lua', '!PostProcessGameEvent', ['eventType', 'payload'],
+          { '${MaxMajorCivs}': String(MaxMajorCivs) }
+        ).register();
+        if (!connection.visibilityRegistered) logger.error('Failed to register event visibility postprocessor');
+      } catch (error) {
+        logger.error('Failed to register event visibility postprocessor:', error);
+      }
+    }
+    if (this.connection !== connection || connection.checkpointRegistered) return;
+    try {
+      const response = await bridgeManager.executeLuaScript(turnCheckpointCaptureScript(), 'gameplay');
+      connection.checkpointRegistered = response.success;
+      if (response.success) logger.info('Registered PlayerDoneTurn checkpoint capture');
+      else logger.error('Failed to register PlayerDoneTurn checkpoint capture:', response.error);
+    } catch (error) {
+      logger.error('Failed to register PlayerDoneTurn checkpoint capture:', error);
     }
   }
 
@@ -204,9 +390,9 @@ export class KnowledgeManager {
    * Build the enum mappings once per DLL connection, now that a live game exists to check them against
    * @returns true when the mappings match the live game
    */
-  private ensureEnumMappings(): Promise<boolean> {
-    this.mappingsReady ??= this.loadEnumMappings();
-    return this.mappingsReady;
+  private ensureEnumMappings(connection: DllConnection): Promise<boolean> {
+    connection.mappingsReady ??= this.loadEnumMappings(connection);
+    return connection.mappingsReady;
   }
 
   /**
@@ -214,26 +400,26 @@ export class KnowledgeManager {
    * Without a game to ask, it gives up quietly and retries on the next connection.
    * A mismatch pauses the game and stays failed until the DLL reconnects.
    */
-  private async loadEnumMappings(): Promise<boolean> {
+  private async loadEnumMappings(connection: DllConnection): Promise<boolean> {
     try {
       this.tableChecksums ??= LuaFunction.fromFile('get-table-checksums.lua', 'getTableChecksums', ['tableNames']);
       const response = await this.tableChecksums.execute(enumMappingTables.map(([tableName]) => tableName).join(','));
       if (!response.success) {
         logger.warn('Could not read table checksums from the game, retrying on the next connection', response.error);
-        this.mappingsReady = undefined;
+        connection.mappingsReady = undefined;
         return false;
       }
 
       const envelope = response.result as { language?: unknown; tables?: unknown } | undefined;
       if (!envelope || typeof envelope.tables !== 'object' || envelope.tables === null || Array.isArray(envelope.tables)) {
         logger.warn('Could not read table checksum envelope from the game, retrying on the next connection');
-        this.mappingsReady = undefined;
+        connection.mappingsReady = undefined;
         return false;
       }
       const tables = envelope.tables as Record<string, TableChecksum>;
       if (!enumMappingTables.every(([table]) => Number.isFinite(tables[table]?.Count) && Number.isFinite(tables[table]?.Checksum))) {
         logger.warn('Game returned incomplete table checksums, retrying on the next connection');
-        this.mappingsReady = undefined;
+        connection.mappingsReady = undefined;
         return false;
       }
       const language = typeof envelope.language === 'string' && envelope.language.trim() && envelope.language !== 'auto'
@@ -251,11 +437,11 @@ export class KnowledgeManager {
   }
 
   /**
-   * Whether the enum mappings are verified for the current DLL connection, waiting if a check is in progress.
-   * Clients should only be pointed at a game when this is true.
+   * Whether the current DLL connection's latest context check verified its game and the store is
+   * still open, waiting for checks in progress. Clients should only be pointed at a game when this is true.
    */
   async isGameVerified(): Promise<boolean> {
-    return (await this.mappingsReady) ?? false;
+    return !!(await this.verifiedStore(this.connection));
   }
 
   /**
@@ -285,7 +471,7 @@ export class KnowledgeManager {
   /**
    * Switch to a new game context
    */
-  private async switchGameContext(identity: GameIdentity): Promise<void> {
+  private async switchGameContext(identity: GameIdentity, connection: DllConnection, check: ContextCheck): Promise<void> {
     await this.closeGameContext();
     if (this.shuttingDown) return;
     const live = await syncGameIdentity();
@@ -297,6 +483,7 @@ export class KnowledgeManager {
 
     // Load knowledge store
     this.gameIdentity = identity;
+    this.confirmGame(connection, check, identity, live);
     await this.openKnowledge(identity.gameId);
     await this.refreshNewspaperGameCatalog();
     if (this.shuttingDown) return;
@@ -420,9 +607,18 @@ export class KnowledgeManager {
     }
 
     // Wait for a switch in progress, then save and close the store with its admitted work and cleanup
-    const transition = this.serialize(() => this.closeGameContext());
     this.shuttingDown = true;
-    await transition;
+    await this.serialize(async () => {
+      if (this.connection) {
+        try {
+          const response = await bridgeManager.executeLuaScript(`Game.UnregisterFunction("${turnCheckpointCaptureName}"); return true`, 'gameplay');
+          if (!response.success) logger.warn('Failed to unregister PlayerDoneTurn checkpoint capture:', response.error);
+        } catch (error) {
+          logger.warn('Failed to unregister PlayerDoneTurn checkpoint capture:', error);
+        }
+      }
+      await this.closeGameContext();
+    });
   }
   
   /**

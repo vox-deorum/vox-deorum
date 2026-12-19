@@ -108,6 +108,21 @@ export interface MutableKnowledge extends TimedKnowledge {
 }
 
 /**
+ * The turn checkpoint that captured an observation: the ID of the `PlayerDoneTurn` event whose
+ * snapshot it came from. Null for a live read, an action or any row written before checkpoints
+ * were linked, and absent from older recordings, so either means the provenance is unknown.
+ */
+export interface CheckpointProvenance {
+  CheckpointEventID: number | null;
+}
+
+/** The observation tables a turn checkpoint writes, each with a `CheckpointEventID` column. */
+export const checkpointTables = [
+  'PlayerOpinions', 'StrategyChanges', 'PersonaChanges', 'TacticalZones',
+  'PlayerSummaries', 'CityInformations', 'PlayerOptions', 'VictoryProgress',
+] as const;
+
+/**
  * Database schema combining all knowledge tables
  */
 export interface KnowledgeDatabase {

@@ -7,7 +7,8 @@ import { Kysely, ParseJSONResultsPlugin, SqliteDialect, Selectable, Updateable, 
 import Database from 'better-sqlite3';
 import { createLogger } from '../utils/logger.js';
 import { JsonSerializePlugin } from '../database/helpers/json-serialize-plugin.js';
-import { 
+import {
+  checkpointTables,
   MaxMajorCivs,
   type KnowledgeDatabase,
   type MutableKnowledge,
@@ -18,7 +19,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { bridgeManager, gameDatabase, knowledgeManager } from '../server.js';
 import { EventName, eventSchemas } from './schema/events/index.js';
-import { applyVisibility } from './helpers/visibility.js';
+import { applyVisibility, visibilityFields } from './helpers/visibility.js';
 import { explainEnums } from './helpers/enum.js';
 import { detectChanges } from './helpers/changes.js';
 import { MCPServer } from '../server.js';
@@ -33,15 +34,8 @@ import {
 } from './helpers/database-files.js';
 import { syncGameIdentity } from './getters/game-identity.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { getPlayerStrategy } from './getters/player-strategy.js';
-import { getPlayerPersona } from './getters/player-persona.js';
-import { getPlayerOpinions } from './getters/player-opinions.js';
-import { getPlayerSummaries } from './getters/player-summary.js';
-import { getCityInformations } from './getters/city-information.js';
-import { getVictoryProgress } from './getters/victory-progress.js';
-import { getPlayerOptions } from './getters/player-options.js';
-import { getMilitaryReport } from './getters/military-report.js';
 import { getRandomSeeds } from './getters/random-seeds.js';
+import { recordTurnCheckpoint, type CheckpointCapture } from './turn-checkpoint-capture.js';
 import { setTimeout } from 'node:timers/promises';
 import PQueue from 'p-queue';
 import { readVpVersionMetadata } from '../utils/vp-version.js';
@@ -93,17 +87,33 @@ const renamedEventTypes: Record<string, string> = {
   "IdeologyAdopted": "PlayerAdoptPolicyBranch"
 }
 
+/** The turn encoded in a game event ID, such as 81 for event 81000123. */
+export function eventTurn(id: number): number {
+  return Math.floor(id / 1000000);
+}
+
 /**
- * Settles turn-end reads keyed by getter name and logs each rejection, so a failure is visible without blocking the event.
+ * The turn checkpoint an observation came from: its `PlayerDoneTurn` event's turn and ID.
+ * Storage writes it as the row's `Turn` and `CheckpointEventID`.
  */
-async function settleReads(playerId: number, reads: Record<string, Promise<unknown>>): Promise<void> {
-  const entries = Object.entries(reads);
-  const results = await Promise.allSettled(entries.map(([, read]) => read));
-  results.forEach((result, index) => {
-    if (result.status === 'rejected') {
-      logger.error(`${entries[index][0]} failed for player ${playerId}: ${String(result.reason)}`);
-    }
-  });
+export interface CheckpointAttribution {
+  turn: number;
+  eventId: number;
+}
+
+/** The result of one admitted game event. A victory's archive continues outside the event. */
+export interface GameEventOutcome {
+  /** The victory archive admitted on the store, which settles after its notification or with a retained result. */
+  victory?: Promise<RetainedVictory | undefined>;
+}
+
+/**
+ * Give a new row its explicit checkpoint link and nothing else, so a write based on a copied
+ * row never inherits that row's link.
+ */
+function linkCheckpoint(entry: Record<string, unknown>, checkpoint?: CheckpointAttribution): void {
+  delete entry.CheckpointEventID;
+  if (checkpoint) entry.CheckpointEventID = checkpoint.eventId;
 }
 
 /**
@@ -313,17 +323,24 @@ export class KnowledgeStore {
   }
 
   /**
-   * Drop all game events with ID greater than the specified ID
+   * Drop all game events from the specified ID on, and unlink observations from the checkpoints
+   * among them, in one transaction. The observations and their versions stay in history.
    * Returns the number of events dropped
    */
   private async dropEventsAfterId(id: number): Promise<number> {
     const db = this.getDatabase();
 
     try {
-      const result = await this.enqueueWrite(() => db
-        .deleteFrom('GameEvents')
-        .where('ID', '>=', id)
-        .executeTakeFirst());
+      const result = await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
+        const deleted = await trx.deleteFrom('GameEvents').where('ID', '>=', id).executeTakeFirst();
+        for (const table of checkpointTables) {
+          await (trx.updateTable(table) as any)
+            .set({ CheckpointEventID: null })
+            .where('CheckpointEventID', '>=', id)
+            .execute();
+        }
+        return deleted;
+      }));
 
       return Number(result.numDeletedRows) || 0;
     } catch (error) {
@@ -524,27 +541,33 @@ export class KnowledgeStore {
   }
 
   /**
-   * Handle incoming game events by validating against schemas
+   * Validate, store and announce one game event under the turn in its ID. A `PlayerDoneTurn`
+   * also records its checkpoint snapshot first. Callers deliver events one at a time in game
+   * order; a victory returns its archive, which runs on as separately admitted work.
    */
-  async handleGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<RetainedVictory | undefined> {
-    const admitted = await this.admit(async () => ({
-      victory: await this.processGameEvent(id, type, payload, visibilityFlags, extraPayload),
-    }));
+  async handleGameEvent(
+    id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[],
+    extraPayload?: Record<string, any>, capture?: CheckpointCapture,
+  ): Promise<GameEventOutcome | undefined> {
+    const admitted = await this.admit(() => this.processGameEvent(id, type, payload, visibilityFlags, extraPayload, capture));
     if (!admitted) logger.debug(`Dropped ${type} event ${id}: the knowledge store is closing`);
-    return admitted?.victory;
+    return admitted;
   }
 
   /** Validate, store and forward one admitted game event. */
-  private async processGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<RetainedVictory | undefined> {
+  private async processGameEvent(
+    id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[],
+    extraPayload?: Record<string, any>, capture?: CheckpointCapture,
+  ): Promise<GameEventOutcome> {
     try {
       // Check if we have a schema for this event type
       if (!(type in eventSchemas)) {
         logger.warn(`Unknown event type: ${type}`);
-        return;
+        return {};
       }
 
-      // Update the turn
-      knowledgeManager.updateTurn(Math.floor(id / 1000000));
+      // The event's own turn labels its row, its checkpoint and its notification
+      const turn = eventTurn(id);
 
       // Drop events after the id
       if (this.resyncing) {
@@ -560,13 +583,13 @@ export class KnowledgeStore {
 
       // Other blocking reasons
       if (type == "TileRevealed" && payload["PlayerID"] >= MaxMajorCivs)
-        return;
+        return {};
       if (payload["PlotX"] == -2147483647 || payload["PlotY"] == -2147483647) 
-        return;
+        return {};
       if (payload["OldPopulation"] && payload["OldPopulation"] == payload["NewPopulation"])
-        return;
+        return {};
       if (type == "IdeologyAdopted" && extraPayload?.["BranchLocked"])
-        return;
+        return {};
 
       // Validate the event object against the schema
       const result = schema.passthrough().safeParse(payload);
@@ -582,7 +605,7 @@ export class KnowledgeStore {
         // a failed archive result and tear down instead of waiting indefinitely.
         let eventWriteFailed = false;
         try {
-          await this.storeGameEvent(id, mappedType, data, visibilityFlags);
+          await this.storeGameEvent(id, mappedType, data, visibilityFlags, turn);
           await this.setMetadata("lastID", id.toString());
         } catch (error) {
           if (type !== "PlayerVictory" || typeof data.PlayerID !== "number") throw error;
@@ -594,40 +617,26 @@ export class KnowledgeStore {
         if (typeof data.PlayerID === "number") {
           // Special: Victory. The PlayerVictory notification is held until
           // after the archive attempt completes. For retained games the
-          // manager also closes the store before sending the notification. A standalone
-          // heartbeat is sent first to reset undici's bodyTimeout on the
-          // SSE channel before the (potentially 5+ minute) replay save.
+          // manager also closes the store before sending the notification.
+          // The archive is admitted as its own work, so later events go on
+          // while it saves the replay and waits, and close still waits for it.
           if (type == "PlayerVictory") {
-            const victory = this.victoryChain.then(() => this.handleVictory(id, data, eventWriteFailed));
-            this.victoryChain = victory.then(() => undefined, () => undefined);
-            return await victory;
+            const victory = storeScope.exit(() => this.admit(() => {
+              const attempt = this.victoryChain.then(() => this.handleVictory(id, data, eventWriteFailed));
+              this.victoryChain = attempt.then(() => undefined, () => undefined);
+              return attempt;
+            }));
+            return { victory };
           }
           // Track active player on turn events
           if (type === "PlayerDoTurn") {
             knowledgeManager.updateActivePlayer(data.PlayerID);
           } else if (type === "PlayerDoneTurn") {
-            // Store all players' summary info, options and victory progress, so they are kept without any seat
-            // Settle every read so one failure can't drop the notification below
-            if (data.PlayerID === 63) {
-              await settleReads(data.PlayerID, {
-                getPlayerSummaries: getPlayerSummaries(),
-                getCityInformations: getCityInformations(),
-                getPlayerOptions: getPlayerOptions(),
-                getVictoryProgress: getVictoryProgress()
-              });
-            }
-            // Store game data for examination
-            if (data.PlayerID < MaxMajorCivs) {
-              await settleReads(data.PlayerID, {
-                getPlayerOpinions: getPlayerOpinions(data.PlayerID),
-                getPlayerStrategy: getPlayerStrategy(data.PlayerID),
-                getPlayerPersona: getPlayerPersona(data.PlayerID),
-                getMilitaryReport: getMilitaryReport(data.PlayerID)
-              });
-            }
+            // Record what the game captured at this turn end, so it is kept without any seat
+            await recordTurnCheckpoint({ turn, eventId: id }, data.PlayerID, capture);
             knowledgeManager.updateActivePlayer(data.NextPlayerID);
           }
-          MCPServer.getInstance().sendNotification(type, data.PlayerID, knowledgeManager.getTurn(), id, data);
+          MCPServer.getInstance().sendNotification(type, data.PlayerID, turn, id, data);
         }
       } else {
         logger.warn(`Invalid ${type} event:`, {
@@ -638,7 +647,7 @@ export class KnowledgeStore {
     } catch (error) {
       logger.error('Error handling game event: ' + String(error), payload);
     }
-    return undefined;
+    return {};
   }
 
   /** Whether this store is still the manager's store for `gameId`. */
@@ -737,7 +746,7 @@ export class KnowledgeStore {
       // Do not close inside this admitted event; close waits for it to leave.
       return {
         gameId, hostPrefix: retention.prefix, playerId: data.PlayerID, victoryType: data.VictoryType,
-        turn: Math.floor(id / 1000000), eventId: id, archive: retainedResult,
+        turn: eventTurn(id), eventId: id, archive: retainedResult,
       };
     }
 
@@ -747,7 +756,7 @@ export class KnowledgeStore {
     }
     this.archivedDatabase = result?.database;
 
-    MCPServer.getInstance().sendNotification("PlayerVictory", data.PlayerID, knowledgeManager.getTurn(), id, {
+    MCPServer.getInstance().sendNotification("PlayerVictory", data.PlayerID, eventTurn(id), id, {
       gameID: gameId,
       attemptId: result?.attemptId ?? null,
       archivedTelemetry: result?.telemetry ?? [],
@@ -756,9 +765,12 @@ export class KnowledgeStore {
   }
 
   /**
-   * Store a game event with automatic visibility determination
+   * Store a game event with automatic visibility determination. A game event passes its own
+   * turn; a synthetic event defaults to the newest turn received.
    */
-  async storeGameEvent<T extends object>(id: number, type: string, payload: T, visibilityFlags?: number[]): Promise<void> {
+  async storeGameEvent<T extends object>(
+    id: number, type: string, payload: T, visibilityFlags?: number[], turn: number = knowledgeManager.getTurn()
+  ): Promise<void> {
     if (type === 'PantheonFounded' && 'BeliefType' in payload && typeof payload.BeliefType === 'number') {
       payload = { ...payload, BeliefName: payload.BeliefType };
     }
@@ -769,7 +781,7 @@ export class KnowledgeStore {
     const eventWithVisibility = applyVisibility(
       {
         ID: id,
-        Turn: knowledgeManager.getTurn(),
+        Turn: turn,
         Type: type,
         Payload: payload,
       } as any,
@@ -781,9 +793,9 @@ export class KnowledgeStore {
         .insertInto('GameEvents')
         .values(eventWithVisibility)
         .execute());
-      logger.debug(`Storing event: ${id} / ${type} at turn ${knowledgeManager.getTurn()}, visibility: [${visibilityFlags}]`, payload);
+      logger.debug(`Storing event: ${id} / ${type} at turn ${turn}, visibility: [${visibilityFlags}]`, payload);
     } catch (error) {
-      logger.warn(`Failed to store event: ${id} / ${type} at turn ${knowledgeManager.getTurn()}, ${String(error)}`);
+      logger.warn(`Failed to store event: ${id} / ${type} at turn ${turn}, ${String(error)}`);
     }
   }
 
@@ -792,7 +804,8 @@ export class KnowledgeStore {
    * Used for events and other time-based knowledge that doesn't track versions
    *
    * @param tableName - The table name in the database (must be a key of KnowledgeDatabase)
-   * @param items - Array of items to store, each containing key, data, and optional visibility flags
+   * @param items - Array of items to store, each containing key, data, and optional visibility flags.
+   *   An item from a turn checkpoint takes that checkpoint's turn and link.
    * @returns Promise that resolves when all items are stored
    */
   async storeTimedKnowledgeBatch<
@@ -805,6 +818,7 @@ export class KnowledgeStore {
       data: TData;
       visibilityFlags?: number[];
       turn?: number;
+      checkpoint?: CheckpointAttribution;
     }>
   ): Promise<void> {
     const db = this.getDatabase();
@@ -814,8 +828,8 @@ export class KnowledgeStore {
       // Process all items in a single transaction for efficiency
       await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
         for (const item of items) {
-          const { extra, data, visibilityFlags, turn: itemTurn } = item;
-          const turn = itemTurn !== undefined && itemTurn >= 0 ? itemTurn : defaultTurn;
+          const { extra, data, visibilityFlags, turn: itemTurn, checkpoint } = item;
+          const turn = checkpoint?.turn ?? (itemTurn !== undefined && itemTurn >= 0 ? itemTurn : defaultTurn);
 
           // Prepare the new entry with TimedKnowledge fields
           const newEntry: any = {
@@ -824,6 +838,7 @@ export class KnowledgeStore {
             Turn: turn
           };
           newEntry.Payload ??= {};
+          linkCheckpoint(newEntry, checkpoint);
 
           // Apply visibility flags if provided
           applyVisibility(newEntry, visibilityFlags);
@@ -933,6 +948,12 @@ export class KnowledgeStore {
    * Batch store multiple MutableKnowledge entries in a single transaction
    * Handles versioning, change tracking, and visibility automatically for each item
    *
+   * An ordinary write is skipped when nothing changed. An item from a turn checkpoint always
+   * appends a version, with that checkpoint's turn, link and visibility, so the checkpoint can be
+   * found by turn or event ID even when it matches the previous row. Its `Changes` lists gameplay
+   * fields only, leaving out visibility columns, so it is empty when the gameplay is unchanged, and
+   * its `carryForward` fields, such as a rationale, are then copied from that previous row.
+   *
    * @param tableName - The table name in the database (must be a key of KnowledgeDatabase)
    * @param items - Array of items to store, each containing key, data, and optional visibility/ignore fields
    * @returns Promise that resolves when all items are stored
@@ -948,6 +969,8 @@ export class KnowledgeStore {
       visibilityFlags?: number[];
       ignoreFields?: string[];
       turn?: number;
+      checkpoint?: CheckpointAttribution;
+      carryForward?: string[];
     }>
   ): Promise<void> {
     const db = this.getDatabase();
@@ -957,8 +980,8 @@ export class KnowledgeStore {
       // Process all items in a single transaction for efficiency
       await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
         for (const item of items) {
-          const { key, data, visibilityFlags, ignoreFields, turn: itemTurn } = item;
-          const turn = itemTurn !== undefined && itemTurn >= 0 ? itemTurn : defaultTurn;
+          const { key, data, visibilityFlags, ignoreFields, turn: itemTurn, checkpoint, carryForward } = item;
+          const turn = checkpoint?.turn ?? (itemTurn !== undefined && itemTurn >= 0 ? itemTurn : defaultTurn);
 
           // Find the latest version for this key
           const latestEntry = await (trx
@@ -968,12 +991,15 @@ export class KnowledgeStore {
             .where('IsLatest' as any, '=', 1)
             .executeTakeFirst() as MutableKnowledge | null;
 
-          // Calculate version number and detect changes
+          // Calculate version number and detect changes. A checkpoint stores its own visibility,
+          // but who can see a row is not a change to the row's gameplay fields.
           const newVersion = latestEntry ? (latestEntry.Version) + 1 : 1;
-          const changes = detectChanges(latestEntry, data as any, ignoreFields);
+          const ignored = checkpoint ? [...(ignoreFields ?? []), ...visibilityFields] : ignoreFields;
+          const changes = detectChanges(latestEntry, data as any, ignored);
 
-          // Skip if no changes detected (for updates)
-          if (latestEntry && changes.length === 0) {
+          // Skip if no changes detected (for updates), unless a checkpoint must be recorded
+          const unchanged = !!latestEntry && changes.length === 0;
+          if (unchanged && !checkpoint) {
             logger.debug(`No changes detected for ${tableName} key ${key}, skipping update`);
             continue;
           }
@@ -997,6 +1023,10 @@ export class KnowledgeStore {
             IsLatest: 1,
             Changes: changes
           };
+          if (unchanged) {
+            for (const field of carryForward ?? []) newEntry[field] = (latestEntry as any)[field];
+          }
+          linkCheckpoint(newEntry, checkpoint);
 
           if (!newEntry.payload) newEntry.payload = {};
 

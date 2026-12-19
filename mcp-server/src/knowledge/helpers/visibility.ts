@@ -2,6 +2,9 @@ import { Selectable } from "kysely";
 import { MaxMajorCivs, PlayerVisibility } from "../schema/base.js";
 import { PlayerSummary } from "../schema/timed.js";
 
+/** The visibility columns of a knowledge row, one per major civ slot, such as `Player3`. */
+export const visibilityFields = Array.from({ length: MaxMajorCivs }, (_, slot) => `Player${slot}`);
+
 /**
  * Marks the visibility of a knowledge item to specific players
  */

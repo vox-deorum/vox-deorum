@@ -7,27 +7,17 @@ import { LuaFunction } from "../../bridge/lua-function.js";
 import { createLogger } from "../../utils/logger.js";
 import { PersonaChange } from "../schema/timed.js";
 import { composeVisibility } from "../helpers/visibility.js";
+import type { CheckpointAttribution } from "../store.js";
 
 const logger = createLogger("ReadPlayerPersona");
 
 // Create a reusable LuaFunction for reading player persona values
 let readPlayerPersonaFunctionInstance: LuaFunction | undefined;
 /** Lazily constructed so the (file-reading) init runs on first use, not at import. */
-const readPlayerPersonaFunction = () => (readPlayerPersonaFunctionInstance ??= new LuaFunction(
+const readPlayerPersonaFunction = () => (readPlayerPersonaFunctionInstance ??= LuaFunction.fromFile(
+  "get-player-persona.lua",
   "readPlayerPersona",
-  ["playerId"],
-  `
-    local player = Players[playerId]
-    if player == nil then
-      return nil
-    end
-
-    -- Get persona values (returns entire table)
-    local persona = player:GetPersona()
-
-    -- Return the entire persona table
-    return persona
-  `
+  ["playerId"]
 ));
 
 /**
@@ -39,10 +29,23 @@ const readPlayerPersonaFunction = () => (readPlayerPersonaFunctionInstance ??= n
 export async function getPlayerPersona(playerId: number): Promise<Partial<PersonaChange> | null> {
   // Execute the registered Lua function to get persona values
   const result = await readPlayerPersonaFunction().execute(playerId);
+  if (!result?.success) {
+    logger.error(`Failed to read persona for player ${playerId}`, { raw: result?.result });
+    return null;
+  }
+  return recordPlayerPersona(playerId, result.result);
+}
 
+/**
+ * Store a player's raw persona values with the "In-Game AI" rationale. Live reads and turn
+ * checkpoints share this step. An unchanged checkpoint keeps the previous rationale, so a
+ * strategist's choice the game still follows is not marked as an AI edit.
+ */
+export async function recordPlayerPersona(
+  playerId: number, persona: any, checkpoint?: CheckpointAttribution
+): Promise<Partial<PersonaChange> | null> {
   // An empty Lua table can arrive as an array, whose keys would become bogus columns
-  const persona = result?.result;
-  if (!result?.success || !persona || Array.isArray(persona) || Object.keys(persona).length === 0) {
+  if (!persona || typeof persona !== 'object' || Array.isArray(persona) || Object.keys(persona).length === 0) {
     logger.error(`Failed to read persona for player ${playerId}`, { raw: persona });
     return null;
   }
@@ -50,17 +53,18 @@ export async function getPlayerPersona(playerId: number): Promise<Partial<Person
   // Store the persona values in the knowledge database with "In-Game AI" rationale
   const store = knowledgeManager.getStore();
   const lastRationale = (await store.getMutableKnowledge("PersonaChanges", playerId))?.Rationale ?? "Unknown";
-  await store.storeMutableKnowledge(
-    'PersonaChanges',
-    playerId,
-    {
+  await store.storeMutableKnowledgeBatch('PersonaChanges', [{
+    key: playerId,
+    data: {
       ...persona,
       // Metadata
       Rationale: lastRationale.startsWith("Tweaked by In-Game AI") ? lastRationale : `Tweaked by In-Game AI (${lastRationale.trim()})`
     },
-    composeVisibility([playerId]),
-    ["Rationale"] // Only ignore Rationale when checking for changes
-  );
+    visibilityFlags: composeVisibility([playerId]),
+    ignoreFields: ["Rationale"], // Only ignore Rationale when checking for changes
+    checkpoint,
+    carryForward: ["Rationale"],
+  }]);
 
   // Return the persona values as-is (no enum conversion needed)
   return persona;

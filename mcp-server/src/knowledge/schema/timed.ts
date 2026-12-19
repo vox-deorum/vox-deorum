@@ -1,5 +1,5 @@
 import { JSONColumnType } from "kysely";
-import { Knowledge, MajorCivSlot, MutableKnowledge, TimedKnowledge } from "./base";
+import { CheckpointProvenance, Knowledge, MajorCivSlot, MutableKnowledge, TimedKnowledge } from "./base";
 import * as z from "zod";
 
 /**
@@ -27,7 +27,7 @@ export interface GameEvent extends TimedKnowledge {
  * Visible to the player only, unless espionage (in the future)
  * Unchanged strategies represented as null
  */
-export interface StrategyChange extends MutableKnowledge {
+export interface StrategyChange extends MutableKnowledge, CheckpointProvenance {
   GrandStrategy: string | null;
   EconomicStrategies: JSONColumnType<string[]> | null;
   MilitaryStrategies: JSONColumnType<string[]> | null;
@@ -118,7 +118,7 @@ export interface DiplomaticDealDetails {
 /**
  * Player summary information (visible to met players)
  */
-export interface PlayerSummary extends MutableKnowledge {
+export interface PlayerSummary extends MutableKnowledge, CheckpointProvenance {
   Score: number | null; // Player's current score (major civs only)
   Era: string | null; // Localized era name (e.g., "Ancient Era", "Classical Era")
   Votes: number | null; // Votes in World Congress/UN (null if no league)
@@ -161,7 +161,7 @@ export interface PlayerSummary extends MutableKnowledge {
  * Visible only to the player themselves (self-knowledge)
  * Saved as snapshots when player acquires new options or strategies change
  */
-export interface PlayerOptions extends TimedKnowledge {
+export interface PlayerOptions extends TimedKnowledge, CheckpointProvenance {
   PlayerID: number; // Player ID
   EconomicStrategies: JSONColumnType<string[]>; // Available economic strategy names
   MilitaryStrategies: JSONColumnType<string[]>; // Available military strategy names
@@ -181,7 +181,7 @@ export interface PlayerOptions extends TimedKnowledge {
  * Visible only to the player themselves (like strategy data)
  * Tracks changes in AI personality traits over time
  */
-export interface PersonaChange extends MutableKnowledge {
+export interface PersonaChange extends MutableKnowledge, CheckpointProvenance {
   // Core Competitiveness & Ambition
   VictoryCompetitiveness: number;
   WonderCompetitiveness: number;
@@ -299,7 +299,7 @@ export interface FlavorChange extends MutableKnowledge {
  * Full city data updated per turn
  * Key field contains the City ID
  */
-export interface CityInformation extends MutableKnowledge {
+export interface CityInformation extends MutableKnowledge, CheckpointProvenance {
   // Visibility level 1 fields (visible to players who have revealed the city)
   Owner: string; // Owner name (leader for major civs, civ name for minor civs)
   Name: string; // Localized city name
@@ -342,7 +342,7 @@ export interface CityInformation extends MutableKnowledge {
  * For each major-civ slot N, OpinionFromN is Player N's opinion of the Key player and
  * OpinionToN is the Key player's opinion of Player N
  */
-export type PlayerOpinions = MutableKnowledge & {
+export type PlayerOpinions = MutableKnowledge & CheckpointProvenance & {
   [Slot in MajorCivSlot as `OpinionFrom${Slot}` | `OpinionTo${Slot}`]: string | null;
 };
 
@@ -398,7 +398,7 @@ export type DiplomaticVictoryData = z.infer<typeof DiplomaticVictoryDataSchema>;
  * Visible to all players (global knowledge)
  * Each victory type can be "Not available", "Not yet unlocked", or an object with progress data
  */
-export interface VictoryProgress extends MutableKnowledge {
+export interface VictoryProgress extends MutableKnowledge, CheckpointProvenance {
   DominationVictory: string | JSONColumnType<DominationVictoryData>;
   ScienceVictory: string | JSONColumnType<ScienceVictoryData>;
   CulturalVictory: string | JSONColumnType<CulturalVictoryData>;
@@ -410,7 +410,7 @@ export interface VictoryProgress extends MutableKnowledge {
  * Visible only to the player who owns the tactical analysis (self-knowledge)
  * Saved per turn with all zone properties including unit assignments
  */
-export interface TacticalZones extends TimedKnowledge {
+export interface TacticalZones extends TimedKnowledge, CheckpointProvenance {
   PlayerID: number; // Player whose tactical analysis was recorded
   ZoneID: number; // Unique zone identifier
   Territory: string; // Territory type: "None", "Friendly", "Enemy", "Neutral"

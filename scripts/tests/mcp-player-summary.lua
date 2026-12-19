@@ -81,7 +81,6 @@ local teams = setmetatable({}, {
 })
 
 -- Supply the game globals that the production script reads.
-local registered
 local env = {
 	GameDefines = { MAX_MAJOR_CIVS = 3, MAX_CIV_PLAYERS = 5 },
 	Players = players,
@@ -97,7 +96,6 @@ local env = {
 	},
 	Locale = { ConvertTextKey = tostring, Lookup = tostring },
 	Game = {
-		RegisterFunction = function(_, fn) registered = fn end,
 		GetActiveLeague = function() return nil end,
 		GetNumReligionsStillToFound = function() return 0 end,
 		GetGameTurn = function() return 0 end,
@@ -109,18 +107,13 @@ local env = {
 setmetatable(env, { __index = _G })
 assert(env.UI == nil, "the script must not need the UI global")
 
--- The bridge replaces these placeholders before it sends the script to the game.
+-- The live getter and checkpoint capture use this collector body.
 local file = assert(io.open("mcp-server/lua/get-player-summary.lua", "r"))
 local source = file:read("*a")
 file:close()
-source = source:gsub("%${Name}", "getPlayerSummary")
-source = source:gsub("%${Arguments}", "")
 local chunk = assert(loadstring(source, "get-player-summary.lua"))
 setfenv(chunk, env)
-assert(chunk())
-assert(registered, "script did not register its function")
-
-local summaries = registered()
+local summaries = chunk()
 local function summaryFor(id)
 	for _, summary in ipairs(summaries) do
 		if summary.Key == id then return summary end

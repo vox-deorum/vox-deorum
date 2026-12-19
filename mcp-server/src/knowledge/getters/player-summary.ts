@@ -8,6 +8,7 @@ import { PlayerSummary, DiplomaticDealDetails } from '../schema/timed.js';
 import { getEraName } from '../../database/helpers/enums.js';
 import { knowledgeManager } from '../../server.js';
 import { normalizeQuestSeats } from '../helpers/city-state-quests.js';
+import type { CheckpointAttribution } from '../store.js';
 
 /**
  * Lua function that extracts player summary information from the game
@@ -29,8 +30,16 @@ export async function getPlayerSummaries(saving: boolean = true): Promise<Select
   const response = await luaFunc().execute();
   if (!response.success || !Array.isArray(response.result))
     return [];
-  const summaries = response.result;
+  return recordPlayerSummaries(response.result, saving);
+}
 
+/**
+ * Convert raw player summaries and optionally save them with the visibility Lua computed.
+ * Live reads and turn checkpoints share this step; a checkpoint passes its attribution.
+ */
+export async function recordPlayerSummaries(
+  summaries: any[], saving: boolean = true, checkpoint?: CheckpointAttribution
+): Promise<Selectable<PlayerSummary>[]> {
   // Process all summaries
   for (const summary of summaries) {
     // Era names
@@ -57,7 +66,7 @@ export async function getPlayerSummaries(saving: boolean = true): Promise<Select
   if (saving) {
     await knowledgeManager.getStore().storeMutableKnowledgeBatch(
       'PlayerSummaries',
-      summaries.map(summary => ({ key: summary.Key, data: summary }))
+      summaries.map(summary => ({ key: summary.Key, data: summary, checkpoint }))
     );
   }
 

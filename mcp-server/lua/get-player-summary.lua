@@ -449,7 +449,6 @@ local function readQuests(minor, majorID, questTypes, turn)
   return nil
 end
 
-Game.RegisterFunction("${Name}", function(${Arguments})
   local summaries = {}
   -- Get the active league once at the beginning
   local league = Game.GetActiveLeague()
@@ -1035,6 +1034,3 @@ Game.RegisterFunction("${Name}", function(${Arguments})
   end
 
   return summaries
-end)
-
-return true

@@ -1,5 +1,7 @@
--- The probe assembles these four local readers from the real MCP Lua scripts.
--- None of the usual MCP functions is replaced or invoked over the bridge.
+-- The probe assembles these four local readers from the real MCP Lua scripts,
+-- without invoking MCP's functions over the bridge. It registers under MCP's
+-- capture name, replacing MCP's turn checkpoint capture, so run it only on a
+-- separate test game and bridge with no normal MCP attached.
 ${Readers}
 
 local marker = "${Marker}"

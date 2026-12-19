@@ -32,8 +32,8 @@ export function stripTimedKnowledgeMetadata<T extends TimedKnowledge>(obj: Parti
   const result: any = {};
   
   for (const key in obj) {
-    // Skip ID and CreatedAt
-    if (key === 'ID' || key === 'CreatedAt') continue;
+    // Skip ID, CreatedAt and the checkpoint link
+    if (key === 'ID' || key === 'CreatedAt' || key === 'CheckpointEventID') continue;
     
     // Skip Player visibility fields
     if (/^Player\d+$/.test(key)) {

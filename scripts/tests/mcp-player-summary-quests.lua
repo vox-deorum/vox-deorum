@@ -154,7 +154,6 @@ local teams = setmetatable({}, {
 })
 
 -- Supply only the game globals; Mouse, EUI and the UI helpers are deliberately absent.
-local registered = {}
 local gameTurn = 100
 local env = {
 	GameDefines = { MAX_MAJOR_CIVS = 3, MAX_CIV_PLAYERS = 5 },
@@ -173,7 +172,6 @@ local env = {
 	Map = { GetPlot = function() return nil end },
 	Locale = { ConvertTextKey = lookup, Lookup = lookup },
 	Game = {
-		RegisterFunction = function(name, fn) registered[name] = fn end,
 		GetActiveLeague = function() return nil end,
 		GetNumReligionsStillToFound = function() return 0 end,
 		GetGameTurn = function() return gameTurn end,
@@ -186,19 +184,16 @@ local env = {
 setmetatable(env, { __index = _G })
 assert(env.Mouse == nil and env.EUI == nil and env.UI == nil, "the script must not need UI globals")
 
--- Load a script the way the bridge registers it, with its placeholders replaced.
-local function load(path, name, arguments)
+-- Load the collector body in the gameplay environment.
+local function load(path)
 	local file = assert(io.open(path, "r"))
 	local source = file:read("*a")
 	file:close()
-	source = source:gsub("%${Name}", name)
-	source = source:gsub("%${Arguments}", arguments)
 	local chunk = assert(loadstring(source, path))
 	setfenv(chunk, env)
-	assert(chunk())
-	return assert(registered[name], path .. " did not register its function")
+	return chunk
 end
-local readSummaries = load("mcp-server/lua/get-player-summary.lua", "getPlayerSummary", "")
+local readSummaries = load("mcp-server/lua/get-player-summary.lua")
 
 -- Return the Quests map of one player's summary row.
 local function readQuests(id)

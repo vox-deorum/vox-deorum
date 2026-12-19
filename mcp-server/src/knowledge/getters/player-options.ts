@@ -9,6 +9,7 @@ import { PlayerOptions } from '../schema/timed.js';
 import { knowledgeManager } from '../../server.js';
 import { retrieveEnumName } from '../helpers/enum.js';
 import { composeVisibility } from '../helpers/visibility.js';
+import type { CheckpointAttribution } from '../store.js';
 
 /** Choices the game can defer for a marked player. */
 export const waitingChoiceKinds = ["Research", "Policy", "Ideology"] as const;
@@ -59,11 +60,20 @@ export async function getPlayerOptions(saving = true, playerID?: number): Promis
   const response = playerID === undefined ? await luaFunc().execute() : await luaFunc().execute(playerID);
   if (!response.success)
     return [];
-  // Process and convert numeric IDs to names for all options
-  // Note: Strategy blacklisting is now handled in CvLuaPlayer.cpp
   // An empty Lua table serializes to a JSON object ({}), not an array, so
   // guard against a non-array result before iterating.
-  const rawOptions = Array.isArray(response.result) ? response.result : [];
+  return recordPlayerOptions(Array.isArray(response.result) ? response.result : [], saving);
+}
+
+/**
+ * Convert raw option lists to names and optionally save them without the live-only flags.
+ * Live reads and turn checkpoints share this step; a checkpoint passes its attribution.
+ */
+export async function recordPlayerOptions(
+  rawOptions: any[], saving = true, checkpoint?: CheckpointAttribution
+): Promise<LivePlayerOptions[]> {
+  // Process and convert numeric IDs to names for all options
+  // Note: Strategy blacklisting is now handled in CvLuaPlayer.cpp
   const processedResults = (rawOptions as any[]).map((options: any) => {
     const waiting = Array.isArray(options.Waiting)
       ? waitingChoiceKinds.filter(kind => options.Waiting.includes(kind))
@@ -92,7 +102,8 @@ export async function getPlayerOptions(saving = true, playerID?: number): Promis
     'PlayerOptions',
     processedResults.map(({ IsStrategist: _mark, Waiting: _waiting, FirstTenetWindowOpen: _window, ...data }) => ({
       data,
-      visibilityFlags: composeVisibility([data.PlayerID])
+      visibilityFlags: composeVisibility([data.PlayerID]),
+      checkpoint
     }))
   );
 

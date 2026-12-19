@@ -8,6 +8,7 @@ import { knowledgeManager } from '../../server.js';
 import { enumMappings } from '../helpers/enum.js';
 import { composeVisibility } from '../helpers/visibility.js';
 import { createLogger } from '../../utils/logger.js';
+import type { CheckpointAttribution } from '../store.js';
 
 const logger = createLogger("getMilitaryReport");
 
@@ -37,9 +38,18 @@ export async function getMilitaryReport(
   const response = await luaFunc().execute(playerID);
   if (!response.success || !response.result || response.result.length < 2)
     return null;
+  return recordMilitaryReport(playerID, response.result, saving);
+}
 
-  let units = response.result[0];
-  const zones = response.result[1];
+/**
+ * Convert a player's raw military report, the pair of units and zones, and optionally save its
+ * zones. Live reads and turn checkpoints share this step; a checkpoint passes its attribution.
+ */
+export async function recordMilitaryReport(
+  playerID: number, report: [any, any], saving: boolean = true, checkpoint?: CheckpointAttribution
+): Promise<{ units: any; zones: any }> {
+  let units = report[0];
+  const zones = report[1];
 
   // Get enum mappings for post-processing
   const unitTypes = enumMappings["UnitType"];
@@ -98,7 +108,8 @@ export async function getMilitaryReport(
         extra: {
           PlayerID: playerID
         },
-        visibilityFlags: composeVisibility([playerID])
+        visibilityFlags: composeVisibility([playerID]),
+        checkpoint
       }));
 
     if (zoneItems.length > 0) {

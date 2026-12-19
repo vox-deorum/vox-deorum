@@ -249,12 +249,8 @@ local function load(path, name, arguments)
 	return chunk
 end
 
--- get-player-summary.lua registers itself and reports the current deals it reads.
-local registered = {}
-env.Game.RegisterFunction = function(name, fn) registered[name] = fn end
-local summaryChunk = load("mcp-server/lua/get-player-summary.lua", "getPlayerSummary", "")
-assert(summaryChunk())
-local readSummaries = assert(registered.getPlayerSummary)
+-- Use the same collector body as the live getter and the checkpoint capture.
+local readSummaries = load("mcp-server/lua/get-player-summary.lua", "getPlayerSummary", "")
 
 local function summaryFor(id)
 	for _, summary in ipairs(readSummaries()) do

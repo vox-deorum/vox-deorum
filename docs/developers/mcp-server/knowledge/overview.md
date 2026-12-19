@@ -4,9 +4,9 @@ To add or debug a fact in the MCP server's memory of a game, trace where it is c
 
 ```mermaid
 flowchart TD
-    B["Bridge event stream<br/>game events and DLL status"] --> M["KnowledgeManager<br/>owns the active game"]
-    M -->|"ordinary events, validated"| S["KnowledgeStore<br/>one SQLite file per game"]
-    S -->|"turn checkpoints"| G["Collectors<br/>Lua reads of game state"]
+    B["Bridge event stream<br/>game events with checkpoint snapshots, DLL status"] --> M["KnowledgeManager<br/>owns the active game"]
+    M -->|"ordinary events, in order"| S["KnowledgeStore<br/>one SQLite file per game"]
+    S -->|"checkpoint snapshots"| G["Collectors<br/>Lua readers and result processing"]
     T["Knowledge-query tools"] -->|"live or on-demand reads"| G
     G -->|"live data"| T
     G -->|"attempted writes with visibility"| S
@@ -14,11 +14,11 @@ flowchart TD
     M -->|"GameSwitched and connection notices"| C["MCP clients"]
 ```
 
-The **knowledge** is what the server has recorded about one game: ordinary events the store accepted, snapshots of player and city state that collectors take at checkpoints and on demand, and metadata. An event that fails validation or storage is missing, and a snapshot covers only the players or cities that apply. Rows carry visibility levels, and queries or report projections apply access when the row is read. For example, `readEvents` with no `PlayerID` skips the visibility filter but still applies any `Type`, `Turn`, or ID bounds; passing `Type: 'ResolutionResult'` returns only that event type.
+The **knowledge** is what the server has recorded about one game: ordinary events the store accepted, snapshots of player and city state that the game captures at turn checkpoints and collectors read on demand, and metadata. An event that fails validation or storage is missing, and a snapshot covers only the players or cities that apply. Rows carry visibility levels, and queries or report projections apply access when the row is read. For example, `readEvents` with no `PlayerID` skips the visibility filter but still applies any `Type`, `Turn`, or ID bounds; passing `Type: 'ResolutionResult'` returns only that event type.
 
 ## Manager and store lifecycle
 
-The **manager** ([`knowledge/manager.ts`](../../../../mcp-server/src/knowledge/manager.ts)) watches the bridge for game events and DLL-status changes. When the game identity changes, it saves and closes the old store, opens or resumes `data/{gameId}.db` for the new identity, and notifies clients with `GameSwitched`, whose data carries the `gameID` and the game's `startTurn` (past 0 for a later start era). A DLL status change sends a `DLLConnected` or `DLLDisconnected` notice. The path is relative to the server process's working directory, and each game keeps its own file. On shutdown the manager makes a final save and closes the store.
+The **manager** ([`knowledge/manager.ts`](../../../../mcp-server/src/knowledge/manager.ts)) watches the bridge for game events and DLL-status changes. When the game identity changes, it saves and closes the old store, opens or resumes `data/{gameId}.db` for the new identity, and notifies clients with `GameSwitched`, whose data carries the `gameID` and the game's `startTurn` (past 0 for a later start era). A DLL status change sends a `DLLConnected` or `DLLDisconnected` notice. On each DLL connection the manager also registers the turn checkpoint capture in the game, and it records ordinary events one at a time in arrival order; [events.md](events.md#dll-status-events) covers both. The path is relative to the server process's working directory, and each game keeps its own file. On shutdown the manager makes a final save and closes the store.
 
 The **store** ([`knowledge/store.ts`](../../../../mcp-server/src/knowledge/store.ts)) owns that file: Kysely over SQLite in WAL mode, a JSON plugin that stores complex payloads in single columns, and a PQueue at concurrency 1 that serializes writes. Writable setup creates missing tables and runs targeted migrations, including nullable text columns and integer columns with defaults, so an existing game database keeps its rows. A 30-second timer updates the `turn` and `lastSave` metadata and requests a WAL checkpoint; events and snapshots are written through the store as the game plays rather than held for the timer.
 
@@ -39,7 +39,23 @@ Different kinds of data need different storage, so the store keeps four tiers. T
 
 The tiers describe general-purpose storage. `RenderEvents` is a separate presentation log. `PlayerInformations` holds public identities and is upserted by key, so its rows change in place. A `Changes` suffix does not determine the tier: `RelationshipChanges` is Timed with no version chain, while `StrategyChanges`, `PolicyChanges`, `ResearchChanges`, `IdeologyChanges`, `PersonaChanges` and `FlavorChanges` are Mutable. Check `setup.ts` for a table's tier. The [diplomacy guide](../../diplomacy.md) covers `DiplomaticMessages`, and [influence.md](../influence.md) covers the modifiers in `RelationshipChanges`.
 
-Mutable rows keep their history. Each observation finds the row with `IsLatest = 1` and compares the supplied fields with the new data. The comparison skips metadata fields and any fields the caller names as ignored, and treats `null` and `undefined` alike. A first observation inserts version 1. A later unchanged observation makes no new version. A changed observation marks the old row `IsLatest = 0` and inserts the next version with a `Changes` list naming the changed fields, so the latest row is the current state and earlier rows show how it changed. Timed rows have no version chain; each row stands alone at its turn.
+Mutable rows keep their history. Each observation finds the row with `IsLatest = 1` and compares the supplied fields with the new data. The comparison skips metadata fields and any fields the caller names as ignored, and treats `null` and `undefined` alike. A first observation inserts version 1. A later unchanged observation makes no new version, except from a [turn checkpoint](#checkpoint-provenance). A changed observation marks the old row `IsLatest = 0` and inserts the next version with a `Changes` list naming the changed fields, so the latest row is the current state and earlier rows show how it changed. Timed rows have no version chain; each row stands alone at its turn.
+
+### Checkpoint provenance
+
+The eight tables a [turn checkpoint](events.md#turn-checkpoints) writes (`PlayerOpinions`, `StrategyChanges`, `PersonaChanges`, `TacticalZones`, `PlayerSummaries`, `CityInformations`, `PlayerOptions` and `VictoryProgress`) have a nullable `CheckpointEventID` column. A row written by a checkpoint holds the ID of its `PlayerDoneTurn` event, that event's turn and the visibility of that capture. For example, player 3's opinions at the end of their turn 81 are the `PlayerOpinions` row with player 3's key and the ID of player 3's turn 81 `PlayerDoneTurn`.
+
+| Rule | Why |
+| --- | --- |
+| A checkpoint writes a row for every observation it captured, with the capture's own visibility. The Timed tables (`TacticalZones` and `PlayerOptions`) add rows as usual. In the Mutable tables, an unchanged observation still takes the next `Version` and becomes the latest. | A reader by turn, such as `readSnapshotsAtCutoff`, finds a row dated at the checkpoint even when a newer live read with the same content was written first. |
+| A checkpoint's `Changes` names gameplay fields only, so it is `[]` when the gameplay is unchanged, even if the visibility changed. Other writes still list visibility columns among the changes. | A city becoming visible to a newly met player is not a change to the city. |
+| An unchanged strategy or persona checkpoint keeps the previous row's `Rationale`. | It would otherwise gain a false "Tweaked by In-Game AI" rationale. |
+| Other writes leave `CheckpointEventID` null, including live tool reads and an action that copies a captured row. Rows written before the column existed are null too. | Null means unknown provenance. Do not infer it from `Turn` or `Version`. |
+| `Version` follows write order, and `IsLatest` marks the last write. | Checkpoints are written in game order, but a live read or an action can write a later version. Select a checkpoint by its event ID. |
+| Resync clears `CheckpointEventID` on rows linked to replaced events, those with `CheckpointEventID >=` the first replayed ID. The rows and their versions stay. | A replayed event ID then finds only what its new capture recorded, or nothing if it had none. |
+| The column is metadata: change detection, `Changes` lists and tool projections leave it out. | Tool output keeps its existing fields. |
+
+Writable setup adds the column and an index to an existing game database without losing rows. A read-only recording without the column still opens, and its rows have unknown provenance.
 
 ## Visibility, the fog of war
 
@@ -106,7 +122,7 @@ Events say that something happened. **Collectors**, also called getters, pull th
 
 [`knowledge/getters/`](../../../../mcp-server/src/knowledge/getters/) also holds opinions, strategy, persona, flavors, military report, victory progress and relationship reads. `military-report` stores `TacticalZones` and returns units to the caller; `player-relationships` reads existing relationship rows and may refresh public identities, while `diplomatic-messages` only reads existing rows. `knowledge/schema/setup.ts` lists every table.
 
-The store's event handler calls collectors at turn checkpoints. On `PlayerDoneTurn` for a major civ, it refreshes that player's opinions, strategy, persona and military report. On `PlayerDoneTurn` for slot 63, the barbarian slot that by convention ends the round, it refreshes player summaries, city information, player options and victory progress, so they are kept even when no seat calls a tool. National summaries cover living majors and city-states; city collection covers cities of living players. [events.md](events.md#special-events-that-do-more-than-get-recorded) has the exact trigger matrix, and [its injection section](events.md#injecting-events) explains where synthetic visibility comes from.
+Turn checkpoints use the same collectors without a live read. On `PlayerDoneTurn`, the game runs the collectors' Lua readers in a [capture](events.md#capturing-state-with-an-event), and the store passes each result through the same processing as a live read, recording it under the event's turn. A major civ's checkpoint records that player's opinions, strategy, persona and tactical zones. The checkpoint of slot 63, the barbarian slot that by convention ends the round, records player summaries, city information, player options and victory progress, so they are kept even when no seat calls a tool. National summaries cover living majors and city-states; city collection covers cities of living players. [events.md](events.md#turn-checkpoints) has the exact trigger matrix and failure handling, and [its injection section](events.md#injecting-events) explains where synthetic visibility comes from.
 
 ## Knowledge query tools
 

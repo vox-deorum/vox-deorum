@@ -1,7 +1,7 @@
 local L = Locale.Lookup;
 
 -- Returns a table of opinion strings without any formatting
-function GetOpinions(eFirstPlayer, eOtherPlayer, forceAll)
+local function GetOpinions(eFirstPlayer, eOtherPlayer, forceAll)
 	local pFirstPlayer = Players[eFirstPlayer];
 	local eFirstTeam = pFirstPlayer:GetTeam();
 	local pFirstTeam = Teams[eFirstTeam];
@@ -86,8 +86,18 @@ function GetOpinions(eFirstPlayer, eOtherPlayer, forceAll)
 	return opinions;
 end
 
+-- Returns the other player's opinion first, then the first player's opinion.
+local function getPlayerOpinions(firstPlayer, secondPlayer)
+	return {
+	-- Second player's opinion of first player
+		GetOpinions(firstPlayer, secondPlayer),
+	-- First player's opinion of second player
+		GetOpinions(secondPlayer, firstPlayer, true)
+	}
+end
+
 -- Get opinions from first player with all other major civs
-function getPlayerOpinionsWithAll(firstPlayer)
+local function getPlayerOpinionsWithAll(firstPlayer)
 	local result = {};
 	local pFirstPlayer = Players[firstPlayer];
 	
@@ -112,16 +122,6 @@ function getPlayerOpinionsWithAll(firstPlayer)
 	end
 	
 	return result;
-end
-
--- Returns the other player's opinion first, then the first player's opinion.
-function getPlayerOpinions(firstPlayer, secondPlayer)
-	return { 
-	-- Second player's opinion of first player
-		GetOpinions(firstPlayer, secondPlayer),
-	-- First player's opinion of second player
-		GetOpinions(secondPlayer, firstPlayer, true)
-	}
 end
 
 return getPlayerOpinionsWithAll(firstPlayer);

@@ -7,6 +7,7 @@ import { CityInformation } from '../schema/timed.js';
 import { knowledgeManager, gameDatabase } from '../../server.js';
 import { createLogger } from '../../utils/logger.js';
 import { Selectable } from 'kysely';
+import type { CheckpointAttribution } from '../store.js';
 
 const logger = createLogger('CityInformation');
 
@@ -180,8 +181,16 @@ export async function getCityInformations(): Promise<Selectable<CityInformation>
 
   // An empty Lua table serializes to a JSON object ({}), not an array, so
   // guard against a non-array result before iterating.
-  const cities = (Array.isArray(response.result) ? response.result : []) as Selectable<CityInformation>[];
+  return recordCityInformations((Array.isArray(response.result) ? response.result : []) as Selectable<CityInformation>[]);
+}
 
+/**
+ * Filter raw city buildings and save each city with the visibility Lua computed. Live reads and
+ * turn checkpoints share this step; a checkpoint passes its attribution.
+ */
+export async function recordCityInformations(
+  cities: Selectable<CityInformation>[], checkpoint?: CheckpointAttribution
+): Promise<Selectable<CityInformation>[]> {
   // Filter building lists to show only most advanced buildings
   for (const city of cities) {
     if (city.ImportantBuildings && Array.isArray(city.ImportantBuildings))
@@ -195,7 +204,8 @@ export async function getCityInformations(): Promise<Selectable<CityInformation>
       'CityInformations',
       cities.map(city => ({
         key: city.Key,
-        data: city as any
+        data: city as any,
+        checkpoint
       }))
     );
 
