@@ -155,6 +155,7 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
 
     // Call the parent execute with the converted flavors and grand strategy
     const grandStrategyId = retrieveEnumValue("GrandStrategy", otherArgs.GrandStrategy)
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(otherArgs.PlayerID, flavorsTable, grandStrategyId);
 
     if (result.Success) {
@@ -193,9 +194,14 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
       Object.assign(currentFlavors, newFlavors);
 
       // Store ALL flavors (both existing and new) in the knowledge store
+      const allFlavors: Record<string, number> = {};
       for (const key of validFlavorKeys) {
-        (flavorChange as Record<string, unknown>)[key] = currentFlavors[key] ?? 50;
+        allFlavors[key] = currentFlavors[key] ?? 50;
+        (flavorChange as Record<string, unknown>)[key] = allFlavors[key];
       }
+      recordDirective(otherArgs.PlayerID, {
+        Flavors: { Flavors: allFlavors, GrandStrategy: flavorChange.GrandStrategy ?? undefined, Rationale, Turn: turn }
+      });
 
       // Store in the database
       await store.storeMutableKnowledge(

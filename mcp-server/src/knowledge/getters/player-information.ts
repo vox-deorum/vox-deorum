@@ -38,11 +38,20 @@ export async function getPlayerInformations(saving: boolean = true): Promise<Sel
   const players = (Array.isArray(response.result) ? response.result : []) as Selectable<PlayerInformation>[];
 
   // Store each player's information in the PlayerInformation table
-  if (saving) {
+  if (saving && players.length > 0) {
     const store = knowledgeManager.getStore();
-    for (const player of players) {
-      await store.storePublicKnowledge('PlayerInformations', player.Key, player);
-    }
+    await store.runWriteTransaction(async trx => {
+      const hasHistory = !!(await trx.selectFrom('TurnCheckpoints').select('EventID').limit(1).executeTakeFirst());
+      for (const { Key, TeamID, Civilization, Leader, IsHuman, IsMajor } of players) {
+        const identity = { Key, TeamID, Civilization, Leader, IsHuman, IsMajor };
+        // A newly discovered identity on a resumed game belongs to a later picture. Intake
+        // publishes it when a summary first names the player, rather than changing old reports.
+        // Live refreshes of existing identities leave their report provenance alone.
+        await trx.insertInto('PlayerInformations')
+          .values({ ...identity, Data: '{}', ReportFromEventID: hasHistory ? null : -1 })
+          .onConflict(oc => oc.column('Key').doUpdateSet(identity)).execute();
+      }
+    });
     logger.info(`Stored player information for ${players.length} players`);
   }
 

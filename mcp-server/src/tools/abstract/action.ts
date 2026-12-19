@@ -8,6 +8,7 @@ import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { knowledgeManager } from "../../server.js";
 import { pushPlayerAction } from "../../utils/lua/player-actions.js";
 import { trimRationale } from "../../utils/text.js";
+import type { DirectiveRecorder } from "../../knowledge/manager.js";
 import * as z from "zod";
 
 /**
@@ -46,6 +47,14 @@ export abstract class ActionTool<TResult = any> extends LuaFunctionTool<TResult>
   /** Get the knowledge store for database operations. */
   protected getStore() {
     return knowledgeManager.getStore();
+  }
+
+  /**
+   * Bind the player's instructions to the DLL connection the action starts on. Call it before the
+   * game call and record only after it succeeds, so the next turn-end capture freezes the setting.
+   */
+  protected directiveRecorder(): DirectiveRecorder {
+    return knowledgeManager.directiveRecorder();
   }
 
   /** Trim rationale text for consistency. */

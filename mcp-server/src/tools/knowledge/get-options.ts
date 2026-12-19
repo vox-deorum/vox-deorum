@@ -1,41 +1,41 @@
 /**
- * Tool for retrieving player strategic options from the game
- * Returns available technologies, policies, and strategies for a specific player
+ * Tool for reading a player's recorded strategic options
+ * Returns the technologies, policies and strategies the game ranked for the player at a turn end,
+ * the choices the game had queued then, and the player's own instructions frozen with them
  */
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { getPlayerOptions, waitingChoiceKinds } from "../../knowledge/getters/player-options.js";
+import { waitingChoiceKinds } from "../../knowledge/getters/player-options.js";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
-import { stripTimedKnowledgeMetadata } from "../../knowledge/helpers/strip-metadata.js";
-import { PlayerOptions } from "../../knowledge/schema/timed.js";
+import { stripMutableKnowledgeMetadata, stripTimedKnowledgeMetadata } from "../../knowledge/helpers/strip-metadata.js";
+import type { DirectiveContext, PersonaChange, PlayerOptions, StrategyChange } from "../../knowledge/schema/timed.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { readPlayerKnowledge } from "../../knowledge/helpers/cached.js";
-import { getPlayerStrategy } from "../../knowledge/getters/player-strategy.js";
-import { getPlayerPersona } from "../../knowledge/getters/player-persona.js";
-import { getPlayerFlavors } from "../../knowledge/getters/player-flavors.js";
-import { getPlayerRelationships } from "../../knowledge/getters/player-relationships.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
-import { knowledgeManager } from "../../server.js";
 import { loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
-import { filterTacticalFlavors, isTacticalFlavorsEnabled } from "../../utils/strategies/tactical-flavors.js";
+import { filterTacticalFlavors } from "../../utils/strategies/tactical-flavors.js";
+import { readCheckpointRecord, readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
+import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
+import type { Selectable } from "kysely";
 
 /**
  * Input schema for the GetOptions tool
  */
 const GetOptionsInputSchema = z.object({
   PlayerID: z.number().int().min(0).max(MaxMajorCivs - 1).describe("Player ID to retrieve strategic options for"),
-  Mode: z.enum(["Flavor", "Strategy"]).optional().default("Strategy").describe("Mode for retrieving options - 'Flavor' for tactical AI preferences, 'Strategy' for high-level strategies")
+  Mode: z.enum(["Flavor", "Strategy"]).optional().default("Strategy").describe("Mode for retrieving options - 'Flavor' for tactical AI preferences, 'Strategy' for high-level strategies"),
+  ...reportBoundFields
 });
 
 /**
- * Output schema for the GetOptions tool
+ * The fields of the options report
  */
-const GetOptionsOutputSchema = z.object({
-  IsStrategist: z.boolean().optional().describe("Whether the player's strategist mark is currently active in the DLL"),
-  Waiting: z.array(z.enum(waitingChoiceKinds)).optional().describe("Choices the game is holding for the strategist. A pick queued now is used when the player's next turn starts; otherwise the game AI picks then"),
+const OptionsReportSchema = z.object({
+  IsStrategist: z.boolean().optional().describe("For a read bound to the player's own turn end: whether the game captured that turn end with the strategist mark set. Omitted on newest reads"),
+  Waiting: z.array(z.enum(waitingChoiceKinds)).optional().describe("Choices the game held for the strategist at that turn end. A pick queued now is used when the player's next turn starts; otherwise the game AI picks then"),
   // Options - available choices
   Options: z.object({
     GrandStrategies: z.any(),
@@ -82,9 +82,60 @@ const GetOptionsOutputSchema = z.object({
 }).passthrough();
 
 /**
- * Type for the tool's output.
+ * The clean options report, as consumers read it.
  */
-export type OptionsReport = z.infer<typeof GetOptionsOutputSchema>;
+export type OptionsReport = z.infer<typeof OptionsReportSchema>;
+
+/** The options report on the wire, with the turn it describes. */
+export type OptionsWireReport = WireReport<OptionsReport>;
+
+/**
+ * Output schema for the GetOptions tool
+ */
+const GetOptionsOutputSchema = OptionsReportSchema.extend({ _Turn: reportTurnSchema });
+
+/** A captured choice name, or undefined when the game had none queued. */
+function chosen(name: string | null | undefined): string | undefined {
+  return name && name !== "None" ? name : undefined;
+}
+
+/** An instruction's reason, only when it is nonempty. */
+function reasonOf(directive: { Rationale?: string } | undefined): string | undefined {
+  return directive?.Rationale?.trim() ? directive.Rationale : undefined;
+}
+
+/** Whether two strategy lists hold the same names, in any order. */
+function sameNames(left: string[] | null | undefined, right: string[] | null | undefined): boolean {
+  const a = [...(left ?? [])].sort();
+  const b = [...(right ?? [])].sort();
+  return a.length === b.length && a.every((name, index) => name === b[index]);
+}
+
+/** The strategies a turn end captured for the player. */
+interface CapturedStrategy {
+  GrandStrategy?: string;
+  EconomicStrategies: string[];
+  MilitaryStrategies: string[];
+}
+
+/**
+ * The strategy instruction's reason, only when every value it set is what the turn end captured,
+ * so a reason never explains a strategy the in-game AI chose instead.
+ */
+function strategyReason(directive: DirectiveContext["Strategy"], captured: CapturedStrategy | undefined): string | undefined {
+  if (!directive || !captured) return undefined;
+  if (directive.GrandStrategy !== undefined && directive.GrandStrategy !== captured.GrandStrategy) return undefined;
+  if (directive.EconomicStrategies !== undefined && !sameNames(directive.EconomicStrategies, captured.EconomicStrategies)) return undefined;
+  if (directive.MilitaryStrategies !== undefined && !sameNames(directive.MilitaryStrategies, captured.MilitaryStrategies)) return undefined;
+  return reasonOf(directive);
+}
+
+/** The persona instruction's reason, only when every value it set is what the turn end captured. */
+function personaReason(directive: DirectiveContext["Persona"], captured: Record<string, unknown> | undefined): string | undefined {
+  if (!directive || !captured) return undefined;
+  const matches = Object.entries(directive.Values).every(([field, value]) => captured[field] === value);
+  return matches ? reasonOf(directive) : undefined;
+}
 
 /**
  * Tool for retrieving player strategic options
@@ -98,7 +149,7 @@ class GetOptionsTool extends ToolBase {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Retrieves available strategic options (technologies, policies, strategies) for a specific player";
+  readonly description = "Retrieves available strategic options (technologies, policies, strategies) for a specific player, as recorded at a turn end";
 
   /**
    * Input schema for the tool
@@ -121,69 +172,60 @@ class GetOptionsTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "Mode"],
+    autoComplete: ["PlayerID", "Mode", "AsOf", "Timeline"],
     markdownConfig: ["{key}", "{key}", "{key}"]
   }
 
   /**
-   * Execute the tool to retrieve player options
+   * Read the player's options at the request's bound, without asking the game for observations
+   * or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
+    const { PlayerID } = args;
     const isFlavorMode = args.Mode === "Flavor";
-    const tacticalFlavorsEnabled = isFlavorMode ? await isTacticalFlavorsEnabled() : false;
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
+
+    // Options are required; the strategy and persona sections fall back on their own
+    const [optionsAt, strategyAt, personaAt] = await Promise.all([
+      selectSection(db, "PlayerOptions", PlayerID, bound.asOf),
+      selectSection(db, "PlayerStrategy", PlayerID, bound.asOf),
+      selectSection(db, "PlayerPersona", PlayerID, bound.asOf),
+    ]);
+    if (!optionsAt) throw noPicture(`No options of player ${PlayerID} are recorded at or before event ${bound.asOf}`);
+    const byPlayer = { column: "PlayerID", value: PlayerID };
+    const byKey = { column: "Key", value: PlayerID };
 
     const [
-      liveOptions,
-      persona,
+      optionRows,
+      strategyRows,
+      personaRows,
+      identities,
       technologies,
       policies,
       grandStrategyDescriptions,
-      research,
-      policy,
-      strategies,
       economicStrategies,
       militaryStrategies,
-      flavors,
       flavorDescriptions,
-      relationships
     ] = await Promise.all([
-      getPlayerOptions(true, args.PlayerID),
-      readPlayerKnowledge(args.PlayerID, "PersonaChanges", getPlayerPersona),
+      readCheckpointRows(db, "PlayerOptions", optionsAt.eventId, byPlayer),
+      strategyAt ? readCheckpointRows(db, "StrategyChanges", strategyAt.eventId, byKey) : Promise.resolve([]),
+      personaAt ? readCheckpointRows(db, "PersonaChanges", personaAt.eventId, byKey) : Promise.resolve([]),
+      readStoredIdentities(db, optionsAt.eventId),
       getTool("getTechnology")?.getSummaries(),
       getTool("getPolicy")?.getSummaries(),
       loadGrandStrategyDescriptions(args.Mode),
-      readPlayerKnowledge(args.PlayerID, "ResearchChanges", async () => {
-        return { Technology: "None", Rationale: undefined }
-      }),
-      readPlayerKnowledge(args.PlayerID, "PolicyChanges", async () => {
-        return { Policy: "None", IsBranch: 0, Rationale: undefined }
-      }),
-      isFlavorMode ? null : readPlayerKnowledge(args.PlayerID, "StrategyChanges", getPlayerStrategy),
       isFlavorMode ? null : getTool("getEconomicStrategy")?.getSummaries(),
       isFlavorMode ? null : getTool("getMilitaryStrategy")?.getSummaries(),
-      !isFlavorMode ? null : readPlayerKnowledge(args.PlayerID, "FlavorChanges", getPlayerFlavors),
       !isFlavorMode ? null : loadFlavorDescriptions(),
-      getPlayerRelationships(args.PlayerID)
     ]);
 
-    // Find options for the requested player
-    const playerOptions = liveOptions.find((options) => options.PlayerID === args.PlayerID);
-    if (!playerOptions)
-      throw new Error(`No options found for player ${args.PlayerID}. Player may not be alive or does not exist.`);
-
-    // If the research has been done, remove the rationale
-    if (research) {
-      if (playerOptions.NextResearch === "None" || research.Technology === "None") {
-        delete research.Rationale;
-        research.Technology = "None";
-      }
-    }
-    if (policy) {
-      if ((playerOptions.NextPolicy === "None" && playerOptions.NextBranch === "None") || policy.Policy == "None") {
-        delete policy.Rationale;
-        policy.Policy = "None";
-      }
-    }
+    const playerOptions = optionRows.at(-1) as Selectable<PlayerOptions> | undefined;
+    if (!playerOptions) throw noPicture(`The options of player ${PlayerID} at event ${optionsAt.eventId} have no recorded row`);
+    const strategyRow = strategyRows.at(-1) as Selectable<StrategyChange> | undefined;
+    const personaRow = personaRows.at(-1) as Selectable<PersonaChange> | undefined;
+    // The player's own instructions as frozen with these options; none recorded means none known
+    const directives: DirectiveContext = (playerOptions.Directives as DirectiveContext | null) ?? {};
 
     // Strip metadata from the options
     const cleanOptions = stripTimedKnowledgeMetadata<PlayerOptions>(playerOptions);
@@ -198,17 +240,25 @@ class GetOptionsTool extends ToolBase {
       }
       return `${tenetName} (First Tenet of Ideology ${tenet.Branch})`;
     };
-    const currentIdeology = cleanOptions.Ideology;
-    const firstTenet = cleanOptions.FirstTenet;
+
+    // The choices the game had queued at that turn end, never a requested one in their place
+    const nextResearch = chosen(playerOptions.NextResearch);
+    const nextPolicy = chosen(playerOptions.NextPolicy);
+    const nextBranch = chosen(playerOptions.NextBranch);
+    const queuedPolicy = nextPolicy ? { name: nextPolicy, isBranch: false }
+      : nextBranch ? { name: nextBranch, isBranch: true } : undefined;
+    const research = directives.Research;
+    const policy = directives.Policy;
+
+    const currentIdeology = chosen(playerOptions.Ideology);
+    const firstTenet = chosen(playerOptions.FirstTenet);
     let ideology: OptionsReport["Ideology"];
     if (currentIdeology) {
       ideology = { Current: currentIdeology };
-    } else if (playerOptions.FirstTenetWindowOpen || firstTenet) {
+    } else if (playerOptions.FirstTenetWindowOpen === 1 || firstTenet) {
       ideology = { Current: "None", FirstTenet: firstTenet ?? "None" };
-      if (firstTenet) {
-        const choice = await knowledgeManager.getStore().getMutableKnowledge('IdeologyChanges', args.PlayerID);
-        if (choice?.Tenet === firstTenet) ideology.Rationale = choice.Rationale;
-      }
+      const tenetReason = firstTenet && directives.Tenet?.Tenet === firstTenet ? reasonOf(directives.Tenet) : undefined;
+      if (tenetReason) ideology.Rationale = tenetReason;
     }
 
     // Build Options object based on mode
@@ -273,44 +323,82 @@ class GetOptionsTool extends ToolBase {
         ) : cleanOptions.Policies.concat(cleanOptions.PolicyBranches, firstTenets.map(firstTenetLabel))
     };
 
+    // The strategy and persona the turn ends captured, without their carried-forward reasons
+    const capturedStrategy: CapturedStrategy | undefined = strategyRow ? {
+      GrandStrategy: strategyRow.GrandStrategy ?? undefined,
+      EconomicStrategies: (strategyRow.EconomicStrategies as string[] | null) ?? [],
+      MilitaryStrategies: (strategyRow.MilitaryStrategies as string[] | null) ?? [],
+    } : undefined;
+    let persona: Record<string, string | number> | undefined;
+    if (personaRow) {
+      const { Rationale: _carried, ...values } = stripMutableKnowledgeMetadata<PersonaChange>(personaRow) as Record<string, unknown>;
+      persona = values as Record<string, string | number>;
+      const reason = personaReason(directives.Persona, values);
+      if (reason) persona.Rationale = reason;
+    }
+
+    // Relationship instructions by civilization name, as recorded when these options were captured
+    const relationships: NonNullable<OptionsReport["Relationships"]> = {};
+    for (const [target, relationship] of Object.entries(directives.Relationships ?? {})) {
+      const info = identities.find(identity => identity.Key === Number(target));
+      if (!info) continue;
+      relationships[info.Civilization] = {
+        Public: relationship.Public,
+        Private: relationship.Private,
+        Rationale: relationship.Rationale,
+        UpdatedTurn: relationship.Turn
+      };
+    }
+
     // Build result object
     // Built incrementally; Strategy added in mode-specific branches below
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- incrementally constructed with mode-specific fields
     const result: any = {
-      IsStrategist: playerOptions.IsStrategist,
-      Waiting: playerOptions.Waiting,
-      Persona: persona as Record<string, string | number> | undefined,
+      Persona: persona,
       Options: optionsObject,
       Technology: {
-        Next: research?.Technology ?? "None",
-        Rationale: research?.Rationale
+        Next: nextResearch ?? "None",
+        Rationale: nextResearch && research?.Technology === nextResearch ? reasonOf(research) : undefined
       },
       Policy: {
         // "None" is a cleared selection, not a policy name; frame it plainly as no next policy.
-        Next: policy?.Policy && policy.Policy !== "None" ? `${policy.Policy} (${policy.IsBranch ? "New Branch" : "Policy"})` : "None",
-        Rationale: policy?.Rationale
+        Next: queuedPolicy ? `${queuedPolicy.name} (${queuedPolicy.isBranch ? "New Branch" : "Policy"})` : "None",
+        Rationale: queuedPolicy && policy?.Policy === queuedPolicy.name && policy.IsBranch === queuedPolicy.isBranch
+          ? reasonOf(policy) : undefined
       },
       Ideology: ideology,
       Relationships: Object.keys(relationships).length > 0 ? relationships : undefined
     };
 
+    // Control is known only for a read bound exactly to the player's own steered turn end
+    if (bound.explicit) {
+      const record = bound.exact ? await readCheckpointRecord(db, bound.asOf) : undefined;
+      result.IsStrategist = record?.Kind === "steered" && record.PlayerID === PlayerID;
+      if (result.IsStrategist && optionsAt.eventId === bound.asOf) {
+        const held = (playerOptions.Waiting as string[] | null) ?? [];
+        const waiting = waitingChoiceKinds.filter(kind => held.includes(kind));
+        if (waiting.length > 0) result.Waiting = waiting;
+      }
+    }
+
     // Add mode-specific result fields
     if (isFlavorMode) {
-      // In Flavor mode: Add current flavors, leaving out the hidden tactical ones
-      const { Key: _Key, Rationale, GrandStrategy, ...flavorValues } = flavors!;
+      // In Flavor mode: the recorded custom flavors, leaving out the hidden tactical ones. No
+      // flavor instruction, or a clear, leaves no custom flavors and no reason.
+      const flavors = directives.Flavors && !directives.Flavors.Cleared ? directives.Flavors : undefined;
       result.Strategy = {
-        Rationale: Rationale,
-        GrandStrategy: GrandStrategy,
-        Flavors: filterTacticalFlavors(flavorValues, tacticalFlavorsEnabled)
+        Rationale: strategyReason(flavors, capturedStrategy),
+        GrandStrategy: capturedStrategy?.GrandStrategy,
+        Flavors: filterTacticalFlavors(flavors?.Flavors ?? {}, bound.tacticalFlavors)
       };
-      optionsObject.Flavors = filterTacticalFlavors(flavorDescriptions!, tacticalFlavorsEnabled);
+      optionsObject.Flavors = filterTacticalFlavors(flavorDescriptions!, bound.tacticalFlavors);
     } else {
       // In Strategy mode: Add strategy information
       result.Strategy = {
-        Rationale: (strategies as Record<string, unknown> | null)?.Rationale as string | undefined,
-        GrandStrategy: strategies?.GrandStrategy,
-        EconomicStrategies: strategies?.EconomicStrategies,
-        MilitaryStrategies: strategies?.MilitaryStrategies
+        Rationale: strategyReason(directives.Strategy, capturedStrategy),
+        GrandStrategy: capturedStrategy?.GrandStrategy,
+        EconomicStrategies: capturedStrategy?.EconomicStrategies,
+        MilitaryStrategies: capturedStrategy?.MilitaryStrategies
       };
       optionsObject.EconomicStrategies = Object.fromEntries(
         cleanOptions.EconomicStrategies.map(strategyName => {
@@ -338,7 +426,14 @@ class GetOptionsTool extends ToolBase {
       );
     }
 
-    return result;
+    // The oldest contributing section dates the report
+    result._Turn = Math.min(
+      optionsAt.turn,
+      strategyRow && strategyAt ? strategyAt.turn : Infinity,
+      personaRow && personaAt ? personaAt.turn : Infinity
+    );
+    confirmReportBound(bound);
+    return result as OptionsWireReport;
   }
 }
 

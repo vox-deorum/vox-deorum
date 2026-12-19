@@ -1,8 +1,9 @@
-/** Check event filtering, formatting, and privacy through MCP. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { setupStore } from '../helpers.js';
+/** Check event filtering, formatting, bounds and privacy through MCP. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { recordTurnEnd, seedPlayer, setupStore, testTimeline } from '../helpers.js';
 import { connectToolClient, type ToolClient } from '../tool-client.js';
 import { gameDatabase } from '../../../src/server.js';
+import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import createGetEventsTool from '../../../src/tools/knowledge/get-events.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
@@ -10,10 +11,27 @@ import Database from 'better-sqlite3';
 import { Kysely, SqliteDialect } from 'kysely';
 
 const playerSummary = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
+/** The round end that publishes the events each test stores before it. */
+const roundEnd = 9_000_050;
+
+/**
+ * Record turn 9's round end with these summaries, so reads reach the events stored before it and
+ * redact them by the viewer's recorded inventory. The round end itself is visible to nobody. The
+ * summarized players' identities are seeded, so recording never asks the game for them.
+ */
+async function publishRound(store: KnowledgeStore, summaries: Array<Record<string, unknown> & { Key: number }> = [{ Key: 0, Player0: 2 }]) {
+  for (const { Key } of summaries) await seedPlayer(store, Key);
+  await recordTurnEnd(store, roundEnd, 63, { PlayerSummaries: summaries.map(summary => ({ ...playerSummary, ...summary })) });
+}
 
 describe('get-events', () => {
   let store: KnowledgeStore;
   let client: ToolClient;
+
+  beforeEach(() => {
+    vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
+    vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
+  });
 
   afterEach(async () => {
     await client?.close();
@@ -23,14 +41,14 @@ describe('get-events', () => {
 
   it('redacts unknown resources for the viewer and preserves them in an unscoped read', async () => {
     store = await setupStore(9);
-    await store.storeMutableKnowledge('PlayerSummaries', 0, {
-      ...playerSummary, Resources: { Iron: '1 / 1' }
-    } as any);
     const payload = { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 5'], ToGives: ['Open Borders'],
       TurnsRemaining: 7, TradedItems: [{ ItemType: 'Gold', Data1: 5 }], Plot: { ResourceType: 'Uranium' },
       Items: [{ Resource: 'Iron' }] };
-    await store.getDatabase().insertInto('GameEvents').values({ ID: 1, Turn: 9, Type: 'DealMade', Player0: 1, Payload: payload } as any).execute();
+    await store.getDatabase().insertInto('GameEvents').values({ ID: 1, Turn: 9, Type: 'DealMade', Player0: 1, Player1: 1, Payload: payload } as any).execute();
+    await publishRound(store, [{ Key: 0, Player0: 2, Resources: { Iron: '1 / 1' } }]);
     client = await connectToolClient(createGetEventsTool());
+    // Only the reads below must leave the game alone; store startup asks it for identities
+    vi.mocked(LuaFunction.prototype.execute).mockClear();
     const result = await client.call({ PlayerID: 0, Original: true });
     expect(result.events[0]).toMatchObject({ FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7,
       Plot: { ResourceType: 'None' }, Items: [{ Resource: 'Iron' }] });
@@ -40,11 +58,14 @@ describe('get-events', () => {
       FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7,
       Plot: { ResourceType: 'Uranium' }, Items: [{ Resource: 'Iron' }],
     });
+    // A viewer without a recorded summary sees no resource it might not know
+    const unknown = await client.call({ PlayerID: 1, Original: true });
+    expect(unknown.events[0].Items).toEqual([{ Resource: 'None' }]);
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
   it('keeps personal names in the recording and preserves the unit details in both event reports', async () => {
     store = await setupStore(9);
-    vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
     const payload = { PlayerID: 0, UnitID: 8, GreatPersonType: 5, CityX: 2, CityY: 3 };
     await store.handleGameEvent(9_000_001, 'GreatPersonExpended', payload, undefined, {
       Unit: { GreatPerson: 'Hypatia', GreatPersonVisibility: [2, 0], Level: 2 },
@@ -67,14 +88,12 @@ describe('get-events', () => {
     vi.spyOn(gameDatabase, 'getDatabase').mockReturnValue(new Kysely<any>({ dialect: new SqliteDialect({ database: rules }) }));
     enumMappings['ResourceType'] = { [-1]: 'None', 0: 'Iron', 1: 'Uranium', 2: 'Silk', 3: 'Wheat' };
     try {
-      await store.storeMutableKnowledge('PlayerSummaries', 0, {
-        ...playerSummary, Resources: { Iron: '0 / 2', Silk: 0 }
-      } as any);
       const plots = ['Iron', 'Uranium', 'Silk', 'Wheat', 'None', 4];
       for (const [index, resource] of plots.entries()) {
         await store.getDatabase().insertInto('GameEvents')
           .values({ ID: index + 1, Turn: 9, Type: 'TileRevealed', Player0: 1, Payload: { Plot: { ResourceType: resource } } } as any).execute();
       }
+      await publishRound(store, [{ Key: 0, Player0: 2, Resources: { Iron: '0 / 2', Silk: 0 } }]);
       client = await connectToolClient(createGetEventsTool());
       const result = await client.call({ PlayerID: 0, Original: true });
       expect(result.events.map((event: any) => event.Plot.ResourceType)).toEqual(['Iron', 'None', 'Silk', 'Wheat', 'None', 'None']);
@@ -85,7 +104,6 @@ describe('get-events', () => {
 
   it('combines exact turn, type, ID bounds and optional player visibility', async () => {
     store = await setupStore(9);
-    await store.storeMutableKnowledge('PlayerSummaries', 0, playerSummary as any);
     await store.getDatabase().insertInto('GameEvents').values([
       { ID: 117, Turn: 9, Type: 'PlayerDoneTurn', Player0: 2 },
       { ID: 101, Turn: 9, Type: 'PlayerDoneTurn', Player0: 2 },
@@ -96,6 +114,7 @@ describe('get-events', () => {
       { ID: 121, Turn: 9, Type: 'PlayerDoneTurn', Player0: 2 },
       { ID: 125, Turn: 9, Type: 'ResolutionResult', Player0: 0 },
     ].map(row => ({ ...row, Payload: '{}' }))).execute();
+    await publishRound(store);
     client = await connectToolClient(createGetEventsTool());
 
     const bounds = { Turn: 9, Type: 'PlayerDoneTurn', After: 101, Before: 117, Original: true };
@@ -112,9 +131,43 @@ describe('get-events', () => {
     }
   });
 
+  it('stops at the read bound, intersected with every other filter', async () => {
+    store = await setupStore(9);
+    await store.getDatabase().insertInto('GameEvents').values([
+      { ID: 8_000_001, Turn: 8, Type: 'PlayerDoTurn', Player0: 2 },
+      // A synthetic message of turn 8 enters later windows in ID order
+      { ID: 8_900_001, Turn: 8, Type: 'RelayedMessage', Player0: 2 },
+      { ID: 9_000_001, Turn: 9, Type: 'PlayerDoTurn', Player0: 2 },
+    ].map(row => ({ ...row, Payload: '{}' }))).execute();
+    // The new store's first event resyncs, dropping every stored ID from its own on
+    await publishRound(store);
+    await store.getDatabase().insertInto('GameEvents').values([
+      // Synthetic messages of the current turn never advance the head
+      { ID: 9_900_001, Turn: 9, Type: 'RelayedMessage', Player0: 2 },
+      // Not yet published: a later ordinary event
+      { ID: 9_000_060, Turn: 9, Type: 'PlayerDoTurn', Player0: 2 },
+    ].map(row => ({ ...row, Payload: '{}' })) as any).execute();
+    client = await connectToolClient(createGetEventsTool());
+    const ids = async (args: Record<string, unknown>) =>
+      (await client.call({ PlayerID: 0, Original: true, ...args })).events.map((event: { ID: number }) => event.ID);
+
+    // The newest read keeps current synthetic messages, never unpublished events
+    expect(await ids({})).toEqual([8_000_001, 8_900_001, 9_000_001, 9_900_001]);
+    // An explicit bound is an inclusive event ID
+    expect(await ids({ AsOf: 9_000_001, Timeline: testTimeline })).toEqual([8_000_001, 8_900_001, 9_000_001]);
+    expect(await ids({ AsOf: 8_000_001 })).toEqual([8_000_001]);
+    // A bound past the published head stops at it
+    expect(await ids({ AsOf: 10_000_000 })).toEqual([8_000_001, 8_900_001, 9_000_001]);
+    // Bounds intersect with the other filters
+    expect(await ids({ AsOf: 9_000_001, After: 8_000_001, Type: 'PlayerDoTurn' })).toEqual([9_000_001]);
+    expect(await ids({ AsOf: 9_000_001, Turn: 8 })).toEqual([8_000_001, 8_900_001]);
+    // -1 reads nothing
+    expect(await ids({ AsOf: -1 })).toEqual([]);
+    await expect(ids({ AsOf: 9_000_001, Timeline: 'another' })).rejects.toThrow(/TIMELINE_MISMATCH/);
+  });
+
   it('groups consecutive moves from one unit without combining different units or turns', async () => {
     store = await setupStore(9);
-    await store.storeMutableKnowledge('PlayerSummaries', 0, playerSummary as any);
     await store.getDatabase().insertInto('GameEvents').values([
       { id: 1, turn: 9, unit: 8, name: 'Scout', x: 2, y: 3 },
       { id: 2, turn: 9, unit: 8, name: 'Scout', x: 3, y: 3 },
@@ -126,6 +179,7 @@ describe('get-events', () => {
         Plot: { X: x, Y: y, Terrain: 'Grassland', Plot: 'Hill', Feature: 'Forest' },
       }),
     }))).execute();
+    await publishRound(store);
     client = await connectToolClient(createGetEventsTool());
 
     const grouped = await client.call({ PlayerID: 0 });

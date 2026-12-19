@@ -8,8 +8,9 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import Database from 'better-sqlite3';
-import { Kysely, ParseJSONResultsPlugin, SqliteDialect } from 'kysely';
-import { setupStore } from '../helpers.js';
+import { Kysely, ParseJSONResultsPlugin, SqliteDialect, sql } from 'kysely';
+import { seedPlayer, setupStore } from '../helpers.js';
+import { connectNotificationClient } from '../tool-client.js';
 import { gameDatabase } from '../../../src/server.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { logger } from '../../../src/utils/logger.js';
@@ -121,6 +122,11 @@ async function observations(target: KnowledgeStore) {
   return rows;
 }
 
+/** The Lua functions the game was asked to run, in order. */
+function luaRequests(): string[] {
+  return vi.mocked(LuaFunction.prototype.execute).mock.contexts.map(context => (context as LuaFunction).name);
+}
+
 /** Log lines from one component, by level and message. */
 function logLines(write: ReturnType<typeof vi.spyOn>, context: string) {
   return write.mock.calls.map(([info]: any[]) => info).filter((info: any) => info.context === context)
@@ -166,12 +172,13 @@ it('records each section as the live getter does, without reading the game', asy
   vi.mocked(LuaFunction.prototype.execute).mockClear();
   await recordTurnCheckpoint({ turn: 10, eventId: 10_000_100 }, 1, { snapshot: majorSections() });
   await recordTurnCheckpoint({ turn: 10, eventId: 10_000_101 }, 63, { snapshot: roundSections() });
-  expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
+  // Nothing is read live; the new store has no identities, so the summaries start one refresh
+  await vi.waitFor(() => expect(luaRequests()).toEqual(['getPlayerInformation']));
 
   const fromCapture = await observations(captured);
   for (const table of checkpointTables) {
     expect(live[table].length, table).toBeGreaterThan(0);
-    const majorTable = ['PlayerOpinions', 'StrategyChanges', 'PersonaChanges', 'TacticalZones'].includes(table);
+    const majorTable = ['PlayerOpinions', 'StrategyChanges', 'PersonaChanges', 'TacticalZones', 'MilitaryUnits'].includes(table);
     expect(fromCapture[table], table).toEqual(live[table].map((row: any) => ({
       ...row, CheckpointEventID: majorTable ? 10_000_100 : 10_000_101,
       // A checkpoint's change list names gameplay fields only, never visibility columns.
@@ -188,6 +195,76 @@ it('records each section as the live getter does, without reading the game', asy
   expect(fromCapture.PlayerSummaries[0]).toMatchObject({ Era: 'Medieval', Player2: 1, DiplomaticDeals: { Egypt: [{}] } });
   expect(fromCapture.PlayerOptions[0]).toMatchObject({ Technologies: ['Pottery'], Policies: [], FirstTenet: null });
   expect(fromCapture.PlayerOptions[0]).not.toHaveProperty('IsStrategist');
+});
+
+it('asks the game once per store for an identity a summary names without one, never for a known one', async () => {
+  await recordTurnCheckpoint({ turn: 10, eventId: 10_000_101 }, 63, { snapshot: roundSections() });
+  await recordTurnCheckpoint({ turn: 11, eventId: 11_000_101 }, 63, { snapshot: roundSections(6) });
+  await vi.waitFor(() => expect(luaRequests()).toEqual(['getPlayerInformation']));
+
+  const known = await openStore(12);
+  await seedPlayer(known, 1);
+  vi.mocked(LuaFunction.prototype.execute).mockClear();
+  await recordTurnCheckpoint({ turn: 12, eventId: 12_000_101 }, 63, { snapshot: roundSections() });
+  // The refresh runs after the checkpoint; give it time to start if it were going to
+  await new Promise(resolve => setTimeout(resolve, 50));
+  expect(luaRequests()).toEqual([]);
+});
+
+describe('steered turn ends and completion records', () => {
+  it('records a steered major\'s world and own options with held choices and frozen instructions, and tells clients', async () => {
+    const listener = await connectNotificationClient();
+    try {
+      const options = roundSections().PlayerOptions[0];
+      const research = { Technology: 'Pottery', Rationale: 'Pots first', Turn: 10 };
+      /** Deliver one turn end as the manager does, on timeline `t1`. */
+      const turnEnd = (id: number, playerID: number, capture: Record<string, unknown>) =>
+        store.handleGameEvent(id, 'PlayerDoneTurn', { PlayerID: playerID, NextPlayerID: playerID + 1 }, undefined, undefined,
+          { timeline: 't1', ...capture });
+      await turnEnd(10_000_010, 1, {
+        snapshot: { ...majorSections(), ...roundSections(), Steered: true, PlayerOptions: [options, { ...options, PlayerID: 2 }] },
+        directives: new Map([[1, { Research: research }]]),
+      });
+      await turnEnd(10_000_020, 2, { snapshot: majorSections() });
+      await turnEnd(10_000_030, 3, { snapshotError: { code: 'CAPTURE_FAILED', message: 'attempt to index nil' } });
+      await turnEnd(10_000_040, 30, {});
+      await turnEnd(10_000_050, 63, { snapshot: { ...roundSections(), PlayerOptions: [options] } });
+
+      const db = store.getDatabase();
+      expect(await db.selectFrom('TurnCheckpoints').select(['EventID', 'PlayerID', 'Kind']).orderBy('EventID').execute()).toEqual([
+        { EventID: 10_000_010, PlayerID: 1, Kind: 'steered' },
+        { EventID: 10_000_020, PlayerID: 2, Kind: 'major' },
+        { EventID: 10_000_030, PlayerID: 3, Kind: 'failed' },
+        { EventID: 10_000_040, PlayerID: 30, Kind: 'other' },
+        { EventID: 10_000_050, PlayerID: 63, Kind: 'round' },
+      ]);
+      const sections = await db.selectFrom('CheckpointSections').select(['Section', 'Subject'])
+        .where('EventID', '=', 10_000_010).orderBy('Section').execute();
+      expect(sections).toEqual([
+        { Section: 'CityInformations', Subject: -1 }, { Section: 'MilitaryReport', Subject: 1 },
+        { Section: 'PlayerOpinions', Subject: 1 }, { Section: 'PlayerOptions', Subject: 1 },
+        { Section: 'PlayerPersona', Subject: 1 }, { Section: 'PlayerStrategy', Subject: 1 },
+        { Section: 'PlayerSummaries', Subject: -1 }, { Section: 'VictoryProgress', Subject: -1 },
+      ]);
+      // Only the steered major's own options, with what the game held; the round end holds nothing
+      const optionRows = await db.selectFrom('PlayerOptions')
+        .select(['CheckpointEventID', 'PlayerID', 'Waiting', 'FirstTenetWindowOpen', 'Directives']).orderBy('ID').execute();
+      expect(optionRows).toEqual([
+        { CheckpointEventID: 10_000_010, PlayerID: 1, Waiting: ['Research'], FirstTenetWindowOpen: 1, Directives: { Research: research } },
+        // The round end carries the instruction forward from the steered capture
+        { CheckpointEventID: 10_000_050, PlayerID: 1, Waiting: null, FirstTenetWindowOpen: 1, Directives: { Research: research } },
+      ]);
+
+      // Each notice names its event's timeline, and only the steered capture says Steered
+      await vi.waitFor(() => expect(listener.notifications.filter(notice => notice.event === 'PlayerDoneTurn')).toHaveLength(5));
+      expect(listener.notifications.filter(notice => notice.event === 'PlayerDoneTurn')
+        .map(notice => [notice.latestID, notice.data.Steered, notice.data.Timeline])).toEqual([
+        [10_000_010, true, 't1'], [10_000_020, false, 't1'], [10_000_030, false, 't1'], [10_000_040, false, 't1'], [10_000_050, false, 't1'],
+      ]);
+    } finally {
+      await listener.close();
+    }
+  });
 });
 
 describe('unchanged checkpoints', () => {
@@ -314,11 +391,14 @@ describe('missing and failed captures', () => {
       }
       return found;
     };
-    const majorTables: Record<string, string> = {
-      PlayerOpinions: 'PlayerOpinions', PlayerStrategy: 'StrategyChanges', PlayerPersona: 'PersonaChanges', MilitaryReport: 'TacticalZones',
+    // The tables each section writes; a military report writes its unit map and its zones
+    const majorTables: Record<string, string[]> = {
+      PlayerOpinions: ['PlayerOpinions'], PlayerStrategy: ['StrategyChanges'], PlayerPersona: ['PersonaChanges'],
+      MilitaryReport: ['TacticalZones', 'MilitaryUnits'],
     };
-    const roundTables: Record<string, string> = {
-      PlayerSummaries: 'PlayerSummaries', CityInformations: 'CityInformations', PlayerOptions: 'PlayerOptions', VictoryProgress: 'VictoryProgress',
+    const roundTables: Record<string, string[]> = {
+      PlayerSummaries: ['PlayerSummaries'], CityInformations: ['CityInformations'], PlayerOptions: ['PlayerOptions'],
+      VictoryProgress: ['VictoryProgress'],
     };
     const cases: Array<[number, string, unknown]> = [
       [1, 'PlayerOpinions', 'garbled'],
@@ -344,14 +424,17 @@ describe('missing and failed captures', () => {
       // The warning names the section and the checkpoint, and the other sections are recorded.
       expect(warnings().at(-1), `${name} ${JSON.stringify(raw)}`).toMatch(new RegExp(`${name}.*${eventId}`));
       expect(await linked(eventId), name).toEqual(checkpointTables.filter(table =>
-        Object.values(tables).includes(table) && table !== tables[name]));
+        Object.values(tables).flat().includes(table) && !tables[name].includes(table)));
     }
     expect(warnings()).toHaveLength(cases.length);
 
     // Empty containers are genuine: a report with no zones and a round with no cities record nothing for them, without a warning.
+    // The unit map is one row even when empty, and the completion record lists the report as a success.
     for (const report of [[{}, {}], [[], []]]) {
       await recordTurnCheckpoint({ turn: 10, eventId: ++eventId }, 1, { snapshot: { ...majorSections(), MilitaryReport: report } });
-      expect(await linked(eventId)).toEqual(['PlayerOpinions', 'StrategyChanges', 'PersonaChanges']);
+      expect(await linked(eventId)).toEqual(['PlayerOpinions', 'StrategyChanges', 'PersonaChanges', 'MilitaryUnits']);
+      const sections = await store.getDatabase().selectFrom('CheckpointSections').select('Section').where('EventID', '=', eventId).execute();
+      expect(sections.map(row => row.Section)).toContain('MilitaryReport');
     }
     await recordTurnCheckpoint({ turn: 10, eventId: ++eventId }, 63, { snapshot: { ...roundSections(), CityInformations: {} } });
     expect(await linked(eventId)).toEqual(['PlayerSummaries', 'PlayerOptions', 'VictoryProgress']);
@@ -422,6 +505,45 @@ describe('checkpoint links in storage', () => {
     expect(await writable.selectFrom('CityInformations').select(['Name', 'CheckpointEventID']).execute())
       .toEqual([{ Name: 'Rome', CheckpointEventID: null }]);
     await writable.destroy();
+  });
+
+  it('recognizes only provable sections of checkpoints recorded before completion records, once', async () => {
+    const doneTurn = (id: number, playerID: number, capture?: object) =>
+      store.handleGameEvent(id, 'PlayerDoneTurn', { PlayerID: playerID, NextPlayerID: playerID + 1 }, undefined, undefined, capture);
+    await doneTurn(10_000_001, 1, { snapshot: majorSections() });
+    await doneTurn(10_000_002, 30);
+    await doneTurn(10_000_003, 2);
+    await doneTurn(10_000_050, 63, { snapshot: { ...roundSections(), CityInformations: {} } });
+    // An earlier version left the linked rows but had no completion tables
+    const db = store.getDatabase();
+    await sql`drop table TurnCheckpoints`.execute(db);
+    await sql`drop table CheckpointSections`.execute(db);
+
+    await setupKnowledgeDatabase(db);
+    const recognized = async () => ({
+      checkpoints: await db.selectFrom('TurnCheckpoints').select(['EventID', 'PlayerID', 'Kind']).orderBy('EventID').execute(),
+      sections: await db.selectFrom('CheckpointSections').select(['EventID', 'Section', 'Subject'])
+        .orderBy('EventID').orderBy('Section').execute(),
+    });
+    const first = await recognized();
+    expect(first.checkpoints).toEqual([
+      { EventID: 10_000_001, PlayerID: 1, Kind: 'major' },
+      { EventID: 10_000_002, PlayerID: 30, Kind: 'other' },
+      { EventID: 10_000_003, PlayerID: 2, Kind: 'failed' },
+      { EventID: 10_000_050, PlayerID: 63, Kind: 'round' },
+    ]);
+    // No military report (its unit map was never stored) and no empty city list are inferred
+    expect(first.sections).toEqual([
+      { EventID: 10_000_001, Section: 'PlayerOpinions', Subject: 1 },
+      { EventID: 10_000_001, Section: 'PlayerPersona', Subject: 1 },
+      { EventID: 10_000_001, Section: 'PlayerStrategy', Subject: 1 },
+      { EventID: 10_000_050, Section: 'PlayerOptions', Subject: 1 },
+      { EventID: 10_000_050, Section: 'PlayerSummaries', Subject: -1 },
+      { EventID: 10_000_050, Section: 'VictoryProgress', Subject: -1 },
+    ]);
+    // Later setups leave the records alone
+    await setupKnowledgeDatabase(db);
+    expect(await recognized()).toEqual(first);
   });
 
   it('unlinks replaced checkpoints on resync while keeping their observations', async () => {

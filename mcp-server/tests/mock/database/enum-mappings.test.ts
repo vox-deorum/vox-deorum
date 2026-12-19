@@ -11,7 +11,7 @@ import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 import { gameDatabase } from '../../../src/server.js';
 import createGetEventsTool from '../../../src/tools/knowledge/get-events.js';
 import { logger } from '../../../src/utils/logger.js';
-import { setupStore } from '../helpers.js';
+import { publishStoredEvents, setupStore } from '../helpers.js';
 import { connectToolClient, type ToolClient } from '../tool-client.js';
 
 const documents = vi.hoisted(() => ({ path: '' }));
@@ -175,6 +175,7 @@ describe('verified database mappings', () => {
       // The store asks for player data on startup; no live game is needed for these reports.
       vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
       store = await setupStore();
+      publishStoredEvents(store);
       client = await connectToolClient(createGetEventsTool());
     });
     afterEach(async () => {

@@ -1,26 +1,35 @@
 /**
- * Tool for retrieving military report for a player
- * Gets units organized by AI type and tactical zones with unit assignments
+ * Tool for reading a player's recorded military report
+ * Gets units organized by AI type and tactical zones with unit assignments, from the newest turn
+ * end at the read bound whose unit map and zones were both recorded
  */
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { getMilitaryReport } from "../../knowledge/getters/military-report.js";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import { readCheckpointRows, selectSection } from "../../knowledge/history.js";
+import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Input schema for the GetMilitaryReport tool
  */
 const GetMilitaryReportInputSchema = z.object({
-  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).describe("Player ID whose military report to retrieve")
+  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).describe("Player ID whose military report to retrieve"),
+  ...reportBoundFields
 });
 
 /**
- * Type for the tool's output.
+ * The clean military report: unit stats and zones by label, as consumers iterate it.
  */
-const GetMilitaryReportOutputSchema = z.record(z.string(), z.any());
-export type MilitaryReport = z.infer<typeof GetMilitaryReportOutputSchema>;
+export type MilitaryReport = Record<string, any>;
+
+/** The military report on the wire, with the turn it describes. */
+export type MilitaryWireReport = WireReport<MilitaryReport>;
+
+/** Wire schema: the reserved turn label and every report entry, validated together. */
+const GetMilitaryReportOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(z.any());
 
 /**
  * Tool for retrieving military report
@@ -34,7 +43,7 @@ class GetMilitaryReportTool extends ToolBase {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Retrieves military report for a player including units organized by AI type and tactical zones with unit assignments";
+  readonly description = "Retrieves military report for a player including units organized by AI type and tactical zones with unit assignments, as recorded at its turn end";
 
   /**
    * Input schema for the tool
@@ -57,29 +66,36 @@ class GetMilitaryReportTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID"],
+    autoComplete: ["PlayerID", "AsOf", "Timeline"],
     markdownConfig: ["{key}"]
   }
 
   /**
-   * Execute the tool to retrieve military report
+   * Read the player's military report at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID } = args;
-
-    // Get military report for the player (already post-processed)
-    const report = await getMilitaryReport(PlayerID, true);
-    if (!report) return {};
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
+    // The section succeeds only when both the unit map and the zones were written
+    const militaryAt = await selectSection(db, "MilitaryReport", PlayerID, bound.asOf);
+    if (!militaryAt) throw noPicture(`No military report of player ${PlayerID} is recorded at or before event ${bound.asOf}`);
+    const [unitRows, zoneRows] = await Promise.all([
+      readCheckpointRows(db, "MilitaryUnits", militaryAt.eventId, { column: "PlayerID", value: PlayerID }),
+      readCheckpointRows(db, "TacticalZones", militaryAt.eventId, { column: "PlayerID", value: PlayerID }),
+    ]);
+    const units = unitRows.at(-1)?.Units ?? {};
+    const zones: Record<string, any> = Object.fromEntries(zoneRows.map(zone => [String(zone.ZoneID), zone]));
 
     // Construct the report for LLM consumption
     const results: Record<string, unknown> = {
-      "Unit Stats": report.units || []
+      "Unit Stats": units
     };
-    for (const zoneID in report.zones) {
+    for (const zoneID in zones) {
       // Postprocessing zones
-      const zone = report.zones[zoneID];
+      const zone = zones[zoneID];
       const neighbors = zone.Neighbors && Array.isArray(zone.Neighbors) ?
-        (zone.Neighbors as number[]).filter((n: number) => Object.prototype.hasOwnProperty.call(report.zones, String(n))) : [];
+        (zone.Neighbors as number[]).filter((n: number) => Object.prototype.hasOwnProperty.call(zones, String(n))) : [];
       const postprocessed = {
         ZoneValue: zone.Value,
         Dominance: zone.Dominance === "No Units" ? undefined : zone.Dominance,
@@ -89,7 +105,7 @@ class GetMilitaryReportTool extends ToolBase {
         EnemyStrength: zone.EnemyStrength > 0 ? Math.round(zone.EnemyStrength / 100) : undefined,
         NeutralStrength: zone.NeutralStrength > 0 ? Math.round(zone.NeutralStrength / 100) : undefined,
         FriendlyStrength: zone.FriendlyStrength > 0 ? Math.round(zone.FriendlyStrength / 100) : undefined,
-        City: zone.City,
+        City: zone.City ?? undefined,
         AreaID: zone.AreaID,
         Plots: zone.Plots,
         CenterX: zone.CenterX,
@@ -105,8 +121,9 @@ class GetMilitaryReportTool extends ToolBase {
         results[`${zone.Territory} ${zone.Domain} Zone ${zoneID}`] = postprocessed;
     }
 
-    // Return the compiled report
-    return results;
+    const report: MilitaryWireReport = { ...results, _Turn: militaryAt.turn };
+    confirmReportBound(bound);
+    return report;
   }
 }
 

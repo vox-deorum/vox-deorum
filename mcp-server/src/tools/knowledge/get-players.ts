@@ -1,23 +1,15 @@
 /**
- * Tool for retrieving and updating player information from the game
- * Combines PlayerSummaries with static PlayerInformation
+ * Tool for reading the recorded players report: the newest successful player summaries at the
+ * read bound with the stored player identities, plus the viewer's own recorded opinions.
  */
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { createLogger } from "../../utils/logger.js";
-
-const logger = createLogger('GetPlayersTool');
-
-import { getPlayerSummaries } from "../../knowledge/getters/player-summary.js";
-import { getPlayerInformations } from "../../knowledge/getters/player-information.js";
 import { PlayerOpinions, PlayerSummary } from "../../knowledge/schema/timed.js";
-import { MaxMajorCivs, MINOR_CIV_LEADER } from "../../knowledge/schema/base.js";
+import { MaxMajorCivs, MINOR_CIV_LEADER, worldSubject } from "../../knowledge/schema/base.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { stripMutableKnowledgeMetadata } from "../../knowledge/helpers/strip-metadata.js";
 import { cleanEventData } from "./get-events.js";
-import { getPlayerOpinions } from "../../knowledge/getters/player-opinions.js";
-import { readPlayerKnowledge, readPublicKnowledgeBatch } from "../../knowledge/helpers/cached.js";
 import { projectPlayerReportFields } from "../../knowledge/helpers/report-projection.js";
 import { getPlayerVisibility } from "../../knowledge/helpers/visibility.js";
 import { PlayerInformation } from "../../knowledge/schema/public.js";
@@ -26,12 +18,16 @@ import { sortBySchema } from "../../utils/schema.js";
 import { stripTags } from "../../database/helpers/localized.js";
 import { annotateSubjects } from "./get-opinions.js";
 import { readViewerQuests } from "../../knowledge/helpers/city-state-quests.js";
+import { readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
+import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Input schema for the GetPlayers tool
  */
 const GetPlayersInputSchema = z.object({
-  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Optional player ID to filter for a specific player")
+  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Optional player ID to filter for a specific player"),
+  ...reportBoundFields
 });
 
 /**
@@ -42,7 +38,8 @@ const PlayerDataSchema = z.object({
   TeamID: z.number().optional(),
   Civilization: z.string(),
   Leader: z.string(),
-  IsMajor: z.boolean(),
+  // Cleaning drops a false flag, so a minor civilization's entry has none
+  IsMajor: z.boolean().optional(),
   // Opinion fields
   OurOpinionOfThem: z.array(z.string()).optional(),
   TheirOpinionOfUs: z.array(z.string()).optional(),
@@ -76,22 +73,28 @@ const PlayerDataSchema = z.object({
   FoundedReligion: z.string().nullable().optional(),
   MajorityReligion: z.string().nullable().optional(),
   Relationships: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
-  OutgoingTradeRoutes: z.record(z.string(), z.union([z.string(), z.record(z.string(), z.any())])).optional(),
+  OutgoingTradeRoutes: z.record(z.string(), z.union([z.number(), z.string(), z.record(z.string(), z.any())])).optional(),
   IncomingTradeRoutes: z.record(z.string(), z.union([z.string(), z.record(z.string(), z.any())])).optional(),
   Spies: z.record(z.string(), z.record(z.string(), z.any())).optional(),
   DiplomaticDeals: z.record(z.string(), z.array(z.object({
     TurnsRemaining: z.number().optional(),
-    WeGive: z.array(z.string()),
-    TheyGive: z.array(z.string())
+    WeGive: z.array(z.string()).optional(),
+    TheyGive: z.array(z.string()).optional()
   }))).optional(),
   Quests: z.array(z.string()).optional(),
 }).passthrough();
 
-/**
- * Type for the tool's output.
- */
-const GetPlayersOutputSchema = z.record(z.string(), z.union([PlayerDataSchema, z.string()]));
-export type PlayersReport = z.infer<typeof GetPlayersOutputSchema>;
+/** One player's entry: their data, or a line such as "Unmet Major Civilization". */
+const PlayerEntrySchema = z.union([PlayerDataSchema, z.string()]);
+
+/** The clean players report, keyed by player ID, as consumers iterate it. */
+export type PlayersReport = Record<string, z.infer<typeof PlayerEntrySchema>>;
+
+/** The players report on the wire: the same keys plus the turn it describes. */
+export type PlayersWireReport = WireReport<PlayersReport>;
+
+/** Wire schema: the reserved turn label and every player entry, validated together. */
+const GetPlayersOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(PlayerEntrySchema);
 
 /**
  * Tool for retrieving player information and summaries
@@ -105,7 +108,7 @@ class GetPlayersTool extends ToolBase {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Retrieves a list of in-game players and their summary information";
+  readonly description = "Retrieves a list of in-game players and their summary information, as recorded at a turn end";
 
   /**
    * Input schema for the tool
@@ -128,33 +131,28 @@ class GetPlayersTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID"],
+    autoComplete: ["PlayerID", "AsOf", "Timeline"],
     markdownConfig: ["Player {key}"]
   }
 
   /**
-   * Execute the tool to retrieve player data
+   * Read the players report at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    // Get static player information, current player summaries, opinions, and strategies in parallel
-    const [initialPlayerInfos, playerSummaries, playerOpinions] = await Promise.all([
-      readPublicKnowledgeBatch("PlayerInformations", getPlayerInformations),
-      getPlayerSummaries(),
-      readPlayerKnowledge(args.PlayerID, "PlayerOpinions", getPlayerOpinions)
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
+    // Summaries decide met status and access; the viewer's opinions fall back on their own
+    const summariesAt = await selectSection(db, "PlayerSummaries", worldSubject, bound.asOf);
+    if (!summariesAt) throw noPicture(`No player summaries are recorded at or before event ${bound.asOf}`);
+    const opinionsAt = args.PlayerID === undefined ? undefined
+      : await selectSection(db, "PlayerOpinions", args.PlayerID, bound.asOf);
+    const [playerInfos, playerSummaries, opinionRows] = await Promise.all([
+      readStoredIdentities(db, summariesAt.eventId),
+      readCheckpointRows(db, "PlayerSummaries", summariesAt.eventId),
+      opinionsAt ? readCheckpointRows(db, "PlayerOpinions", opinionsAt.eventId, { column: "Key", value: args.PlayerID! }) : [],
     ]);
-    let playerInfos = initialPlayerInfos;
-
-    // Sanity check: verify all players in summary have corresponding information
-    // If any player is missing information, refresh and store it
-    const missingPlayers: number[] = [];
-    for (const summary of playerSummaries) {
-      if (!playerInfos.find(info => info.Key === summary.Key))
-        missingPlayers.push(summary.Key);
-    }
-    if (missingPlayers.length > 0) {
-      logger.warn(`Found ${missingPlayers.length} player(s) in summary without corresponding information. Refreshing player information...`);
-      playerInfos = await getPlayerInformations(true);
-    }
+    // Only the per-player opinion columns are read, by name
+    const playerOpinions: Record<string, unknown> | undefined = opinionRows[0];
 
     // Get diplomat points record once for the viewing player
     let diplomatPointsRecord: Record<string, number> | undefined;
@@ -168,7 +166,7 @@ class GetPlayersTool extends ToolBase {
     // Combine the data and create dictionary
     const playersDict: PlayersReport = {};
     const requestingCivName = playerInfos.find(i => i.Key === args.PlayerID)?.Civilization ?? 'Unknown';
-    for (const info of playerInfos) {
+    for (const info of playerSummaries.length === 0 ? [] : playerInfos) {
       const playerID = info.Key;
       const summary = playerSummaries.find(s => s.Key === playerID);
       // Ignore dead players or barbarians
@@ -176,7 +174,7 @@ class GetPlayersTool extends ToolBase {
         playersDict[playerID.toString()] = "Barbarians";
         continue;
       }
-      if (playerSummaries.length > 0 && !summary) {
+      if (!summary) {
         playersDict[playerID.toString()] = info.IsMajor === 1 
           ? `Defeated Major Civilization ${info.Civilization}` 
           : `Defeated Minor Civilization ${info.Civilization}`;
@@ -257,8 +255,13 @@ class GetPlayersTool extends ToolBase {
 
       playersDict[playerID.toString()] = sortBySchema(cleaned, PlayerDataSchema);
     }
-    
-    return playersDict;
+
+    // The oldest contributing section dates the report
+    const opinionsTurn = playerSummaries.length > 0 && opinionsAt && playerOpinions ? opinionsAt.turn : Infinity;
+    // An index-signature type cannot exempt _Turn from its entries, so the label is asserted on
+    const report = { ...playersDict, _Turn: Math.min(summariesAt.turn, opinionsTurn) } as PlayersWireReport;
+    confirmReportBound(bound);
+    return report;
   }
 }
 

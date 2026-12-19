@@ -3,13 +3,15 @@
  * Provides type-safe CRUD operations using Kysely query builder
  */
 
-import { Kysely, ParseJSONResultsPlugin, SqliteDialect, Selectable, Updateable, Insertable, Transaction } from 'kysely';
+import { Kysely, ParseJSONResultsPlugin, SqliteDialect, Selectable, Updateable, Insertable, Transaction, sql } from 'kysely';
 import Database from 'better-sqlite3';
 import { createLogger } from '../utils/logger.js';
 import { JsonSerializePlugin } from '../database/helpers/json-serialize-plugin.js';
 import {
   checkpointTables,
   MaxMajorCivs,
+  syntheticEventOffset,
+  type CheckpointKind,
   type KnowledgeDatabase,
   type MutableKnowledge,
 } from './schema/base.js';
@@ -169,6 +171,19 @@ export class KnowledgeStore {
   private sqliteDb?: Database.Database;
   private newspaperStore?: LiveNewspaperStore;
   private resyncing: boolean = true;
+  /** The first replacement ID of a resync that failed, retried with the next event. */
+  private resyncFrom?: number;
+  /**
+   * While a resync is pending after an open or reload, reports read only IDs below this, such as
+   * 90000000 for a save loaded on turn 90. Lifted once the resync succeeds.
+   */
+  private readCeiling?: number;
+  /** Changes whenever intake lowers the ceiling, including if it lifts it before a report returns. */
+  private ceilingRevision = 0;
+  /** The newest fully processed and stored ordinary event, published after its processing. */
+  private publishedEventId = -1;
+  /** The newest fully processed `PlayerDoneTurn`, published after its checkpoint is recorded. */
+  private publishedCheckpointId = -1;
 
   // Database operation bottleneck
   private writeQueue = new PQueue({ concurrency: 1, timeout: 1000 });
@@ -242,6 +257,10 @@ export class KnowledgeStore {
     // Setup database schema if needed
     await setupKnowledgeDatabase(this.db);
     this.newspaperStore = LiveNewspaperStore.forGame(this.sqliteDb);
+    this.resyncing = true;
+    this.resyncFrom = undefined;
+    this.readCeiling = undefined;
+    this.publishHeads(await this.retainedHeads());
     
     // Store game ID in metadata
     await this.setMetadata('gameId', gameId);
@@ -323,30 +342,29 @@ export class KnowledgeStore {
   }
 
   /**
-   * Drop all game events from the specified ID on, and unlink observations from the checkpoints
-   * among them, in one transaction. The observations and their versions stay in history.
-   * Returns the number of events dropped
+   * Drop all game events from the specified ID on, with the completion records of the
+   * checkpoints among them, and unlink their observations, in one transaction. The observations
+   * and their versions stay in history.
+   * @returns the number of events dropped
+   * @throws when the transaction fails, leaving everything as it was
    */
   private async dropEventsAfterId(id: number): Promise<number> {
     const db = this.getDatabase();
-
-    try {
-      const result = await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
-        const deleted = await trx.deleteFrom('GameEvents').where('ID', '>=', id).executeTakeFirst();
-        for (const table of checkpointTables) {
-          await (trx.updateTable(table) as any)
-            .set({ CheckpointEventID: null })
-            .where('CheckpointEventID', '>=', id)
-            .execute();
-        }
-        return deleted;
-      }));
-
-      return Number(result.numDeletedRows) || 0;
-    } catch (error) {
-      logger.error(`Error dropping events after ID ${id}:`, error);
-      return 0;
-    }
+    const result = await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
+      const deleted = await trx.deleteFrom('GameEvents').where('ID', '>=', id).executeTakeFirst();
+      await trx.deleteFrom('TurnCheckpoints').where('EventID', '>=', id).execute();
+      await trx.deleteFrom('CheckpointSections').where('EventID', '>=', id).execute();
+      await trx.updateTable('PlayerInformations').set({ ReportFromEventID: null })
+        .where('ReportFromEventID', '>=', id).execute();
+      for (const table of checkpointTables) {
+        await (trx.updateTable(table) as any)
+          .set({ CheckpointEventID: null })
+          .where('CheckpointEventID', '>=', id)
+          .execute();
+      }
+      return deleted;
+    }));
+    return Number(result.numDeletedRows) || 0;
   }
 
   /**
@@ -354,6 +372,89 @@ export class KnowledgeStore {
    */
   setResyncing() {
     this.resyncing = true;
+  }
+
+  /**
+   * Cap report reads below an event ID until the pending resync succeeds, such as 90000000 when a
+   * save of turn 90 loads. Lowers an existing cap, never raises it, and does nothing outside a resync.
+   */
+  limitReads(ceiling: number): void {
+    if (!this.resyncing || !Number.isFinite(ceiling)) return;
+    if (ceiling < this.readLimit()) {
+      this.readCeiling = ceiling;
+      this.ceilingRevision++;
+    }
+  }
+
+  /** The revision of the lowered ceiling at a report's entry or return. */
+  readLimitRevision(): number {
+    return this.ceilingRevision;
+  }
+
+  /**
+   * The exclusive ceiling reports read below right now, or Infinity when uncapped. A report
+   * compares it with the ceiling it started under, so one cannot return above a newly lowered cap.
+   */
+  readLimit(): number {
+    return this.readCeiling ?? Infinity;
+  }
+
+  /** The newest retained turn end and ordinary event, as after opening or a resync. */
+  private async retainedHeads(): Promise<{ checkpointId: number; eventId: number }> {
+    const db = this.getDatabase();
+    const event = await db.selectFrom('GameEvents').select(eb => eb.fn.max('ID').as('ID'))
+      .where(sql<boolean>`ID % 1000000 < ${syntheticEventOffset}`).executeTakeFirst();
+    const checkpoint = await db.selectFrom('TurnCheckpoints').select(eb => eb.fn.max('EventID').as('ID')).executeTakeFirst();
+    return { checkpointId: Number(checkpoint?.ID ?? -1), eventId: Number(event?.ID ?? -1) };
+  }
+
+  /** Set both published heads at once. */
+  private publishHeads(heads: { checkpointId: number; eventId: number }): void {
+    this.publishedEventId = heads.eventId;
+    this.publishedCheckpointId = heads.checkpointId;
+  }
+
+  /**
+   * The newest recorded heads a report may read: the newest fully processed `PlayerDoneTurn` and
+   * ordinary event, each -1 when there is none. While a resync is pending, both stay below the
+   * reload ceiling, so turns a reload undid never show.
+   */
+  async readHeads(): Promise<{ checkpointId: number; eventId: number; ceiling: number }> {
+    const ceiling = this.readCeiling;
+    if (ceiling === undefined) {
+      return { checkpointId: this.publishedCheckpointId, eventId: this.publishedEventId, ceiling: Infinity };
+    }
+    const db = this.getDatabase();
+    const [checkpoint, event] = await Promise.all([
+      db.selectFrom('TurnCheckpoints').select(eb => eb.fn.max('EventID').as('ID'))
+        .where('EventID', '<', ceiling).where('EventID', '<=', this.publishedCheckpointId).executeTakeFirst(),
+      db.selectFrom('GameEvents').select(eb => eb.fn.max('ID').as('ID'))
+        .where('ID', '<', ceiling).where('ID', '<=', this.publishedEventId)
+        .where(sql<boolean>`ID % 1000000 < ${syntheticEventOffset}`).executeTakeFirst(),
+    ]);
+    return { checkpointId: Number(checkpoint?.ID ?? -1), eventId: Number(event?.ID ?? -1), ceiling };
+  }
+
+  /**
+   * Publish a turn checkpoint's completion record: its kind and the sections it recorded
+   * successfully, written together once all its processors finished.
+   */
+  async recordCheckpointCompletion(
+    checkpoint: CheckpointAttribution, playerID: number, kind: CheckpointKind, sections: Array<[string, number]>
+  ): Promise<void> {
+    await this.enqueueWrite(() => this.getDatabase().transaction().execute(async (trx) => {
+      await trx.insertInto('TurnCheckpoints')
+        .values({ EventID: checkpoint.eventId, Turn: checkpoint.turn, PlayerID: playerID, Kind: kind })
+        .onConflict(oc => oc.column('EventID').doUpdateSet({ Turn: checkpoint.turn, PlayerID: playerID, Kind: kind }))
+        .execute();
+      await trx.deleteFrom('CheckpointSections').where('EventID', '=', checkpoint.eventId).execute();
+      for (const [section, subject] of sections) {
+        await trx.insertInto('CheckpointSections')
+          .values({ EventID: checkpoint.eventId, Section: section, Subject: subject })
+          .onConflict(oc => oc.doNothing())
+          .execute();
+      }
+    }));
   }
 
   /**
@@ -569,13 +670,26 @@ export class KnowledgeStore {
       // The event's own turn labels its row, its checkpoint and its notification
       const turn = eventTurn(id);
 
-      // Drop events after the id
+      // Drop events from the first replacement on. A failed resync, including a failed read of the
+      // retained heads, keeps reads capped and is retried from the same ID with the next event.
       if (this.resyncing) {
-        const droppedCount = await this.dropEventsAfterId(id);
-        if (droppedCount > 0) {
-          logger.warn(`Detected repeated events after resyncing. Dropped ${droppedCount} events after ID ${id}`);
+        const from = this.resyncFrom ?? id;
+        try {
+          const droppedCount = await this.dropEventsAfterId(from);
+          if (droppedCount > 0) {
+            logger.warn(`Detected repeated events after resyncing. Dropped ${droppedCount} events after ID ${from}`);
+          }
+          const heads = await this.retainedHeads();
+          // Publish the retained heads and lift the cap together, so no read sees one without the other
+          this.publishHeads(heads);
+          this.resyncing = false;
+          this.resyncFrom = undefined;
+          this.readCeiling = undefined;
+        } catch (error) {
+          // Recording and notifications go on; the retry removes this event too, which reports never showed.
+          this.resyncFrom = from;
+          logger.error(`Error dropping events after ID ${from}; reports stay capped until a resync succeeds:`, error);
         }
-        this.resyncing = false;
       }
 
       // Get the corresponding schema
@@ -604,14 +718,20 @@ export class KnowledgeStore {
         // Store the event. Even a failed victory write must let an opted-in session receive
         // a failed archive result and tear down instead of waiting indefinitely.
         let eventWriteFailed = false;
+        let stored = false;
         try {
-          await this.storeGameEvent(id, mappedType, data, visibilityFlags, turn);
+          stored = await this.storeGameEvent(id, mappedType, data, visibilityFlags, turn);
           await this.setMetadata("lastID", id.toString());
         } catch (error) {
           if (type !== "PlayerVictory" || typeof data.PlayerID !== "number") throw error;
           eventWriteFailed = true;
           logger.error('Could not record the victory event:', error);
         }
+        // Reports see a stored event once it is fully processed; a turn end waits for its checkpoint.
+        const publish = () => {
+          if (stored && id > this.publishedEventId) this.publishedEventId = id;
+        };
+        if (type !== "PlayerDoneTurn") publish();
 
         // Handle special events for notification
         if (typeof data.PlayerID === "number") {
@@ -633,10 +753,18 @@ export class KnowledgeStore {
             knowledgeManager.updateActivePlayer(data.PlayerID);
           } else if (type === "PlayerDoneTurn") {
             // Record what the game captured at this turn end, so it is kept without any seat
-            await recordTurnCheckpoint({ turn, eventId: id }, data.PlayerID, capture);
+            const outcome = await recordTurnCheckpoint({ turn, eventId: id }, data.PlayerID, capture);
+            if (id > this.publishedCheckpointId) this.publishedCheckpointId = id;
+            publish();
             knowledgeManager.updateActivePlayer(data.NextPlayerID);
+            // A seat learns its own capture and timeline from the notice, even when sections failed
+            MCPServer.getInstance().sendNotification(type, data.PlayerID, turn, id, {
+              ...data, Timeline: capture?.timeline ?? null, Steered: outcome.steered,
+            });
+            return {};
           }
-          MCPServer.getInstance().sendNotification(type, data.PlayerID, turn, id, data);
+          // Every notice names the timeline its event arrived on, not the one current when it is sent
+          MCPServer.getInstance().sendNotification(type, data.PlayerID, turn, id, { ...data, Timeline: capture?.timeline ?? null });
         }
       } else {
         logger.warn(`Invalid ${type} event:`, {
@@ -770,7 +898,7 @@ export class KnowledgeStore {
    */
   async storeGameEvent<T extends object>(
     id: number, type: string, payload: T, visibilityFlags?: number[], turn: number = knowledgeManager.getTurn()
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (type === 'PantheonFounded' && 'BeliefType' in payload && typeof payload.BeliefType === 'number') {
       payload = { ...payload, BeliefName: payload.BeliefType };
     }
@@ -794,8 +922,10 @@ export class KnowledgeStore {
         .values(eventWithVisibility)
         .execute());
       logger.debug(`Storing event: ${id} / ${type} at turn ${turn}, visibility: [${visibilityFlags}]`, payload);
+      return true;
     } catch (error) {
       logger.warn(`Failed to store event: ${id} / ${type} at turn ${turn}, ${String(error)}`);
+      return false;
     }
   }
 

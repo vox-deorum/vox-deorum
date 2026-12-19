@@ -11,6 +11,11 @@ import { vi } from 'vitest';
 import { LuaFunction } from '../../src/bridge/lua-function.js';
 import { KnowledgeStore } from '../../src/knowledge/store.js';
 import { knowledgeManager } from '../../src/server.js';
+import type { CheckpointCapture } from '../../src/knowledge/turn-checkpoint-capture.js';
+import { recordDirectiveUpdate, type DirectiveUpdates } from '../../src/knowledge/helpers/directives.js';
+
+/** The verified timeline mocked stores report on. */
+export const testTimeline = 'test-timeline';
 
 export interface SeedPlayerOptions {
   civilization?: string;
@@ -22,14 +27,67 @@ export interface SeedPlayerOptions {
 
 /**
  * Create an in-memory KnowledgeStore (with the full schema) and redirect
- * `knowledgeManager.getStore()` / `getTurn()` to it. Returns the store for seeding/reads.
+ * `knowledgeManager.getStore()` / `getTurn()` to it. Reports read it on `testTimeline`, as a
+ * verified connection's store. Returns the store for seeding/reads.
  */
 export async function setupStore(turn = 10): Promise<KnowledgeStore> {
   const store = new KnowledgeStore();
   await store.initialize(':memory:', 'test');
   vi.spyOn(knowledgeManager, 'getStore').mockReturnValue(store);
   vi.spyOn(knowledgeManager, 'getTurn').mockReturnValue(turn);
+  useTimeline(store);
   return store;
+}
+
+/** Make reports read a store as the current verified connection's, on the given timeline. */
+export function useTimeline(store: KnowledgeStore, timeline = testTimeline, tacticalFlavors = false): void {
+  vi.spyOn(knowledgeManager, 'reportTimeline').mockResolvedValue({ timeline, store, tacticalFlavors });
+  vi.spyOn(knowledgeManager, 'isCurrentTimeline').mockImplementation(
+    (current) => current.timeline === timeline && current.store === store && !store.isClosing()
+  );
+}
+
+/** Make reports find no verified connection. */
+export function useNoTimeline(): void {
+  vi.spyOn(knowledgeManager, 'reportTimeline').mockResolvedValue(undefined);
+  vi.spyOn(knowledgeManager, 'isCurrentTimeline').mockReturnValue(false);
+}
+
+/**
+ * Record one turn end through the real event path, so its sections, completion record and
+ * published heads are exactly what a game's capture leaves. Player 63 ends the round.
+ */
+export async function recordTurnEnd(
+  store: KnowledgeStore, eventId: number, playerID: number, snapshot: CheckpointCapture['snapshot'],
+  extra: Omit<CheckpointCapture, 'snapshot'> = {}
+): Promise<void> {
+  await store.handleGameEvent(eventId, 'PlayerDoneTurn', { PlayerID: playerID, NextPlayerID: playerID + 1 },
+    undefined, undefined, { timeline: testTimeline, ...extra, snapshot });
+}
+
+/**
+ * Let reports read the events a test stores directly with `storeGameEvent`, which bypasses the
+ * intake that publishes them, as if each had been fully processed. Use it where bounds are not
+ * the subject; `recordTurnEnd` publishes through the real path.
+ */
+export function publishStoredEvents(store: KnowledgeStore): void {
+  vi.spyOn(store, 'readHeads').mockImplementation(async () => {
+    const newest = await store.getDatabase().selectFrom('GameEvents')
+      .select(eb => eb.fn.max('ID').as('ID')).executeTakeFirst();
+    return { checkpointId: -1, eventId: Number(newest?.ID ?? -1), ceiling: Infinity };
+  });
+}
+
+/**
+ * Collect the instructions actions record, as the current connection would, so a test can freeze
+ * them into a turn end with `recordTurnEnd(..., { directives })`.
+ */
+export function captureDirectives(): DirectiveUpdates {
+  const directives: DirectiveUpdates = new Map();
+  vi.spyOn(knowledgeManager, 'directiveRecorder').mockImplementation(
+    () => (playerID, update) => recordDirectiveUpdate(directives, playerID, update)
+  );
+  return directives;
 }
 
 /** Back-compat alias for the original diplomacy fixture name. */

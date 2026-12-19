@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setupStore, seedPlayer } from '../helpers.js';
-import * as victoryProgress from '../../../src/knowledge/getters/victory-progress.js';
-import * as playerSummary from '../../../src/knowledge/getters/player-summary.js';
-import * as cached from '../../../src/knowledge/helpers/cached.js';
+import { setupStore, seedPlayer, recordTurnEnd } from '../helpers.js';
+import { LuaFunction } from '../../../src/bridge/lua-function.js';
+import { gameDatabase } from '../../../src/server.js';
 import createGetVictoryProgressTool from '../../../src/tools/knowledge/get-victory-progress.js';
 import { connectToolClient } from '../tool-client.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
@@ -10,18 +9,34 @@ import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 const tool = createGetVictoryProgressTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let nextEvent = 14_000_001;
+
+/** The columns every stored summary needs, for rows that leave them out. */
+const required = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
+
+/** Record a round end with these summaries and this victory progress, captured together. */
+async function recordRound(summaries: Record<string, unknown>[], victory: Record<string, unknown>): Promise<number> {
+  const eventId = nextEvent++;
+  await recordTurnEnd(store, eventId, 63, {
+    PlayerSummaries: summaries.map(summary => ({ ...required, ...summary })),
+    VictoryProgress: [structuredClone(victory)],
+  });
+  return eventId;
+}
 
 beforeEach(async () => {
+  nextEvent = 14_000_001;
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
+  vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
   store = await setupStore(14);
   await seedPlayer(store, 0, { civilization: 'Rome', leader: 'Augustus', teamID: 0 });
   await seedPlayer(store, 1, { civilization: 'Egypt', leader: 'Ramesses', teamID: 1 });
   await seedPlayer(store, 2, { civilization: 'Greece', leader: 'Alexander', teamID: 2 });
-  vi.spyOn(playerSummary, 'getPlayerSummaries').mockResolvedValue([
+  await recordRound([
     { Key: 0, Player0: 2, Player1: 1 },
     { Key: 1, Player0: 1, Player1: 2 },
     { Key: 2, Player0: 0, Player1: 1 },
-  ] as any);
-  vi.spyOn(victoryProgress, 'getVictoryProgress').mockImplementation(async () => ({
+  ], {
     DominationVictory: {
       Rome: { CapitalsNeeded: 2, Contender: 'Egypt' },
       Egypt: { CapitalsNeeded: 1, Contender: 'Rome' },
@@ -30,8 +45,9 @@ beforeEach(async () => {
     ScienceVictory: 'Not available',
     CulturalVictory: 'Not available',
     DiplomaticVictory: 'Not available',
-  } as any));
+  });
   client = await connectToolClient(tool);
+  vi.mocked(LuaFunction.prototype.execute).mockClear();
 });
 
 afterEach(async () => {
@@ -43,6 +59,7 @@ afterEach(async () => {
 describe('get-victory-progress', () => {
   it('returns only victory progress visible from each requested player perspective', async () => {
     const romeView = await client.call({ PlayerID: 0 });
+    expect(romeView._Turn).toBe(14);
     expect(romeView.DominationVictory).toMatchObject({
       Rome: { CapitalsNeeded: 2 },
       Egypt: { CapitalsNeeded: 1 },
@@ -55,15 +72,15 @@ describe('get-victory-progress', () => {
       Egypt: { CapitalsNeeded: 1 },
       Greece: { CapitalsNeeded: 3 },
     });
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
   it('keeps the own row and a visible rival but hides a rival with no summary', async () => {
     // Rome's own snapshot is missing; Egypt's summary records positive visibility
     // for Rome, and Greece has a victory row but no summary
-    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+    await recordRound([
       { Key: 1, Player0: 2, Player1: 2 },
-    ] as any);
-    vi.mocked(victoryProgress.getVictoryProgress).mockResolvedValue({
+    ], {
       DominationVictory: 'Not available',
       ScienceVictory: {
         PartsNeeded: 5,
@@ -78,7 +95,7 @@ describe('get-victory-progress', () => {
         Greece: { InfluentialCivs: 0, Influences: { Rome: 'Unknown (0%)' }, PolicyPercentage: 30 },
       },
       DiplomaticVictory: 'Not available',
-    } as any);
+    });
 
     const romeView = await client.call({ PlayerID: 0 });
     expect(romeView.ScienceVictory).toMatchObject({
@@ -106,9 +123,8 @@ describe('get-victory-progress', () => {
     expect(fullView.CulturalVictory.Rome.Influences).toHaveProperty('Greece', 'Exotic (10%)');
   });
 
-  it('keeps shared totals and status when no player summaries are recorded', async () => {
-    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([]);
-    vi.mocked(victoryProgress.getVictoryProgress).mockResolvedValue({
+  it('keeps shared totals and status when the recorded summary list is empty', async () => {
+    await recordRound([], {
       DominationVictory: {
         CapitalsNeeded: 3,
         Contender: 'Greece',
@@ -127,7 +143,7 @@ describe('get-victory-progress', () => {
         Rome: { Delegates: 2, VictoryPercentage: 6 },
         Greece: { Delegates: 4, VictoryPercentage: 12 },
       },
-    } as any);
+    });
 
     const romeView = await client.call({ PlayerID: 0 });
     expect(romeView.DominationVictory).toMatchObject({ CapitalsNeeded: 3, Rome: { CapitalsPercentage: 33 } });
@@ -153,8 +169,8 @@ describe('get-victory-progress', () => {
 
   it('keeps filtering when no public player identities are recorded', async () => {
     // Victory rows exist but no public identity maps any civilization to a player
-    vi.spyOn(cached, 'readPublicKnowledgeBatch').mockResolvedValue([] as any);
-    vi.mocked(victoryProgress.getVictoryProgress).mockResolvedValue({
+    await store.getDatabase().deleteFrom('PlayerInformations').execute();
+    await recordRound([{ Key: 0, Player0: 2 }], {
       DominationVictory: {
         CapitalsNeeded: 3,
         Contender: 'Rome',
@@ -164,7 +180,7 @@ describe('get-victory-progress', () => {
       ScienceVictory: 'Not available',
       CulturalVictory: 'Not available',
       DiplomaticVictory: 'Not available',
-    } as any);
+    });
 
     const romeView = await client.call({ PlayerID: 0 });
     expect(romeView.DominationVictory).toEqual({ CapitalsNeeded: 3 });
@@ -180,12 +196,11 @@ describe('get-victory-progress', () => {
 
   it('hides a civilization with no public identity, even when a summary exists', async () => {
     // Babylon has a victory row and a summary but no public player information
-    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+    await recordRound([
       { Key: 0, Player0: 2, Player1: 2 },
       { Key: 1, Player0: 2, Player1: 2 },
       { Key: 3, Player0: 2, Player1: 2 },
-    ] as any);
-    vi.mocked(victoryProgress.getVictoryProgress).mockResolvedValue({
+    ], {
       DominationVictory: {
         CapitalsNeeded: 4,
         Contender: 'Babylon',
@@ -195,11 +210,24 @@ describe('get-victory-progress', () => {
       ScienceVictory: 'Not available',
       CulturalVictory: 'Not available',
       DiplomaticVictory: 'Not available',
-    } as any);
+    });
 
     const romeView = await client.call({ PlayerID: 0 });
     expect(romeView.DominationVictory).toMatchObject({ CapitalsNeeded: 4, Rome: { CapitalsPercentage: 25 } });
     expect(romeView.DominationVictory).not.toHaveProperty('Babylon');
     expect(romeView.DominationVictory).not.toHaveProperty('Contender');
+  });
+
+  it('reads victory with the summaries captured at the same turn end', async () => {
+    const first = nextEvent - 1;
+    // A turn end whose summaries failed keeps the earlier pair
+    await recordTurnEnd(store, nextEvent++, 63, {
+      PlayerSummaries: 'malformed',
+      VictoryProgress: [{ DominationVictory: 'Not available', ScienceVictory: 'Not available', CulturalVictory: 'Not available', DiplomaticVictory: 'Not available' }],
+    });
+    const report = await client.call({ PlayerID: 1 });
+    expect(report.DominationVictory).toMatchObject({ Greece: { CapitalsNeeded: 3 } });
+    expect(await client.call({ PlayerID: 1, AsOf: first })).toEqual(report);
+    await expect(client.call({ PlayerID: 1, AsOf: first - 1 })).rejects.toThrow(/NO_PICTURE/);
   });
 });

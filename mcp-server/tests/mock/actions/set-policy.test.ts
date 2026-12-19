@@ -6,19 +6,22 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import createSetPolicyTool from '../../../src/tools/actions/set-policy.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createSetPolicyTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
+  directives = captureDirectives();
   enumMappings.BranchType = { 1: 'Tradition', 2: 'Liberty' };
   enumMappings.PolicyID = { 10: 'Aristocracy', 11: 'Legalism', 20: 'Hero of the People', 21: 'Workers’ Faculties' };
   client = await connectToolClient(tool);
@@ -59,6 +62,8 @@ describe('set-policy', () => {
     expect(row.IsBranch).toBe(1);
     expect(row.Rationale).toBe('expand');
     expect(row.Turn).toBe(10);
+    // The instruction names the game's branch, so a captured selection can match it
+    expect(directives.get(0)).toEqual({ Policy: { Policy: 'Liberty', IsBranch: true, Rationale: 'expand', Turn: 10 } });
   });
 
   it('resolves an individual policy name and stores it as a non-branch', async () => {
@@ -71,6 +76,7 @@ describe('set-policy', () => {
     expect(row.Policy).toBe('Aristocracy');
     expect(row.IsBranch).toBe(0);
     expect(await store.getMutableKnowledgeHistory('IdeologyChanges', 0)).toHaveLength(0);
+    expect(directives.get(0)).toEqual({ Policy: { Policy: 'Aristocracy', IsBranch: false, Rationale: 'tall', Turn: 10 } });
   });
 
   it('resolves the previous branch id back to a name in the replay summary', async () => {
@@ -93,6 +99,7 @@ describe('set-policy', () => {
     ).rejects.toThrow();
     expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 
   it('does no store write or push when the Lua call fails', async () => {
@@ -102,6 +109,7 @@ describe('set-policy', () => {
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 
   it('records a changed first tenet separately from the queued policy', async () => {
@@ -120,6 +128,8 @@ describe('set-policy', () => {
     expect(pushes[0].summary).toContain('Hero of the People');
     expect(pushes[0].summary).toContain('Workers’ Faculties');
     expect(pushes[0].turn).toBe(8);
+    // The first tenet is its own instruction under the game's name, leaving the queued policy alone
+    expect(directives.get(0)).toEqual({ Tenet: { Tenet: 'Workers’ Faculties', Rationale: 'build factories', Turn: 8 } });
   });
 
   it('accepts an available first tenet by name with an empty previous slot', async () => {
@@ -144,6 +154,7 @@ describe('set-policy', () => {
     expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toHaveLength(0);
     expect(await store.getMutableKnowledgeHistory('IdeologyChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 
   it('clears the normal policy while preserving the first-tenet choice and rationale', async () => {
@@ -158,5 +169,6 @@ describe('set-policy', () => {
     expect(await store.getMutableKnowledgeHistory('IdeologyChanges', 0)).toMatchObject([
       { Tenet: 'Hero of the People', Rationale: 'earn great people' },
     ]);
+    expect(directives.get(0)).toEqual({ Policy: { Policy: 'None', IsBranch: false, Rationale: 'reconsider', Turn: 10 } });
   });
 });

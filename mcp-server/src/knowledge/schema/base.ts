@@ -20,6 +20,7 @@ import {
   PlayerOptions,
   VictoryProgress,
   TacticalZones,
+  MilitaryUnits,
   DiplomaticMessage
 } from './timed.js';
 import { PlayerInformation } from './public.js';
@@ -118,9 +119,46 @@ export interface CheckpointProvenance {
 
 /** The observation tables a turn checkpoint writes, each with a `CheckpointEventID` column. */
 export const checkpointTables = [
-  'PlayerOpinions', 'StrategyChanges', 'PersonaChanges', 'TacticalZones',
+  'PlayerOpinions', 'StrategyChanges', 'PersonaChanges', 'TacticalZones', 'MilitaryUnits',
   'PlayerSummaries', 'CityInformations', 'PlayerOptions', 'VictoryProgress',
 ] as const;
+
+/**
+ * What a recorded turn end captured: `steered` for a major whose strategist mark was set, `major`
+ * for another major, `round` for the barbarian slot that ends the round, `other` for a city-state,
+ * and `failed` when the game sent no usable snapshot.
+ */
+export type CheckpointKind = 'steered' | 'major' | 'round' | 'other' | 'failed';
+
+/**
+ * The completion record of one fully processed `PlayerDoneTurn`, written once after all its
+ * sections, before its notification.
+ */
+export interface TurnCheckpoint {
+  EventID: number;
+  Turn: number;
+  PlayerID: number;
+  Kind: CheckpointKind;
+}
+
+/**
+ * A section a turn checkpoint recorded successfully, including an empty list. `Subject` is the
+ * player a section describes, or -1 for a world section such as cities.
+ */
+export interface CheckpointSection {
+  EventID: number;
+  Section: string;
+  Subject: number;
+}
+
+/** The subject of a world section, such as all cities or every player's summary. */
+export const worldSubject = -1;
+
+/**
+ * Where synthetic events start within a turn's ID space: a relayed message on turn 100 has an ID
+ * from 100900000. They never count as ordinary events for report bounds.
+ */
+export const syntheticEventOffset = 900000;
 
 /**
  * Database schema combining all knowledge tables
@@ -133,6 +171,10 @@ export interface KnowledgeDatabase {
   GameEvents: GameEvent;
   PlayerOptions: PlayerOptions;
   TacticalZones: TacticalZones;
+  MilitaryUnits: MilitaryUnits;
+  // Turn checkpoint completion
+  TurnCheckpoints: TurnCheckpoint;
+  CheckpointSections: CheckpointSection;
   DiplomaticMessages: DiplomaticMessage;
   RelationshipChanges: RelationshipChange;
   // Mutable Knowledge

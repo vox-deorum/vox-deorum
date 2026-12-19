@@ -110,9 +110,12 @@ class SetPersonaTool extends ActionTool<Record<string, number>> {
     );
 
     // Call the parent execute with the persona values table
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(PlayerID, filteredPersona);
 
     if (result.Success) {
+      // The instruction names only the values this action set, so it matches a capture by those
+      recordDirective(PlayerID, { Persona: { Values: filteredPersona, Rationale, Turn: turn } });
       const store = this.getStore();
       const previousPersona = result.Result;
       const lastRationale = (await store.getMutableKnowledge("PersonaChanges", PlayerID))?.Rationale ?? "Unknown";
@@ -147,6 +150,7 @@ class SetPersonaTool extends ActionTool<Record<string, number>> {
           turn
         );
       }
+
 
       // Compare and send replay messages for actual changes
       const changeDescriptions: string[] = [];

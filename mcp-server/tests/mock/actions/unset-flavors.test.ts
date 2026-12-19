@@ -5,19 +5,22 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { composeVisibility } from '../../../src/knowledge/helpers/visibility.js';
 import createUnsetFlavorsTool from '../../../src/tools/actions/unset-flavors.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createUnsetFlavorsTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
+  directives = captureDirectives();
   client = await connectToolClient(tool);
 });
 
@@ -85,6 +88,8 @@ describe('unset-flavors', () => {
     const pushes = actionPushes();
     expect(pushes).toHaveLength(1);
     expect(pushes[0]).toMatchObject({ playerID: 0, actionType: 'unset-flavors', rationale: '', replayPrefix: '', turn: 7 });
+    // A clear is an instruction too, so the next capture shows that no custom flavors apply
+    expect(directives).toEqual(new Map([[0, { Flavors: { Flavors: {}, Cleared: true, Rationale: '', Turn: 7 } }]]));
   });
 
   it('does not touch the store or push when the Lua call fails', async () => {
@@ -96,5 +101,6 @@ describe('unset-flavors', () => {
     // The seeded latest row is untouched.
     expect(await store.getMutableKnowledge('FlavorChanges', 0)).not.toBeUndefined();
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 });

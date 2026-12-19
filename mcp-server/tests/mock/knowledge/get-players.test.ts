@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setupStore, seedPlayer } from '../helpers.js';
+import { setupStore, seedPlayer, recordTurnEnd } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
-import * as playerSummary from '../../../src/knowledge/getters/player-summary.js';
+import { gameDatabase } from '../../../src/server.js';
 import { connectToolClient } from '../tool-client.js';
 import createGetPlayersTool from '../../../src/tools/knowledge/get-players.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
@@ -9,19 +9,33 @@ import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 const tool = createGetPlayersTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let nextEvent = 12_000_001;
+
+/** The columns every stored summary needs, for rows that leave them out. */
+const required = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
+
+/** Record a round end whose summaries are these rows, as the game captured them. */
+async function recordSummaries(rows: Record<string, unknown>[]): Promise<number> {
+  const eventId = nextEvent++;
+  await recordTurnEnd(store, eventId, 63, { PlayerSummaries: rows.map(row => ({ ...required, ...structuredClone(row) })) });
+  return eventId;
+}
 
 beforeEach(async () => {
+  nextEvent = 12_000_001;
   vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
+  vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
   store = await setupStore(12);
   await seedPlayer(store, 0, { civilization: 'Rome', leader: 'Augustus', teamID: 0 });
   await seedPlayer(store, 1, { civilization: 'Egypt', leader: 'Ramesses', teamID: 1 });
   await seedPlayer(store, 2, { civilization: 'Greece', leader: 'Alexander', teamID: 2 });
-  vi.spyOn(playerSummary, 'getPlayerSummaries').mockResolvedValue([
-    { Key: 0, Player0: 2, Score: 180, Era: 'Classical', Gold: 120, GoldPerTurn: 8, MilitaryUnits: 5, MilitaryStrength: 44 } as any,
-    { Key: 1, Player0: 2, Score: 145, Era: 'Medieval', Gold: 75, GoldPerTurn: 4, MilitaryUnits: 3, MilitaryStrength: 29 } as any,
-    { Key: 2, Player0: 0, Player1: 2, Score: 132, Era: 'Ancient' } as any,
+  await recordSummaries([
+    { Key: 0, Player0: 2, Score: 180, Era: 'ERA_CLASSICAL', Gold: 120, GoldPerTurn: 8, MilitaryUnits: 5, MilitaryStrength: 44 },
+    { Key: 1, Player0: 2, Score: 145, Era: 'ERA_MEDIEVAL', Gold: 75, GoldPerTurn: 4, MilitaryUnits: 3, MilitaryStrength: 29 },
+    { Key: 2, Player0: 0, Player1: 2, Score: 132, Era: 'ERA_ANCIENT' },
   ]);
   client = await connectToolClient(tool);
+  vi.mocked(LuaFunction.prototype.execute).mockClear();
 });
 
 afterEach(async () => {
@@ -51,11 +65,11 @@ describe('get-players', () => {
       [800, policies, 3, visibleDeals],
     ] as const;
     for (const [points, tradition, units, deals] of thresholds) {
-      vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+      await recordSummaries([
         { Key: 0, Player0: 2, DiplomatPoints: { Player1: points } }, foreign,
         { Key: 2, Player0: 0 },
-        { Key: 22, Player0: 1, Gold: 100, CulturePerTurn: 7, Era: 'Classical', Quests: { Version: 1, Player0: [{ Type: 'MINOR_CIV_QUEST_ROUTE', Scope: 'Personal', Description: 'Quest', Text: 'Quest' }] } }
-      ] as any);
+        { Key: 22, Player0: 1, Gold: 100, CulturePerTurn: 7, Era: 'ERA_CLASSICAL', Quests: { Version: 1, Player0: [{ Type: 'MINOR_CIV_QUEST_ROUTE', Scope: 'Personal', Description: 'Quest', Text: 'Quest' }] } }
+      ]);
       const result = await client.call({ PlayerID: 0 });
       const rival = result['1'];
       expect(rival.PolicyBranches, `${points} diplomat points`).toEqual({ Tradition: tradition });
@@ -80,14 +94,14 @@ describe('get-players', () => {
       PolicyBranches: { Tradition: ['Aristocracy'] },
       DiplomaticDeals: { Egypt: [{ WeGive: ['Gold'], TheyGive: ['Iron'] }] },
     };
-    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+    await recordSummaries([
       {
         Key: 0, Player0: 2, Player1: 1, Player2: 1, MilitaryUnits: 9,
         PolicyBranches: { Tradition: ['Aristocracy'] }, DiplomatPoints: { Player1: 800 },
       },
       unlocked,
       locked,
-    ] as any);
+    ]);
 
     const rome = await client.call({ PlayerID: 0 });
     expect(rome['1'].MilitaryUnits).toBe(3);
@@ -105,7 +119,7 @@ describe('get-players', () => {
 
   it('redacts both war weariness spellings from foreign relationships and keeps visible weariness', async () => {
     await seedPlayer(store, 3, { civilization: 'Songhai', leader: 'Askia', teamID: 0 });
-    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+    await recordSummaries([
       { Key: 0, Player0: 2, Relationships: { Egypt: ['War (Our Score: 12%; Our War Weariness: 40%)'] } },
       {
         Key: 1, Player0: 1,
@@ -116,7 +130,7 @@ describe('get-players', () => {
       },
       { Key: 2, Player0: 0 },
       { Key: 3, Player0: 2, Relationships: { Egypt: ['War (Our Score: -12%; Our War Weariness: 24%)'] } },
-    ] as any);
+    ]);
 
     const result = await client.call({ PlayerID: 0 });
 
@@ -128,9 +142,10 @@ describe('get-players', () => {
     expect(result['3'].Relationships).toEqual({ Egypt: ['War (Our Score: -12%; Our War Weariness: 24%)'] });
   });
 
-  it('returns civilization names and documented summary fields for each player', async () => {
+  it('returns civilization names and documented summary fields for each player, with the turn they describe', async () => {
     const result = await client.call({ PlayerID: 0 });
 
+    expect(result._Turn).toBe(12);
     expect(result['0']).toMatchObject({ Civilization: 'Rome', Leader: 'Augustus', Era: 'Classical', Score: 180 });
     expect(result['1']).toMatchObject({
       Civilization: 'Egypt',
@@ -146,11 +161,20 @@ describe('get-players', () => {
 
     const egyptView = await client.call({ PlayerID: 1 });
     expect(egyptView['2']).toMatchObject({ Civilization: 'Greece', Leader: 'Alexander', Era: 'Ancient', Score: 132 });
+    // Reading never asks the game for anything
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
-  it('shows each viewer only their own city-state quests, read through the getter and storage', async () => {
+  it('reads an earlier picture at its bound', async () => {
+    const first = nextEvent - 1;
+    await recordSummaries([{ Key: 0, Player0: 2, Score: 190 }, { Key: 1, Player0: 2 }, { Key: 2, Player0: 0, Player1: 2 }]);
+    expect((await client.call({ PlayerID: 0 }))['0'].Score).toBe(190);
+    expect((await client.call({ PlayerID: 0, AsOf: first }))['0'].Score).toBe(180);
+    await expect(client.call({ PlayerID: 0, AsOf: -1 })).rejects.toThrow(/NO_PICTURE/);
+  });
+
+  it('shows each viewer only their own city-state quests, read through the capture and storage', async () => {
     await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
-    vi.mocked(playerSummary.getPlayerSummaries).mockRestore();
     const wonder = {
       Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Target: { Kind: 'Building', Name: 'Pyramids' },
       EndTurn: 105, Rewards: ['44 Influence', '220 Gold'],
@@ -158,18 +182,15 @@ describe('get-players', () => {
     };
     // An entry recorded in the fuller earlier format still reads.
     const married = { Type: 'NOTICE_MARRIED', Scope: 'Event', Description: 'You are married.', Text: 'You are married.' };
-    const required = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
     // Viewer 2's seat mixes a valid quest with a wonder quest whose target is a player.
     const misnamed = { ...wonder, Target: { Kind: 'Player', Name: 'Egypt' } };
     // The DLL serializes an empty Lua table, such as viewer 0's seat, as {}.
     const quests = { Player0: {}, Player1: [wonder, married], Player2: [wonder, misnamed] };
-    const geneva = { ...required, Key: 22, Player0: 1, Player1: 1, Player2: 1, Player3: 1, Quests: quests };
-    const summaries = [
-      { ...required, Key: 0, Player0: 2, Player1: 1, Player2: 1 }, { ...required, Key: 1, Player0: 1, Player1: 2, Player2: 1 },
-      { ...required, Key: 2, Player0: 1, Player1: 1, Player2: 2 }, geneva,
-    ];
-    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async () =>
-      ({ success: true, result: structuredClone(summaries) }));
+    const geneva = { Key: 22, Player0: 1, Player1: 1, Player2: 1, Player3: 1, Quests: quests };
+    await recordSummaries([
+      { Key: 0, Player0: 2, Player1: 1, Player2: 1 }, { Key: 1, Player0: 1, Player1: 2, Player2: 1 },
+      { Key: 2, Player0: 1, Player1: 1, Player2: 2 }, geneva,
+    ]);
 
     // Viewer 1 sees their quest with its reward and their notice; nothing from another seat.
     expect((await client.call({ PlayerID: 1 }))['22'].Quests).toEqual([wonder.Text, married.Text]);
@@ -186,10 +207,10 @@ describe('get-players', () => {
 
   it('omits quests from older rows that hold tooltip text', async () => {
     await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
-    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+    await recordSummaries([
       { Key: 0, Player0: 2 }, { Key: 1, Player0: 1 }, { Key: 2, Player0: 1 },
       { Key: 22, Player0: 1, Quests: { Player0: ['They want you to build Pyramids.'], Player1: [] } },
-    ] as any);
+    ]);
     expect((await client.call({ PlayerID: 0 }))['22']).not.toHaveProperty('Quests');
   });
 });

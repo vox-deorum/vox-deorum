@@ -6,18 +6,21 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import createSetPersonaTool from '../../../src/tools/actions/set-persona.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createSetPersonaTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
+  directives = captureDirectives();
   client = await connectToolClient(tool);
 });
 
@@ -93,6 +96,8 @@ describe('set-persona', () => {
     expect(pushes[0].summary).toContain('Boldness');
     expect(pushes[0].summary).toContain('WarBias');
     expect(pushes[0].summary).not.toContain('Loyalty'); // unchanged field omitted
+    // Only the clamped values this action set, not the whole persona
+    expect(directives).toEqual(new Map([[0, { Persona: { Values: { Boldness: 10, WarBias: 7 }, Rationale: 'Get aggressive', Turn: 10 } }]]));
   });
 
   it('does not push a replay action when nothing changed', async () => {
@@ -119,6 +124,7 @@ describe('set-persona', () => {
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('PersonaChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 
   it('still applies and pushes the change when the previous persona comes back empty', async () => {
@@ -129,5 +135,7 @@ describe('set-persona', () => {
     // Without a complete previous persona no history row can be written.
     expect(await store.getMutableKnowledgeHistory('PersonaChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(1);
+    // The instruction does not depend on the previous persona
+    expect(directives.get(0)).toEqual({ Persona: { Values: { Boldness: 8 }, Rationale: 'r', Turn: 10 } });
   });
 });

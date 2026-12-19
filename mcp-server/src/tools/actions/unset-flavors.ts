@@ -73,9 +73,13 @@ class UnsetFlavorsTool extends ActionTool<UnsetFlavorsResultType> {
     const turn = this.resolveSourceTurn(args);
 
     // Call the parent execute
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(args.PlayerID);
 
     if (result.Success) {
+      // A clear is an instruction too: the next capture shows no custom flavors
+      recordDirective(args.PlayerID, { Flavors: { Flavors: {}, Cleared: true, Rationale: "", Turn: turn } });
+
       // Delete the flavor change record from the knowledge store
       const store = this.getStore();
 

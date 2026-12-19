@@ -3,21 +3,17 @@
  * with optional markdown formatting grouped by turn.
  */
 
-import { knowledgeManager } from "../../server.js";
 import { ToolBase } from "../base.js";
 import * as z from "zod";
 import { diplomaticEventSubjects, matchesEventSubject, type DiplomaticEventType } from "../../knowledge/helpers/event-subjects.js";
-import { isVisibleOrPublic } from "../../knowledge/history.js";
+import { isVisibleOrPublic, readCheckpointRows, readStoredIdentities, selectSection, withinBound } from "../../knowledge/history.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { MaxMajorCivs } from "../../knowledge/schema/base.js";
-import { readPublicKnowledgeBatch } from "../../knowledge/helpers/cached.js";
-import { getPlayerInformations } from "../../knowledge/getters/player-information.js";
-import { getCityInformations } from "../../knowledge/getters/city-information.js";
+import { MaxMajorCivs, worldSubject } from "../../knowledge/schema/base.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { cleanEventData, hideDealMadeTradeItems } from "./get-events.js";
-import { Selectable } from "kysely";
-import { PlayerInformation } from "../../knowledge/schema/public.js";
 import { formatStringDeal, getDealExpirySuffix } from "../../diplomacy/deals/deal-format.js";
+import { boundTurn, confirmReportBound, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields } from "./report-wire.js";
 
 // ─── Formatting Helpers ───────────────────────────────────────────────
 
@@ -218,6 +214,7 @@ const GetDiplomaticEventsInputSchema = z.object({
     .describe("Only show events up to and including this turn"),
   Formatted: z.boolean().optional().default(false)
     .describe("Return formatted markdown summaries instead of raw event data"),
+  ...reportBoundFields
 });
 
 /** Output schema: either markdown summaries or raw event payloads, grouped by turn */
@@ -249,18 +246,17 @@ class GetDiplomaticEventsTool extends ToolBase {
 
   /** Rendering hints for MCP clients */
   readonly metadata = {
-    autoComplete: ["PlayerID", "OtherPlayerID", "Formatted"],
+    autoComplete: ["PlayerID", "OtherPlayerID", "Formatted", "AsOf", "Timeline"],
     markdownConfig: ["Turn {key}", "{key}"]
   };
 
-  /** Execute the tool to retrieve and format diplomatic events */
+  /** Execute the tool to retrieve and format diplomatic events up to the request's bound */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const db = knowledgeManager.getStore().getDatabase();
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
 
-    // Load player info for name resolution
-    const players = await readPublicKnowledgeBatch(
-      "PlayerInformations", getPlayerInformations
-    ) as Selectable<PlayerInformation>[];
+    // Load the recorded player identities for name resolution
+    const players = await readStoredIdentities(db, bound.asOf);
 
     // Build name and team membership maps
     const playerNames = new Map<number, string>();
@@ -271,23 +267,25 @@ class GetDiplomaticEventsTool extends ToolBase {
       teamMembers.get(p.TeamID)!.push(p.Key);
     }
 
-    // Build city coordinate map for resolving traded cities
-    const cities = await getCityInformations();
+    // Name cities from the recorded list at the bound, only those the player could see then
+    const citiesAt = await selectSection(db, "CityInformations", worldSubject, bound.asOf);
+    const cities = citiesAt ? await readCheckpointRows(db, "CityInformations", citiesAt.eventId) : [];
     const cityMap = new Map<string, string>();
     for (const city of cities) {
-      cityMap.set(`${city.X},${city.Y}`, city.Name);
+      const visibility = (city as Record<string, unknown>)[`Player${args.PlayerID}`];
+      if (visibility === 1 || visibility === 2) cityMap.set(`${city.X},${city.Y}`, city.Name);
     }
 
-    // Build format context with resolvers
+    // Build format context with resolvers. Deals expire relative to the bound's turn.
     const ctx: FormatContext = {
-      currentTurn: knowledgeManager.getTurn(),
+      currentTurn: boundTurn(bound),
       player: (id) => playerNames.get(id) ?? `Player ${id}`,
       team: (teamId) => {
         const members = teamMembers.get(teamId);
         if (!members || members.length === 0) return `Team ${teamId}`;
         return members.map(id => playerNames.get(id) ?? `Player ${id}`).join(" & ");
       },
-      city: (x, y) => cityMap.get(`${x},${y}`) ?? `(${x},${y})`
+      city: (x, y) => cityMap.get(`${x},${y}`) ?? "a city"
     };
 
     // Resolve OtherPlayer's team ID for team-based relevance filtering
@@ -300,6 +298,7 @@ class GetDiplomaticEventsTool extends ToolBase {
       .selectAll()
       .where("Type", "in", diplomaticEventTypes)
       .where(isVisibleOrPublic(args.PlayerID))
+      .where(withinBound(bound))
       .orderBy("ID");
 
     if (args.FromTurn !== undefined)
@@ -347,6 +346,7 @@ class GetDiplomaticEventsTool extends ToolBase {
       (result[turnKey] ??= []).push(entry);
     }
 
+    confirmReportBound(bound);
     return result;
   }
 }

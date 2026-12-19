@@ -22,7 +22,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolBase } from "../tools/base.js";
-import type * as z from "zod";
+import * as z from "zod";
 import { createLogger } from "./logger.js";
 import { knowledgeManager } from "../server.js";
 
@@ -112,13 +112,14 @@ export function wrapResults(result: unknown): CallToolResult {
       content: result.flatMap(item => wrapResults(item).content)
     };
   } else if (typeof result === 'object') {
-    // Handle objects - serialize to JSON
+    // Handle objects - serialize to JSON. Structured content drops undefined values the same way
+    // the JSON text does, so the SDK validates what clients receive.
     return {
       content: [{
         type: "text",
         text: JSON.stringify(result, null, 2)
       }],
-      structuredContent: result as any
+      structuredContent: dropUndefined(result) as Record<string, unknown>
     };
   }
 
@@ -132,19 +133,37 @@ export function wrapResults(result: unknown): CallToolResult {
     ]
   };
 }
+
+/**
+ * Copy plain objects and arrays without their undefined properties, as JSON serialization would.
+ * Other values, such as dates, are returned unchanged.
+ */
+export function dropUndefined(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropUndefined);
+  if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype) return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (item !== undefined) result[key] = dropUndefined(item);
+  }
+  return result;
+}
 /**
  * Register a tool on one McpServer with its input and output schemas, so the SDK
  * validates arguments and structured results exactly as clients will see them.
+ * An object output schema is passed whole, so its catchall keys and extensions are kept. Other
+ * output schemas, such as a record, a union or a boolean, are not given to the SDK, which can
+ * neither list nor validate them.
  * Execution errors become MCP error results instead of protocol failures.
  */
 export function registerToolOnServer(server: McpServer, tool: ToolBase): void {
+  const output = tool.getOutputSchema();
   server.registerTool(
     tool.name,
     {
       title: tool.name,
       description: tool.description,
       inputSchema: tool.inputSchema.shape,
-      outputSchema: (tool.getOutputSchema() as z.ZodObject<z.ZodRawShape>).shape,
+      outputSchema: output instanceof z.ZodObject ? output : undefined,
       annotations: tool.annotations,
       _meta: tool.metadata
     },

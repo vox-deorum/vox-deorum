@@ -1,25 +1,28 @@
 /**
- * Tool for retrieving city information with visibility filtering
- * Gets cities from a player's perspective with optional owner filtering
+ * Tool for reading the recorded city list with visibility filtering: the newest successful city
+ * section at the read bound, from a player's perspective with optional owner filtering
  */
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { getCityInformations } from "../../knowledge/getters/city-information.js";
-import { MaxMajorCivs } from "../../knowledge/schema/base.js";
+import { MaxMajorCivs, worldSubject } from "../../knowledge/schema/base.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { cleanEventData } from "./get-events.js";
 import { CityInformation } from "../../knowledge/schema/timed.js";
 import { cityDetailFields, projectCityReportFields } from "../../knowledge/helpers/report-projection.js";
 import { pickFields } from "../../utils/fields.js";
 import { sortBySchema } from "../../utils/schema.js";
+import { readCheckpointRows, selectSection } from "../../knowledge/history.js";
+import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Input schema for the GetCities tool
  */
 const GetCitiesInputSchema = z.object({
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Player ID from whose perspective to retrieve cities"),
-  Owner: z.string().optional().describe("Optional filter to retrieve only cities owned by this leader/civilization name")
+  Owner: z.string().optional().describe("Optional filter to retrieve only cities owned by this leader/civilization name"),
+  ...reportBoundFields
 });
 
 /**
@@ -31,7 +34,8 @@ const CityDataSchema = z.object({
   X: z.number().describe("X coordinate"),
   Y: z.number().describe("Y coordinate"),
   Population: z.number().describe("City population"),
-  MajorityReligion: z.string().nullable().describe("Majority religion"),
+  // Cleaning drops an empty religion, so a city without one has no field
+  MajorityReligion: z.string().nullable().optional().describe("Majority religion"),
   DefenseStrength: z.number().describe("Defense strength"),
   Health: z.string().optional().describe("Remaining hit point %"),
   IsCapital: z.boolean().optional().describe("Is capital city"),
@@ -63,12 +67,16 @@ const CityDataSchema = z.object({
 /**
  * Schema for the tool's output.
  */
-const GetCitiesOutputSchema = z.record(z.string(), z.record(z.string(), CityDataSchema));
+const CityGroupSchema = z.record(z.string(), CityDataSchema);
 
-/**
- * Type for the tool's output.
- */
-export type CitiesReport = z.infer<typeof GetCitiesOutputSchema>;
+/** The clean cities report, cities by name grouped by owner, as consumers iterate it. */
+export type CitiesReport = Record<string, z.infer<typeof CityGroupSchema>>;
+
+/** The cities report on the wire: the same owner groups plus the turn it describes. */
+export type CitiesWireReport = WireReport<CitiesReport>;
+
+/** Wire schema: the reserved turn label and every owner's city group, validated together. */
+const GetCitiesOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(CityGroupSchema);
 
 /**
  * Tool for retrieving city information with visibility controls
@@ -105,16 +113,21 @@ class GetCitiesTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "Owner"],
+    autoComplete: ["PlayerID", "Owner", "AsOf", "Timeline"],
     markdownConfig: ["Player: {key}", "{key}"]
   }
 
   /**
-   * Execute the tool to retrieve city data
+   * Read the city report at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID, Owner } = args;
-    const cities = await getCityInformations();
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
+    // The newest successful city list, even when that turn end lacks other sections
+    const citiesAt = await selectSection(db, "CityInformations", worldSubject, bound.asOf);
+    if (!citiesAt) throw noPicture(`No city list is recorded at or before event ${bound.asOf}`);
+    const cities = await readCheckpointRows(db, "CityInformations", citiesAt.eventId);
 
     // Group cities by owner
     const citiesByOwner: Record<string, Record<string, z.infer<typeof CityDataSchema>>> = {};
@@ -166,7 +179,10 @@ class GetCitiesTool extends ToolBase {
       citiesByOwner[city.Owner][city.Name] = sortBySchema(cleanedData as z.infer<typeof CityDataSchema>, CityDataSchema);
     }
 
-    return citiesByOwner;
+    // An index-signature type cannot exempt _Turn from its entries, so the label is asserted on
+    const report = { ...citiesByOwner, _Turn: citiesAt.turn } as CitiesWireReport;
+    confirmReportBound(bound);
+    return report;
   }
 }
 

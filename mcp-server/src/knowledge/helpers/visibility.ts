@@ -41,7 +41,7 @@ export function getVisibility<T extends PlayerVisibility>(data: T | Selectable<T
  * @param playerSummaries - Array of PlayerSummary objects from the game
  * @param playerID - The ID of the viewing player
  * @param targetID - The ID of the target player being viewed
- * @returns Visibility level: 2 (team/full), 1 (met/partial), 0 (unmet), or null if target not found
+ * @returns Visibility level: 2 (team/full), 1 (met/partial), 0 (unmet or unknown)
  */
 export function getPlayerVisibility(
   playerSummaries: Selectable<PlayerSummary>[],
@@ -51,8 +51,8 @@ export function getPlayerVisibility(
   if (playerID === undefined) return 2;
   // Find the target player's summary
   const targetSummary = playerSummaries.find(summary => summary.Key === targetID);
-  // If target player not found, return null
-  if (!targetSummary) return 2
+  // Without a recorded target summary there is no permission to show detail.
+  if (!targetSummary) return 0;
   // Reuse the existing getVisibility function
   return getVisibility(targetSummary, playerID);
 }

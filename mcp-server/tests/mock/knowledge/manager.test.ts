@@ -4,14 +4,21 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { bridgeManager, gameDatabase } from '../../../src/server.js';
+import { bridgeManager, gameDatabase, knowledgeManager, MCPServer } from '../../../src/server.js';
 import { KnowledgeManager } from '../../../src/knowledge/manager.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappingTables, MappingMismatchError } from '../../../src/database/manager.js';
 import type { GameEvent, LuaResponse } from '../../../src/bridge/manager.js';
 import type { GameIdentity } from '../../../src/knowledge/getters/game-identity.js';
 import { seedPlayer } from '../helpers.js';
-import { connectNotificationClient } from '../tool-client.js';
+import { connectNotificationClient, connectToolClient, type ToolClient } from '../tool-client.js';
+import createGetReportContextTool from '../../../src/tools/knowledge/get-report-context.js';
+import createGetPlayersTool from '../../../src/tools/knowledge/get-players.js';
+import createGetCitiesTool from '../../../src/tools/knowledge/get-cities.js';
+import createGetEventsTool from '../../../src/tools/knowledge/get-events.js';
+import createGetDiplomaticEventsTool from '../../../src/tools/knowledge/get-diplomatic-events.js';
+import createSetRelationshipTool from '../../../src/tools/actions/set-relationship.js';
+import { composeVisibility } from '../../../src/knowledge/helpers/visibility.js';
 
 let manager: KnowledgeManager;
 let tmpDir: string;
@@ -22,6 +29,27 @@ let paused: boolean;
 let receive: (event: Omit<GameEvent, 'timestamp'> & { id?: number }) => Promise<void>;
 let removeListeners: () => void;
 let client: Awaited<ReturnType<typeof connectNotificationClient>> | undefined;
+let reports: ToolClient | undefined;
+let bridgeConnected: () => Promise<void>;
+
+/** Bind MCP clients and store helpers to the real manager this test created. */
+async function connectReports() {
+  vi.spyOn(knowledgeManager, 'runAdmitted').mockImplementation(operation => manager.runAdmitted(operation));
+  vi.spyOn(knowledgeManager, 'getStore').mockImplementation(() => manager.getStore());
+  vi.spyOn(knowledgeManager, 'reportTimeline').mockImplementation(() => manager.reportTimeline());
+  vi.spyOn(knowledgeManager, 'isCurrentTimeline').mockImplementation(bound => manager.isCurrentTimeline(bound));
+  vi.spyOn(knowledgeManager, 'directiveRecorder').mockImplementation(() => manager.directiveRecorder());
+  vi.spyOn(knowledgeManager, 'getTurn').mockImplementation(() => manager.getTurn());
+  return reports = await connectToolClient(createGetReportContextTool(), createGetPlayersTool(),
+    createGetCitiesTool(), createGetEventsTool(), createGetDiplomaticEventsTool(), createSetRelationshipTool());
+}
+
+/** Hold an asynchronous operation until the test releases it. */
+function gate() {
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  return { wait, release };
+}
 
 /** Supply the checksum table names needed by the DLL handshake fixture. */
 function validChecksum(): LuaResponse {
@@ -68,6 +96,8 @@ beforeEach(async () => {
   const events = bridgeManager.listeners('gameEvent');
   await manager.initialize();
   const listener = bridgeManager.listeners('gameEvent').find(current => !events.includes(current))!;
+  const connectedListener = bridgeManager.listeners('connected').find(current => !connected.includes(current))!;
+  bridgeConnected = () => connectedListener.call(bridgeManager);
   receive = event => listener.call(bridgeManager, { timestamp: '2026-01-01T00:00:00Z', ...event });
   removeListeners = () => {
     for (const current of bridgeManager.listeners('connected')) {
@@ -81,6 +111,8 @@ afterEach(async () => {
   removeListeners();
   await client?.close();
   client = undefined;
+  await reports?.close();
+  reports = undefined;
   await manager.shutdown();
   vi.restoreAllMocks();
   await fs.rm(tmpDir, { recursive: true, force: true });
@@ -240,4 +272,294 @@ it('stores render cues but broadcasts only allowed names', async () => {
   await vi.waitFor(() => expect(client!.notifications.filter(n => n.event !== 'GameSwitched' && n.event !== 'DLLConnected')).toEqual([
     { event: 'PlayerPanelSwitch', turn: 10, playerID: 3, latestID: -1, data: { playerID: 3, panel: 'City' } },
   ]));
+});
+
+/** A steered player's raw options at a round end, as Lua returns them, naming no enum this test leaves unloaded. */
+const roundOptions = {
+  PlayerID: 1, IsStrategist: true, Waiting: [], FirstTenetWindowOpen: false,
+  EconomicStrategies: [], MilitaryStrategies: [], Technologies: [], NextResearch: null,
+  Policies: {}, PolicyBranches: [], NextPolicy: null, NextBranch: null, FirstTenets: {}, FirstTenet: -1, Ideology: -1,
+};
+
+/** Deliver a round end the DLL captured, resolving once it is recorded. */
+function roundEnd(id: number) {
+  return receive({ id, type: 'PlayerDoneTurn', payload: { PlayerID: 63, NextPlayerID: 0 }, snapshot: { PlayerOptions: [roundOptions] } });
+}
+
+/** The instructions each round end froze for player 1, by event. */
+async function frozenDirectives() {
+  return manager.getStore().getDatabase().selectFrom('PlayerOptions').select(['CheckpointEventID', 'Directives'])
+    .where('PlayerID', '=', 1).orderBy('CheckpointEventID').execute();
+}
+
+it('gives each verified connection its own timeline, names it in notices and binds instructions to it', async () => {
+  client = await connectNotificationClient();
+  expect(await manager.reportTimeline()).toBeUndefined();
+  await dllStatus(true);
+  const first = (await manager.reportTimeline())!;
+  expect(first.store).toBe(manager.getStore());
+  expect(manager.isCurrentTimeline(first)).toBe(true);
+
+  const pottery = { Technology: 'Pottery', Rationale: 'Pots first', Turn: 10 };
+  const record = manager.directiveRecorder();
+  record(1, { Research: pottery });
+  // A turn end freezes the instructions known when it arrived; a later action waits for the next one
+  const recorded = roundEnd(10_000_100);
+  record(1, { Research: { Technology: 'Writing', Rationale: 'Later', Turn: 10 } });
+  await recorded;
+  expect(await frozenDirectives()).toEqual([{ CheckpointEventID: 10_000_100, Directives: { Research: pottery } }]);
+
+  await dllStatus(false);
+  expect(await manager.reportTimeline()).toBeUndefined();
+  expect(manager.isCurrentTimeline(first)).toBe(false);
+  await dllStatus(true);
+  const second = (await manager.reportTimeline())!;
+  expect(second.timeline).not.toBe(first.timeline);
+  expect([manager.isCurrentTimeline(first), manager.isCurrentTimeline(second)]).toEqual([false, true]);
+
+  // An action that started on the old connection completes after the reconnect; nothing carries over
+  record(1, { Research: { Technology: 'Mining', Rationale: 'Stale', Turn: 10 } });
+  await roundEnd(10_000_200);
+  expect(await frozenDirectives()).toEqual([
+    { CheckpointEventID: 10_000_100, Directives: { Research: pottery } },
+    { CheckpointEventID: 10_000_200, Directives: { Research: pottery } },
+  ]);
+
+  await vi.waitFor(() => expect(client!.notifications.map(n => [n.event, n.data.Timeline])).toEqual([
+    ['GameSwitched', first.timeline], ['DLLConnected', first.timeline], ['PlayerDoneTurn', first.timeline],
+    ['DLLDisconnected', undefined], ['DLLConnected', second.timeline], ['PlayerDoneTurn', second.timeline],
+  ]));
+});
+
+it('caps report reads below a reloaded earlier turn until its first event replaces the later history', async () => {
+  await dllStatus(true);
+  await roundEnd(10_000_100);
+  const store = manager.getStore();
+  expect(await store.readHeads()).toEqual({ checkpointId: 10_000_100, eventId: 10_000_100, ceiling: Infinity });
+
+  await dllStatus(false);
+  game = { gameId: 'game-one', turn: 8, activePlayerId: 0 };
+  await dllStatus(true);
+  expect(manager.getStore()).toBe(store);
+  // The reloaded save is at turn 8, so turn 10's checkpoint is no longer part of any picture
+  expect(await store.readHeads()).toEqual({ checkpointId: -1, eventId: -1, ceiling: 8_000_000 });
+
+  await campCleared(8_000_001);
+  expect(await store.readHeads()).toEqual({ checkpointId: -1, eventId: 8_000_001, ceiling: Infinity });
+  expect(await store.getDatabase().selectFrom('GameEvents').select('ID').execute()).toEqual([{ ID: 8_000_001 }]);
+});
+
+/** Round summaries can introduce a player whose identity has not been recorded. */
+function picture(id: number, keys = [1]) {
+  return receive({ id, type: 'PlayerDoneTurn', payload: { PlayerID: 63, NextPlayerID: 0 },
+    snapshot: {
+      PlayerSummaries: keys.map(Key => ({
+        Key, Cities: 1, Population: 4, Gold: Math.floor(id / 1_000_000), GoldPerTurn: 2,
+        Technologies: 3, Player1: 2,
+      })),
+      CityInformations: {},
+      PlayerOptions: [roundOptions],
+      VictoryProgress: [{ DominationVictory: {}, ScienceVictory: {}, CulturalVictory: {}, DiplomaticVictory: {} }],
+    },
+  });
+}
+
+it('refuses MCP report admission during a delayed check that switches games', async () => {
+  await dllStatus(true);
+  await seedPlayer(manager.getStore(), 1);
+  await picture(10_000_050);
+  const api = await connectReports();
+  const old = await api.call({});
+  const waiting = gate(), started = gate();
+  vi.spyOn(MCPServer.getInstance().getBridgeManager(), 'dllConnected', 'get').mockReturnValue(true);
+  vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
+    if (this.name === 'getTableChecksums') return checksum;
+    if (this.name === 'syncGameIdentity') {
+      started.release();
+      await waiting.wait;
+      return { success: true, result: { ...game } };
+    }
+    return { success: false };
+  });
+  game = { gameId: 'game-two', turn: 4, activePlayerId: 0 };
+  const check = bridgeConnected();
+  try {
+    await started.wait;
+    expect(manager.isCurrentTimeline({ timeline: old.Timeline, store: manager.getStore() })).toBe(false);
+    await expect(api.call({})).rejects.toThrow(/NO_PICTURE/);
+    await expect(api.call({ PlayerID: 1, AsOf: old.CheckpointID, Timeline: old.Timeline }, 'get-players')).rejects.toThrow(/NO_PICTURE/);
+  } finally {
+    waiting.release();
+    await check;
+  }
+  expect(await api.call({})).toMatchObject({ GameID: 'game-two', CheckpointID: -1, EventID: -1 });
+  await expect(api.call({ PlayerID: 1, Timeline: old.Timeline }, 'get-players')).rejects.toThrow(/TIMELINE_MISMATCH/);
+});
+
+it('detects a same-game rewind across a stream outage and caps reads through head publication and failure', async () => {
+  await dllStatus(true);
+  const store = manager.getStore();
+  await seedPlayer(store, 1);
+  await picture(89_000_050);
+  await receive({ id: 89_000_060, type: 'TeamMeet', payload: { CurrentTeamID: 0, OtherTeamID: 1 }, visibility: composeVisibility([1]) });
+  await picture(99_000_050);
+  await receive({ id: 99_000_060, type: 'TeamMeet', payload: { CurrentTeamID: 1, OtherTeamID: 2 }, visibility: composeVisibility([1]) });
+  await picture(100_000_050);
+  const api = await connectReports();
+  const old = await api.call({});
+  const checkWait = gate(), checkStarted = gate(), headsWait = gate(), headsStarted = gate(), retryWait = gate(), retryStarted = gate();
+  vi.spyOn(MCPServer.getInstance().getBridgeManager(), 'dllConnected', 'get').mockReturnValue(true);
+  vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
+    if (this.name === 'getTableChecksums') return checksum;
+    if (this.name === 'syncGameIdentity') {
+      checkStarted.release();
+      await checkWait.wait;
+      return { success: true, result: { ...game } };
+    }
+    return { success: false };
+  });
+  const retainedHeads = (store as any).retainedHeads.bind(store);
+  vi.spyOn(store as any, 'retainedHeads').mockImplementationOnce(async () => {
+    headsStarted.release();
+    await headsWait.wait;
+    throw new Error('head publication failed');
+  }).mockImplementationOnce(async () => {
+    retryStarted.release();
+    await retryWait.wait;
+    return retainedHeads();
+  });
+  // No DLL status, only the event stream returning after a load at turn 90.
+  game.turn = 90;
+  const check = bridgeConnected();
+  let arrivals: Promise<void>[] = [];
+  try {
+    await checkStarted.wait;
+    arrivals = [campCleared(90_000_001), campCleared(100_000_001)];
+    await expect(api.call({})).rejects.toThrow(/NO_PICTURE/);
+    checkWait.release();
+    await check;
+    await headsStarted.wait;
+    expect(manager.getTurn()).toBe(100);
+    const current = await api.call({});
+    expect(current.Timeline).not.toBe(old.Timeline);
+    await expect(api.call({ Timeline: old.Timeline }, 'get-players')).rejects.toThrow(/TIMELINE_MISMATCH/);
+    const assertCapped = async () => {
+      expect(await api.call({})).toMatchObject({ CheckpointID: 89_000_050, EventID: 89_000_060 });
+      for (const bound of [{}, { AsOf: 99_000_060, Timeline: current.Timeline }]) {
+        expect(await api.call({ PlayerID: 1, ...bound }, 'get-players')).toMatchObject({ _Turn: 89, 1: { Gold: 89 } });
+        expect(await api.call({ PlayerID: 1, ...bound }, 'get-cities')).toEqual({ _Turn: 89 });
+        const events = await api.call({ PlayerID: 1, Original: true, ...bound }, 'get-events');
+        expect(events.events.map((event: any) => event.ID)).toEqual([89_000_060]);
+        expect(Object.keys(await api.call({ PlayerID: 1, ...bound }, 'get-diplomatic-events'))).toEqual(['89']);
+      }
+    };
+    await assertCapped();
+    headsWait.release();
+    await retryStarted.wait;
+    await assertCapped();
+  } finally {
+    checkWait.release();
+    headsWait.release();
+    retryWait.release();
+    await Promise.all([check, ...arrivals]);
+  }
+  expect(await api.call({})).toMatchObject({ CheckpointID: 89_000_050, EventID: 100_000_001 });
+  expect(await api.call({ PlayerID: 1 }, 'get-players')).toMatchObject({ _Turn: 89, 1: { Gold: 89 } });
+});
+
+it('waits for identity discovery before publishing a new picture, and keeps earlier rosters fixed', async () => {
+  await dllStatus(true);
+  await seedPlayer(manager.getStore(), 1);
+  await picture(10_000_010);
+  const api = await connectReports();
+  const before = await api.call({ PlayerID: 1, AsOf: 10_000_010 }, 'get-players');
+  const waiting = gate(), started = gate();
+  vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
+    if (this.name !== 'getPlayerInformation') return { success: false };
+    started.release();
+    await waiting.wait;
+    return { success: true, result: [{ Key: 2, TeamID: 2, Civilization: 'Egypt', Leader: 'Ramesses', IsHuman: 0, IsMajor: 1 }] };
+  });
+  const capture = picture(11_000_010, [1, 2]);
+  try {
+    await started.wait;
+    expect(await api.call({})).toMatchObject({ CheckpointID: 10_000_010 });
+    expect(await api.call({ PlayerID: 1 }, 'get-players')).toEqual(before);
+  } finally {
+    waiting.release();
+    await capture;
+  }
+  expect(await api.call({ PlayerID: 1, AsOf: 10_000_010 }, 'get-players')).toEqual(before);
+  expect(await api.call({ PlayerID: 1 }, 'get-players')).toMatchObject({ _Turn: 11, 2: { Civilization: 'Egypt' } });
+});
+
+it('discards a late identity response from a connection that switched games during discovery', async () => {
+  await dllStatus(true);
+  const store = manager.getStore();
+  const waiting = gate(), started = gate();
+  vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
+    if (this.name === 'getTableChecksums') return checksum;
+    if (this.name === 'syncGameIdentity') return { success: true, result: { ...game } };
+    if (this.name === 'getPlayerInformation') {
+      if (game.gameId === 'game-one') {
+        started.release();
+        await waiting.wait;
+      }
+      return { success: true, result: [{ Key: 2, TeamID: 2, Civilization: 'Egypt', Leader: 'Ramesses', IsHuman: 0, IsMajor: 1 }] };
+    }
+    return { success: false };
+  });
+  const capture = picture(11_000_010, [2]);
+  await started.wait;
+  const disconnect = dllStatus(false);
+  game = { gameId: 'game-two', turn: 20, activePlayerId: 0 };
+  const switched = dllStatus(true);
+  waiting.release();
+  await Promise.all([capture, disconnect, switched]);
+  expect(manager.getStore()).not.toBe(store);
+  expect(await manager.getStore().getPublicKnowledge('PlayerInformations', 2)).toMatchObject({ Civilization: 'Egypt' });
+  // Reopen the saved database offline. Do not ask the new game's DLL for its identities.
+  vi.mocked(LuaFunction.prototype.execute).mockResolvedValue({ success: false });
+  await manager.loadKnowledge('game-one');
+  expect(await manager.getStore().getPublicKnowledge('PlayerInformations', 2)).toBeNull();
+});
+
+it('freezes a successfully applied action before its delayed history write and preserves later updates', async () => {
+  await dllStatus(true);
+  const store = manager.getStore();
+  await seedPlayer(store, 1);
+  await seedPlayer(store, 2);
+  const api = await connectReports();
+  vi.mocked(LuaFunction.prototype.execute).mockResolvedValue({
+    success: true, result: { PreviousPublic: 0, PreviousPrivate: 0, TargetPlayerName: 'Civ2' },
+  });
+  const waiting = gate(), started = gate();
+  const write = store.storeTimedKnowledgeBatch.bind(store);
+  let first = true;
+  vi.spyOn(store, 'storeTimedKnowledgeBatch').mockImplementation(async (table: any, rows: any) => {
+    if (table === 'RelationshipChanges' && first) {
+      first = false;
+      started.release();
+      await waiting.wait;
+    }
+    return write(table, rows);
+  });
+  const action = (Public: number) => api.call({ PlayerID: 1, TargetID: 2, Public, Rationale: String(Public) }, 'set-relationship');
+  const initial = action(10);
+  try {
+    await started.wait;
+    const captured = roundEnd(10_000_050);
+    expect((await action(20)).Success).toBe(true);
+    await captured;
+    await roundEnd(10_000_100);
+  } finally {
+    waiting.release();
+    await initial;
+  }
+  expect(await frozenDirectives()).toMatchObject([
+    { CheckpointEventID: 10_000_050, Directives: { Relationships: { 2: { Public: 10 } } } },
+    { CheckpointEventID: 10_000_100, Directives: { Relationships: { 2: { Public: 20 } } } },
+  ]);
+  await roundEnd(10_000_150);
+  expect((await frozenDirectives()).at(-1)).toMatchObject({ Directives: { Relationships: { 2: { Public: 20 } } } });
 });

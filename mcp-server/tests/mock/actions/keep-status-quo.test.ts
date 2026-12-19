@@ -7,30 +7,45 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
+import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import createKeepStatusQuoTool from '../../../src/tools/actions/keep-status-quo.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createKeepStatusQuoTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
+  enumMappings.GrandStrategy = { 1: 'Conquest', 2: 'Culture' };
+  enumMappings.EconomicStrategy = { 10: 'Growth' };
+  enumMappings.MilitaryStrategy = { 20: 'War' };
+  directives = captureDirectives();
   client = await connectToolClient(tool);
 });
 
 afterEach(async () => {
   vi.restoreAllMocks();
   await client.close();
+  delete (enumMappings as any).GrandStrategy;
+  delete (enumMappings as any).EconomicStrategy;
+  delete (enumMappings as any).MilitaryStrategy;
   await store.close();
 });
 
 /** Stub the refresh Lua call to succeed (or fail). */
 function mockLua(success = true) {
   vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success, result: true } as any);
+}
+
+/** Stub the refresh Lua call to report the settings the game reapplied, as Lua returns them. */
+function mockReapplied(result: Record<string, unknown>) {
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: true, result } as any);
 }
 
 /** Seed a baseline StrategyChanges row so the status-quo carry-forward has data. */
@@ -80,16 +95,41 @@ describe('keep-status-quo', () => {
   });
 
   it('refreshes in-game settings but records nothing for the "[skipped]" sentinel', async () => {
-    mockLua();
+    mockReapplied({ GrandStrategy: 1, EconomicStrategies: [10], MilitaryStrategies: [20] });
     await seedStrategy(0);
 
     const result = await client.call({ PlayerID: 0, Mode: 'Strategy', Rationale: '[skipped]' });
     expect(result.Success).toBe(true);
 
-    // No new StrategyChanges version, no action push.
+    // No new StrategyChanges version, no action push, no instruction.
     const history = await store.getMutableKnowledgeHistory('StrategyChanges', 0);
     expect(history.map((h) => h.Version)).toEqual([1]);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
+  });
+
+  it('records the strategies the game reapplied as the instruction the rationale endorses, returning only true', async () => {
+    mockReapplied({ GrandStrategy: 1, EconomicStrategies: {}, MilitaryStrategies: [20] });
+
+    const result = await client.call({ PlayerID: 0, Mode: 'Strategy', Rationale: 'Stay the course' });
+
+    expect(result).toMatchObject({ Success: true, Result: true });
+    expect(directives).toEqual(new Map([[0, { Strategy: {
+      GrandStrategy: 'Conquest', EconomicStrategies: [], MilitaryStrategies: ['War'], Rationale: 'Stay the course', Turn: 10,
+    } }]]));
+  });
+
+  it('records reapplied custom flavors by name, and no instruction when none apply', async () => {
+    mockReapplied({ GrandStrategy: 2, Flavors: { FLAVOR_OFFENSE: 70 } });
+    await client.call({ PlayerID: 0, Mode: 'Flavor', Rationale: 'Keep pushing' });
+    expect(directives).toEqual(new Map([[0, { Flavors: {
+      Flavors: { Offense: 70 }, GrandStrategy: 'Culture', Rationale: 'Keep pushing', Turn: 10,
+    } }]]));
+
+    // An empty Lua table arrives as a list; the game keeps no custom flavors to endorse
+    mockReapplied({ GrandStrategy: 2, Flavors: [] });
+    await client.call({ PlayerID: 1, Mode: 'Flavor', Rationale: 'Nothing custom' });
+    expect(directives.has(1)).toBe(false);
   });
 
   it('does no store write or push when the Lua refresh fails', async () => {
@@ -102,5 +142,6 @@ describe('keep-status-quo', () => {
     const history = await store.getMutableKnowledgeHistory('StrategyChanges', 0);
     expect(history.map((h) => h.Version)).toEqual([1]); // only the seed remains
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 });

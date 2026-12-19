@@ -6,9 +6,9 @@
 import { ToolBase } from "../base.js";
 import * as z from "zod";
 import { getPlayerOpinions } from "../../knowledge/getters/player-opinions.js";
-import { getPlayerInformations } from "../../knowledge/getters/player-information.js";
-import { getPlayerSummaries } from "../../knowledge/getters/player-summary.js";
-import { MaxMajorCivs } from "../../knowledge/schema/base.js";
+import { MaxMajorCivs, worldSubject } from "../../knowledge/schema/base.js";
+import { readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
+import { confirmReportBound, resolveReportBound } from "../../knowledge/report-bound.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { PlayerOpinions } from "../../knowledge/schema/timed.js";
 import { stripTags } from "../../database/helpers/localized.js";
@@ -108,22 +108,27 @@ class GetOpinionsTool extends ToolBase {
   }
 
   /**
-   * Execute the tool to retrieve opinion data with player information
+   * Execute the tool to retrieve opinion data with player information. Opinions are read live
+   * without saving; identities and the met check come from the newest safe recorded picture.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID, RevealAll = false } = args;
-    
+    const bound = await resolveReportBound({});
+    const db = bound.store.getDatabase();
+    const summariesAt = await selectSection(db, "PlayerSummaries", worldSubject, bound.asOf);
+
     // Get all player information, summaries, and opinions in parallel
     const [playerInfos, playerSummaries, playerOpinions] = await Promise.all([
-      getPlayerInformations(),
-      getPlayerSummaries(),
+      readStoredIdentities(db),
+      summariesAt ? readCheckpointRows(db, "PlayerSummaries", summariesAt.eventId) : Promise.resolve([]),
       getPlayerOpinions(PlayerID, false)
     ]);
-    
+    confirmReportBound(bound);
+
     if (!playerOpinions) {
       return {};
     }
-    
+
     // Build the result dictionary
     const opinionsDict: Record<string, z.infer<typeof this.outputSchema>[string]> = {};
     const requestingCivName = playerInfos.find(i => i.Key === PlayerID)?.Civilization ?? 'Unknown';
@@ -135,26 +140,22 @@ class GetOpinionsTool extends ToolBase {
       // Skip non-major civs and non-alive players
       if (info.IsMajor !== 1) continue;
       
-      // Check if the player has been met (unless RevealAll is true)
-      if (!RevealAll) {
-        const summary = playerSummaries.find(s => s.Key === targetPlayerID);
-        if (summary) {
-          // Get the visibility field for the requesting player
-          const visibilityField = `Player${PlayerID}`;
-          const visibility = (summary as Record<string, unknown>)[visibilityField];
-          
-          // If not met (visibility = 0), return unmet string
-          if (visibility === 0) {
-            opinionsDict[targetPlayerID.toString()] = "Unmet Major Civilization";
-            continue;
-          }
-        }
-      }
-      
       // Extract opinions from the PlayerOpinions object
       const fromOpinion = playerOpinions[`OpinionFrom${targetPlayerID}` as keyof(PlayerOpinions)] as string;
       const toOpinion = playerOpinions[`OpinionTo${targetPlayerID}` as keyof(PlayerOpinions)] as string;
-      
+
+      // Check if the player has been met (unless RevealAll is true). A recorded summary decides;
+      // without one the meeting is unknown, so a player with opinions counts as unmet.
+      if (!RevealAll && targetPlayerID !== PlayerID) {
+        const summary = playerSummaries.find(s => s.Key === targetPlayerID);
+        const visibility = summary ? (summary as Record<string, unknown>)[`Player${PlayerID}`] : undefined;
+        const met = typeof visibility === "number" && visibility >= 1;
+        if (summary ? !met : (toOpinion || fromOpinion)) {
+          opinionsDict[targetPlayerID.toString()] = "Unmet Major Civilization";
+          continue;
+        }
+      }
+
       // Only add if we have valid opinions
       if (toOpinion || fromOpinion) {
         const playerData: z.infer<typeof OpinionDataSchema> = {

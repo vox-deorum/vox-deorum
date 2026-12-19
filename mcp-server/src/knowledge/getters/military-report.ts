@@ -94,6 +94,15 @@ export async function recordMilitaryReport(
 
   const store = knowledgeManager.getStore();
 
+  // Save the unit map first, so a report whose zones were written also has its units.
+  if (saving && units) {
+    await store.storeTimedKnowledgeBatch('MilitaryUnits', [{
+      data: { PlayerID: playerID, Units: units },
+      visibilityFlags: composeVisibility([playerID]),
+      checkpoint
+    }]);
+  }
+
   // Save tactical zone information with units in batch
   if (saving && zones) {
     // Convert zones object to array for batch processing

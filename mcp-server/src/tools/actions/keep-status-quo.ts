@@ -6,6 +6,9 @@ import { ActionTool, sourceTurnField } from "../abstract/action.js";
 import * as z from "zod";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
 import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
+import { convertStrategyToNames, retrieveEnumName } from "../../knowledge/helpers/enum.js";
+import { pascalCase } from "change-case";
+import type { DirectiveRecorder } from "../../knowledge/manager.js";
 
 /**
  * Mode enum for keep-status-quo tool
@@ -43,7 +46,8 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
   }).extend(sourceTurnField);
 
   /**
-   * Result schema - always true unless execution failed
+   * Result schema - always true unless execution failed. The game call returns the values it
+   * reapplied, which become the player's instruction and are replaced by true before returning.
    */
   protected resultSchema = z.boolean();
 
@@ -74,6 +78,7 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
 
       -- Re-apply the same custom flavors to refresh them
       activePlayer:SetCustomFlavors(currentFlavors)
+      return { GrandStrategy = currentGrand, Flavors = currentFlavors }
     else
       -- Get current strategies
       local currentEconomic = activePlayer:GetEconomicStrategies()
@@ -82,9 +87,8 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
       -- Re-apply the same strategies to refresh them
       activePlayer:SetEconomicStrategies(currentEconomic)
       activePlayer:SetMilitaryStrategies(currentMilitary)
+      return { GrandStrategy = currentGrand, EconomicStrategies = currentEconomic, MilitaryStrategies = currentMilitary }
     end
-
-    return true
   `;
 
   /**
@@ -96,7 +100,10 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
     const turn = this.resolveSourceTurn(args);
 
     // Call the Lua function to refresh strategies or flavors
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(otherArgs.PlayerID, otherArgs.Mode);
+    const reapplied = result.Result as unknown as ReappliedSettings | undefined;
+    if (result.Success) result.Result = true;
 
     if (result.Success) {
       // Paced skips pass the "[skipped]" sentinel: refresh the in-game AI
@@ -105,6 +112,7 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
 
       const Rationale = this.trimRationale(rawRationale);
       const store = this.getStore();
+      recordReappliedDirective(recordDirective, otherArgs.PlayerID, otherArgs.Mode, reapplied, Rationale, turn);
 
       if (otherArgs.Mode === "Flavor") {
         // Get the current flavors from the knowledge store
@@ -164,6 +172,43 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
 
     return result;
   }
+}
+
+/** What the game reapplied: the grand strategy, and the strategies or custom flavors by mode. */
+interface ReappliedSettings {
+  GrandStrategy?: number;
+  EconomicStrategies?: number[] | Record<string, number>;
+  MilitaryStrategies?: number[] | Record<string, number>;
+  Flavors?: Record<string, number> | unknown[];
+}
+
+/** A Lua list, which arrives as an object when empty or sparse. */
+const luaList = (value: number[] | Record<string, number> | undefined): number[] =>
+  Array.isArray(value) ? value : Object.values(value ?? {});
+
+/**
+ * Record the reason to keep the reapplied settings as the player's instruction, with the values
+ * it endorses. Without custom flavors, Flavor mode endorses nothing to record.
+ */
+function recordReappliedDirective(
+  record: DirectiveRecorder, playerID: number, mode: "Flavor" | "Strategy",
+  reapplied: ReappliedSettings | undefined, rationale: string, turn: number
+): void {
+  if (!reapplied || typeof reapplied !== "object") return;
+  if (mode === "Strategy") {
+    const strategy = convertStrategyToNames({
+      GrandStrategy: reapplied.GrandStrategy,
+      EconomicStrategies: luaList(reapplied.EconomicStrategies),
+      MilitaryStrategies: luaList(reapplied.MilitaryStrategies),
+    });
+    record(playerID, { Strategy: { ...strategy, Rationale: rationale, Turn: turn } });
+    return;
+  }
+  const custom = Object.entries(Array.isArray(reapplied.Flavors) ? {} : reapplied.Flavors ?? {});
+  if (custom.length === 0) return;
+  const flavors = Object.fromEntries(custom.map(([key, value]) => [pascalCase(key.replace(/^FLAVOR_/, "")), value]));
+  const grandStrategy = reapplied.GrandStrategy === undefined ? undefined : retrieveEnumName("GrandStrategy", reapplied.GrandStrategy);
+  record(playerID, { Flavors: { Flavors: flavors, GrandStrategy: grandStrategy, Rationale: rationale, Turn: turn } });
 }
 
 /**

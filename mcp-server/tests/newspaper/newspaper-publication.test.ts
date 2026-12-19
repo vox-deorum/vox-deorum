@@ -199,8 +199,10 @@ describe('the in-game newspaper request', () => {
       await store.handleGameEvent(30000001, 'NewspaperRequest', { ...open, IssueID: undefined });
       await store.handleGameEvent(30000002, 'NewspaperRequest', list);
       await store.handleGameEvent(30000003, 'NewspaperRequest', open);
+      // Events stored without a game connection have no timeline
       expect(listener.notifications.map(notice => ({ event: notice.event, data: notice.data }))).toEqual([
-        { event: 'NewspaperRequest', data: list }, { event: 'NewspaperRequest', data: open },
+        { event: 'NewspaperRequest', data: { ...list, Timeline: null } },
+        { event: 'NewspaperRequest', data: { ...open, Timeline: null } },
       ]);
     } finally {
       await listener.close();

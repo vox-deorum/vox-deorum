@@ -3,7 +3,7 @@
  * Handles SQLite database creation and schema migration using Kysely
  */
 
-import { Kysely } from 'kysely';
+import { Kysely, sql } from 'kysely';
 import { checkpointTables, MaxMajorCivs, type KnowledgeDatabase } from './base.js';
 import {
   createPublicKnowledgeTable,
@@ -174,7 +174,8 @@ export async function setupKnowledgeDatabase(
     .execute();
   // Create indexes for PlayerOptions table
   await createTimedKnowledgeIndexes(db, 'PlayerOptions', 'PlayerID');
-  await ensureTextColumns(db, 'PlayerOptions', ['FirstTenets', 'FirstTenet', 'Ideology']);
+  await ensureTextColumns(db, 'PlayerOptions', ['FirstTenets', 'FirstTenet', 'Ideology', 'Waiting', 'Directives']);
+  await ensureNullableIntegerColumns(db, 'PlayerOptions', ['FirstTenetWindowOpen']);
 
   // Create PersonaChanges table (MutableKnowledge implementation)
   await createMutableKnowledgeTable(db, 'PersonaChanges')
@@ -377,6 +378,7 @@ export async function setupKnowledgeDatabase(
     .addColumn('IsMajor', 'integer', (col) => col.notNull())
     .execute();
   // Create indexes for PlayerInformation table
+  await ensureIntegerColumns(db, 'PlayerInformations', ['ReportFromEventID'], -1);
   await db.schema
     .createIndex('idx_playerinformations_key')
     .on('PlayerInformations')
@@ -418,6 +420,13 @@ export async function setupKnowledgeDatabase(
   // Create indexes for TacticalZones table
   await createTimedKnowledgeIndexes(db, 'TacticalZones', 'PlayerID');
 
+  // Create MilitaryUnits table (TimedKnowledge implementation): a major's unit map at its turn end
+  await createTimedKnowledgeTable(db, 'MilitaryUnits')
+    .addColumn('PlayerID', 'integer', (col) => col.notNull())
+    .addColumn('Units', 'text', (col) => col.notNull()) // JSON object: AI role -> Unit type -> data
+    .execute();
+  await createTimedKnowledgeIndexes(db, 'MilitaryUnits', 'PlayerID');
+
   // Create DiplomaticMessages table (TimedKnowledge implementation)
   // One conversation per ordered player pair: no thread table, no status column.
   // Player1ID = min(playerID), Player2ID = max(playerID); -1 (observer) sorts to Player1ID.
@@ -442,6 +451,78 @@ export async function setupKnowledgeDatabase(
     .execute();
 
   await ensureCheckpointColumns(db);
+  await ensureCheckpointRecords(db);
 
   return db;
+}
+
+/** Add missing nullable integer columns to an existing table, leaving old rows null. */
+async function ensureNullableIntegerColumns(
+  db: Kysely<KnowledgeDatabase>, tableName: keyof KnowledgeDatabase, columns: string[]
+): Promise<void> {
+  const table = (await db.introspection.getTables()).find(entry => entry.name === tableName);
+  for (const name of columns) {
+    if (table && !table.columns.some(column => column.name === name)) {
+      await db.schema.alterTable(tableName).addColumn(name, 'integer').execute();
+    }
+  }
+}
+
+/**
+ * The linked rows that prove a section of an earlier checkpoint, by table: the section name and
+ * the column naming its subject, or none for a world section. A transactional batch leaves rows
+ * only when the whole section was written. Military reports are left out: their unit maps were
+ * never stored, so no earlier report is complete.
+ */
+const provableSections: Array<[table: keyof KnowledgeDatabase, section: string, subject?: string]> = [
+  ['PlayerSummaries', 'PlayerSummaries'],
+  ['CityInformations', 'CityInformations'],
+  ['VictoryProgress', 'VictoryProgress'],
+  ['PlayerOptions', 'PlayerOptions', 'PlayerID'],
+  ['PlayerOpinions', 'PlayerOpinions', 'Key'],
+  ['StrategyChanges', 'PlayerStrategy', 'Key'],
+  ['PersonaChanges', 'PlayerPersona', 'Key'],
+];
+
+/**
+ * Create the checkpoint completion tables. On a database that predates them, recognize once the
+ * sections earlier checkpoints provably recorded, and a completion record for each stored
+ * `PlayerDoneTurn`. An earlier checkpoint is never steered, and an empty section, a unit map or a
+ * section without linked rows is never inferred.
+ */
+async function ensureCheckpointRecords(db: Kysely<KnowledgeDatabase>): Promise<void> {
+  const existing = new Set((await db.introspection.getTables()).map(table => table.name));
+  await db.schema.createTable('TurnCheckpoints').ifNotExists()
+    .addColumn('EventID', 'integer', (col) => col.primaryKey())
+    .addColumn('Turn', 'integer', (col) => col.notNull())
+    .addColumn('PlayerID', 'integer', (col) => col.notNull())
+    .addColumn('Kind', 'text', (col) => col.notNull())
+    .execute();
+  await db.schema.createTable('CheckpointSections').ifNotExists()
+    .addColumn('EventID', 'integer', (col) => col.notNull())
+    .addColumn('Section', 'text', (col) => col.notNull())
+    .addColumn('Subject', 'integer', (col) => col.notNull())
+    .execute();
+  await db.schema.createIndex('idx_checkpointsections_lookup').ifNotExists()
+    .on('CheckpointSections').columns(['Section', 'Subject', 'EventID']).unique().execute();
+  await db.schema.createIndex('idx_checkpointsections_event').ifNotExists()
+    .on('CheckpointSections').column('EventID').execute();
+  if (existing.has('TurnCheckpoints') || !existing.has('GameEvents')) return;
+
+  await db.transaction().execute(async (trx) => {
+    for (const [table, section, subject] of provableSections) {
+      await sql`insert or ignore into CheckpointSections (EventID, Section, Subject)
+        select distinct CheckpointEventID, ${section}, ${subject ? sql.ref(subject) : sql.lit(-1)}
+        from ${sql.table(table)} where CheckpointEventID is not null`.execute(trx);
+    }
+    await sql`insert or ignore into TurnCheckpoints (EventID, Turn, PlayerID, Kind)
+      select e.ID, e.Turn, coalesce(json_extract(e.Payload, '$.PlayerID'), -1),
+        case
+          when coalesce(json_extract(e.Payload, '$.PlayerID'), -1) between ${MaxMajorCivs} and 62 then 'other'
+          when exists (select 1 from CheckpointSections s where s.EventID = e.ID)
+            then case when json_extract(e.Payload, '$.PlayerID') = 63 then 'round' else 'major' end
+          else 'failed'
+        end
+      from GameEvents e where e.Type = 'PlayerDoneTurn'`.execute(trx);
+  });
 }

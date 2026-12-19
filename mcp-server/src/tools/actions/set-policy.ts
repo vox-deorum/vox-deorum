@@ -155,6 +155,7 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
       }
     }
 
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(PlayerID, policyID, branchID, isFirstTenetOption);
 
     if (result.Success) {
@@ -169,6 +170,7 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
       const previousFirstTenet = result.Result?.PreviousFirstTenet;
       if (previousFirstTenet !== undefined) {
         const previous = retrieveEnumName("PolicyID", previousFirstTenet) ?? "None";
+        recordDirective(PlayerID, { Tenet: { Tenet: retrieveEnumName("PolicyID", policyID) ?? Policy, Rationale, Turn: turn } });
         await this.getStore().storeMutableKnowledge('IdeologyChanges', PlayerID, {
           Tenet: Policy,
           Rationale
@@ -197,6 +199,10 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
         delete result.Result.PreviousBranch;
       }
 
+      // The game's own name and kind, so a captured selection can match it
+      const queued = isBranch ? retrieveEnumName("BranchType", branchID)
+        : policyID === -1 ? "None" : retrieveEnumName("PolicyID", policyID);
+      recordDirective(PlayerID, { Policy: { Policy: queued ?? Policy, IsBranch: isBranch, Rationale, Turn: turn } });
       // Store the policy decision in the knowledge database
       const store = this.getStore();
       await store.storeMutableKnowledge(

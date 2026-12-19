@@ -174,6 +174,43 @@ export interface PlayerOptions extends TimedKnowledge, CheckpointProvenance {
   FirstTenets: JSONColumnType<string[] | null>; // First tenets available in the first-tenet window
   FirstTenet: string | null; // Queued first tenet
   Ideology: string | null; // Adopted ideology
+  /** Choices the game held for a steered player at its own turn end; null elsewhere and in older rows. */
+  Waiting: JSONColumnType<string[] | null>;
+  /** Whether the first-tenet window was open at the capture; null in older rows. */
+  FirstTenetWindowOpen: number | null;
+  /** The player's own instructions as of this capture; null when none were known or in older rows. */
+  Directives: JSONColumnType<DirectiveContext | null>;
+}
+
+/** One recorded instruction value and its reason, with the turn the action gave. */
+interface Directive {
+  Rationale: string;
+  Turn: number;
+}
+
+/**
+ * A player's own instructions as of one options capture: the latest setting per field or target,
+ * frozen with the capture so a later action never changes an earlier picture. A field the player
+ * never set is absent. `Flavors` with `Cleared` records an unset.
+ */
+export interface DirectiveContext {
+  Research?: Directive & { Technology: string };
+  Policy?: Directive & { Policy: string; IsBranch: boolean };
+  Tenet?: Directive & { Tenet: string };
+  Strategy?: Directive & { GrandStrategy?: string; EconomicStrategies?: string[]; MilitaryStrategies?: string[] };
+  Persona?: Directive & { Values: Record<string, number> };
+  Flavors?: Directive & { Flavors: Record<string, number>; GrandStrategy?: string; Cleared?: boolean };
+  /** Relationship modifiers by target player ID. */
+  Relationships?: Record<string, Directive & { Public: number; Private: number }>;
+}
+
+/**
+ * A major's units by AI role and unit type, as its turn-end military report captured them.
+ * Visible only to that player.
+ */
+export interface MilitaryUnits extends TimedKnowledge, CheckpointProvenance {
+  PlayerID: number;
+  Units: JSONColumnType<Record<string, Record<string, unknown>>>;
 }
 
 /**

@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import * as cityInformation from '../../../src/knowledge/getters/city-information.js';
+import { recordTurnEnd, setupStore } from '../helpers.js';
+import { configureGameDatabase } from '../../fixtures/game-database.js';
+import { LuaFunction } from '../../../src/bridge/lua-function.js';
+import { gameDatabase } from '../../../src/server.js';
 import createGetCitiesTool from '../../../src/tools/knowledge/get-cities.js';
+import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createGetCitiesTool();
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let store: KnowledgeStore;
+let closeRules: () => Promise<void>;
+let nextEvent = 12_000_001;
 
 /** Build a city fixture with distinct owner, detail values, and viewer visibility. */
 function city(key: number, name: string, owner: string, visibility: [number, number, number]) {
@@ -47,23 +54,38 @@ function city(key: number, name: string, owner: string, visibility: [number, num
   };
 }
 
+/** Record a round end whose city list is these rows, as the game captured them. */
+async function recordCities(rows: unknown[]): Promise<number> {
+  const eventId = nextEvent++;
+  await recordTurnEnd(store, eventId, 63, { CityInformations: rows });
+  return eventId;
+}
+
 describe('get-cities', () => {
   beforeEach(async () => {
-    vi.spyOn(cityInformation, 'getCityInformations').mockResolvedValue([
+    nextEvent = 12_000_001;
+    vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
+    // The capture keeps only the most advanced buildings, which it learns from the game rules.
+    closeRules = await configureGameDatabase(gameDatabase);
+    store = await setupStore(12);
+    await recordCities([
       { ...city(12, 'Rome', 'LeaderA', [0, 1, 2]), HitPoints: 45, Wonders: ['Beacon'] },
       city(20, 'Alexandria', 'LeaderB', [1, 2, 0]),
-    ] as any);
+    ]);
     client = await connectToolClient(tool);
   });
 
   afterEach(async () => {
     await client.close();
     vi.restoreAllMocks();
+    await store.close();
+    await closeRules();
   });
 
   it('should group cities by owner and filter detail by perspective', async () => {
     const hidden = await client.call({ PlayerID: 0 });
-    expect(Object.keys(hidden)).toEqual(['LeaderB']);
+    expect(Object.keys(hidden)).toEqual(['LeaderB', '_Turn']);
+    expect(hidden._Turn).toBe(12);
     expect(hidden.LeaderB.Alexandria).toMatchObject({ ID: 20, Population: 25 });
 
     const basic = await client.call({ PlayerID: 1 });
@@ -81,24 +103,35 @@ describe('get-cities', () => {
     expect(detailed).not.toHaveProperty('LeaderB');
 
     const filtered = await client.call({ PlayerID: 1, Owner: 'LeaderA' });
-    expect(Object.keys(filtered)).toEqual(['LeaderA']);
+    expect(Object.keys(filtered)).toEqual(['LeaderA', '_Turn']);
     expect(Object.keys(filtered.LeaderA)).toEqual(['Rome']);
-    expect(await client.call({ PlayerID: 0, Owner: 'LeaderA' })).toEqual({});
+    expect(await client.call({ PlayerID: 0, Owner: 'LeaderA' })).toEqual({ _Turn: 12 });
   });
 
   it('returns an empty report for a player slot that has no recorded visibility', async () => {
     // The shared cities have visibility recorded for slots 0 through 2 only.
-    expect(await client.call({ PlayerID: 21 })).toEqual({});
+    expect(await client.call({ PlayerID: 21 })).toEqual({ _Turn: 12 });
+  });
+
+  it('reads each bound\'s own list, an empty list as empty, and nothing before the first', async () => {
+    const first = nextEvent - 1;
+    await recordCities([]);
+    // Only the reads below must leave the game alone; store startup asks it for identities
+    vi.mocked(LuaFunction.prototype.execute).mockClear();
+    expect(await client.call({ PlayerID: 2 })).toEqual({ _Turn: 12 });
+    expect(Object.keys(await client.call({ PlayerID: 2, AsOf: first }))).toEqual(['LeaderA', '_Turn']);
+    await expect(client.call({ PlayerID: 2, AsOf: first - 1 })).rejects.toThrow(/NO_PICTURE/);
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
   it('keeps HappinessDelta and omits recorded unhappiness causes for full detail and unscoped reads', async () => {
-    vi.mocked(cityInformation.getCityInformations).mockResolvedValue([
+    await recordCities([
       {
         ...city(30, 'Carthage', 'LeaderC', [2, 2, 0]),
         HappinessDelta: -4,
         UnhappinessSources: { Culture: 3, Religion: 1 }
       }
-    ] as any);
+    ]);
 
     // A level-2 receiver gets the existing net happiness value without the cause breakdown.
     const full = (await client.call({ PlayerID: 0 })).LeaderC.Carthage;

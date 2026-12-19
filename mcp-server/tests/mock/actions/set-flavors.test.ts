@@ -8,20 +8,23 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import * as tacticalFlavors from '../../../src/utils/strategies/tactical-flavors.js';
 import createSetFlavorsTool from '../../../src/tools/actions/set-flavors.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createSetFlavorsTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
+  directives = captureDirectives();
   enumMappings.GrandStrategy = { 1: 'Conquest', 2: 'Culture' };
   vi.spyOn(tacticalFlavors, 'isTacticalFlavorsEnabled').mockResolvedValue(false);
   client = await connectToolClient(tool);
@@ -97,6 +100,11 @@ describe('set-flavors', () => {
     expect(row.Culture).toBe(50); // untouched flavor defaults to 50
     expect(row.Rationale).toBe('turtle');
     expect(row.Turn).toBe(10);
+    // The instruction holds the same full set, with the grand strategy the game kept
+    const instructed = directives.get(0)!.Flavors!;
+    expect(instructed).toMatchObject({ GrandStrategy: 'Conquest', Rationale: 'turtle', Turn: 10 });
+    expect(instructed.Flavors).toMatchObject({ Offense: 80, Defense: 100, Science: 10, Culture: 50 });
+    expect(Object.fromEntries(Object.keys(instructed.Flavors).map(key => [key, row[key]]))).toEqual(instructed.Flavors);
   });
 
   it('resolves the grand strategy enum, records the change, and pushes the before/after names', async () => {
@@ -110,6 +118,7 @@ describe('set-flavors', () => {
 
     const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
     expect(row.GrandStrategy).toBe('Culture');
+    expect(directives.get(0)?.Flavors).toMatchObject({ GrandStrategy: 'Culture', Rationale: 'pivot', Turn: 10 });
 
     const pushes = actionPushes();
     expect(pushes).toHaveLength(1);
@@ -220,5 +229,6 @@ describe('set-flavors', () => {
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('FlavorChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 });

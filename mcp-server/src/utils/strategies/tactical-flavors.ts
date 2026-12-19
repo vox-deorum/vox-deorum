@@ -37,27 +37,36 @@ const tacticalFlavorsFunction = () => (tacticalFlavorsFunctionInstance ??= new L
 let cachedTacticalFlavors: { gameId: string; enabled: boolean } | undefined;
 
 /**
- * Read whether tactical flavors are enabled for the current game. A failed read
- * counts as off and is not cached, so the next call tries again.
+ * Ask the game whether it enables the tactical flavors, without caching.
+ * @returns the switch, or undefined when the game could not answer
+ */
+export async function readTacticalFlavorsSwitch(): Promise<boolean | undefined> {
+  try {
+    const response = await tacticalFlavorsFunction().execute();
+    if (!response.success) {
+      logger.debug(`Could not read the tactical flavor switch: ${response.error?.message ?? "unknown error"}`);
+      return undefined;
+    }
+    return response.result === true || response.result === 1;
+  } catch (error) {
+    logger.warn(`Could not read the tactical flavor switch: ${error instanceof Error ? error.message : String(error)}`);
+    return undefined;
+  }
+}
+
+/**
+ * Read whether tactical flavors are enabled for the current game, for actions and the flavor
+ * list. A failed read counts as off and is not cached, so the next call tries again. Recorded
+ * reports use the switch read when their connection was verified instead.
  */
 export async function isTacticalFlavorsEnabled(): Promise<boolean> {
   const gameId = knowledgeManager.getGameId();
   if (cachedTacticalFlavors?.gameId === gameId) return cachedTacticalFlavors.enabled;
 
-  try {
-    const response = await tacticalFlavorsFunction().execute();
-    if (!response.success) {
-      logger.debug(`Could not read the tactical flavor switch: ${response.error?.message ?? "unknown error"}`);
-      return false;
-    }
-
-    const enabled = response.result === true || response.result === 1;
-    cachedTacticalFlavors = { gameId, enabled };
-    return enabled;
-  } catch (error) {
-    logger.warn(`Could not read the tactical flavor switch: ${error instanceof Error ? error.message : String(error)}`);
-    return false;
-  }
+  const enabled = await readTacticalFlavorsSwitch();
+  if (enabled === undefined) return false;
+  cachedTacticalFlavors = { gameId, enabled };
+  return enabled;
 }
 
 /** Drop the tactical flavor entries from a name-keyed map when the switch is off. */

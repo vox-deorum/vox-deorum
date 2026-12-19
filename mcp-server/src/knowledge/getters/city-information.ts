@@ -211,8 +211,9 @@ export async function recordCityInformations(
 
     logger.info(`Stored ${cities.length} cities as mutable knowledge`);
   } catch (error) {
+    // A checkpoint must learn that its city section failed; a live read still returns the cities.
+    if (checkpoint) throw error;
     logger.error('Failed to store city information as mutable knowledge', error);
-    // Don't fail the function if storage fails - still return the cities
   }
 
   return cities;

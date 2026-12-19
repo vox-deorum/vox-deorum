@@ -6,20 +6,23 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import createSetResearchTool from '../../../src/tools/actions/set-research.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createSetResearchTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
   enumMappings.TechID = { 5: 'Pottery', 6: 'Writing' };
+  directives = captureDirectives();
   client = await connectToolClient(tool);
 });
 
@@ -62,6 +65,8 @@ describe('set-research', () => {
     expect(pushes[0]).toMatchObject({ playerID: 0, actionType: 'research', replayPrefix: 'Changed next research', rationale: 'go wide', turn: 10 });
     expect(pushes[0].summary).toContain('Pottery');
     expect(pushes[0].summary).toContain('Writing');
+    // The instruction waits on the connection for the next turn end to freeze it
+    expect(directives).toEqual(new Map([[0, { Research: { Technology: 'Writing', Rationale: 'go wide', Turn: 10 } }]]));
   });
 
   it('throws and writes no store row or push on a validation failure (already researched, Next === -2)', async () => {
@@ -72,6 +77,7 @@ describe('set-research', () => {
     ).rejects.toThrow();
     expect(await store.getMutableKnowledgeHistory('ResearchChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 
   it('does no store write or push when the Lua call fails', async () => {
@@ -81,5 +87,6 @@ describe('set-research', () => {
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('ResearchChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 });

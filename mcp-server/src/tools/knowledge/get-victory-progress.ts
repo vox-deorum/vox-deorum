@@ -1,13 +1,11 @@
 /**
- * Tool for retrieving victory progress information
- * Shows progress towards all victory types for all players
- * Filters player data based on diplomatic visibility
+ * Tool for reading recorded victory progress
+ * Shows progress towards all victory types for all players, from the newest turn end at the read
+ * bound that recorded both the progress and the player summaries deciding its visibility
  */
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { getVictoryProgress } from "../../knowledge/getters/victory-progress.js";
-import { readPublicKnowledgeBatch } from "../../knowledge/helpers/cached.js";
 import {
   PlayerSummary,
   DominationVictoryDataSchema,
@@ -15,14 +13,15 @@ import {
   CulturalVictoryDataSchema,
   DiplomaticVictoryDataSchema
 } from "../../knowledge/schema/timed.js";
-import { MaxMajorCivs } from "../../knowledge/schema/base.js";
+import { MaxMajorCivs, worldSubject } from "../../knowledge/schema/base.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { getPlayerSummaries } from "../../knowledge/getters/player-summary.js";
-import { getPlayerInformations } from "../../knowledge/getters/player-information.js";
 import { getPlayerVisibility } from "../../knowledge/helpers/visibility.js";
 import { Selectable } from "kysely";
 import { PlayerInformation } from "../../knowledge/schema/public.js";
 import { sortBySchema } from "../../utils/schema.js";
+import { readCheckpointRows, readStoredIdentities, selectSectionPair } from "../../knowledge/history.js";
+import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Interface for visibility filtering context
@@ -50,13 +49,14 @@ const sharedVictoryKeys = new Set([
  * Input schema for the GetVictoryProgress tool
  */
 const GetVictoryProgressInputSchema = z.object({
-  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Optional player ID to filter victory progress based on diplomatic visibility")
+  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Optional player ID to filter victory progress based on diplomatic visibility"),
+  ...reportBoundFields
 });
 
 /**
- * Output schema for the GetVictoryProgress tool
+ * The victory fields of the report
  */
-const GetVictoryProgressOutputSchema = z.object({
+const VictoryProgressReportSchema = z.object({
   DominationVictory: z.any(),
   ScienceVictory: z.any(),
   CulturalVictory: z.any(),
@@ -64,9 +64,17 @@ const GetVictoryProgressOutputSchema = z.object({
 });
 
 /**
- * Type for the tool's output.
+ * The clean victory progress report, as consumers read it.
  */
-export type VictoryProgressReport = z.infer<typeof GetVictoryProgressOutputSchema>;
+export type VictoryProgressReport = z.infer<typeof VictoryProgressReportSchema>;
+
+/** The victory progress report on the wire, with the turn it describes. */
+export type VictoryProgressWireReport = WireReport<VictoryProgressReport>;
+
+/**
+ * Output schema for the GetVictoryProgress tool
+ */
+const GetVictoryProgressOutputSchema = VictoryProgressReportSchema.extend({ _Turn: reportTurnSchema });
 
 /**
  * Tool for retrieving victory progress information
@@ -80,7 +88,7 @@ class GetVictoryProgressTool extends ToolBase {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Retrieves progress towards all victory types for all players, filtered by diplomatic visibility";
+  readonly description = "Retrieves progress towards all victory types for all players as recorded at a turn end, filtered by diplomatic visibility";
 
   /**
    * Input schema for the tool
@@ -103,36 +111,43 @@ class GetVictoryProgressTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID"],
+    autoComplete: ["PlayerID", "AsOf", "Timeline"],
     markdownConfig: ["{key}"]
   }
 
   /**
-   * Execute the tool to retrieve victory progress data
+   * Read victory progress at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    // Get victory progress data (single row with Key = 0) and player summaries for visibility
-    const [victoryProgress, playerSummaries, playerInfos] = await Promise.all([
-      getVictoryProgress(),
-      args.PlayerID !== undefined ? getPlayerSummaries() : Promise.resolve([]),
-      args.PlayerID !== undefined ? readPublicKnowledgeBatch("PlayerInformations", getPlayerInformations) : Promise.resolve([])
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
+    // Progress counts only with the summaries of the same turn end, which decide its visibility
+    const victoryAt = await selectSectionPair(
+      db, ["VictoryProgress", worldSubject], ["PlayerSummaries", worldSubject], bound.asOf
+    );
+    if (!victoryAt) throw noPicture(`No victory progress with player summaries is recorded at or before event ${bound.asOf}`);
+    const [victoryRows, playerSummaries, playerInfos] = await Promise.all([
+      readCheckpointRows(db, "VictoryProgress", victoryAt.eventId, { column: "Key", value: 0 }),
+      args.PlayerID !== undefined ? readCheckpointRows(db, "PlayerSummaries", victoryAt.eventId) : Promise.resolve([]),
+      args.PlayerID !== undefined ? readStoredIdentities(db, victoryAt.eventId) : Promise.resolve([])
     ]);
-
-    if (!victoryProgress) {
-      throw new Error("No victory progress data available");
-    }
+    const victoryProgress = victoryRows[0];
+    if (!victoryProgress) throw noPicture(`The victory progress of event ${victoryAt.eventId} has no recorded row`);
 
     // Parse and filter victory fields based on visibility, even when snapshots are incomplete
     const filterContext: VisibilityContext | undefined = args.PlayerID !== undefined
       ? { playerSummaries, playerInfos, viewingPlayerID: args.PlayerID }
       : undefined;
 
-    return {
+    const report: VictoryProgressWireReport = {
       DominationVictory: parseVictoryField(victoryProgress.DominationVictory, DominationVictoryDataSchema, filterContext),
       ScienceVictory: parseVictoryField(victoryProgress.ScienceVictory, ScienceVictoryDataSchema, filterContext),
       CulturalVictory: parseVictoryField(victoryProgress.CulturalVictory, CulturalVictoryDataSchema, filterContext),
       DiplomaticVictory: parseVictoryField(victoryProgress.DiplomaticVictory, DiplomaticVictoryDataSchema, filterContext),
+      _Turn: victoryAt.turn,
     };
+    confirmReportBound(bound);
+    return report;
   }
 }
 

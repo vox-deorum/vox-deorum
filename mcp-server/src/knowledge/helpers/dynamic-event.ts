@@ -8,9 +8,7 @@ import { knowledgeManager } from '../../server.js';
 import { readPublicKnowledgeBatch } from './cached.js';
 import { getPlayerInformations } from '../getters/player-information.js';
 import { PlayerInformation } from '../schema/public.js';
-
-/** Offset within a turn's ID space where dynamic events begin */
-const dynamicEventOffset = 900000;
+import { syntheticEventOffset as dynamicEventOffset } from '../schema/base.js';
 
 /** In-memory counter for dynamic event IDs, resets per turn */
 let dynamicEventCounter = 0;

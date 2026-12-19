@@ -5,8 +5,9 @@
  * presentHumanDecision Lua util. It records no game state.
  *
  * We stub the options result and the presentHumanDecision utility (the bridge
- * boundary), then check the delivered report and turn defaulting
- * and the success passthrough, without a live bridge or DB reads.
+ * boundary), then check the delivered report, which must not carry the report's
+ * `_Turn` label, turn defaulting and the success passthrough, without a live
+ * bridge or DB reads.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -27,9 +28,9 @@ const cannedReport = { Options: { Technologies: ['Pottery'] } };
 
 beforeEach(async () => {
   store = await setupStore(42);
-  // get-options is fetched via getTool("getOptions"); stub the cached instance.
+  // get-options is fetched via getTool("getOptions"); stub the cached instance with a wire report.
   const getOptions = getTool('getOptions')!;
-  getOptionsSpy = vi.spyOn(getOptions, 'execute').mockResolvedValue(cannedReport as any);
+  getOptionsSpy = vi.spyOn(getOptions, 'execute').mockResolvedValue({ ...cannedReport, _Turn: 41 } as any);
   presentSpy = vi
     .spyOn(presentDecisionUtil, 'presentHumanDecision')
     .mockResolvedValue({ success: true } as any);
@@ -43,7 +44,7 @@ afterEach(async () => {
 });
 
 describe('present-decision', () => {
-  it('fetches get-options in Flavor mode and pushes the report for the given turn', async () => {
+  it('fetches get-options in Flavor mode and pushes the report without its turn label', async () => {
     const result = await client.call({ PlayerID: 1, Turn: 5 });
 
     expect(result).toBe(true);
@@ -56,6 +57,7 @@ describe('present-decision', () => {
     expect(playerID).toBe(1);
     expect(turn).toBe(5);
     expect(report).toEqual(cannedReport);
+    expect(report).not.toHaveProperty('_Turn');
   });
 
   it("defaults Turn=-1 to the server's current turn", async () => {
@@ -69,5 +71,12 @@ describe('present-decision', () => {
     presentSpy.mockResolvedValue({ success: false } as any);
 
     expect(await client.call({ PlayerID: 0, Turn: 3 })).toBe(false);
+  });
+
+  it('fails without presenting when no options were recorded', async () => {
+    getOptionsSpy.mockRejectedValue(new Error('NO_PICTURE: nothing recorded for player 0'));
+
+    await expect(client.call({ PlayerID: 0, Turn: 3 })).rejects.toThrow(/NO_PICTURE/);
+    expect(presentSpy).not.toHaveBeenCalled();
   });
 });

@@ -19,7 +19,7 @@ The registry in `mcp-server/src/tools/index.ts` holds the MCP tool factories. Ea
 
 See [database queries](database/overview.md#database-query-tools) for the searchable catalogues and the full-report contract.
 
-**Knowledge-query tools** read the per-game knowledge store: recent events, player summaries, diplomatic opinions, cities, victory progress, available strategic options, and diplomatic transcripts and draft deals. Their answers are already filtered by what the asking player can see.
+**Knowledge-query tools** read the per-game knowledge store: recent events, player summaries, diplomatic opinions, cities, victory progress, available strategic options, and diplomatic transcripts and draft deals. Their answers are already filtered by what the asking player can see. The state reports and the two event tools read only what the store recorded, at a [read bound](#recorded-reports).
 
 **Action tools** divide into four kinds:
 
@@ -29,6 +29,28 @@ See [database queries](database/overview.md#database-query-tools) for the search
 - Two push content at a human watching the game: `post-notification` raises a native in-game notification, and `present-decision`, used by the [human-control mode](../vox-agents/agents/strategists/human-control.md), pushes the current option landscape into the in-game decision panel.
 
 **Game-control tools** (`pause-game`, `resume-game`, `set-production-mode`) do not change the game world at all. They change when it runs, which is how an agent buys itself time to think. `set-strategist` marks a player as run by a strategist. The mark is not saved with the game and counts only while the client that set it stays connected.
+
+## Recorded reports
+
+The five state reports (`get-players`, `get-cities`, `get-options`, `get-military-report` and `get-victory-progress`) and the two event tools (`get-events` and `get-diplomatic-events`) read what the store recorded at turn ends. They never ask the game for anything and never write, so the same call gives the same answer however often it repeats. [The knowledge guide](knowledge/overview.md#recorded-reports) explains how each report picks its sections.
+
+Each of the seven takes two optional inputs:
+
+| Input | Meaning |
+| --- | --- |
+| `AsOf` | The inclusive event ID to read up to, such as a seat's own `PlayerDoneTurn` ID. `-1` reads nothing. Without it the call reads the newest safe recorded point when it starts. A value past that point stops there. |
+| `Timeline` | The timeline the `AsOf` came from. A call that names another timeline fails. |
+
+`get-report-context` takes no input and returns the bound a run can share across its reports, `{ GameID, Timeline, CheckpointID, EventID }`. `Timeline` is an opaque name for the current verified game connection, new for every connection, including after an MCP restart. `CheckpointID` is the newest fully processed `PlayerDoneTurn` of any player, even one whose capture failed. `EventID` is the newest fully processed and stored ordinary event. Either is `-1` when there is none, and synthetic messages never count. Both stay below a reload's turn until the replayed events arrive, as [events.md](knowledge/events.md#ordinary-game-events) describes.
+
+A report that cannot be served returns a tool error whose text starts with a code:
+
+| Code | When |
+| --- | --- |
+| `NO_PICTURE` | No verified game is connected, or the report has no usable recorded section at its bound, as with `AsOf: -1` or before the first turn end. The event tools still answer, with no events for `-1`. |
+| `TIMELINE_MISMATCH` | `Timeline` names another connection, or the game connection changed during the call. Read the context again. |
+
+Each successful state report carries a required integer `_Turn`, the turn of the oldest recorded section it used. A report that fell back to an earlier turn end for one section is labeled with that earlier turn. `get-players`, `get-cities` and `get-military-report` keep their player, owner and zone keys beside it, so a consumer splits `_Turn` off before reading the keys. Each tool module exports its clean report type, such as `PlayersReport`, and the wire type with `_Turn`, such as `PlayersWireReport`. `splitReportTurn` in [`report-wire.ts`](../../../mcp-server/src/tools/knowledge/report-wire.ts) separates them and accepts older recordings without `_Turn`. Event tools keep their existing shape.
 
 ## How a tool is built
 
@@ -174,7 +196,7 @@ With a counterpart, clicking opens the conversation; otherwise it shows the mess
 
 ### present-decision
 
-Presents current Flavor-mode options to the in-game human-control panel. Returns whether delivery succeeded.
+Presents the newest recorded Flavor-mode options, as `get-options` reads them without a bound, to the in-game human-control panel. The panel receives the clean report without `_Turn`. Returns whether delivery succeeded.
 
 | Input      | Contract                         |
 | ---------- | -------------------------------- |

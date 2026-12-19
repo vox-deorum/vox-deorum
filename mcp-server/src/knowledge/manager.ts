@@ -16,6 +16,10 @@ import { MaxMajorCivs } from './schema/base.js';
 import { LuaFunction } from '../bridge/lua-function.js';
 import type { GameEvent as BridgeGameEvent } from '../bridge/manager.js';
 import { turnCheckpointCaptureName, turnCheckpointCaptureScript } from './turn-checkpoint-capture.js';
+import { recordDirectiveUpdate, type DirectiveUpdates } from './helpers/directives.js';
+import type { DirectiveContext } from './schema/timed.js';
+import { randomUUID } from 'node:crypto';
+import { readTacticalFlavorsSwitch } from '../utils/strategies/tactical-flavors.js';
 import {
   buildNewspaperGameCatalog, needsNewspaperGameCatalog, newspaperGameCatalogKey, newspaperGameCatalogVersion,
 } from '../newspaper/evidence/game-catalog.js';
@@ -39,6 +43,19 @@ interface DllConnection {
   gameId?: string;
   /** Missing-capture reasons already warned about on this connection. */
   captureWarnings: Set<string>;
+  /**
+   * The opaque timeline of the game this connection was verified to run, issued when a check
+   * first finds the live game and cleared when the connection restarts for another game.
+   */
+  timeline?: string;
+  /**
+   * Whether the game enables the tactical flavors, read once when the connection is first
+   * verified. A failed read counts as off for the whole connection, so reports on one timeline
+   * never change with a later read.
+   */
+  tacticalFlavors?: boolean;
+  /** The latest instructions recorded by actions on this connection, by player. */
+  directives: DirectiveUpdates;
 }
 
 /** One context check of a connection, and what it decides for the events received while it is the latest. */
@@ -55,12 +72,38 @@ interface ContextCheck {
    * and count only if the check finds the live game.
    */
   heldTurn: number;
+  /** The earliest event turn held the same way, which can lower the read ceiling. */
+  heldMinTurn: number;
   /** Whether the check confirmed the connection runs the live game. Turns received after that advance the live turn at once. */
   confirmed: boolean;
+  /**
+   * The read ceiling the check froze on confirming the game, before folding in held turns: the
+   * start of the load turn, lowered to the earliest held turn and to any earlier turn received
+   * before the check ends, such as one arriving while the store opens. It applies to the verified store.
+   */
+  ceiling: number;
+  /** Whether the check has finished. Reports are refused while the latest check is pending. */
+  settled: boolean;
+  /** The store the finished check verified, if any. */
+  verified?: KnowledgeStore;
 }
 
+/** The first event ID of a turn, such as 90000000 for turn 90. */
+const turnStartId = (turn: number): number => turn * 1000000;
+
 /** The state of a connection nothing has been verified or registered on yet. */
-const newConnection = (): DllConnection => ({ captureWarnings: new Set() });
+const newConnection = (): DllConnection => ({ captureWarnings: new Set(), directives: new Map() });
+
+/** Records one action's instruction for a player, or drops it when the connection has changed. */
+export type DirectiveRecorder = (playerID: number, update: DirectiveContext) => void;
+
+/** The verified timeline reports read on, with the store it belongs to. */
+export interface ReportTimeline {
+  timeline: string;
+  store: KnowledgeStore;
+  /** Whether the game enables the tactical flavors, as read when the connection was verified. */
+  tacticalFlavors: boolean;
+}
 
 export function extractRenderEventForStorage(
   data: Pick<BridgeGameEvent, 'type' | 'payload'>
@@ -160,7 +203,7 @@ export class KnowledgeManager {
     if (connection.mappingsReady === undefined && this.connection === connection) await this.checkGameContext(connection);
     // Announce only a game the latest check verified, so clients are never pointed at a game that is no longer loaded
     if (!(await this.verifiedStore(connection)) || this.shuttingDown) return;
-    MCPServer.getInstance().sendNotification("DLLConnected", -1, -1, -1);
+    MCPServer.getInstance().sendNotification("DLLConnected", -1, -1, -1, { Timeline: connection.timeline ?? null });
   }
 
   /**
@@ -184,6 +227,9 @@ export class KnowledgeManager {
   private enqueueGameEvent(store: KnowledgeStore, connection: DllConnection | undefined, data: BridgeGameEvent): Promise<void> {
     const id = data.id as number;
     const verified = connection?.check?.store;
+    // A turn end freezes the instructions known on receipt, so a delayed write cannot import a later action
+    const receivedDirectives = connection?.directives;
+    const directives = data.type === 'PlayerDoneTurn' && receivedDirectives ? structuredClone(receivedDirectives) : undefined;
     let archive: Promise<void> | undefined;
     const recorded = this.serialize(async () => {
       try {
@@ -192,8 +238,13 @@ export class KnowledgeManager {
         // is dropped, so it can never resync or fill the previous game's store. Events that arrived
         // before a later check still drain into the store verified before it.
         if (!connection || !verified || (await verified) !== store || !this.isActiveStore(store)) return;
+        // The check latest on arrival has finished, so the connection's timeline is the event's own.
+        // Instructions from a game the connection ran before a restart do not carry over.
         const outcome = await store.handleGameEvent(id, data.type, data.payload, data.visibility, data.extraPayload, {
           snapshot: data.snapshot, snapshotError: data.snapshotError, warned: connection.captureWarnings,
+          timeline: connection.timeline,
+          directives: connection.directives === receivedDirectives ? directives : undefined,
+          isOriginCurrent: () => this.connection === connection && this.settledStore(connection) === store,
         });
         // The archive goes on outside the ordered intake; a retained game then closes in turn
         archive = outcome?.victory?.then(victory => victory ? this.finishRetainedVictory(store, victory) : undefined)
@@ -209,13 +260,21 @@ export class KnowledgeManager {
    * Count a received event's turn. Until the connection's latest check confirms which game it runs,
    * the turn waits with that check, which applies it on finding the live game and drops it
    * otherwise. After that, the live turn follows received turns on arrival, never moving back, so
-   * tools and actions see the current turn during a backlog.
+   * tools and actions see the current turn during a backlog. While the store awaits its resync,
+   * an earlier received turn lowers the read ceiling. The check keeps the lowest ceiling too, so
+   * an arrival while its store is still opening applies once the store is open.
    */
   private receiveTurn(connection: DllConnection, turn: number): void {
     const check = connection.check;
     if (!check) return;
-    if (!check.confirmed) check.heldTurn = Math.max(check.heldTurn, turn);
-    else if (connection.gameId === this.gameIdentity?.gameId) this.updateTurn(turn);
+    if (!check.confirmed) {
+      check.heldTurn = Math.max(check.heldTurn, turn);
+      check.heldMinTurn = Math.min(check.heldMinTurn, turn);
+    } else if (connection.gameId === this.gameIdentity?.gameId) {
+      check.ceiling = Math.min(check.ceiling, turnStartId(turn));
+      this.knowledgeStore?.limitReads(turnStartId(turn));
+      this.updateTurn(turn);
+    }
   }
 
   /**
@@ -271,10 +330,20 @@ export class KnowledgeManager {
    * this check's outcome.
    */
   private checkGameContext(connection: DllConnection): Promise<void> {
-    const check: ContextCheck = { store: Promise.resolve(undefined), heldTurn: -1, confirmed: false };
+    const check: ContextCheck = {
+      store: Promise.resolve(undefined), heldTurn: -1, heldMinTurn: Infinity, confirmed: false, ceiling: Infinity,
+      settled: false,
+    };
     const run = this.serialize(async () => {
-      if (this.shuttingDown || this.connection !== connection) return undefined;
-      return await this.checkGameContextNow(connection, check);
+      let verified: KnowledgeStore | undefined;
+      try {
+        if (!this.shuttingDown && this.connection === connection) verified = await this.checkGameContextNow(connection, check);
+      } finally {
+        // Settled within the serialized task, so it holds before anything queued after the check runs
+        check.verified = verified;
+        check.settled = true;
+      }
+      return verified;
     });
     check.store = run.catch(() => undefined);
     connection.check = check;
@@ -291,14 +360,25 @@ export class KnowledgeManager {
     try {
       const gameIdentity = await syncGameIdentity();
       if (!gameIdentity || this.connection !== connection) return undefined;
-      if (connection.gameId !== undefined && connection.gameId !== gameIdentity.gameId) {
-        // The DLL loaded another game unseen. Check it as a new connection; the turns held by this
-        // check belong to the new game.
-        logger.info(`The DLL now runs game ${gameIdentity.gameId} instead of ${connection.gameId}; checking it as a new connection`);
+      const otherGame = connection.gameId !== undefined && connection.gameId !== gameIdentity.gameId;
+      // The same game at an earlier turn than MCP has received is an earlier save of it
+      const rewound = connection.gameId !== undefined && connection.gameId === gameIdentity.gameId &&
+        this.gameIdentity?.gameId === gameIdentity.gameId && gameIdentity.turn < this.gameIdentity.turn;
+      if (otherGame || rewound) {
+        // The DLL loaded a save unseen, for example while the event stream was down. Check it as a
+        // new connection with a new timeline; the turns held by this check belong to the new load.
+        logger.info(otherGame
+          ? `The DLL now runs game ${gameIdentity.gameId} instead of ${connection.gameId}; checking it as a new connection`
+          : `The DLL reloaded game ${gameIdentity.gameId} at turn ${gameIdentity.turn}, before turn ${this.gameIdentity!.turn}; checking it as a new connection`);
         this.restartConnection(connection);
+        // The reloaded game's first event decides which recorded events it replaces
+        if (rewound) this.knowledgeStore?.setResyncing();
         if (!(await this.ensureEnumMappings(connection)) || this.connection !== connection) return undefined;
       }
       await this.registerCheckpointHooks(connection);
+      if (this.connection !== connection) return undefined;
+      // Read once per connection, before any report can read the connection's timeline
+      connection.tacticalFlavors ??= await readTacticalFlavorsSwitch() ?? false;
       if (this.connection !== connection) return undefined;
       if (gameIdentity.gameId !== this.gameIdentity?.gameId) {
         logger.info(`Game context change detected: ${this.gameIdentity?.gameId ?? "(empty)"} -> ${gameIdentity.gameId}`);
@@ -309,8 +389,10 @@ export class KnowledgeManager {
         this.confirmGame(connection, check, this.gameIdentity, connection.gameId === undefined ? gameIdentity : undefined);
         if (this.knowledgeStore) await this.refreshNewspaperGameCatalog();
       }
-      // The connection's events now belong to the store this check opened or confirmed
+      // The connection's events now belong to the store this check opened or confirmed. A store
+      // awaiting its resync reads below the ceiling frozen on confirmation.
       if (this.connection === connection && connection.gameId === gameIdentity.gameId && this.gameIdentity?.gameId === gameIdentity.gameId) {
+        this.knowledgeStore?.limitReads(check.ceiling);
         return this.knowledgeStore;
       }
     } catch (error) {
@@ -329,6 +411,9 @@ export class KnowledgeManager {
     connection.checkpointRegistered = undefined;
     connection.gameId = undefined;
     connection.captureWarnings = new Set();
+    connection.timeline = undefined;
+    connection.tacticalFlavors = undefined;
+    connection.directives = new Map();
   }
 
   /**
@@ -336,8 +421,11 @@ export class KnowledgeManager {
    * on a new connection, the live game starts from the turn and active player the game reported.
    * Without one, as on a later check of the same connection, both stay. Either way the turns the
    * check held count now if newer, and later received turns advance the live turn on arrival.
+   * Before any held turn is folded in, the check freezes its read ceiling: the start of the
+   * reported load turn, lowered to the earliest held turn. The connection gets its timeline here.
    */
   private confirmGame(connection: DllConnection, check: ContextCheck, live: GameIdentity, reported?: GameIdentity): void {
+    check.ceiling = turnStartId(Math.min(reported?.turn ?? Infinity, check.heldMinTurn));
     if (reported) {
       live.turn = reported.turn;
       live.activePlayerId = reported.activePlayerId;
@@ -345,6 +433,7 @@ export class KnowledgeManager {
     }
     live.turn = Math.max(live.turn, check.heldTurn);
     check.confirmed = true;
+    connection.timeline ??= randomUUID();
   }
 
   /**
@@ -445,6 +534,59 @@ export class KnowledgeManager {
   }
 
   /**
+   * The store the connection's latest check verified, once that check has finished, while it is
+   * still current and open. Undefined while a check is pending, so nothing that a pending check
+   * may close is ever served, and nothing here waits for a check.
+   */
+  private settledStore(connection: DllConnection | undefined): KnowledgeStore | undefined {
+    const check = connection?.check;
+    if (!check?.settled || this.connection !== connection) return undefined;
+    const store = check.verified;
+    return store && this.isActiveStore(store) && !store.isClosing() ? store : undefined;
+  }
+
+  /**
+   * The timeline reports read on: the current connection's, once its latest check has finished
+   * and verified the open store. Undefined while the connection or store is unverified or a check
+   * is pending, so no picture is served then. It never waits for a check, so a report admitted to
+   * a store cannot hold up the check that closes it; callers wait with {@link isGameVerified}
+   * before they are admitted.
+   */
+  async reportTimeline(): Promise<ReportTimeline | undefined> {
+    const connection = this.connection;
+    const store = this.settledStore(connection);
+    if (!store || !connection?.timeline) return undefined;
+    return { timeline: connection.timeline, store, tacticalFlavors: connection.tacticalFlavors ?? false };
+  }
+
+  /**
+   * Whether a report's timeline and store are still current, checked again before a report
+   * returns so a reconnect cannot splice two games into one result. A later check that is
+   * pending or verified nothing also makes the read stale.
+   */
+  isCurrentTimeline({ timeline, store }: Pick<ReportTimeline, 'timeline' | 'store'>): boolean {
+    const connection = this.connection;
+    return !!connection && connection.timeline === timeline && this.settledStore(connection) === store;
+  }
+
+  /**
+   * A recorder for the instructions of one action, bound to the connection current when the
+   * action starts. A completion that arrives after the connection changed or restarted for
+   * another game is dropped.
+   */
+  directiveRecorder(): DirectiveRecorder {
+    const connection = this.connection;
+    const directives = connection?.directives;
+    return (playerID, update) => {
+      if (!connection || !directives || this.connection !== connection || connection.directives !== directives) {
+        logger.debug(`Dropped an instruction for player ${playerID}: its connection has changed`);
+        return;
+      }
+      recordDirectiveUpdate(directives, playerID, update);
+    };
+  }
+
+  /**
    * Save and close the current game's store, leaving no active game. The store stays current while
    * its admitted work finishes, and the next game opens only after the close, including any cleanup
    * of an archived database, is done.
@@ -491,7 +633,8 @@ export class KnowledgeManager {
 
     // Notify our clients
     MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(),
-        parseInt(await this.getStore().getMetadata("lastID") ?? "-1"), { gameID: identity.gameId, startTurn: identity.startTurn });
+        parseInt(await this.getStore().getMetadata("lastID") ?? "-1"),
+        { gameID: identity.gameId, startTurn: identity.startTurn, Timeline: connection.timeline ?? null });
   }
 
   /** Save current rules for offline replay, retrying on reconnect if the last build failed. */

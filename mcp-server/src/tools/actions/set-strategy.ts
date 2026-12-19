@@ -111,10 +111,10 @@ class SetStrategyTool extends ActionTool<SetStrategyResultType> {
       map(s => retrieveEnumValue("MilitaryStrategy", s)).filter(s => s !== -1);
 
     // Call the parent execute with the strategy ID
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(otherArgs.PlayerID, grandStrategyId, economicStrategyIds, militaryStrategyIds);
     if (result.Success) {
       const store = this.getStore();
-      const lastRationale = (await store.getMutableKnowledge("StrategyChanges", otherArgs.PlayerID))?.Rationale ?? "Unknown";
 
       // Store the previous strategy with reason "Tweaked by In-Game AI"
       const previous = result.Result!;
@@ -132,6 +132,16 @@ class SetStrategyTool extends ActionTool<SetStrategyResultType> {
         MilitaryStrategies: militaryStrategies
       };
 
+      // Convert the numeric values back to string names for the response
+      const after = convertStrategyToNames({
+        GrandStrategy: grandStrategyId === -1 ? normalizedPrevious.GrandStrategy : grandStrategyId,
+        EconomicStrategies: economicStrategyIds ?? economicStrategies,
+        MilitaryStrategies: militaryStrategyIds ?? militaryStrategies,
+      });
+
+      recordDirective(otherArgs.PlayerID, { Strategy: { ...after, Rationale, Turn: turn } });
+      const lastRationale = (await store.getMutableKnowledge("StrategyChanges", otherArgs.PlayerID))?.Rationale ?? "Unknown";
+
       // Store the strategy
       const before = convertStrategyToNames(normalizedPrevious);
       await store.storeMutableKnowledge(
@@ -147,13 +157,6 @@ class SetStrategyTool extends ActionTool<SetStrategyResultType> {
         ["Rationale"], // Only ignore Rationale when checking for changes
         turn
       );
-
-      // Convert the numeric values back to string names for the response
-      const after = convertStrategyToNames({
-        GrandStrategy: grandStrategyId === -1 ? normalizedPrevious.GrandStrategy : grandStrategyId,
-        EconomicStrategies: economicStrategyIds ?? economicStrategies,
-        MilitaryStrategies: militaryStrategyIds ?? militaryStrategies,
-      });
 
       // Store the new strategy change in the database
       await store.storeMutableKnowledge(

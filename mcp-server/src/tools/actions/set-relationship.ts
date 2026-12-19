@@ -107,12 +107,16 @@ class SetRelationshipTool extends ActionTool<SetRelationshipResultType> {
     }
 
     // Call the parent execute with the relationship values
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(PlayerID, TargetID, Public, Private);
 
     if (result.Success && result.Result) {
       // Use the target player name from Lua result
       const targetName = result.Result.TargetPlayerName;
 
+      recordDirective(PlayerID, {
+        Relationships: { [String(TargetID)]: { Public, Private, Rationale, Turn: turn } }
+      });
       // Store the relationship change in the knowledge database
       const store = this.getStore();
       await store.storeTimedKnowledgeBatch(

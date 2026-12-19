@@ -63,7 +63,10 @@ function majorSnapshot(player: number) {
 
 /** A round-end capture with options for both living majors and global victory progress. */
 function roundSnapshot(turn: number) {
-  const options = (player: number) => ({ PlayerID: player, Technologies: {}, FirstTenets: {}, FirstTenet: -1, Ideology: -1 });
+  const options = (player: number) => ({
+    PlayerID: player, Technologies: {}, Policies: {}, PolicyBranches: {}, EconomicStrategies: {}, MilitaryStrategies: {},
+    FirstTenets: {}, FirstTenet: -1, Ideology: -1,
+  });
   return {
     PlayerSummaries: [{ Key: 0, Cities: 1, Population: turn, Gold: 1, GoldPerTurn: 1, Technologies: 1, Player0: 2, Player1: 1 }],
     CityInformations: {},
@@ -243,8 +246,10 @@ it('records a delayed backlog under each event turn and announces it in game ord
   expect(checked).toEqual(turnEnds);
   expect(notices.filter(n => n.event === 'PlayerDoneTurn' || n.event === 'PlayerDoTurn').map(n => n.latestID))
     .toEqual(backlog.filter(event => event.type !== 'BarbariansCampCleared').map(event => event.id));
-  // No checkpoint was read live, and the live turn never moved back.
-  expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
+  // No checkpoint was read live, and the live turn never moved back. The game never answered for
+  // identities, so the summarized player's missing one was asked for once, across all 19 rounds.
+  const requests = vi.mocked(LuaFunction.prototype.execute).mock.contexts.map(context => (context as LuaFunction).name);
+  expect(requests).toEqual(['getPlayerInformation']);
   expect(manager.getTurn()).toBe(100);
   expect(manager.getActivePlayerId()).toBe(0);
 
@@ -558,6 +563,7 @@ describe('connections and game switches', () => {
 
     // Recovery: the next check finds game one. A game one event received during it counts toward
     // the live turn once the check confirms the game, and its events are recorded there again.
+    game.turn = 81;
     const recovery = holdIdentity();
     const recovered = bridgeConnected();
     await recovery.started;

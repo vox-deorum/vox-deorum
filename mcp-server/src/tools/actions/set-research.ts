@@ -105,6 +105,7 @@ class SetResearchTool extends ActionTool<SetResearchResultType> {
     }
 
     // Call the parent execute with the technology ID
+    const recordDirective = this.directiveRecorder();
     const result = await super.call(PlayerID, techID);
 
     if (result.Success) {
@@ -129,6 +130,9 @@ class SetResearchTool extends ActionTool<SetResearchResultType> {
         delete result.Result.Previous;
       }
 
+      // The game's own name, so a captured selection can match it
+      const technology = techID === -1 ? "None" : retrieveEnumName("TechID", techID) ?? Technology;
+      recordDirective(PlayerID, { Research: { Technology: technology, Rationale, Turn: turn } });
       // Store the research decision in the knowledge database
       const store = this.getStore();
       await store.storeMutableKnowledge(

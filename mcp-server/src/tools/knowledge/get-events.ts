@@ -2,16 +2,19 @@
  * Tool for retrieving game events from the knowledge database
  */
 
-import { gameDatabase, knowledgeManager } from "../../server.js";
+import { gameDatabase } from "../../server.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { readEvents } from "../../knowledge/history.js";
+import type { Kysely, Selectable } from "kysely";
+import { readCheckpointRows, readEvents, selectSection } from "../../knowledge/history.js";
 import { redactEventResources } from "../../knowledge/helpers/event-redaction.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { MaxMajorCivs } from "../../knowledge/schema/base.js";
+import { MaxMajorCivs, worldSubject, type KnowledgeDatabase } from "../../knowledge/schema/base.js";
+import type { PlayerSummary } from "../../knowledge/schema/timed.js";
 import { parseVisibility } from "../../knowledge/helpers/visibility.js";
-import { getPlayerSummaries } from "../../knowledge/getters/player-summary.js";
+import { confirmReportBound, resolveReportBound } from "../../knowledge/report-bound.js";
+import { reportBoundFields } from "./report-wire.js";
 import pluralize from 'pluralize-esm'
 
 /**
@@ -23,7 +26,8 @@ const GetEventsInputSchema = z.object({
   After: z.number().optional().describe("Only filter events after the ID"),
   Before: z.number().optional().describe("Only filter events before or at the ID"),
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Player ID visibility filter"),
-  Original: z.boolean().optional().describe("Send out original events before consolidation")
+  Original: z.boolean().optional().describe("Send out original events before consolidation"),
+  ...reportBoundFields
 });
 
 /**
@@ -119,22 +123,23 @@ class GetEventsTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "Before", "After", "Original"],
+    autoComplete: ["PlayerID", "Before", "After", "Original", "AsOf", "Timeline"],
     markdownConfig: ["Turn {key}", "{key}"]
   }
 
   /**
-   * Execute the tool to retrieve game events
+   * Execute the tool to retrieve game events up to the request's bound
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const db = knowledgeManager.getStore().getDatabase();
-    
-    const events = await readEvents(db, args);
+    const { AsOf: _AsOf, Timeline: _Timeline, ...filters } = args;
+    const bound = await resolveReportBound(args);
+    const db = bound.store.getDatabase();
 
-    // Get the player
-    const player = args.PlayerID === undefined ? null :
-      await knowledgeManager.getStore().getMutableKnowledge("PlayerSummaries", args.PlayerID, undefined, async () => await getPlayerSummaries());
-    
+    const events = await readEvents(db, { ...filters, Bound: bound });
+
+    // Redact for the viewer's resource inventory at the bound; without it, hide every tracked resource
+    const player = args.PlayerID === undefined ? null : await readViewerSummary(db, args.PlayerID, bound.asOf);
+
     // Format the output
     const trackedResources = player?.Resources ? await getTrackedResourceNames() : undefined;
     const formattedEvents = events.map((event) => {
@@ -159,10 +164,25 @@ class GetEventsTool extends ToolBase {
       };
     });
     
+    confirmReportBound(bound);
     // If consolidation is requested, group events by turn
     if (!args.Original) return consolidateEventsByTurn(formattedEvents);
     return { events: formattedEvents };
   }
+}
+
+/**
+ * The viewer's own summary from the world picture selected at the bound. Without one the inventory
+ * is unknown, so an empty inventory hides every tracked resource.
+ */
+export async function readViewerSummary(
+  db: Kysely<KnowledgeDatabase>, playerID: number, asOf: number
+): Promise<Pick<Selectable<PlayerSummary>, "Resources">> {
+  const summariesAt = await selectSection(db, "PlayerSummaries", worldSubject, asOf);
+  const summary = summariesAt
+    ? (await readCheckpointRows(db, "PlayerSummaries", summariesAt.eventId, { column: "Key", value: playerID })).at(-1)
+    : undefined;
+  return { Resources: (summary?.Resources as Record<string, number> | null | undefined) ?? {} };
 }
 
 /**

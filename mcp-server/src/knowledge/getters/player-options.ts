@@ -5,7 +5,7 @@
 
 import { Selectable } from 'kysely';
 import { LuaFunction } from '../../bridge/lua-function.js';
-import { PlayerOptions } from '../schema/timed.js';
+import type { DirectiveContext, PlayerOptions } from '../schema/timed.js';
 import { knowledgeManager } from '../../server.js';
 import { retrieveEnumName } from '../helpers/enum.js';
 import { composeVisibility } from '../helpers/visibility.js';
@@ -15,7 +15,7 @@ import type { CheckpointAttribution } from '../store.js';
 export const waitingChoiceKinds = ["Research", "Policy", "Ideology"] as const;
 
 /** Live options include the strategist state and first-tenet window alongside fields that can be saved. */
-type LivePlayerOptions = Partial<Selectable<PlayerOptions>> & {
+type LivePlayerOptions = Partial<Omit<Selectable<PlayerOptions>, 'Waiting' | 'FirstTenetWindowOpen' | 'Directives'>> & {
   IsStrategist?: boolean;
   Waiting?: (typeof waitingChoiceKinds)[number][];
   FirstTenetWindowOpen?: boolean;
@@ -65,12 +65,23 @@ export async function getPlayerOptions(saving = true, playerID?: number): Promis
   return recordPlayerOptions(Array.isArray(response.result) ? response.result : [], saving);
 }
 
+/** What a turn checkpoint adds to the options rows it records. */
+export interface OptionsCapture {
+  /** Whether the rows come from a steered turn end, whose held choices are kept. */
+  waiting?: boolean;
+  /** Each player's instructions, frozen when the options were captured. */
+  directives?: Map<number, DirectiveContext | null>;
+}
+
 /**
- * Convert raw option lists to names and optionally save them without the live-only flags.
- * Live reads and turn checkpoints share this step; a checkpoint passes its attribution.
+ * Convert raw option lists to names and optionally save them. A saved row keeps the first-tenet
+ * window and its player's frozen instructions; it keeps the held choices only when it comes from
+ * a steered turn end, where an empty list means the game held nothing. The strategist mark is
+ * never saved. Live reads and turn checkpoints share this step; a checkpoint passes its
+ * attribution.
  */
 export async function recordPlayerOptions(
-  rawOptions: any[], saving = true, checkpoint?: CheckpointAttribution
+  rawOptions: any[], saving = true, checkpoint?: CheckpointAttribution, capture: OptionsCapture = {}
 ): Promise<LivePlayerOptions[]> {
   // Process and convert numeric IDs to names for all options
   // Note: Strategy blacklisting is now handled in CvLuaPlayer.cpp
@@ -97,11 +108,16 @@ export async function recordPlayerOptions(
     };
   });
 
-  // Save each player's choices and selections without the live flags.
+  // Save each player's choices and selections without the strategist mark.
   if (saving) await knowledgeManager.getStore().storeTimedKnowledgeBatch(
     'PlayerOptions',
-    processedResults.map(({ IsStrategist: _mark, Waiting: _waiting, FirstTenetWindowOpen: _window, ...data }) => ({
-      data,
+    processedResults.map(({ IsStrategist: _mark, Waiting: waiting, FirstTenetWindowOpen: window, ...data }) => ({
+      data: {
+        ...data,
+        Waiting: capture.waiting ? waiting ?? [] : null,
+        FirstTenetWindowOpen: window ? 1 : 0,
+        Directives: capture.directives?.get(data.PlayerID) ?? null
+      },
       visibilityFlags: composeVisibility([data.PlayerID]),
       checkpoint
     }))

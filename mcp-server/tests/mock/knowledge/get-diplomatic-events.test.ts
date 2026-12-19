@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedPlayer, setupStore } from '../helpers.js';
 import { connectToolClient, type ToolClient } from '../tool-client.js';
 import { applyVisibility, composeVisibility } from '../../../src/knowledge/helpers/visibility.js';
-import * as cityInfo from '../../../src/knowledge/getters/city-information.js';
+import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import createGetDiplomaticEventsTool from '../../../src/tools/knowledge/get-diplomatic-events.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 
@@ -11,12 +11,16 @@ let store: KnowledgeStore;
 let client: ToolClient;
 
 beforeEach(async () => {
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
   store = await setupStore(10);
   await seedPlayer(store, 0, { civilization: 'Rome' });
   await seedPlayer(store, 1, { civilization: 'Egypt', teamID: 4 });
   await seedPlayer(store, 2, { civilization: 'Greece' });
-  vi.spyOn(cityInfo, 'getCityInformations').mockResolvedValue([]);
+  // The events below are stored directly; reads see them as published by the end of turn 10.
+  vi.spyOn(store, 'readHeads').mockResolvedValue({ checkpointId: -1, eventId: 10_999_999, ceiling: Infinity });
   client = await connectToolClient(createGetDiplomaticEventsTool());
+  // Only reads must leave the game alone; store startup asks it for identities
+  vi.mocked(LuaFunction.prototype.execute).mockClear();
 });
 
 afterEach(async () => {
@@ -124,6 +128,22 @@ describe('get-diplomatic-events', () => {
       FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7, ResourceType: 'Uranium',
     });
     expect(result['5'][0]).not.toHaveProperty('TradedItems');
+  });
+
+  it('stops at the bound, never asks the game, and dates deal expiry by the bound\'s turn', async () => {
+    const deal = { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 5'], ToGives: ['Open Borders'] };
+    await seedEvent(5_000_001, 'DealMade', 5, { ...deal, StartTurn: 5, TurnsRemaining: 3 }, [0]);
+    await seedEvent(6_000_001, 'PlayerGifted', 6, { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 10 }, [0]);
+
+    expect(eventTypes(await client.call({ PlayerID: 0, AsOf: 5_000_001 }))).toEqual({ 5: ['DealMade'] });
+    expect(await client.call({ PlayerID: 0, AsOf: -1 })).toEqual({});
+    await expect(client.call({ PlayerID: 0, Timeline: 'another' })).rejects.toThrow(/TIMELINE_MISMATCH/);
+    const atDeal = await client.call({ PlayerID: 0, AsOf: 5_000_001, Formatted: true });
+    const newest = await client.call({ PlayerID: 0, Formatted: true });
+    // The same deal is dated by each bound's turn: 5 at the deal, 10 at the newest bound
+    expect(atDeal['5'][0]).toContain('will expire at turn 8');
+    expect(newest['5'][0]).toContain('expired at turn 8');
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
   it('formats full deals, empty Lua sides, and omitted sides in one history', async () => {

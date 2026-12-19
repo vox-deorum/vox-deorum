@@ -274,6 +274,8 @@ describe('ordinary event intake', () => {
   });
 
   it('records player, city, option and victory snapshots at barbarian turn end only', async () => {
+    // With the summarized player's identity known, recording never asks the game
+    await seedPlayer(store, 1);
     vi.mocked(LuaFunction.prototype.execute).mockClear();
     /** A round-end capture with one player, one city, one option set and victory progress. */
     const round = (population: number) => ({ snapshot: {
@@ -287,7 +289,8 @@ describe('ordinary event intake', () => {
         HappinessDelta: 0, RazingTurns: 0, ResistanceTurns: 0, BuildingCount: 0,
         Wonders: [], ImportantBuildings: [], GreatWorkCount: 0, ProductionTurnsLeft: 0,
       }],
-      PlayerOptions: [{ PlayerID: 1, Technologies: {}, FirstTenets: {}, FirstTenet: -1, Ideology: -1 }],
+      PlayerOptions: [{ PlayerID: 1, Technologies: {}, Policies: {}, PolicyBranches: {}, EconomicStrategies: {},
+        MilitaryStrategies: {}, FirstTenets: {}, FirstTenet: -1, Ideology: -1 }],
       VictoryProgress: [{
         DominationVictory: {}, ScienceVictory: { Contender: population }, CulturalVictory: {}, DiplomaticVictory: {},
       }],

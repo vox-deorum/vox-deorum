@@ -1,229 +1,271 @@
-/** Exercise live options and saved selections through an MCP client backed by an in-memory store. */
+/**
+ * Read recorded options through an MCP client backed by an in-memory store: captured choices,
+ * reasons that match them, frozen instructions, and control only at a seat's own steered turn end.
+ */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, seedPlayer } from '../helpers.js';
+import { setupStore, seedPlayer, recordTurnEnd, useTimeline } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
-import * as playerPersona from '../../../src/knowledge/getters/player-persona.js';
-import * as playerStrategy from '../../../src/knowledge/getters/player-strategy.js';
+import { gameDatabase } from '../../../src/server.js';
 import * as strategyLoader from '../../../src/utils/strategies/loader.js';
-import * as tacticalFlavors from '../../../src/utils/strategies/tactical-flavors.js';
 import { getTool } from '../../../src/tools/index.js';
 import createGetOptionsTool from '../../../src/tools/knowledge/get-options.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveContext } from '../../../src/knowledge/schema/timed.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createGetOptionsTool();
-const originalEconomicStrategy = enumMappings.EconomicStrategy;
-const originalMilitaryStrategy = enumMappings.MilitaryStrategy;
-const originalPolicyID = enumMappings.PolicyID;
-const originalBranchType = enumMappings.BranchType;
-const originalTechID = enumMappings.TechID;
+const injectedEnums = ['GrandStrategy', 'EconomicStrategy', 'MilitaryStrategy', 'TechID', 'PolicyID', 'BranchType'] as const;
+const originalEnums = Object.fromEntries(injectedEnums.map(name => [name, enumMappings[name]]));
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
 
-beforeEach(async () => {
-  store = await setupStore(10);
-  // getPlayerRelationships validates the player against stored PlayerInformations.
-  await seedPlayer(store, 0, { civilization: 'Rome', teamID: 0 });
-  // The GrandStrategy options list reads this enum; the mock tier never loads it from a game DB.
-  enumMappings.GrandStrategy = { 0: 'None', 1: 'Capitalist' };
+/** Rome's raw options as `readPlayerOptions` returns them, with an empty Lua table for empty lists. */
+function options(overrides: Record<string, unknown> = {}) {
+  return {
+    PlayerID: 0, EconomicStrategies: [10], MilitaryStrategies: [20], Technologies: [100, 101], NextResearch: 101,
+    Policies: {}, PolicyBranches: [1], NextPolicy: null, NextBranch: null, FirstTenets: {}, FirstTenet: -1, Ideology: -1,
+    Waiting: {}, FirstTenetWindowOpen: false, ...overrides,
+  };
+}
 
-  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: true, result: [{ PlayerID: 0 }] });
-  // Persona/strategy cache reads would otherwise fall back to their own Lua getters.
-  vi.spyOn(playerPersona, 'getPlayerPersona').mockResolvedValue(null);
-  vi.spyOn(playerStrategy, 'getPlayerStrategy').mockResolvedValue(null);
+/** Every persona column with one value. */
+function persona(value = 5): Record<string, number> {
+  return Object.fromEntries([
+    'VictoryCompetitiveness', 'WonderCompetitiveness', 'MinorCivCompetitiveness', 'Boldness',
+    'WarBias', 'HostileBias', 'WarmongerHate', 'NeutralBias', 'FriendlyBias', 'GuardedBias', 'AfraidBias',
+    'DiplomaticBalance', 'Friendliness', 'WorkWithWillingness', 'WorkAgainstWillingness', 'Loyalty',
+    'MinorCivFriendlyBias', 'MinorCivNeutralBias', 'MinorCivHostileBias', 'MinorCivWarBias',
+    'DenounceWillingness', 'Forgiveness', 'Meanness', 'Neediness', 'Chattiness', 'DeceptiveBias',
+  ].map(field => [field, value]));
+}
+
+/** Rome's steered turn end with its own options, strategy and persona, and the instructions since the last capture. */
+async function steered(eventId: number, overrides: Record<string, unknown> = {}, directives?: DirectiveContext) {
+  await recordTurnEnd(store, eventId, 0, {
+    Steered: true,
+    PlayerOptions: [options(overrides), options({ PlayerID: 1 })],
+    PlayerStrategy: { GrandStrategy: 1, EconomicStrategies: [10], MilitaryStrategies: [20] },
+    PlayerPersona: persona(),
+  }, directives ? { directives: new Map([[0, directives]]) } : {});
+}
+
+/** A round end with options for Rome and Greece. */
+async function round(eventId: number, overrides: Record<string, unknown> = {}, directives?: DirectiveContext) {
+  await recordTurnEnd(store, eventId, 63, {
+    PlayerOptions: [options(overrides), options({ PlayerID: 1 })],
+  }, directives ? { directives: new Map([[0, directives]]) } : {});
+}
+
+beforeEach(async () => {
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
+  // Recording a turn end localizes its payload, which needs the absent localization DB
+  vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
+  store = await setupStore(100);
+  await seedPlayer(store, 0, { civilization: 'Rome', teamID: 0 });
+  await seedPlayer(store, 1, { civilization: 'Greece', teamID: 1 });
+  Object.assign(enumMappings, {
+    GrandStrategy: { 0: 'None', 1: 'Capitalist', 2: 'Conquest' },
+    EconomicStrategy: { 10: 'Growth' },
+    MilitaryStrategy: { 20: 'Defense' },
+    TechID: { 100: 'Pottery', 101: 'Writing' },
+    PolicyID: { 10: 'Aristocracy', 20: 'Hero of the People', 21: 'Avant Garde' },
+    BranchType: { 1: 'Liberty', 2: 'Order' },
+  });
   // The database summary tools would hit the game DB, which the mock tier lacks.
   vi.spyOn(getTool('getTechnology')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(getTool('getPolicy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(getTool('getEconomicStrategy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(getTool('getMilitaryStrategy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(strategyLoader, 'loadGrandStrategyDescriptions').mockResolvedValue({ Capitalist: 'Long-term direction' });
-  vi.spyOn(tacticalFlavors, 'isTacticalFlavorsEnabled').mockResolvedValue(false);
-
+  vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({
+    Offense: 'Attack preference', HoldCity: 'City defense preference',
+  });
   client = await connectToolClient(tool);
+  vi.mocked(LuaFunction.prototype.execute).mockClear();
 });
 
 afterEach(async () => {
   await client.close();
   vi.restoreAllMocks();
-  delete (enumMappings as any).GrandStrategy;
-  if (originalEconomicStrategy) enumMappings.EconomicStrategy = originalEconomicStrategy;
-  else delete enumMappings.EconomicStrategy;
-  if (originalMilitaryStrategy) enumMappings.MilitaryStrategy = originalMilitaryStrategy;
-  else delete enumMappings.MilitaryStrategy;
-  if (originalPolicyID) enumMappings.PolicyID = originalPolicyID;
-  else delete enumMappings.PolicyID;
-  if (originalBranchType) enumMappings.BranchType = originalBranchType;
-  else delete enumMappings.BranchType;
-  if (originalTechID) enumMappings.TechID = originalTechID;
-  else delete enumMappings.TechID;
+  for (const name of injectedEnums) {
+    if (originalEnums[name]) (enumMappings as any)[name] = originalEnums[name];
+    else delete (enumMappings as any)[name];
+  }
   await store.close();
 });
 
-/** Seed this player's PolicyChanges row (what set-policy writes when the selection is made/cleared). */
-async function seedPolicy(policy: string, isBranch: number, rationale: string): Promise<void> {
-  await store.storeMutableKnowledge('PolicyChanges', 0, { Policy: policy, IsBranch: isBranch, Rationale: rationale });
-}
+describe('get-options: control', () => {
+  it('shows the mark and held choices only at the requested player\'s own steered turn end', async () => {
+    await round(99_000_050);
+    await steered(100_000_010, { Waiting: ['Research', 'Policy'], NextResearch: null });
+    await recordTurnEnd(store, 100_000_020, 1, { PlayerOptions: [options({ PlayerID: 1 })] });
+    await round(100_000_050);
 
-describe('get-options: live strategist status', () => {
-  it('should report the current mark and waits even when options are already saved', async () => {
-    await store.storeTimedKnowledge('PlayerOptions', { data: { PlayerID: 0 }, turn: 9 });
-    vi.mocked(LuaFunction.prototype.execute)
-      .mockResolvedValueOnce({ success: true, result: [
-        { PlayerID: 0, IsStrategist: true, Waiting: ['Research', 'Policy', 'Ideology'] },
-      ] })
-      .mockResolvedValueOnce({ success: true, result: [
-        { PlayerID: 0, IsStrategist: false, Waiting: {} },
-        { PlayerID: 1, IsStrategist: true, Waiting: ['Policy'] },
-      ] });
+    const own = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
+    expect(own).toMatchObject({ IsStrategist: true, Waiting: ['Research', 'Policy'], _Turn: 100 });
+    // A round end, another player's turn end, an unmarked major or an event without a checkpoint confers nothing.
+    for (const [PlayerID, AsOf] of [[0, 100_000_050], [0, 100_000_020], [1, 100_000_020], [1, 100_000_010], [0, 100_000_011]]) {
+      const report = await client.call({ PlayerID, AsOf });
+      expect(report.IsStrategist, `${PlayerID} at ${AsOf}`).toBe(false);
+      expect(report, `${PlayerID} at ${AsOf}`).not.toHaveProperty('Waiting');
+    }
+    // A newest read omits both.
+    const newest = await client.call({ PlayerID: 0 });
+    expect(newest).not.toHaveProperty('IsStrategist');
+    expect(newest).not.toHaveProperty('Waiting');
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
+  });
 
-    expect(await client.call({ PlayerID: 0 })).toMatchObject({
-      IsStrategist: true,
-      Waiting: ['Research', 'Policy', 'Ideology'],
-    });
-    expect(LuaFunction.prototype.execute).toHaveBeenCalledWith(0);
-    const after = await client.call({ PlayerID: 0 });
-    expect(after.IsStrategist).toBe(false);
-    expect(after).not.toHaveProperty('Waiting');
+  it('proves the mark at a steered turn end whose options failed, without held choices', async () => {
+    await round(99_000_050);
+    await recordTurnEnd(store, 100_000_010, 0, { Steered: true, PlayerOptions: 'malformed' });
+    const report = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
+    expect(report).toMatchObject({ IsStrategist: true, _Turn: 99 });
+    expect(report).not.toHaveProperty('Waiting');
+  });
+
+  it('answers NO_PICTURE without recorded options, and for AsOf -1', async () => {
+    await expect(client.call({ PlayerID: 0 })).rejects.toThrow(/NO_PICTURE/);
+    await round(99_000_050);
+    await expect(client.call({ PlayerID: 0, AsOf: -1 })).rejects.toThrow(/NO_PICTURE/);
+    await expect(client.call({ PlayerID: 0, Timeline: 'another' })).rejects.toThrow(/TIMELINE_MISMATCH/);
+    expect((await client.call({ PlayerID: 0 }))._Turn).toBe(99);
   });
 });
 
-describe('get-options: first tenets and ideology', () => {
-  beforeEach(() => {
-    enumMappings.PolicyID = { 10: 'Aristocracy', 20: 'Hero of the People', 21: 'Avant Garde' };
-    enumMappings.BranchType = { 1: 'Order' };
-    vi.mocked(getTool('getPolicy')!.getSummaries).mockResolvedValue([
-      { Type: 'POLICY_ARISTOCRACY', Name: 'Aristocracy', Branch: 'Tradition', Level: null, Help: 'Build wonders faster' },
-      { Type: 'POLICY_HERO_OF_THE_PEOPLE', Name: 'Hero of the People', Branch: 'Order', Level: 1, Help: 'Hero of the People\nEarn great people faster' },
-      { Type: 'POLICY_AVANT_GARDE', Name: 'Avant Garde', Branch: 'Freedom', Level: 1, Help: 'Earn more great people' },
-    ]);
+describe('get-options: choices and reasons', () => {
+  it('renders the captured choices, with a reason only for the same selection and kind', async () => {
+    await steered(100_000_010, { NextResearch: 101, NextBranch: 1 }, {
+      Research: { Technology: 'Writing', Rationale: 'Unlock libraries', Turn: 100 },
+      Policy: { Policy: 'Liberty', IsBranch: true, Rationale: 'expand', Turn: 100 },
+    });
+    const matching = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
+    expect(matching.Technology).toEqual({ Next: 'Writing', Rationale: 'Unlock libraries' });
+    expect(matching.Policy).toEqual({ Next: 'Liberty (New Branch)', Rationale: 'expand' });
+
+    // The game picked something else, or the same name as a different kind.
+    await steered(101_000_010, { NextResearch: 100, NextPolicy: 10 }, {
+      Policy: { Policy: 'Aristocracy', IsBranch: true, Rationale: 'build wonders', Turn: 101 },
+    });
+    const mismatched = await client.call({ PlayerID: 0, AsOf: 101_000_010 });
+    expect(mismatched.Technology).toEqual({ Next: 'Pottery' });
+    expect(mismatched.Policy).toEqual({ Next: 'Aristocracy (Policy)' });
+
+    // A cleared selection shows no reason.
+    await steered(102_000_010, { NextResearch: null }, { Research: { Technology: 'None', Rationale: 'done', Turn: 102 } });
+    expect((await client.call({ PlayerID: 0, AsOf: 102_000_010 })).Technology).toEqual({ Next: 'None' });
+
+    // Earlier bounds still read their own capture.
+    expect((await client.call({ PlayerID: 0, AsOf: 100_000_010 })).Technology).toEqual({ Next: 'Writing', Rationale: 'Unlock libraries' });
   });
 
-  it('should show ideology and label first tenets once the window opens', async () => {
-    vi.mocked(LuaFunction.prototype.execute)
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, Ideology: -1, FirstTenet: -1 }] })
-      .mockResolvedValueOnce({ success: true, result: [
-        { PlayerID: 0, FirstTenetWindowOpen: true, FirstTenets: {} },
-      ] })
-      .mockResolvedValueOnce({ success: true, result: [
-        { PlayerID: 0, FirstTenetWindowOpen: true, FirstTenets: [20, 21], Policies: [10] },
-      ] });
+  it('shows the queued first tenet and its reason once the window opens', async () => {
+    vi.mocked(getTool('getPolicy')!.getSummaries).mockResolvedValue([
+      { Type: 'POLICY_HERO_OF_THE_PEOPLE', Name: 'Hero of the People', Branch: 'Order', Level: 1, Help: 'Earn great people faster' },
+      { Type: 'POLICY_AVANT_GARDE', Name: 'Avant Garde', Branch: 'Freedom', Level: 1, Help: 'Earn more great people' },
+    ] as any);
+    await steered(100_000_010, { PolicyBranches: {} });
+    expect(await client.call({ PlayerID: 0, AsOf: 100_000_010 })).not.toHaveProperty('Ideology');
 
-    expect(await client.call({ PlayerID: 0 })).not.toHaveProperty('Ideology');
-    const open = await client.call({ PlayerID: 0 });
-    expect(open.Ideology).toEqual({ Current: 'None', FirstTenet: 'None' });
-    expect(open.Options.Policies).toEqual({});
-
-    const result = await client.call({ PlayerID: 0 });
-    expect(result.Options.Policies).toEqual({
-      'Aristocracy (Continuing Tradition Branch)': 'Build wonders faster',
+    await steered(101_000_010, { PolicyBranches: {}, FirstTenetWindowOpen: true, FirstTenets: [20, 21], FirstTenet: 20 }, {
+      Tenet: { Tenet: 'Hero of the People', Rationale: 'earn great people', Turn: 101 },
+    });
+    const open = await client.call({ PlayerID: 0, AsOf: 101_000_010 });
+    expect(open.Ideology).toEqual({ Current: 'None', FirstTenet: 'Hero of the People', Rationale: 'earn great people' });
+    expect(open.Options.Policies).toEqual({
       'Hero of the People (First Tenet of Ideology Order)': 'Earn great people faster',
       'Avant Garde (First Tenet of Ideology Freedom)': 'Earn more great people',
     });
+
+    await steered(102_000_010, { PolicyBranches: {}, FirstTenetWindowOpen: true, FirstTenets: [20, 21], FirstTenet: 21 });
+    expect((await client.call({ PlayerID: 0, AsOf: 102_000_010 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'Avant Garde' });
+
+    await steered(103_000_010, { PolicyBranches: {}, Ideology: 2 });
+    expect((await client.call({ PlayerID: 0, AsOf: 103_000_010 })).Ideology).toEqual({ Current: 'Order' });
   });
 
-  it('shows both queued picks and uses the live slot to decide whether to show the first-tenet rationale', async () => {
-    await seedPolicy('Aristocracy', 0, 'build wonders');
-    await store.storeMutableKnowledge('IdeologyChanges', 0, { Tenet: 'Hero of the People', Rationale: 'earn great people' });
-    vi.mocked(LuaFunction.prototype.execute)
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenet: 20, NextPolicy: 10, Ideology: -1 }] })
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenetWindowOpen: true, FirstTenet: 21, Ideology: -1 }] })
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenetWindowOpen: true, FirstTenet: -1, Ideology: -1 }] })
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenet: 20, Ideology: 1, Policies: [20] }] });
+  it('explains captured strategy and persona values only when the instruction set them', async () => {
+    await steered(100_000_010, {}, {
+      Strategy: { GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'], Rationale: 'Grow rich', Turn: 100 },
+      Persona: { Values: { Boldness: 5 }, Rationale: 'Stay bold', Turn: 100 },
+    });
+    const matching = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
+    expect(matching.Strategy).toEqual({
+      GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'], Rationale: 'Grow rich',
+    });
+    expect(matching.Persona).toMatchObject({ Boldness: 5, Rationale: 'Stay bold' });
 
-    const pending = await client.call({ PlayerID: 0 });
-    expect(pending.Policy).toEqual({ Next: 'Aristocracy (Policy)', Rationale: 'build wonders' });
-    expect(pending.Ideology).toEqual({ Current: 'None', FirstTenet: 'Hero of the People', Rationale: 'earn great people' });
-    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'Avant Garde' });
-    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'None' });
-
-    const adopted = await client.call({ PlayerID: 0 });
-    expect(adopted.Ideology).toEqual({ Current: 'Order' });
-    expect(adopted.Options.Policies).toEqual({ 'Hero of the People (Level 1 Tenet of Ideology Order)': 'Earn great people faster' });
-  });
-});
-
-describe('get-options: saved policy selections', () => {
-  it('should omit rationale when no policy is selected or the selection was cleared', async () => {
-    expect((await client.call({ PlayerID: 0 })).Policy).toEqual({ Next: 'None' });
-
-    await seedPolicy('None', 1, 'Branch completed');
-    expect((await client.call({ PlayerID: 0 })).Policy).toEqual({ Next: 'None' });
-  });
-
-  it('should report a queued branch and its replacement policy with their own rationales', async () => {
-    enumMappings.BranchType = { 1: 'Liberty' };
-    enumMappings.PolicyID = { 10: 'Aristocracy' };
-    vi.mocked(LuaFunction.prototype.execute)
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, NextBranch: 1 }] })
-      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, NextPolicy: 10 }] });
-
-    await seedPolicy('Liberty', 1, 'expand');
-    expect((await client.call({ PlayerID: 0 })).Policy).toEqual({ Next: 'Liberty (New Branch)', Rationale: 'expand' });
-
-    await seedPolicy('Aristocracy', 0, 'build wonders');
-    expect((await client.call({ PlayerID: 0 })).Policy).toEqual({ Next: 'Aristocracy (Policy)', Rationale: 'build wonders' });
+    // The game AI changed course: the captured values stay, the reasons go.
+    await steered(101_000_010, {}, {
+      Strategy: { GrandStrategy: 'Conquest', Rationale: 'Attack', Turn: 101 },
+      Persona: { Values: { Boldness: 9 }, Rationale: 'Be bolder', Turn: 101 },
+    });
+    const mismatched = await client.call({ PlayerID: 0, AsOf: 101_000_010 });
+    expect(mismatched.Strategy).toEqual({ GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'] });
+    expect(mismatched.Persona).toMatchObject({ Boldness: 5 });
+    expect(mismatched.Persona).not.toHaveProperty('Rationale');
   });
 });
 
-describe('get-options: report modes', () => {
-  it('should default to Strategy and show tactical flavors in Flavor mode only when enabled', async () => {
-    enumMappings.EconomicStrategy = { 10: 'Growth' };
-    enumMappings.MilitaryStrategy = { 20: 'Defense' };
-    await store.storeMutableKnowledge('StrategyChanges', 0, {
-      GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'],
-      Rationale: 'Protect the economy',
-    });
-    // The saved row has numeric values for the entire flavor catalog.
-    const defaults = Object.fromEntries(Object.keys(await strategyLoader.loadFlavorDescriptions()).map(name => [name, 50]));
-    await store.storeMutableKnowledge('FlavorChanges', 0, {
-      ...defaults, GrandStrategy: 'Capitalist', Offense: 72, HoldCity: 80, Rationale: 'Protect border cities',
-    });
-    enumMappings.TechID = { 100: 'Pottery', 101: 'Writing' };
-    await store.storeMutableKnowledge('ResearchChanges', 0, { Technology: 'Writing', Rationale: 'Unlock libraries' });
-    vi.mocked(getTool('getTechnology')!.getSummaries).mockResolvedValue([
-      { Name: 'Pottery', Help: 'Unlocks the Granary' },
-    ] as any);
-    vi.mocked(LuaFunction.prototype.execute).mockResolvedValue({
-      success: true,
-      result: [{ PlayerID: 0, EconomicStrategies: [10], MilitaryStrategies: [20], Technologies: [100], NextResearch: 101 }],
-    });
-    vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({
-      Offense: 'Attack preference', HoldCity: 'City defense preference',
-    });
-    vi.mocked(getTool('getEconomicStrategy')!.getSummaries).mockResolvedValue([
-      { Type: 'Growth', Description: 'Expand the economy' },
-    ] as any);
-    vi.mocked(getTool('getMilitaryStrategy')!.getSummaries).mockResolvedValue([
-      { Type: 'Defense', Description: 'Protect the empire' },
-    ] as any);
+describe('get-options: recorded instructions', () => {
+  it('keeps flavors and relationships as recorded with each capture, and empties flavors without history or after a clear', async () => {
+    // A loaded save without flavor history still lists the flavor choices.
+    await round(99_000_050);
+    const none = await client.call({ PlayerID: 0, Mode: 'Flavor' });
+    expect(none.Strategy).toEqual({ Flavors: {} });
+    expect(none.Options.Flavors).toEqual({ Offense: 'Attack preference' });
+    expect(none).not.toHaveProperty('Relationships');
 
-    const strategy = await client.call({ PlayerID: 0 });
-    expect(strategy.Strategy).toEqual({
-      GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'],
-      Rationale: 'Protect the economy',
+    await steered(100_000_010, {}, {
+      Flavors: { Flavors: { Offense: 72, HoldCity: 80 }, GrandStrategy: 'Capitalist', Rationale: 'Protect border cities', Turn: 100 },
+      Relationships: { 1: { Public: 10, Private: -5, Rationale: 'Wary of Greece', Turn: 100 } },
     });
-    expect(strategy.Options).toMatchObject({
-      GrandStrategies: { Capitalist: 'Long-term direction' },
-      EconomicStrategies: { Growth: 'Expand the economy' },
-      MilitaryStrategies: { Defense: 'Protect the empire' },
-      Technologies: { Pottery: 'Unlocks the Granary' },
-    });
-    expect(strategy.Technology).toEqual({ Next: 'Writing', Rationale: 'Unlock libraries' });
-    expect(strategy.Options).not.toHaveProperty('Flavors');
+    // A later capture carries the frozen instructions forward.
+    await round(100_000_050);
+    for (const AsOf of [100_000_010, 100_000_050]) {
+      const flavors = await client.call({ PlayerID: 0, Mode: 'Flavor', AsOf });
+      expect(flavors.Strategy, `${AsOf}`).toEqual({ GrandStrategy: 'Capitalist', Flavors: { Offense: 72 }, Rationale: 'Protect border cities' });
+      expect(flavors.Relationships, `${AsOf}`).toEqual({ Greece: { Public: 10, Private: -5, Rationale: 'Wary of Greece', UpdatedTurn: 100 } });
+    }
+    // Earlier bounds stay without them.
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor', AsOf: 99_000_050 })).Strategy).toEqual({ Flavors: {} });
 
-    const disabled = await client.call({ PlayerID: 0, Mode: 'Flavor' });
-    expect(disabled.Strategy).toMatchObject({
-      GrandStrategy: 'Capitalist', Flavors: { Offense: 72 }, Rationale: 'Protect border cities',
-    });
-    expect(disabled.Strategy).not.toHaveProperty('EconomicStrategies');
-    expect(disabled.Options.Flavors).toEqual({ Offense: 'Attack preference' });
-    expect(disabled.Strategy.Flavors).not.toHaveProperty('HoldCity');
+    useTimeline(store, 'tactical-timeline', true);
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy.Flavors).toEqual({ Offense: 72, HoldCity: 80 });
 
-    vi.mocked(tacticalFlavors.isTacticalFlavorsEnabled).mockResolvedValue(true);
-    const enabled = await client.call({ PlayerID: 0, Mode: 'Flavor' });
-    expect(enabled.Options.Flavors).toEqual({ Offense: 'Attack preference', HoldCity: 'City defense preference' });
-    expect(enabled.Strategy.Flavors).toMatchObject({ Offense: 72, HoldCity: 80 });
+    await round(101_000_050, {}, { Flavors: { Flavors: {}, Cleared: true, Rationale: '', Turn: 101 } });
+    // The captured grand strategy stays; the cleared flavors and their reason go.
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy).toEqual({ GrandStrategy: 'Capitalist', Flavors: {} });
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
+  });
+
+  it('does not substitute the requested grand strategy or explain a captured mismatch in Flavor mode', async () => {
+    const flavors = { Flavors: { Offense: 72 }, GrandStrategy: 'Conquest', Rationale: 'Attack', Turn: 99 };
+    await round(99_000_050, {}, { Flavors: flavors });
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy).toEqual({ Flavors: { Offense: 72 } });
+    await steered(100_000_010);
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy).toEqual({
+      GrandStrategy: 'Capitalist', Flavors: { Offense: 72 },
+    });
+  });
+
+  it('seeds a recapture after a rewind only from the instructions frozen at retained captures', async () => {
+    const writing = { Technology: 'Writing', Rationale: 'Unlock libraries', Turn: 99 };
+    await steered(99_000_010, {}, { Research: writing });
+    await steered(100_000_010, { NextResearch: 100 }, { Research: { Technology: 'Pottery', Rationale: 'Pots first', Turn: 100 } });
+    expect((await client.call({ PlayerID: 0 })).Technology).toEqual({ Next: 'Pottery', Rationale: 'Pots first' });
+
+    // A save of turn 100 loads, undoing turn 100's instruction. The replayed turn end arrives on a
+    // new connection that has recorded no instruction since.
+    store.setResyncing();
+    await steered(100_000_010);
+    expect((await client.call({ PlayerID: 0 })).Technology).toEqual({ Next: 'Writing', Rationale: 'Unlock libraries' });
+    expect(await store.getDatabase().selectFrom('PlayerOptions').select(['CheckpointEventID', 'Directives'])
+      .where('PlayerID', '=', 0).where('CheckpointEventID', 'is not', null).orderBy('CheckpointEventID').execute()).toEqual([
+      { CheckpointEventID: 99_000_010, Directives: { Research: writing } },
+      { CheckpointEventID: 100_000_010, Directives: { Research: writing } },
+    ]);
   });
 });

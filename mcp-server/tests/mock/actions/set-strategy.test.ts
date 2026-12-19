@@ -9,19 +9,22 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, actionPushes } from '../helpers.js';
+import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import createSetStrategyTool from '../../../src/tools/actions/set-strategy.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
+import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
 import { connectToolClient } from '../tool-client.js';
 
 const tool = createSetStrategyTool();
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
+let directives: DirectiveUpdates;
 
 beforeEach(async () => {
   store = await setupStore(10);
+  directives = captureDirectives();
   enumMappings.GrandStrategy = { 1: 'Conquest', 2: 'Culture' };
   enumMappings.EconomicStrategy = { 10: 'Growth', 11: 'Trade' };
   enumMappings.MilitaryStrategy = { 20: 'War', 21: 'Defense' };
@@ -100,6 +103,10 @@ describe('set-strategy', () => {
     expect(pushes[0]).toMatchObject({ playerID: 0, actionType: 'strategy', replayPrefix: 'Strategies', rationale: 'Switch to wide', turn: 10 });
     expect(pushes[0].summary).toContain('Conquest');
     expect(pushes[0].summary).toContain('Culture');
+    // Only the instructed strategies, never the in-game AI's previous ones
+    expect(directives).toEqual(new Map([[0, { Strategy: {
+      GrandStrategy: 'Culture', EconomicStrategies: ['Trade'], MilitaryStrategies: ['Defense'], Rationale: 'Switch to wide', Turn: 10,
+    } }]]));
   });
 
   it('pushes no replay action when the strategies are unchanged', async () => {
@@ -136,5 +143,6 @@ describe('set-strategy', () => {
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('StrategyChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
   });
 });
