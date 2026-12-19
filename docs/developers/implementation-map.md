@@ -26,7 +26,7 @@ No module owns the paths below. Leave them alone:
 
 ## bridge-service
 
-- **Docs:** `docs/developers/bridge-service/`, `bridge-service/README.md`, and the pages directly in `bridge-service/docs/`: `api-reference.md`, `event-pipe.md`, `message-types.md`, `protocol.md`.
+- **Docs:** `docs/developers/bridge-service/`, `bridge-service/README.md`, and the pages directly in `bridge-service/docs/`: `api-reference.md`, `event-pipe.md`, `message-types.md`, `protocol.md`. Also maintain the pages directly in `docs/developers/civ5-dll/`: `building.md`, `connection.md`, `overview.md`, `upstream-contributions.md`, `vp-differences.md`.
 - **Tests and fixtures:** `scripts/tests/pipe-dll-probe.mjs`, `scripts/tests/tcp-dll-probe.mjs`, `bridge-service/tests/`, `bridge-service/vitest.config.ts`.
 - **Code and configuration:** `bridge-service/src/`, `bridge-service/scripts/`, `bridge-service/examples/`, and `.eslintrc.json`, `config.json`, `package.json`, `tsconfig.json`, `typedoc.json` in `bridge-service/`.
 
@@ -126,16 +126,6 @@ No module owns the paths below. Leave them alone:
 - **Tests and fixtures:** `mcp-server/tests/mock/maintenance/` and `scripts/upstream/*.test.mjs`.
 - **Code and configuration:** `scripts/` except `scripts/tests/`, upstream tests, the headless and portable runtime files and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
 
-## civ5-dll unit ai
-
-- **Docs:** `docs/developers/civ5-dll/unit-ai/`.
-- **Tests and code:** none of its own.
-
-## civ5-dll
-
-- **Docs:** the pages directly in `docs/developers/civ5-dll/`: `building.md`, `connection.md`, `overview.md`, `upstream-contributions.md`, `vp-differences.md`.
-- **Tests and code:** none of its own.
-
 ## guides
 
 - **Docs:** `README.md`, `docs/README.md`, `docs/agents.md`, `docs/developers/implementation-map.md`, `docs/developers/architecture.md`, `docs/developers/protocol.md`, `docs/developers/testing.md`, `.github/ISSUE_TEMPLATE/`, and `docs/players/` except `docs/players/newspaper.md`.
@@ -143,7 +133,11 @@ No module owns the paths below. Leave them alone:
 
 ## Native upkeep
 
-The native rotations count commits in `civ5-dll`. Paths below are relative to that checkout. Only the listed VD additions are in scope. Leave upstream VP and VP64 logic, generated files (including `CvConnectionSchema.*`), deployed `VoxDeorumRL/` copies and third-party code alone. Check ownership before trimming; skip uncertain or upstreamed sections. Use the parent project's [build](civ5-dll/building.md) and [isolated checks](testing.md#isolated-windows-headless-checks) as appropriate. Never deploy for upkeep.
+The native rotations count commits in `civ5-dll`. Paths below are relative to that checkout, including the `../` path into the parent repository. Only the listed VD additions are in scope. Leave upstream VP and VP64 logic, generated files (including `CvConnectionSchema.*`), deployed `VoxDeorumRL/` copies and third-party code alone. Check ownership before trimming; skip uncertain or upstreamed sections. Use the parent project's [build](civ5-dll/building.md) and [isolated checks](testing.md#isolated-windows-headless-checks) as appropriate. Never deploy for upkeep.
+
+### civ5-dll unit ai
+
+- **Docs:** `../docs/developers/civ5-dll/unit-ai/` in the parent Vox Deorum repository. Use the DLL source as reference only.
 
 ### native connection and snapshots
 
