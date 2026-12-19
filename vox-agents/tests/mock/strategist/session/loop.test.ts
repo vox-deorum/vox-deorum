@@ -1,23 +1,55 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { SeatingClaim } from '../../../../src/game/seating/types.js';
+import { SeatingStateManager } from '../../../../src/game/seating/state.js';
 import type { StrategistSessionConfig } from '../../../../src/types/config.js';
 import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
 
 const events: unknown[] = [];
+const outcomes: Array<'success' | 'retry' | 'fatal' | 'unsafe'> = [];
+let root: string;
+
+beforeEach(async () => {
+  events.length = 0;
+  outcomes.length = 0;
+  root = await mkdtemp(join(tmpdir(), 'vd-loop-'));
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
 
 vi.mock('../../../../src/strategist/session/strategist-session.js', () => ({
   StrategistSession: class {
+    private readonly outcome = outcomes.shift() ?? 'success';
+    succeeded = false;
+    retryableFailure = this.outcome === 'retry';
+
     /** Capture the launch mode before the loop changes it for the next game. */
-    constructor(config: StrategistSessionConfig, _manager: unknown, claim: SeatingClaim | null, headless: boolean) {
+    constructor(config: StrategistSessionConfig, private manager: SeatingStateManager, private claim: SeatingClaim | null, headless: boolean) {
       events.push({ mode: config.gameMode, claim, headless });
     }
 
     /** Simulate a completed game. */
-    async start() {}
+    async start() {
+      if (this.outcome !== 'success') throw new Error(this.outcome);
+    }
 
     /** Mark shutdown so a second launch cannot sneak in before cleanup. */
     async shutdown() {
       events.push('shutdown');
+      if (this.claim?.place === undefined) return;
+      if (this.outcome === 'success') {
+        const gameID = `G${this.claim.place}-${this.claim.attempt}`;
+        await this.manager.attachGameID(this.claim, gameID);
+        await mkdir(this.manager.stagingDir(this.claim), { recursive: true });
+        this.succeeded = await this.manager.publishGame(this.claim, gameID);
+      } else {
+        await this.manager.releaseCell(this.claim, false);
+        if (this.outcome === 'unsafe') throw new Error('child not stopped');
+      }
     }
   },
 }));
@@ -34,6 +66,7 @@ it('keeps headless selected when a loaded game is followed by a fresh seeded gam
       llmPlayers: { 7: { strategist: 'none-strategist' } },
     },
     headless: true,
+    experimentDir: join(root, 'ignored-for-load'),
     maxRepetitions: 2,
   });
 
@@ -47,4 +80,49 @@ it('keeps headless selected when a loaded game is followed by a fresh seeded gam
     },
     'shutdown',
   ]);
+});
+
+/** Named worker options use the configured count for the whole experiment. */
+function named(repetition: number | 'auto', maxRepetitions: number) {
+  const config: StrategistSessionConfig = {
+    name: 'self-play', type: 'strategist', autoPlay: true, gameMode: 'start',
+    repetition, randomSeeds: [{ sync: 12 }, { map: 34 }], randomizeSeating: 0,
+    llmPlayers: { 1: { strategist: 'none-strategist' } },
+  };
+  return { config, headless: true, maxRepetitions, experimentDir: root };
+}
+
+it('retries a failed place with a fresh session until the shared numeric count is published', async () => {
+  outcomes.push('retry', 'success', 'success');
+  await runStrategistLoop(named(2, 2));
+  expect(events).toEqual([
+    { mode: 'start', claim: expect.objectContaining({ place: 0, attempt: 0 }), headless: true },
+    'shutdown',
+    { mode: 'start', claim: expect.objectContaining({ place: 0, attempt: 1 }), headless: true },
+    'shutdown',
+    { mode: 'start', claim: expect.objectContaining({ place: 1, attempt: 0 }), headless: true },
+    'shutdown',
+  ]);
+  const state = JSON.parse(await readFile(join(root, 'seating.json'), 'utf8'));
+  expect(state.places).toMatchObject({ 0: { status: 'completed', failureCount: 1 }, 1: { status: 'completed' } });
+  await runStrategistLoop(named(2, 2));
+  expect(events).toHaveLength(6);
+});
+
+it('uses one seating by seed cycle for auto repetition', async () => {
+  await runStrategistLoop(named('auto', Infinity));
+  const state = JSON.parse(await readFile(join(root, 'seating.json'), 'utf8'));
+  expect(Object.values(state.places)).toHaveLength(4);
+  expect(Object.values(state.places)).toEqual(Array(4).fill(expect.objectContaining({ status: 'completed' })));
+});
+
+it.each([
+  ['fatal', 'fatal'],
+  ['unsafe', 'child not stopped'],
+] as const)('does not claim another game after %s failure', async (outcome, error) => {
+  outcomes.push(outcome);
+  await expect(runStrategistLoop(named(2, 2))).rejects.toThrow(error);
+  expect(events).toHaveLength(2);
+  const state = JSON.parse(await readFile(join(root, 'seating.json'), 'utf8'));
+  expect(state.places).toEqual({ 0: expect.objectContaining({ status: 'pending', failureCount: 1 }) });
 });

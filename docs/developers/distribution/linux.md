@@ -229,9 +229,9 @@ Expected: the log shows the strategist for player 1 calling the model each turn.
 
 | What | Where, relative to the folder |
 | --- | --- |
-| Archived games | `mcp-server/archive/<config name>` |
+| Archived games, unnamed runs | `mcp-server/archive/<config name>` |
 | Game summaries, with `retention` | `mcp-server/archive/<config name>/<gameID>.json`, beside the files the config keeps |
-| Files of a game that failed with `retention` | Its run folders in `temp/runs/vd-*`, its saves in `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single/auto` and its archive copies in `mcp-server/data/<gameID>-archive-*` |
+| Files of a failed named or retained game | Its run folders in `temp/runs/vd-*`, its saves in `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single/auto` and its archive copies in `mcp-server/data/<gameID>-archive-*` |
 | RL recordings, when started with `VOX_RL_CAPTURE=1` or with `rlRecording` in `retention` | `Documents/My Games/Sid Meier's Civilization 5/VoxDeorumRL` while a game runs, then packaged into the archive |
 | Saves | `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single` |
 | Launcher log | `logs/launcher.log` |
@@ -241,6 +241,8 @@ Expected: the log shows the strategist for player 1 calling the model each turn.
 | Crash diagnostics of the server | `temp/runs/vd-*` |
 
 To record for RL, start the launcher with the switch: `VOX_RL_CAPTURE=1 scripts/vox-deorum.sh strategist --config self-play.json --headless`. A config with a `retention` section ignores the switch and records only with `"rlRecording": true`.
+
+For named headless workers, `VD_AUTOPLAY_DIR` selects the shared results directory, for example `/results/hard-ai`. The published games go in `mcp-server/archive/<config name>/<gameID>/` under that directory, and the shared count lives in `seating.json`. A game counts when its complete directory is published. All working files still belong to the individual worker. See [named headless workers](../vox-agents/agents/strategists/game-session.md#named-headless-workers) for the file selection and completion rules.
 
 **Clean shutdown.** Press Ctrl+C once and wait for `All services stopped.` The launcher stops Vox Agents first, which closes the game. It then confirms that nothing is left in the folder's Wine prefix before it stops MCP and Bridge. It never stops Wine programs outside this folder.
 

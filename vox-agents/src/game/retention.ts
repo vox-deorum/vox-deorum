@@ -7,10 +7,15 @@
  */
 
 import { cp, copyFile, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import type { RetentionConfig, StrategistSessionConfig } from '../types/config.js';
 import type { ArchivedDatabase } from '../agents/telemetry/archive-cleanup.js';
 import { errorMessage } from '../utils/errors.js';
+import type { SeatingStateManager } from './seating/state.js';
+import type { SeatingClaim } from './seating/types.js';
+import { createLogger } from '../utils/logger.js';
+
+const logger = createLogger('retention');
 
 /** Top-level names in a server run folder that were copied in for the server and are never diagnostics. */
 export const copiedRunFiles = /^(game|cache|Civ5DebugDatabase\.db.*|Localization-Merged\.db.*)$/i;
@@ -22,6 +27,14 @@ export type ResolvedRetention = Required<RetentionConfig>;
 export const retentionDefaults: ResolvedRetention = {
   gameDatabase: false, seatTelemetry: false, rlRecording: false, saves: 'final', logs: false,
 };
+
+/** Named workers without retention still need a complete private archive, with the DLL's capture switch. */
+export function fullArchiveRetention(): ResolvedRetention {
+  return {
+    gameDatabase: true, seatTelemetry: true, saves: 'final', logs: false,
+    rlRecording: process.env.VOX_RL_CAPTURE?.startsWith('1') ?? false,
+  };
+}
 
 /**
  * Fill in the defaults of a config's retention section.
@@ -122,23 +135,26 @@ export function checkRetainedArchive(
   };
 }
 
-/** One finished game ready to publish. */
-export interface Publication {
+/** The files of one finished game ready to publish. */
+export interface GamePublication {
   archive: RetainedArchive;
   retention: ResolvedRetention;
-  /** The config's archive folder, `mcp-server/archive/<config name>`. */
-  destination: string;
   /** Final snapshots of the game's seat telemetry databases. */
   seats: string[];
   /** The game server's run folders. Copied assets and caches are never published from them. */
   runDirs: string[];
-  /** The game's summary, written last as `<gameID>.json`. */
-  summary: unknown;
+  /** The game's summary, written last as `<gameID>.json` when retention is configured. */
+  summary?: unknown;
+}
+
+/** A file selection and its destination (a staging folder for named experiments). */
+export interface Publication extends GamePublication {
+  destination: string;
 }
 
 /**
- * Copy the selected files into the config's archive folder, keeping their archive names, then
- * write the summary last by renaming a temporary file. Logs go under `<gameID>-logs/<run folder>`.
+ * Copy the selected files into the destination, keeping their archive names, then write the
+ * summary if present by renaming a temporary file. Logs go under `<gameID>-logs/<run folder>`.
  * A target that already exists stops the publication before anything is written. On failure the
  * files copied so far are removed again and the error is thrown; the local copies stay where they are.
  */
@@ -159,7 +175,7 @@ export async function publishRetainedGame(publication: Publication): Promise<voi
     await stat(archive.database);
     // Never replace a published file, so a rollback only ever removes what this call wrote.
     const copies = files.map(file => [file, join(destination, basename(file))] as const);
-    for (const target of [...copies.map(([, target]) => target), summaryPath, ...(retention.logs ? [logs] : [])]) {
+    for (const target of [...copies.map(([, target]) => target), ...(publication.summary !== undefined ? [summaryPath] : []), ...(retention.logs ? [logs] : [])]) {
       if (await stat(target).then(() => true, () => false)) throw new Error(`${target} already exists`);
     }
     await mkdir(destination, { recursive: true });
@@ -176,12 +192,37 @@ export async function publishRetainedGame(publication: Publication): Promise<voi
         });
       }
     }
-    published.push(temporary);
-    await writeFile(temporary, JSON.stringify(publication.summary, null, 2) + '\n');
-    await rename(temporary, summaryPath);
+    if (publication.summary !== undefined) {
+      published.push(temporary);
+      await writeFile(temporary, JSON.stringify(publication.summary, null, 2) + '\n');
+      await rename(temporary, summaryPath);
+    }
   } catch (error) {
     for (const target of published) await rm(target, { recursive: true, force: true }).catch(() => undefined);
     throw error;
+  }
+}
+
+/**
+ * Stage only the selected publication using the manager's attempt-specific folder, then let
+ * the manager check ownership and rename it under the shared lock. Never remove a final folder:
+ * even if the state write fails after the rename, it is proof of completion on release/reclaim.
+ */
+export async function publishClaimedGame(
+  publication: GamePublication,
+  manager: Pick<SeatingStateManager, 'stagingDir' | 'publishGame'>,
+  claim: SeatingClaim,
+): Promise<boolean> {
+  const destination = manager.stagingDir(claim);
+  await mkdir(dirname(destination), { recursive: true });
+  await mkdir(destination);
+  try {
+    await publishRetainedGame({ ...publication, destination });
+    return await manager.publishGame(claim, publication.archive.gameID);
+  } finally {
+    await rm(destination, { recursive: true, force: true }).catch(error => {
+      logger.warn(`Could not remove staging folder ${destination}: ${errorMessage(error)}`);
+    });
   }
 }
 

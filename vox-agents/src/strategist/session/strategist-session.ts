@@ -15,7 +15,7 @@ import { HumanDecisionBus, type HumanDecisionSubmission } from "../seats/human-d
 import { IngameBridge } from "../../diplomacy/ingame/ingame-bridge.js";
 import { StandaloneHost } from "../../game/standalone-host.js";
 import {
-  checkRetainedArchive, discardAttemptFolder, publishRetainedGame, resolveRetention,
+  checkRetainedArchive, discardAttemptFolder, fullArchiveRetention, publishClaimedGame, publishRetainedGame, resolveRetention,
   type ResolvedRetention, type RetainedArchive,
 } from "../../game/retention.js";
 import { buildGameSummary, type SeatInput } from "../../game/game-summary.js";
@@ -130,9 +130,13 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private seatingClaim?: SeatingClaim;
   /** Tracks whether the active claim has already been released, so shutdown() doesn't double-release. */
   private claimReleased = false;
-  /** Set on PlayerVictory — the MCP server only sends this after the game archive is on disk, so it's the single "succeeded" signal. */
+  private claimRenewal?: ReturnType<typeof globalThis.setInterval>;
+  private renewingClaim = false;
+  /** True after preflight, unless a later fatal validation or child-stop failure occurs. */
+  private retryable = false;
+  /** Set on PlayerVictory, including when the archive attempt failed. */
   private victoryObserved = false;
-  /** The config's retention with defaults, for a headless game that opted in. */
+  /** The private archive policy for retained or named headless games. */
   private readonly retention?: ResolvedRetention;
   /** A retained game's complete local archive, accepted from its victory. */
   private retainedArchive?: RetainedArchive;
@@ -173,13 +177,17 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.seatingClaim = seatingClaim ?? undefined;
 
     if (headless) {
-      this.retention = config.retention === undefined ? undefined : resolveRetention(config.retention);
+      this.retention = config.retention === undefined
+        ? (this.namedClaim ? fullArchiveRetention() : undefined)
+        : resolveRetention(config.retention);
       this.standalone = new StandaloneHost(this.retention);
     }
     this.host = this.standalone ?? voxCivilization;
     // An exit error means the game could not be confirmed stopped, so recovery must not start another.
-    this.host.onGameExit((code: number | null, error?: Error) =>
-      (error ? Promise.reject(error) : this.handleGameExit(code)).catch(error => this.failSession(error)));
+    this.host.onGameExit((code: number | null, error?: Error) => {
+      if (error && this.namedClaim) this.closeError = error;
+      return (error ? Promise.reject(error) : this.handleGameExit(code)).catch(error => this.failSession(error));
+    });
     if (!headless) voxCivilization.onGameBound(this.handleGameBound.bind(this));
   }
 
@@ -245,6 +253,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * Launches the game, connects to MCP server, and waits for completion.
    */
   async start(): Promise<void> {
+    this.startClaimRenewal();
     try {
       // Update state to starting and register with the session registry
       this.onStateChange('starting');
@@ -264,6 +273,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       }
       // Reload and validate every prompt folder in use, so template edits apply from this session on.
       reloadPromptSets(this.promptFolders());
+      this.retryable = true;
+      if (this.namedClaim && this.abortController.signal.aborted) return;
 
       // In `start` mode the loop pre-fetched the claim so we can launch
       // immediately; in `load`/`wait` mode the cell is recovered from the
@@ -320,7 +331,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
           if (this.abortController.signal.aborted || mcpKillCounter !== this.mcpKillCounter) return;
           this.mcpKillCounter++;
           logger.error(`Critical MCP tool error in ${toolName}, killing game process`, error);
-          await this.host.killGame();
+          const killed = await this.host.killGame();
+          if (this.namedClaim && !killed) this.failSession(new Error('Could not stop the game after a tool error'));
         });
       });
 
@@ -505,11 +517,13 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       if (!this.standalone) await voxCivilization.restoreLaunchSettings().catch(() => { });
       this.host.destroy();
 
-      // The seating release mirrors the session outcome. A victory in a player
-      // restart with different seeds does not complete the scheduled cell, and
-      // neither does a retained game that was not published.
-      await this.releaseSeatingClaim(this.succeeded && !this.seedMismatch);
+      if (this.namedClaim && this.closeError) throw this.closeError;
+      if (!this.namedClaim) await this.releaseSeatingClaim(this.succeeded && !this.seedMismatch);
     } finally {
+      // The manager has already completed a published named claim. Otherwise release the
+      // attempt once, including when shutdown fails. A different worker may retry it.
+      if (this.namedClaim) await this.releaseSeatingClaim(this.succeeded && !this.seedMismatch);
+      clearInterval(this.claimRenewal);
       sessionRegistry.unregister(this.id);
       this.victoryResolve?.();
       this.onStateChange('stopped');
@@ -552,13 +566,43 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   }
 
   /**
-   * Whether this session completed successfully. PlayerVictory from MCP is
-   * deferred until after archival is on disk, so observing it is sufficient.
-   * A retained game also needs its summary and requested files published.
+   * Whether this session completed successfully. Unnamed games without
+   * retention still use the victory signal; retained and named games require
+   * publication of the complete selected archive.
    * Only meaningful once `state === 'stopped'`.
    */
   get succeeded(): boolean {
     return this.retention ? this.published : this.victoryObserved;
+  }
+
+  /** Whether this attempt's error may be retried once shutdown has confirmed the host stopped. */
+  get retryableFailure(): boolean {
+    return this.retryable && !this.closeError;
+  }
+
+  /** Only a named fresh-start claim has a place number, including place zero. */
+  private get namedClaim(): boolean {
+    return this.seatingClaim?.place !== undefined;
+  }
+
+  /** Keep a shared claim alive from setup through recovery and shutdown, including publication. */
+  private startClaimRenewal(): void {
+    const claim = this.seatingClaim;
+    if (claim?.place === undefined) return;
+    this.claimRenewal = globalThis.setInterval(async () => {
+      if (this.claimReleased || this.renewingClaim) return;
+      this.renewingClaim = true;
+      try {
+        if (!await this.seatingManager.renewClaim(claim) && !this.claimReleased) {
+          clearInterval(this.claimRenewal);
+          this.failSession(new Error(`Lost shared claim for place ${claim.place}`));
+        }
+      } catch (error) {
+        logger.warn(`Could not renew place ${claim.place}: ${errorMessage(error)}`);
+      } finally {
+        this.renewingClaim = false;
+      }
+    }, 60_000);
   }
 
   /**
@@ -588,14 +632,20 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
           const { strategist, configSlot } = assignments[player.playerID]!;
           seats[player.playerID] = { strategist, model: this.seatModel(strategist, this.config.llmPlayers[configSlot]), telemetry: snapshot.archive };
         }
-        const summary = await buildGameSummary({
+        const summary = this.config.retention === undefined ? undefined : await buildGameSummary({
           archive, config: this.config.name, retention: this.retention!, version: config.versionInfo,
           startTurn: this.startTurn, elapsedSeconds: (this.victoryTime - this.startTime.getTime()) / 1000, seats, runDirs,
         });
-        await publishRetainedGame({
-          archive, retention: this.retention!, destination, seats: Object.values(seats).map(seat => seat.telemetry), runDirs, summary,
-        });
-        published = true;
+        const publication = {
+          archive, retention: this.retention!, seats: Object.values(seats).map(seat => seat.telemetry), runDirs, summary,
+        };
+        if (this.namedClaim) {
+          published = await publishClaimedGame(publication, this.seatingManager, this.seatingClaim!);
+          if (published) this.claimReleased = true;
+        } else {
+          await publishRetainedGame({ ...publication, destination });
+          published = true;
+        }
       } catch (error) {
         logger.error(`Could not publish game ${archive.gameID}: ${errorMessage(error)}`);
       }
@@ -607,7 +657,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         `${archive ? ` and its archive copies in ${archive.folder}` : ''}.`);
       return false;
     }
-    logger.info(`Published game ${archive!.gameID} to ${destination}`);
+    if (!this.namedClaim) logger.info(`Published game ${archive!.gameID} to ${destination}`);
     try {
       await discardAttemptFolder(archive!);
       await standalone.discardGameFiles();
@@ -769,6 +819,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     if (!params.gameID || params.gameID === this.lastGameID) return;
     if (this.state === 'stopping' || this.state === 'stopped') return;
     if (this.standalone && this.lastGameID) {
+      this.retryable = false;
       throw new Error(`Standalone recovery expected game ${this.lastGameID}, received ${params.gameID}`);
     }
     // Decide the seed policy before anything changes or awaits. Only a player
@@ -913,6 +964,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       if (!this.abortController.signal.aborted) await writeGameReference(players.flatMap((player) => player.context.store ?? []));
     } catch (err) {
       await this.disposePlayers(players);
+      this.retryable = false;
       const message = `Failed to prepare the players: ${errorMessage(err)}`;
       logger.error(message);
       this.onStateChange('error', message);
@@ -1083,7 +1135,12 @@ return false`,
       if (!this.standalone && this.state !== 'running') return;
       if (!this.standalone) this.onStateChange('error');
       logger.warn(`The DLL did not reconnect within ${reconnectTimeoutMs / 1000} seconds. Trying to restart the game...`);
-      void this.host.killGame();
+      const killing = this.host.killGame();
+      if (this.namedClaim) {
+        void killing.then(killed => {
+          if (!killed) this.failSession(new Error('Could not stop the unresponsive game'));
+        }, error => this.failSession(error));
+      }
     }, reconnectTimeoutMs);
     this.reconnectTimer = timer;
   }
@@ -1267,6 +1324,7 @@ return false`,
     }
 
     const message = `Civ V random seed verification failed: ${mismatches.join('; ')}`;
+    this.retryable = false;
     logger.error(message);
     this.onStateChange('error', message);
     this.abortController.abort();
@@ -1392,9 +1450,9 @@ return false`,
   }
 
   /**
-   * Handle Civ's `PlayerVictory` notification. MCP holds this notification
-   * until after the game archive is on disk, so receiving it means both
-   * "victory observed" and "archived". In autoplay mode this drives the whole
+   * Handle Civ's `PlayerVictory` notification. MCP sends this after the archive
+   * attempt, even if copying failed. Retained and named games verify the
+   * archive before publishing. In autoplay mode this drives the whole
    * shutdown ritual; in interactive mode it just unblocks `start()` and lets
    * the caller (or process manager) drive teardown.
    */
@@ -1493,10 +1551,9 @@ return false`,
   }
 
   /**
-   * Release the active claim back to the cycle exactly once. The cell becomes
-   * `completed` when `success` is true (PlayerVictory now implies archived,
-   * since MCP defers the notification until after disk archive) — any other
-   * outcome is a retry-or-fail release inside `SeatingStateManager.releaseCell`.
+   * Release an unsettled claim exactly once. Named claims are completed only
+   * by the publication rename; release checks for its final folder before
+   * charging a failure. The unnamed cycle uses its existing success flag.
    * Idempotent (the `claimReleased` guard prevents double-release between the
    * victory and shutdown paths).
    */

@@ -7,11 +7,13 @@
  */
 
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installMockMcpClient, structuredResult } from '../../helpers/mock-mcp-client.js';
 
 const standalone = vi.hoisted(() => ({
   prefix: 'VD-1',
+  startGame: vi.fn(async (): Promise<boolean> => true),
+  hasCheckpoint: vi.fn(async () => true),
   onGameExit: vi.fn(),
   killGame: vi.fn(async () => true),
   close: vi.fn(async (requestClose: () => Promise<unknown>) => { await requestClose(); }),
@@ -39,6 +41,7 @@ vi.mock('../../../src/game/standalone-host.js', () => ({
 vi.mock('../../../src/game/retention.js', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../../src/game/retention.js')>(),
   publishRetainedGame: vi.fn(async () => {}),
+  publishClaimedGame: vi.fn(async () => true),
   discardAttemptFolder: vi.fn(async () => {}),
 }));
 
@@ -46,8 +49,13 @@ vi.mock('../../../src/game/game-summary.js', () => ({
   buildGameSummary: vi.fn(async () => ({ gameID: 'G1' })),
 }));
 
+vi.mock('../../../src/agents/models/resolution.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../src/agents/models/resolution.js')>(),
+  ensureModelsResolved: vi.fn(async () => {}),
+}));
+
 import { StrategistSession } from '../../../src/strategist/session/strategist-session.js';
-import { discardAttemptFolder, publishRetainedGame } from '../../../src/game/retention.js';
+import { discardAttemptFolder, publishClaimedGame, publishRetainedGame } from '../../../src/game/retention.js';
 import { buildGameSummary } from '../../../src/game/game-summary.js';
 import { packageRoot } from '../../../src/portable/layout.js';
 
@@ -65,12 +73,13 @@ const complete = (data: Record<string, unknown> = {}) => ({
 });
 
 /** A headless autoplay session bound to G1 with seat 7 (the built-in AI by default) that finished its snapshot. */
-function session(retention: object | undefined, seat: Record<string, unknown> = {}, player: object = { strategist: 'none-strategist' }) {
-  const manager = { attachGameID: vi.fn(), releaseCell: vi.fn(async () => {}) };
+function session(retention: object | undefined, seat: Record<string, unknown> = {}, player: object = { strategist: 'none-strategist' }, named = false) {
+  const manager = { attachGameID: vi.fn(), releaseCell: vi.fn(async () => {}), renewClaim: vi.fn(async () => true) };
+  const activeClaim = named ? { ...claim, place: 0, attempt: 0 } : claim;
   const s = new StrategistSession({
     name: 'self-play', type: 'strategist', production: 'none', autoPlay: true, gameMode: 'start',
     llmPlayers: { 7: player }, ...(retention ? { retention } : {}),
-  } as any, manager as any, claim as any, true);
+  } as any, manager as any, activeClaim as any, true);
   (s as any).state = 'running';
   (s as any).gameID = 'G1';
   (s as any).activePlayers.set(7, {
@@ -78,7 +87,7 @@ function session(retention: object | undefined, seat: Record<string, unknown> = 
     revokeArchivePermission: vi.fn(), whenClosed: async () => {}, finishedSnapshot: snapshot, getContextId: () => 'G1-player-7',
     ...seat,
   });
-  return { s, manager };
+  return { s, manager, activeClaim };
 }
 
 /** Deliver a victory and wait for the session's shutdown. */
@@ -90,7 +99,13 @@ beforeEach(() => {
   const mcp = installMockMcpClient();
   mcp.respondWith('lua-executor', structuredResult({ Success: true }));
   mcp.respondWith('set-strategist', structuredResult(true));
+  mcp.respondWith('set-production-mode', structuredResult(true));
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
 describe('retained headless victory', () => {
@@ -155,5 +170,93 @@ describe('retained headless victory', () => {
     expect(manager.releaseCell).toHaveBeenCalledWith(claim, true);
     expect(publishRetainedGame).not.toHaveBeenCalled();
     expect(standalone.retainedRuns).not.toHaveBeenCalled();
+  });
+});
+
+describe('named headless victory', () => {
+  it('publishes a complete private archive without retention or a summary', async () => {
+    vi.stubEnv('VOX_RL_CAPTURE', '1');
+    const { s, manager, activeClaim } = session(undefined, {}, undefined, true);
+    await win(s, complete({ recordingPath: '/data/G1-archive-1/G1.zip' }));
+    expect(publishClaimedGame).toHaveBeenCalledWith(expect.objectContaining({
+      retention: { gameDatabase: true, seatTelemetry: true, rlRecording: true, saves: 'final', logs: false },
+      seats: [snapshot.archive], summary: undefined,
+    }), manager, activeClaim);
+    expect(standalone.close).toHaveBeenCalledBefore(vi.mocked(publishClaimedGame));
+    expect(buildGameSummary).not.toHaveBeenCalled();
+    expect(manager.releaseCell).not.toHaveBeenCalled();
+    expect(s.succeeded).toBe(true);
+    expect(discardAttemptFolder).toHaveBeenCalledOnce();
+    expect(standalone.discardGameFiles).toHaveBeenCalledOnce();
+  });
+
+  it('requires the private result even for a named game with no retention section', async () => {
+    const { s, manager, activeClaim } = session(undefined, {}, undefined, true);
+    await win(s, complete({ archiveSucceeded: false }));
+    expect(publishClaimedGame).not.toHaveBeenCalled();
+    expect(s.succeeded).toBe(false);
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(activeClaim, false);
+    expect(discardAttemptFolder).not.toHaveBeenCalled();
+  });
+
+  it('does not count a finished game when its shared claim is no longer owned', async () => {
+    vi.mocked(publishClaimedGame).mockResolvedValueOnce(false);
+    const { s, manager, activeClaim } = session({}, {}, undefined, true);
+    await win(s);
+    expect(publishClaimedGame).toHaveBeenCalledWith(expect.objectContaining({ summary: { gameID: 'G1' } }), manager, activeClaim);
+    expect(s.succeeded).toBe(false);
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(activeClaim, false);
+    expect(standalone.discardGameFiles).not.toHaveBeenCalled();
+  });
+
+  it('renews the same claim through launch, play, live recovery and shutdown, stopping on publication', async () => {
+    vi.useFakeTimers();
+    let finishLaunch!: (started: boolean) => void;
+    standalone.startGame.mockImplementationOnce(async () => new Promise<boolean>(resolve => { finishLaunch = resolve; }));
+    let finishClose!: () => void;
+    standalone.close.mockImplementationOnce(async () => new Promise<void>(resolve => { finishClose = resolve; }));
+    const { s, manager, activeClaim } = session({}, {}, undefined, true);
+    const started = s.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(manager.renewClaim).toHaveBeenCalledExactlyOnceWith(activeClaim);
+    finishLaunch(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(manager.renewClaim).toHaveBeenCalledTimes(2);
+
+    // The checkpoint restart stays within this session and reuses its claim.
+    await (s as any).handleGameExit(1);
+    expect(standalone.startGame).toHaveBeenLastCalledWith('LoadGame.lua', false, undefined, undefined);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(manager.renewClaim).toHaveBeenCalledTimes(3);
+    const ending = win(s);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(s.succeeded).toBe(false);
+    expect(manager.renewClaim).toHaveBeenCalledTimes(4);
+    finishClose();
+    await ending;
+    await started;
+    expect(s.succeeded).toBe(true);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(manager.renewClaim).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps configuration validation fatal for named workers', async () => {
+    const { s, manager, activeClaim } = session({}, {}, undefined, true);
+    s.config.game = { speed: 'Fast' as any };
+    await expect(s.start()).rejects.toThrow(/game.speed/);
+    await s.shutdown();
+    expect(standalone.startGame).not.toHaveBeenCalled();
+    expect(s.retryableFailure).toBe(false);
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(activeClaim, false);
+  });
+
+  it('releases a failed claim once and stops if the host did not close', async () => {
+    standalone.close.mockRejectedValueOnce(new Error('Wine did not stop'));
+    const { s, manager, activeClaim } = session({}, {}, undefined, true);
+    await expect(win(s)).rejects.toThrow(/Failed to close standalone game/);
+    expect(publishClaimedGame).not.toHaveBeenCalled();
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(activeClaim, false);
+    expect(s.retryableFailure).toBe(false);
+    expect(standalone.discardGameFiles).not.toHaveBeenCalled();
   });
 });

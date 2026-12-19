@@ -1,11 +1,12 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  checkRetainedArchive, discardAttemptFolder, publishRetainedGame, resolveRetention, retentionDefaults, retentionProblem,
+  checkRetainedArchive, discardAttemptFolder, fullArchiveRetention, publishClaimedGame, publishRetainedGame, resolveRetention, retentionDefaults, retentionProblem,
   type ResolvedRetention, type RetainedArchive,
 } from '../../../src/game/retention.js';
+import { SeatingStateManager } from '../../../src/game/seating/state.js';
 
 let root: string;
 let attempt: string;
@@ -29,6 +30,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -146,5 +148,68 @@ describe('publishRetainedGame', () => {
     await expect(discardAttemptFolder({ ...archive(), folder: other })).rejects.toThrow();
     await discardAttemptFolder(archive());
     expect(await readdir(join(root, 'data'))).toEqual(['G2-archive-1']);
+  });
+});
+
+describe('named experiment publication', () => {
+  /** Both workers use the same shared results directory, independently of the local archive. */
+  function worker() {
+    return new SeatingStateManager({
+      configName: 'self-play', configSlots: [7], totalSeats: 8,
+      seedCount: 1, seedSets: [{ sync: 12, map: 34 }],
+      experiment: { dir: join(root, 'results', 'hard-ai'), repetition: 1 },
+    });
+  }
+
+  /** Build the selected publication from the fixture's final copies. */
+  function selection(retention: ResolvedRetention, summary?: unknown) {
+    return { archive: archive(), retention, seats: [join(attempt, 'G1-player-7.db')], runDirs: [run], summary };
+  }
+
+  it.each([
+    [false, ['G1-player-7.db', 'G1_1.db', 'G1_2.Civ5Save']],
+    [true, ['G1-player-7.db', 'G1.zip', 'G1_1.db', 'G1_2.Civ5Save']],
+  ])('publishes the complete archive without a summary (capture=%s)', async (capture, files) => {
+    vi.stubEnv('VOX_RL_CAPTURE', capture ? '1' : '0');
+    const manager = worker();
+    const claim = (await manager.claimNextCell())!;
+    await manager.attachGameID(claim, 'G1');
+    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
+    expect(await publishClaimedGame(selection(fullArchiveRetention()), manager, claim)).toBe(true);
+    expect(await published()).toEqual(files);
+    expect(await worker().getCellStatusCounts()).toMatchObject({ completed: 1, inProgress: 0 });
+    expect(await readdir(join(root, 'results', 'hard-ai', 'staging'))).toEqual([]);
+  });
+
+  it('publishes only the retention selection and summary under the game ID', async () => {
+    const manager = worker();
+    const claim = (await manager.claimNextCell())!;
+    await manager.attachGameID(claim, 'G1');
+    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
+    expect(await publishClaimedGame(selection(retentionDefaults, { gameID: 'G1' }), manager, claim)).toBe(true);
+    expect(await published()).toEqual(['G1.json', 'G1_2.Civ5Save']);
+    expect(await manager.claimNextCell()).toBeNull();
+  });
+
+  it('removes failed staging copies but leaves the private archive and any earlier publication alone', async () => {
+    const manager = worker();
+    const claim = (await manager.claimNextCell())!;
+    await manager.attachGameID(claim, 'G1');
+    const incomplete = selection(fullArchiveRetention());
+    incomplete.archive.save = join(attempt, 'missing.Civ5Save');
+    await expect(publishClaimedGame(incomplete, manager, claim)).rejects.toThrow();
+    expect(await readdir(join(root, 'results', 'hard-ai', 'staging'))).toEqual([]);
+    expect(await readdir(attempt)).toContain('G1_1.db');
+    expect(await manager.getCellStatusCounts()).toMatchObject({ completed: 0, inProgress: 1 });
+    await manager.releaseCell(claim, false);
+
+    const peer = worker();
+    const retry = (await peer.claimNextCell())!;
+    await peer.attachGameID(retry, 'G1');
+    expect(await publishClaimedGame(selection(retentionDefaults, { gameID: 'G1' }), peer, retry)).toBe(true);
+    expect(await publishClaimedGame(selection(fullArchiveRetention()), manager, claim)).toBe(false);
+    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
+    expect(await published()).toEqual(['G1.json', 'G1_2.Civ5Save']);
+    expect(await readdir(join(root, 'results', 'hard-ai', 'staging'))).toEqual([]);
   });
 });

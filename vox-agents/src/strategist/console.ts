@@ -297,6 +297,7 @@ async function main() {
       config: sessionConfig,
       headless,
       maxRepetitions,
+      experimentDir: headless && gameMode === 'start' ? process.env.VD_AUTOPLAY_DIR : undefined,
       stopAfterCurrentCycle: isAutoRepetition && cycleEnabled,
       onSession: (s) => { session = s; },
       shouldStop: () => shuttingdownAfter,
