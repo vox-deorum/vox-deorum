@@ -165,6 +165,19 @@ describe('exportLinuxPackage', () => {
     expect(problems).toMatch(/economic\.json/);
   });
 
+  it('exports a separate Release build into the standard package layout', async () => {
+    await prepareInputs();
+    const build = join(base, 'autoplay build');
+    await rename(join(sources.repo, 'temp', 'vp64'), build);
+    vi.stubEnv('VD_BUILD_DIR', build);
+    try {
+      expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
+      expect(await exists(join(output, 'temp', 'vp64', 'release', 'bin', serverFiles.executable))).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('stages the shipped game data build completely without desktop caches, locks, other builds or runs', async () => {
     await prepareInputs();
     const stage = join(base, 'stage');

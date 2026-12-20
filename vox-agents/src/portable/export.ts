@@ -16,7 +16,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import Database from 'better-sqlite3';
 import {
-  gameDataPointerFile, packageRoot, portableLayout, serverFiles, shippedBuildFiles, strategyFiles,
+  gameDataPointerFile, packageRoot, portableLayout, releaseBin, serverFiles, shippedBuildFiles, strategyFiles,
 } from './layout.js';
 import { entryPoints, validatePackage, type PackageProblem } from './validate.js';
 import { getStandaloneFolders } from '../game/standalone-config.js';
@@ -25,7 +25,7 @@ import { ensureGameData, GameDataError, snapshotGameAssets } from '../gamedata/s
 
 /** Where the game's inputs come from on the Windows machine. */
 export interface ExportSources {
-  /** Repository checkout holding compiled services and temp/vp64/release/bin. */
+  /** Repository checkout holding compiled services and the default Release build. */
   repo: string;
   /** Installed Civ V folder with Assets and Locale. */
   gameDir: string;
@@ -113,7 +113,7 @@ function checkoutFix(path: string): string {
  */
 export async function findCheckoutPrerequisites(repo: string, readTracked = gitShow): Promise<PackageProblem[]> {
   const problems: PackageProblem[] = [];
-  const bin = portableLayout(repo).bin;
+  const bin = releaseBin(repo);
   for (const file of Object.values(serverFiles)) {
     if (!await exists(join(bin, file))) {
       problems.push({ problem: `Missing Release standalone build file ${join(bin, file)}`, fix: 'cd civ5-dll; .\\build_vd.cmd --release' });
@@ -205,7 +205,7 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
   }
 
   const sourceLayout = portableLayout(repo);
-  const bin = sourceLayout.bin;
+  const bin = releaseBin(repo);
 
   // Use the checkout's game data store, the same one desktop launches share, and copy into a
   // private staging folder so later store changes cannot alter the build this export ships.

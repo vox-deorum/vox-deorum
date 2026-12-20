@@ -28,6 +28,11 @@ export const serviceMarkerKey = 'VOX_DEORUM_SERVICE';
 /** Name of the Civ V per-user folder under Documents. */
 export const civ5UserFolder = join('My Games', "Sid Meier's Civilization 5");
 
+/** Select the checkout binaries built by build_vd.py, independently of the shipped layout. */
+export function releaseBin(root = packageRoot): string {
+  return process.env.VD_BUILD_DIR ? resolve(process.env.VD_BUILD_DIR, 'release', 'bin') : portableLayout(root).bin;
+}
+
 /** Paths inside the exported folder for a given root. */
 export function portableLayout(root = packageRoot) {
   const documents = join(root, 'Documents');

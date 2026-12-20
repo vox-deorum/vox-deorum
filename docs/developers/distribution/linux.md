@@ -38,7 +38,7 @@ You need a working Windows checkout ([Setup](setup.md)) and a game prepared for 
    cd ..
    ```
 
-   Expected: `temp\vp64\release\bin\VP64Server.exe` exists.
+   By default, check for `temp\vp64\release\bin\VP64Server.exe`. To build while a local game is running, set `$env:VD_BUILD_DIR = "$PWD\temp\vp64-autoplay"` at the checkout root before step 1. Use an absolute path and keep it set for the game data fingerprint and Linux export. The package always uses the standard folder layout.
 
 2. Start Civ V once with Community Patch, Vox Populi and Vox Deorum enabled in **Mods**, reach the mod menu, then exit. Civ V records this mod selection in its database. The export reads the installed mods and game files and builds its own game data; it does not copy the desktop cache.
 

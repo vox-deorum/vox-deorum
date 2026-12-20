@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import winston from 'winston';
-import { packageRoot } from '../portable/layout.js';
+import { getStandaloneFolders } from '../game/standalone-config.js';
+import { packageRoot, releaseBin } from '../portable/layout.js';
 import { buildGameData, gameplayFile, localizationFile, resolveGameDataInputs } from './build.js';
 import { compareDatabases } from './compare.js';
 import type { GameDataFolders } from './inputs.js';
@@ -19,6 +20,7 @@ export async function main(args = process.argv.slice(2), folders?: GameDataFolde
     throw new Error('Usage: npm run gamedata -w vox-agents -- [--compare | --fingerprint]');
   }
   const start = Date.now();
+  if (!folders && fingerprintOnly) folders = { ...await getStandaloneFolders(), binDir: releaseBin() };
   const inputs = await resolveGameDataInputs(folders);
   if (fingerprintOnly) {
     process.stdout.write(`${inputs.fingerprint}\n`);
