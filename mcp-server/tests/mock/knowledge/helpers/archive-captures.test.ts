@@ -181,7 +181,7 @@ describe('archiveGameData capture wiring', () => {
     await writeDatabase(databasePath, 'game');
     await fs.rm(savesDir, { recursive: true });
 
-    const result = await archiveRetainedGameData({ gameId, databasePath }, {
+    const result = await archiveRetainedGameData({ gameId, databasePath, recordingSettings: { mapType: 'Communitu_79a' } }, {
       prefix: 'VD-test-host', saves: 'none', rlRecording: true,
     });
     expect(result.complete).toBe(true);
@@ -189,6 +189,9 @@ describe('archiveGameData capture wiring', () => {
     expect(readDatabase(result.database!.archive)).toBe('game');
     expect(result.recording).toBe(path.join(result.folder!, `${gameId}.zip`));
     await expect(fs.access(result.recording!)).resolves.toBeUndefined();
+    expect(execFile).toHaveBeenCalledWith(process.execPath,
+      [expect.stringMatching(/archive-raw\.mjs$/), path.join(hostRoot, gameId), result.folder, '{"mapType":"Communitu_79a"}'],
+      expect.any(Object), expect.any(Function));
     await expect(fs.access(path.join(hostRoot, gameId))).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(fs.access(captureRoot)).resolves.toBeUndefined();
   });

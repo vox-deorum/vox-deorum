@@ -33,6 +33,7 @@ vi.mock('../../../src/utils/config.js', async (importOriginal) => ({
 }));
 
 import Database from 'better-sqlite3';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -313,6 +314,26 @@ it('reports the exact host save and closed game snapshot for a retained victory'
   expect(Number(readFile(report.databasePath, 'victoryType').value)).toBe(2);
   expect(store.isInitialized()).toBe(false);
   expect(archivedGameDbs()).toHaveLength(0);
+});
+
+it('includes only reported game settings in the retained victory recording', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'none', rlRecording: true };
+  const captures = path.join(root, 'captures');
+  vi.stubEnv('VOX_RL_CAPTURE_ROOT', captures);
+  const segments = path.join(captures, 'game-one', 'segments');
+  fs.mkdirSync(segments, { recursive: true });
+  fs.writeFileSync(path.join(segments, 'stream.bin'), 'stream');
+  const store = manager.getStore();
+  await store.setMetadata('mapType', 'Vox_Deorum');
+  await store.setMetadata('mapSize', 'Standard');
+  await store.setMetadata('unrelated', 'private');
+  await victory(10_000_001);
+  const report = victories()[0][4] as { recordingPath: string };
+  expect(report).toMatchObject({ archiveSucceeded: true });
+  const settings = execFileSync('python', ['-c',
+    'import sys, zipfile; print(zipfile.ZipFile(sys.argv[1]).read("game-one/settings.json").decode())',
+    report.recordingPath], { encoding: 'utf8' });
+  expect(JSON.parse(settings)).toEqual({ mapType: 'Vox_Deorum', mapSize: 'Standard' });
 });
 
 it('reports a partial retained archive as failed without substituting a different save', async () => {

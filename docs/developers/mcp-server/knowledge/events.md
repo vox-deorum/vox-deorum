@@ -286,6 +286,8 @@ npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY
 
 Both paths use the [same ZIP script](../../../../scripts/maintenance/archive-raw.mjs). It replaces a previous ZIP only after the temporary ZIP is complete. Publication failure preserves the source and any earlier ZIP.
 
+The recording ZIP includes `<gameId>/settings.json` when reported settings are available. Its fields match the game summary's `settings.reported`: `mapType` (script name without path or extension, e.g. `Communitu_79a`), `mapSize`, `gameSpeed`, `difficulty`, `startEra`, `maxTurns` and `victoryTypes`. Values are strings. A missing field or file means the setting is unknown, including for older recordings.
+
 The manual command leaves the source in place. After successful publication, the server moves the source aside to a `.removing` folder and deletes it. Once the process stops, leftover `.partial` files and `.removing` folders can be cleaned up by hand.
 
 ## Injecting events

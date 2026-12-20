@@ -30,7 +30,7 @@ async function recordingFiles(sourceRoot) {
 }
 
 /** Write a ZIP64 package to a temporary path, denying Windows copies until the stream closes. */
-async function writeArchive(files, partialPath, gameId) {
+async function writeArchive(files, partialPath, gameId, settings) {
   const zipfile = new yazl.ZipFile();
   const handle = await open(partialPath, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | exclusiveLock);
   const output = handle.createWriteStream();
@@ -46,6 +46,9 @@ async function writeArchive(files, partialPath, gameId) {
         forceZip64Format: true,
       });
     }
+    if (settings && !files.some(file => file.logical === 'settings.json')) {
+      zipfile.addBuffer(Buffer.from(JSON.stringify(settings, null, 2)), `${gameId}/settings.json`);
+    }
     zipfile.end({ forceZip64Format: true });
     await completed;
   } catch (error) {
@@ -56,7 +59,7 @@ async function writeArchive(files, partialPath, gameId) {
 }
 
 /** Rebuild the game's ZIP beside the old one and replace it only after the new one is complete. */
-async function publishArchive(sourceRoot, outputDirectory) {
+async function publishArchive(sourceRoot, outputDirectory, settings) {
   const gameId = sourceRoot.split(/[\\/]/).filter(Boolean).at(-1);
   if (!gameId) throw new Error('Source directory must have a game ID name');
   const files = await recordingFiles(sourceRoot);
@@ -64,7 +67,7 @@ async function publishArchive(sourceRoot, outputDirectory) {
   const finalPath = join(outputDirectory, `${gameId}.zip`);
   const partialPath = join(outputDirectory, `.${gameId}.${process.pid}.partial`);
   try {
-    await writeArchive(files, partialPath, gameId);
+    await writeArchive(files, partialPath, gameId, settings);
     await rename(partialPath, finalPath);
   } catch (error) {
     try {
@@ -81,22 +84,23 @@ async function publishArchive(sourceRoot, outputDirectory) {
 
 /** Parse the manual archive command and validate its required positional paths. */
 async function main() {
-  const [sourceArgument, outputArgument, ...extra] = process.argv.slice(2);
+  const [sourceArgument, outputArgument, settingsJson, ...extra] = process.argv.slice(2);
   if (sourceArgument === '--help' || sourceArgument === '-h') {
-    process.stdout.write('Usage: npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY\n');
+    process.stdout.write('Usage: npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY [SETTINGS_JSON]\n');
     return;
   }
   if (!sourceArgument || !outputArgument || extra.length > 0) {
-    process.stderr.write('Usage: npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY\n');
+    process.stderr.write('Usage: npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY [SETTINGS_JSON]\n');
     process.exitCode = 2;
     return;
   }
+  const settings = settingsJson ? JSON.parse(settingsJson) : undefined;
   const sourceRoot = resolve(sourceArgument);
   const outputDirectory = resolve(outputArgument);
   const sourceStats = await stat(sourceRoot);
   if (!sourceStats.isDirectory()) throw new Error(`Recording source is not a directory: ${sourceRoot}`);
   await mkdir(outputDirectory, { recursive: true });
-  process.stdout.write(`${await publishArchive(sourceRoot, outputDirectory)}\n`);
+  process.stdout.write(`${await publishArchive(sourceRoot, outputDirectory, settings)}\n`);
 }
 
 try {

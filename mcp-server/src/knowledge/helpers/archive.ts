@@ -106,6 +106,7 @@ async function archiveRawCaptureRecording(
   gameId: string,
   sourceRoot: string,
   rawRoot: string,
+  recordingSettings?: Record<string, string>,
 ): Promise<{ status: 'ok' | 'absent' | 'failed'; detail?: string }> {
   const resolvedSourceRoot = path.resolve(sourceRoot);
   const resolvedRawRoot = path.resolve(rawRoot);
@@ -118,7 +119,9 @@ async function archiveRawCaptureRecording(
     await fs.mkdir(resolvedRawRoot, { recursive: true });
     const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../');
     const scriptPath = path.join(repositoryRoot, 'scripts', 'maintenance', 'archive-raw.mjs');
-    await execFileAsync(process.execPath, [scriptPath, resolvedSourceRoot, resolvedRawRoot], {
+    const args = [scriptPath, resolvedSourceRoot, resolvedRawRoot];
+    if (recordingSettings) args.push(JSON.stringify(recordingSettings));
+    await execFileAsync(process.execPath, args, {
       cwd: repositoryRoot,
       windowsHide: true,
       maxBuffer: 1024 * 1024,
@@ -147,6 +150,8 @@ export interface ArchiveAttempt {
   experiment: string;
   /** The absolute path of the open game database. */
   databasePath: string;
+  /** Settings reported by the game, when available. */
+  recordingSettings?: Record<string, string>;
   /** The shared Vox Agents telemetry folder. Defaults to {@link defaultTelemetryRoot}. */
   telemetryRoot?: string;
   /** How long to wait for the telemetry archive guard. */
@@ -323,6 +328,8 @@ async function attemptGuard(attempt: Omit<ArchiveAttempt, 'experiment'>, telemet
 interface GameFileCopy {
   gameId: string;
   databasePath: string;
+  /** Settings reported by the game, when available. */
+  recordingSettings?: Record<string, string>;
   telemetryRoot: string;
   archivePath: string;
   /** Whether the attempt holds the game's archive guard; telemetry is copied only then. */
@@ -383,7 +390,7 @@ async function copyGameFiles(copy: GameFileCopy): Promise<CopiedGameFiles> {
   let recording: string | undefined;
   if (copy.captureSource) {
     try {
-      const rawPackage = await archiveRawCaptureRecording(gameId, await copy.captureSource(), archivePath);
+      const rawPackage = await archiveRawCaptureRecording(gameId, await copy.captureSource(), archivePath, copy.recordingSettings);
       if (rawPackage.status === 'ok') {
         recording = path.join(archivePath, `${gameId}.zip`);
         logger.info(`Raw capture package archived for game ${gameId}`);
@@ -445,6 +452,7 @@ export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveR
     const copies = await copyGameFiles({
       gameId, databasePath: attempt.databasePath, telemetryRoot, archivePath,
       guardHeld: guard.held,
+      recordingSettings: attempt.recordingSettings,
       captureSource: async () => path.join(await civ5UserFolder(), 'VoxDeorumRL', gameId),
     });
     const { database } = copies;
@@ -502,6 +510,7 @@ export async function archiveRetainedGameData(
     const copies = await copyGameFiles({
       gameId, databasePath, telemetryRoot, archivePath: folder, guardHeld: guard.held,
       seatsOnly: true,
+      recordingSettings: attempt.recordingSettings,
       captureSource: retention.rlRecording ? async () => path.join(await captureRoot(), gameId) : undefined,
     });
     result.database = copies.database;

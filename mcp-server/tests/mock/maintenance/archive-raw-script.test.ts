@@ -126,6 +126,20 @@ describe('archive-raw script', () => {
     expect(await readFile(join(source, 'segments', 'player-0', 'stream.bin'), 'utf8')).toBe('stream');
   });
 
+  it('keeps the reported map script alongside the original recording data', async () => {
+    const root = await makeTempDirectory();
+    const source = join(root, 'game-map');
+    const output = join(root, 'archive');
+    await mkdir(join(source, 'segments'), { recursive: true });
+    await writeFile(join(source, 'segments', 'stream.bin'), 'stream');
+    const settings = { mapType: 'Communitu_79a', mapSize: 'Standard', gameSpeed: 'Quick' };
+    await execFileAsync(process.execPath, [scriptPath, source, output, JSON.stringify(settings)]);
+    const entries = await readZip(join(output, 'game-map.zip'));
+    expect(entries).toContainEqual({ name: 'game-map/segments/stream.bin', text: 'stream', stored: true });
+    expect(JSON.parse(entries.find(entry => entry.name === 'game-map/settings.json')!.text))
+      .toEqual(settings);
+  });
+
   it('should replace an earlier ZIP with a rebuilt one', async () => {
     const root = await makeTempDirectory();
     const source = join(root, 'game-retry');

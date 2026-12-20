@@ -341,6 +341,19 @@ export class KnowledgeStore {
     return result?.Value;
   }
 
+  /** Keep the same reported settings as the game summary, even when the database is discarded. */
+  private async recordingSettings(): Promise<Record<string, string> | undefined> {
+    try {
+      const rows = await this.getDatabase().selectFrom('GameMetadata').select(['Key', 'Value'])
+        .where('Key', 'in', ['gameSpeed', 'mapType', 'mapSize', 'difficulty', 'startEra', 'maxTurns', 'victoryTypes'])
+        .execute();
+      return rows.length ? Object.fromEntries(rows.map(row => [row.Key, row.Value])) : undefined;
+    } catch (error) {
+      logger.warn('Could not read game settings for the recording', error);
+      return undefined;
+    }
+  }
+
   /**
    * Drop all game events from the specified ID on, with the completion records of the
    * checkpoints among them, and unlink their observations, in one transaction. The observations
@@ -845,6 +858,7 @@ export class KnowledgeStore {
       } else if (retention) {
         retainedResult = await archiveRetainedGameData({
           gameId, databasePath, telemetryRoot, guardHeld: guard.held,
+          recordingSettings: retention.rlRecording ? await this.recordingSettings() : undefined,
           isLiveGame: async () => {
             if ((await syncGameIdentity())?.gameId !== gameId) return false;
             return (await readHostRetention())?.prefix === retention.prefix;
@@ -854,6 +868,7 @@ export class KnowledgeStore {
         const experiment = await this.getMetadata('experiment') ?? "none";
         result = await archiveGameData({
           gameId, experiment, databasePath, telemetryRoot,
+          recordingSettings: await this.recordingSettings(),
           guardHeld: guard.held,
           // Civ V may have loaded another game during the waits; its autosave must not stand in for this one.
           isLiveGame: async () => (await syncGameIdentity())?.gameId === gameId,
