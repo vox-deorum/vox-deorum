@@ -33,6 +33,7 @@ import createSetMetadataTool from "./actions/set-metadata.js";
 import createKeepStatusQuoTool from "./actions/keep-status-quo.js";
 import createGetOptionsTool from "./knowledge/get-options.js";
 import createGetReportContextTool from "./knowledge/get-report-context.js";
+import createGetDecisionReportsTool from "./knowledge/get-decision-reports.js";
 import createSetResearchTool from "./actions/set-research.js";
 import createSetPolicyTool from "./actions/set-policy.js";
 import createRelayMessageTool from "./actions/relay-message.js";
@@ -82,6 +83,7 @@ const toolFactories = {
     summarizeUnits: createSummarizeUnitsTool,
     getOptions: createGetOptionsTool,
     getReportContext: createGetReportContextTool,
+    getDecisionReports: createGetDecisionReportsTool,
     setStrategy: createSetStrategyTool,
     setPersona: createSetPersonaTool,
     setRelationship: createSetRelationshipTool,

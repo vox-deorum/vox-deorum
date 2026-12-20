@@ -842,7 +842,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     const player = this.activePlayers.get(params.playerID);
     if (player) {
       player.notifyTurn(params.turn, 'done', {
-        asOf: params.latestID,
+        checkpointID: params.latestID,
         timeline,
         steered: params.data?.Steered === true
       });

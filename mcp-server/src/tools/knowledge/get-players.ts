@@ -19,15 +19,14 @@ import { stripTags } from "../../database/helpers/localized.js";
 import { annotateSubjects } from "./get-opinions.js";
 import { readViewerQuests } from "../../knowledge/helpers/city-state-quests.js";
 import { readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Input schema for the GetPlayers tool
  */
 const GetPlayersInputSchema = z.object({
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Optional player ID to filter for a specific player"),
-  ...reportBoundFields
 });
 
 /**
@@ -94,7 +93,7 @@ export type PlayersReport = Record<string, z.infer<typeof PlayerEntrySchema>>;
 export type PlayersWireReport = WireReport<PlayersReport>;
 
 /** Wire schema: the reserved turn label and every player entry, validated together. */
-const GetPlayersOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(PlayerEntrySchema);
+export const GetPlayersOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(PlayerEntrySchema);
 
 /**
  * Tool for retrieving player information and summaries
@@ -131,7 +130,7 @@ class GetPlayersTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID"],
     markdownConfig: ["Player {key}"]
   }
 
@@ -139,7 +138,16 @@ class GetPlayersTool extends ToolBase {
    * Read the players report at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const bound = await resolveReportBound(args);
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read the report within an already resolved internal limit. */
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const db = bound.store.getDatabase();
     // Summaries decide met status and access; the viewer's opinions fall back on their own
     const summariesAt = await selectSection(db, "PlayerSummaries", worldSubject, bound.asOf);
@@ -260,7 +268,6 @@ class GetPlayersTool extends ToolBase {
     const opinionsTurn = playerSummaries.length > 0 && opinionsAt && playerOpinions ? opinionsAt.turn : Infinity;
     // An index-signature type cannot exempt _Turn from its entries, so the label is asserted on
     const report = { ...playersDict, _Turn: Math.min(summariesAt.turn, opinionsTurn) } as PlayersWireReport;
-    confirmReportBound(bound);
     return report;
   }
 }

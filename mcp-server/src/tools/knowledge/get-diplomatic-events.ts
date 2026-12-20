@@ -12,8 +12,7 @@ import { MaxMajorCivs, worldSubject } from "../../knowledge/schema/base.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { cleanEventData, hideDealMadeTradeItems } from "./get-events.js";
 import { formatStringDeal, getDealExpirySuffix } from "../../diplomacy/deals/deal-format.js";
-import { boundTurn, confirmReportBound, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields } from "./report-wire.js";
+import { boundTurn, confirmReportBound, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
 
 // ─── Formatting Helpers ───────────────────────────────────────────────
 
@@ -214,7 +213,6 @@ const GetDiplomaticEventsInputSchema = z.object({
     .describe("Only show events up to and including this turn"),
   Formatted: z.boolean().optional().default(false)
     .describe("Return formatted markdown summaries instead of raw event data"),
-  ...reportBoundFields
 });
 
 /** Output schema: either markdown summaries or raw event payloads, grouped by turn */
@@ -246,13 +244,22 @@ class GetDiplomaticEventsTool extends ToolBase {
 
   /** Rendering hints for MCP clients */
   readonly metadata = {
-    autoComplete: ["PlayerID", "OtherPlayerID", "Formatted", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID", "OtherPlayerID", "Formatted"],
     markdownConfig: ["Turn {key}", "{key}"]
   };
 
   /** Execute the tool to retrieve and format diplomatic events up to the request's bound */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const bound = await resolveReportBound(args);
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read diplomatic history through the resolved recorded point. */
+  private async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const db = bound.store.getDatabase();
 
     // Load the recorded player identities for name resolution
@@ -346,7 +353,6 @@ class GetDiplomaticEventsTool extends ToolBase {
       (result[turnKey] ??= []).push(entry);
     }
 
-    confirmReportBound(bound);
     return result;
   }
 }

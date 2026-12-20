@@ -14,7 +14,6 @@ import { setTimeout } from 'node:timers/promises';
 import { sqliteExporter, spanProcessor } from "../../instrumentation.js";
 import { config } from "../../agents/config/load.js";
 import { ensureGameState, mergeCachedEvents, resolveReportContext, turnEventWindow, withEventWindowFallback, type GameState, StrategistParameters } from "../strategy-parameters.js";
-import { invalidateChatPicture } from "../../knowledge/chat-context.js";
 import { agentRegistry } from "../../agents/runtime/agent-registry.js";
 import { runUsesFiles } from "../../knowledge/directions.js";
 import { resolveRunTools } from "../../agents/runtime/vox-execute.js";
@@ -48,7 +47,7 @@ export type TurnSource = 'done' | 'startup';
 
 /** The recorded turn end that triggered a decision or a passive pass. */
 export interface TurnCheckpoint {
-  asOf: number;
+  checkpointID: number;
   timeline: string;
   steered: boolean;
 }
@@ -121,6 +120,8 @@ export class VoxPlayer {
    */
   private eventCursor = 0;
   private latestTurnNotice?: number;
+  /** Cancels the active turn root without cancelling concurrent chat messages. */
+  private abortActiveTurn?: () => void;
   private reportTimeline?: string;
   private connectionGeneration = 0;
   /** A cancelled turn's hold still needs releasing once the connection is verified. */
@@ -238,7 +239,6 @@ export class VoxPlayer {
   private beginTimeline(turn: number, invalidateRuns = true): void {
     if (invalidateRuns) {
       this.context.abort();
-      invalidateChatPicture(this.context);
     }
 
     const parameters = this.parameters;
@@ -277,8 +277,8 @@ export class VoxPlayer {
     if (source === 'done' && !checkpoint) throw new Error("A turn-end notice requires its recorded checkpoint.");
     if (checkpoint) {
       if (this.reportTimeline !== checkpoint.timeline) this.setReportTimeline(checkpoint.timeline);
-      if (this.latestTurnNotice !== undefined && checkpoint.asOf <= this.latestTurnNotice) return false;
-      this.latestTurnNotice = checkpoint.asOf;
+      if (this.latestTurnNotice !== undefined && checkpoint.checkpointID <= this.latestTurnNotice) return false;
+      this.latestTurnNotice = checkpoint.checkpointID;
     }
     const queued = { turn, source, checkpoint };
     if (source === 'startup') {
@@ -301,6 +301,11 @@ export class VoxPlayer {
     }
 
     if (this.running) {
+      if (checkpoint) {
+        // A newer own completion supersedes the decision, even within the same game turn.
+        this.abortActiveTurn?.();
+        if (!checkpoint.steered) void this.setStrategistMark(true);
+      }
       this.holdWhileBusy(turn);
       return this.pendingTurn?.turn !== turn;
     }
@@ -343,12 +348,11 @@ export class VoxPlayer {
     this.context.abort();
   }
 
-  /** Stop work started on the old connection from resuming the new one, and drop chat pictures. */
+  /** Stop work started on the old connection from resuming the new one. */
   private invalidateConnection(): void {
     this.connectionGeneration++;
     if (this.running) this.resumeOwed = true;
     this.running = false;
-    invalidateChatPicture(this.context);
   }
 
   /**
@@ -539,6 +543,7 @@ export class VoxPlayer {
         const response = await mcpClient.callTool("set-strategist", args, {
           retry: false,
           emitToolError: false,
+          signal,
         });
         if (normalizeMCPToolResult(response) !== true) {
           this.logger.warn("Game did not accept the strategist mark update", { ...args, response });
@@ -636,8 +641,8 @@ export class VoxPlayer {
           this.running = true;
           // This turn holds and releases the seat itself, including any hold a cancelled turn left.
           this.resumeOwed = false;
-          await this.owedResume;
           const generation = this.connectionGeneration;
+          await this.owedResume;
           let runSignal: AbortSignal | undefined;
 
           // Start a new trace for each turn (no parent)
@@ -669,7 +674,7 @@ export class VoxPlayer {
               // base strategist parameters are never mutated per turn — concurrent diplomat chats
               // keep their own live turn. `after` starts at the persistent event cursor; the cursor
               // only advances after a successful refresh and record (below).
-              const before = checkpoint?.asOf ?? -1;
+              const before = checkpoint?.checkpointID ?? -1;
               const after = this.eventCursor;
               const lastDecisionTurn = this.parameters.lastDecisionTurn;
               turnSpan.setAttributes({
@@ -681,8 +686,12 @@ export class VoxPlayer {
               // One root run per turn owns this turn's cancellation, token sink, and the run-local
               // turn/before/after. It covers pause, refresh, pacing, the optional LLM decision, and
               // resume — all the work belonging to this strategist turn.
-              await this.context.withRun({ overrides: { turn, before, after, asOf: before, timeline: checkpoint?.timeline } }, async (run) => {
+              await this.context.withRun({ overrides: { turn, before, after, checkpointID: checkpoint?.checkpointID, timeline: checkpoint?.timeline } }, async (run) => {
                 runSignal = run.signal;
+                this.abortActiveTurn = run.abort;
+                if (generation !== this.connectionGeneration ||
+                    (checkpoint && this.latestTurnNotice !== checkpoint.checkpointID)) run.abort();
+                run.signal.throwIfAborted();
                 const params = run.parameters;
                 await this.context.callTool("pause-game", { PlayerID: this.playerID }, params);
                 run.signal.throwIfAborted();
@@ -698,7 +707,7 @@ export class VoxPlayer {
                   run.signal.throwIfAborted();
                   if (source === 'startup') {
                     const recorded = await resolveReportContext(this.context, params);
-                    params.asOf = params.before = recorded.EventID;
+                    params.before = recorded.EventID;
                     params.timeline = recorded.Timeline;
                     if (this.context.session && !this.context.session.acceptReportTimeline(recorded.Timeline)) {
                       throw new Error("Startup context belongs to a retired timeline.");
@@ -726,7 +735,7 @@ export class VoxPlayer {
                 // before it was processed folds its events into the following fetch (nothing is
                 // lost). A failed refresh or record throws above, leaving the cursor put so the
                 // next turn re-fetches the gap.
-                this.eventCursor = Math.max(this.eventCursor, params.before);
+                this.eventCursor = Math.max(this.eventCursor, params.before!);
                 run.signal.throwIfAborted();
 
                 const waiting = state.waiting ?? [];
@@ -835,6 +844,7 @@ export class VoxPlayer {
               await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
             }
           } finally {
+            this.abortActiveTurn = undefined;
             turnSpan.end();
             try {
               await spanProcessor.forceFlush();

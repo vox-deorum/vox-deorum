@@ -1,11 +1,11 @@
 /**
- * The read boundary every report shares: one verified timeline and one inclusive event ID, so a
- * run's state reports, auxiliary lookups and events describe the same recorded moment of the
- * current game. Reading never asks the game for anything and never writes.
+ * One verified connection and one inclusive event ID per ordinary read or decision bundle.
+ * Reading never asks the game for observations and never writes.
  */
 
 import { knowledgeManager } from '../server.js';
 import { eventTurn } from './store.js';
+import type { TurnCheckpoint } from './schema/base.js';
 import type { ReportTimeline } from './manager.js';
 import { noPictureErrorCode, timelineMismatchErrorCode } from '../tools/knowledge/report-wire.js';
 
@@ -28,10 +28,10 @@ export interface ReportBound extends ReportTimeline {
   gameId: string;
   /** The inclusive event ID reads stop at, or -1 when nothing may be read. */
   asOf: number;
-  /** Whether the caller named the bound exactly, as a seat does with its own turn end. */
-  exact: boolean;
-  /** Whether the caller named a bound at all. Unbound event reads also keep synthetic messages. */
-  explicit: boolean;
+  /** Decision event reads stop at the selected own completion, including synthetic events. */
+  decision: boolean;
+  /** Selected completion, present only during a decision refresh. */
+  completion?: TurnCheckpoint;
   /** The exclusive ceiling while a reload awaits its resync, otherwise Infinity. */
   ceiling: number;
   /** Detect a lowered cap even when resync completes during a report. */
@@ -41,19 +41,10 @@ export interface ReportBound extends ReportTimeline {
   eventId: number;
 }
 
-/**
- * Resolve a request's bound on the current verified timeline. Without AsOf it is the newest safe
- * recorded head at entry. An explicit AsOf is intersected with the published heads, so neither an
- * event still being recorded nor a turn a reload undid can pass. AsOf -1 reads nothing. It never
- * waits for a game check: while one is pending there is no verified picture.
- * @throws ReportError NO_PICTURE when no verified game is connected, TIMELINE_MISMATCH for another timeline
- */
-export async function resolveReportBound(args: { AsOf?: number; Timeline?: string }): Promise<ReportBound> {
+/** Resolve the latest safe recorded point on the verified connection. */
+export async function resolveReportBound(): Promise<ReportBound> {
   const current = await knowledgeManager.reportTimeline();
   if (!current) throw noPicture('No verified game connection, or its check is still running, so no recorded picture can be read');
-  if (args.Timeline !== undefined && args.Timeline !== current.timeline) {
-    throw new ReportError(timelineMismatchErrorCode, `Timeline ${args.Timeline} is not the current game connection's timeline`);
-  }
   // A tool call reads the store it was admitted to; a switch since then is a different timeline
   if (knowledgeManager.getStore() !== current.store) {
     throw new ReportError(timelineMismatchErrorCode, 'The game changed while the request started; read again on the current timeline');
@@ -63,12 +54,12 @@ export async function resolveReportBound(args: { AsOf?: number; Timeline?: strin
   const ceilingRevision = current.store.readLimitRevision();
   const heads = await current.store.readHeads();
   const newest = Math.max(heads.checkpointId, heads.eventId);
-  const asOf = args.AsOf === undefined ? newest : Math.max(-1, Math.min(args.AsOf, newest));
-  return {
-    ...current, gameId, asOf,
-    exact: args.AsOf !== undefined && asOf === args.AsOf, explicit: args.AsOf !== undefined,
+  const bound = {
+    ...current, gameId, asOf: newest, decision: false,
     ceiling: heads.ceiling, ceilingRevision, checkpointId: heads.checkpointId, eventId: heads.eventId,
   };
+  confirmReportBound(bound);
+  return bound;
 }
 
 /**

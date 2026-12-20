@@ -25,6 +25,7 @@ import createGetEventsTool from '../../../src/tools/knowledge/get-events.js';
 import createGetDiplomaticEventsTool from '../../../src/tools/knowledge/get-diplomatic-events.js';
 import createGetOpinionsTool from '../../../src/tools/knowledge/get-opinions.js';
 import createGetReportContextTool from '../../../src/tools/knowledge/get-report-context.js';
+import createGetDecisionReportsTool from '../../../src/tools/knowledge/get-decision-reports.js';
 import { connectToolClient, type ToolClient } from '../tool-client.js';
 
 const injectedEnums = ['GrandStrategy', 'EconomicStrategy', 'MilitaryStrategy', 'TechID', 'PolicyID', 'BranchType', 'UnitType', 'AIType'];
@@ -128,18 +129,28 @@ function call(name: string, args: Record<string, unknown> = {}): Promise<any> {
   return client.call(args, name);
 }
 
-/** Every state report, the context and both event tools, at a bound or the newest. */
-async function readAll(AsOf?: number, PlayerID = 0, Mode = 'Strategy') {
-  const bound = AsOf === undefined ? {} : { AsOf, Timeline: testTimeline };
+/** Every ordinary report at the newest safe head. */
+async function readAll(PlayerID = 0, Mode = 'Strategy') {
   return {
     context: await call('get-report-context'),
-    players: await call('get-players', { PlayerID, ...bound }),
-    cities: await call('get-cities', { PlayerID, ...bound }),
-    options: await call('get-options', { PlayerID, Mode, ...bound }),
-    military: await call('get-military-report', { PlayerID, ...bound }),
-    victory: await call('get-victory-progress', { PlayerID, ...bound }),
-    events: await call('get-events', { PlayerID, Original: true, ...bound }),
-    diplomacy: await call('get-diplomatic-events', { PlayerID, Formatted: true, ...bound }),
+    players: await call('get-players', { PlayerID }),
+    cities: await call('get-cities', { PlayerID }),
+    options: await call('get-options', { PlayerID, Mode }),
+    military: await call('get-military-report', { PlayerID }),
+    victory: await call('get-victory-progress', { PlayerID }),
+    events: await call('get-events', { PlayerID, Original: true }),
+    diplomacy: await call('get-diplomatic-events', { PlayerID, Formatted: true }),
+  };
+}
+
+/** Read all reports for the seat's own completion. */
+async function decision(PlayerID = 0, Mode = 'Strategy', After = 0) {
+  const result = await call('get-decision-reports', { PlayerID, Mode, After });
+  return {
+    checkpoint: result.CheckpointID, timeline: result.Timeline,
+    players: result.Reports['get-players'], cities: result.Reports['get-cities'],
+    options: result.Reports['get-options'], military: result.Reports['get-military-report'],
+    victory: result.Reports['get-victory-progress'], events: result.Reports['get-events'],
   };
 }
 
@@ -168,7 +179,7 @@ beforeEach(async () => {
   vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({ Offense: 'Attack', HoldCity: 'Defend' });
   client = await connectToolClient(createGetPlayersTool(), createGetCitiesTool(), createGetOptionsTool(),
     createGetMilitaryReportTool(), createGetVictoryProgressTool(), createGetEventsTool(), createGetDiplomaticEventsTool(),
-    createGetOpinionsTool(), createGetReportContextTool());
+    createGetOpinionsTool(), createGetReportContextTool(), createGetDecisionReportsTool());
   vi.mocked(LuaFunction.prototype.execute).mockClear();
 });
 
@@ -184,23 +195,33 @@ describe('repeatable', () => {
   it('reads the same picture three times, bound and newest, without observing the game or writing', async () => {
     await recordGame();
     const before = await storeRows();
-    const first = { newest: await readAll(), bound: await readAll(romeSteered) };
+    const first = { newest: await readAll(), bound: await decision() };
     for (let repeat = 0; repeat < 2; repeat++) {
-      expect({ newest: await readAll(), bound: await readAll(romeSteered) }).toEqual(first);
+      expect({ newest: await readAll(), bound: await decision() }).toEqual(first);
     }
     expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
     expect(await storeRows()).toEqual(before);
     expect(first.newest.context).toEqual({ GameID: 'test', Timeline: testTimeline, CheckpointID: round100, EventID: round100 });
+    expect(first.newest.players['0'].Gold).toBe(70);
+    expect(first.bound.players['0'].Gold).toBe(60);
+    expect(first.bound.checkpoint).toBe(romeSteered);
+    expect(first.bound.options).toMatchObject({ IsStrategist: true, Waiting: ['Research'] });
+    expect(first.newest.options).not.toHaveProperty('IsStrategist');
+    expect(first.newest.options).not.toHaveProperty('Waiting');
+    const greece = await decision(1);
+    expect(greece.checkpoint).toBe(greeceUnmarked);
+    expect(greece.options.IsStrategist).toBe(false);
+    expect(greece.options).not.toHaveProperty('Waiting');
   });
 
   it.each([false, true])('reads Flavor reports without Lua or writes (tactical flavors %s)', async enabled => {
     useTimeline(store, testTimeline, enabled);
     await recordGame();
     const before = await storeRows();
-    const first = { newest: await readAll(undefined, 0, 'Flavor'), bound: await readAll(romeSteered, 0, 'Flavor') };
+    const first = { newest: await readAll(0, 'Flavor'), bound: await decision(0, 'Flavor') };
     expect(first.bound.options.Options.Flavors).toEqual(enabled ? { Offense: 'Attack', HoldCity: 'Defend' } : { Offense: 'Attack' });
     for (let repeat = 0; repeat < 2; repeat++) {
-      expect({ newest: await readAll(undefined, 0, 'Flavor'), bound: await readAll(romeSteered, 0, 'Flavor') }).toEqual(first);
+      expect({ newest: await readAll(0, 'Flavor'), bound: await decision(0, 'Flavor') }).toEqual(first);
     }
     expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
     expect(await storeRows()).toEqual(before);
@@ -211,10 +232,7 @@ describe('repeatable', () => {
     await recordTurnEnd(store, romeSteered, 0, { Steered: true, ...own(false), ...world([], 60) });
     await recordTurnEnd(store, greeceUnmarked, 1, own());
     // The context always names the newest heads, so only the bound reports must stay fixed
-    const atRome = async () => {
-      const { context: _context, ...reports } = await readAll(romeSteered);
-      return reports;
-    };
+    const atRome = () => decision();
     const bound = await atRome();
 
     // Hold round 100 in the middle of its writes
@@ -242,14 +260,35 @@ describe('repeatable', () => {
     expect(await atRome()).toEqual(bound);
     expect((await call('get-report-context')).CheckpointID).toBe(round100);
   });
+
+  it('reads only visible events after the cursor through the own completion', async () => {
+    await recordTurnEnd(store, round99, 63, world([city(10)]));
+    await store.storeGameEvent(100_000_001, 'TeamMeet', { CurrentTeamID: 0, OtherTeamID: 1 }, composeVisibility([0]), 100);
+    await store.storeGameEvent(100_000_002, 'TeamMeet', { CurrentTeamID: 0, OtherTeamID: 2 }, composeVisibility([0]), 100);
+    await store.storeGameEvent(100_000_003, 'TeamMeet', { CurrentTeamID: 1, OtherTeamID: 2 }, composeVisibility([1]), 100);
+    await recordTurnEnd(store, romeSteered, 0, { Steered: true, ...own(), ...world([], 60) });
+    await store.storeGameEvent(100_000_011, 'TeamMeet', { CurrentTeamID: 0, OtherTeamID: 3 }, composeVisibility([0]), 100);
+    await recordTurnEnd(store, round100, 63, world([city(10)], 70));
+    await store.storeGameEvent(100_900_001, 'TeamMeet', { CurrentTeamID: 0, OtherTeamID: 4 }, composeVisibility([0]), 100);
+    const report = await decision(0, 'Strategy', 100_000_001);
+    expect(report.events['100'].filter((event: any) => event.Type === 'TeamMeet')).toHaveLength(1);
+    const latest = await call('get-events', { PlayerID: 0, After: 100_000_001, Original: true });
+    expect(latest.events.filter((event: any) => event.Type === 'TeamMeet').map((event: any) => event.ID))
+      .toEqual([100_000_002, 100_000_011, 100_900_001]);
+    // A newer failed own completion must be selected, rather than the older successful one.
+    await recordTurnEnd(store, 101_000_010, 0, 'malformed');
+    const failed = await decision();
+    expect(failed.checkpoint).toBe(101_000_010);
+    expect(failed.options).not.toHaveProperty('Waiting');
+    expect(failed.players['0'].Gold).toBe(70);
+  });
 });
 
 describe('sections', () => {
   it('reads valid empty sections as empty at their own turn end', async () => {
     await recordGame();
-    expect(await call('get-cities', { PlayerID: 0, AsOf: romeSteered })).toEqual({ _Turn: 100 });
-    expect(await call('get-military-report', { PlayerID: 0, AsOf: romeSteered })).toEqual({ 'Unit Stats': { Melee: { Warrior: 2 } }, _Turn: 100 });
-    expect((await call('get-cities', { PlayerID: 0, AsOf: round99 }))._Turn).toBe(99);
+    expect((await decision()).cities).toEqual({ _Turn: 100 });
+    expect((await decision()).military).toEqual({ 'Unit Stats': { Melee: { Warrior: 2 } }, _Turn: 100 });
     await recordTurnEnd(store, 101_000_050, 63, { ...world([]), PlayerSummaries: {} });
     expect(await call('get-players', { PlayerID: 0 })).toEqual({ _Turn: 101 });
   });
@@ -261,23 +300,26 @@ describe('sections', () => {
       PlayerOptions: [options(0, { Technologies: 'broken' })],
       MilitaryReport: [{ 3: 123 }, {}],
     });
-    expect((await call('get-options', { PlayerID: 0, AsOf: romeSteered }))._Turn).toBe(99);
-    expect((await call('get-military-report', { PlayerID: 0, AsOf: romeSteered }))._Turn).toBe(99);
-    expect(await call('get-cities', { PlayerID: 0, AsOf: romeSteered })).toEqual({ _Turn: 100 });
+    const report = await decision();
+    expect(report.checkpoint).toBe(romeSteered);
+    expect(report.options).toMatchObject({ _Turn: 99, IsStrategist: true });
+    expect(report.options).not.toHaveProperty('Waiting');
+    expect(report.military._Turn).toBe(99);
+    expect(report.cities).toEqual({ _Turn: 100 });
   });
 
   it('falls back per section and keeps victory with its summaries', async () => {
     await recordTurnEnd(store, round99, 63, world([city(10)]));
     // Rome's steered turn end without cities: cities fall back to 99, the rest stay at 100
     await recordTurnEnd(store, romeSteered, 0, { Steered: true, ...own(), ...world([], 60), CityInformations: 'malformed' });
-    const noCities = await readAll(romeSteered);
+    const noCities = await decision();
     expect(noCities.cities._Turn).toBe(99);
     expect(noCities.players._Turn).toBe(100);
     expect(noCities.victory._Turn).toBe(100);
 
     // Without summaries, cities stay at 100 while victory and summaries go back together
     await recordTurnEnd(store, 101_000_010, 0, { Steered: true, ...own(), ...world([city(12)], 80), PlayerSummaries: 'malformed' });
-    const noSummaries = await readAll(101_000_010);
+    const noSummaries = await decision();
     expect(noSummaries.cities._Turn).toBe(101);
     expect(noSummaries.players._Turn).toBe(100);
     expect(noSummaries.victory._Turn).toBe(100);
@@ -297,7 +339,7 @@ describe('sections', () => {
       Steered: true, ...own(), ...world([city(11)]),
       PlayerSummaries: summaries().filter(summary => summary.Key !== 1),
     });
-    const report = await readAll(101_000_010);
+    const report = await decision();
     expect(report.military._Turn).toBe(100);
     expect(report.players._Turn).toBe(101);
     // The game summarizes living players only, so Greece reads as defeated, never as its turn-100 row
@@ -378,7 +420,7 @@ describe('reload and restart', () => {
       await delayed;
       return heads;
     });
-    const read = call('get-report-context');
+    const read = call('get-decision-reports', { PlayerID: 0, Mode: 'Strategy', After: 0 });
     const rejected = expect(read).rejects.toThrow(/TIMELINE_MISMATCH/);
     try {
       await captured;
@@ -400,16 +442,13 @@ describe('reload and restart', () => {
     // A reconnect reports turn 90: reads stop below it until the replacement events arrive
     store.setResyncing();
     store.limitReads(90_000_000);
-    const capped = { newest: await readAll(), explicit: await readAll(round99) };
-    for (const report of [capped.newest, capped.explicit]) {
-      expect(report.players._Turn).toBe(89);
-      expect(report.players['0'].Gold).toBe(10);
-      expect(report.events.events.every((event: any) => event.ID < 90_000_000)).toBe(true);
-    }
-    expect(capped.newest.context).toMatchObject({ CheckpointID: 89_000_050, EventID: 89_000_050 });
-    // An explicit read of a later turn is not exact, so it confers no control
-    expect(capped.explicit.options).not.toHaveProperty('Waiting');
-    expect(capped.explicit.options.IsStrategist).toBe(false);
+    const capped = await readAll();
+    expect(capped.players._Turn).toBe(89);
+    expect(capped.players['0'].Gold).toBe(10);
+    expect(capped.events.events.every((event: any) => event.ID < 90_000_000)).toBe(true);
+    expect(capped.context).toMatchObject({ CheckpointID: 89_000_050, EventID: 89_000_050 });
+    // The retained own turn predates the first usable world section.
+    await expect(decision()).rejects.toThrow(/NO_PICTURE/);
 
     // The first replacement arrives: undone turns are dropped and their rows unlinked
     await recordTurnEnd(store, 90_000_050, 63, world([city(10)], 20));
@@ -418,11 +457,11 @@ describe('reload and restart', () => {
     expect(cleaned.players['0'].Gold).toBe(20);
     expect(await store.getDatabase().selectFrom('PlayerSummaries').select('ID').where('CheckpointEventID', '>', 90_000_050).execute()).toEqual([]);
     // Summaries come from turn 90; Rome's own opinions, from its turn-89 end, date the report
-    expect((await readAll(round99)).players).toMatchObject({ _Turn: 89, 0: { Gold: 20 } });
+    expect((await readAll()).players).toMatchObject({ _Turn: 89, 0: { Gold: 20 } });
 
     // The game replays turn 99 on the same IDs: reads see the new capture only
     await recordTurnEnd(store, round99, 63, world([city(10)], 30));
-    expect((await call('get-players', { PlayerID: 0, AsOf: round99 }))['0'].Gold).toBe(30);
+    expect((await call('get-players', { PlayerID: 0 }))['0'].Gold).toBe(30);
   });
 
   it('rejects the old timeline after a reconnect, and reopens with the same heads without a notification', async () => {
@@ -439,10 +478,15 @@ describe('reload and restart', () => {
       await seedPlayer(onDisk, 2, { civilization: 'Egypt' });
       store = onDisk;
       await recordGame();
-      const before = await readAll(romeSteered);
+      const before = await decision();
 
-      useTimeline(onDisk, 'new-timeline');
-      await expect(call('get-players', { PlayerID: 0, AsOf: romeSteered, Timeline: testTimeline })).rejects.toThrow(/TIMELINE_MISMATCH/);
+      // A connection replaced during the bundle must reject its result.
+      vi.spyOn(strategyLoader, 'loadGrandStrategyDescriptions').mockImplementationOnce(async () => {
+        useTimeline(onDisk, 'new-timeline');
+        return { Capitalist: 'Long-term direction' };
+      });
+      await expect(decision()).rejects.toThrow(/TIMELINE_MISMATCH/);
+      expect((await decision()).timeline).toBe('new-timeline');
 
       await onDisk.close();
       const reopened = new KnowledgeStore();
@@ -451,7 +495,7 @@ describe('reload and restart', () => {
       vi.spyOn(knowledgeManager, 'getStore').mockReturnValue(reopened);
       useTimeline(reopened);
       store = reopened;
-      expect(await readAll(romeSteered)).toEqual(before);
+      expect(await decision()).toEqual(before);
       expect(await call('get-report-context')).toMatchObject({ CheckpointID: round100, EventID: round100 });
 
       // Recording goes on after the reopen

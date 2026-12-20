@@ -165,12 +165,10 @@ describe('get-players', () => {
     expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
-  it('reads an earlier picture at its bound', async () => {
-    const first = nextEvent - 1;
+  it('reads the newest picture on successive calls in the same turn', async () => {
+    expect((await client.call({ PlayerID: 0 }))['0'].Score).toBe(180);
     await recordSummaries([{ Key: 0, Player0: 2, Score: 190 }, { Key: 1, Player0: 2 }, { Key: 2, Player0: 0, Player1: 2 }]);
     expect((await client.call({ PlayerID: 0 }))['0'].Score).toBe(190);
-    expect((await client.call({ PlayerID: 0, AsOf: first }))['0'].Score).toBe(180);
-    await expect(client.call({ PlayerID: 0, AsOf: -1 })).rejects.toThrow(/NO_PICTURE/);
   });
 
   it('shows each viewer only their own city-state quests, read through the capture and storage', async () => {

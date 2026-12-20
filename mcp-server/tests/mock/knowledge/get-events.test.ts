@@ -1,6 +1,6 @@
 /** Check event filtering, formatting, bounds and privacy through MCP. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordTurnEnd, seedPlayer, setupStore, testTimeline } from '../helpers.js';
+import { recordTurnEnd, seedPlayer, setupStore } from '../helpers.js';
 import { connectToolClient, type ToolClient } from '../tool-client.js';
 import { gameDatabase } from '../../../src/server.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
@@ -153,17 +153,15 @@ describe('get-events', () => {
 
     // The newest read keeps current synthetic messages, never unpublished events
     expect(await ids({})).toEqual([8_000_001, 8_900_001, 9_000_001, 9_900_001]);
-    // An explicit bound is an inclusive event ID
-    expect(await ids({ AsOf: 9_000_001, Timeline: testTimeline })).toEqual([8_000_001, 8_900_001, 9_000_001]);
-    expect(await ids({ AsOf: 8_000_001 })).toEqual([8_000_001]);
-    // A bound past the published head stops at it
-    expect(await ids({ AsOf: 10_000_000 })).toEqual([8_000_001, 8_900_001, 9_000_001]);
+    // The ordinary Before filter is inclusive.
+    expect(await ids({ Before: 9_000_001 })).toEqual([8_000_001, 8_900_001, 9_000_001]);
+    expect(await ids({ Before: 8_000_001 })).toEqual([8_000_001]);
+    expect(await ids({ Before: 10_000_000 })).toEqual([8_000_001, 8_900_001, 9_000_001, 9_900_001]);
     // Bounds intersect with the other filters
-    expect(await ids({ AsOf: 9_000_001, After: 8_000_001, Type: 'PlayerDoTurn' })).toEqual([9_000_001]);
-    expect(await ids({ AsOf: 9_000_001, Turn: 8 })).toEqual([8_000_001, 8_900_001]);
+    expect(await ids({ Before: 9_000_001, After: 8_000_001, Type: 'PlayerDoTurn' })).toEqual([9_000_001]);
+    expect(await ids({ Turn: 8 })).toEqual([8_000_001, 8_900_001]);
     // -1 reads nothing
-    expect(await ids({ AsOf: -1 })).toEqual([]);
-    await expect(ids({ AsOf: 9_000_001, Timeline: 'another' })).rejects.toThrow(/TIMELINE_MISMATCH/);
+    expect(await ids({ Before: -1 })).toEqual([]);
   });
 
   it('groups consecutive moves from one unit without combining different units or turns', async () => {

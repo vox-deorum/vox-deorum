@@ -15,6 +15,7 @@ import { jsonToMarkdown } from '../../agents/tools/json-to-markdown.js';
 import { cleanToolArtifacts } from '../../agents/models/text-cleaning.js';
 import { isFailedToolResult } from '../../agents/tools/mcp-tools.js';
 import { agentRegistry } from '../../agents/runtime/agent-registry.js';
+import { readRecordedReports } from '../../knowledge/recorded-reports.js';
 
 /** Decision tools whose inputs contain the AI's strategic choices */
 const decisionTools = [
@@ -148,19 +149,7 @@ export class GetDecisionTool extends TelepathistTool<GetDecisionInput> {
       const traceIds = this.collectTraceIds(turnRoots.get(turn), agents);
       if (traceIds.size === 0) continue;
 
-      const optionSpans = await params.db
-        .selectFrom('spans')
-        .selectAll()
-        .where('turn', '=', turn)
-        .where('name', '=', 'mcp-tool.get-options')
-        .where('traceId', 'in', [...traceIds])
-        .orderBy('startTime', 'desc')
-        .limit(1)
-        .execute();
-
-      if (optionSpans.length === 0) continue;
-
-      const output = this.getToolOutput(optionSpans[0]);
+      const output = (await readRecordedReports(params.db, turn, ['get-options'], [...traceIds])).get('get-options');
       if (!output?.Options) continue;
 
       const refParts: string[] = ['# Reference Data'];
@@ -189,26 +178,14 @@ export class GetDecisionTool extends TelepathistTool<GetDecisionInput> {
     const traceIds = this.collectTraceIds(turnRoot, agents);
     if (traceIds.size === 0) return;
 
-    const optionSpans = await params.db
-      .selectFrom('spans')
-      .selectAll()
-      .where('turn', '=', turn)
-      .where('name', '=', 'mcp-tool.get-options')
-      .where('traceId', 'in', [...traceIds])
-      .orderBy('startTime', 'desc')
-      .limit(1)
-      .execute();
-
-    if (optionSpans.length > 0) {
-      const output = this.getToolOutput(optionSpans[0]);
-      if (output) {
-        if (stripKeys.length > 0 && output.Options) {
-          for (const key of stripKeys) {
-            delete output.Options[key];
-          }
+    const output = (await readRecordedReports(params.db, turn, ['get-options'], [...traceIds])).get('get-options');
+    if (output) {
+      if (stripKeys.length > 0 && output.Options) {
+        for (const key of stripKeys) {
+          delete output.Options[key];
         }
-        turnSections.push(this.formatToolOutput('get-options', output));
       }
+      turnSections.push(this.formatToolOutput('get-options', output));
     }
   }
 

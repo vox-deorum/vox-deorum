@@ -16,6 +16,7 @@ import createGetVictoryProgressTool from "../../../../mcp-server/src/tools/knowl
 import createGetEventsTool from "../../../../mcp-server/src/tools/knowledge/get-events.js";
 import createGetDiplomaticEventsTool from "../../../../mcp-server/src/tools/knowledge/get-diplomatic-events.js";
 import createGetReportContextTool from "../../../../mcp-server/src/tools/knowledge/get-report-context.js";
+import createGetDecisionReportsTool from "../../../../mcp-server/src/tools/knowledge/get-decision-reports.js";
 import "../../../src/agents/runtime/agent-registry.js";
 import { refreshGameState, type StrategistParameters } from "../../../src/strategist/strategy-parameters.js";
 import { buildDiplomacyBackgroundMessage } from "../../../src/envoy/context/diplomacy-context.js";
@@ -46,7 +47,7 @@ it("repeatedly reads the same decision and diplomacy picture without observation
   const store = await setupStore(100);
   const client = await connectToolClient(createGetPlayersTool(), createGetCitiesTool(), createGetOptionsTool(),
     createGetMilitaryReportTool(), createGetVictoryProgressTool(), createGetEventsTool(), createGetDiplomaticEventsTool(),
-    createGetReportContextTool());
+    createGetReportContextTool(), createGetDecisionReportsTool());
   const oldMappings = { ...enumMappings };
   try {
     Object.assign(enumMappings, { TechID: { 100: "Pottery" }, GrandStrategy: {}, EconomicStrategy: {}, MilitaryStrategy: {},
@@ -57,18 +58,20 @@ it("repeatedly reads the same decision and diplomacy picture without observation
     vi.spyOn(strategyLoader, "loadGrandStrategyDescriptions").mockResolvedValue({});
     await seedPlayer(store, 0, { civilization: "Rome", leader: "Augustus" });
     await seedPlayer(store, 1, { civilization: "Greece", leader: "Alexander" });
-    const asOf = 100_000_010;
-    await recordTurnEnd(store, asOf, 0, picture(60));
+    const checkpointID = 100_000_010;
+    await recordTurnEnd(store, checkpointID, 0, picture(60));
     // A later picture changes the world during the decision.
-    await recordTurnEnd(store, 100_000_050, 0, picture(70));
+    await recordTurnEnd(store, 100_000_050, 63, picture(70));
     lua.mockClear();
+    const callTool = vi.fn((name: string, args: Record<string, unknown>, params: StrategistParameters) =>
+      client.call({ PlayerID: params.playerID, ...args }, name));
     const context = {
-      callTool: (name: string, args: Record<string, unknown>, params: StrategistParameters) =>
-        client.call({ PlayerID: params.playerID, ...args }, name),
+      mcpToolMap: new Map(),
+      callTool,
     } as unknown as VoxContext<StrategistParameters>;
     const params = makeStrategistParameters({
-      gameID: "test", playerID: 0, turn: 100, after: 99_000_050, before: asOf,
-      asOf, timeline: testTimeline, mode: "Strategy",
+      gameID: "test", playerID: 0, turn: 100, after: 99_000_050, before: checkpointID,
+      checkpointID, timeline: testTimeline, mode: "Strategy",
       metadata: { YouAre: { Name: "Rome", Leader: "Augustus", PlayerID: 0 } } as StrategistParameters["metadata"],
     });
     const thread = { player1ID: 0, player2ID: 1, agent: 0,
@@ -88,8 +91,15 @@ it("repeatedly reads the same decision and diplomacy picture without observation
     }
     expect(first.waiting).toEqual(["Research"]);
     expect(first.cities).not.toHaveProperty("_Turn");
+    const chat = await refreshGameState(context, { ...params, checkpointID: undefined, before: undefined, gameStates: {} });
+    expect(chat.players?.["0"]).toMatchObject({ Gold: 70 });
+    expect(first.players?.["0"]).toMatchObject({ Gold: 60 });
+    expect(callTool.mock.calls.every(([, args]) => !("AsOf" in args) && !("Timeline" in args))).toBe(true);
     expect(lua).not.toHaveBeenCalled();
     expect(await rows()).toEqual(before);
+    await recordTurnEnd(store, 100_000_060, 0, picture(80));
+    await expect(refreshGameState(context, params)).rejects.toThrow(/Expected own completion/);
+    expect(params.gameStates[100]).toBe(first);
   } finally {
     for (const key of Object.keys(enumMappings)) delete (enumMappings as Record<string, unknown>)[key];
     Object.assign(enumMappings, oldMappings);

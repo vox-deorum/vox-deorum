@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { notifyRecordedTurn } from '../../helpers/recorded-turn.js';
+import { notifyRecordedTurn, recordedDecision } from '../../helpers/recorded-turn.js';
 
 const sleepHook = vi.hoisted(() => ({ onSleep: undefined as (() => void) | undefined }));
 vi.mock('node:timers/promises', () => ({
@@ -95,9 +95,9 @@ function makeSeat(options: { gameID: string; initialTurn: number; files?: boolea
     humanDecisionBus: new HumanDecisionBus(),
   });
 
-  const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) =>
+  const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) =>
     (name === 'get-game-settings' ? makeStrategistParameters().metadata :
-      name === 'get-report-context' ? { GameID: options.gameID, Timeline: 'recorded-0', CheckpointID: -1, EventID: 17 } : {}) as never);
+      name === 'get-report-context' ? { GameID: options.gameID, Timeline: 'recorded-0', CheckpointID: -1, EventID: 17 } : name === 'get-decision-reports' ? recordedDecision(params) : {}) as never);
 
   // Per-turn side effects run while the strategist decides on that turn.
   const duringDecision = new Map<number, () => void | Promise<void>>();
@@ -179,7 +179,7 @@ describe('VoxPlayer timeline', () => {
       expect(reloaded.lastDecisionTurn).toBeUndefined();
       expect(reloaded.fromTurn).toBe(50);
       // Turn 50 was fetched fresh, and the old timeline's states are gone.
-      expect(fetchedTurns(seat.callTool, 'get-players')).toEqual([59, 60, 50]);
+      expect(fetchedTurns(seat.callTool, 'get-decision-reports')).toEqual([59, 60, 50]);
       expect(reloaded.cachedTurns).toEqual([50]);
       // The event cursor restarted at turn 50.
       expect(seat.runs.map((run) => run.after)).toEqual([
@@ -350,7 +350,7 @@ describe('VoxPlayer timeline', () => {
       const realPassTurn = (seat.player as any).passTurn.bind(seat.player);
       const passTurn = vi.spyOn(seat.player as any, 'passTurn');
       const notice = (turn: number, timeline: string) =>
-        seat.player.notifyTurn(turn, 'done', { asOf: turn * 1_000_000 + 999_999, timeline, steered: false });
+        seat.player.notifyTurn(turn, 'done', { checkpointID: turn * 1_000_000 + 999_999, timeline, steered: false });
       passTurn.mockImplementationOnce(async (turn: number, reloadTurn: number | undefined, checkpoint: unknown) => {
         // The game reconnects at turn 85 while turns 82 to 84 of the old connection wait.
         expect(notice(85, 'second')).toBe(true);
@@ -403,27 +403,28 @@ describe('VoxPlayer timeline', () => {
       const seat = makeSeat({ gameID: 'startup-events', initialTurn: 0 });
       const observed: unknown[] = [];
       const events = [{ ID: 10, Type: 'Opening' }, { ID: 30, Type: 'War' }, { ID: 1_000_020, Type: 'Peace' }];
-      seat.callTool.mockImplementation(async (name, args) => {
+      seat.callTool.mockImplementation(async (name, args, params) => {
         if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
         if (name === 'get-report-context') return { GameID: 'startup-events', Timeline: 'recorded-0', CheckpointID: -1, EventID: 17 } as never;
         if (name === 'get-events') return { events: events.filter(event => event.ID > Number(args.After) && event.ID <= Number(args.Before)) } as never;
+        if (name === 'get-decision-reports') return recordedDecision(params, { 'get-events': { events: events.filter(event => event.ID > Number(args.After) && event.ID <= params.checkpointID!) } }) as never;
         return {} as never;
       });
       for (const turn of [0, 1]) seat.duringDecision.set(turn, () => {
         observed.push(seat.player.context.currentParameters!.gameStates[turn].mergedEvents);
       });
       seat.player.notifyTurn(0, 'startup');
-      const notice = { timeline: 'recorded-0', asOf: 42, steered: true };
+      const notice = { timeline: 'recorded-0', checkpointID: 42, steered: true };
       await drive(seat.player, [
         () => { expect(seat.player.notifyTurn(0, 'done', notice)).toBe(false); },
         () => { expect(seat.player.notifyTurn(0, 'done', notice)).toBe(false); },
-        () => seat.player.notifyTurn(1, 'done', { ...notice, asOf: 1_000_050 }),
+        () => seat.player.notifyTurn(1, 'done', { ...notice, checkpointID: 1_000_050 }),
       ]);
       expect(seat.decisions.map(decision => decision.turn)).toEqual([0, 1]);
-      const fetches = seat.callTool.mock.calls.filter(call => call[0] === 'get-events');
+      const fetches = seat.callTool.mock.calls.filter(call => ['get-events', 'get-decision-reports'].includes(call[0]));
       expect(fetches.map(call => call[1])).toEqual([
-        { After: 0, Before: 17, AsOf: 17, Timeline: 'recorded-0' },
-        { After: 17, Before: 1_000_050, AsOf: 1_000_050, Timeline: 'recorded-0' },
+        { After: 0, Before: 17 },
+        { PlayerID: 1, Mode: 'Flavor', After: 17 },
       ]);
       expect(observed).toEqual([{ 0: [events[0]] }, { 1: [events[1], events[2]] }]);
     });
@@ -471,20 +472,24 @@ describe('VoxPlayer timeline', () => {
       async (picture) => {
         const seat = makeSeat({ gameID: `startup-mark-${picture}`, initialTurn: 0 });
         const eventReads: Record<string, unknown>[] = [];
-        seat.callTool.mockImplementation(async (name, args) => {
+        seat.callTool.mockImplementation(async (name, args, params) => {
           if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
           if (name === 'get-report-context') return { GameID: `startup-mark-${picture}`, Timeline: 'recorded-0', CheckpointID: -1, EventID: 17 } as never;
           if (name === 'get-events') eventReads.push(args);
+          if (name === 'get-decision-reports') {
+            eventReads.push({ ...args, Before: params.checkpointID });
+            return recordedDecision(params) as never;
+          }
           return {} as never;
         });
         const mark = vi.spyOn(seat.player, 'setStrategistMark').mockResolvedValue(undefined);
         // The capture failed to steer and, without a picture, recorded no checkpoint past the startup bound.
-        const unsteered = { timeline: 'recorded-0', asOf: picture ? 40 : 17, steered: false };
+        const unsteered = { timeline: 'recorded-0', checkpointID: picture ? 40 : 17, steered: false };
 
         seat.player.notifyTurn(0, 'startup');
         await drive(seat.player, [
           () => { expect(seat.player.notifyTurn(0, 'done', unsteered)).toBe(false); },
-          () => seat.player.notifyTurn(1, 'done', { timeline: 'recorded-0', asOf: 1_000_050, steered: true }),
+          () => seat.player.notifyTurn(1, 'done', { timeline: 'recorded-0', checkpointID: 1_000_050, steered: true }),
         ]);
 
         expect(seat.decisions.map((decision) => decision.turn)).toEqual([0, 1]);
@@ -554,14 +559,14 @@ describe('VoxPlayer timeline', () => {
       const war = { ID: 100_000_041, Type: 'War' };
       seat.callTool.mockImplementation(async (name, args, params) => {
         if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-        if (name === 'get-players' && params.turn === 101) return { isError: true, error: 'NO_PICTURE' } as never;
-        if (name === 'get-events') {
+        if (name === 'get-decision-reports') {
           eventReads.push(args);
-          return (war.ID > Number(args.After) && war.ID <= Number(args.Before) ? { 100: [war] } : {}) as never;
+          if (params.turn === 101) return { isError: true, error: 'NO_PICTURE' } as never;
+          return recordedDecision(params, { 'get-events': war.ID > Number(args.After) && war.ID <= params.checkpointID! ? { 100: [war] } : {} }) as never;
         }
         return {} as never;
       });
-      const notice = (turn: number, asOf: number) => seat.player.notifyTurn(turn, 'done', { asOf, timeline: 'fixed', steered: true });
+      const notice = (turn: number, checkpointID: number) => seat.player.notifyTurn(turn, 'done', { checkpointID, timeline: 'fixed', steered: true });
       for (const turn of [100, 102, 103]) seat.duringDecision.set(turn, () => {
         observed.push(seat.player.context.currentParameters!.gameStates[turn].mergedEvents);
       });
@@ -573,10 +578,10 @@ describe('VoxPlayer timeline', () => {
       ]);
       expect(seat.decisions.map(decision => decision.turn)).toEqual([100, 102, 103]);
       expect(eventReads).toEqual([
-        { After: 100_000_000, Before: 100_000_040, AsOf: 100_000_040, Timeline: 'fixed' },
-        { After: 100_000_040, Before: 101_000_042, AsOf: 101_000_042, Timeline: 'fixed' },
-        { After: 100_000_040, Before: 102_000_043, AsOf: 102_000_043, Timeline: 'fixed' },
-        { After: 102_000_043, Before: 103_000_044, AsOf: 103_000_044, Timeline: 'fixed' },
+        { PlayerID: 1, Mode: 'Flavor', After: 100_000_000 },
+        { PlayerID: 1, Mode: 'Flavor', After: 100_000_040 },
+        { PlayerID: 1, Mode: 'Flavor', After: 100_000_040 },
+        { PlayerID: 1, Mode: 'Flavor', After: 102_000_043 },
       ]);
       expect(observed).toEqual([{}, { 100: [war] }, {}]);
     });
@@ -612,21 +617,21 @@ describe('VoxPlayer timeline', () => {
       const events = [{ ID: 100_000_010, Type: 'Opening' }, { ID: 101_000_010, Type: 'Skipped' }, { ID: 102_000_010, Type: 'Later' }];
       const eventReads: Record<string, unknown>[] = [];
       const observed: unknown[] = [];
-      seat.callTool.mockImplementation(async (name, args) => {
+      seat.callTool.mockImplementation(async (name, args, params) => {
         if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-        if (name !== 'get-events') return {} as never;
-        eventReads.push(args);
+        if (name !== 'get-decision-reports') return {} as never;
+        eventReads.push({ ...args, Before: params.checkpointID, Timeline: params.timeline });
         const slice: Record<number, unknown[]> = {};
         for (const event of events) {
-          if (event.ID > Number(args.After) && event.ID <= Number(args.Before)) (slice[Math.floor(event.ID / 1_000_000)] ??= []).push(event);
+          if (event.ID > Number(args.After) && event.ID <= params.checkpointID!) (slice[Math.floor(event.ID / 1_000_000)] ??= []).push(event);
         }
-        return slice as never;
+        return recordedDecision(params, { 'get-events': slice }) as never;
       });
       seat.duringDecision.set(102, () => {
         observed.push(seat.player.context.currentParameters!.gameStates[102].mergedEvents);
       });
       const notice = (turn: number, timeline: string) =>
-        seat.player.notifyTurn(turn, 'done', { asOf: turn * 1_000_000 + 40, timeline, steered: true });
+        seat.player.notifyTurn(turn, 'done', { checkpointID: turn * 1_000_000 + 40, timeline, steered: true });
 
       // Turn 101 is a paced skip. The bridge then reconnects forward, so turn 102 arrives on a new timeline.
       await drive(seat.player, [() => notice(100, 'first'), () => notice(101, 'first'), () => notice(102, 'second')]);
@@ -668,24 +673,58 @@ describe('VoxPlayer timeline', () => {
     /** The number of resume-game calls the seat has made. */
     const resumes = (seat: ReturnType<typeof makeSeat>) => seat.callTool.mock.calls.filter((call) => call[0] === 'resume-game').length;
 
+    it('discards a late bundle when a newer own notice arrives during refresh', async () => {
+      const seat = makeSeat({ gameID: 'superseded', initialTurn: 100, files: true });
+      const notice = (turn: number, checkpointID: number) =>
+        seat.player.notifyTurn(turn, 'done', { checkpointID, timeline: 'A', steered: true });
+      seat.callTool.mockImplementation(async (name, _args, params) => {
+        if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
+        if (name === 'get-decision-reports') {
+          if (params.turn === 100) notice(100, 100_000_050);
+          return recordedDecision(params) as never;
+        }
+        return true as never;
+      });
+      await drive(seat.player, [() => notice(100, 100_000_040), () => notice(101, 101_000_040)]);
+      expect(seat.recordTurn.mock.calls.map(([params]) => params.turn)).toEqual([101]);
+      expect(seat.decisions.map(decision => decision.turn)).toEqual([101]);
+      expect(seat.runs.at(-1)?.after).toBe(100_000_000);
+      expect(seat.player.context.getBaseParameters()?.gameStates[100]).toBeUndefined();
+    });
+
+    it('rejects a reused own ID from the retired connection before recording or deciding', async () => {
+      const seat = makeSeat({ gameID: 'reused', initialTurn: 100, files: true });
+      const notice = (timeline: string) =>
+        seat.player.notifyTurn(100, 'done', { checkpointID: 100_000_040, timeline, steered: true });
+      seat.callTool.mockImplementation(async (name, _args, params) => {
+        if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
+        if (name === 'get-decision-reports') return recordedDecision({ ...params, timeline: 'A' }) as never;
+        return true as never;
+      });
+      await drive(seat.player, [() => notice('A'), () => notice('B')]);
+      expect(seat.recordTurn).toHaveBeenCalledTimes(1);
+      expect(seat.decisions).toHaveLength(1);
+      expect(seat.player.context.getBaseParameters()?.gameStates[100]).toBeUndefined();
+      expect(resumes(seat)).toBe(2);
+    });
+
     it('leaves the hold to the session when a report through the real wrapper meets a replaced connection', async () => {
       const seat = makeSeat({ gameID: 'mismatch', initialTurn: 100 });
       const context = seat.player.context;
-      context.tools['get-players'] = wrapMCPTool({
-        name: 'get-players', inputSchema: { type: 'object', properties: {} },
-        _meta: { autoComplete: ['PlayerID', 'AsOf', 'Timeline'] },
+      context.tools['get-decision-reports'] = wrapMCPTool({
+        name: 'get-decision-reports', inputSchema: { type: 'object', properties: {} },
       } as Tool, context as never);
       const realCallTool = VoxContext.prototype.callTool;
       seat.callTool.mockImplementation(async (name, args, params) => {
         if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-        if (name === 'get-players') return realCallTool.call(context, name, args, params) as never;
+        if (name === 'get-decision-reports') return realCallTool.call(context, name, args, params) as never;
         return (name === 'resume-game' ? true : {}) as never;
       });
-      const wire = vi.spyOn(mcpClient, 'callTool').mockImplementation(async (name) => (name === 'get-players'
+      const wire = vi.spyOn(mcpClient, 'callTool').mockImplementation(async (name) => (name === 'get-decision-reports'
         ? { isError: true, content: [{ type: 'text', text: 'TIMELINE_MISMATCH: the game moved to another timeline.' }] }
         : { content: [{ type: 'text', text: 'true' }] }) as never);
       const notice = (turn: number, timeline: string) =>
-        seat.player.notifyTurn(turn, 'done', { asOf: turn * 1_000_000 + 40, timeline, steered: true });
+        seat.player.notifyTurn(turn, 'done', { checkpointID: turn * 1_000_000 + 40, timeline, steered: true });
 
       await drive(seat.player, [
         () => notice(100, 'A'),
@@ -697,27 +736,27 @@ describe('VoxPlayer timeline', () => {
         },
         () => {
           expect(resumes(seat)).toBe(2);
-          wire.mockResolvedValue({ structuredContent: { _Turn: 101 } } as never);
+          wire.mockResolvedValue({ structuredContent: recordedDecision({ ...context.getBaseParameters()!, timeline: 'B', checkpointID: 101_000_040 }) } as never);
           notice(101, 'B');
         },
       ]);
 
-      expect(wire.mock.calls.filter((call) => call[0] === 'get-players').map((call) => [call[1].AsOf, call[1].Timeline]))
-        .toEqual([[100_000_040, 'A'], [101_000_040, 'B']]);
+      expect(wire.mock.calls.filter((call) => call[0] === 'get-decision-reports').map((call) => call[1]))
+        .toEqual([{ PlayerID: 1, Mode: 'Flavor', After: 100_000_000 }, { PlayerID: 1, Mode: 'Flavor', After: 100_000_000 }]);
       expect(seat.decisions.map((decision) => decision.turn)).toEqual([101]);
       expect(resumes(seat)).toBe(3);
     });
 
     it('cancels a decision when the transport drops and accepts the same timeline afterwards', async () => {
       const seat = makeSeat({ gameID: 'transport-loss', initialTurn: 100 });
-      seat.callTool.mockImplementation(async (name) =>
-        (name === 'get-game-settings' ? makeStrategistParameters().metadata : name === 'resume-game' ? true : {}) as never);
+      seat.callTool.mockImplementation(async (name, _args, params) =>
+        (name === 'get-game-settings' ? makeStrategistParameters().metadata : name === 'resume-game' ? true : name === 'get-decision-reports' ? recordedDecision(params) : {}) as never);
       let cancelled: boolean | undefined;
       seat.duringDecision.set(100, () => {
         seat.player.handleConnectionLost();
         cancelled = seat.player.context.currentSignal().aborted;
       });
-      const notice = (turn: number) => seat.player.notifyTurn(turn, 'done', { asOf: turn * 1_000_000 + 40, timeline: 'A', steered: true });
+      const notice = (turn: number) => seat.player.notifyTurn(turn, 'done', { checkpointID: turn * 1_000_000 + 40, timeline: 'A', steered: true });
 
       await drive(seat.player, [
         () => notice(100),

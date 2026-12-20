@@ -16,25 +16,24 @@ import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
 import { loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
 import { filterTacticalFlavors } from "../../utils/strategies/tactical-flavors.js";
-import { readCheckpointRecord, readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
+import { readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { reportTurnSchema, type WireReport } from "./report-wire.js";
 import type { Selectable } from "kysely";
 
 /**
  * Input schema for the GetOptions tool
  */
-const GetOptionsInputSchema = z.object({
+export const GetOptionsInputSchema = z.object({
   PlayerID: z.number().int().min(0).max(MaxMajorCivs - 1).describe("Player ID to retrieve strategic options for"),
   Mode: z.enum(["Flavor", "Strategy"]).optional().default("Strategy").describe("Mode for retrieving options - 'Flavor' for tactical AI preferences, 'Strategy' for high-level strategies"),
-  ...reportBoundFields
 });
 
 /**
  * The fields of the options report
  */
 const OptionsReportSchema = z.object({
-  IsStrategist: z.boolean().optional().describe("For a read bound to the player's own turn end: whether the game captured that turn end with the strategist mark set. Omitted on newest reads"),
+  IsStrategist: z.boolean().optional().describe("For a decision refresh: whether the game captured that turn end with the strategist mark set. Omitted on newest reads"),
   Waiting: z.array(z.enum(waitingChoiceKinds)).optional().describe("Choices the game held for the strategist at that turn end. A pick queued now is used when the player's next turn starts; otherwise the game AI picks then"),
   // Options - available choices
   Options: z.object({
@@ -92,7 +91,7 @@ export type OptionsWireReport = WireReport<OptionsReport>;
 /**
  * Output schema for the GetOptions tool
  */
-const GetOptionsOutputSchema = OptionsReportSchema.extend({ _Turn: reportTurnSchema });
+export const GetOptionsOutputSchema = OptionsReportSchema.extend({ _Turn: reportTurnSchema });
 
 /** A captured choice name, or undefined when the game had none queued. */
 function chosen(name: string | null | undefined): string | undefined {
@@ -172,7 +171,7 @@ class GetOptionsTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "Mode", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID", "Mode"],
     markdownConfig: ["{key}", "{key}", "{key}"]
   }
 
@@ -181,9 +180,18 @@ class GetOptionsTool extends ToolBase {
    * or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read the report within an already resolved internal limit. */
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID } = args;
     const isFlavorMode = args.Mode === "Flavor";
-    const bound = await resolveReportBound(args);
     const db = bound.store.getDatabase();
 
     // Options are required; the strategy and persona sections fall back on their own
@@ -371,8 +379,8 @@ class GetOptionsTool extends ToolBase {
     };
 
     // Control is known only for a read bound exactly to the player's own steered turn end
-    if (bound.explicit) {
-      const record = bound.exact ? await readCheckpointRecord(db, bound.asOf) : undefined;
+    if (bound.completion) {
+      const record = bound.completion;
       result.IsStrategist = record?.Kind === "steered" && record.PlayerID === PlayerID;
       if (result.IsStrategist && optionsAt.eventId === bound.asOf) {
         const held = (playerOptions.Waiting as string[] | null) ?? [];
@@ -432,7 +440,6 @@ class GetOptionsTool extends ToolBase {
       strategyRow && strategyAt ? strategyAt.turn : Infinity,
       personaRow && personaAt ? personaAt.turn : Infinity
     );
-    confirmReportBound(bound);
     return result as OptionsWireReport;
   }
 }

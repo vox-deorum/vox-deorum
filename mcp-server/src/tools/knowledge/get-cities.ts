@@ -13,8 +13,8 @@ import { cityDetailFields, projectCityReportFields } from "../../knowledge/helpe
 import { pickFields } from "../../utils/fields.js";
 import { sortBySchema } from "../../utils/schema.js";
 import { readCheckpointRows, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Input schema for the GetCities tool
@@ -22,7 +22,6 @@ import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-w
 const GetCitiesInputSchema = z.object({
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Player ID from whose perspective to retrieve cities"),
   Owner: z.string().optional().describe("Optional filter to retrieve only cities owned by this leader/civilization name"),
-  ...reportBoundFields
 });
 
 /**
@@ -76,7 +75,7 @@ export type CitiesReport = Record<string, z.infer<typeof CityGroupSchema>>;
 export type CitiesWireReport = WireReport<CitiesReport>;
 
 /** Wire schema: the reserved turn label and every owner's city group, validated together. */
-const GetCitiesOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(CityGroupSchema);
+export const GetCitiesOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(CityGroupSchema);
 
 /**
  * Tool for retrieving city information with visibility controls
@@ -113,7 +112,7 @@ class GetCitiesTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "Owner", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID", "Owner"],
     markdownConfig: ["Player: {key}", "{key}"]
   }
 
@@ -121,8 +120,17 @@ class GetCitiesTool extends ToolBase {
    * Read the city report at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read the report within an already resolved internal limit. */
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID, Owner } = args;
-    const bound = await resolveReportBound(args);
     const db = bound.store.getDatabase();
     // The newest successful city list, even when that turn end lacks other sections
     const citiesAt = await selectSection(db, "CityInformations", worldSubject, bound.asOf);
@@ -181,7 +189,6 @@ class GetCitiesTool extends ToolBase {
 
     // An index-signature type cannot exempt _Turn from its entries, so the label is asserted on
     const report = { ...citiesByOwner, _Turn: citiesAt.turn } as CitiesWireReport;
-    confirmReportBound(bound);
     return report;
   }
 }

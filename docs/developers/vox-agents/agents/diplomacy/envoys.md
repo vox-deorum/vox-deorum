@@ -42,16 +42,16 @@ Live envoys never greet first. An empty live chat shows a fixed greeting line in
 
 `LiveEnvoy` (`src/envoy/live-envoy.ts`) connects an envoy to a running game.
 
-- **Its own run.** Each chat message has a separate [run](../../framework/runs.md) and resolves the newest recorded checkpoint through `get-report-context`, even if no turn notification has reached the seat. The message and its support agents use that timeline and checkpoint for every report and diplomatic history query.
+- **Its own run.** Each chat message has a separate [run](../../framework/runs.md) and uses `get-report-context` to verify the connection and establish its starting recorded turn, even if no turn notification has reached the seat. Ordinary report and diplomatic history calls read the latest safe recorded data.
 - **Opening context.** The civilization's identity, the players it knows, and its current strategy.
 - **Briefings on demand.** A `get-briefing` tool fetches fresh military, economic, or diplomatic [briefings](../strategists/support-agents.md#briefers) instead of carrying the whole game state.
 - **A hint.** Each subclass supplies `getHint()`, a standing reminder of who it is and who it is talking to.
 - **Retry reply.** A run that neither speaks nor closes the conversation sends a shared retry line, in observer chats and diplomacy.
 - An observer chat cannot name the voiced civilization itself as the caller.
 
-Chats reuse reports and briefings only for the same seat, game, timeline and checkpoint. A new turn-end checkpoint takes effect for the next message. For example, a diplomat can see turn 99 while its seat is still passing turn 81; a round-end capture arriving halfway through the message does not change its background. The two civilizations' cities, standing deals and recently concluded deals use the same recorded picture, including deal expiry and history windows. If there is no picture yet, the envoy can answer with the seat's identity and game situation, and briefings are unavailable.
+Each message has its own report map. A briefing category, including an in-flight briefing, is reused within that message only. For example, a diplomat can see turn 99 while its seat is still passing turn 81; a round-end capture arriving halfway through the message may appear in subsequent report calls. The next message fetches its reports and briefings again, even if the starting turn is unchanged. If there is no picture yet, the envoy can answer with the seat's identity and game situation, and briefings are unavailable.
 
-With files enabled, a chat's `records/` folder holds the seat's records as they stood when the message resolved its picture, up to the picture's turn. For example, a message answering from turn 99 does not see turn-100 decision records or briefings that a decision writes while it runs. Without a picture, the folder holds no turn records. The `game/` notes and `reference/` folders stay current.
+With files enabled, a chat's `records/` folder holds the seat's records as they stood before the message's context lookup, capped at its starting recorded turn. For example, a message starting from turn 99 does not see turn-100 decision records or briefings that a decision writes while it runs. Without a picture, the folder holds no turn records. The `game/` notes and `reference/` folders stay current.
 
 Conversation dates, the deal ledger, deal inspection and game actions continue to use the actual live game turn. A disconnect, reload or game switch cancels work bound to the old connection.
 

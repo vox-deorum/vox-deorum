@@ -8,7 +8,7 @@
  * - formatEpisodeResults: formats episode results as markdown for LLM consumption
  */
 
-import { splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
+import { readRecordedReports } from "../recorded-reports.js";
 import { Kysely } from 'kysely';
 import { createLogger } from '../../utils/logger.js';
 import { buildLiveGameStateVector } from '../../archivist/pipeline/game-state-vector.js';
@@ -124,33 +124,12 @@ export async function requestEpisodesFromTelemetry(
   playerId: number
 ): Promise<EpisodeResult[]> {
   try {
-    // Query latest tool output spans at the given turn
-    const toolSpans = await telemetryDb
-      .selectFrom('spans')
-      .select(['name', 'attributes'])
-      .where('turn', '=', turn)
-      .where('name', 'in', ['mcp-tool.get-players', 'mcp-tool.get-cities', 'mcp-tool.get-victory-progress'])
-      .where('statusCode', '!=', 2)
-      .orderBy('startTime', 'desc')
-      .execute();
-
-    // Take the latest span per tool name and parse tool.output from attributes
-    const toolOutputs = new Map<string, any>();
-    for (const span of toolSpans) {
-      if (toolOutputs.has(span.name)) continue;
-      const attrs = typeof span.attributes === 'string' ? JSON.parse(span.attributes) : span.attributes;
-      if (attrs?.['tool.output']) {
-        const output = typeof attrs['tool.output'] === 'string'
-          ? JSON.parse(attrs['tool.output'])
-          : attrs['tool.output'];
-        toolOutputs.set(span.name, output && typeof output === "object" ? splitReportTurn(output).report : output);
-      }
-    }
+    const toolOutputs = await readRecordedReports(telemetryDb, turn, ['get-players', 'get-cities', 'get-victory-progress']);
 
     // Extract reports from tool outputs
-    const players = toolOutputs.get('mcp-tool.get-players') as PlayersReport | undefined;
-    const cities = toolOutputs.get('mcp-tool.get-cities') as CitiesReport | undefined;
-    const victory = toolOutputs.get('mcp-tool.get-victory-progress') as VictoryProgressReport | undefined;
+    const players = toolOutputs.get('get-players') as PlayersReport | undefined;
+    const cities = toolOutputs.get('get-cities') as CitiesReport | undefined;
+    const victory = toolOutputs.get('get-victory-progress') as VictoryProgressReport | undefined;
 
     if (!players) return [];
 

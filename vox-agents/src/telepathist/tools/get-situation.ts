@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { TelepathistTool, inquiryField } from '../telepathist-tool.js';
 import { TelepathistParameters } from '../telepathist-parameters.js';
 import { cleanToolArtifacts } from '../../agents/models/text-cleaning.js';
+import { readRecordedReports } from '../../knowledge/recorded-reports.js';
 
 /** Maps category names to MCP tools and display labels. */
 const categoryRegistry = new Map([
@@ -121,26 +122,14 @@ export class GetSituationTool extends TelepathistTool<GetSituationInput> {
       return { text: turnSections.join('\n'), hasGameState: false };
     }
 
+    const reports = await readRecordedReports(params.db, turn,
+      categories.map(category => categoryRegistry.get(category)!.toolName), [...validTraceIds]);
     for (const category of categories) {
       const { toolName, label } = categoryRegistry.get(category)!;
-      const mcpSpanName = `mcp-tool.${toolName}`;
-
-      const toolSpans = await params.db
-        .selectFrom('spans')
-        .selectAll()
-        .where('turn', '=', turn)
-        .where('name', '=', mcpSpanName)
-        .where('traceId', 'in', [...validTraceIds])
-        .orderBy('startTime', 'desc')
-        .limit(1)
-        .execute();
-
-      if (toolSpans.length > 0) {
-        const output = this.getToolOutput(toolSpans[0]);
-        if (output) {
-          turnSections.push(`## ${label}`);
-          turnSections.push(this.formatToolOutput(toolName, output));
-        }
+      const output = reports.get(toolName);
+      if (output) {
+        turnSections.push(`## ${label}`);
+        turnSections.push(this.formatToolOutput(toolName, output));
       }
     }
 

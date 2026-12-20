@@ -7,37 +7,37 @@ import { config } from "../../../src/agents/config/load.js";
 import { bashToolName } from "../../../src/agents/tools/bash-tool.js";
 import { workspaceNodeSupported } from "../../../src/agents/workspace/player-workspace.js";
 import { WorkspaceStore } from "../../../src/agents/workspace/workspace-store.js";
-import { invalidateChatPicture, prepareChatPicture } from "../../../src/knowledge/chat-context.js";
+import { prepareChatPicture } from "../../../src/knowledge/chat-context.js";
 import { buildGameContextMessages, ensureGameState, type StrategistParameters } from "../../../src/strategist/strategy-parameters.js";
 import { makeGameState, makeStrategistParameters } from "../../helpers/fake-vox-context.js";
 import { deferred } from "../../helpers/deferred.js";
 
 /** The isolated parameters of a live message, independent of the seat's decision turn. */
 const chatOverrides = (): Partial<StrategistParameters> => ({
-  turn: -1, liveTurn: 100, after: -1, before: -1, asOf: -1, timeline: undefined, gameStates: {},
+  turn: -1, liveTurn: 100, after: -1, before: undefined, checkpointID: undefined, timeline: undefined, gameStates: {},
 });
 
 /** Provide one seat with an older cached decision and a changing MCP report head. */
 function fixture() {
   const context = new VoxContext<StrategistParameters>({}, `chat-picture-${Math.random()}`);
-  const decision = makeGameState(81, { asOf: 81_000_020, timeline: "A", reports: { Economy: "old decision briefing" } });
+  const decision = makeGameState(81, { checkpointID: 81_000_020, timeline: "A", reports: { Economy: "old decision briefing" } });
   const base = makeStrategistParameters({ gameID: "g", turn: 81, gameStates: { 81: decision } });
   context.setBaseParameters(base);
   const heads = { GameID: "g", Timeline: "A", CheckpointID: 99_000_030, EventID: 100_000_011 };
   const read = vi.spyOn(context, "callTool").mockImplementation(async (name, args) => {
     if (name === "get-report-context") return { ...heads } as never;
-    if (name === "get-players") return { _Turn: Math.floor(Number(args.AsOf) / 1_000_000), 1: { Civilization: "Rome" } } as never;
+    if (name === "get-players") return { _Turn: Math.floor(heads.CheckpointID / 1_000_000), 1: { Civilization: "Rome", Gold: heads.CheckpointID % 1_000_000 } } as never;
     return { _Turn: 99 } as never;
   });
   return { context, base, heads, decision, read };
 }
 
 describe("recorded chat picture", () => {
-  it("holds the decision at 81 while messages see the newest checkpoint and reuse only its briefings", async () => {
+  it("holds the decision at 81 while each message reads latest reports and owns its briefings", async () => {
     const { context, base, heads, decision, read } = fixture();
     const hold = deferred();
     const started = deferred();
-    const running = context.withRun({ overrides: { asOf: decision.asOf, timeline: "A" } }, async run => {
+    const running = context.withRun({ overrides: { checkpointID: decision.checkpointID, timeline: "A" } }, async run => {
       expect(await ensureGameState(context, run.parameters)).toBe(decision);
       started.resolve();
       await hold.promise;
@@ -54,14 +54,17 @@ describe("recorded chat picture", () => {
     });
     const first = await chat();
     first.reports.Economy = "chat briefing";
-    expect(await chat()).toBe(first);
-    expect(read.mock.calls.filter(call => call[0] === "get-report-context")).toHaveLength(2);
-    expect(read.mock.calls.filter(call => call[0] !== "get-report-context")).toHaveLength(6);
+    const second = await chat();
+    expect(second).not.toBe(first);
+    expect(second.reports).toEqual({});
+    expect(read.mock.calls.filter(call => call[0] === "get-report-context")).toHaveLength(4);
+    expect(read.mock.calls.filter(call => call[0] !== "get-report-context")).toHaveLength(12);
     expect(read.mock.calls.filter(call => call[0] !== "get-report-context").every(call =>
-      call[1].AsOf === 99_000_030 && call[1].Timeline === "A")).toBe(true);
+      !("AsOf" in call[1]) && !("Timeline" in call[1]))).toBe(true);
     heads.CheckpointID = 99_000_080; // New checkpoint in the same calendar turn.
     const next = await chat();
-    expect(next.asOf).toBe(99_000_080);
+    expect(next.players?.["1"]).toMatchObject({ Gold: 80 });
+    expect(first.players?.["1"]).toMatchObject({ Gold: 30 });
     expect(next.reports).toEqual({});
     expect(next).not.toBe(first);
     expect(base.gameStates).toEqual({ 81: decision });
@@ -73,9 +76,9 @@ describe("recorded chat picture", () => {
     const { context, heads, read } = fixture();
     const gate = deferred();
     const entered = deferred();
-    read.mockImplementation(async (name, args) => {
+    read.mockImplementation(async (name, _args, params) => {
       if (name === "get-report-context") return { ...heads } as never;
-      if (args.Timeline === "A") {
+      if (params.timeline === "A") {
         entered.resolve();
         await gate.promise;
       }
@@ -84,7 +87,6 @@ describe("recorded chat picture", () => {
     const old = context.withRun({ overrides: chatOverrides() }, run => prepareChatPicture(context, run.parameters));
     await entered.promise;
     context.abort();
-    invalidateChatPicture(context);
     heads.Timeline = "B";
     const next = await context.withRun({ overrides: chatOverrides() }, async run => {
       await prepareChatPicture(context, run.parameters);
@@ -97,7 +99,7 @@ describe("recorded chat picture", () => {
       await prepareChatPicture(context, run.parameters);
       return run.parameters.gameStates[99];
     });
-    expect(repeated).toBe(next);
+    expect(repeated).not.toBe(next);
   });
 
   it.each([false, true])("answers with identity but no picture when context is unavailable: %s", async unavailableContext => {

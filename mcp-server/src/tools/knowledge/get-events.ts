@@ -13,8 +13,7 @@ import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { MaxMajorCivs, worldSubject, type KnowledgeDatabase } from "../../knowledge/schema/base.js";
 import type { PlayerSummary } from "../../knowledge/schema/timed.js";
 import { parseVisibility } from "../../knowledge/helpers/visibility.js";
-import { confirmReportBound, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields } from "./report-wire.js";
+import { confirmReportBound, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
 import pluralize from 'pluralize-esm'
 
 /**
@@ -27,7 +26,6 @@ const GetEventsInputSchema = z.object({
   Before: z.number().optional().describe("Only filter events before or at the ID"),
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Player ID visibility filter"),
   Original: z.boolean().optional().describe("Send out original events before consolidation"),
-  ...reportBoundFields
 });
 
 /**
@@ -54,7 +52,7 @@ const ConsolidatedEventSchema = z.object({
 /**
  * Type for the tool's output - plain union of consolidated vs original format
  */
-const GetEventsOutputSchema = z.union([
+export const GetEventsOutputSchema = z.union([
   z.object({ events: z.array(GameEventOutputSchema) }),  // Original format
   z.record(z.string(), z.array(ConsolidatedEventSchema))  // Consolidated format (turn-keyed)
 ]);
@@ -123,7 +121,7 @@ class GetEventsTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "Before", "After", "Original", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID", "Before", "After", "Original"],
     markdownConfig: ["Turn {key}", "{key}"]
   }
 
@@ -131,11 +129,19 @@ class GetEventsTool extends ToolBase {
    * Execute the tool to retrieve game events up to the request's bound
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const { AsOf: _AsOf, Timeline: _Timeline, ...filters } = args;
-    const bound = await resolveReportBound(args);
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read the report within an already resolved internal limit. */
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const db = bound.store.getDatabase();
 
-    const events = await readEvents(db, { ...filters, Bound: bound });
+    const events = await readEvents(db, { ...args, Bound: bound });
 
     // Redact for the viewer's resource inventory at the bound; without it, hide every tracked resource
     const player = args.PlayerID === undefined ? null : await readViewerSummary(db, args.PlayerID, bound.asOf);
@@ -164,7 +170,6 @@ class GetEventsTool extends ToolBase {
       };
     });
     
-    confirmReportBound(bound);
     // If consolidation is requested, group events by turn
     if (!args.Original) return consolidateEventsByTurn(formattedEvents);
     return { events: formattedEvents };

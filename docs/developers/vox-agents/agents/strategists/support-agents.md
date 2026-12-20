@@ -26,7 +26,7 @@ Two features make briefings work well together:
 - **Steering.** Briefers give the strategist a `focus-briefer` tool. When the strategist wants the next briefing to dig into something ("watch the northern border"), the instruction is saved in the player's working memory and the next briefing follows it.
 - **No duplicate work.** All briefing requests go through `requestBriefing()` (`src/briefer/briefing-utils.ts`). It caches finished briefings on the caller's recorded state and tracks ones in progress, so two requests for the same briefing from the same picture share one model call. Envoys reach it through `get-briefing`. Strategists call it before their first model step so the briefing is in the opening prompt.
 
-Briefers and librarians use their caller's picture and event bounds. When the next checkpoint arrives, a chat needs new briefings; it never uses a decision's briefing cache. With files enabled, decision briefings are [archived in the seat's records](../../workspace/store.md#records) before publication. Chat briefings stay in their own cache and telemetry, so they cannot replace a decision's files for the same calendar turn. A file-enabled chat reads records only up to its own picture, so it cannot read a newer decision's briefings either. See [Envoys](../diplomacy/envoys.md).
+Briefers and librarians use their caller's cached reports and event window. Each chat message needs new briefings, even on the same turn; only that message reuses its completed and in-flight briefings. With files enabled, decision briefings are [archived in the seat's records](../../workspace/store.md#records) before publication. Chat briefings stay in their message cache and telemetry, so they cannot replace a decision's files for the same calendar turn. A file-enabled chat reads records only up to its starting recorded turn. See [Envoys](../diplomacy/envoys.md).
 
 ## Analysts
 
@@ -55,7 +55,7 @@ The diplomat files the content, the context, and its memo. It may also name the 
 
 ### 2. Evidence
 
-The analyst inherits the diplomat's timeline and checkpoint, even when running detached. It reads the last 30 recorded turns of diplomatic history with the source and each subject, as the receiving civilization saw it at that bound. An event involving several of them is listed once. History that cannot be read is marked unavailable.
+The analyst inherits the diplomat's verified connection, even when running detached. It reads the latest available diplomatic history with the source and each subject, starting 30 turns before the message's recorded turn, from the receiving civilization's perspective. An event involving several of them is listed once. History that cannot be read is marked unavailable.
 
 ### 3. One evaluation
 

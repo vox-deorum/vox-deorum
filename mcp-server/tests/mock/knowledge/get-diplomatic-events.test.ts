@@ -130,18 +130,16 @@ describe('get-diplomatic-events', () => {
     expect(result['5'][0]).not.toHaveProperty('TradedItems');
   });
 
-  it('stops at the bound, never asks the game, and dates deal expiry by the bound\'s turn', async () => {
+  it('filters history, never asks the game, and dates deal expiry by the newest recorded turn', async () => {
     const deal = { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 5'], ToGives: ['Open Borders'] };
     await seedEvent(5_000_001, 'DealMade', 5, { ...deal, StartTurn: 5, TurnsRemaining: 3 }, [0]);
     await seedEvent(6_000_001, 'PlayerGifted', 6, { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 10 }, [0]);
 
-    expect(eventTypes(await client.call({ PlayerID: 0, AsOf: 5_000_001 }))).toEqual({ 5: ['DealMade'] });
-    expect(await client.call({ PlayerID: 0, AsOf: -1 })).toEqual({});
-    await expect(client.call({ PlayerID: 0, Timeline: 'another' })).rejects.toThrow(/TIMELINE_MISMATCH/);
-    const atDeal = await client.call({ PlayerID: 0, AsOf: 5_000_001, Formatted: true });
+    expect(eventTypes(await client.call({ PlayerID: 0, ToTurn: 5 }))).toEqual({ 5: ['DealMade'] });
+    expect(await client.call({ PlayerID: 0, ToTurn: -1 })).toEqual({});
+    const atDeal = await client.call({ PlayerID: 0, ToTurn: 5, Formatted: true });
     const newest = await client.call({ PlayerID: 0, Formatted: true });
-    // The same deal is dated by each bound's turn: 5 at the deal, 10 at the newest bound
-    expect(atDeal['5'][0]).toContain('will expire at turn 8');
+    expect(atDeal['5'][0]).toContain('expired at turn 8');
     expect(newest['5'][0]).toContain('expired at turn 8');
     expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });

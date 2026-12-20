@@ -7,12 +7,12 @@
  * recorded picture, distinct from the diplomat's on-the-table deal context (which reflects the agent
  * transcript's in-flight proposal, see {@link ../diplomat.ts}).
  *
- * Reuse the run's clean city and player reports for its voiced seat. Any other viewer and all
- * diplomatic events use the same recorded bound and the correct perspective through MCP.
+ * Reuse the message's clean city and player reports for its voiced seat. Any other viewer and all
+ * diplomatic events read the latest recorded information from the correct perspective through MCP.
  */
 
 import type { VoxContext } from "../../agents/runtime/vox-context.js";
-import { getRecentGameState, reportBound, type StrategistParameters } from "../../strategist/strategy-parameters.js";
+import { getRecentGameState, type StrategistParameters } from "../../strategist/strategy-parameters.js";
 import { splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { isFailedToolResult } from "../../agents/tools/mcp-tools.js";
 import { areTeammates } from "../../strategist/pacing/utils.js";
@@ -211,23 +211,20 @@ export async function buildDiplomacyBackgroundMessage(
   const state = parameters.gameStates?.[parameters.turn];
   if (parameters.liveTurn !== undefined && !state) return {};
   const viewer = { ...parameters, playerID: viewerID };
-  const bound = reportBound(parameters);
 
   // Three perspective-aware fetches in parallel; callTool swallows errors (→ undefined), so each
   // section degrades independently.
   const [citiesWire, playersWire, eventsWire] = await Promise.all([
     parameters.playerID === viewerID && state?.cities ? state.cities :
-      context.callTool<CitiesReport>("get-cities", { ...bound, PlayerID: viewerID }, viewer),
+      context.callTool<CitiesReport>("get-cities", { PlayerID: viewerID }, viewer),
     parameters.playerID === viewerID && state?.players ? state.players :
-      context.callTool<PlayersReport>("get-players", { ...bound, PlayerID: viewerID }, viewer),
+      context.callTool<PlayersReport>("get-players", { PlayerID: viewerID }, viewer),
     context.callTool<Record<string, unknown[]>>(
       "get-diplomatic-events",
       {
         PlayerID: viewerID,
-        ...bound,
         OtherPlayerID: counterpartID,
         FromTurn: Math.max(0, parameters.turn - window),
-        ToTurn: parameters.turn,
         Formatted: false,
       },
       viewer

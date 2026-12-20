@@ -3,7 +3,8 @@ import { AgentParameters } from "../agents/runtime/vox-agent.js";
 import { VoxContext } from "../agents/runtime/vox-context.js";
 import { renderSection, type SectionKey } from "../knowledge/sections.js";
 import { splitEntries } from "../knowledge/records.js";
-import { isFailedToolResult } from "../agents/tools/mcp-tools.js";
+import { attachMarkdownConfig, isFailedToolResult } from "../agents/tools/mcp-tools.js";
+import { abortRun } from "../agents/runtime/vox-run.js";
 import { isRecord } from "../utils/guards.js";
 import type { CitiesReport, CitiesWireReport } from "../../../mcp-server/dist/tools/knowledge/get-cities.js";
 import type { PlayersReport, PlayersWireReport } from "../../../mcp-server/dist/tools/knowledge/get-players.js";
@@ -18,8 +19,9 @@ import { cacheBreakpoint } from "../agents/models/cache-breakpoint.js";
 import { dropLeastImportantEvents, maxEventTrimLevel } from "../knowledge/events/event-importance.js";
 import { filterRelayedReports } from "../knowledge/events/event-filters.js";
 import { workspaceRecordsPath } from "../agents/workspace/player-workspace.js";
-import { splitReportTurn } from "../../../mcp-server/dist/tools/knowledge/report-wire.js";
+import { splitReportTurn, timelineMismatchErrorCode } from "../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import type { ReportContext } from "../../../mcp-server/dist/tools/knowledge/get-report-context.js";
+import type { DecisionReports } from "../../../mcp-server/dist/tools/knowledge/get-decision-reports.js";
 
 /**
  * Parameters for the strategist agent
@@ -28,9 +30,10 @@ export interface StrategistParameters extends AgentParameters {
   /** Fetch events after this ID */
   after: number;
   /** Fetch events equals to or before this ID */
-  before: number;
-  /** Inclusive recorded event bound and verified connection for this run. */
-  asOf?: number;
+  before?: number;
+  /** Own completion from a real turn notice. Never sent to MCP as a selector. */
+  checkpointID?: number;
+  /** Verified connection for this run. */
   timeline?: string;
   /** Metadata of the game */
   metadata?: GameMetadata;
@@ -58,8 +61,8 @@ export interface StrategistParameters extends AgentParameters {
 export interface GameState {
   /** The turn number. */
   turn: number;
-  /** The recorded context used for all of this state's reports. */
-  asOf?: number;
+  /** Provenance of a decision bundle, when this is a real turn refresh. */
+  checkpointID?: number;
   timeline?: string;
   /** Player information including civilizations, leaders, and diplomacy */
   players?: PlayersReport;
@@ -140,6 +143,8 @@ export async function resolveReportContext(
   context: VoxContext<StrategistParameters>, parameters: StrategistParameters
 ): Promise<ReportContext> {
   const result = await context.callTool<ReportContext>("get-report-context", {}, parameters);
+  if (result && !isFailedToolResult(result) && parameters.timeline !== undefined &&
+      (result.GameID !== parameters.gameID || result.Timeline !== parameters.timeline)) rejectConnection(context);
   if (isFailedToolResult(result) || result?.GameID !== parameters.gameID ||
       typeof result.Timeline !== "string" || !Number.isInteger(result.CheckpointID) ||
       !Number.isInteger(result.EventID)) {
@@ -149,14 +154,16 @@ export async function resolveReportContext(
   return result;
 }
 
-/** Pass the same inclusive bound to each state and event report. */
-export function reportBound(parameters: StrategistParameters): Record<string, unknown> {
-  return parameters.asOf === undefined ? {} : { AsOf: parameters.asOf, Timeline: parameters.timeline };
+/** Cancel a run whose reports describe a different verified connection. */
+function rejectConnection(context: VoxContext<StrategistParameters>): never {
+  const error = new Error(`${timelineMismatchErrorCode}: The recorded game connection changed during preparation.`);
+  if (context.activeRoot) abortRun(context.activeRoot, error);
+  throw error;
 }
 
 /** Check whether a cached report belongs to this exact run context. */
 function matchesContext(state: GameState | undefined, parameters: StrategistParameters): state is GameState {
-  return !!state && state.asOf === parameters.asOf && state.timeline === parameters.timeline;
+  return !!state && state.checkpointID === parameters.checkpointID && state.timeline === parameters.timeline;
 }
 
 /** Return whether settings can identify the requested player, or describe a general game. */
@@ -216,23 +223,43 @@ export async function refreshGameState(
   // Get the game metadata as a prerequisite; it is published together with the game state below.
   const metadata = await ensureGameMetadata(context, parameters, false);
 
-  // Get the information
-  const bound = reportBound(parameters);
-  const [playersWire, events, citiesWire, optionsWire, victoryWire, militaryWire] = await Promise.all([
-    context.callTool<PlayersWireReport>("get-players", bound, parameters),
-    // Fetch every event since the last fetched ID (parameters.after is the cursor,
-    // advanced only through the actual bound by the strategist loop). A turn that was
-    // dropped before it could be processed folds its events into this window, so
-    // nothing is lost. Decision turns reassemble these per-turn slices via
-    // mergeCachedEvents. We fetch the consolidated (optimized) format so strategists
-    // and briefers get the compact turn-keyed report; pacing interruption checks
-    // parse that same consolidated shape.
-    context.callTool<EventsReport>("get-events", { ...bound, After: parameters.after, Before: parameters.before }, parameters),
-    context.callTool<CitiesWireReport>("get-cities", bound, parameters),
-    context.callTool<OptionsWireReport>("get-options", { ...bound, Mode: parameters.mode }, parameters),
-    context.callTool<VictoryProgressWireReport>("get-victory-progress", bound, parameters),
-    context.callTool<MilitaryWireReport>("get-military-report", bound, parameters),
-  ]);
+  // Active turns read one bundle. Its returned identity must match the actual turn notice,
+  // not merely its game turn, before any of its reports can be published.
+  let reports: [
+    PlayersWireReport | undefined, EventsReport | undefined, CitiesWireReport | undefined,
+    OptionsWireReport | undefined, VictoryProgressWireReport | undefined, MilitaryWireReport | undefined
+  ];
+  if (parameters.checkpointID !== undefined) {
+    const bundle = await context.callTool<DecisionReports>("get-decision-reports", {
+      PlayerID: parameters.playerID, Mode: parameters.mode, After: parameters.after
+    }, parameters);
+    signal?.throwIfAborted();
+    if (!bundle || isFailedToolResult(bundle)) throw new Error(`Failed to fetch decision reports: ${extractErrorText(bundle)}`);
+    if (bundle.GameID !== parameters.gameID || bundle.Timeline !== parameters.timeline) rejectConnection(context);
+    if (bundle.CheckpointID !== parameters.checkpointID) {
+      throw new Error(`Expected own completion ${parameters.checkpointID}, received ${bundle.CheckpointID}`);
+    }
+    const parts = bundle.Reports;
+    for (const [name, report] of Object.entries(parts)) attachMarkdownConfig(report, context.mcpToolMap.get(name));
+    reports = [parts["get-players"], parts["get-events"], parts["get-cities"], parts["get-options"],
+      parts["get-victory-progress"], parts["get-military-report"]];
+  } else {
+    // Startup and chat use ordinary latest reports. Only startup supplies an event upper limit.
+    reports = await Promise.all([
+      context.callTool<PlayersWireReport>("get-players", {}, parameters),
+      // Keep the consolidated turn-keyed format. Startup reads through the ordinary event
+      // head and advances the cursor only after recording; chat leaves the upper end open.
+      context.callTool<EventsReport>("get-events", { After: parameters.after, Before: parameters.before }, parameters),
+      context.callTool<CitiesWireReport>("get-cities", {}, parameters),
+      context.callTool<OptionsWireReport>("get-options", { Mode: parameters.mode }, parameters),
+      context.callTool<VictoryProgressWireReport>("get-victory-progress", {}, parameters),
+      context.callTool<MilitaryWireReport>("get-military-report", {}, parameters),
+    ]);
+    if (parameters.timeline !== undefined) {
+      await resolveReportContext(context, parameters);
+    }
+  }
+  const [playersWire, events, citiesWire, optionsWire, victoryWire, militaryWire] = reports;
 
   // Validate all results are defined and not errors
   if (isFailedToolResult(playersWire)) throw new Error(`Failed to fetch players: ${extractErrorText(playersWire)}`);
@@ -303,7 +330,7 @@ export async function refreshGameState(
       victory,
       reports: {},
       turn: parameters.turn,
-      asOf: parameters.asOf,
+      checkpointID: parameters.checkpointID,
       timeline: parameters.timeline,
       eventsAfter: parameters.after
     };

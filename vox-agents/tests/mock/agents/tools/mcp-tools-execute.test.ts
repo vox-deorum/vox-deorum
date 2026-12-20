@@ -105,34 +105,33 @@ function exec(tool: Tool, args: Record<string, unknown>, toolContext: Record<str
 }
 
 describe('wrapMCPTool execute', () => {
-  it('hides and injects the report bound, keeping the turn label only in telemetry', async () => {
-    const tool = mcpTool({ autoComplete: ['PlayerID', 'AsOf', 'Timeline'] });
-    tool.inputSchema.properties = { ...tool.inputSchema.properties, AsOf: { type: 'number' }, Timeline: { type: 'string' } };
+  it('injects the viewer only, keeping the turn label only in telemetry', async () => {
+    const tool = mcpTool({ autoComplete: ['PlayerID'] });
     mcp.respondWith('get-cities', structuredResult({ _Turn: 3, Rome: {} }));
     const wrapped = wrapMCPTool(tool, context) as any;
     expect(wrapped.inputSchema.jsonSchema.properties).not.toHaveProperty('AsOf');
     expect(wrapped.inputSchema.jsonSchema.properties).not.toHaveProperty('Timeline');
-    const result = await exec(tool, { AsOf: 999_999_999, Timeline: 'wrong' }, { playerID: 7, asOf: 4_000_030, timeline: 'A' });
-    expect(mcp.calls('get-cities')[0].args).toEqual({ PlayerID: 7, AsOf: 4_000_030, Timeline: 'A' });
+    const result = await exec(tool, {}, { playerID: 7, checkpointID: 4_000_030, timeline: 'A' });
+    expect(mcp.calls('get-cities')[0].args).toEqual({ PlayerID: 7 });
     expect(result).toEqual({ Rome: {} });
     expect(JSON.parse(otelSpans[0].attributes['tool.output'] as string)._Turn).toBe(3);
   });
 
-  it('does not make a report request when the live run has no resolved context', async () => {
-    const result = await exec(mcpTool({ autoComplete: ['AsOf', 'Timeline'] }), { Timeline: 'forged' }, { asOf: -1 });
-    expect(result.isError).toBe(true);
-    expect(mcp.calls('get-cities')).toEqual([]);
+  it('lets the server decide whether an ordinary read has a picture', async () => {
+    mcp.respondWith('get-cities', structuredResult({ _Turn: 4, Rome: {} }));
+    expect(await exec(mcpTool({ autoComplete: ['PlayerID'] }), {}, { playerID: 7 })).toEqual({ Rome: {} });
+    expect(mcp.calls('get-cities')[0].args).toEqual({ PlayerID: 7 });
   });
 
   it('passes the run signal on game actions and cancels the run when a bound report meets a replaced connection', async () => {
     const root = { abortController: new AbortController() };
-    const runContext = { ...context, activeRoot: root, currentParameters: { playerID: 7, asOf: 4_000_030, timeline: 'A' } };
+    const runContext = { ...context, activeRoot: root, currentParameters: { playerID: 7, checkpointID: 4_000_030, timeline: 'A' } };
     const action = { name: 'set-research', inputSchema: { type: 'object', properties: {} } } as Tool;
     mcp.respondWith('set-research', textResult(true));
     await (wrapMCPTool(action, runContext) as any).execute({ Technology: 'TECH_WRITING' }, { toolCallId: 'manual', messages: [], context: {} });
     expect(mcp.callTool.mock.calls[0][2]).toEqual({ signal: root.abortController.signal });
 
-    const report = mcpTool({ autoComplete: ['PlayerID', 'AsOf', 'Timeline'] });
+    const report = mcpTool({ autoComplete: ['PlayerID'] });
     mcp.respondWith('get-cities', errorResult('TIMELINE_MISMATCH: the game moved to another timeline.'));
     await expect((wrapMCPTool(report, runContext) as any).execute({}, { toolCallId: 'manual', messages: [], context: runContext.currentParameters }))
       .rejects.toThrow('TIMELINE_MISMATCH');

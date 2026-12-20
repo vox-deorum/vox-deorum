@@ -27,6 +27,7 @@ import {
   type FakeVoxContext,
 } from "../../helpers/fake-vox-context.js";
 import { deferred } from "../../helpers/deferred.js";
+import { recordedDecision } from "../../helpers/recorded-turn.js";
 
 /** Register all six per-turn report tools with minimal non-error results. */
 function registerReportTools(ctx: FakeVoxContext): void {
@@ -66,27 +67,36 @@ describe("strategy-parameters", () => {
       expect(state.players).toEqual({ "1": { Civilization: "Rome" } });
     });
 
-    it("passes the fixed checkpoint to every report and keeps labels out of content", async () => {
-      registerReportTools(ctx);
-      ctx.respondWith("get-players", { _Turn: 4, "1": { Civilization: "Rome" } });
-      ctx.respondWith("get-cities", { _Turn: 5 });
-      ctx.respondWith("get-options", { _Turn: 4, IsStrategist: true, Waiting: ["Technology"] });
-      ctx.respondWith("get-military-report", { _Turn: 5 });
-      ctx.respondWith("get-victory-progress", { _Turn: 4 });
-      const params = makeStrategistParameters({ turn: 5, after: 12, before: 34, asOf: 34, timeline: "A", mode: "Flavor" });
+    it("gets one own decision bundle with no selector and keeps labels out of content", async () => {
+      const params = makeStrategistParameters({ turn: 5, after: 12, before: 34, checkpointID: 34, timeline: "A", mode: "Flavor" });
+      ctx.respondWith("get-decision-reports", recordedDecision(params, {
+        "get-players": { _Turn: 4, "1": { Civilization: "Rome" } },
+        "get-cities": { _Turn: 5 },
+        "get-options": { _Turn: 4, IsStrategist: true, Waiting: ["Research"] },
+        "get-military-report": { _Turn: 5 },
+        "get-victory-progress": { _Turn: 4 },
+      }));
 
       const state = await refreshGameState(ctx.asContext(), params);
 
-      expect(ctx.calls("get-events")[0].args).toEqual({ After: 12, Before: 34, AsOf: 34, Timeline: "A" });
-      expect(ctx.calls("get-options")[0].args).toEqual({ Mode: "Flavor", AsOf: 34, Timeline: "A" });
-      expect(ctx.calls().every(call => call.args.AsOf === 34 && call.args.Timeline === "A")).toBe(true);
+      expect(ctx.calls("get-decision-reports")[0].args).toEqual({ PlayerID: 1, Mode: "Flavor", After: 12 });
+      expect(ctx.calls()).toHaveLength(1);
       expect(state.players).toEqual({ "1": { Civilization: "Rome" } });
       expect(state.cities).toEqual({});
       expect(state.options).toEqual({});
       expect(state.military).toEqual({});
       expect(state.victory).toEqual({});
-      expect(state.waiting).toEqual(["Technology"]);
+      expect(state.waiting).toEqual(["Research"]);
     });
+
+    it.each([{ checkpointID: 35 }, { timeline: "B" }, { gameID: "other" }])(
+      "rejects different decision provenance %j before publication", async changed => {
+        const params = makeStrategistParameters({ turn: 5, checkpointID: 34, timeline: "A" });
+        ctx.respondWith("get-decision-reports", recordedDecision({ ...params, ...changed }));
+        await expect(refreshGameState(ctx.asContext(), params)).rejects.toThrow();
+        expect(params.gameStates).toEqual({});
+      }
+    );
 
     it("does NOT call get-game-settings when metadata is already present", async () => {
       registerReportTools(ctx);

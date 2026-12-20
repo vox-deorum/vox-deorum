@@ -92,19 +92,17 @@ async function readAll(client: Client) {
   return {
     context: await read(client, 'get-report-context'),
     players: await read(client, 'get-players', { PlayerID: 0 }),
-    playersAtSteered: await read(client, 'get-players', { PlayerID: 0, AsOf: 100_000_010, Timeline: reportFixtureTimeline }),
+    decision: await read(client, 'get-decision-reports', { PlayerID: 0, Mode: 'Flavor', After: 99_000_050 }),
     cities: await read(client, 'get-cities', { PlayerID: 1 }),
-    emptyCities: await read(client, 'get-cities', { PlayerID: 0, AsOf: 100_000_010 }),
     military: await read(client, 'get-military-report', { PlayerID: 0 }),
     victory: await read(client, 'get-victory-progress', { PlayerID: 0 }),
-    options: await read(client, 'get-options', { PlayerID: 0, Mode: 'Flavor', AsOf: 100_000_010 }),
-    nothing: await read(client, 'get-players', { PlayerID: 0, AsOf: -1 }),
-    otherTimeline: await read(client, 'get-cities', { PlayerID: 0, Timeline: 'another' }),
-    noEvents: await read(client, 'get-events', { AsOf: -1, Original: true }),
-    eventsAtRound99: await read(client, 'get-events', { AsOf: 99_000_050, Original: true }),
+    options: await read(client, 'get-options', { PlayerID: 0, Mode: 'Flavor' }),
+    nothing: await read(client, 'get-decision-reports', { PlayerID: 1, After: 0 }),
+    noEvents: await read(client, 'get-events', { Before: -1, Original: true }),
+    eventsAtRound99: await read(client, 'get-events', { Before: 99_000_050, Original: true }),
     events: await read(client, 'get-events', { Original: true }),
-    noDiplomacy: await read(client, 'get-diplomatic-events', { PlayerID: 0, AsOf: -1 }),
-    diplomacyAtSteered: await read(client, 'get-diplomatic-events', { PlayerID: 0, AsOf: 100_000_010, Timeline: reportFixtureTimeline }),
+    noDiplomacy: await read(client, 'get-diplomatic-events', { PlayerID: 0, ToTurn: -1 }),
+    diplomacyAtSteered: await read(client, 'get-diplomatic-events', { PlayerID: 0, ToTurn: 99 }),
     diplomacy: await read(client, 'get-diplomatic-events', { PlayerID: 0 }),
   };
 }
@@ -168,7 +166,9 @@ describe('recorded report contract', () => {
       expect(http.context).toEqual({ GameID: reportFixtureGame, Timeline: reportFixtureTimeline, CheckpointID: 100_000_050, EventID: 100_000_050 });
       // Dynamic keys and _Turn travel together
       expect(http.players).toMatchObject({ _Turn: 100, 0: { Civilization: 'Rome' }, 1: { Civilization: 'Greece' } });
-      expect(http.playersAtSteered).toMatchObject({ _Turn: 100, 0: {
+      expect(http.decision).toMatchObject({ GameID: reportFixtureGame, Timeline: reportFixtureTimeline, CheckpointID: 100_000_010 });
+      const reports = (http.decision as any).Reports;
+      expect(reports['get-players']).toMatchObject({ _Turn: 100, 0: {
         Civilization: 'Rome', Gold: 50, OutgoingTradeRoutes: { Available: 2 },
         DiplomaticDeals: { Greece: [{ TurnsRemaining: 10, TheyGive: ['5 Gold per Turn'] }] },
       } });
@@ -178,13 +178,15 @@ describe('recorded report contract', () => {
       expect(owners).toHaveLength(1);
       expect(Object.keys((http.cities as any)[owners[0]])).toHaveLength(2);
       // A valid empty section is an empty report at its own turn
-      expect(http.emptyCities).toEqual({ _Turn: 100 });
+      expect(reports['get-cities']).toEqual({ _Turn: 100 });
       expect(http.military).toEqual({ 'Unit Stats': {}, _Turn: 100 });
       expect(http.victory).toMatchObject({ _Turn: 100 });
-      expect(http.options).toMatchObject({ _Turn: 100, IsStrategist: true, Waiting: ['Research'] });
+      expect(reports['get-options']).toMatchObject({ _Turn: 100, IsStrategist: true, Waiting: ['Research'] });
+      expect(http.options).not.toHaveProperty('IsStrategist');
+      expect(http.options).not.toHaveProperty('Waiting');
+      expect(Object.keys(reports['get-events'])).toEqual(['99']);
       // Errors name their code
       expect(http.nothing).toEqual({ error: expect.stringMatching(/^NO_PICTURE: /) });
-      expect(http.otherTimeline).toEqual({ error: expect.stringMatching(/^TIMELINE_MISMATCH: /) });
       // Events stop at the bound, and an empty bound reads none
       expect(http.noEvents).toEqual({ events: [] });
       expect((http.eventsAtRound99 as any).events.map((event: any) => event.ID)).toEqual([99_000_050]);
@@ -194,10 +196,21 @@ describe('recorded report contract', () => {
       expect(Object.keys(http.diplomacy as object)).toEqual(['99', '100']);
 
       // The listed output schemas validate the dynamic object, not only _Turn
-      const tools = await httpClient.listTools();
-      const players = tools.tools.find(tool => tool.name === 'get-players')!;
-      expect(players.outputSchema).toMatchObject({ required: ['_Turn'], additionalProperties: expect.anything() });
-      expect(tools.tools.map(tool => tool.name)).toContain('get-report-context');
+      for (const transport of [httpClient, stdioClient]) {
+        const tools = await transport.listTools();
+        const players = tools.tools.find(tool => tool.name === 'get-players')!;
+        expect(players.outputSchema).toMatchObject({ required: ['_Turn'], additionalProperties: expect.anything() });
+        expect(tools.tools.map(tool => tool.name)).toContain('get-report-context');
+        for (const name of ['get-players', 'get-cities', 'get-options', 'get-military-report', 'get-victory-progress', 'get-events', 'get-diplomatic-events']) {
+          const tool = tools.tools.find(tool => tool.name === name)!;
+          expect(tool.inputSchema.properties).not.toHaveProperty('AsOf');
+          expect(tool.inputSchema.properties).not.toHaveProperty('Timeline');
+          expect(tool._meta?.autoComplete).not.toContain('AsOf');
+          expect(tool._meta?.autoComplete).not.toContain('Timeline');
+        }
+        const decision = tools.tools.find(tool => tool.name === 'get-decision-reports')!;
+        expect(Object.keys(decision.inputSchema.properties!)).toEqual(['PlayerID', 'Mode', 'After']);
+      }
     } finally {
       await stdioClient?.close();
       await httpClient?.close();

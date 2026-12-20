@@ -32,23 +32,18 @@ See [database queries](database/overview.md#database-query-tools) for the search
 
 ## Recorded reports
 
-The five state reports (`get-players`, `get-cities`, `get-options`, `get-military-report` and `get-victory-progress`) and the two event tools (`get-events` and `get-diplomatic-events`) read what the store recorded at turn ends. They never ask the game for anything and never write, so the same call gives the same answer however often it repeats. [The knowledge guide](knowledge/overview.md#recorded-reports) explains how each report picks its sections.
+The five state reports (`get-players`, `get-cities`, `get-options`, `get-military-report` and `get-victory-progress`) and the two event tools (`get-events` and `get-diplomatic-events`) read the newest safe recorded point when each call starts. They never ask the game for observations and never write. Successive calls can see newer data. Their ordinary filters, such as player visibility and event ranges, remain available. [The knowledge guide](knowledge/overview.md#recorded-reports) explains how each report picks its sections.
 
-Each of the seven takes two optional inputs:
+`get-decision-reports` is a read-only refresh for active strategists. It takes `PlayerID`, `Mode` (as in `get-options`) and `After` (exclusive event ID). It selects the player's latest completed own turn end, even if another seat or the round finished later. It returns `{ GameID, Timeline, CheckpointID, Reports }`, with the five state reports and consolidated `get-events` keyed by tool name. Events end at that completion. The strategist checks the returned identity against its turn notice before using the picture. Only this refresh supplies the own-turn control flags in options. Vox Agents keeps this tool out of model tool lists.
 
-| Input | Meaning |
-| --- | --- |
-| `AsOf` | The inclusive event ID to read up to, such as a seat's own `PlayerDoneTurn` ID. `-1` reads nothing. Without it the call reads the newest safe recorded point when it starts. A value past that point stops there. |
-| `Timeline` | The timeline the `AsOf` came from. A call that names another timeline fails. |
-
-`get-report-context` takes no input and returns the bound a run can share across its reports, `{ GameID, Timeline, CheckpointID, EventID }`. `Timeline` is an opaque name for the current verified game connection, new for every connection, including after an MCP restart. `CheckpointID` is the newest fully processed `PlayerDoneTurn` of any player, even one whose capture failed. `EventID` is the newest fully processed and stored ordinary event. Either is `-1` when there is none, and synthetic messages never count. Both stay below a reload's turn until the replayed events arrive, as [events.md](knowledge/events.md#ordinary-game-events) describes.
+`get-report-context` takes no input and reports `{ GameID, Timeline, CheckpointID, EventID }` for connection verification and the current recorded heads. `Timeline` identifies the verified game connection, new for every connection, including after an MCP restart. `CheckpointID` is the newest fully processed `PlayerDoneTurn` of any player, even one whose capture failed. `EventID` is the newest fully processed and stored ordinary event. Either is `-1` when there is none, and synthetic messages never count. Both stay below a reload's turn until replayed events arrive. These identities describe data returned by MCP; report calls do not accept them as selectors.
 
 A report that cannot be served returns a tool error whose text starts with a code:
 
 | Code | When |
 | --- | --- |
-| `NO_PICTURE` | No verified game is connected, or the report has no usable recorded section at its bound, as with `AsOf: -1` or before the first turn end. The event tools still answer, with no events for `-1`. |
-| `TIMELINE_MISMATCH` | `Timeline` names another connection, or the game connection changed during the call. Read the context again. |
+| `NO_PICTURE` | No verified game is connected, a decision refresh has no own completion, or there is no usable required recorded section. Ordinary event tools can answer before the first turn end. |
+| `TIMELINE_MISMATCH` | The game connection changed or an earlier reload lowered the readable ceiling during the call. Verify the current connection before continuing. |
 
 Each successful state report carries a required integer `_Turn`, the turn of the oldest recorded section it used. A report that fell back to an earlier turn end for one section is labeled with that earlier turn. `get-players`, `get-cities` and `get-military-report` keep their player, owner and zone keys beside it, so a consumer splits `_Turn` off before reading the keys. Each tool module exports its clean report type, such as `PlayersReport`, and the wire type with `_Turn`, such as `PlayersWireReport`. `splitReportTurn` in [`report-wire.ts`](../../../mcp-server/src/tools/knowledge/report-wire.ts) separates them and accepts older recordings without `_Turn`. Event tools keep their existing shape.
 

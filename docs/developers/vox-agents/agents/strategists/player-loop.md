@@ -16,7 +16,7 @@ PlayerDoneTurn
 
 ## Pacing
 
-A choice in `get-options`'s `Waiting` list from the seat's exact steered turn-end capture always runs the strategist on its usual model tier that turn. For example, if research finishes with nothing queued, the seat decides even between scheduled turns and without asking triage. It can queue a technology before the game AI picks next turn.
+A choice in the decision report's `Waiting` list from the seat's exact steered turn-end capture always runs the strategist on its usual model tier that turn. For example, if research finishes with nothing queued, the seat decides even between scheduled turns and without asking triage. It can queue a technology before the game AI picks next turn.
 
 On other turns, pacing uses the schedule and the configured interruption strategy:
 
@@ -34,9 +34,9 @@ Two failed refreshes in a row **pause the session**: without game state no seat 
 
 ## One run per turn
 
-Each processed turn runs in its own [run](../../framework/runs.md), carrying the event ID and timeline of the seat's `PlayerDoneTurn`. The five state reports and events read recorded sections at or before that ID. If a section is missing, MCP uses its newest usable earlier section. Vox Agents drops each report's turn label before use and does not mention older reports in prompts, so fix a missing section at its cause. The reports make no observation reads from the live game and do not add history. Pausing, resuming and applying decisions still act on the live game.
+Each processed turn runs in its own [run](../../framework/runs.md), carrying the event ID and timeline of the seat's `PlayerDoneTurn`. It calls `get-decision-reports` once, which selects the latest completed own turn end and reads the five state reports and consolidated events through that completion. If a section is missing, MCP uses its newest usable earlier section. Vox Agents verifies the returned game, connection and completion against the notice before publishing or recording any state. A newer own notice supersedes the old decision. A mismatched own completion on the same connection fails the turn; a replaced connection cancels stale work. Vox Agents drops each report's turn label before use. The reports make no observation reads from the live game and do not add history. Pausing, resuming and applying decisions still act on the live game.
 
-If the strategist is still working through an older turn, a diplomat on the same seat binds its message to the newest recorded checkpoint and uses a separate cache. Neither run changes the other's picture. See [Live envoys](../diplomacy/envoys.md#live-envoys).
+If the strategist is still working through an older turn, a diplomat on the same seat can read newer recorded reports in its separate message cache. Neither run changes the other's cached data. See [Live envoys](../diplomacy/envoys.md#live-envoys).
 
 ## Event windows
 
@@ -94,7 +94,7 @@ State that lasts across turns lives in the seat's base parameters, `StrategistPa
 - Working memory, for things like briefing instructions and episode requests.
 - The decision mode, the last-decision turn, and game metadata.
 
-Each turn's run adds its own turn, timeline and event bounds on top of this base. Each cached state records its bound and timeline, and is reused only for that same bound. The rolling event cursor belongs to the `VoxPlayer`.
+Each turn's run adds its own turn, timeline, completion ID and event range on top of this base. A cached decision state is reused only for the same completion and connection with sufficient event coverage. Its briefers and retries use the same state. The rolling event cursor belongs to the `VoxPlayer`.
 
 ## Reloads
 

@@ -112,6 +112,24 @@ afterEach(() => {
 });
 
 describe('VoxContext.execute agent span telemetry', () => {
+  it.each([undefined, ['get-decision-reports', 'get-cities']])('does not expose the decision bundle to a model (%j)', async declared => {
+    const ctx = new VoxContext<StrategistParameters>();
+    ctx.tools['get-decision-reports'] = { execute: vi.fn(async () => ({ Reports: {} })) } as never;
+    ctx.tools['get-cities'] = {} as never;
+    const tools = vi.spyOn(telAgent, 'getRunTools').mockResolvedValueOnce(declared);
+    try {
+      await ctx.withRun({ parameters: makeStrategistParameters() }, async run => {
+        expect(await ctx.callTool('get-decision-reports', {}, run.parameters)).toEqual({ Reports: {} });
+        await ctx.execute('tel-step-agent', {});
+      });
+      expect(stc.mock.calls[0]![0].tools).not.toHaveProperty('get-decision-reports');
+      expect(stc.mock.calls[0]![0].tools).toHaveProperty('get-cities');
+      expect(stc.mock.calls[0]![0].activeTools ?? []).not.toContain('get-decision-reports');
+    } finally {
+      tools.mockRestore();
+    }
+  });
+
   it('records the baseline even when an empty system prompt ends execution', async () => {
     const ctx = new VoxContext<StrategistParameters>({}, 'tel-empty-system');
     const spans = recordSpans(ctx);

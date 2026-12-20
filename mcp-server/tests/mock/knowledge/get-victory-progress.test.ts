@@ -219,7 +219,7 @@ describe('get-victory-progress', () => {
   });
 
   it('reads victory with the summaries captured at the same turn end', async () => {
-    const first = nextEvent - 1;
+    const first = await client.call({ PlayerID: 1 });
     // A turn end whose summaries failed keeps the earlier pair
     await recordTurnEnd(store, nextEvent++, 63, {
       PlayerSummaries: 'malformed',
@@ -227,7 +227,6 @@ describe('get-victory-progress', () => {
     });
     const report = await client.call({ PlayerID: 1 });
     expect(report.DominationVictory).toMatchObject({ Greece: { CapitalsNeeded: 3 } });
-    expect(await client.call({ PlayerID: 1, AsOf: first })).toEqual(report);
-    await expect(client.call({ PlayerID: 1, AsOf: first - 1 })).rejects.toThrow(/NO_PICTURE/);
+    expect(report).toEqual(first);
   });
 });

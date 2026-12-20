@@ -439,7 +439,12 @@ async function executeAgentStep<TParameters extends AgentParameters>(
       // prepareStep removes after a step are enforced once the model replies: each gets a rejection
       // hook, and the closing reminder below names what may run. prepareStep can only remove tools, so
       // a name it returns outside the run's tools is dropped.
-      const declaredNames = declaredTools ?? Object.keys(host.tools);
+      // The decision bundle belongs to the turn loop, never to model-driven tool calls.
+      const { "get-decision-reports": _decisionReports, ...modelTools } = host.tools;
+      if (declaredTools?.includes("get-decision-reports")) {
+        declaredTools = declaredTools.filter(name => name !== "get-decision-reports");
+      }
+      const declaredNames = declaredTools ?? Object.keys(modelTools);
       const executableTools = stepConfig.activeTools?.filter((name) => declaredNames.includes(name)) ?? declaredTools;
       const executableNames = executableTools ?? declaredNames;
       const rejections = buildRemovedToolRejections(declaredNames, executableNames);
@@ -514,7 +519,7 @@ async function executeAgentStep<TParameters extends AgentParameters>(
           // Current messages
           messages: requestMessages,
           // Tools
-          tools: host.tools,
+          tools: modelTools,
           activeTools: declaredTools,
           // Only removed tools have an entry; their calls come back invalid with an error result.
           experimental_refineToolInput: rejections as any,
@@ -524,7 +529,7 @@ async function executeAgentStep<TParameters extends AgentParameters>(
           toolChoice: stepToolChoice as any,
           runtimeContext: parameters as any,
           toolsContext: Object.fromEntries(
-            Object.keys(host.tools).map(toolName => [toolName, parameters]),
+            Object.keys(modelTools).map(toolName => [toolName, parameters]),
           ) as any,
           // Stop after one step
           stopWhen: () => true,

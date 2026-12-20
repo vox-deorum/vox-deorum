@@ -114,7 +114,7 @@ describe('DiplomaticAnalyst evaluation', () => {
 
     expect(callTool).toHaveBeenCalledTimes(3);
     expect(callTool).toHaveBeenCalledWith('get-diplomatic-events', {
-      PlayerID: parameters.playerID, OtherPlayerID: 1, FromTurn: 0, ToTurn: parameters.turn, Formatted: true,
+      PlayerID: parameters.playerID, OtherPlayerID: 1, FromTurn: 0, Formatted: true,
     }, parameters);
     expect(JSON.parse(messages.at(-1).content).diplomaticHistory).toEqual([
       { PlayerID: 1, status: 'available', events: { '4': ['event with 1'] } },

@@ -113,14 +113,12 @@ describe('get-cities', () => {
     expect(await client.call({ PlayerID: 21 })).toEqual({ _Turn: 12 });
   });
 
-  it('reads each bound\'s own list, an empty list as empty, and nothing before the first', async () => {
-    const first = nextEvent - 1;
-    await recordCities([]);
+  it('reads the newest list, including a valid empty list', async () => {
     // Only the reads below must leave the game alone; store startup asks it for identities
     vi.mocked(LuaFunction.prototype.execute).mockClear();
+    expect(Object.keys(await client.call({ PlayerID: 2 }))).toEqual(['LeaderA', '_Turn']);
+    await recordCities([]);
     expect(await client.call({ PlayerID: 2 })).toEqual({ _Turn: 12 });
-    expect(Object.keys(await client.call({ PlayerID: 2, AsOf: first }))).toEqual(['LeaderA', '_Turn']);
-    await expect(client.call({ PlayerID: 2, AsOf: first - 1 })).rejects.toThrow(/NO_PICTURE/);
     expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 

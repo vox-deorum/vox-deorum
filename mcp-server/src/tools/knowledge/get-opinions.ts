@@ -113,7 +113,7 @@ class GetOpinionsTool extends ToolBase {
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID, RevealAll = false } = args;
-    const bound = await resolveReportBound({});
+    const bound = await resolveReportBound();
     const db = bound.store.getDatabase();
     const summariesAt = await selectSection(db, "PlayerSummaries", worldSubject, bound.asOf);
 

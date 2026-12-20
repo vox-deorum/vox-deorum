@@ -1,6 +1,6 @@
 /**
  * Tool for reading the current recorded report context: the verified game, its timeline and the
- * newest safe checkpoint and event, so a run can bind every report it reads to one moment
+ * newest safe checkpoint and event, for provenance and connection verification
  */
 
 import { ToolBase } from "../base.js";
@@ -13,12 +13,12 @@ import { confirmReportBound, resolveReportBound } from "../../knowledge/report-b
  */
 const ReportContextSchema = z.object({
   GameID: z.string().describe("The verified game the reports describe"),
-  Timeline: z.string().describe("Opaque name of the current verified game connection; pass it back with AsOf"),
+  Timeline: z.string().describe("Opaque name of the current verified game connection"),
   CheckpointID: z.number().int().describe("Event ID of the newest fully processed turn end of any player, or -1 for none"),
   EventID: z.number().int().describe("Event ID of the newest fully processed and stored ordinary game event, or -1 for none"),
 });
 
-/** The report context a run binds its reads to. */
+/** The current verified report context. */
 export type ReportContext = z.infer<typeof ReportContextSchema>;
 
 /**
@@ -33,7 +33,7 @@ class GetReportContextTool extends ToolBase {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Get the current game, timeline, newest recorded turn end and newest recorded event that reports can be bound to";
+  readonly description = "Get the current verified game connection and the newest recorded turn end and ordinary event";
 
   /**
    * Input schema for the tool
@@ -58,7 +58,7 @@ class GetReportContextTool extends ToolBase {
    * @throws ReportError NO_PICTURE when no verified game is connected
    */
   async execute(): Promise<ReportContext> {
-    const bound = await resolveReportBound({});
+    const bound = await resolveReportBound();
     confirmReportBound(bound);
     return {
       GameID: bound.gameId,

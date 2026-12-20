@@ -279,6 +279,8 @@ A relaunch must reproduce the claim's fixed seeds. If it loads a different game 
 
 If the MCP transport itself drops, the session cancels every seat's work at once, including calls that would retry a game action such as `set-research`. The seats keep their timeline. When the transport reconnects, the session asks `get-report-context` for the current timeline. If it is the same verified timeline, play carries on and later notices from it are accepted. Otherwise the session waits for the new connection's own DLL notices. In both cases, a hold left by a cancelled turn is released only after the connection is verified, after any held turn is delivered.
 
+Each turn notice retains its completion event ID, `Timeline` and `Steered` fields. The session rejects notices from retired connections. Active seats refresh their latest own completion through `get-decision-reports` and require its returned identity to match the notice; passive seats acknowledge notices without report calls. See [Player loop](player-loop.md#one-run-per-turn).
+
 ## New game inside Civ V
 
 When the player restarts or starts a new game from inside Civ V, the session follows it: it stops the old seats, binds the new game ID, starts fresh seats and logs the switch. The reload counts as a disconnect, so it gets the same three-minute deadline.

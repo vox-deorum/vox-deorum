@@ -1,4 +1,16 @@
 import type { VoxPlayer, TurnSource } from "../../src/strategist/seats/vox-player.js";
+import type { StrategistParameters } from "../../src/strategist/strategy-parameters.js";
+
+/** Minimal decision bundle for seat-loop stubs; individual reports can be overridden. */
+export function recordedDecision(params: StrategistParameters, reports: Record<string, unknown> = {}) {
+  return {
+    GameID: params.gameID, Timeline: params.timeline, CheckpointID: params.checkpointID,
+    Reports: {
+      "get-players": {}, "get-cities": {}, "get-options": {}, "get-military-report": {},
+      "get-victory-progress": {}, "get-events": {}, ...reports
+    }
+  };
+}
 
 const timelines = new WeakMap<VoxPlayer, { generation: number; lastTurn?: number; startupTurn?: number }>();
 
@@ -14,6 +26,6 @@ export function notifyRecordedTurn(player: VoxPlayer, turn: number, source: Turn
   else if (state.lastTurn !== undefined && turn <= state.lastTurn) state.generation++;
   state.lastTurn = turn;
   return player.notifyTurn(turn, 'done', {
-    timeline: `recorded-${state.generation}`, asOf: turn * 1_000_000 + 999_999, steered
+    timeline: `recorded-${state.generation}`, checkpointID: turn * 1_000_000 + 999_999, steered
   });
 }

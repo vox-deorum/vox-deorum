@@ -404,13 +404,13 @@ it('refuses MCP report admission during a delayed check that switches games', as
     await started.wait;
     expect(manager.isCurrentTimeline({ timeline: old.Timeline, store: manager.getStore() })).toBe(false);
     await expect(api.call({})).rejects.toThrow(/NO_PICTURE/);
-    await expect(api.call({ PlayerID: 1, AsOf: old.CheckpointID, Timeline: old.Timeline }, 'get-players')).rejects.toThrow(/NO_PICTURE/);
+    await expect(api.call({ PlayerID: 1 }, 'get-players')).rejects.toThrow(/NO_PICTURE/);
   } finally {
     waiting.release();
     await check;
   }
   expect(await api.call({})).toMatchObject({ GameID: 'game-two', CheckpointID: -1, EventID: -1 });
-  await expect(api.call({ PlayerID: 1, Timeline: old.Timeline }, 'get-players')).rejects.toThrow(/TIMELINE_MISMATCH/);
+  await expect(api.call({ PlayerID: 1 }, 'get-players')).rejects.toThrow(/NO_PICTURE/);
 });
 
 it('detects a same-game rewind across a stream outage and caps reads through head publication and failure', async () => {
@@ -461,16 +461,13 @@ it('detects a same-game rewind across a stream outage and caps reads through hea
     expect(manager.getTurn()).toBe(100);
     const current = await api.call({});
     expect(current.Timeline).not.toBe(old.Timeline);
-    await expect(api.call({ Timeline: old.Timeline }, 'get-players')).rejects.toThrow(/TIMELINE_MISMATCH/);
     const assertCapped = async () => {
       expect(await api.call({})).toMatchObject({ CheckpointID: 89_000_050, EventID: 89_000_060 });
-      for (const bound of [{}, { AsOf: 99_000_060, Timeline: current.Timeline }]) {
-        expect(await api.call({ PlayerID: 1, ...bound }, 'get-players')).toMatchObject({ _Turn: 89, 1: { Gold: 89 } });
-        expect(await api.call({ PlayerID: 1, ...bound }, 'get-cities')).toEqual({ _Turn: 89 });
-        const events = await api.call({ PlayerID: 1, Original: true, ...bound }, 'get-events');
+        expect(await api.call({ PlayerID: 1 }, 'get-players')).toMatchObject({ _Turn: 89, 1: { Gold: 89 } });
+        expect(await api.call({ PlayerID: 1 }, 'get-cities')).toEqual({ _Turn: 89 });
+        const events = await api.call({ PlayerID: 1, Original: true }, 'get-events');
         expect(events.events.map((event: any) => event.ID)).toEqual([89_000_060]);
-        expect(Object.keys(await api.call({ PlayerID: 1, ...bound }, 'get-diplomatic-events'))).toEqual(['89']);
-      }
+        expect(Object.keys(await api.call({ PlayerID: 1 }, 'get-diplomatic-events'))).toEqual(['89']);
     };
     await assertCapped();
     headsWait.release();
@@ -486,12 +483,12 @@ it('detects a same-game rewind across a stream outage and caps reads through hea
   expect(await api.call({ PlayerID: 1 }, 'get-players')).toMatchObject({ _Turn: 89, 1: { Gold: 89 } });
 });
 
-it('waits for identity discovery before publishing a new picture, and keeps earlier rosters fixed', async () => {
+it('waits for identity discovery before publishing a new picture, and keeps the published roster until then', async () => {
   await dllStatus(true);
   await seedPlayer(manager.getStore(), 1);
   await picture(10_000_010);
   const api = await connectReports();
-  const before = await api.call({ PlayerID: 1, AsOf: 10_000_010 }, 'get-players');
+  const before = await api.call({ PlayerID: 1 }, 'get-players');
   const waiting = gate(), started = gate();
   vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
     if (this.name !== 'getPlayerInformation') return { success: false };
@@ -508,7 +505,6 @@ it('waits for identity discovery before publishing a new picture, and keeps earl
     waiting.release();
     await capture;
   }
-  expect(await api.call({ PlayerID: 1, AsOf: 10_000_010 }, 'get-players')).toEqual(before);
   expect(await api.call({ PlayerID: 1 }, 'get-players')).toMatchObject({ _Turn: 11, 2: { Civilization: 'Egypt' } });
 });
 

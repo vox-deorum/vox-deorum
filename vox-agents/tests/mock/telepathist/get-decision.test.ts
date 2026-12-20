@@ -25,6 +25,7 @@ vi.mock('../../../src/agents/runtime/agent-registry.js', () => ({
 }));
 
 import { GetDecisionTool } from '../../../src/telepathist/tools/get-decision.js';
+import { GetSituationTool } from '../../../src/telepathist/tools/get-situation.js';
 import type { TelepathistParameters } from '../../../src/telepathist/telepathist-parameters.js';
 import type { TelemetryDatabase } from '../../../src/agents/telemetry/schema.js';
 import { createTelemetryDb, type SpanSeed } from '../../helpers/telemetry-db.js';
@@ -57,8 +58,8 @@ function decisionSpans(): SpanSeed[] {
 }
 
 /** Create TelepathistParameters over an in-memory telemetry DB seeded with the decision spans. */
-function createDecisionTelemetryParams(): TelepathistParameters {
-  const { db } = createTelemetryDb(decisionSpans());
+function createDecisionTelemetryParams(extra: SpanSeed[] = []): TelepathistParameters {
+  const { db } = createTelemetryDb([...decisionSpans(), ...extra]);
   controlledDatabases.push(db);
 
   return {
@@ -87,5 +88,24 @@ describe('GetDecisionTool (detailed mode, legacy telemetry)', () => {
 
     expect(combined).toContain('ACCEPTED_MARKER');
     expect(combined).not.toContain('REJECTED_MARKER');
+  });
+
+  it.each([false, true])('reads report content from individual or bundled recordings (bundle: %s)', async bundled => {
+    const report = { _Turn: 11, Options: { Technologies: { Writing: 'Libraries' } }, Strategy: { GrandStrategy: 'Capitalist' } };
+    const players = { _Turn: 12, '1': { Civilization: 'Rome' } };
+    const outputs = bundled ? {
+      'get-decision-reports': { GameID: 'g', Timeline: 'A', CheckpointID: 12_000_010, Reports: { 'get-options': report, 'get-players': players } },
+    } : { 'get-options': report, 'get-players': players };
+    const params = createDecisionTelemetryParams(Object.entries(outputs).map(([name, output], i) => ({
+      turn: TURN, traceId: `trace-${TURN}`, spanId: `report-${i}`, parentSpanId: 'root',
+      name: `mcp-tool.${name}`, attributes: { 'tool.output': JSON.stringify(output) },
+    })));
+    const decisions = await new GetDecisionTool().execute({ Turns: String(TURN), Detailed: true }, params);
+    expect(decisions.join('\n')).toContain('Writing');
+    expect(decisions.join('\n')).not.toContain('_Turn');
+    const situation = await new GetSituationTool().execute({ Turns: String(TURN), Detailed: true, Categories: ['players', 'options'] }, params);
+    expect(situation.join('\n')).toContain('Rome');
+    expect(situation.join('\n')).toContain('Writing');
+    expect(situation.join('\n')).not.toContain('_Turn');
   });
 });

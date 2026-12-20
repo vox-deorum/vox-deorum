@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { notifyRecordedTurn } from '../../helpers/recorded-turn.js';
+import { notifyRecordedTurn, recordedDecision } from '../../helpers/recorded-turn.js';
 
 // Make the player's promise-based sleeps instant (turn polling + the post-shutdown settle wait).
 // Tests can observe each sleep through `sleepHook.onSleep` to change state between polls.
@@ -91,15 +91,15 @@ describe('VoxPlayer strategist mark', () => {
     vi.spyOn(player.context, 'callTool').mockImplementation(async name => {
       calls.push(name);
       if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-      if (name === 'get-options') return { isError: true, error: 'NO_PICTURE' } as never;
+      if (name === 'get-decision-reports') return { isError: true, error: 'NO_PICTURE' } as never;
       return {} as never;
     });
     const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
     sleepHook.onSleep = ms => { if (ms === 10) player.abort(); };
     notifyRecordedTurn(player, 10, 'done', false);
     await player.execute();
-    expect(calls.filter(name => ['mark', 'get-options', 'pause-game', 'resume-game'].includes(name)))
-      .toEqual(['mark', 'resume-game', 'pause-game', 'mark', 'get-options', 'resume-game']);
+    expect(calls.filter(name => ['mark', 'get-decision-reports', 'pause-game', 'resume-game'].includes(name)))
+      .toEqual(['mark', 'resume-game', 'pause-game', 'mark', 'get-decision-reports', 'resume-game']);
     expect(execute).not.toHaveBeenCalled();
   });
 
@@ -125,10 +125,10 @@ describe('VoxPlayer strategist mark', () => {
 
     let optionsReads = 0;
     // Log tool calls that bracket the startup and per-turn mark attempts.
-    vi.spyOn(player.context, 'callTool').mockImplementation(async (name) => {
-      if (name === 'resume-game' || name === 'get-options' || name === 'keep-status-quo') calls.push(name);
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) => {
+      if (name === 'resume-game' || name === 'get-decision-reports' || name === 'keep-status-quo') calls.push(name);
       if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-      if (name === 'get-options') return { IsStrategist: ++optionsReads === 1 } as never;
+      if (name === 'get-decision-reports') return recordedDecision(params, { 'get-options': { IsStrategist: ++optionsReads === 1 } }) as never;
       return {} as never;
     });
     vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
@@ -158,8 +158,8 @@ describe('VoxPlayer strategist mark', () => {
     expect(turnErrors).toEqual([]);
     expect(calls).toEqual([
       ...marks, 'resume-game',
-      'get-options', 'resume-game',
-      ...marks, 'get-options', 'keep-status-quo', 'resume-game',
+      'get-decision-reports', 'resume-game',
+      ...marks, 'get-decision-reports', 'keep-status-quo', 'resume-game',
     ]);
     expect(mcp.calls('set-strategist').map(call => call.args)).toEqual(
       [...marks, ...marks].map(() => ({ PlayerID: 1, Active: true })),
@@ -260,10 +260,10 @@ describe('VoxPlayer per-turn root runs', () => {
       humanDecisionBus: new HumanDecisionBus(),
     });
 
-    // All MCP tool calls (pause/resume/set-metadata/keep-status-quo + the six report fetches)
+    // All MCP tool calls (pause/resume/set-metadata/keep-status-quo + the decision report fetch)
     // resolve to a non-error stand-in so the real ensureGameState/refreshGameState path succeeds.
-    vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) =>
-      (name === 'get-game-settings' ? makeStrategistParameters().metadata : {}) as never);
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) =>
+      (name === 'get-game-settings' ? makeStrategistParameters().metadata : name === 'get-decision-reports' ? recordedDecision(params) : {}) as never);
     // Stub the strategist execution itself — we only care about the surrounding run wiring.
     const decisionMarkers: Array<unknown> = [];
     const execute = vi.spyOn(player.context, 'execute').mockImplementation(async () => {
@@ -290,9 +290,9 @@ describe('VoxPlayer per-turn root runs', () => {
 
     // Two roots, one per turn, each with run-local overrides.
     expect(overridesSeen).toHaveLength(2);
-    expect(overridesSeen[0]).toEqual({ turn: 1, before: 1_999_999, after: 0, asOf: 1_999_999, timeline: 'recorded-0' });
+    expect(overridesSeen[0]).toEqual({ turn: 1, before: 1_999_999, after: 0, checkpointID: 1_999_999, timeline: 'recorded-0' });
     // Turn 2's `after` is turn 1's `before`: the event cursor advanced after turn 1's refresh.
-    expect(overridesSeen[1]).toEqual({ turn: 2, before: 2_999_999, after: 1_999_999, asOf: 2_999_999, timeline: 'recorded-0' });
+    expect(overridesSeen[1]).toEqual({ turn: 2, before: 2_999_999, after: 1_999_999, checkpointID: 2_999_999, timeline: 'recorded-0' });
 
     // The strategist ran once per turn.
     expect(execute).toHaveBeenCalledTimes(2);
@@ -316,8 +316,8 @@ describe('VoxPlayer per-turn root runs', () => {
       initialTurn: 0,
       humanDecisionBus: new HumanDecisionBus(),
     });
-    vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) =>
-      (name === 'get-game-settings' ? makeStrategistParameters().metadata : {}) as never);
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) =>
+      (name === 'get-game-settings' ? makeStrategistParameters().metadata : name === 'get-decision-reports' ? recordedDecision(params) : {}) as never);
     vi.spyOn(player.context, 'execute').mockImplementation(async () => {
       player.abort();
     });
@@ -339,11 +339,11 @@ describe('VoxPlayer per-turn root runs', () => {
       humanDecisionBus: new HumanDecisionBus(),
     });
     let eventFetches = 0;
-    vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) => {
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) => {
       if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-      if (name === 'get-events') {
+      if (name === 'get-decision-reports') {
         eventFetches++;
-        return (eventFetches === 1 ? { '1': [{ Type: 'DeclareWar' }] } : {}) as never;
+        return recordedDecision(params, { 'get-events': eventFetches === 1 ? { '1': [{ Type: 'DeclareWar' }] } : {} }) as never;
       }
       return {} as never;
     });
@@ -396,8 +396,8 @@ describe('VoxPlayer strategist triage', () => {
     });
     const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) => {
       if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-      if (name === 'get-options') {
-        return { IsStrategist: true, Waiting: params.turn === waitingTurn ? ['Research'] : undefined } as never;
+      if (name === 'get-decision-reports') {
+        return recordedDecision(params, { 'get-options': { IsStrategist: true, Waiting: params.turn === waitingTurn ? ['Research'] : undefined } }) as never;
       }
       return {} as never;
     });
@@ -473,9 +473,9 @@ describe('VoxPlayer session pause gate', () => {
 
     const results = [...pauseResults];
     const pauseCalls = () => callTool.mock.calls.filter((c) => c[0] === 'pause-game').length;
-    const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) =>
+    const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) =>
       (name === 'pause-game' ? (results.length > 0 ? results.shift() : true) :
-        name === 'get-game-settings' ? makeStrategistParameters().metadata : {}) as never);
+        name === 'get-game-settings' ? makeStrategistParameters().metadata : name === 'get-decision-reports' ? recordedDecision(params) : {}) as never);
     vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
 
     const turnsRun: Array<number | undefined> = [];
@@ -537,7 +537,7 @@ describe('VoxPlayer session pause gate', () => {
 
 describe('VoxPlayer refresh failure pause', () => {
   /**
-   * Run one turn per entry in `outcomes`: 'ok' refreshes normally, 'fail' makes get-victory-progress
+   * Run one turn per entry in `outcomes`: 'ok' refreshes normally, 'fail' makes get-decision-reports
    * fail, and 'abort' aborts the player during that failing refresh. `turns` gives each turn's
    * number (default 1, 2, ...), and `betweenTurns` runs before the next turn is queued. Returns
    * whether the session was paused after each turn.
@@ -563,12 +563,12 @@ describe('VoxPlayer refresh failure pause', () => {
     const pausedAfterTurn: boolean[] = [];
     let turnIndex = 0;
     let inTurn = false;
-    vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) => {
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) => {
       if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-      if (name === 'get-victory-progress') {
+      if (name === 'get-decision-reports') {
         inTurn = true;
         const outcome = outcomes[turnIndex];
-        if (outcome === 'ok') return {} as never;
+        if (outcome === 'ok') return recordedDecision(params) as never;
         if (outcome === 'abort') player.abort();
         return undefined as never;
       }

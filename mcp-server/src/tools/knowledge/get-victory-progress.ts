@@ -20,8 +20,8 @@ import { Selectable } from "kysely";
 import { PlayerInformation } from "../../knowledge/schema/public.js";
 import { sortBySchema } from "../../utils/schema.js";
 import { readCheckpointRows, readStoredIdentities, selectSectionPair } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Interface for visibility filtering context
@@ -50,7 +50,6 @@ const sharedVictoryKeys = new Set([
  */
 const GetVictoryProgressInputSchema = z.object({
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).optional().describe("Optional player ID to filter victory progress based on diplomatic visibility"),
-  ...reportBoundFields
 });
 
 /**
@@ -74,7 +73,7 @@ export type VictoryProgressWireReport = WireReport<VictoryProgressReport>;
 /**
  * Output schema for the GetVictoryProgress tool
  */
-const GetVictoryProgressOutputSchema = VictoryProgressReportSchema.extend({ _Turn: reportTurnSchema });
+export const GetVictoryProgressOutputSchema = VictoryProgressReportSchema.extend({ _Turn: reportTurnSchema });
 
 /**
  * Tool for retrieving victory progress information
@@ -111,7 +110,7 @@ class GetVictoryProgressTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID"],
     markdownConfig: ["{key}"]
   }
 
@@ -119,7 +118,16 @@ class GetVictoryProgressTool extends ToolBase {
    * Read victory progress at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const bound = await resolveReportBound(args);
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read the report within an already resolved internal limit. */
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const db = bound.store.getDatabase();
     // Progress counts only with the summaries of the same turn end, which decide its visibility
     const victoryAt = await selectSectionPair(
@@ -146,7 +154,6 @@ class GetVictoryProgressTool extends ToolBase {
       DiplomaticVictory: parseVictoryField(victoryProgress.DiplomaticVictory, DiplomaticVictoryDataSchema, filterContext),
       _Turn: victoryAt.turn,
     };
-    confirmReportBound(bound);
     return report;
   }
 }

@@ -18,10 +18,22 @@ import { VoxContext } from "../runtime/vox-context.js";
 import { AgentParameters } from "../runtime/vox-agent.js";
 import { HeadingConfig } from './json-to-markdown.js';
 import { filterAutoCompleteSchema } from './mcp-schema.js';
-import { hasReportErrorCode, noPictureErrorCode, splitReportTurn, timelineMismatchErrorCode } from '../../../../mcp-server/dist/tools/knowledge/report-wire.js';
+import { hasReportErrorCode, splitReportTurn, timelineMismatchErrorCode } from '../../../../mcp-server/dist/tools/knowledge/report-wire.js';
 import { abortRun } from "../runtime/vox-run.js";
 
 const tracer = trace.getTracer('vox-tools');
+
+const stateReportNames = new Set(["get-players", "get-cities", "get-options", "get-military-report", "get-victory-progress"]);
+
+/** Attach the report's rendering hint as for an individual MCP result. */
+export function attachMarkdownConfig(result: unknown, tool: Tool | undefined): void {
+  const config = tool?._meta?.markdownConfig;
+  if (isRecord(result) && Array.isArray(config)) {
+    result._markdownConfig = {
+      configs: config.map(level => ({ format: level } as HeadingConfig))
+    };
+  }
+}
 
 /**
  * Return whether a normalized tool result from `VoxContext.callTool` failed: no result,
@@ -140,11 +152,6 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
           )
         }
 
-        const boundReport = (tool._meta as any)?.autoComplete?.includes("AsOf");
-        if (boundReport && parameters && "asOf" in parameters &&
-            (typeof parameters.asOf !== "number" || typeof parameters.timeline !== "string")) {
-          return { isError: true, content: [{ type: "text", text: `${noPictureErrorCode}: No recorded context is available.` }] };
-        }
         context.activeRoot?.abortController.signal.throwIfAborted();
         // Log inputs
         span.setAttributes({
@@ -159,8 +166,8 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
           ? await mcpClient.callTool(tool.name, callArgs, { signal })
           : await mcpClient.callTool(tool.name, callArgs);
         const result = normalizeMCPToolResult(rawResult);
-        if (boundReport && isReportError(result, timelineMismatchErrorCode) && context.activeRoot) {
-          abortRun(context.activeRoot, new Error(`${timelineMismatchErrorCode}: ${tool.name} was bound to a replaced connection.`));
+        if (isFailedToolResult(result) && isReportError(result, timelineMismatchErrorCode) && context.activeRoot) {
+          abortRun(context.activeRoot, new Error(`${timelineMismatchErrorCode}: Connection changed during ${tool.name}.`));
         }
         context.activeRoot?.abortController.signal.throwIfAborted();
         logger.debug(`Tool call completed: ${tool.name}`);
@@ -177,19 +184,10 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
         }
 
         // Return results
-        if (isRecord(result)) {
-          const config = (tool._meta as Record<string, unknown>)?.markdownConfig;
-          if (Array.isArray(config)) {
-            result._markdownConfig = {
-              configs: config.map(level => {
-                return { format: level } as HeadingConfig;
-              })
-            }
-          }
-        }
+        attachMarkdownConfig(result, tool);
         // Keep the wire label in telemetry and manual report readers, but never render it as
         // an entry in a model-facing report.
-        return options.toolCallId !== "manual" && boundReport && isRecord(result) && !isFailedToolResult(result)
+        return options.toolCallId !== "manual" && stateReportNames.has(tool.name) && isRecord(result) && !isFailedToolResult(result)
           ? splitReportTurn(result).report : result;
       } catch (error) {
         logger.error(`Error calling MCP tool ${tool.name}:`, error);

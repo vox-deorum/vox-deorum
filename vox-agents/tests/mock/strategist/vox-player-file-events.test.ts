@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { notifyRecordedTurn } from '../../helpers/recorded-turn.js';
+import { notifyRecordedTurn, recordedDecision } from '../../helpers/recorded-turn.js';
 
 // Make the player's promise-based sleeps instant (turn polling + the post-shutdown settle wait).
 vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));
@@ -57,9 +57,9 @@ async function runOverflowingTurns(withBash: boolean) {
   if (withBash) player.context.tools[bashToolName] = {} as never;
 
   let eventFetches = 0;
-  vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) => {
+  vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) => {
     if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
-    if (name === 'get-events') return (eventsByFetch[eventFetches++] ?? {}) as never;
+    if (name === 'get-decision-reports') return recordedDecision(params, { 'get-events': eventsByFetch[eventFetches++] ?? {} }) as never;
     return {} as never;
   });
   const attempts: Array<{ turn: number; window: unknown; runTools?: ResolvedRunTools }> = [];

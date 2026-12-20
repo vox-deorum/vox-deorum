@@ -11,14 +11,17 @@ vi.mock("../../../src/archivist/index.js", () => ({
   findEpisodes: vi.fn(async () => [{ civilization: "Rome" }]),
 }));
 
-it.each([false, true])("decodes episode reports without treating the optional turn label as content: %s", async labeled => {
+it.each(["legacy", "labeled", "bundle"])("decodes episode reports without treating the optional turn label as content: %s", async format => {
   const players = { "1": { Civilization: "Rome", IsMajor: true, Era: "Ancient Era" } };
   const cities = { Rome: {} };
   const victory = { ScienceVictory: { Rome: 2 } };
-  const { db } = createTelemetryDb([["get-players", players], ["get-cities", cities], ["get-victory-progress", victory]].map(([name, report], index) => ({
+  const reports = Object.fromEntries([["get-players", players], ["get-cities", cities], ["get-victory-progress", victory]].map(([name, report]) =>
+    [name as string, { ...(format !== "legacy" ? { _Turn: 4 } : {}), ...(report as object) }]));
+  const outputs = format === "bundle" ? { "get-decision-reports": { GameID: "g", Timeline: "A", CheckpointID: 5_000_010, Reports: reports } } : reports;
+  const { db } = createTelemetryDb(Object.entries(outputs).map(([name, report], index) => ({
     contextId: "g-player-1", traceId: "trace", spanId: String(index), turn: 5,
     name: `mcp-tool.${name}`,
-    attributes: { "tool.output": { ...(labeled ? { _Turn: 4 } : {}), ...(report as object) } },
+    attributes: { "tool.output": report },
   })));
   try {
     expect(await requestEpisodesFromTelemetry(db, null, 5, 1)).toEqual([{ civilization: "Rome" }]);

@@ -9,15 +9,14 @@ import * as z from "zod";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { readCheckpointRows, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound } from "../../knowledge/report-bound.js";
-import { reportBoundFields, reportTurnSchema, type WireReport } from "./report-wire.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
  * Input schema for the GetMilitaryReport tool
  */
 const GetMilitaryReportInputSchema = z.object({
   PlayerID: z.number().min(0).max(MaxMajorCivs - 1).describe("Player ID whose military report to retrieve"),
-  ...reportBoundFields
 });
 
 /**
@@ -29,7 +28,7 @@ export type MilitaryReport = Record<string, any>;
 export type MilitaryWireReport = WireReport<MilitaryReport>;
 
 /** Wire schema: the reserved turn label and every report entry, validated together. */
-const GetMilitaryReportOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(z.any());
+export const GetMilitaryReportOutputSchema = z.object({ _Turn: reportTurnSchema }).catchall(z.any());
 
 /**
  * Tool for retrieving military report
@@ -66,7 +65,7 @@ class GetMilitaryReportTool extends ToolBase {
    * Optional metadata for the tool
    */
   readonly metadata = {
-    autoComplete: ["PlayerID", "AsOf", "Timeline"],
+    autoComplete: ["PlayerID"],
     markdownConfig: ["{key}"]
   }
 
@@ -74,8 +73,17 @@ class GetMilitaryReportTool extends ToolBase {
    * Read the player's military report at the request's bound, without asking the game or writing.
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
+    const bound = await resolveReportBound();
+    try {
+      return await this.read(args, bound);
+    } finally {
+      confirmReportBound(bound);
+    }
+  }
+
+  /** Read the report within an already resolved internal limit. */
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID } = args;
-    const bound = await resolveReportBound(args);
     const db = bound.store.getDatabase();
     // The section succeeds only when both the unit map and the zones were written
     const militaryAt = await selectSection(db, "MilitaryReport", PlayerID, bound.asOf);
@@ -122,7 +130,6 @@ class GetMilitaryReportTool extends ToolBase {
     }
 
     const report: MilitaryWireReport = { ...results, _Turn: militaryAt.turn };
-    confirmReportBound(bound);
     return report;
   }
 }

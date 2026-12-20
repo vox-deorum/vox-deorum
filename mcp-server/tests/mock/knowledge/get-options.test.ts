@@ -97,40 +97,17 @@ afterEach(async () => {
 });
 
 describe('get-options: control', () => {
-  it('shows the mark and held choices only at the requested player\'s own steered turn end', async () => {
-    await round(99_000_050);
+  it('omits control flags from ordinary latest options, even at a steered own turn end', async () => {
     await steered(100_000_010, { Waiting: ['Research', 'Policy'], NextResearch: null });
-    await recordTurnEnd(store, 100_000_020, 1, { PlayerOptions: [options({ PlayerID: 1 })] });
-    await round(100_000_050);
-
-    const own = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
-    expect(own).toMatchObject({ IsStrategist: true, Waiting: ['Research', 'Policy'], _Turn: 100 });
-    // A round end, another player's turn end, an unmarked major or an event without a checkpoint confers nothing.
-    for (const [PlayerID, AsOf] of [[0, 100_000_050], [0, 100_000_020], [1, 100_000_020], [1, 100_000_010], [0, 100_000_011]]) {
-      const report = await client.call({ PlayerID, AsOf });
-      expect(report.IsStrategist, `${PlayerID} at ${AsOf}`).toBe(false);
-      expect(report, `${PlayerID} at ${AsOf}`).not.toHaveProperty('Waiting');
-    }
-    // A newest read omits both.
     const newest = await client.call({ PlayerID: 0 });
     expect(newest).not.toHaveProperty('IsStrategist');
     expect(newest).not.toHaveProperty('Waiting');
     expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
-  it('proves the mark at a steered turn end whose options failed, without held choices', async () => {
-    await round(99_000_050);
-    await recordTurnEnd(store, 100_000_010, 0, { Steered: true, PlayerOptions: 'malformed' });
-    const report = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
-    expect(report).toMatchObject({ IsStrategist: true, _Turn: 99 });
-    expect(report).not.toHaveProperty('Waiting');
-  });
-
-  it('answers NO_PICTURE without recorded options, and for AsOf -1', async () => {
+  it('answers NO_PICTURE without recorded options', async () => {
     await expect(client.call({ PlayerID: 0 })).rejects.toThrow(/NO_PICTURE/);
     await round(99_000_050);
-    await expect(client.call({ PlayerID: 0, AsOf: -1 })).rejects.toThrow(/NO_PICTURE/);
-    await expect(client.call({ PlayerID: 0, Timeline: 'another' })).rejects.toThrow(/TIMELINE_MISMATCH/);
     expect((await client.call({ PlayerID: 0 }))._Turn).toBe(99);
   });
 });
@@ -141,7 +118,7 @@ describe('get-options: choices and reasons', () => {
       Research: { Technology: 'Writing', Rationale: 'Unlock libraries', Turn: 100 },
       Policy: { Policy: 'Liberty', IsBranch: true, Rationale: 'expand', Turn: 100 },
     });
-    const matching = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
+    const matching = await client.call({ PlayerID: 0 });
     expect(matching.Technology).toEqual({ Next: 'Writing', Rationale: 'Unlock libraries' });
     expect(matching.Policy).toEqual({ Next: 'Liberty (New Branch)', Rationale: 'expand' });
 
@@ -149,16 +126,14 @@ describe('get-options: choices and reasons', () => {
     await steered(101_000_010, { NextResearch: 100, NextPolicy: 10 }, {
       Policy: { Policy: 'Aristocracy', IsBranch: true, Rationale: 'build wonders', Turn: 101 },
     });
-    const mismatched = await client.call({ PlayerID: 0, AsOf: 101_000_010 });
+    const mismatched = await client.call({ PlayerID: 0 });
     expect(mismatched.Technology).toEqual({ Next: 'Pottery' });
     expect(mismatched.Policy).toEqual({ Next: 'Aristocracy (Policy)' });
 
     // A cleared selection shows no reason.
     await steered(102_000_010, { NextResearch: null }, { Research: { Technology: 'None', Rationale: 'done', Turn: 102 } });
-    expect((await client.call({ PlayerID: 0, AsOf: 102_000_010 })).Technology).toEqual({ Next: 'None' });
+    expect((await client.call({ PlayerID: 0 })).Technology).toEqual({ Next: 'None' });
 
-    // Earlier bounds still read their own capture.
-    expect((await client.call({ PlayerID: 0, AsOf: 100_000_010 })).Technology).toEqual({ Next: 'Writing', Rationale: 'Unlock libraries' });
   });
 
   it('shows the queued first tenet and its reason once the window opens', async () => {
@@ -167,12 +142,12 @@ describe('get-options: choices and reasons', () => {
       { Type: 'POLICY_AVANT_GARDE', Name: 'Avant Garde', Branch: 'Freedom', Level: 1, Help: 'Earn more great people' },
     ] as any);
     await steered(100_000_010, { PolicyBranches: {} });
-    expect(await client.call({ PlayerID: 0, AsOf: 100_000_010 })).not.toHaveProperty('Ideology');
+    expect(await client.call({ PlayerID: 0 })).not.toHaveProperty('Ideology');
 
     await steered(101_000_010, { PolicyBranches: {}, FirstTenetWindowOpen: true, FirstTenets: [20, 21], FirstTenet: 20 }, {
       Tenet: { Tenet: 'Hero of the People', Rationale: 'earn great people', Turn: 101 },
     });
-    const open = await client.call({ PlayerID: 0, AsOf: 101_000_010 });
+    const open = await client.call({ PlayerID: 0 });
     expect(open.Ideology).toEqual({ Current: 'None', FirstTenet: 'Hero of the People', Rationale: 'earn great people' });
     expect(open.Options.Policies).toEqual({
       'Hero of the People (First Tenet of Ideology Order)': 'Earn great people faster',
@@ -180,10 +155,10 @@ describe('get-options: choices and reasons', () => {
     });
 
     await steered(102_000_010, { PolicyBranches: {}, FirstTenetWindowOpen: true, FirstTenets: [20, 21], FirstTenet: 21 });
-    expect((await client.call({ PlayerID: 0, AsOf: 102_000_010 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'Avant Garde' });
+    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'Avant Garde' });
 
     await steered(103_000_010, { PolicyBranches: {}, Ideology: 2 });
-    expect((await client.call({ PlayerID: 0, AsOf: 103_000_010 })).Ideology).toEqual({ Current: 'Order' });
+    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'Order' });
   });
 
   it('explains captured strategy and persona values only when the instruction set them', async () => {
@@ -191,7 +166,7 @@ describe('get-options: choices and reasons', () => {
       Strategy: { GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'], Rationale: 'Grow rich', Turn: 100 },
       Persona: { Values: { Boldness: 5 }, Rationale: 'Stay bold', Turn: 100 },
     });
-    const matching = await client.call({ PlayerID: 0, AsOf: 100_000_010 });
+    const matching = await client.call({ PlayerID: 0 });
     expect(matching.Strategy).toEqual({
       GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'], Rationale: 'Grow rich',
     });
@@ -202,7 +177,7 @@ describe('get-options: choices and reasons', () => {
       Strategy: { GrandStrategy: 'Conquest', Rationale: 'Attack', Turn: 101 },
       Persona: { Values: { Boldness: 9 }, Rationale: 'Be bolder', Turn: 101 },
     });
-    const mismatched = await client.call({ PlayerID: 0, AsOf: 101_000_010 });
+    const mismatched = await client.call({ PlayerID: 0 });
     expect(mismatched.Strategy).toEqual({ GrandStrategy: 'Capitalist', EconomicStrategies: ['Growth'], MilitaryStrategies: ['Defense'] });
     expect(mismatched.Persona).toMatchObject({ Boldness: 5 });
     expect(mismatched.Persona).not.toHaveProperty('Rationale');
@@ -223,14 +198,12 @@ describe('get-options: recorded instructions', () => {
       Relationships: { 1: { Public: 10, Private: -5, Rationale: 'Wary of Greece', Turn: 100 } },
     });
     // A later capture carries the frozen instructions forward.
-    await round(100_000_050);
-    for (const AsOf of [100_000_010, 100_000_050]) {
-      const flavors = await client.call({ PlayerID: 0, Mode: 'Flavor', AsOf });
-      expect(flavors.Strategy, `${AsOf}`).toEqual({ GrandStrategy: 'Capitalist', Flavors: { Offense: 72 }, Rationale: 'Protect border cities' });
-      expect(flavors.Relationships, `${AsOf}`).toEqual({ Greece: { Public: 10, Private: -5, Rationale: 'Wary of Greece', UpdatedTurn: 100 } });
+    for (const capture of [false, true]) {
+      if (capture) await round(100_000_050);
+      const flavors = await client.call({ PlayerID: 0, Mode: 'Flavor' });
+      expect(flavors.Strategy).toEqual({ GrandStrategy: 'Capitalist', Flavors: { Offense: 72 }, Rationale: 'Protect border cities' });
+      expect(flavors.Relationships).toEqual({ Greece: { Public: 10, Private: -5, Rationale: 'Wary of Greece', UpdatedTurn: 100 } });
     }
-    // Earlier bounds stay without them.
-    expect((await client.call({ PlayerID: 0, Mode: 'Flavor', AsOf: 99_000_050 })).Strategy).toEqual({ Flavors: {} });
 
     useTimeline(store, 'tactical-timeline', true);
     expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy.Flavors).toEqual({ Offense: 72, HoldCity: 80 });

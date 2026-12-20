@@ -3,10 +3,10 @@ import { syntheticEventOffset, type checkpointTables, type KnowledgeDatabase, ty
 import type { PlayerInformation } from './schema/public.js';
 import { stripPublicKnowledgeMetadata } from './helpers/strip-metadata.js';
 
-/** A read bound: the inclusive event ID, whether the caller named it, and the reload ceiling. */
+/** A read bound: the inclusive event ID, whether it is a decision limit, and the reload ceiling. */
 export interface EventBound {
   asOf: number;
-  explicit: boolean;
+  decision: boolean;
   ceiling: number;
 }
 
@@ -44,7 +44,7 @@ export function isSyntheticEventId(id: number): boolean {
 export function withinBound(bound: EventBound): Expression<SqlBool> {
   const eb = expressionBuilder<KnowledgeDatabase, 'GameEvents'>();
   const bounded = eb('ID', '<=', bound.asOf);
-  if (bound.explicit) return bounded;
+  if (bound.decision) return bounded;
   const synthetic = [eb(sql<number>`ID % 1000000`, '>=', syntheticEventOffset)];
   if (Number.isFinite(bound.ceiling)) synthetic.push(eb('ID', '<', bound.ceiling));
   return eb.or([bounded, eb.and(synthetic)]);
@@ -145,11 +145,6 @@ export async function selectSectionPair(
     .where('first.Section', '=', first[0]).where('first.Subject', '=', first[1]).where('first.EventID', '<=', asOf)
     .orderBy('first.EventID', 'desc').limit(1).executeTakeFirst();
   return row ? { eventId: row.EventID, turn: idTurn(row.EventID) } : undefined;
-}
-
-/** The completion record of one turn end, if it was recorded. */
-export async function readCheckpointRecord(db: Kysely<KnowledgeDatabase>, eventId: number) {
-  return db.selectFrom('TurnCheckpoints').selectAll().where('EventID', '=', eventId).executeTakeFirst();
 }
 
 /** Tables whose rows name the checkpoint that recorded them. */

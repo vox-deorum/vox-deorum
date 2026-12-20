@@ -20,7 +20,7 @@ Notes, records, and reload history follow the seat, and each telemetry file stay
 | Bash tool | `game/` | Notes access follows the files setting |
 | `writeGameReference` | `reference/` | Read-only at `/workspace/reference` |
 
-Write through these interfaces. Each bash command reads a view of the current head through `src/agents/workspace/store-fs.ts`. A live chat is the exception for `records/`: it reads the commit that was head when its message resolved its picture, without turn folders past the picture's turn, and without any turn folder or catalog when it has no picture (see [Envoys](../agents/diplomacy/envoys.md)). `PlayerWorkspace.exec` commits note changes afterward; a cancelled command commits nothing.
+Write through these interfaces. Each bash command reads a view of the current head through `src/agents/workspace/store-fs.ts`. A live chat is the exception for `records/`: it reads the commit that was head before its message looked up the report context, capped at the starting recorded turn, and without any turn folder or catalog when it has no picture (see [Envoys](../agents/diplomacy/envoys.md)). `PlayerWorkspace.exec` commits note changes afterward; a cancelled command commits nothing.
 
 ## Records
 
