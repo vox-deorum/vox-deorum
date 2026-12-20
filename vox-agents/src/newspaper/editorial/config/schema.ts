@@ -9,7 +9,7 @@ import { editorialConstantGroups, editorialConstantsSchema, editorialValueNameSc
 import { editorialLayoutSchema, editorialPageSchema, eligibleSchema, expressionSchema } from './layouts.js';
 import { defaultVariantStyle, styleCatalogueSchema, styleMatchTags } from './styles.js';
 
-export { editorialLayoutSchema, editorialPageSchema, type EditorialLayout } from './layouts.js';
+export type { EditorialLayout } from './layouts.js';
 /** A link list names the prose placeholder, display label and typed destination. */
 const templateLinksSchema = z.array(z.object({
   placeholder: z.string().min(1),
@@ -107,7 +107,7 @@ const mergeTemplateSchema = z.strictObject({
 });
 
 /** Templates explicitly name supported triggers and any display names. */
-export const templateSchema = eligibleSchema.extend({
+const templateSchema = eligibleSchema.extend({
   id: z.string().min(1),
   triggerSummary: z.string().trim().min(1).optional(),
   triggers: z.array(z.string().min(1)).min(1),
@@ -152,7 +152,7 @@ const designSchema = eligibleSchema.extend({
 });
 export type EditorialDesign = z.infer<typeof designSchema>;
 /** Authored masthead alternatives available only to the Node editor and its selected design. */
-export const editorialMastheadRuleSchema = eligibleSchema.extend({
+const editorialMastheadRuleSchema = eligibleSchema.extend({
   id: z.string().min(1),
   title: z.string().trim().min(1),
   motto: z.string().trim().min(1).optional(),

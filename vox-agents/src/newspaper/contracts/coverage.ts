@@ -8,13 +8,13 @@ const count = z.number().int().nonnegative();
  * index was false), `hidden:<guard>` or `error:<guard>` (the guard could not read visible evidence),
  * or one of `hidden`, `error`, `repeat`, `chance`, `too-small`, `group-chance`, `group-hidden`, `group-error`.
  */
-export const coverageStopsSchema = z.record(z.string(), count);
+const coverageStopsSchema = z.record(z.string(), count);
 
 /** One rule's trigger funnel in one check. */
-export const checkRuleCoverageSchema = z.object({ subjects: count, fired: count, stops: coverageStopsSchema });
+const checkRuleCoverageSchema = z.object({ subjects: count, fired: count, stops: coverageStopsSchema });
 
 /** How far one template's matches got before candidate selection, in one check. */
-export const templateFunnelSchema = z.object({
+const templateFunnelSchema = z.object({
   /** Subjects where some, but not all, of a multi-trigger template's rules fired with overlapping periods. */
   partial: count,
   /** Subjects where every named rule fired with overlapping periods. */
@@ -37,12 +37,12 @@ export type TemplateFunnel = z.infer<typeof templateFunnelSchema>;
  * `merged` marks a story absorbed into one. `outranked` found no page with room for it; `unplaced` was
  * placed in a section that the edition dropped or trimmed to pairs; `unpublished` was selected in a check that skipped.
  */
-export const candidateOutcomeSchema = z.enum([
+const candidateOutcomeSchema = z.enum([
   'printed', 'merged', 'outranked', 'conflict', 'printed-before', 'not-positive', 'no-variants', 'unplaced', 'unpublished',
 ]);
 export type CandidateOutcome = z.infer<typeof candidateOutcomeSchema>;
 
-export const candidateCoverageSchema = z.object({
+const candidateCoverageSchema = z.object({
   id: z.string(), template: z.string(), subject: z.string(), rules: z.array(z.string()),
   importance: z.number().finite(), score: z.number().finite(), outcome: candidateOutcomeSchema,
   /** The printed story that absorbed this candidate. */
@@ -69,11 +69,11 @@ export type CheckCoverage = z.infer<typeof checkCoverageSchema>;
  * unprintable (no variant could print); not-together (its rules fired, never on one subject);
  * not-fired (at least one of its rules never fired).
  */
-export const coverageStageSchema = z.enum(['printed', 'passed-over', 'weighted-out', 'unprintable', 'not-together', 'not-fired']);
+const coverageStageSchema = z.enum(['printed', 'passed-over', 'weighted-out', 'unprintable', 'not-together', 'not-fired']);
 export type CoverageStage = z.infer<typeof coverageStageSchema>;
 
 /** One reason a rule's subjects stopped, summed across the run. */
-export const ruleStopSchema = z.object({
+const ruleStopSchema = z.object({
   /** The stop key, as in `coverageStopsSchema`. */
   key: z.string(),
   kind: z.enum(['false', 'hidden', 'error', 'repeat', 'chance', 'too-small', 'group-chance', 'group-hidden', 'group-error']),
@@ -89,7 +89,7 @@ export const ruleStopSchema = z.object({
 export type RuleStop = z.infer<typeof ruleStopSchema>;
 
 /** One rule's funnel across the run. */
-export const runRuleCoverageSchema = z.object({
+const runRuleCoverageSchema = z.object({
   id: z.string(),
   /** Subject kind the rule iterates, such as `city` or `player`. */
   subject: z.string().optional(),
@@ -107,7 +107,7 @@ export const runRuleCoverageSchema = z.object({
 export type RunRuleCoverage = z.infer<typeof runRuleCoverageSchema>;
 
 /** One authored template's coverage across the run. */
-export const templateCoverageSchema = z.object({
+const templateCoverageSchema = z.object({
   id: z.string(),
   /** Catalogue file the template came from, such as `cities-conflict`, or `other`. */
   desk: z.string(),

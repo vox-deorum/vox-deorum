@@ -58,7 +58,7 @@ export const triggerRuleAuditSchema = z.strictObject({
   })),
 });
 
-export const ruleDevelopmentSchema = z.strictObject({
+const ruleDevelopmentSchema = z.strictObject({
   id: z.string(),
   definitionId: z.string(),
   subject: subjectSchema,

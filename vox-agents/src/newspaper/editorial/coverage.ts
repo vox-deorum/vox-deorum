@@ -205,7 +205,7 @@ export function summarizeRunCoverage(
     let closest: { turn: number; best: number; floor: number | null } | undefined;
     ordered.forEach((check, index) => {
       const counts = check.templates[template.id];
-      if (counts) for (const key of Object.keys(funnel) as (keyof TemplateFunnel)[]) funnel[key] += counts[key] ?? 0;
+      if (counts) for (const key of Object.keys(funnel) as (keyof TemplateFunnel)[]) funnel[key] += counts[key];
       const own = byTemplate[index].get(template.id) ?? [];
       for (const candidate of own) outcomes[candidate.outcome] = (outcomes[candidate.outcome] ?? 0) + 1;
       if (own.some(isPrinted)) {

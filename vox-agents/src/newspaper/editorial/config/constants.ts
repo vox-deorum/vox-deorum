@@ -50,7 +50,7 @@ export const editorialConstantGroups = ['distances', 'spans', 'sizes', 'shares',
  * Score adjustments for how the receiver knows a subject, keyed by access source. Diplomats and spies earn one
  * more point per `diplomatPoints` or `spyPoints` network points, up to their caps.
  */
-export const editorialAccessScoresSchema = z.strictObject({
+const editorialAccessScoresSchema = z.strictObject({
   party: z.number().finite(),
   public: z.number().finite(),
   met: z.number().finite(),

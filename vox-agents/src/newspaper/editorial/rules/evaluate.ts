@@ -14,8 +14,6 @@ import { auditExpressions, expressionSources } from './audit.js';
 import { canEvaluateRepeat, repeatPolicy } from './repeat.js';
 import { listRuleSubjects, ruleSubjectKey } from './subjects.js';
 
-export type { RuleDevelopment, TriggerRepeatState, TriggerRuleAudit } from '../../contracts/triggers.js';
-
 interface EvaluateRulesInput {
   rules: readonly EditorialTriggerRule[];
   compiled: CompiledTriggerExpressions;
@@ -210,7 +208,7 @@ export async function evaluateTriggerRules({
         id: fingerprint, fingerprint, definitionId: rule.id, subject, seriesKeys,
         ...(conflictKeys.length ? { conflictKeys } : {}),
         period: { from: limit, to: facts.turn }, tier, importance: record.importance,
-        urgent: record.urgent, tags: [...(rule.tags ?? [])],
+        urgent: record.urgent, tags: [...rule.tags],
         ...(newspaperAccessLevels.find(level => level === access) ? { access: access as RuleDevelopment['access'] } : {}),
         values: placeholders, sources,
       });
