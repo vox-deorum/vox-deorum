@@ -112,7 +112,7 @@ The addin loads Community Patch's `InfoTooltipInclude` and `TechHelpInclude`, wh
 
 ## The map script
 
-`Mapscripts/Vox_Deorum.lua` is the mod's other non-UI entry point: a **map generator** that runs once at world generation. It is a parameter-tuned copy of the community **Communitu_79a** script (Communitas lineage, adapted for Vox Populi), with its values fixed for Vox Deorum research so studies run on consistent terrain.
+`Mapscripts/Vox_Deorum.lua` is the mod's other non-UI entry point: a **map generator** that runs once at world generation. It uses **Communitu_79a v3.3.0**, including lake fish, lake salt and the faster path search. For research, it fixes world age, temperature, rainfall, sea level, rift width and land scatter to normal, allows starts everywhere and enables the script's starting plot rules.
 
 It plays no part in the event flow above. Treat it as inherited third-party map-generation code, included for reproducibility; the project does not actively develop it.
 

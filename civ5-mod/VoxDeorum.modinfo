@@ -28,12 +28,12 @@
   <Blocks />
   <Files>
     <File md5="4BC7A08E88BA22D79F8AD615AC00F891" import="0">SQL/VoxDeorum_Options.sql</File>
-    <File md5="C671864FB70D3D368722CFDE69948CF5" import="0">Text/VoxDeorum_Text.xml</File>
+    <File md5="CCB613AD1DB36C5FDAB9AD9B4E0A1DAE" import="0">Text/VoxDeorum_Text.xml</File>
     <File md5="33CA4604421E8178D0D7591CC340CB11" import="0">Text/VoxDeorum_Text.sql</File>
-    <File md5="2E5C11012134666DD54196310F214A4A" import="1">Mapscripts/Vox_Deorum.lua</File>
-    <File md5="3FA079BC0DAF46A51730AF10F05A8892" import="0">Lua/VoxDeorumTest.lua</File>
+    <File md5="EC57063AC2747B932E023B4F53931150" import="1">Mapscripts/Vox_Deorum.lua</File>
+    <File md5="5D7335597E59C93C21783DDB3335B80C" import="0">Lua/VoxDeorumTest.lua</File>
     <File md5="F0B6A6B9470640315AED43F1256FBA91" import="1">Lua/VoxDeorumReference.lua</File>
-    <File md5="9C7CAAB0E8FB817E9FB26A29AD4555F1" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
+    <File md5="5A9C47027F2173934A7352D7C428DA25" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
     <File md5="6452B033FCDA2F344C0E4D046440F5D5" import="0">UI/HumanControl/VoxDeorumHumanPanel.xml</File>
     <File md5="ACFDDB368B9EA8F33794CED7A289F211" import="1">UI/HumanControl/VoxDeorumHumanTrigger.lua</File>
     <File md5="2DD227A7584D25F8FB5E2A2744F498A3" import="0">UI/HumanControl/VoxDeorumHumanTrigger.xml</File>
@@ -41,20 +41,20 @@
     <File md5="D9F1BB1DDE0F0A34A8C2A7F67D359167" import="1">UI/Diplomacy/VoxDeorumConverse.lua</File>
     <File md5="99DE86B0F50C42F8D31CDED28DE2FBE7" import="1">UI/LeaderHeadRoot.lua</File>
     <File md5="7652FAC9B88599A6D91376F93A79755F" import="1">UI/LeaderHeadRoot.xml</File>
-    <File md5="AA3ABFD6B726DB20BFB049B4517A57CB" import="1">UI/Diplomacy/VoxDeorumDiploPanel.lua</File>
-    <File md5="8CCAC2C06A361B4B8B8DBC8481C1C7CB" import="1">UI/Diplomacy/VoxDeorumDiploTransport.lua</File>
-    <File md5="BF571FECA7F47FB03AEBE533712B755B" import="1">UI/Diplomacy/VoxDeorumDiploPanelMock.lua</File>
-    <File md5="0021CB5006F184E32DAAFBA0107A509B" import="0">UI/Diplomacy/VoxDeorumDiploPanel.xml</File>
-    <File md5="26AE02151B8A3691D2530A0D5B3CB433" import="1">UI/Newspaper/VoxDeorumNewspaper.lua</File>
+    <File md5="0B35737F8B33D5CA84093D58AB900B46" import="1">UI/Diplomacy/VoxDeorumDiploPanel.lua</File>
+    <File md5="56974748230BEF8BA7DF83481084EFDC" import="1">UI/Diplomacy/VoxDeorumDiploTransport.lua</File>
+    <File md5="870A7A01442C61B21499506997EDA870" import="1">UI/Diplomacy/VoxDeorumDiploPanelMock.lua</File>
+    <File md5="C5A8FD7EFAB0766542495E7B308E52F8" import="0">UI/Diplomacy/VoxDeorumDiploPanel.xml</File>
+    <File md5="3A4F7D7E22778F14818454CFCFADC3DA" import="1">UI/Newspaper/VoxDeorumNewspaper.lua</File>
     <File md5="5C19DD0CA98C96560BD8C7DA9CE0ED98" import="1">UI/Newspaper/VoxDeorumNewspaper.xml</File>
-    <File md5="52712F89098D8C4D33603FCC31E4BEF8" import="1">UI/Newspaper/VoxDeorumNewspaperData.lua</File>
+    <File md5="71F2C7295AC140C577496E3A8784CD75" import="1">UI/Newspaper/VoxDeorumNewspaperData.lua</File>
     <File md5="CBE3328CBD44B94F412496C3C8EB1F06" import="1">UI/Newspaper/VoxDeorumNewspaperArchive.lua</File>
     <File md5="EB8937D1EBEAECC3FD557F0E1CFE7B46" import="1">UI/Newspaper/DC45_VoxDeorumNewspaper.dds</File>
     <File md5="A3A0ADD358F0BE4FBBFD568066448956" import="1">UI/Newspaper/VoxDeorumNewspaperNotification80.dds</File>
     <File md5="D808E04A81C1115BAD4CE6611A929C58" import="1">UI/Shared/VoxDeorumDealUtils.lua</File>
     <File md5="EC48B14766F3D2F6DC0EC6DA97B3808A" import="1">UI/Deals/VoxDeorumDealScreen.lua</File>
     <File md5="8681F1C34A43277397BBB7603232AF64" import="1">UI/Deals/VoxDeorumDealTransport.lua</File>
-    <File md5="995979724D9E901B0674C10123FA5C48" import="1">UI/Deals/VoxDeorumDealScreenMock.lua</File>
+    <File md5="F65AF944110455EC083AD869B54FAB2A" import="1">UI/Deals/VoxDeorumDealScreenMock.lua</File>
     <File md5="AF58EE013D739E6E59222F0BEBD0C46E" import="0">UI/Deals/VoxDeorumDealScreen.xml</File>
     <File md5="D974FD68BBC18E6D73334C7DE22A5735" import="0">XML/VoxDeorum_Notifications.xml</File>
   </Files>
