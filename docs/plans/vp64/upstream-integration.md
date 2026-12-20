@@ -1,0 +1,131 @@
+# Pull VP64 and VP32 into Vox Deorum
+
+**Status: VD tooling implemented; Sloth workflow and activation pending.** Give the owner two manual actions in the Sloth portal. Both check for new work before starting an agent. A routine update needs one worker and one independent result review. The owner decides changes to behavior that VD has customized. The command below prepares changes in an isolated worker copy; no upstream gameplay update or portal action is enabled by this initialization.
+
+```mermaid
+flowchart TD
+    A[Pull VP64 or Pull VP32] --> B{Upstream advanced?}
+    B -->|No| C[Show Up to date]
+    B -->|Yes| D[Worker integrates pinned range]
+    D --> E{Choice about VD behavior?}
+    E -->|Yes| F[One owner handoff]
+    F --> D
+    E -->|No| G[Verify affected areas]
+    G --> H[Independent result review]
+    H -->|Revise| D
+    H -->|Approved| I[Land locally with checkpoint]
+    I --> J[Optional Inbox report]
+    D -.-> K[Separate PR candidates]
+```
+
+## Build order
+
+| Work | Deliverable | Ready when |
+| --- | --- | --- |
+| 1. VD integration tooling | Implemented: two checkpoints and one preparation command, with local Git fixtures for both sources. | A second run skips the same range, including when VD already had part of a fix. |
+| 2. Sloth workflow support | Pending: manual preflight, serialized dispatch, scoped DLL approval exception and configurable completion notices. | An unchanged branch starts no work. An approved integration lands locally. Ordinary DLL tickets still require owner approval. |
+| 3. Connect and exercise both actions | Pending: two VD workflow entries with shared instructions, source policies and portal buttons. | Exercise both paths against local fixture repositories before enabling the buttons. |
+
+The first two parts can proceed independently. Reuse Sloth's worker copies, question handoffs, lightweight result review, landing queue and parent gitlink update. Keep source policy in VD and workflow rules. No scheduler or changes to Git commit parentage are needed.
+
+## Check before dispatch
+
+A **checkpoint** is the last upstream commit whose changes have been accounted for, including any pieces already present or superseded. The tracked `civ5-dll/vd-upstreams.json` maps `vp64` and `vp32` to their full commit SHAs. These starting points were checked against the first-parent history through `cd24fc0b4`. The ring fixes are partial backports and do not advance either checkpoint.
+
+| Action | Source | Starting checkpoint on VD revision `cd24fc0b4` |
+| --- | --- | --- |
+| Pull VP64 | [VP64](https://github.com/VoxPopuliTeam/VP64), `master` | `074d7654d`, second parent of `5979a21ff` |
+| Pull VP32 | [Vox Populi](https://github.com/VoxPopuliTeam/Vox-Populi), `master` | `1301e9ec5`, incorporated by `0dbf39aeb` |
+
+1. The owner clicks either button without writing a description. Compare the remote branch tip with the landed checkpoint. An exact match returns **Up to date** immediately, with no ticket, worker or Inbox item. A failed lookup reports the error.
+2. Serialize the two actions. Repeated clicks should show the pending integration. When both are requested together, process VP64 first, then check VP32 against the updated VD tree. Let ordinary development continue.
+3. For an advance, pin the source, old checkpoint and target SHA in the ticket. Verify the old revision is an ancestor of the target on that upstream. Stop on a missing or rewritten baseline. Later upstream commits belong to the next run.
+
+## Integrate once
+
+Use the explicit upstream checkpoint as the three-way base, the worker's current VD tree as ours and the pinned upstream revision as theirs. Sloth lands a single-parent commit, so Git's common ancestor with upstream can predate an entire integration. Prepare the resulting file changes without moving the managed copy's HEAD. Keep existing restrictions on publishing and outbound PR scripts.
+
+| Situation | Worker action |
+| --- | --- |
+| VP64 advanced | Integrate applicable changes across the tree. Preserve newer VP32 changes already incorporated in VD. |
+| VP32 advanced | Take all applicable merged changes now. Prefer newer VP32 gameplay while retaining VP64's host, architecture and compatibility adaptations. |
+| Both branches contain a fix | Compare the actual code. VP64 can take part of a VP32 PR. Apply only the missing behavior, even when commit IDs and comments differ. |
+| Equivalent VD implementation | Prefer upstream code and naming. Remove redundant VD comments, temporary backports and obsolete documentation in the affected area. Retain attribution for surviving VD edits. |
+| Mechanical conflict or ordinary upstream behavior change | Resolve independently. Check even a clean application for interactions with VD customizations. |
+| A choice would change behavior VD deliberately modified | Finish independent work, then send one numbered question handoff with concrete effects, options and recommendations. Resume the same ticket after the answers. |
+
+Use the [VD differences](../../developers/civ5-dll/vp-differences.md), code history and current integration points to identify local intent. For example, an equivalent survivor cap can replace VD's fix immediately. A change that would remove victory bonuses from agent-negotiated peace deals needs an owner decision.
+
+For a worthwhile upstream contribution, check existing PRs and open a separate linked candidate ticket with the target, rationale and evidence. Follow the [contribution guide](../../developers/civ5-dll/upstream-contributions.md). Submission requires owner approval and never blocks this integration.
+
+### Worker command
+
+Use Git 2.53 (the Windows worker version supports the explicit `merge-tree` base) and Node in the isolated VD worker copy. Start with a clean, initialized DLL checkout. Save the three values from preflight as `.tmp/upstream-request.json` in the VD root. For example, this request would verify the initialized VP32 checkpoint with no advance:
+
+```json
+{
+  "source": "vp32",
+  "previous": "1301e9ec563e6e325cbd6c7212a73aa18ac753ec",
+  "target": "1301e9ec563e6e325cbd6c7212a73aa18ac753ec"
+}
+```
+
+For an actual advance, `target` is the full pinned SHA supplied by preflight. Use `vp64` for VP64. Run from the VD root:
+
+```powershell
+node scripts/upstream/vp-pull.mjs .tmp/upstream-request.json
+```
+
+The command fetches only the selected repository's `master` into `FETCH_HEAD`, without adding a remote. It verifies the request against HEAD's checkpoint, checks that both objects are commits, checks ancestry and master membership, and prepares the pinned range even if master has advanced. It prints the incoming commits and paths and the proposed paths against VD HEAD. It uses Git's three-way merge with the explicit upstream base, then checks out the proposed tree using a disposable index. The real index and HEAD stay unchanged, and existing ignored files are protected from collisions.
+
+| Exit status | Meaning and next step |
+| --- | --- |
+| 0 | Up to date, or a clean proposal. Inspect every incoming change, including cleanly merged ones. |
+| 2 | Conflicts prepared. The output includes conflict paths, stage entries and messages. Inspect and reconcile the proposed files manually. |
+| 1 | Preparation failed. Read the error, inspect the DLL status, and resolve the problem before preparing again. |
+
+There is no live merge to continue or abort. Conflict markers are available for text conflicts, but Git may leave one version of a binary or delete/modify conflict in the worktree. Review the stage entries (1 is the explicit base, 2 is VD, 3 is upstream) and compare the versions with `git show <SHA>:<path>` in `civ5-dll` using the previous SHA, VD HEAD and pinned target. Compare `git diff <previous> <target>` with the proposal and local intent. Keep the request and output for review.
+
+Use `git status --untracked-files=all` and `git diff` in `civ5-dll` to inspect the proposed changes. The command warns about newly added paths hidden by local ignore rules. Account for each addition, adding a narrow ignore exception if a required new file is hidden. Advance only the selected checkpoint after all changes have been reconciled, including when the whole range was already present. Leave the two checkpoint values unchanged on any incomplete range. Submit the complete unstaged proposal for review. If the managed base changes, prepare again against the refreshed copy.
+
+Run the local fixture checks from the VD root:
+
+```powershell
+node --test scripts/tests/vp-pull.test.mjs
+```
+
+The fixtures use local histories and URL rewrites, without contacting upstream. They cover both pull orders, a repeated range, a pinned target behind master, conflicts, checkpoint-only advances and invalid requests, as well as safe checkout of new, deleted, ignored, binary and CRLF files.
+
+### Sloth rule and activation inputs
+
+The rule phase needs one same-machine job in the isolated copy's main repo, with command `node scripts/upstream/vp-pull.mjs {request}` and one file slot `request`. Fetching history and writing Git objects and `FETCH_HEAD` need the server user's access when the sandbox disallows network or Git writes. Limit clearance to this command with its fixed source URLs and validated input. The proposed activation invocation is:
+
+```powershell
+sloth run vd-prepare-upstream --slot request=.tmp/upstream-request.json
+```
+
+Wait for the job result before examining or resolving files. Reuse the existing isolated DLL, server build and headless check permissions. This ticket supplies the preparation command and its fixture check; the job rule, portal preflight and approval exception belong to the workflow and activation work. Keep `vp-diff`, `vp-pr` and `update:dll` for their existing outbound contribution and release-pin purposes.
+
+## Review and land
+
+Update only the selected checkpoint in the same proposed DLL change as the integration. If all incoming changes were already present, submit the checkpoint alone with supporting evidence. Every advance receives independent result review, including clean and checkpoint-only updates. The reviewer checks the range, adaptations, owner decisions and verification evidence.
+
+| Affected area | Verification |
+| --- | --- |
+| Documentation or checkpoint only | Inspect the diff and evidence for the range. |
+| Native gameplay | [Build the DLL](../../developers/civ5-dll/building.md). |
+| Extracted tactical logic | Also build affected simulator targets and run relevant tests. |
+| Server or connection | Build and run the [isolated headless check](../../developers/testing.md#isolated-windows-headless-checks). |
+| Desktop integration | Run relevant builds and automated checks. List any remaining manual checks. |
+
+Apply the DLL approval exception only to these preflight-created workflows after result review and resolution of owner questions. Preserve other protected paths and explicit approval holds. If concurrent work invalidates the result, refresh the integration and repeat affected checks and review. Failed or abandoned work leaves the landed checkpoint intact.
+
+Land locally. Do not push, publish a release, deploy to a game or submit a PR. Record the range, notable changes, VD differences removed or retained, decisions, checks and candidate links in the completed ticket. By default, show a dismissible Inbox report linked to it. A workflow rule can disable the notice. Dismissal has no effect on landing.
+
+## Acceptance examples
+
+- Click twice with an unchanged tip: no tickets. Click twice during one update: one integration.
+- Pull VP32 after VP64 took half a fix. Verify the missing half lands once and the VP64 adaptation survives. Repeat with the order reversed.
+- Resolve a naming conflict without owner input. Route a conflicting agent deal rule to the owner. Both outcomes still require review.
+- Exercise a checkpoint-only advance, a failed check and a concurrent edit that invalidates review. Confirm only approved results advance the checkpoint.
+- Disable the completion rule and confirm the landed result remains readable. Confirm an ordinary DLL ticket still waits for approval.

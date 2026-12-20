@@ -1,28 +1,28 @@
 # Rebase Vox Deorum on VP64
 
-`civ5-dll` now uses [VP64](https://github.com/VoxPopuliTeam/VP64) as its base on `vox-deorum-vp64`. For each refresh, bring the base up to date with merged [VP32](https://github.com/LoneGazebo/Community-Patch-DLL) changes, then replay the remaining Vox Deorum patches. Keep our VP64 submissions in VD until the base includes them.
+`civ5-dll` now uses [VP64](https://github.com/VoxPopuliTeam/VP64) as its base on `vox-deorum-vp64`. Use the [pinned upstream integration process](upstream-integration.md) to pull from either VP64 or merged [VP32](https://github.com/VoxPopuliTeam/Vox-Populi) history directly into VD. Each source has its own checkpoint; the integration preserves VD adaptations and newer gameplay already present. Keep our upstream submissions in VD until an incoming range accounts for them.
 
 ```mermaid
 flowchart LR
-    VP32[Merged VP32 changes] -->|Upstream sync or backport| Base[VP64 base]
-    Base --> Rebase[Replay VD changes]
-    VD[VD patches] --> Rebase
-    Rebase --> Build[x64 DLL and simulator]
+    VP32[Pinned VP32 range] --> Integrate[Integrate and reconcile]
+    VP64[Pinned VP64 range] --> Integrate
+    VD[Current VD tree] --> Integrate
+    Integrate --> Build[x64 DLL and simulator]
     Build --> Live[Live game and proxy]
     Build --> Server[Standalone server]
 ```
 
-## What belongs in the rebase
+## What belongs in the integration
 
 | Change | Action |
 | --- | --- |
-| Already present in VP64 | Take the VP64 implementation. Drop the equivalent patch from the replay. |
-| Merged into VP32, missing from the selected VP64 revision | Expect the upstream sync. If testing needs it sooner, backport it to the base separately and drop the backport once upstream catches up. |
+| Already present in VD | Account for the equivalent incoming change; prefer upstream code and naming, retaining deliberate VD behavior and newer gameplay. |
+| Merged into VP32, missing from VP64 | Take the applicable changes on an explicit VP32 pull without waiting for VP64. Retain VP64 host and compatibility adaptations. |
 | Open VP32 PR | Track it there. Keep a local patch if needed and avoid a duplicate VP64 PR. |
-| VD behavior still missing after the sync | Replay it on VP64 and verify it against the new host. |
+| Deliberate VD behavior that overlaps upstream | Preserve it or ask the owner when reconciliation would change it; verify it against the integrated code. |
 | Reproducible gap in VP64 itself | Isolate it against the updated base and propose the fix upstream. |
 
-For example, [VP32 #13776](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13776) changed Lua object identity. Treat that as upstream catch-up. Test city and unit references through the proxy once the base includes it. A difference between the two old revisions alone does not justify a VD compatibility layer.
+For example, [VP32 #13776](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13776) changed Lua object identity. Account for it when integrating its range from either source. Test city and unit references through the proxy. A difference between the two old revisions alone does not justify a VD compatibility layer.
 
 ## Migration status
 
@@ -54,7 +54,7 @@ At `5979a21ff` on 2026-12-17 the Debug x64 DLL smoke test and standalone build p
 
 Gameplay scripts must work without UI. Client scripts can use gameplay bindings too. Keep observer actions with replay and startup or resume transitions together so they preserve order and cost one call each. Named functions run in their registering state. Use VP64's existing host and skip the separate VP32 Lua host experiment.
 
-1. **Refresh and replay.** On each upstream refresh, record the base and temporary backports, then repeat the build and simulator checks.
+1. **Integrate the pinned range.** Follow the [worker command and affected-area verification policy](upstream-integration.md#worker-command). Record the range, reconciled VD differences and evidence; advance the selected checkpoint with the verified changes.
 2. **Live game.** Check named calls across UI and game threads, reconnects, paused diplomacy, and event visibility for a deal and a city capture. Compare shutdown against the same VP64 revision without VD.
 3. **Standalone.** Check table checksums, game identity, agent startup, autoplay, reports and negotiations. Save and resume in a fresh process. Verify that `GameID` persists, `LastSync` updates and `EventSequence` resumes without duplicate events. A separate new game must receive a different ID.
 
