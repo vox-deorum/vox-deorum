@@ -208,6 +208,10 @@ describe('container image context', () => {
     const validateImage = lines.findIndex(line => line.includes('node vox-agents/dist/portable/validate.js --runtime'));
     expect(copyAll).toBeGreaterThan(-1);
     expect(validateImage).toBeGreaterThan(copyAll);
+    // VDRL's Puma workers run their W&B tracker in /opt/vd-python, which the image installs apart from the export.
+    const trackerRuntime = lines.findIndex(line => line.includes('/opt/vd-python') && line.includes('wandb'));
+    expect(trackerRuntime).toBeGreaterThan(-1);
+    expect(trackerRuntime).toBeLessThan(copyAll);
     expect(imageFiles.has('vox-agents/dist/portable/validate.js')).toBe(true);
     expect(imageFiles.has('temp/gamedata/current.json')).toBe(true);
 
