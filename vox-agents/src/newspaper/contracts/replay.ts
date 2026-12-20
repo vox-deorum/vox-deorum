@@ -31,7 +31,7 @@ export const replaySettingsSchema = z.object({
   .refine(settings => settings.mode !== 'branch' || !!settings.branchFromRunId, { message: 'Branching requires branchFromRunId.', path: ['branchFromRunId'] });
 
 /** Explain which pace supplied the resolved multiplier, including unknown recorded names. */
-export const replaySpeedSchema = z.object({
+const replaySpeedSchema = z.object({
   multiplier: z.number().finite().positive(),
   source: z.enum(['recorded', 'override', 'assumedStandard']),
   recordedName: z.string().nullable(),
@@ -39,7 +39,7 @@ export const replaySpeedSchema = z.object({
 });
 
 /** Current cutoff and the exclusive lower event bound for its evidence window. */
-export const replayCursorSchema = z.object({
+const replayCursorSchema = z.object({
   cutoffTurn: z.number().int().min(0).nullable(),
   previousCheckTurn: z.number().int().min(-1),
   finished: z.boolean(),

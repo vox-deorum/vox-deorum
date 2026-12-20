@@ -50,7 +50,7 @@ import { repairCopy } from './repair.js';
 import { clearAllDrafts, flushDeskDrafts, readDrafts, writeVariantDrafts } from './drafts.js';
 import { deskMessages, deskTelemetryContextId, recordDeskReply, recordDeskUsage } from './telemetry.js';
 import type { DeskRequestOutcome } from './telemetry.js';
-import { candidateWarnings, templateVariables } from './variables.js';
+import { templateVariables, variantWarnings } from './variables.js';
 
 /** Newest candidates kept for each variant. */
 const deskCandidateLimit = 30;
@@ -304,7 +304,7 @@ function applyReply(
     for (const { index, text } of choices) {
       const duplicate = seen.has(choiceKey(text));
       seen.add(choiceKey(text));
-      const warnings = candidateWarnings(text, variant, variables);
+      const warnings = variantWarnings(text, variant, variables).map(warning => warning.message);
       if (duplicate) warnings.push('This choice duplicates another candidate.');
       kept.push({
         id: `${job.id}:${task.model}:${key}:${index}`,

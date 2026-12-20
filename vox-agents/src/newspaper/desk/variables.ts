@@ -29,7 +29,7 @@ function variablePrints(name: string): string {
 }
 
 /** Return every base placeholder name used by a text. */
-export function deskTextPlaceholders(text: DeskText): Set<string> {
+function deskTextPlaceholders(text: DeskText): Set<string> {
   const names = new Set<string>();
   const fields = [text.headline, text.subheadline, text.byline, ...text.body];
   for (const field of fields) {
@@ -252,7 +252,7 @@ function linkVariables(
   const variables: DeskVariableSpec[] = [];
   for (const source of variants) {
     const used = deskTextPlaceholders(source.text);
-    for (const [index, link] of (source.links ?? []).entries()) {
+    for (const [index, link] of source.links.entries()) {
       variables.push({
         group: 'link',
         name: link.placeholder,
@@ -355,13 +355,4 @@ export function variantWarnings(
       warnings.push({ code: 'dropped-link', message: 'Keep the {{' + variable.name + '}} link in the copy.' });
   }
   return warnings;
-}
-
-/** Return human-readable warnings for one proposed choice. */
-export function candidateWarnings(
-  text: DeskText,
-  variant: DeskVariant,
-  variables: readonly DeskVariable[],
-): string[] {
-  return variantWarnings(text, variant, variables).map((warning) => warning.message);
 }

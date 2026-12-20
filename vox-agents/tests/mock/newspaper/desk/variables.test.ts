@@ -8,7 +8,6 @@ import type {
   DeskVariant,
 } from '../../../../src/newspaper/desk/catalogue.js';
 import {
-  candidateWarnings,
   templateVariables,
   variantWarnings,
 } from '../../../../src/newspaper/desk/variables.js';
@@ -271,7 +270,7 @@ describe('newspaper desk variables', () => {
       table,
     );
     expect(warnings).toContainEqual(expect.objectContaining({ code: 'unknown-variable' }));
-    expect(candidateWarnings({ headline: 'Unknown {{mystery}}', body: [paragraph] }, draft, table))
+    expect(variantWarnings({ headline: 'Unknown {{mystery}}', body: [paragraph] }, draft, table).map(warning => warning.message))
       .toContainEqual(expect.stringContaining('mystery'));
   });
 

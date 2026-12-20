@@ -16,7 +16,6 @@ vi.mock('../../../../src/newspaper/desk/variables.js', async (importOriginal) =>
   return {
     ...actual,
     templateVariables: () => [],
-    candidateWarnings: () => [],
   };
 });
 
