@@ -1,6 +1,6 @@
 # Pull VP64 and VP32 into Vox Deorum
 
-**Status: VD tooling implemented; Sloth workflow and activation pending.** Give the owner two manual actions in the Sloth portal. Both check for new work before starting an agent. A routine update needs one worker and one independent result review. The owner decides changes to behavior that VD has customized. The command below prepares changes in an isolated worker copy; no upstream gameplay update or portal action is enabled by this initialization.
+**Status: Active. Pull VP64 and Pull VP32 are on Upkeep under Upstream pulls.** The owner starts either action from the Sloth portal. Both check for new work before starting an agent. A routine update needs one worker and one independent result review. The owner decides changes to behavior that VD has customized. The command below prepares changes in an isolated worker copy.
 
 ```mermaid
 flowchart TD
@@ -23,8 +23,8 @@ flowchart TD
 | Work | Deliverable | Ready when |
 | --- | --- | --- |
 | 1. VD integration tooling | Implemented: two checkpoints and one preparation command, with local Git fixtures for both sources. | A second run skips the same range, including when VD already had part of a fix. |
-| 2. Sloth workflow support | Pending: manual preflight, serialized dispatch, scoped DLL approval exception and configurable completion notices. | An unchanged branch starts no work. An approved integration lands locally. Ordinary DLL tickets still require owner approval. |
-| 3. Connect and exercise both actions | Pending: two VD workflow entries with shared instructions, source policies and portal buttons. | Exercise both paths against local fixture repositories before enabling the buttons. |
+| 2. Sloth workflow support | Done: sloth-4443 added manual preflight, serialized dispatch, the scoped DLL approval exception and configurable completion notices. | An unchanged branch starts no work. An approved integration lands locally. Ordinary DLL tickets still require owner approval. |
+| 3. Connect and exercise both actions | Done: vd-2031 installed the shared `pull-vp` workflow, whose brief holds the instructions, and the preparation job; vd-2015 added the two VD source entries with their source policies and portal buttons. | Both paths were exercised against local fixture repositories before the buttons were enabled. |
 
 The first two parts can proceed independently. Reuse Sloth's worker copies, question handoffs, lightweight result review, landing queue and parent gitlink update. Keep source policy in VD and workflow rules. No scheduler or changes to Git commit parentage are needed.
 
@@ -98,13 +98,13 @@ The fixtures use local histories and URL rewrites, without contacting upstream. 
 
 ### Sloth rule and activation inputs
 
-The rule phase needs one same-machine job in the isolated copy's main repo, with command `node scripts/upstream/vp-pull.mjs {request}` and one file slot `request`. Fetching history and writing Git objects and `FETCH_HEAD` need the server user's access when the sandbox disallows network or Git writes. Limit clearance to this command with its fixed source URLs and validated input. The proposed activation invocation is:
+The installed `vd-prepare-upstream` pattern in VD's `rules/resource-patterns.yaml` is the only cleared route to `node scripts/upstream/vp-pull.mjs {request}`. It has one file slot, `request`, runs directly with a 30 minute limit, and `reviewed_candidate: true` allows it only in a clean landed copy or a reviewed candidate. This gives the job the server user's access for fetching history and writing Git objects and `FETCH_HEAD`, while the script's fixed source URLs and validated input limit what it fetches. Invoke it as:
 
 ```powershell
 sloth run vd-prepare-upstream --slot request=.tmp/upstream-request.json
 ```
 
-Wait for the job result before examining or resolving files. Reuse the existing isolated DLL, server build and headless check permissions. This ticket supplies the preparation command and its fixture check; the job rule, portal preflight and approval exception belong to the workflow and activation work. Keep `vp-diff`, `vp-pr` and `update:dll` for their existing outbound contribution and release-pin purposes.
+Wait for the job result before examining or resolving files. The installed `pull-vp` workflow in VD's `rules/workflows/pull-vp.yaml` is shared by both sources. Its brief holds the worker steps: prepare the pinned range, inspect every incoming hunk, reconcile only affected code, route decisions about customized VD behavior to the owner, advance only the selected checkpoint, verify what changed with the named check patterns and open linked upstream candidates, then open the Abstract with the completion report. One independent result review follows. Keep `vp-diff`, `vp-pr` and `update:dll` for their existing outbound contribution and release-pin purposes.
 
 ## Review and land
 
@@ -120,7 +120,7 @@ Update only the selected checkpoint in the same proposed DLL change as the integ
 
 Apply the DLL approval exception only to these preflight-created workflows after result review and resolution of owner questions. Preserve other protected paths and explicit approval holds. If concurrent work invalidates the result, refresh the integration and repeat affected checks and review. Failed or abandoned work leaves the landed checkpoint intact.
 
-Land locally. Do not push, publish a release, deploy to a game or submit a PR. Record the range, notable changes, VD differences removed or retained, decisions, checks and candidate links in the completed ticket. By default, show a dismissible Inbox report linked to it. A workflow rule can disable the notice. Dismissal has no effect on landing.
+Land locally. Do not push, publish a release, deploy to a game or submit a PR. Record the range, notable changes, VD differences removed or retained, decisions, checks and candidate links in the completed ticket. By default, show a dismissible Inbox report linked to it. The `report` setting for each source in VD's `rules/upstream-pulls.yaml` turns the Inbox report on or off. Dismissal has no effect on landing.
 
 ## Acceptance examples
 
@@ -128,4 +128,4 @@ Land locally. Do not push, publish a release, deploy to a game or submit a PR. R
 - Pull VP32 after VP64 took half a fix. Verify the missing half lands once and the VP64 adaptation survives. Repeat with the order reversed.
 - Resolve a naming conflict without owner input. Route a conflicting agent deal rule to the owner. Both outcomes still require review.
 - Exercise a checkpoint-only advance, a failed check and a concurrent edit that invalidates review. Confirm only approved results advance the checkpoint.
-- Disable the completion rule and confirm the landed result remains readable. Confirm an ordinary DLL ticket still waits for approval.
+- Turn off a source's `report` setting and confirm the landed result remains readable. Confirm an ordinary DLL ticket still waits for approval.
