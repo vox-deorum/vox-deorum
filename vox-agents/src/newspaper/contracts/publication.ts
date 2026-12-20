@@ -9,6 +9,9 @@ import { variantStyleSchema } from './style.js';
 import { triggerRepeatStateSchema, triggerRuleAuditSchema } from './triggers.js';
 import { checkCoverageSchema } from './coverage.js';
 
+/** Stored vote choice: -1 downvote, 0 neutral, 1 upvote. */
+export const voteSchema = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
+
 /** Receiver choices, resolved over catalogue defaults when the run is created. */
 export const publicationPreferencesSchema = z.object({
   frequencyStandardTurns: z.number().int().positive().default(5),
@@ -31,12 +34,12 @@ export const publishedItemRecordSchema = z.object({
 });
 export type PublishedItemRecord = z.infer<typeof publishedItemRecordSchema>;
 /** Compact history needed by feedback and series continuity. */
-export const publishedIssueRecordSchema = z.object({
+const publishedIssueRecordSchema = z.object({
   issueId: z.string(), turn: z.number().int(), items: z.array(publishedItemRecordSchema),
   designId: z.string().min(1),
 });
 /** Trace of votes and the corpus used to compute their current effect. */
-export const feedbackRecordSchema = z.object({
+const feedbackRecordSchema = z.object({
   revision: z.string(), windowItemIds: z.array(z.string()), votes: z.record(z.string(), z.number()),
   tagCounts: z.record(z.string(), z.number()), seriesAdjustments: z.record(z.string(), z.number()),
   tagAdjustments: z.record(z.string(), z.number()),
@@ -86,7 +89,7 @@ export const editorialDecisionRecordSchema = z.object({
 export type EditorialDecisionRecord = z.infer<typeof editorialDecisionRecordSchema>;
 
 /** Importance is dated so each elapsed turn is decayed exactly once. */
-export const seriesStateSchema = z.object({
+const seriesStateSchema = z.object({
   importance: z.number().finite().nonnegative(), evaluatedTurn: z.number().int(),
   lastPublishedTurn: z.number().int(), lastIssueId: z.string(), lastItemId: z.string(),
 });
@@ -99,7 +102,7 @@ export const publicationStateSchema = z.object({
   reportingThroughTurn: z.number().int().nullable(),
   issues: z.array(publishedIssueRecordSchema), series: z.record(z.string(), seriesStateSchema),
   templateBonuses: z.record(z.string(), z.number().int().positive()).default({}),
-  votes: z.record(z.string(), z.union([z.literal(-1), z.literal(0), z.literal(1)])),
+  votes: z.record(z.string(), voteSchema),
   preferences: publicationPreferencesSchema,
   diplomacy: diplomacyMemorySchema,
   triggerRepeats: triggerRepeatStateSchema,

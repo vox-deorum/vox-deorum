@@ -26,7 +26,6 @@ import { reconstructDiplomaticIncidents } from './diplomacy-incidents.js';
 import { advancePairHistory } from './pair-history.js';
 /** Default history in Standard turns when no catalogue window is supplied. */
 const defaultHistoryStandardTurns = 40;
-const causalFreshness = 5;
 
 export interface DiplomacyCheck {
   memory: DiplomacyMemory;
@@ -87,7 +86,7 @@ export function inferWarAndPeace(
   const memory = structuredClone(previous);
   const audit: DiplomacyInference[] = [];
   const incidentFacts: DiplomacyIncidentFact[] = [];
-  const facts = diplomacyFacts(evidence, context, causalFreshness);
+  const facts = diplomacyFacts(evidence, context);
   const {
     cutoffTurn: cutoff,
     receiverPlayerID: receiver,
@@ -211,7 +210,7 @@ export function inferWarAndPeace(
     const prior = lastSnapshot(facts.playerSnapshots(row.subjectID), before => before.source.turn < row.source.turn);
     if (
       !prior ||
-      facts.standard(row.source.turn - prior.source.turn) > causalFreshness ||
+      facts.standard(row.source.turn - prior.source.turn) > facts.causalFreshness ||
       ally == null ||
       ally === prior.majorAllyPlayerID
     )

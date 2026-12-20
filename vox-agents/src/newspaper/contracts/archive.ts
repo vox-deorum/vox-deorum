@@ -1,10 +1,7 @@
 import { z } from 'zod';
 import { newspaperArchiveIndexSchema, newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import { issueDocumentSchema } from './issue.js';
-import { publishedItemRecordSchema } from './publication.js';
-
-/** Stored current coverage preference, independent of a particular page placement. */
-export const archiveVoteSchema = z.union([z.literal(-1), z.literal(0), z.literal(1)]);
+import { publishedItemRecordSchema, voteSchema } from './publication.js';
 
 /** Ordered entries belonging to the configured receiver and replay run. */
 export const archiveListSchema = z.object({ issues: z.array(newspaperArchiveIndexSchema) });
@@ -13,13 +10,13 @@ export const archiveListSchema = z.object({ issues: z.array(newspaperArchiveInde
 export const archiveIssueSchema = z.object({
   index: newspaperArchiveIndexSchema,
   issue: issueDocumentSchema,
-  votes: z.record(z.string(), archiveVoteSchema),
+  votes: z.record(z.string(), voteSchema),
   articles: z.array(publishedItemRecordSchema),
 });
 
 /** A scope is required on mutations so stale tabs cannot alter another replay. */
 export const archiveVoteRequestSchema = newspaperArchiveScopeSchema.extend({
-  itemId: z.string().min(1), value: archiveVoteSchema,
+  itemId: z.string().min(1), value: voteSchema,
 });
 
 export type ArchiveIssue = z.infer<typeof archiveIssueSchema>;

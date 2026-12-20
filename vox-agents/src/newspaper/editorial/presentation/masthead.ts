@@ -39,11 +39,7 @@ export function resolveMasthead(
     ? alternatives[name]
     : undefined;
   const pattern = typeof name === 'string' && name ? alternatives?.['*'] : undefined;
-  const localized = [exact, pattern].find(template => {
-    if (!template) return false;
-    const text = substitute(template, values);
-    return text.trim().length > 0 && !text.match(placeholderPattern);
-  });
+  const localized = [exact, pattern].find(template => !!template && resolvePrintableTermText(template, terms) !== undefined);
   const titleTemplate = localized ?? design.title;
   const resolvedTitle = substitute(titleTemplate, values, '');
   const motto = design.motto === undefined ? undefined : substitute(design.motto, values, '');

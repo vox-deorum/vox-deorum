@@ -48,15 +48,14 @@ export interface DiplomacyFacts {
   pairSnapshots: (a: number, b: number) => Iterable<NewspaperDiplomacySnapshot>;
   causalFreshness: number;
   team: (player: number) => number | undefined;
-  member: (team: number, turn?: number) => number | undefined;
+  member: (team: number, turn: number) => number | undefined;
   major: (player: number) => boolean | undefined;
   relationship: (
     a: number,
     b: number,
-    turn: number,
-    fresh?: boolean
+    turn: number
   ) => NewspaperDiplomacyRelationship | undefined;
-  source: (a: number, turn: number, target?: number) => NewspaperSourceReference | undefined;
+  source: (a: number, turn: number, target: number) => NewspaperSourceReference | undefined;
   ally: (
     minor: number,
     turn: number,
@@ -67,12 +66,10 @@ export interface DiplomacyFacts {
   standard: (turns: number) => number;
   priorState: (a: number, b: number, turn: number) => 'war' | 'peace' | undefined;
 }
+/** Standard-speed turns within which an earlier relationship can explain a cause. */
+const causalFreshness = 5;
 /** Resolve unique team members and prefer fresh earlier relationships for causal explanations. */
-export function diplomacyFacts(
-  evidence: NewspaperEvidence,
-  context: EditorialContext,
-  causalFreshness = 5
-): DiplomacyFacts {
+export function diplomacyFacts(evidence: NewspaperEvidence, context: EditorialContext): DiplomacyFacts {
   const snapshots = [
     ...(evidence.diplomacy?.baseline ?? []),
     ...(evidence.diplomacy?.history ?? []),
@@ -139,8 +136,7 @@ export function diplomacyFacts(
   /** Prefer a prior row; same-turn rows can corroborate an obligation when no fresh prior survives. */
   function observation(
     player: number,
-    turn: number,
-    fresh = true
+    turn: number
   ): NewspaperDiplomacySnapshot | undefined {
     const rows = playerSnapshots(player);
     return lastSnapshot(rows, row => row.source.turn < turn && usable(row)) ??
@@ -148,7 +144,7 @@ export function diplomacyFacts(
 
     /** Apply the freshness and observation gap checks at the requested turn. */
     function usable(row: NewspaperDiplomacySnapshot): boolean {
-      return (!fresh || (turn - row.source.turn) * rate <= causalFreshness) &&
+      return (turn - row.source.turn) * rate <= causalFreshness &&
         !playerGaps.some(gap => gap.subjectID === player && gap.turn > row.source.turn && gap.turn <= turn);
     }
   }
@@ -156,11 +152,10 @@ export function diplomacyFacts(
   function relationship(
     a: number,
     b: number,
-    turn: number,
-    fresh = true
+    turn: number
   ): NewspaperDiplomacyRelationship | undefined {
     return (
-      observation(a, turn, fresh)?.relationships.find((entry) => entry.targetPlayerID === b) ??
+      observation(a, turn)?.relationships.find((entry) => entry.targetPlayerID === b) ??
       lastSnapshot(playerSnapshots(a), row => row.source.turn === turn)
         ?.relationships.find((entry) => entry.targetPlayerID === b)
     );
@@ -247,7 +242,7 @@ export function diplomacyFacts(
     return teams.get(player);
   }
   /** Resolve a team only when its permitted metadata identifies one player. */
-  function member(teamID: number, turn = Infinity): number | undefined {
+  function member(teamID: number, turn: number): number | undefined {
     const members = [...teams].filter(([player, id]) => id === teamID && (firstSeen.get(player) ?? Infinity) <= turn);
     return members.length === 1 ? members[0][0] : undefined;
   }
@@ -259,11 +254,10 @@ export function diplomacyFacts(
   function source(
     player: number,
     turn: number,
-    target?: number
+    target: number
   ): NewspaperSourceReference | undefined {
     const row = observation(player, turn);
-    return target === undefined ||
-      row?.relationships.some((entry) => entry.targetPlayerID === target)
+    return row?.relationships.some((entry) => entry.targetPlayerID === target)
       ? row?.source
       : lastSnapshot(playerSnapshots(player), current => current.source.turn === turn &&
           current.relationships.some(entry => entry.targetPlayerID === target))?.source;

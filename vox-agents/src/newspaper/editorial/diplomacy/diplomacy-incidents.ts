@@ -69,7 +69,7 @@ function obligation(
   side: number,
   turn: number,
   defending: boolean,
-  beforeId = Infinity,
+  beforeId: number,
   opponent?: number
 ): string | undefined {
   if (vassal(facts, player, side, turn)) return 'followingMaster';
@@ -82,7 +82,7 @@ function obligation(
   if (defending && pact(facts, player, side, turn)) return 'defensivePact';
   return undefined;
 }
-/** Include a participant once, keeping the strongest supported obligation explanation. */
+/** Include a participant once, keeping its first explanation. */
 function participate(
   incident: DiplomaticIncident,
   player: number,
@@ -90,13 +90,7 @@ function participate(
   cause: string,
   anchor?: number
 ): void {
-  const existing = incident.participants.find((entry) => entry.id === player);
-  if (!existing) incident.participants.push({ id: player, side, cause, anchor });
-  else if (existing.cause === 'participation' && cause !== 'participation') {
-    existing.side = side;
-    existing.cause = cause;
-    existing.anchor = anchor;
-  }
+  if (!incident.participants.some((entry) => entry.id === player)) incident.participants.push({ id: player, side, cause, anchor });
 }
 /** Resolve an obligation through any already joined member of a side, including allied city-states. */
 function sideOf(

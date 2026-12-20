@@ -53,7 +53,7 @@ export function planPage(entries: readonly PageEntry[], front: boolean): PagePla
 }
 
 /** Check whether a page's brief count, outside its lead, fits: four on the front, two or four in a section. */
-export function briefsFit(briefs: number, front: boolean): boolean {
+function briefsFit(briefs: number, front: boolean): boolean {
   if (front) return briefs === frontBriefCount;
   return briefs >= sectionMinBriefs && briefs <= sectionMaxBriefs && briefs % 2 === 0;
 }

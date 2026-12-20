@@ -24,7 +24,7 @@ export interface PairIncidentContext {
 /** Append the observation and reset the continuity anchor when the known state changes. */
 function record(
   pair: DiplomacyPair, turn: number, state: DiplomacyPair['state'], sources: NewspaperSourceReference[],
-  relations: { relation: NewspaperDiplomacySnapshot['relationships'][number]; row: NewspaperDiplomacySnapshot }[] = [],
+  relations: { relation: NewspaperDiplomacySnapshot['relationships'][number]; row: NewspaperDiplomacySnapshot }[],
   peaceCall = false, restartPeace = false,
 ): DiplomacyPairObservation {
   if (pair.state !== state || restartPeace || (peaceCall && !pair.peaceAnchored)) {

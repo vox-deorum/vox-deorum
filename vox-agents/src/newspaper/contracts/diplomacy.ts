@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import { newspaperSourceReferenceSchema, type NewspaperAccess } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 
-export const warSampleSchema = z.object({ turn: z.number(), score: z.number().min(-100).max(100), source: newspaperSourceReferenceSchema });
-export const diplomacyPairObservationSchema = z.object({
+const warSampleSchema = z.object({ turn: z.number(), score: z.number().min(-100).max(100), source: newspaperSourceReferenceSchema });
+const diplomacyPairObservationSchema = z.object({
   turn: z.number(), state: z.enum(['war', 'peace', 'unknown']), since: z.number().nullable(),
   peaceAnchored: z.boolean(), warScore: z.number().min(-100).max(100).optional(),
   lastWarScore: warSampleSchema.optional(), friends: z.boolean().optional(), pact: z.boolean().optional(),
@@ -13,7 +13,7 @@ export const diplomacyPairObservationSchema = z.object({
   observers: z.array(z.number()).optional(),
 });
 export type DiplomacyPairObservation = z.infer<typeof diplomacyPairObservationSchema>;
-export const diplomacyPairSchema = z.object({
+const diplomacyPairSchema = z.object({
   players: z.tuple([z.number(), z.number()]), perspective: z.number(), state: z.enum(['war', 'peace', 'unknown']),
   since: z.number().nullable(), lastObserved: z.number().nullable(),
   peaceAnchored: z.boolean(),
