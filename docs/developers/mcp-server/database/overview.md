@@ -34,22 +34,20 @@ If either file cannot be opened or read, startup logs the SQLite error and retri
 
 ### Headless game data snapshots
 
-A [headless game](../../vox-agents/agents/strategists/game-session.md#game-data) does not use the desktop cache. Its host copies a build of the two files into its own snapshot folder, `temp\runs\VD-<host UUID>` on Windows or `temp/runs/VD-<host UUID>` on Linux, and the game's `VoxDeorumHost` value names that folder. When `database.gameDataPath` (or `DB_GAME_DATA_PATH`) is set, which `scripts\vox-deorum.cmd` does with the absolute path of `temp\runs` when its command includes `--headless`, and which the Linux launcher sets to the folder's absolute `temp/runs` for its services, the server reads only these snapshots:
+A [headless game](../../vox-agents/agents/strategists/game-session.md#game-data) does not use the desktop cache. Its host copies a build of the two files into its own snapshot folder, `temp\runs\VD-<host UUID>` on Windows or `temp/runs/VD-<host UUID>` on Linux, and the game's `VoxDeorumHost` value names that folder. Both headless launchers set `DB_GAME_DATA_PATH` to the `runs` folder that holds every host's snapshot, as the `database.gameDataPath` row under [Settings](../configuration.md#settings) describes. When `database.gameDataPath` (or `DB_GAME_DATA_PATH`) is set, the server reads only these snapshots:
 
 1. Startup opens no database and does not wait for one. The MCP transport and Bridge connection start at once, and rules lookups report that game data is unavailable until a game connects.
 2. On each DLL connection, before the mapping check, the knowledge manager reads `VoxDeorumHost` from the game's client Lua context through the Bridge. A value of the form `VD-<UUID>` selects `<gameDataPath>\VD-<UUID>`, and the server opens `Civ5DebugDatabase.db` and `Localization-Merged.db` there read-only. It never reads `temp\gamedata\current.json` or the desktop cache.
 3. The mapping check then runs against those files on the same connection. Tools read nothing from the snapshot until the check passes. The server then publishes the readers, the mappings and the language together, so a query never mixes one host's rules with another host's text.
 4. When the DLL disconnects, the server stops new external reads and advances the database generation at once, so no cached summary outlives the connection. It records the events already received with that snapshot's rules and text, then clears the mappings and closes the readers after queries already running finish. The host can delete its snapshot when the game ends. A crashed game that recovers reconnects with the same host and reopens the same snapshot.
 
-Every connection is checked afresh, even when the server missed the exit before it. The Bridge sends the DLL status only when it changes, and neither event feed replays it. On reconnect after a feed drop, MCP refreshes the DLL status through the Bridge health check before asking the game anything. It treats a game found this way, or at startup, as a new connection. When the event pipe takes over from SSE without a drop, the connection stays open and keeps its snapshot. See [DLL-status events](../knowledge/events.md#dll-status-events) for the rest of what a new connection repeats.
+Each new DLL connection reads the host and opens its snapshot again, including a game MCP finds at startup or after an event feed drop. See [DLL-status events](../knowledge/events.md#dll-status-events) for when a connection counts as new.
 
 | Connection | Outcome |
 | --- | --- |
 | The game has no `VoxDeorumHost`, such as a desktop game, or the value is not `VD-<UUID>` | Game data is unavailable. The server pauses the game, as for a rebuild failure. |
 | The snapshot folder is missing, a file cannot be opened, or a file is not a game database | Same as above, with the folder and SQLite error in the log. The server closes the files, so the host can still delete the folder. |
 | The DLL disconnects, or another connection starts, before the check finishes | The server drops that check without pausing or notifying clients. The next connection is checked against its own snapshot. |
-
-Without the setting, the server reads the desktop cache as described above. On Linux, the launcher sets `DB_GAME_DATA_PATH` to `temp/runs`, and each host fills its snapshot from the shipped build under `temp/gamedata`.
 
 ## Localization and TXT_KEY resolution
 
