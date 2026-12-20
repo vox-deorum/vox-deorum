@@ -20,8 +20,9 @@ The source files are under `civ5-dll/CvGameCoreDLL_Expansion2`:
 | File | Responsibility |
 | --- | --- |
 | `CvTacticalAI.cpp` and `CvTacticalAI.h` | Search state, action scoring, plan acceptance, support placement, and replay. |
-| `CvTacticalAirSearch.cpp` and `CvTacticalAirSearch.h` | The air search: air targets, launch plots, interception, air scoring and the option cut, and aircraft and carrier state. `CvTacticalAI.h` includes the header. |
-| `CvTacticalSearchShared.h` | The search internals of `CvTacticalAI.cpp` that the air scorers use. Only the two tactical source files include it. |
+| `VoxTactical/CvTacticalAirSearch.cpp` and `.h` | The air search: air targets, launch plots, interception, air scoring and the option cut, and aircraft and carrier state. `CvTacticalAI.h` includes the header. |
+| `VoxTactical/CvTacticalTradeSearch.cpp` | [Trade route scoring](scoring.md#trade-routes) for friendly and enemy routes. |
+| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches and the [operational loop](../commands/reference.md#code). |
 
 ## Coordinated combat search
 

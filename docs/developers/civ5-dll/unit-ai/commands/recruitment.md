@@ -2,7 +2,7 @@
 
 **Recruitment** tells the [command loop](overview.md) which units are local, which can arrive through Reinforce and which can leave through Withdraw. A **local set** supplies strength and damage estimates; **incoming candidates** supply the reinforcement selection.
 
-The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.h` and `.cpp`; the stage table names its entry points.
+The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.h` and `.cpp`; the stage table names its entry points.
 
 ```mermaid
 flowchart TD

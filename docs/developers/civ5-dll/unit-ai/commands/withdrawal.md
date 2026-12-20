@@ -21,7 +21,7 @@ flowchart TD
 | Stage | What it supplies | Reference |
 | --- | --- | --- |
 | Recruit | The target's victims, the local strength set, and eligible combat units sharing their tiles. Prepared army members qualify only as victims here. | [Withdraw recruits](recruitment.md#withdraw-recruits) |
-| Score | `X`, `s⁺` and priority. Rescored after every command and when a readiness check changes the Reinforce state or its realized score. | `EstimateWithdraw` in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.cpp`. |
+| Score | `X`, `s⁺` and priority. Rescored after every command and when a readiness check changes the Reinforce state or its realized score. | `EstimateWithdraw` in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.cpp`. |
 | Search | The retreat weights in the plot score, the search purpose and the path step. | [Withdraw search](#withdraw-search) |
 | Check and execute | Destinations, the march rule, admission and path moves. | [Readiness and execution](#readiness-and-execution) |
 

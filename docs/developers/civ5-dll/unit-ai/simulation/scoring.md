@@ -4,7 +4,7 @@ The [command loop](../commands/overview.md) ranks its offers by [priority](../co
 
 The search uses an **assignment score** to choose what to explore and a **plan total** to choose among completed plans.
 
-Both scores live in `CvTacticalAI.cpp`, and the [trade score](#trade-routes) lives in `CvTacticalTradeSearch.cpp`.
+Both scores live in `CvTacticalAI.cpp`, and the [trade score](#trade-routes) lives in `VoxTactical/CvTacticalTradeSearch.cpp`.
 
 ```mermaid
 flowchart TD

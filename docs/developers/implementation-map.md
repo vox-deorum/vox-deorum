@@ -150,7 +150,7 @@ The native rotations count commits in `civ5-dll`. Paths below are relative to th
 
 ### native operational loop
 
-- **Code and configuration:** the `.cpp` and `.h` files for `CvTacticalOperationalLoop`, `CvTacticalOperationalValue` and `CvTacticalOperationalWeights` in `CvGameCoreDLL_Expansion2/`. Preserve simulator parity and tuning values.
+- **Code and configuration:** `CvGameCoreDLL_Expansion2/VoxTactical/` only. Keep VD air and trade search, shared search declarations, the operational loop, values, weights and future game-side inference code together here. Leave upstream hooks in `CvTacticalAI.*` and installed files in `VoxDeorumRL/` outside this rotation. Preserve simulator parity and tuning values.
 
 ### native build and release
 

@@ -46,7 +46,7 @@ This page is for a developer auditing the loop. Read the command loop first, the
 | [Readiness and execution](execution.md) | Can the offer run, what orders does it issue, and how are search preferences chosen? |
 | [Settings and reference](reference.md) | Where are the defaults, records, source files and copies of native functions? |
 
-The implementation is primarily in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.h` and `.cpp`, with shared scoring in `CvTacticalOperationalValue` and weight settings in `CvTacticalOperationalWeights`.
+The implementation is primarily in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.h` and `.cpp`, with shared scoring in `CvTacticalOperationalValue` and weight settings in `CvTacticalOperationalWeights`.
 
 ## Shared callbacks
 

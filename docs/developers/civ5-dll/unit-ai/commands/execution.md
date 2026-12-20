@@ -2,7 +2,7 @@
 
 The [command loop](overview.md) checks the highest-priority offer before it can issue orders. This developer guide follows the offer through two stages: a **readiness check**, which confirms recruits, damage or reach without moving units, and its **command**, which issues the orders. HP means hit points.
 
-The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.cpp`. See [recruitment](recruitment.md), [value](value.md) and [Army March](march.md) for selection, scoring and formation rules.
+The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.cpp`. See [recruitment](recruitment.md), [value](value.md) and [Army March](march.md) for selection, scoring and formation rules.
 
 ```mermaid
 flowchart TD

@@ -185,7 +185,7 @@ A search request's **purpose** labels its command and territory; retries keep th
 
 ## Code
 
-The source is in `civ5-dll/CvGameCoreDLL_Expansion2`.
+The source is in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical`.
 
 | Source | Owns |
 | --- | --- |

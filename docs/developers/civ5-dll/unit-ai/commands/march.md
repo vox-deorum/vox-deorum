@@ -15,7 +15,7 @@ flowchart TD
 
 | Stage | What it supplies | Function |
 | --- | --- | --- |
-| Prepare | Reserve recruitment, checkpoint cleanup, this turn's waypoint and corridor. | `PrepareArmy` in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.cpp`. |
+| Prepare | Reserve recruitment, checkpoint cleanup, this turn's waypoint and corridor. | `PrepareArmy` in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.cpp`. |
 | Estimate | Goal weight, readiness gain, theater with the full army, opening priority and available members. | `EstimateArmyMarch`. |
 | Check | Confirm the prepared order still matches. | `CheckArmyMarch`. |
 | Execute | Run Gather and move distant members toward the waypoint, yielding on new contact. | `ExecuteMarch`, `PositionUnitsAroundTarget`. |
