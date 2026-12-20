@@ -7,5 +7,6 @@
     },
     "search.exclude": {
         "**/dist/**": true
-    }
+    },
+    "cmake.sourceDirectory": "F:/vox-deorum/vox-deorum/civ5-dll/64bit"
 }
