@@ -389,25 +389,13 @@
           "type": "number",
           "minimum": 0,
           "maximum": 21
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "_meta": {
       "autoComplete": [
-        "PlayerID",
-        "AsOf",
-        "Timeline"
+        "PlayerID"
       ],
       "markdownConfig": [
         "{key}"
@@ -425,16 +413,6 @@
           "minimum": 0,
           "maximum": 21,
           "description": "Player ID whose military report to retrieve"
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "required": [
@@ -444,9 +422,7 @@
     },
     "_meta": {
       "autoComplete": [
-        "PlayerID",
-        "AsOf",
-        "Timeline"
+        "PlayerID"
       ],
       "markdownConfig": [
         "{key}"
@@ -484,16 +460,6 @@
         "Original": {
           "description": "Send out original events before consolidation",
           "type": "boolean"
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#"
@@ -503,9 +469,7 @@
         "PlayerID",
         "Before",
         "After",
-        "Original",
-        "AsOf",
-        "Timeline"
+        "Original"
       ],
       "markdownConfig": [
         "Turn {key}",
@@ -543,16 +507,6 @@
           "default": false,
           "description": "Return formatted markdown summaries instead of raw event data",
           "type": "boolean"
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "required": [
@@ -564,9 +518,7 @@
       "autoComplete": [
         "PlayerID",
         "OtherPlayerID",
-        "Formatted",
-        "AsOf",
-        "Timeline"
+        "Formatted"
       ],
       "markdownConfig": [
         "Turn {key}",
@@ -872,25 +824,13 @@
           "type": "number",
           "minimum": 0,
           "maximum": 21
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "_meta": {
       "autoComplete": [
-        "PlayerID",
-        "AsOf",
-        "Timeline"
+        "PlayerID"
       ],
       "markdownConfig": [
         "Player {key}"
@@ -1214,16 +1154,6 @@
         "Owner": {
           "description": "Optional filter to retrieve only cities owned by this leader/civilization name",
           "type": "string"
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#"
@@ -1231,9 +1161,7 @@
     "_meta": {
       "autoComplete": [
         "PlayerID",
-        "Owner",
-        "AsOf",
-        "Timeline"
+        "Owner"
       ],
       "markdownConfig": [
         "Player: {key}",
@@ -1288,16 +1216,6 @@
             "Flavor",
             "Strategy"
           ]
-        },
-        "AsOf": {
-          "description": "Inclusive event ID the report describes, from get-report-context or a turn notice; -1 for nothing recorded yet. Omit for the newest recorded",
-          "type": "integer",
-          "minimum": -1,
-          "maximum": 9007199254740991
-        },
-        "Timeline": {
-          "description": "Timeline from get-report-context or a notice. A different timeline is rejected",
-          "type": "string"
         }
       },
       "required": [
@@ -1308,9 +1226,7 @@
     "_meta": {
       "autoComplete": [
         "PlayerID",
-        "Mode",
-        "AsOf",
-        "Timeline"
+        "Mode"
       ],
       "markdownConfig": [
         "{key}",
@@ -1321,10 +1237,46 @@
   },
   {
     "name": "get-report-context",
-    "description": "Get the current game, timeline, newest recorded turn end and newest recorded event that reports can be bound to",
+    "description": "Get the current verified game connection and the newest recorded turn end and ordinary event",
     "inputSchema": {
       "type": "object",
       "properties": {},
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {}
+  },
+  {
+    "name": "get-decision-reports",
+    "description": "Read decision reports and events through the player's latest completed own turn end",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "Player ID to retrieve strategic options for"
+        },
+        "Mode": {
+          "default": "Strategy",
+          "description": "Mode for retrieving options - 'Flavor' for tactical AI preferences, 'Strategy' for high-level strategies",
+          "type": "string",
+          "enum": [
+            "Flavor",
+            "Strategy"
+          ]
+        },
+        "After": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "Only include events after this ID"
+        }
+      },
+      "required": [
+        "PlayerID",
+        "After"
+      ],
       "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "_meta": {}
