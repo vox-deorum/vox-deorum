@@ -1,6 +1,6 @@
 # mcp-server: Database
 
-If you're tracing a rules lookup in the [MCP server](../overview.md), start with the [database manager](../../../../mcp-server/src/database/manager.ts). To explain what the Composite Bowman does, the server reads the Civilization V rules and text for the loaded mod set. By default that is the desktop game's cache. A headless game on Windows has its own [game data snapshot](#headless-game-data-snapshots) instead. The [knowledge store](../knowledge/overview.md) records what happened in a particular game.
+If you're tracing a rules lookup in the [MCP server](../overview.md), start with the [database manager](../../../../mcp-server/src/database/manager.ts). To explain what the Composite Bowman does, the server reads the Civilization V rules and text for the loaded mod set. By default that is the desktop game's cache. A headless game has its own [game data snapshot](#headless-game-data-snapshots) instead. The [knowledge store](../knowledge/overview.md) records what happened in a particular game.
 
 The diagram shows the default path, with the desktop cache:
 
