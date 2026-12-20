@@ -9,8 +9,7 @@
 import { ModelMessage } from "ai";
 import { SimpleStrategistBase } from "./simple-strategist-base.js";
 import { VoxContext } from "../../agents/runtime/vox-context.js";
-import { getRecentGameState, renderStrategistReports, StrategistParameters } from "../strategy-parameters.js";
-import { cacheBreakpoint } from "../../agents/models/cache-breakpoint.js";
+import { getRecentGameState, strategistMessages, renderStrategistReports, StrategistParameters } from "../strategy-parameters.js";
 import { insertRecordsDirections, fileMode } from "../../knowledge/directions.js";
 import { simpleStrategistInlineSections } from "../../knowledge/sections.js";
 import { renderSystemPrompt } from "../../agents/prompts/prompt-files.js";
@@ -51,11 +50,9 @@ export class SimpleStrategist extends SimpleStrategistBase {
    * inline.
    */
   public async getInitialMessages(parameters: StrategistParameters, _input: unknown, context: VoxContext<StrategistParameters>): Promise<ModelMessage[]> {
-    const [overview, reports] = renderStrategistReports(parameters, getRecentGameState(parameters)!, { fileMode: fileMode(context) });
-    const messages: ModelMessage[] = [
-      { role: "system", content: overview, providerOptions: { ...cacheBreakpoint } },
-      { role: "user", content: reports },
-    ];
+    const files = fileMode(context);
+    const sections = renderStrategistReports(parameters, getRecentGameState(parameters)!, { fileMode: files });
+    const messages = strategistMessages(sections, files);
     insertRecordsDirections(messages, context, simpleStrategistInlineSections);
     return messages;
   }

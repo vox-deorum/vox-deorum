@@ -15,9 +15,9 @@ beforeEach(async () => {
   store = await setupStore(10);
   enumMappings.GrandStrategy = { 1: 'Conquest', 2: 'Culture' };
   // A small known flavor catalog so defaulting-to-50 is observable.
-  vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({
+  vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Military: {
     Offense: 'Attack', Defense: 'Protect units', HoldCity: 'Protect cities',
-  });
+  } });
 });
 
 afterEach(async () => {

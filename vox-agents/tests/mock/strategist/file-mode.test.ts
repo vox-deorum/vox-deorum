@@ -67,14 +67,14 @@ function messageWith(messages: ModelMessage[], marker: string): number {
 /**
  * Assert the run holds exactly one system message with the records directions, first in the run
  * and carrying its own cache breakpoint, followed by the inline build's leading system messages
- * (with their own breakpoint) and then the game-state user message.
+ * and then the cached flavor message.
  */
 function expectDirectionsFirst(messages: ModelMessage[], inline: ModelMessage[], directions: string): void {
   const boundary = inline.findIndex((m) => m.role !== 'system');
   expect(messages.filter((m) => m.content === directions)).toHaveLength(1);
   expect(messages[0]).toEqual({ role: 'system', content: directions, providerOptions: cacheBreakpoint });
-  expect(messages.slice(1, 1 + boundary)).toEqual(inline.slice(0, boundary));
-  expect(messages.slice(1, 1 + boundary).some(hasCacheBreakpoint)).toBe(true);
+  expect(messages.slice(1, 1 + boundary).map(m => m.content)).toEqual(inline.slice(0, boundary).map(m => m.content));
+  expect(hasCacheBreakpoint(messages[1 + boundary])).toBe(true);
   expect(messages[1 + boundary].role).toBe('user');
 }
 
@@ -137,25 +137,46 @@ describe('strategist prompt builders in file mode', () => {
   }
 
   describe('simple-strategist', () => {
+    it('puts inline flavor values and help in a separate cached user message before choices', async () => {
+      const { messages, inline } = await build('simple-strategist', () => {
+        const parameters = freshParameters();
+        const report = parameters.gameStates[parameters.turn].options!;
+        report.Options.Flavors = { Military: { ArmyFocus: 'Advance now', Risk: 'Accept losses' } };
+        report.Options.Technologies = { TestTech: 'Distinct choice' };
+        report.Strategy.Flavors = { Military: { ArmyFocus: 0 } };
+        return parameters;
+      }, undefined, simpleStrategistInlineSections);
+      for (const prompt of [messages, inline]) {
+        const users = prompt.filter(m => m.role === 'user');
+        expect(users).toHaveLength(2);
+        expect(hasCacheBreakpoint(users[0])).toBe(true);
+        expect(users[0].content).toContain('ArmyFocus (0): Advance now');
+        expect(users[0].content).toContain('Risk: Accept losses');
+        expect(users[1].content).toContain('TestTech');
+        expect(prompt.filter(m => String(m.content).includes('ArmyFocus'))).toEqual([users[0]]);
+      }
+      expect(messages.filter(hasCacheBreakpoint)).toEqual([messages[0], messages.at(-2)]);
+    });
+
     it('should keep the overview and shrink the reports to the core plus directions', async () => {
       const { inline, messages, directions } = await build('simple-strategist', freshParameters, undefined, simpleStrategistInlineSections);
 
       expect(messages).toHaveLength(inline.length + 1);
       expect(withoutDirections(messages, directions).map((m) => m.role)).toEqual(inline.map((m) => m.role));
-      // The system overview is the inline one and still carries its breakpoint.
-      expect(messages[1]).toEqual(inline[0]);
-      expect(hasCacheBreakpoint(messages[1])).toBe(true);
+      // File directions and flavors use the two Claude Code breakpoints.
+      expect(messages[1].content).toEqual(inline[0].content);
+      expect(hasCacheBreakpoint(messages[1])).toBe(false);
 
       // The inline reports hold all six sections; the core keeps only the ones records do not cover.
-      const inlineReports = String(inline[inline.findIndex((m) => m.role !== 'system')].content);
+      const inlineReports = String(inline[inline.length - 1].content);
       for (const key of [...inlineSections, ...recordSections]) expect(inlineReports).toMatch(sectionHeading(key));
-      const core = String(messages[messages.findIndex((m) => m.role !== 'system')].content);
+      const core = String(messages[messages.length - 1].content);
       for (const key of inlineSections) expect(core).toMatch(sectionHeading(key));
       for (const key of recordSections) expect(core).not.toMatch(sectionHeading(key));
       expect(core).not.toBe(inlineReports);
 
       expectDirectionsFirst(messages, inline, directions);
-      expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(inline) + 1);
+      expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(inline));
     });
 
     it("should keep only our cities inline and name the other owners' city files", async () => {
@@ -165,8 +186,8 @@ describe('strategist prompt builders in file mode', () => {
       const others = splitEntries('cities', state.cities, state.players).filter(({ entry }) => entry !== ownName);
       expect(others.length).toBeGreaterThan(0);
 
-      const [, inline] = renderStrategistReports(parameters, state);
-      const [, core] = renderStrategistReports(parameters, state, { fileMode: true });
+      const [, , inline] = renderStrategistReports(parameters, state);
+      const [, , core] = renderStrategistReports(parameters, state, { fileMode: true });
       const cityHeading = (owner: string) => `## Player: ${owner}`;
 
       expect(core).toContain(cityHeading(ownName));
@@ -182,7 +203,7 @@ describe('strategist prompt builders in file mode', () => {
       const parameters = freshParameters();
       parameters.metadata!.YouAre!.Name = 'Atlantis';
       const state = makeFixtureGameState();
-      const [, core] = renderStrategistReports(parameters, state, { fileMode: true });
+      const [, , core] = renderStrategistReports(parameters, state, { fileMode: true });
       for (const { entry } of splitEntries('cities', state.cities, state.players)) expect(core).toContain(`## Player: ${entry}`);
       expect(core).not.toContain('/cities/');
     });
@@ -200,7 +221,7 @@ describe('strategist prompt builders in file mode', () => {
       it('should keep relayed reports inline in file mode while other events stay in the records', () => {
         const parameters = freshParameters();
         const { state } = stateWithRelayed();
-        const [, core] = renderStrategistReports(parameters, state, { fileMode: true });
+        const [, , core] = renderStrategistReports(parameters, state, { fileMode: true });
 
         expect(core).toMatch(sectionHeading('relayed'));
         expect(core).not.toMatch(sectionHeading('events'));
@@ -213,8 +234,8 @@ describe('strategist prompt builders in file mode', () => {
       it('should add nothing to the file-mode reports when the window holds no relayed report', () => {
         const parameters = freshParameters();
         const { plain } = stateWithRelayed();
-        const [, core] = renderStrategistReports(parameters, plain, { fileMode: true });
-        const [, withoutEvents] = renderStrategistReports(parameters, plain, { fileMode: true, events: {} });
+        const [, , core] = renderStrategistReports(parameters, plain, { fileMode: true });
+        const [, , withoutEvents] = renderStrategistReports(parameters, plain, { fileMode: true, events: {} });
 
         expect(core).not.toMatch(sectionHeading('relayed'));
         expect(core).toBe(withoutEvents);
@@ -223,7 +244,7 @@ describe('strategist prompt builders in file mode', () => {
       it('should leave the inline reports to the Events section', () => {
         const parameters = freshParameters();
         const { state } = stateWithRelayed();
-        const [, inline] = renderStrategistReports(parameters, state);
+        const [, , inline] = renderStrategistReports(parameters, state);
 
         expect(inline).toMatch(sectionHeading('events'));
         expect(inline).not.toMatch(sectionHeading('relayed'));
@@ -245,10 +266,10 @@ describe('strategist prompt builders in file mode', () => {
         // The pre-filled briefing means no briefer runs for either build.
         expect(fake.callAgent).not.toHaveBeenCalled();
         expect(messages).toHaveLength(inline.length + 1);
-        expect(withoutDirections(messages, directions)).toEqual(inline);
+        expect(withoutDirections(messages, directions).map(m => m.content)).toEqual(inline.map(m => m.content));
 
         expectDirectionsFirst(messages, inline, directions);
-        expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(inline) + 1);
+        expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(inline));
       });
     });
   }
@@ -261,7 +282,7 @@ describe('strategist prompt builders in file mode', () => {
       expectDirectionsFirst(messages, inline, directions);
       expect(messageWith(messages, episodeMarker)).toBe(messages.length - 1);
       expect(messages[messages.length - 1].role).toBe('user');
-      expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(inline) + 1);
+      expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(inline));
     });
 
     it('should put the episodes in the last message without file mode', async () => {

@@ -48,6 +48,15 @@ The steering tools share `ActionTool` (`mcp-server/src/tools/abstract/action.ts`
 
 **Flavors** are preference weights the AI applies to cities, technology, policies, wonders, and military production. Values run from 0 (forbid) through 30 (enough), 50 (balanced), and 70 (prioritize) to 100 (emergency focus). The flavor tools reach the widest set of game systems. `set-flavors` broadcasts a value to every subsystem that reads it. `set-strategy` applies flavor deltas plus a few hard-coded effects: yield targets, victory pursuit, and production weights.
 
+[flavors.json](../../../mcp-server/docs/strategies/flavors.json) groups original flavor keys by category. Strategists see the JSON order. The human panel uses Lua table order. Restart MCP after editing. Each entry accepts:
+
+- A description string to keep the original name.
+- A pair such as `["Attack", "Prioritize attacks."]` to advertise a different name.
+- An object with `default` and `whenPresent`. Both the default and each override accept either format. The first matching original key in `whenPresent` wins. For example, Offense drops its casualty advice when Risk is visible.
+
+Use unique names across categories. Reports group descriptions in `Options.Flavors` and current values in `Strategy.Flavors`. The strategist sees both together in a separate user message before changing choices and reports. Send a flat map of advertised names to `set-flavors`. Unknown names are ignored. The game and recordings keep the original keys.
+
+
 | Tool | What it sets | What shifts | Override lifetime |
 | --- | --- | --- | --- |
 | `set-flavors` | Custom flavor values (0 to 100, 50 balanced) and an optional grand strategy | Every flavor consumer; the grand strategy adds its own yield targets, victory pursuit, and production weights | Custom flavors expire about 10 turns after the call |

@@ -20,7 +20,7 @@ import { inputTokenLimit } from "../../agents/models/models.js";
 import { countTokens } from "../../agents/models/token-counter.js";
 import { evaluatorTrimConfig } from "./evaluator-trim-config.js";
 import { trimToFit, type TrimmableReports } from "./evaluator-trimming.js";
-import { renderStrategistReports, type GameState, type StrategistParameters } from "../strategy-parameters.js";
+import { flatFlavors, renderStrategistReports, type GameState, type StrategistParameters } from "../strategy-parameters.js";
 import { splitPolicyOptions } from "../policy-options.js";
 import type { StrategistDecision, StrategistTrim } from "../../types/evaluation.js";
 
@@ -160,7 +160,7 @@ function currentValues(state: GameState): StrategistCurrentValues {
     .filter((entry): entry is [string, number] => typeof entry[1] === "number");
   return {
     grandStrategy: report?.Strategy?.GrandStrategy,
-    flavors: { ...report?.Strategy?.Flavors },
+    flavors: flatFlavors(report?.Strategy?.Flavors),
     persona: Object.fromEntries(persona),
     technology: report?.Technology?.Next,
     policy: report?.Policy?.Next,
@@ -203,7 +203,7 @@ export function buildStrategistEvaluationState(
 ): StrategistEvaluationState {
   /** Render the full state with one version of the trimmable reports. */
   const render = ({ events, ...reports }: TrimmableReports) =>
-    [system, ...renderStrategistReports(parameters, { ...state, ...reports }, { events })].join("\n\n");
+    [system, ...renderStrategistReports(parameters, { ...state, ...reports }, { events })].filter(Boolean).join("\n\n");
 
   const reports: TrimmableReports = {
     events: state.mergedEvents ?? state.events,
@@ -280,7 +280,7 @@ export function buildStrategistQuestions(
   const grand = choiceQuestion("Which grand strategy should the civilization pursue now?", optionNames(options?.GrandStrategies));
   if (grand) set.questions.grand_strategy = grand;
 
-  for (const name of optionNames(options?.Flavors)) {
+  for (const name of optionNames(flatFlavors(options?.Flavors))) {
     const id = `flavor_${name}`;
     set.questions[id] = scoreQuestion(`How much priority should the flavor ${name} get?`, scale);
     set.flavors.push([id, name]);

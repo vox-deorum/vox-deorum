@@ -11,7 +11,7 @@
 
 import { Strategist } from "../strategist.js";
 import { VoxContext } from "../../agents/runtime/vox-context.js";
-import { StrategistParameters, ensureGameState } from "../strategy-parameters.js";
+import { StrategistParameters, ensureGameState, flatFlavors } from "../strategy-parameters.js";
 import { splitPolicyOptions } from "../policy-options.js";
 import { seededIndex } from "../../utils/random.js";
 
@@ -38,12 +38,10 @@ export class NullStrategist extends Strategist {
 
     if (parameters.mode === "Flavor") {
       // Build balanced flavors from the game state's available flavor keys
-      const flavorDescriptions = gameState.options?.Options?.Flavors as Record<string, string> | undefined;
+      const flavorDescriptions = flatFlavors(gameState.options?.Options?.Flavors);
       const balancedFlavors: Record<string, number> = {};
-      if (flavorDescriptions) {
-        for (const key of Object.keys(flavorDescriptions)) {
-          balancedFlavors[key] = 50;
-        }
+      for (const key of Object.keys(flavorDescriptions)) {
+        balancedFlavors[key] = 50;
       }
 
       await context.callTool("set-flavors", {

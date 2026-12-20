@@ -68,11 +68,3 @@ export async function isTacticalFlavorsEnabled(): Promise<boolean> {
   cachedTacticalFlavors = { gameId, enabled };
   return enabled;
 }
-
-/** Drop the tactical flavor entries from a name-keyed map when the switch is off. */
-export function filterTacticalFlavors<T>(entries: Record<string, T>, enabled: boolean): Record<string, T> {
-  if (enabled) return entries;
-  return Object.fromEntries(
-    Object.entries(entries).filter(([name]) => !tacticalFlavorNameSet.has(name))
-  );
-}

@@ -8,11 +8,10 @@
 import { Strategist } from "../strategist.js";
 import { ModelMessage } from "ai";
 import { VoxContext } from "../../agents/runtime/vox-context.js";
-import { getDecisionTurnContext, getRecentGameState, StrategistParameters } from "../strategy-parameters.js";
+import { getDecisionTurnContext, getRecentGameState, strategistMessages, strategistSections, StrategistParameters } from "../strategy-parameters.js";
 import { fileMode, insertRecordsDirections } from "../../knowledge/directions.js";
 import { renderSection, strategistInlineSections } from "../../knowledge/sections.js";
 import { getStrategicPlayersReport } from "../../knowledge/reports/report-filters.js";
-import { cacheBreakpoint } from "../../agents/models/cache-breakpoint.js";
 
 /**
  * Base class for simple strategist agents.
@@ -35,9 +34,11 @@ export abstract class SimpleStrategistBase extends Strategist {
     additionalReports = ""
   ): ModelMessage[] {
     const { YouAre, ...SituationData } = parameters.metadata || {};
-    const { Options, ...Strategy } = state.options || {};
+    const { overview, flavors, choices, strategy } = strategistSections(state);
     let reportsContent = `
-${renderSection("strategies", Strategy)}
+${choices}
+
+${renderSection("strategies", strategy)}
 
 ${renderSection("players", getStrategicPlayersReport(state.players!))}
 
@@ -51,21 +52,14 @@ ${getDecisionTurnContext(parameters, fileMode(context))}
       reportsContent += `\n\n${additionalReports}`;
     }
 
-    const messages: ModelMessage[] = [{
-      role: "system",
-      content: `
+    const messages = strategistMessages([`
 You are ${parameters.metadata?.YouAre!.Leader}, leader of ${parameters.metadata?.YouAre!.Name} (Player ${parameters.playerID ?? 0}).
 
 ${renderSection("situation", SituationData)}
 
 ${renderSection("civilization", YouAre)}
 
-${renderSection("options", Options)}`.trim(),
-      providerOptions: { ...cacheBreakpoint }
-    }, {
-      role: "user",
-      content: reportsContent
-    }];
+${renderSection("options", overview)}`.trim(), flavors, reportsContent], fileMode(context));
     insertRecordsDirections(messages, context, strategistInlineSections);
     return messages;
   }

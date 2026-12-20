@@ -88,6 +88,17 @@ function attrs(span?: Span): Attributes {
   return (span?.attributes ?? {}) as Attributes;
 }
 
+/** Flatten flavor telemetry grouped by category into one record keyed by public flavor name. */
+function flattenFlavors(values: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  if (!values) return undefined;
+  const flat: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (value && typeof value === 'object' && !Array.isArray(value)) Object.assign(flat, value);
+    else flat[key] = value;
+  }
+  return flat;
+}
+
 /** Whether a span is a strategist turn root. */
 export function isStrategistTurnSpan(span: Span): boolean {
   return /^strategist\.turn\.\d+$/.test(span.name);
@@ -162,7 +173,7 @@ function fillEvaluator(turn: StrategistTurn, spans: Span[], decision: Strategist
 /** LLM: current values from get-options, new values and rationales from the step tool calls. */
 function fillLlm(turn: StrategistTurn, spans: Span[], civ: (id: number) => string) {
   const options = parse<{
-    Strategy?: { GrandStrategy?: string; Flavors?: Values; EconomicStrategies?: string[]; MilitaryStrategies?: string[] };
+    Strategy?: { GrandStrategy?: string; Flavors?: Record<string, unknown>; EconomicStrategies?: string[]; MilitaryStrategies?: string[] };
     Persona?: Values;
     Technology?: { Next?: string };
     Policy?: { Next?: string };
@@ -214,7 +225,8 @@ function fillLlm(turn: StrategistTurn, spans: Span[], civ: (id: number) => strin
   const grandCall = calls.filter(c => value(c, 'GrandStrategy') !== undefined).pop();
   const researchCall = last('set-research', 'Technology'), policyCall = last('set-policy', 'Policy');
   const strategy = options.Strategy ?? {};
-  const currentFlavors = strategy.Flavors ?? {};
+  const currentFlavors = flattenFlavors(strategy.Flavors) ?? {};
+  const optionFlavors = flattenFlavors(options.Options?.Flavors);
   turn.choices = [
     item('grand_strategy', 'Grand strategy', strategy.GrandStrategy, grandCall?.input.GrandStrategy, grandCall),
     item('research', 'Research', options.Technology?.Next, researchCall?.input.Technology, researchCall),
@@ -231,7 +243,7 @@ function fillLlm(turn: StrategistTurn, spans: Span[], civ: (id: number) => strin
     turn.choices.push(item(key, label, current?.join(', '), next?.join(', '), call));
     turn.rationales[key] = rationale(call);
   }
-  turn.flavors = Object.keys(options.Options?.Flavors ?? currentFlavors)
+  turn.flavors = Object.keys(optionFlavors ?? currentFlavors)
     .map(k => {
       const call = last('set-flavors', k, 'Flavors');
       return item(k, k, currentFlavors[k], value(call, k, 'Flavors'), call);

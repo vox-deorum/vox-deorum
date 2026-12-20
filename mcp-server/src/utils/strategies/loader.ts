@@ -37,13 +37,13 @@ const CACHE_DURATION = 5 * 60 * 1000;
  * @param filename The name of the JSON file (without path)
  * @returns The parsed JSON content or empty object if file doesn't exist
  */
-async function loadStrategyFile<T = unknown>(filename: string): Promise<T> {
+async function loadStrategyFile<T = unknown>(filename: string, duration = CACHE_DURATION): Promise<T> {
   const cacheKey = filename;
   const now = Date.now();
 
   // Check if we have a valid cached version
   const cached = strategyCache.get(cacheKey);
-  if (cached && (now - cached.timestamp) < CACHE_DURATION) {
+  if (cached && (now - cached.timestamp) < duration) {
     return cached.data as T;
   }
 
@@ -68,11 +68,13 @@ async function loadStrategyFile<T = unknown>(filename: string): Promise<T> {
   }
 }
 
-/**
- * Load flavor descriptions from JSON file
- */
-export async function loadFlavorDescriptions(): Promise<Record<string, string>> {
-  return loadStrategyFile<Record<string, string>>('flavors.json');
+type Label = string | [name: string, description: string];
+type FlavorEntry = Label | { default: Label; whenPresent: Record<string, Label> };
+export type FlavorConfig = Record<string, Record<string, FlavorEntry>>;
+
+/** Keep advertised names stable until the server restarts. */
+export function loadFlavorDescriptions(): Promise<FlavorConfig> {
+  return loadStrategyFile<FlavorConfig>('flavors.json', Infinity);
 }
 
 /**

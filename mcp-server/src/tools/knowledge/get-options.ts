@@ -4,6 +4,7 @@
  * the choices the game had queued then, and the player's own instructions frozen with them
  */
 
+import { resolveFlavors } from "../../utils/strategies/flavors.js";
 import { ToolBase } from "../base.js";
 import * as z from "zod";
 import { waitingChoiceKinds } from "../../knowledge/getters/player-options.js";
@@ -15,7 +16,6 @@ import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
 import { loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
-import { filterTacticalFlavors } from "../../utils/strategies/tactical-flavors.js";
 import { readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
 import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
 import { reportTurnSchema, type WireReport } from "./report-wire.js";
@@ -40,7 +40,7 @@ const OptionsReportSchema = z.object({
     GrandStrategies: z.any(),
     MilitaryStrategies: z.any().optional(),
     EconomicStrategies: z.any().optional(),
-    Flavors: z.any().optional(),
+    Flavors: z.record(z.string(), z.record(z.string(), z.string())).optional(),
     Technologies: z.any(),
     Policies: z.any()
   }),
@@ -54,7 +54,7 @@ const OptionsReportSchema = z.object({
     EconomicStrategies: z.array(z.string()).optional(),
     MilitaryStrategies: z.array(z.string()).optional(),
     // Flavors - current custom flavor values (only in Flavor mode)
-    Flavors: z.record(z.string(), z.number()).optional(),
+    Flavors: z.record(z.string(), z.record(z.string(), z.number())).optional(),
   }),
   // Technology - current selection
   Technology: z.object({
@@ -223,8 +223,8 @@ class GetOptionsTool extends ToolBase {
       getTool("getTechnology")?.getSummaries(),
       getTool("getPolicy")?.getSummaries(),
       loadGrandStrategyDescriptions(args.Mode),
-      isFlavorMode ? null : getTool("getEconomicStrategy")?.getSummaries(),
-      isFlavorMode ? null : getTool("getMilitaryStrategy")?.getSummaries(),
+      isFlavorMode ? null : getTool("getEconomicStrategy")?.getSummaries(bound.tacticalFlavors),
+      isFlavorMode ? null : getTool("getMilitaryStrategy")?.getSummaries(bound.tacticalFlavors),
       !isFlavorMode ? null : loadFlavorDescriptions(),
     ]);
 
@@ -393,13 +393,14 @@ class GetOptionsTool extends ToolBase {
     if (isFlavorMode) {
       // In Flavor mode: the recorded custom flavors, leaving out the hidden tactical ones. No
       // flavor instruction, or a clear, leaves no custom flavors and no reason.
+      const catalog = resolveFlavors(flavorDescriptions!, bound.tacticalFlavors);
       const flavors = directives.Flavors && !directives.Flavors.Cleared ? directives.Flavors : undefined;
       result.Strategy = {
         Rationale: strategyReason(flavors, capturedStrategy),
         GrandStrategy: capturedStrategy?.GrandStrategy,
-        Flavors: filterTacticalFlavors(flavors?.Flavors ?? {}, bound.tacticalFlavors)
+        Flavors: catalog.grouped(flavors?.Flavors ?? {})
       };
-      optionsObject.Flavors = filterTacticalFlavors(flavorDescriptions!, bound.tacticalFlavors);
+      optionsObject.Flavors = catalog.descriptions;
     } else {
       // In Strategy mode: Add strategy information
       result.Strategy = {

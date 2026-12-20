@@ -2,6 +2,7 @@
  * Tool for setting custom flavor values for a player in Civilization V
  */
 
+import { flavorKeys, resolveFlavors } from "../../utils/strategies/flavors.js";
 import { ActionTool, sourceTurnField } from "../abstract/action.js";
 import * as z from "zod";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
@@ -9,7 +10,7 @@ import { composeVisibility } from "../../knowledge/helpers/visibility.js";
 import { pascalCase } from "change-case";
 import { retrieveEnumName, retrieveEnumValue } from "../../knowledge/helpers/enum.js";
 import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
-import { isTacticalFlavorsEnabled, tacticalFlavorNameSet } from "../../utils/strategies/tactical-flavors.js";
+import { isTacticalFlavorsEnabled } from "../../utils/strategies/tactical-flavors.js";
 import { FlavorChange } from "../../knowledge/schema/timed.js";
 import { Insertable } from "kysely";
 
@@ -131,10 +132,10 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
 
     // Load valid flavor keys from JSON
     const validFlavors = await loadFlavorDescriptions();
-    const validFlavorKeys = Object.keys(validFlavors);
+    const validFlavorKeys = flavorKeys(validFlavors);
 
     // Tactical flavors are only accepted when the game enables them
-    const tacticalFlavorsEnabled = await isTacticalFlavorsEnabled();
+    const catalog = resolveFlavors(validFlavors, await isTacticalFlavorsEnabled());
 
     // Convert PascalCase keys to FLAVOR_ format if flavors are provided
     // Only include flavors that exist in the JSON file
@@ -142,8 +143,9 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
     const flavorsTable: Record<string, number> = {};
     const newFlavors: Record<string, number> = {};
     if (otherArgs.Flavors) {
-      for (const [key, value] of Object.entries(otherArgs.Flavors)) {
-        if (validFlavorKeys.includes(key) && (tacticalFlavorsEnabled || !tacticalFlavorNameSet.has(key))) {
+      for (const [name, value] of Object.entries(otherArgs.Flavors)) {
+        const key = catalog.keys.get(name);
+        if (key) {
           // Clamp to MCP range (0-100)
           const clampedMcpValue = Math.max(0, Math.min(100, value));
 
@@ -188,7 +190,7 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
       for (const [key, value] of Object.entries(newFlavors)) {
         const beforeValue = currentFlavors?.[key];
         if (beforeValue !== undefined && beforeValue !== value) {
-          changeDescriptions.push(`${key}: ${beforeValue} → ${value}`);
+          changeDescriptions.push(`${catalog.names.get(key)}: ${beforeValue} → ${value}`);
         }
       }
       Object.assign(currentFlavors, newFlavors);

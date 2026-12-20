@@ -1,3 +1,6 @@
+import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
+import { resolveFlavors } from "../../utils/strategies/flavors.js";
+import { isTacticalFlavorsEnabled, tacticalFlavorNameSet } from "../../utils/strategies/tactical-flavors.js";
 import { gameDatabase } from "../../server.js";
 import { DatabaseQueryTool } from "../abstract/database-query.js";
 import * as z from "zod";
@@ -63,6 +66,22 @@ export abstract class AiStrategyTool extends DatabaseQueryTool<AiStrategy, AiStr
    * Schema for full strategy information (same as summary)
    */
   protected readonly fullSchema = aiStrategySchema;
+
+  /** Project public names after caching and writing the original database weights. */
+  async getSummaries(tactical?: boolean): Promise<AiStrategy[]> {
+    const summaries = await super.getSummaries();
+    const { names } = resolveFlavors(await loadFlavorDescriptions(), tactical ?? await isTacticalFlavorsEnabled());
+
+    /** Keep mod-specific weights without exposing hidden tactical entries. */
+    function weights(values: Record<string, number>) {
+      return Object.fromEntries([
+        ...Array.from(names).filter(([key]) => Object.hasOwn(values, key)).map(([key, name]) => [name, values[key]]),
+        ...Object.entries(values).filter(([key]) => !names.has(key) && !tacticalFlavorNameSet.has(key)),
+      ]);
+    }
+
+    return summaries.map(row => ({ ...row, Production: weights(row.Production), Overall: weights(row.Overall) }));
+  }
 
   /**
    * Fetch strategy summaries from database and sync with JSON file

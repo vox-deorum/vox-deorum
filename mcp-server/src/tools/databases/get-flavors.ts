@@ -2,15 +2,17 @@
  * Tool for retrieving flavor descriptions from the strategies JSON file
  */
 
+import { resolveFlavors } from "../../utils/strategies/flavors.js";
 import { DatabaseQueryTool } from "../abstract/database-query.js";
 import * as z from "zod";
 import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
-import { isTacticalFlavorsEnabled, tacticalFlavorNameSet } from "../../utils/strategies/tactical-flavors.js";
+import { isTacticalFlavorsEnabled } from "../../utils/strategies/tactical-flavors.js";
 
 /**
  * Schema for flavor information with description
  */
 const FlavorSchema = z.object({
+  Category: z.string(),
   Name: z.string(),
   Description: z.string()
 });
@@ -71,9 +73,7 @@ class GetFlavorsTool extends DatabaseQueryTool<Flavor, Flavor> {
     const flavorDescriptions = await loadFlavorDescriptions();
     const tacticalFlavorsEnabled = this.cachedTacticalFlavors ?? false;
 
-    return Object.entries(flavorDescriptions)
-      .filter(([name]) => tacticalFlavorsEnabled || !tacticalFlavorNameSet.has(name))
-      .map(([Name, Description]) => ({ Name, Description }));
+    return resolveFlavors(flavorDescriptions, tacticalFlavorsEnabled).rows;
   }
 
   /**

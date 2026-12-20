@@ -2,6 +2,7 @@
  * Getter function to read a player's custom flavor values from the game
  */
 
+import { flavorKeys } from "../../utils/strategies/flavors.js";
 import { LuaFunction } from "../../bridge/lua-function.js";
 import { createLogger } from "../../utils/logger.js";
 import { knowledgeManager } from "../../server.js";
@@ -66,7 +67,7 @@ export async function getPlayerFlavors(playerId: number): Promise<FlavorChange |
 
   // Initialize cleanedFlavors with all flavors set to 50 (balanced in MCP range)
   const cleanedFlavors: Record<string, number> = {};
-  for (const flavorName of Object.keys(allFlavors)) {
+  for (const flavorName of flavorKeys(allFlavors)) {
     cleanedFlavors[flavorName] = 50;
   }
 

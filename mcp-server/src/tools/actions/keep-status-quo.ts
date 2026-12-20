@@ -2,6 +2,7 @@
  * Tool for recording the decision to maintain current strategic direction
  */
 
+import { flavorKeys } from "../../utils/strategies/flavors.js";
 import { ActionTool, sourceTurnField } from "../abstract/action.js";
 import * as z from "zod";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
@@ -121,7 +122,7 @@ class KeepStatusQuoTool extends ActionTool<boolean> {
         if (previous) {
           // Load valid flavor keys
           const validFlavors = await loadFlavorDescriptions();
-          const validFlavorKeys = Object.keys(validFlavors);
+          const validFlavorKeys = flavorKeys(validFlavors);
 
           // Extract only flavor columns and metadata
           const flavorData: Record<string, any> = {

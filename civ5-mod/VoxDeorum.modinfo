@@ -28,12 +28,12 @@
   <Blocks />
   <Files>
     <File md5="4BC7A08E88BA22D79F8AD615AC00F891" import="0">SQL/VoxDeorum_Options.sql</File>
-    <File md5="CCB613AD1DB36C5FDAB9AD9B4E0A1DAE" import="0">Text/VoxDeorum_Text.xml</File>
+    <File md5="20DE2FBB832B83E05C70DC8D523C4104" import="0">Text/VoxDeorum_Text.xml</File>
     <File md5="33CA4604421E8178D0D7591CC340CB11" import="0">Text/VoxDeorum_Text.sql</File>
     <File md5="EC57063AC2747B932E023B4F53931150" import="1">Mapscripts/Vox_Deorum.lua</File>
     <File md5="5D7335597E59C93C21783DDB3335B80C" import="0">Lua/VoxDeorumTest.lua</File>
     <File md5="F0B6A6B9470640315AED43F1256FBA91" import="1">Lua/VoxDeorumReference.lua</File>
-    <File md5="5A9C47027F2173934A7352D7C428DA25" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
+    <File md5="6A81D25D48634A30D3435A7D2DB35553" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
     <File md5="6452B033FCDA2F344C0E4D046440F5D5" import="0">UI/HumanControl/VoxDeorumHumanPanel.xml</File>
     <File md5="ACFDDB368B9EA8F33794CED7A289F211" import="1">UI/HumanControl/VoxDeorumHumanTrigger.lua</File>
     <File md5="2DD227A7584D25F8FB5E2A2744F498A3" import="0">UI/HumanControl/VoxDeorumHumanTrigger.xml</File>

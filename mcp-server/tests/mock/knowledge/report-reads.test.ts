@@ -176,7 +176,7 @@ beforeEach(async () => {
     vi.spyOn(getTool(name)!, 'getSummaries').mockResolvedValue([] as any);
   }
   vi.spyOn(strategyLoader, 'loadGrandStrategyDescriptions').mockResolvedValue({ Capitalist: 'Long-term direction' });
-  vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({ Offense: 'Attack', HoldCity: 'Defend' });
+  vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({ Military: { Offense: 'Attack', HoldCity: 'Defend' } });
   client = await connectToolClient(createGetPlayersTool(), createGetCitiesTool(), createGetOptionsTool(),
     createGetMilitaryReportTool(), createGetVictoryProgressTool(), createGetEventsTool(), createGetDiplomaticEventsTool(),
     createGetOpinionsTool(), createGetReportContextTool(), createGetDecisionReportsTool());
@@ -219,7 +219,7 @@ describe('repeatable', () => {
     await recordGame();
     const before = await storeRows();
     const first = { newest: await readAll(0, 'Flavor'), bound: await decision(0, 'Flavor') };
-    expect(first.bound.options.Options.Flavors).toEqual(enabled ? { Offense: 'Attack', HoldCity: 'Defend' } : { Offense: 'Attack' });
+    expect(first.bound.options.Options.Flavors).toEqual({ Military: enabled ? { Offense: 'Attack', HoldCity: 'Defend' } : { Offense: 'Attack' } });
     for (let repeat = 0; repeat < 2; repeat++) {
       expect({ newest: await readAll(0, 'Flavor'), bound: await decision(0, 'Flavor') }).toEqual(first);
     }

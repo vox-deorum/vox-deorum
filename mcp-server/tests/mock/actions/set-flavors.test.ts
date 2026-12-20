@@ -7,6 +7,7 @@
  * The GrandStrategy enum map is injected since the mock tier has no DB.
  */
 
+import * as loader from '../../../src/utils/strategies/loader.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
@@ -165,6 +166,16 @@ describe('set-flavors', () => {
     const pushes = actionPushes();
     expect(pushes).toHaveLength(1);
     expect(pushes[0].replayPrefix).toBeUndefined(); // no replay message when nothing changed
+  });
+
+  it('accepts only advertised names and stores the original flavor', async () => {
+    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Military: { Offense: ['Attack', 'Advance'] } });
+    mockLua({ flavors: { FLAVOR_OFFENSE: 30 } });
+    await client.call({ PlayerID: 0, Flavors: { Attack: 80, Offense: 10 }, Rationale: 'advance' });
+    expect(vi.mocked(LuaFunction.prototype.execute).mock.calls.some(([, values]) =>
+      (values as any)?.FLAVOR_OFFENSE === 80)).toBe(true);
+    expect(await store.getMutableKnowledge('FlavorChanges', 0)).toMatchObject({ Offense: 80 });
+    expect(actionPushes()[0].summary).toContain('Attack');
   });
 
   it('ignores unknown flavor keys not present in flavors.json', async () => {

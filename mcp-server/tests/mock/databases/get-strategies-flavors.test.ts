@@ -29,6 +29,7 @@ vi.mock('../../../src/utils/strategies/loader.js', async (importOriginal) => {
 });
 
 import { gameDatabase, knowledgeManager } from '../../../src/server.js';
+import { resolveFlavors } from '../../../src/utils/strategies/flavors.js';
 import * as strategiesLoader from '../../../src/utils/strategies/loader.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import createGetEconomicStrategyTool from '../../../src/tools/databases/get-economic-strategy.js';
@@ -80,10 +81,23 @@ describe('get-economic-strategies / get-military-strategies', () => {
     vi.spyOn(gameDatabase, 'getDatabase').mockReturnValue(db);
     vi.spyOn(gameDatabase, 'localizeObjects').mockImplementation(async (rows: any) => rows);
     // The JSON loader supplies only descriptions; weights must come from the SQLite flavor tables.
+    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({});
+    vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: true, result: false } as any);
     vi.mocked(strategiesLoader.loadEconomicStrategies)
       .mockResolvedValue(ECONOMIC.map(({ Type, Description }) => ({ Type, Description })) as any);
     vi.mocked(strategiesLoader.loadMilitaryStrategies)
       .mockResolvedValue(MILITARY.map(({ Type, Description }) => ({ Type, Description })) as any);
+  });
+
+  it('maps both strategy weight sets without changing the cached keys or consulting the live game', async () => {
+    const tool = createGetMilitaryStrategyTool();
+    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({
+      Military: { Offense: { default: 'Advance', whenPresent: { Risk: ['Attack', 'Advance'] } }, Risk: 'Risk' },
+    });
+    const enabled = await tool.getSummaries(true);
+    expect(enabled.find(row => row.Type === 'Conquest')).toMatchObject({ Production: { Attack: 10 }, Overall: { Attack: 8 } });
+    expect(await tool.getSummaries(false)).toEqual(expect.arrayContaining(MILITARY));
+    expect(LuaFunction.prototype.execute).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -107,23 +121,28 @@ describe('get-flavors', () => {
     execute = vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: true, result: false } as any);
   });
 
+  it('rejects duplicate public names across categories', () => {
+    expect(() => resolveFlavors({ Army: { Offense: ['Focus', 'Advance'] }, Economy: { Focus: 'Work' } }, false))
+      .toThrow(/duplicate flavor/i);
+  });
+
   it('browses and searches the same catalog by flavor name without a Type field', async () => {
-    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({
+    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({ Military: {
       Offense: 'Tendency toward aggressive military action',
       Defense: 'Tendency to fortify and protect',
       Gold: 'Tendency to prioritize economy',
-    });
+    } });
     const client = await connectToolClient(createGetFlavorsTool());
     try {
       const browsed = await client.call({ MaxResults: 20 });
       expect(browsed.Count).toBe(3);
       expect(browsed.Items.map((item: any) => item.Name).sort()).toEqual(['Defense', 'Gold', 'Offense']);
       expect(browsed.Items.find((item: any) => item.Name === 'Gold'))
-        .toEqual({ Name: 'Gold', Description: 'Tendency to prioritize economy' });
+        .toEqual({ Category: 'Military', Name: 'Gold', Description: 'Tendency to prioritize economy' });
 
       const searched = await client.call({ Search: 'Offense', MaxResults: 20 });
       expect(searched.Count).toBe(1);
-      expect(searched.Items[0]).toEqual({ Name: 'Offense', Description: 'Tendency toward aggressive military action' });
+      expect(searched.Items[0]).toEqual({ Category: 'Military', Name: 'Offense', Description: 'Tendency toward aggressive military action' });
     } finally {
       await client.close();
     }
@@ -138,23 +157,26 @@ describe('get-flavors', () => {
   });
 
   it('lists tactical flavors only while the game enables them', async () => {
-    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({
-      Offense: 'Tendency toward aggressive military action',
+    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({ Military: {
+      Offense: { default: 'Accepts casualties', whenPresent: { Risk: 'Attack', Occupation: 'Occupy' } },
       Risk: 'Accepts losses for a decisive result',
       Occupation: 'Prefers holding captured cities',
       Attrition: 'Wears the enemy down',
       HoldCity: 'Prioritizes defending our own cities',
       HoldGround: 'Holds strategic ground',
-    });
+    } });
     const client = await connectToolClient(createGetFlavorsTool());
     try {
       const disabled = await client.call({ MaxResults: 20 });
       expect(disabled.Items.map((item: any) => item.Name)).toEqual(['Offense']);
 
+      expect(disabled.Items[0].Description).toBe('Accepts casualties');
+
       // A game with the tactical option on refreshes the same client's cached list.
       gameId.mockReturnValue('game-b');
       execute.mockResolvedValue({ success: true, result: true } as any);
       const enabled = await client.call({ MaxResults: 20 });
+      expect(enabled.Items.find((item: any) => item.Name === "Offense").Description).toBe("Attack");
       expect(enabled.Items.map((item: any) => item.Name).sort()).toEqual(
         ['Attrition', 'HoldCity', 'HoldGround', 'Occupation', 'Offense', 'Risk']
       );

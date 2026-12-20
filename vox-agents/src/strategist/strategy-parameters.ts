@@ -480,9 +480,55 @@ function renderOwnCities(cities: CitiesReport | undefined, ownName: string | und
   return `${rendered}\n\nOnly your cities are shown here. Other owners' cities this turn: ${files}.`;
 }
 
+/** Flatten grouped options for flat actions, accepting older saved reports too. */
+export function flatFlavors<T extends string | number>(groups?: Record<string, Record<string, T>>): Record<string, T> {
+  const flat: Record<string, T> = {};
+  for (const [key, group] of Object.entries(groups ?? {})) {
+    if (isRecord(group)) Object.assign(flat, group);
+    else flat[key] = group;
+  }
+  return flat;
+}
+
+/** Keep the overview stable and render each available flavor once beside its current value. */
+export function strategistSections(state: GameState) {
+  if (!state.options) return { overview: undefined, strategy: {}, flavors: "", choices: "" };
+  const { Options, ...strategy } = state.options;
+  if (!Options?.Flavors) return { overview: Options, strategy, flavors: "", choices: "" };
+  const { GrandStrategies, Flavors, ...choices } = Options;
+  const values = flatFlavors(strategy.Strategy?.Flavors);
+  if (strategy.Strategy) {
+    strategy.Strategy = { ...strategy.Strategy };
+    delete strategy.Strategy.Flavors;
+  }
+  const lines = ["# Flavors"];
+  for (const [category, group] of Object.entries(Flavors)) {
+    const entries = isRecord(group) ? group : { [category]: group };
+    if (isRecord(group)) lines.push("", "## " + category);
+    for (const [name, description] of Object.entries(entries)) {
+      const value = values[name];
+      lines.push(`- ${name}${value === undefined ? "" : ` (${value})`}: ${description}`);
+    }
+  }
+  return {
+    overview: { GrandStrategies }, strategy,
+    flavors: lines.length > 1 ? lines.join("\n") : "",
+    choices: renderSection("options", choices),
+  };
+}
+
+/** Reserve the second Claude Code breakpoint for flavors when file directions use the first. */
+export function strategistMessages([overview, flavors, reports]: [string, string, string], files: boolean): ModelMessage[] {
+  const messages: ModelMessage[] = [
+    { role: "system", content: overview, providerOptions: files && flavors ? undefined : { ...cacheBreakpoint } },
+  ];
+  if (flavors) messages.push({ role: "user", content: flavors, providerOptions: { ...cacheBreakpoint } });
+  messages.push({ role: "user", content: reports });
+  return messages;
+}
+
 /**
- * Render the game reports as markdown: the overview (identity, situation, civilization, options)
- * and the reports (strategies, victory progress, players, cities, military, events, turn context).
+ * Render the stable overview, optional inline flavor list and changing reports as markdown.
  * The simple strategist and the evaluator strategist read this text.
  *
  * @param options - `events` replaces the events report, by default the decision window's.
@@ -495,11 +541,11 @@ export function renderStrategistReports(
   parameters: StrategistParameters,
   state: GameState,
   { events = state.mergedEvents ?? state.events, fileMode = false }: { events?: unknown; fileMode?: boolean } = {},
-): [overview: string, reports: string] {
+): [overview: string, flavors: string, reports: string] {
   const { YouAre, ...SituationData } = parameters.metadata || {};
-  const { Options, ...Strategy } = state.options || {};
+  const { overview, flavors, choices, strategy } = strategistSections(state);
   const sectionData: [SectionKey, unknown][] = [
-    ["strategies", Strategy],
+    ["strategies", strategy],
     ["victory", state.victory],
     ["players", state.players],
     ["cities", state.cities],
@@ -508,6 +554,7 @@ export function renderStrategistReports(
   ];
   const relayed = fileMode && isRecord(events) ? filterRelayedReports(events as ConsolidatedEventsReport) : {};
   const reports = [
+    ...(choices ? [choices] : []),
     ...sectionData
       .filter(([key]) => !fileMode || key !== "events")
       .map(([key, data]) => fileMode && key === "cities"
@@ -523,8 +570,8 @@ ${renderSection("situation", SituationData)}
 
 ${renderSection("civilization", YouAre)}
 
-${renderSection("options", Options)}
-`.trim(), reports.join("\n\n").trim()];
+${renderSection("options", overview)}
+`.trim(), flavors, reports.join("\n\n").trim()];
 }
 
 /**

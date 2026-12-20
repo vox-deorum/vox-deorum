@@ -161,10 +161,19 @@ local function currentGrandStrategy()
 	return m_options and m_options.Strategy and m_options.Strategy.GrandStrategy or nil
 end
 
-local function currentFlavor(key)
+-- Grouped flavor descriptions by literal category name; empty when unavailable.
+local function flavorDescriptions()
+	local options = m_options and m_options.Options
+	local flavors = options and options.Flavors
+	if type(flavors) ~= "table" then return {} end
+	return flavors
+end
+
+-- Current value of a public flavor in its category; sparse entries default to 50.
+local function currentFlavor(category, key)
 	local flavors = m_options and m_options.Strategy and m_options.Strategy.Flavors
-	local value = flavors and tonumber(flavors[key])
-	return value or 50
+	local group = flavors and flavors[category]
+	return group and tonumber(group[key]) or 50
 end
 
 local function currentTech()
@@ -214,23 +223,6 @@ local function currentRelationship(civName)
 end
 
 -- ====================================================== category definitions
-
--- Panel-only readability grouping; the LLM receives flavors as a flat list.
--- Groups are organized by human decision intent.
-local FLAVOR_GROUPS = {
-	{ titleKey = "TXT_KEY_VD_HUMAN_FLAVOR_GROUP_EXPANSION",
-	  keys = { "Expansion", "Growth", "TileImprovement", "Infrastructure", "NavalGrowth",
-	           "NavalTileImprovement", "WaterConnection" } },
-	{ titleKey = "TXT_KEY_VD_HUMAN_FLAVOR_GROUP_ECONOMY",
-	  keys = { "Production", "Gold", "Science", "Culture", "Happiness", "GreatPeople",
-	           "Wonder", "Religion", "Diplomacy", "Spaceship", "Espionage" } },
-	{ titleKey = "TXT_KEY_VD_HUMAN_FLAVOR_GROUP_DOCTRINE",
-	  keys = { "Mobilization", "Offense", "Defense", "CityDefense", "MilitaryTraining", "UseNuke",
-	           "Risk", "Occupation", "Attrition", "HoldCity", "HoldGround" } },
-	{ titleKey = "TXT_KEY_VD_HUMAN_FLAVOR_GROUP_COMPOSITION",
-	  keys = { "Recon", "Ranged", "Mobile", "Nuke", "Naval", "NavalRecon",
-	           "Air", "AirCarrier", "Antiair", "Airlift" } },
-}
 
 -- Panel-only readability grouping; the LLM receives persona as a flat list.
 -- Groups are organized by human decision intent.
@@ -283,21 +275,11 @@ local function listChanges()
 		table.insert(changes, Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_CAT_STRATEGY") .. ": "
 			.. displayNameFor(currentGrandStrategy() or "None") .. " -> " .. displayNameFor(s.GrandStrategy))
 	end
-	for _, group in ipairs(FLAVOR_GROUPS) do
-		for _, key in ipairs(group.keys) do
+	for category, flavors in pairs(flavorDescriptions()) do
+		for key in pairs(flavors) do
 			if s.Flavors[key] ~= nil then
-				table.insert(changes, displayNameFor(key) .. ": " .. currentFlavor(key) .. " -> " .. s.Flavors[key])
+				table.insert(changes, displayNameFor(key) .. ": " .. currentFlavor(category, key) .. " -> " .. s.Flavors[key])
 			end
-		end
-	end
-	-- Flavors outside the known groups (future-proofing) still count.
-	for key, value in pairs(s.Flavors) do
-		local known = false
-		for _, group in ipairs(FLAVOR_GROUPS) do
-			for _, k in ipairs(group.keys) do if k == key then known = true end end
-		end
-		if not known then
-			table.insert(changes, displayNameFor(key) .. ": " .. currentFlavor(key) .. " -> " .. value)
 		end
 	end
 	if s.Technology ~= nil then
@@ -395,10 +377,11 @@ local function categorySummary(id)
 		local n = countKeys(s.Flavors)
 		if n > 0 then return Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_SUM_CHANGES", n) end
 		local total, customized = 0, 0
-		local flavors = m_options and m_options.Strategy and m_options.Strategy.Flavors or {}
-		for _, value in pairs(flavors) do
-			total = total + 1
-			if tonumber(value) ~= 50 then customized = customized + 1 end
+		for category, flavors in pairs(flavorDescriptions()) do
+			for key in pairs(flavors) do
+				total = total + 1
+				if currentFlavor(category, key) ~= 50 then customized = customized + 1 end
+			end
 		end
 		return Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_SUM_FLAVORS", total, customized)
 	elseif id == "research" then
@@ -695,16 +678,16 @@ end
 
 -- Collapsible group header; member rows added after it are shown/hidden as a
 -- unit (stacks skip hidden children). countChanged feeds the right-hand meta.
-local function addGroup(titleKey, defaultOpen, memberCount, countChanged)
+local function addGroup(title, defaultOpen, memberCount, countChanged)
 	local ctrl = {}
 	ContextPtr:BuildInstanceForControl("GroupInstance", ctrl, Controls.PaneStack)
-	ctrl.GroupTitle:LocalizeAndSetText(titleKey)
-	if m_groupOpen[titleKey] == nil then m_groupOpen[titleKey] = defaultOpen end
+	ctrl.GroupTitle:SetText(title)
+	if m_groupOpen[title] == nil then m_groupOpen[title] = defaultOpen end
 
-	local group = { ctrl = ctrl, titleKey = titleKey, members = {} }
+	local group = { ctrl = ctrl, title = title, members = {} }
 
 	local function applyVisibility()
-		local open = m_groupOpen[titleKey]
+		local open = m_groupOpen[title]
 		ctrl.Arrow:SetText(open and "-" or "+")
 		for _, box in ipairs(group.members) do box:SetHide(not open) end
 	end
@@ -720,7 +703,7 @@ local function addGroup(titleKey, defaultOpen, memberCount, countChanged)
 	end
 
 	ctrl.Button:RegisterCallback(Mouse.eLClick, function()
-		m_groupOpen[titleKey] = not m_groupOpen[titleKey]
+		m_groupOpen[title] = not m_groupOpen[title]
 		applyVisibility()
 		recalcPane()
 	end)
@@ -1008,22 +991,20 @@ end
 
 local function renderFlavorsPane()
 	addText(Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_FLAVORS_INTRO"))
-	local descriptions = m_options and m_options.Options and m_options.Options.Flavors
-	if type(descriptions) ~= "table" or next(descriptions) == nil then
+	local descriptions = flavorDescriptions()
+	if next(descriptions) == nil then
 		addText(Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_PANE_EMPTY"))
 		return
 	end
 
-	-- Grouped sliders; flavors the report carries but the groups don't know go
-	-- into a trailing "other" group so nothing the LLM could touch is hidden.
-	local seen = {}
-	local function addFlavorGroup(titleKey, keys, defaultOpen)
+	-- Build a collapsible group in Lua iteration order.
+	local function addFlavorGroup(category, flavors, defaultOpen)
 		local present = {}
-		for _, key in ipairs(keys) do
-			if descriptions[key] ~= nil then table.insert(present, key) end
+		for key, description in pairs(flavors) do
+			if description ~= nil then table.insert(present, key) end
 		end
 		if #present == 0 then return end
-		local group = addGroup(titleKey, defaultOpen, #present, function()
+		local group = addGroup(category, defaultOpen, #present, function()
 			local n = 0
 			for _, key in ipairs(present) do
 				if m_staged.Flavors[key] ~= nil then n = n + 1 end
@@ -1031,17 +1012,16 @@ local function renderFlavorsPane()
 			return n
 		end)
 		for _, key in ipairs(present) do
-			seen[key] = true
 			local flavorKey = key
 			local row = addSliderRow({
 				name = displayNameFor(flavorKey),
-				desc = toMarkup(descriptions[flavorKey]),
+				desc = toMarkup(flavors[flavorKey]),
 				min = 0, max = 100, step = 5, valueKind = VALUE_KIND_FLAVOR,
-				getCurrent = function() return currentFlavor(flavorKey) end,
+				getCurrent = function() return currentFlavor(category, flavorKey) end,
 				getStaged = function() return m_staged.Flavors[flavorKey] end,
 				setStaged = function(v)
-					if v == nil then v = currentFlavor(flavorKey) end
-					stageValue("Flavors", flavorKey, v, currentFlavor(flavorKey))
+					if v == nil then v = currentFlavor(category, flavorKey) end
+					stageValue("Flavors", flavorKey, v, currentFlavor(category, flavorKey))
 				end,
 			})
 			table.insert(group.members, row.Box)
@@ -1049,16 +1029,8 @@ local function renderFlavorsPane()
 		group.applyVisibility()
 	end
 
-	for _, group in ipairs(FLAVOR_GROUPS) do
-		addFlavorGroup(group.titleKey, group.keys, true)
-	end
-	local leftovers = {}
-	for key in pairs(descriptions) do
-		if not seen[key] then table.insert(leftovers, key) end
-	end
-	table.sort(leftovers)
-	if #leftovers > 0 then
-		addFlavorGroup("TXT_KEY_VD_HUMAN_GROUP_OTHER", leftovers, true)
+	for category, flavors in pairs(descriptions) do
+		addFlavorGroup(category, flavors, true)
 	end
 end
 
@@ -1179,7 +1151,7 @@ local function renderPersonaPane()
 			if tonumber(persona[key]) ~= nil then table.insert(present, key) end
 		end
 		if #present == 0 then return end
-		local group = addGroup(titleKey, defaultOpen, #present, function()
+		local group = addGroup(Locale.ConvertTextKey(titleKey), defaultOpen, #present, function()
 			local n = 0
 			for _, key in ipairs(present) do
 				if m_staged.Persona[key] ~= nil then n = n + 1 end

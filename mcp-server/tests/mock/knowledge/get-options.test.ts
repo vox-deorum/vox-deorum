@@ -79,9 +79,9 @@ beforeEach(async () => {
   vi.spyOn(getTool('getEconomicStrategy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(getTool('getMilitaryStrategy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(strategyLoader, 'loadGrandStrategyDescriptions').mockResolvedValue({ Capitalist: 'Long-term direction' });
-  vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({
+  vi.spyOn(strategyLoader, 'loadFlavorDescriptions').mockResolvedValue({ Military: {
     Offense: 'Attack preference', HoldCity: 'City defense preference',
-  });
+  } });
   client = await connectToolClient(tool);
   vi.mocked(LuaFunction.prototype.execute).mockClear();
 });
@@ -190,7 +190,7 @@ describe('get-options: recorded instructions', () => {
     await round(99_000_050);
     const none = await client.call({ PlayerID: 0, Mode: 'Flavor' });
     expect(none.Strategy).toEqual({ Flavors: {} });
-    expect(none.Options.Flavors).toEqual({ Offense: 'Attack preference' });
+    expect(none.Options.Flavors).toEqual({ Military: { Offense: 'Attack preference' } });
     expect(none).not.toHaveProperty('Relationships');
 
     await steered(100_000_010, {}, {
@@ -201,12 +201,12 @@ describe('get-options: recorded instructions', () => {
     for (const capture of [false, true]) {
       if (capture) await round(100_000_050);
       const flavors = await client.call({ PlayerID: 0, Mode: 'Flavor' });
-      expect(flavors.Strategy).toEqual({ GrandStrategy: 'Capitalist', Flavors: { Offense: 72 }, Rationale: 'Protect border cities' });
+      expect(flavors.Strategy).toEqual({ GrandStrategy: 'Capitalist', Flavors: { Military: { Offense: 72 } }, Rationale: 'Protect border cities' });
       expect(flavors.Relationships).toEqual({ Greece: { Public: 10, Private: -5, Rationale: 'Wary of Greece', UpdatedTurn: 100 } });
     }
 
     useTimeline(store, 'tactical-timeline', true);
-    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy.Flavors).toEqual({ Offense: 72, HoldCity: 80 });
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy.Flavors).toEqual({ Military: { Offense: 72, HoldCity: 80 } });
 
     await round(101_000_050, {}, { Flavors: { Flavors: {}, Cleared: true, Rationale: '', Turn: 101 } });
     // The captured grand strategy stays; the cleared flavors and their reason go.
@@ -217,10 +217,10 @@ describe('get-options: recorded instructions', () => {
   it('does not substitute the requested grand strategy or explain a captured mismatch in Flavor mode', async () => {
     const flavors = { Flavors: { Offense: 72 }, GrandStrategy: 'Conquest', Rationale: 'Attack', Turn: 99 };
     await round(99_000_050, {}, { Flavors: flavors });
-    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy).toEqual({ Flavors: { Offense: 72 } });
+    expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy).toEqual({ Flavors: { Military: { Offense: 72 } } });
     await steered(100_000_010);
     expect((await client.call({ PlayerID: 0, Mode: 'Flavor' })).Strategy).toEqual({
-      GrandStrategy: 'Capitalist', Flavors: { Offense: 72 },
+      GrandStrategy: 'Capitalist', Flavors: { Military: { Offense: 72 } },
     });
   });
 

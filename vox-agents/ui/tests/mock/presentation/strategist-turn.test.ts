@@ -136,6 +136,33 @@ describe('buildStrategistTurn', () => {
     expect(find(result.persona, 'Loyalty')).toMatchObject({ next: 2, state: 'failed' })
   })
 
+  it('flattens flavor options and values grouped by category while keeping flat action arguments', () => {
+    const spans = llmSpans({
+      Strategy: {
+        GrandStrategy: 'Spaceship',
+        Flavors: {
+          Military: { Offense: 30, Defense: 40 },
+          Economy: { Gold: 60 },
+        },
+      },
+      Options: {
+        Flavors: {
+          Military: { Offense: 'Attack', Defense: 'Defend' },
+          Economy: { Gold: 'Wealth', Trade: 'Trade routes' },
+        },
+      },
+    }, [
+      { tool: 'set-flavors', input: { Flavors: { Offense: 55, Gold: 70 } } },
+    ])
+    const result = buildStrategistTurn(spans[0]!, spans)
+
+    expect(result.flavors.map(f => f.key)).toEqual(['Offense', 'Defense', 'Gold', 'Trade'])
+    expect(find(result.flavors, 'Offense')).toMatchObject({ label: 'Offense', current: 30, next: 55, state: 'applied' })
+    expect(find(result.flavors, 'Defense')).toMatchObject({ current: 40, next: undefined, state: 'same' })
+    expect(find(result.flavors, 'Gold')).toMatchObject({ current: 60, next: 70, state: 'applied' })
+    expect(find(result.flavors, 'Trade')).toMatchObject({ current: undefined, next: undefined, state: 'same' })
+  })
+
   it('displays Strategy-mode choices, including clearing a strategy list', () => {
     const spans = llmSpans({ Strategy: {
       GrandStrategy: 'Spaceship', EconomicStrategies: ['Expand'], MilitaryStrategies: ['Defend'],
