@@ -32,8 +32,7 @@ const spyResultWords = new Map([
   ['Detected', 'spotted'], ['Identified', 'identified'], ['Killed', 'killed'], ['KilledNotIdentified', 'killed'],
 ]);
 
-type TeamEvidence = { players: Set<number>; bySummaryId: Map<number, number> };
-const teamEvidenceByContext = new WeakMap<FactBuildContext, TeamEvidence>();
+const teamEvidenceByContext = new WeakMap<FactBuildContext, Map<number, number>>();
 
 /** Convert a projected payload field to camel case, including acronyms such as ID. */
 export function camelCase(field: string): string {
@@ -61,25 +60,22 @@ function payloadValue(field: string, value: unknown): unknown {
   return value;
 }
 
-/** Index team facts tied to readable player observations or static identity metadata. */
-function teamEvidence(context: FactBuildContext): TeamEvidence {
+/** Index the team of each readable diplomacy row by its player summary ID, once per context. */
+function teamEvidence(context: FactBuildContext): Map<number, number> {
   const existing = teamEvidenceByContext.get(context);
   if (existing) return existing;
-  const players = new Set(Object.keys(context.metadata.playerIdentities ?? {}).map(Number));
   const bySummaryId = new Map<number, number>();
   const diplomacy = context.evidence.diplomacy;
   for (const row of [...(diplomacy?.baseline ?? []), ...(diplomacy?.history ?? [])]) {
-    players.add(row.subjectID);
     bySummaryId.set(row.source.id, row.teamID);
   }
-  const index = { players, bySummaryId };
-  teamEvidenceByContext.set(context, index);
-  return index;
+  teamEvidenceByContext.set(context, bySummaryId);
+  return bySummaryId;
 }
 
 /** Read team membership only from the dated player row or its recorded identity. */
 export function observedTeamId(row: NewspaperSnapshot, context: FactBuildContext): number | undefined {
-  return context.metadata.playerIdentities?.[row.subjectID]?.teamId ?? teamEvidence(context).bySummaryId.get(row.source.id);
+  return context.metadata.playerIdentities?.[row.subjectID]?.teamId ?? teamEvidence(context).get(row.source.id);
 }
 
 /** Link visible members of each requested team, requiring dated evidence for every team. */

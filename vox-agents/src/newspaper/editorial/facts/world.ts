@@ -100,7 +100,7 @@ function civilizationSeries(cutoff: FactBuildContext) {
 
   /** Read the major designation only for a player with a visible observation. */
   function isMajor(id: number): boolean {
-    return (cutoff.metadata.playerIdentities?.[id]?.major ?? majors.get(id) ?? (id < 22)) && id !== 63;
+    return cutoff.metadata.playerIdentities?.[id]?.major ?? majors.get(id) ?? (id < 22);
   }
 
   /** Fold national counts and city events in recorded order, then check which majors still have cities. */

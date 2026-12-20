@@ -58,7 +58,7 @@ export function isCapture(event: NewspaperEvent): boolean {
 }
 
 /** Test whether an observation or event has the named coordinates. */
-export function onPlot(plot: Plot, other: Plot | undefined): boolean {
+function onPlot(plot: Plot, other: Plot | undefined): boolean {
   return plot.x === other?.x && plot.y === other.y;
 }
 
