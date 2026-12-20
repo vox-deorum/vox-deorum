@@ -238,7 +238,7 @@ Only `--headless` autoplay accepts `retention`, on Windows and Linux, for new ga
 | --- | --- | --- |
 | `gameDatabase` | `false` | `true` publishes the archived MCP game database, `<gameID>_<time>.db`. |
 | `seatTelemetry` | `false` | `true` publishes each seat's telemetry database, `<gameID>-player-<N>.db`. |
-| `rlRecording` | `false` | `true` turns RL capture on for every launch of the game and publishes `<gameID>.zip`. With `false`, capture stays off even when the launcher sets `VOX_RL_CAPTURE=1`. |
+| `rlRecording` | `false` | `true` turns RL capture on for every launch of the game and publishes `<gameID>.zip`. Omitting the field or the entire section leaves capture off. Environment settings cannot enable it. |
 | `saves` | `"final"` | `"final"` publishes the victory save, `<gameID>_<time>.Civ5Save`. With `--load` that is the new victory save, never the loaded file. `"none"` publishes no save. |
 | `logs` | `false` | `true` publishes the game server's run folders under `<gameID>-logs/<run folder>/`, without the copied game assets and caches, even ones a locked file kept on disk. Service logs stay in their usual folders. |
 
@@ -263,7 +263,7 @@ Only `--headless` autoplay accepts `retention`, on Windows and Linux, for new ga
 
 For a fresh headless autoplay run, the launcher can set `VD_AUTOPLAY_DIR` to a shared experiment directory, such as `/results/hard-ai`. The JSON config's `name` still selects the archive group. A worker claims games from the experiment's `seating.json` until no place is free; the numeric repetition count or `auto` applies to the whole experiment. It renews each claim once a minute, including during recovery and shutdown, and logs shared progress when it enters and leaves the loop.
 
-The worker keeps its working files private and uses the complete private archive and final seat checks above for every game. With `retention`, it publishes the selected files and summary; without that section, it publishes the game database, final seat snapshots, victory save and the RL ZIP when `VOX_RL_CAPTURE=1`, with no summary. For experiment `hard-ai` and config name `self-play`, the final folder is `/results/hard-ai/mcp-server/archive/self-play/<gameID>/`. The filenames inside stay the same.
+The worker keeps its working files private and uses the complete private archive and final seat checks above for every game. With `retention`, it publishes the selected files and summary; without that section, it publishes the game database, final seat snapshots and victory save, with no summary or recording. For experiment `hard-ai` and config name `self-play`, the final folder is `/results/hard-ai/mcp-server/archive/self-play/<gameID>/`. The filenames inside stay the same.
 
 Publication copies the file selection to a temporary folder under the experiment's `staging/` directory. The seating manager checks ownership of the claim and attached game ID under the shared lock, renames the folder into the archive and records completion. The final folder is proof of completion even if the worker is lost before the state update. A failed attempt leaves its local files and releases the claim for retry. After the host has safely stopped, the worker can take another claim even when live crash recovery was exhausted; fatal validation or a host that cannot be confirmed stopped ends the worker.
 

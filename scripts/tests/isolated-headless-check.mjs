@@ -50,7 +50,7 @@ function launch(suffix) {
   console.log('Launch ' + suffix + ':', dir);
   const child = spawn(process.env.ComSpec, ['/d', '/c', 'scripts\\vox-deorum.cmd', 'strategist', '--config', configName, '--headless'], {
     cwd: root,
-    env: { ...process.env, VD_ISOLATED_RUN_DIR: dir, VOX_RL_CAPTURE: '1', VOX_RL_CAPTURE_PLAYERS: '0,1' },
+    env: { ...process.env, VD_ISOLATED_RUN_DIR: dir, VOX_RL_CAPTURE_PLAYERS: '0,1' },
     stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
   });
   console.log('Wrapper PID:', child.pid);
@@ -238,6 +238,7 @@ try {
   await mkdir(configDir, { recursive: true });
   await writeFile(configFile, JSON.stringify({
     name: checkId, type: 'strategist', autoPlay: true, repetition: 1,
+    retention: { rlRecording: true },
     llmPlayers: { 1: { strategist: 'none-strategist' } },
     randomSeeds: { map: 12345, sync: 67890 },
     game: { mapSize: 'Duel', mapScript: 'Assets\\Maps\\Continents.lua', cityStates: 0, speed: 'Quick' },

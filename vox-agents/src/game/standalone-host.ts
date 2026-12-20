@@ -141,6 +141,8 @@ async function pruneRun(runDir: string): Promise<void> {
 function gameEnvironment(userDir: string, portable: boolean, retention?: ResolvedRetention): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...(portable ? wineEnvironment() : {}),
+    // The DLL reads this switch at load. Never inherit the parent's recording choice.
+    VOX_RL_CAPTURE: retention?.rlRecording ? '1' : '0',
     VOX_RL_CAPTURE_ROOT: process.env.VOX_RL_CAPTURE_ROOT
       ? resolve(process.env.VOX_RL_CAPTURE_ROOT) : join(userDir, 'VoxDeorumRL'),
     VOX_DEORUM_PIPE_NAME: process.env.gamepipe_ID || process.env.VOX_DEORUM_PIPE_NAME,
@@ -148,11 +150,9 @@ function gameEnvironment(userDir: string, portable: boolean, retention?: Resolve
     VOX_DEORUM_PAUSE_MUTEX_NAME: process.env.VOX_DEORUM_PAUSE_MUTEX_NAME,
   };
   const keys = portable ? [] : ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
-  for (const key of [...keys, 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
+  for (const key of [...keys, 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
-  // A retained game's config decides capture on every launch, whatever the launcher's environment says.
-  if (retention) env.VOX_RL_CAPTURE = retention.rlRecording ? '1' : '0';
   return env;
 }
 

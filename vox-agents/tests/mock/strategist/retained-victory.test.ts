@@ -177,9 +177,9 @@ describe('named headless victory', () => {
   it('publishes a complete private archive without retention or a summary', async () => {
     vi.stubEnv('VOX_RL_CAPTURE', '1');
     const { s, manager, activeClaim } = session(undefined, {}, undefined, true);
-    await win(s, complete({ recordingPath: '/data/G1-archive-1/G1.zip' }));
+    await win(s, complete({}));
     expect(publishClaimedGame).toHaveBeenCalledWith(expect.objectContaining({
-      retention: { gameDatabase: true, seatTelemetry: true, rlRecording: true, saves: 'final', logs: false },
+      retention: { gameDatabase: true, seatTelemetry: true, rlRecording: false, saves: 'final', logs: false },
       seats: [snapshot.archive], summary: undefined,
     }), manager, activeClaim);
     expect(standalone.close).toHaveBeenCalledBefore(vi.mocked(publishClaimedGame));

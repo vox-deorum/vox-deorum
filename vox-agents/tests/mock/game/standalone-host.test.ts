@@ -141,10 +141,10 @@ describe('StandaloneHost', () => {
     }
   });
 
-  it('leaves capture to the environment and passes no retention without the section', async () => {
+  it('disables inherited capture when the retention section is absent', async () => {
     vi.stubEnv('VOX_RL_CAPTURE', '1');
     await host.startGame('StartGame.lua');
-    expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('1');
+    expect(vi.mocked(spawn).mock.lastCall![2]?.env?.VOX_RL_CAPTURE).toBe('0');
     expect(vi.mocked(prepareStandalone).mock.lastCall![0].retention).toBeUndefined();
     const { runDir } = vi.mocked(prepareStandalone).mock.lastCall![0];
     await host.close(async () => child.emit('close', 0));

@@ -62,8 +62,7 @@ if not exist "!CIV5_PATH!\!CIV5_EXE!" (
 echo Using executable: !CIV5_EXE!
 
 :: Ensure steam_appid.txt exists so the game launches directly instead of
-:: being re-parented through Steam, which drops our environment (notably
-:: VOX_RL_CAPTURE) from the game process. Creation failures are ignored.
+:: being re-parented through Steam. Creation failures are ignored.
 if not exist "!CIV5_PATH!\steam_appid.txt" (
     (echo 8930)> "!CIV5_PATH!\steam_appid.txt" 2>nul
 )

@@ -78,11 +78,11 @@ if [[ $runtime == docker ]]; then
       --user "$(id -u):$(id -g)" -v "$PWD/results:/results" \
       -v "$config_path:/opt/vd-config.json:ro" \
       -e "VD_CONFIG_NAME=$config_name" "${forward[@]}" \
-      -e VOX_RL_CAPTURE "${image:-vd-auto:local}" "${args[@]}"
+      "${image:-vd-auto:local}" "${args[@]}"
   fi
   exec docker run --rm --init --network none --stop-timeout 60 \
     --user "$(id -u):$(id -g)" -v "$PWD/results:/results" \
-    -e VOX_RL_CAPTURE vd-auto:local "${args[@]}"
+    vd-auto:local "${args[@]}"
 fi
 
 # The default contained /tmp can be smaller than a Wine prefix. Give each
@@ -102,8 +102,8 @@ if [[ $named == 1 ]]; then
     --bind "$PWD/results:/results" \
     --bind "$config_path:/opt/vd-config.json:ro" \
     --env "VD_CONFIG_NAME=$config_name" \
-    --env "VOX_RL_CAPTURE=${VOX_RL_CAPTURE:-0}" "${image:-vd-auto.sif}" "${args[@]}"
+    "${image:-vd-auto.sif}" "${args[@]}"
 else
   apptainer run --containall --cleanenv --workdir "$scratch" \
-    --bind "$PWD/results:/results" --env "VOX_RL_CAPTURE=${VOX_RL_CAPTURE:-0}" vd-auto.sif "$@"
+    --bind "$PWD/results:/results" vd-auto.sif "$@"
 fi

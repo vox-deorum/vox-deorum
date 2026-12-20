@@ -166,17 +166,14 @@ describe('named experiment publication', () => {
     return { archive: archive(), retention, seats: [join(attempt, 'G1-player-7.db')], runDirs: [run], summary };
   }
 
-  it.each([
-    [false, ['G1-player-7.db', 'G1_1.db', 'G1_2.Civ5Save']],
-    [true, ['G1-player-7.db', 'G1.zip', 'G1_1.db', 'G1_2.Civ5Save']],
-  ])('publishes the complete archive without a summary (capture=%s)', async (capture, files) => {
-    vi.stubEnv('VOX_RL_CAPTURE', capture ? '1' : '0');
+  it('omits recordings and summaries without retention even with capture in the environment', async () => {
+    vi.stubEnv('VOX_RL_CAPTURE', '1');
     const manager = worker();
     const claim = (await manager.claimNextCell())!;
     await manager.attachGameID(claim, 'G1');
     destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
     expect(await publishClaimedGame(selection(fullArchiveRetention()), manager, claim)).toBe(true);
-    expect(await published()).toEqual(files);
+    expect(await published()).toEqual(['G1-player-7.db', 'G1_1.db', 'G1_2.Civ5Save']);
     expect(await worker().getCellStatusCounts()).toMatchObject({ completed: 1, inProgress: 0 });
     expect(await readdir(join(root, 'results', 'hard-ai', 'staging'))).toEqual([]);
   });

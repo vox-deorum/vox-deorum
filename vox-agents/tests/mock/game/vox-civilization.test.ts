@@ -393,7 +393,7 @@ describe('VoxCivilization (mock tier)', () => {
       delete process.env.VOX_TEST_SECRET;
     });
 
-    it('carries the capture switches into the launch script child and drops the rest of our env', async () => {
+    it('passes only Windows system variables and ignores inherited capture switches', async () => {
       process.env.VOX_RL_CAPTURE = '1';
       process.env.VOX_RL_DANGER_TRACE = '1';
       // Stand-in for the secrets our environment can carry (API keys and friends).
@@ -413,13 +413,11 @@ describe('VoxCivilization (mock tier)', () => {
 
       expect(started).toBe(true);
       const options = mSpawn.mock.calls[0][2];
-      // The capture opt-in rides along with the Windows system baseline...
-      expect(options?.env?.VOX_RL_CAPTURE).toBe('1');
-      expect(options?.env?.VOX_RL_DANGER_TRACE).toBe('1');
+      expect(options?.env?.VOX_RL_CAPTURE).toBeUndefined();
+      expect(options?.env?.VOX_RL_DANGER_TRACE).toBeUndefined();
       expect(options?.env?.SystemRoot).toBe(process.env.SystemRoot);
-      // ...and nothing else from our environment does.
       expect(options?.env?.VOX_TEST_SECRET).toBeUndefined();
-      const allowed = ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir', 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE'];
+      const allowed = ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
       expect(Object.keys(options?.env ?? {}).every((key) => allowed.includes(key))).toBe(true);
 
       civ.destroy();

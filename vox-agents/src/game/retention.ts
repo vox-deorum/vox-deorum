@@ -28,12 +28,9 @@ export const retentionDefaults: ResolvedRetention = {
   gameDatabase: false, seatTelemetry: false, rlRecording: false, saves: 'final', logs: false,
 };
 
-/** Named workers without retention still need a complete private archive, with the DLL's capture switch. */
+/** Named workers without retention still need a complete private archive, without RL capture. */
 export function fullArchiveRetention(): ResolvedRetention {
-  return {
-    gameDatabase: true, seatTelemetry: true, saves: 'final', logs: false,
-    rlRecording: process.env.VOX_RL_CAPTURE?.startsWith('1') ?? false,
-  };
+  return { ...retentionDefaults, gameDatabase: true, seatTelemetry: true };
 }
 
 /**
