@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-/** Own an isolated mock-DLL bridge for this real-tier run. */
+/** Own an isolated mock-DLL bridge for this mock-bridge run. */
 let bridgeServiceProcess: ChildProcess | undefined;
 let bridgeDirectory: string | undefined;
 let bridgeClosed: Promise<void> | undefined;
@@ -57,6 +57,10 @@ async function stopBridgeService(): Promise<void> {
 
 /** Start an isolated mock bridge and publish its URL to test workers. */
 export async function setup(): Promise<void> {
+  // Inherited real-game bindings must not redirect the mock DLL's bridge, its mutex or the MCP servers under test.
+  for (const key of ['gamepipe_TCP_PORT', 'VOX_DEORUM_PAUSE_MUTEX_NAME', 'VD_ISOLATED_RUN_DIR', 'DB_GAME_DATA_PATH']) {
+    delete process.env[key];
+  }
   bridgeDirectory = await mkdtemp(path.join(tmpdir(), 'vox-mcp-bridge-test-'));
   const shutdownFile = path.join(bridgeDirectory, 'shutdown-url.txt');
   const bridgeId = `vox-deorum-mcp-test-${process.pid}-${randomUUID()}`;

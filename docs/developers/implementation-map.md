@@ -33,13 +33,13 @@ No module owns the paths below. Leave them alone:
 ## mcp tools
 
 - **Docs:** `docs/developers/mcp-server/overview.md`, `docs/developers/mcp-server/tools.md`, `docs/developers/mcp-server/configuration.md`, `docs/developers/mcp-server/bridge.md`, `docs/developers/mcp-server/influence.md`, `mcp-server/README.md`, `mcp-server/docs/tactical-ai-influence.md`, `mcp-server/docs/diplomacy/`, `mcp-server/docs/flavors/`, `mcp-server/docs/influence/`.
-- **Tests and fixtures:** `mcp-server/tests/mock/actions/`, `mcp-server/tests/mock/bridge/`, `mcp-server/tests/mock/diplomacy/`, `mcp-server/tests/mock/general/`, `mcp-server/tests/mock/http/`, `mcp-server/tests/mock/server/`, `mcp-server/tests/mock/utils/`, `mcp-server/tests/mock/helpers.ts`, `mcp-server/tests/mock/tool-client.ts`, `mcp-server/tests/real/bridge/`, `mcp-server/tests/real/client.test.ts`, `mcp-server/tests/real/tools/actions/`, `mcp-server/tests/real/tools/general/`, `mcp-server/tests/fixtures/server-process.ts`, `mcp-server/tests/fixtures/start-bridge.ts`, `mcp-server/tests/fixtures/start-source-stdio.ts`, `mcp-server/tests/mock.setup.ts`, `mcp-server/tests/setup.ts`, `mcp-server/tests/real.setup.ts`, `mcp-server/tests/real-source-bootstrap.ts`, `mcp-server/vitest.config.ts`.
+- **Tests and fixtures:** `mcp-server/tests/mock/actions/`, `mcp-server/tests/mock/bridge/`, `mcp-server/tests/mock/diplomacy/`, `mcp-server/tests/mock/general/`, `mcp-server/tests/mock/http/`, `mcp-server/tests/mock/server/`, `mcp-server/tests/mock/utils/`, `mcp-server/tests/mock/helpers.ts`, `mcp-server/tests/mock/tool-client.ts`, `mcp-server/tests/mock-bridge/` except `mcp-server/tests/mock-bridge/tools/knowledge/` and `mcp-server/tests/mock-bridge/tools/databases/`, `mcp-server/tests/real/` except `mcp-server/tests/real/tools/knowledge/` and `mcp-server/tests/real/tools/databases/`, `mcp-server/tests/fixtures/server-process.ts`, `mcp-server/tests/fixtures/start-bridge.ts`, `mcp-server/tests/fixtures/start-source-stdio.ts`, `mcp-server/tests/mock.setup.ts`, `mcp-server/tests/setup.ts`, `mcp-server/tests/real-source-bootstrap.ts`, `mcp-server/vitest.config.ts`.
 - **Code and configuration:** `mcp-server/src/bridge/`, `mcp-server/src/diplomacy/`, `mcp-server/src/utils/`, the files directly in `mcp-server/src/`, `mcp-server/src/tools/actions/`, `mcp-server/src/tools/base.ts`, `mcp-server/src/tools/index.ts`, `mcp-server/src/tools/general/` except `search-database.ts`, `mcp-server/src/tools/abstract/` except `database-query.ts`, `mcp-server/src/tools/knowledge/inspect-deal.ts`, `mcp-server/src/tools/knowledge/read-transcript.ts`, `mcp-server/lua/inspect-deal.lua`, `mcp-server/lua/post-notification.lua`, and `.eslintrc.json`, `config.json`, `package.json`, `tsconfig.json`, `typedoc.json` in `mcp-server/`.
 
 ## mcp knowledge
 
 - **Docs:** `docs/developers/mcp-server/knowledge/`.
-- **Tests and fixtures:** `mcp-server/tests/mock/knowledge/`, `mcp-server/tests/real/tools/knowledge/`, `mcp-server/tests/fixtures/knowledge.ts`, `mcp-server/tests/fixtures/report-store.ts`, `scripts/tests/event-capture-probe.*`, `scripts/tests/mcp-*.lua`.
+- **Tests and fixtures:** `mcp-server/tests/mock/knowledge/`, `mcp-server/tests/mock-bridge/tools/knowledge/`, `mcp-server/tests/real/tools/knowledge/`, `mcp-server/tests/fixtures/knowledge.ts`, `mcp-server/tests/fixtures/report-store.ts`, `scripts/tests/event-capture-probe.*`, `scripts/tests/mcp-*.lua`.
 - **Code and configuration:** `mcp-server/src/knowledge/` except `mcp-server/src/knowledge/schema/events/`, `mcp-server/src/tools/knowledge/` except `inspect-deal.ts`, `read-transcript.ts`, `get-newspaper-evidence.ts` and `newspaper-publication.ts`, and `mcp-server/lua/` except `inspect-deal.lua`, `post-notification.lua` and `get-table-checksums.lua`.
 
 ## mcp knowledge schemas
@@ -51,7 +51,7 @@ No module owns the paths below. Leave them alone:
 ## mcp database
 
 - **Docs:** `docs/developers/mcp-server/database/`.
-- **Tests and fixtures:** `mcp-server/tests/mock/database/`, `mcp-server/tests/mock/databases/`, `mcp-server/tests/mock/tools/`, `mcp-server/tests/real/tools/databases/`, `mcp-server/tests/fixtures/game-database.ts`.
+- **Tests and fixtures:** `mcp-server/tests/mock/database/`, `mcp-server/tests/mock/databases/`, `mcp-server/tests/mock/tools/`, `mcp-server/tests/mock-bridge/tools/databases/`, `mcp-server/tests/real/tools/databases/`, `mcp-server/tests/fixtures/game-database.ts`.
 - **Code and configuration:** `mcp-server/src/database/`, `mcp-server/src/tools/databases/`, `mcp-server/src/tools/abstract/database-query.ts`, `mcp-server/src/tools/general/search-database.ts`, `mcp-server/docs/database/export-schemas.js`, `mcp-server/lua/get-table-checksums.lua`, `mcp-server/docs/strategies/` except `event-categories.json`.
 
 ## newspaper editorial

@@ -1,11 +1,8 @@
-/**
- * Test file to verify MCP Agents connectivity
- */
-
+/** MCP capabilities and tool listing over the run's actual transport. */
 import { describe, it, expect } from 'vitest';
 import { mcpClient } from '../setup.js';
 
-describe('MCP Agents Connection', () => {
+describe('MCP connection to the live game', () => {
   it('should retrieve server capabilities', async () => {
     const capabilities = mcpClient.getServerCapabilities();
     expect(capabilities).toMatchObject({ tools: expect.any(Object) });

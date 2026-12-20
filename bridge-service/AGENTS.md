@@ -7,7 +7,7 @@ The Bridge Service connects the game DLL to HTTP clients and streams game events
 Run from `bridge-service/`: `npm run dev`, `npm run build`, `npm run type-check`, and `npm run lint`.
 
 - Put routine tests in `tests/mock/`. Run `npm test` (also `npm run test:mock`), `npm run test:watch`, or `npm run test:coverage` without Civ V. Use `npm run start:mock` to exercise the running service without the game.
-- Reserve `tests/real/` and `npm run test:real` for checks that need a live Civ V DLL. Keep the IPC tests sequential; the mock uses one connection.
+- Reserve `tests/real/` and `npm run test:real` for checks that need the real DLL. The command starts a private headless game and needs this checkout's Release build; see [real-tier tests](../docs/developers/testing.md#real-tier-tests-with-a-private-headless-game). Reach the Bridge Service through `realTierRun().bridge`, never a configured port. Keep the IPC tests sequential; the mock uses one connection.
 
 ## Rules
 

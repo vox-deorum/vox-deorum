@@ -59,7 +59,7 @@ beforeAll(async () => {
     }
     globalMockDLL = globalState.mockDLL;
   } else {
-    console.log('🎮 Using real DLL connection (make sure Civ5 is running)');
+    console.log('🎮 Using the real-tier run\'s private Bridge Service and headless game');
   }
 }, 10000); // 10 second timeout for setup
 

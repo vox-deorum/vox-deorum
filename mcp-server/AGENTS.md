@@ -7,8 +7,8 @@ The MCP Server exposes game state and controls to agents. See the [developer ove
 Run from `mcp-server/`: `npm run dev`, `npm run build`, `npm run type-check`, and `npm run lint`.
 
 - `npm test` (also `npm run test:mock`) runs the default suite without Civ V. Put tests under `tests/mock/`, or `tests/newspaper/` for newspaper behavior. Use `npm run test:watch` or `npm run test:coverage` as needed.
-- Check tool and server changes on both HTTP and stdio. The default tier includes both transport contracts. `npm run test:real` (default HTTP) and `npm run test:stdio` run `tests/real/` against the actual services backed by a mock DLL. Some existing cases still expect live game data; see [test tiers](../docs/developers/testing.md#mcp-server-both-transports).
-- Test the tool contract through an MCP client. Use `tests/mock/tool-client.ts` in mock tests or the `mcpClient` from `tests/setup.ts` in the real tier. Keep IPC test files sequential.
+- Check tool and server changes on both HTTP and stdio. The default tier includes both transport contracts. `npm run test:mock-bridge` and `npm run test:mock-bridge:stdio` run `tests/mock-bridge/` against the actual services backed by a mock DLL and fixture data, without a game. `npm run test:real` (HTTP) and `npm run test:stdio` run `tests/real/` against a private headless game and need this checkout's Release build; see [test tiers](../docs/developers/testing.md#mcp-server-both-transports).
+- Test the tool contract through an MCP client. Use `tests/mock/tool-client.ts` in mock tests, `tests/mock-bridge/setup.ts` in the mock-bridge tier or the `mcpClient` from `tests/setup.ts` in the real tier. Real-tier tests compare with the live game, read through Lua, instead of fixed values. Keep IPC test files sequential.
 
 ## Rules
 

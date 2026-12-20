@@ -1,28 +1,47 @@
 import { defineConfig } from 'vitest/config'
 
-// tests/mock/** is the default tier. It needs no bridge or game: tools run against
-// in-memory stores, and a few suites start the source server over real HTTP and stdio
-// transports with external managers stubbed. Set USE_MOCK=false to run tests/real/**,
-// which boots the source mcp-server (tests/setup.ts) against the real bridge-service on
-// a mock DLL (tests/real.setup.ts spawns tests/fixtures/start-bridge.ts). The stack
-// bottoms out at the mock DLL, so the real tier needs no Civilization V game.
-const useMock = process.env.USE_MOCK !== 'false'
+// Three tiers, chosen by the npm scripts:
+// - mock (default): tests/mock/** and tests/newspaper/** need no bridge or game. Tools run against in-memory
+//   stores, and a few suites start the source server over real HTTP and stdio with external managers stubbed.
+// - mock-bridge (TEST_TIER=mock-bridge): tests/mock-bridge/** boots the source MCP server against a separate
+//   Bridge Service on a mock DLL (tests/mock-bridge/global-setup.ts) with a controlled database and knowledge.
+// - real (USE_MOCK=false, through scripts/tests/real-tier.mjs): tests/real/** runs against a private headless
+//   game that scripts/tests/real-tier-game.ts starts beside the isolated launcher's Bridge Service.
+const tier = process.env.USE_MOCK === 'false' ? 'real' : process.env.TEST_TIER === 'mock-bridge' ? 'mock-bridge' : 'mock'
+const tierSettings = {
+  mock: {
+    include: ['tests/mock/**/*.test.ts', 'tests/newspaper/**/*.test.ts'],
+    setupFiles: ['./tests/mock.setup.ts'],
+    globalSetup: [],
+    testTimeout: 15000,
+    hookTimeout: 30000,
+  },
+  'mock-bridge': {
+    include: ['tests/mock-bridge/**/*.test.ts'],
+    setupFiles: ['./tests/mock-bridge/setup.ts'],
+    globalSetup: ['./tests/mock-bridge/global-setup.ts'],
+    testTimeout: 15000,
+    hookTimeout: 30000, // Bridge spawn can take a while
+  },
+  real: {
+    include: ['tests/real/**/*.test.ts'],
+    setupFiles: ['./tests/setup.ts'],
+    globalSetup: ['../scripts/tests/real-tier-game.ts'],
+    testTimeout: 60000, // Live game queries
+    hookTimeout: 240000, // A stdio MCP Server binds the game for each file
+  },
+}[tier]
 
 export default defineConfig({
   envDir: false,
   test: {
     environment: 'node',
-    include: useMock ? ['tests/mock/**/*.test.ts', 'tests/newspaper/**/*.test.ts'] : ['tests/real/**/*.test.ts'],
-    // The shared server/client setup and the bridge-spawning global setup are real-tier only.
-    setupFiles: useMock ? ['./tests/mock.setup.ts'] : ['./tests/setup.ts'],
-    globalSetup: useMock ? [] : ['./tests/real.setup.ts'],
+    ...tierSettings,
     coverage: {
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.d.ts'],
       reporter: ['text', 'lcov', 'html']
     },
-    testTimeout: 15000, // Extended timeout for IPC operations
-    hookTimeout: 30000, // Bridge spawn (real tier) can take a while
     retry: process.env.CI ? 1 : 0,
     // One worker runs test files sequentially; each file still gets fresh modules.
     pool: 'forks',

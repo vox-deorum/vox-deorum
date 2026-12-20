@@ -10,6 +10,8 @@ The server reads its configuration from three sources, in order of precedence:
 
 Loading happens once at startup in `mcp-server/src/utils/config.ts`, which exports a single frozen config object that the rest of the server imports. A missing `config.json` is fine, and a malformed one logs an error and is skipped rather than stopping the server. Two settings break the simple precedence rule; see [Precedence exceptions](#precedence-exceptions).
 
+The [private headless real-tier tests](../testing.md#real-tier-tests-with-a-private-headless-game) skip `config.json`, using the launcher's private environment and built-in defaults.
+
 A `config.json` looks like this:
 
 ```json
@@ -69,7 +71,7 @@ Two environment variables are one-way, because of how `config.ts` combines them:
 
 - `MCP_SHUTDOWN_URL_FILE`: if set, the HTTP transport writes its real shutdown URL to this file once it is listening, so a launcher can discover the running server without scraping logs. Read directly in `mcp-server/src/http.ts` rather than through `config.ts`. See [overview.md](overview.md).
 - `NODE_ENV`: `production` switches the logger to JSON output; `test` suppresses the `process.exit` calls in the HTTP shutdown path so a test run can shut the server down without killing the runner.
-- `TEST_TRANSPORT` and `USE_MOCK` are consumed by the test harness, not the server. See [testing.md](../testing.md).
+- `TEST_TRANSPORT`, `TEST_TIER` and `USE_MOCK` are consumed by the test harness, not the server. See [testing.md](../testing.md).
 
 ## Settings that are not configurable
 

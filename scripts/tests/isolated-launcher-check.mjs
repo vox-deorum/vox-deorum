@@ -1,71 +1,70 @@
 /** Repeatable Windows ownership and discovery check, using no actual game or installed inputs. */
 import assert from 'node:assert/strict';
-import { spawn, execFileSync } from 'node:child_process';
-import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, realpath, writeFile, access, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { defaultOwners, occupyDefaults, terminateOwner } from './isolated-check-helpers.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-// The fake checkout sits in the system temp folder, since the launcher limits run directory paths.
-// The launcher expands 8.3 short names such as JOHNCH~1, so compare against the long path.
-const fixture = await realpath(await mkdtemp(join(tmpdir(), 'vd-launcher-')));
-await mkdir(join(fixture, 'scripts'));
-for (const name of ['vox-deorum.cmd', 'isolated-run.ps1', 'isolated-job.cs', 'tests/isolated-service-fixture.mjs']) {
-  await cp(join(root, 'scripts', name), join(fixture, 'scripts', name.split('/').at(-1)));
-}
 const services = ['bridge-service', 'mcp-server', 'vox-agents'];
-for (const name of services) {
-  await mkdir(join(fixture, name, 'src'), { recursive: true });
-  await writeFile(join(fixture, name, 'src', 'index.ts'), '');
-  await writeFile(join(fixture, name, 'package.json'), JSON.stringify({
-    scripts: { start: 'node ../scripts/isolated-service-fixture.mjs', strategist: 'node ../scripts/isolated-service-fixture.mjs' },
-  }));
+
+/**
+ * Create a fake checkout with the actual launchers and real-tier runner, fake services, and the service fixture in
+ * Vitest's place. It sits in the system temp folder, since the launcher limits run directory paths.
+ */
+async function makeCheckout() {
+  // The launcher expands 8.3 short names such as JOHNCH~1, so compare against the long path.
+  const checkout = await realpath(await mkdtemp(join(tmpdir(), 'vd-launcher-')));
+  await mkdir(join(checkout, 'scripts', 'tests'), { recursive: true });
+  for (const name of ['vox-deorum.cmd', 'isolated-run.ps1', 'isolated-job.cs', 'tests/isolated-service-fixture.mjs']) {
+    await cp(join(root, 'scripts', name), join(checkout, 'scripts', name.split('/').at(-1)));
+  }
+  await cp(join(root, 'scripts', 'tests', 'real-tier.mjs'), join(checkout, 'scripts', 'tests', 'real-tier.mjs'));
+  await mkdir(join(checkout, 'node_modules', 'vitest'), { recursive: true });
+  await cp(join(root, 'scripts', 'tests', 'isolated-service-fixture.mjs'), join(checkout, 'node_modules', 'vitest', 'vitest.mjs'));
+  for (const name of services) {
+    await mkdir(join(checkout, name, 'src'), { recursive: true });
+    await writeFile(join(checkout, name, 'src', 'index.ts'), '');
+    await writeFile(join(checkout, name, 'package.json'), JSON.stringify({
+      scripts: { start: 'node ../scripts/isolated-service-fixture.mjs', strategist: 'node ../scripts/isolated-service-fixture.mjs' },
+    }));
+  }
+  return checkout;
 }
 
-/** Get the owner PIDs of listeners on a port without connecting to them. */
-function owners(port) {
-  return execFileSync('netstat.exe', ['-ano', '-p', 'tcp'], { encoding: 'utf8' }).split(/\r?\n/)
-    .map(line => line.match(new RegExp('^\\s*TCP\\s+\\S+:' + port + '\\s+\\S+\\s+LISTENING\\s+(\\d+)\\s*$')))
-    .filter(Boolean).map(match => Number(match[1])).sort();
+/** Give a fake checkout the Release server file the real-tier runner requires. */
+async function addServer(checkout) {
+  await mkdir(join(checkout, 'temp', 'vp64', 'release', 'bin'), { recursive: true });
+  await writeFile(join(checkout, 'temp', 'vp64', 'release', 'bin', 'VP64Server.exe'), '');
 }
 
-let requests = 0;
+const fixture = await makeCheckout();
+// A second checkout, which may launch while the first holds its lock.
+const other = await makeCheckout();
+await addServer(other);
+
 let passed = false;
-const listeners = [];
+let defaults;
 const runs = [];
-/** Occupy a default only when no existing listener holds it. */
-async function occupy(port) {
-  if (owners(port).length) return;
-  const server = createServer((req, res) => {
-    requests++;
-    res.end('fixture');
-  });
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, '127.0.0.1', resolve);
-  });
-  listeners.push(server);
-}
 
-/** Wait for a specific file in a fresh launch, failing if its wrapper exits. */
+/** Wait for a specific file in a fresh launch, failing if its wrapper exits without it. */
 async function waitFile(run, name, ms = 60_000) {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
-    assert.equal(run.child.exitCode, null, run.output);
     try { return await readFile(join(run.dir, name), 'utf8'); } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
+    assert.equal(run.child.exitCode, null, run.output);
     await delay(100);
   }
   throw new Error('Timed out waiting for ' + name + ': ' + run.output);
 }
 
-/** Invoke the actual cmd launcher in the fake checkout with deliberately conflicting inherited settings. */
-function launch(name, scenario, args = ['strategist', '--headless'], save) {
-  const dir = name && join(fixture, 'temp', 'checks', name);
-  const env = {
+/** Settings that would point a launch at the shared defaults, which the launcher must replace. */
+function conflicting(scenario) {
+  return {
     ...process.env,
     PORT: '5000', HOST: 'localhost', MCP_PORT: '4000', MCP_HOST: 'localhost',
     MCP_ENDPOINT: 'http://localhost:4000/mcp', MCP_TRANSPORT: 'stdio', WEBUI_PORT: '5000',
@@ -73,13 +72,10 @@ function launch(name, scenario, args = ['strategist', '--headless'], save) {
     gamepipe_ID: 'shared', gamepipe_TCP_PORT: '4000', VOX_DEORUM_PAUSE_MUTEX_NAME: 'TurnByTurn',
     VD_AUTOPLAY_DIR: 'shared', VD_TEST_SCENARIO: scenario || '',
   };
-  if (dir) env.VD_ISOLATED_RUN_DIR = dir;
-  else delete env.VD_ISOLATED_RUN_DIR;
-  if (save) env.VD_ISOLATED_LOAD_SAVE = save;
-  else delete env.VD_ISOLATED_LOAD_SAVE;
-  const child = spawn(process.env.ComSpec, ['/d', '/c', 'scripts\\vox-deorum.cmd', ...args], {
-    cwd: fixture, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
-  });
+}
+
+/** Collect a started launcher's output and exit, so the check can wait on it and stop it on failure. */
+function track(child, dir) {
   const run = { dir, child, output: '', exited: new Promise(resolve => child.once('close', resolve)) };
   runs.push(run);
   child.stdout.on('data', data => { run.output += data; });
@@ -87,14 +83,90 @@ function launch(name, scenario, args = ['strategist', '--headless'], save) {
   return run;
 }
 
-/** Terminate only the helper identified by this fresh run and its creation time. */
-async function terminateOwner(run) {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command',
-    '$o = Get-Content -LiteralPath $env:VD_TEST_OWNER -Raw | ConvertFrom-Json; ' +
-    '$p = Get-Process -Id $o.pid -ErrorAction Stop; ' +
-    'if ($p.StartTime.ToUniversalTime().ToString(\'o\') -ne $o.startTime) { throw \'Owner PID was reused\' }; ' +
-    'Stop-Process -InputObject $p -Force'],
-  { env: { ...process.env, VD_TEST_OWNER: join(run.dir, 'owner.json') }, encoding: 'utf8' });
+/** Invoke the actual cmd launcher in the fake checkout with deliberately conflicting inherited settings. */
+function launch(name, scenario, args = ['strategist', '--headless'], save) {
+  const dir = name && join(fixture, 'temp', 'checks', name);
+  const env = conflicting(scenario);
+  if (dir) env.VD_ISOLATED_RUN_DIR = dir;
+  else delete env.VD_ISOLATED_RUN_DIR;
+  if (save) env.VD_ISOLATED_LOAD_SAVE = save;
+  else delete env.VD_ISOLATED_LOAD_SAVE;
+  const child = spawn(process.env.ComSpec, ['/d', '/c', 'scripts\\vox-deorum.cmd', ...args], {
+    cwd: fixture, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+  });
+  return track(child, dir);
+}
+
+/**
+ * Invoke the actual real-tier runner the way a workspace's npm script does, with conflicting inherited
+ * settings, an inherited run directory, a save to load and fixture or capture switches it must all drop.
+ * The runner chooses the run directory, so the run learns it from the runner's output.
+ */
+function realTier(checkout, scenario, gameId, [suite, transport, ...args]) {
+  const env = {
+    ...conflicting(scenario),
+    VD_ISOLATED_RUN_DIR: join(checkout, 'temp', 'checks', 'inherited'), VD_ISOLATED_LOAD_SAVE: join(checkout, 'shared.Civ5Save'),
+    NODE_ENV: 'production', TEST_TIER: 'mock', USE_MOCK: 'true', TEST_TRANSPORT: 'shared', TEST_PAUSE_MUTEX_NAME: 'shared',
+    FIXTURE_REPORT_STORE: 'shared', VOX_RL_CAPTURE: '1', MCP_SHUTDOWN_URL_FILE: join(checkout, 'shared.url'),
+    VD_TEST_GAME_ID: gameId, INIT_CWD: checkout,
+  };
+  const child = spawn(process.execPath, [join(checkout, 'scripts', 'tests', 'real-tier.mjs'), suite, transport, ...args], {
+    cwd: join(checkout, suite), env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+  });
+  const run = track(child, undefined);
+  child.stdout.on('data', () => {
+    run.dir ??= run.output.match(/; run directory (.*\S)\s*$/m)?.[1];
+  });
+  return run;
+}
+
+/** Wait until the real-tier runner has named its run directory. */
+async function named(run) {
+  const deadline = Date.now() + 30_000;
+  while (!run.dir) {
+    assert.ok(Date.now() < deadline && run.child.exitCode === null, 'No run directory: ' + run.output);
+    await delay(100);
+  }
+  return run.dir;
+}
+
+/** The fixture's knowledge store files for one test game, as the runner sees them. */
+function store(checkout, gameId) {
+  return [gameId + '.db', gameId + '.db-wal'].map(name => join(checkout, 'mcp-server', 'data', name));
+}
+
+/**
+ * Check what the launcher handed the stand-in Vitest run: the selected arguments, the workspace, the private
+ * endpoints and only the MCP Server its transport needs, with every inherited setting replaced or dropped.
+ */
+async function checkTestRun(run, suite, transport, args) {
+  const vitest = JSON.parse(await waitFile(run, 'vitest.env.json'));
+  const { endpoints } = vitest;
+  assert.equal(vitest.cwd, suite);
+  assert.deepEqual(vitest.args, ['run', ...args]);
+  assert.equal(vitest.BRIDGE_SERVICE_URL, endpoints.bridge);
+  assert.notEqual(new URL(endpoints.bridge).port, '5000');
+  assert.equal(vitest.gamepipe_ID, endpoints.gamepipe);
+  assert.equal(Number(vitest.gamepipe_TCP_PORT), endpoints.gameTcpPort);
+  assert.equal(vitest.VOX_DEORUM_PAUSE_MUTEX_NAME, endpoints.pauseMutex);
+  assert.equal(vitest.EVENTPIPE_NAME, endpoints.eventPipe);
+  assert.equal(vitest.DB_DOCUMENTS_PATH, join(run.dir, 'Documents'));
+  assert.equal(vitest.USE_MOCK, 'false');
+  assert.equal(vitest.TEST_TRANSPORT, transport);
+  for (const key of ['VD_AUTOPLAY_DIR', 'VD_ISOLATED_LOAD_SAVE', 'TEST_TIER', 'NODE_ENV', 'TEST_PAUSE_MUTEX_NAME', 'FIXTURE_REPORT_STORE', 'VOX_RL_CAPTURE']) {
+    assert.equal(vitest[key], undefined, key);
+  }
+  assert.equal(vitest.MCP_SHUTDOWN_URL_FILE, join(run.dir, 'mcp-server.url'));
+  if (transport === 'http') {
+    assert.equal(vitest.MCP_ENDPOINT, endpoints.mcp);
+    assert.notEqual(new URL(endpoints.mcp).port, '4000');
+  } else {
+    assert.equal(endpoints.mcp, undefined);
+    assert.equal(vitest.MCP_ENDPOINT, undefined);
+  }
+  const pids = [vitest.pid, JSON.parse(await waitFile(run, 'bridge-service.env.json')).pid];
+  if (transport === 'http') pids.push(JSON.parse(await waitFile(run, 'mcp-server.env.json')).pid);
+  return pids;
 }
 
 /** Wait for the launcher to exit within the bounded cleanup window. */
@@ -167,9 +239,7 @@ async function normal(name, scenario, { args = ['strategist', '--headless'], sav
 }
 
 try {
-  await occupy(4000);
-  await occupy(5000);
-  const original = [owners(4000), owners(5000)];
+  defaults = await occupyDefaults();
   await finish(launch(null), 1);
   await finish(launch('desktop', '', ['strategist']), 1);
   await finish(launch('wait', '', ['strategist', '--headless', '-w']), 1);
@@ -227,7 +297,7 @@ try {
   await waitFile(abrupt, 'endpoints.json');
   const pids = await Promise.all(services.map(async name => JSON.parse(await waitFile(abrupt, name + '.env.json')).pid));
   pids.push(Number(await waitFile(abrupt, 'grandchild.pid')));
-  await terminateOwner(abrupt);
+  terminateOwner(abrupt.dir);
   const code = await Promise.race([abrupt.exited, delay(15_000, null, { ref: false })]);
   assert.notEqual(code, null, 'abrupt launcher did not exit');
   assert.notEqual(code, 0);
@@ -236,10 +306,79 @@ try {
   for (const name of ['endpoints.json', 'endpoints.tmp', 'bridge-service.url', 'mcp-server.url', 'vox-agents.url', 'stop', 'owner.json']) {
     await rm(join(abrupt.dir, name), { force: true });
   }
-  assert.deepEqual([owners(4000), owners(5000)], original);
-  assert.equal(requests, 0);
+
+  // Real-tier test mode, through the runner the workspaces' npm scripts call.
+  const missing = realTier(fixture, '', 'check-missing', ['mcp-server', 'http']);
+  await finish(missing, 1);
+  assert.match(missing.output, /Missing this checkout's Release server/);
+  await addServer(fixture);
+  // A passing stdio run passes the selected file to Vitest, starts only the Bridge and removes its test game's store.
+  // A file named from the repository root, where npm was invoked, reaches Vitest as an absolute path.
+  const selected = join(fixture, 'mcp-server', 'tests', 'real', 'client.test.ts');
+  await mkdir(join(fixture, 'mcp-server', 'tests', 'real'), { recursive: true });
+  await writeFile(selected, '');
+  let test = realTier(fixture, '', 'check-pass', ['mcp-server', 'stdio', 'mcp-server/tests/real/client.test.ts', '--reporter=dot', 'tests/real']);
+  await finish(test, 0);
+  await gone(await checkTestRun(test, 'mcp-server', 'stdio', [selected, '--reporter=dot', 'tests/real']));
+  await access(join(test.dir, 'bridge-service.stopped'));
+  await assert.rejects(access(join(test.dir, 'mcp-server.env.json')));
+  for (const file of store(fixture, 'check-pass')) await assert.rejects(access(file));
+  assert.match(test.output, /Removed the test game's knowledge store/);
+  // Vitest's failure code reaches the caller, and the failing game's store stays for diagnosis.
+  test = realTier(fixture, 'test-fail', 'check-fail', ['bridge-service', 'http']);
+  await finish(test, 3);
+  await gone(await checkTestRun(test, 'bridge-service', 'http', []));
+  for (const name of ['bridge-service', 'mcp-server']) {
+    assert.equal(await readFile(join(test.dir, name + '.stopped'), 'utf8'), 'true', 'discovery removed before shutdown');
+  }
+  for (const file of store(fixture, 'check-fail')) await access(file);
+  assert.match(test.output, /Kept the test game's knowledge store for diagnosis/);
+  // A store that existed before the run is never removed.
+  const earlier = store(fixture, 'check-earlier')[0];
+  await writeFile(earlier, 'earlier');
+  test = realTier(fixture, '', 'check-earlier', ['mcp-server', 'http']);
+  await finish(test, 0);
+  await gone(await checkTestRun(test, 'mcp-server', 'http', []));
+  assert.equal(await readFile(earlier, 'utf8'), 'earlier');
+  assert.match(test.output, /its files existed before this run/);
+  // Processes left after Vitest passes fail the run, and the job stops them.
+  test = realTier(fixture, 'test-leak', 'check-leak', ['mcp-server', 'http']);
+  await finish(test, 1);
+  assert.match(test.output, /still running after the tests finished/);
+  await gone([...await checkTestRun(test, 'mcp-server', 'http', []), Number(await readFile(join(test.dir, 'grandchild.pid'), 'utf8'))]);
+  // A private service that exits during the tests fails the run.
+  test = realTier(fixture, 'test-service-exit', 'check-exit', ['mcp-server', 'http']);
+  await finish(test, 1);
+  assert.match(test.output, /bridge-service exited unexpectedly/);
+  await gone(await checkTestRun(test, 'mcp-server', 'http', []));
+  // While one run holds this checkout, a second launch of either kind is refused before it creates a run directory,
+  // but a separate checkout runs alongside.
+  const held = realTier(fixture, 'test-hang', 'check-hang', ['mcp-server', 'stdio']);
+  await named(held);
+  const heldPids = await checkTestRun(held, 'mcp-server', 'stdio', []);
+  const busy = /Another isolated launch is running in this checkout/;
+  await refused(realTier(fixture, '', 'check-busy', ['bridge-service', 'http']), busy);
+  await refused(launch('busy'), busy);
+  const beside = realTier(other, '', 'check-beside', ['bridge-service', 'http']);
+  await finish(beside, 0);
+  await gone(await checkTestRun(beside, 'bridge-service', 'http', []));
+  for (const file of store(other, 'check-beside')) await assert.rejects(access(file));
+  assert.equal(held.child.exitCode, null, 'the held run ended early: ' + held.output);
+  // Cancelling a run stops its tests and services and fails it.
+  await writeFile(join(held.dir, 'stop'), '');
+  await finish(held, 1);
+  assert.match(held.output, /The real-tier run was cancelled/);
+  await gone(heldPids);
+  // The lock is released with the run, so the checkout accepts the next launch.
+  test = realTier(fixture, '', 'check-after', ['bridge-service', 'http']);
+  await finish(test, 0);
+  await gone(await checkTestRun(test, 'bridge-service', 'http', []));
+
+  assert.deepEqual(defaultOwners(), defaults.original);
+  assert.equal(defaults.requests, 0);
   passed = true;
-  console.log('PASS: private discovery, staged --load save, startup failure, stop and job kill; default listeners unchanged.');
+  console.log('PASS: private discovery, staged --load save, startup failure, stop and job kill, real-tier test mode, '
+    + 'store cleanup and checkout lock; default listeners unchanged.');
 } finally {
   // A failing assertion must still stop this test's runs.
   for (const run of runs) {
@@ -248,7 +387,7 @@ try {
       await writeFile(join(run.dir, 'stop'), '').catch(() => {});
       await Promise.race([run.exited, delay(210_000, null, { ref: false })]);
       if (run.child.exitCode === null) {
-        await terminateOwner(run);
+        terminateOwner(run.dir);
         await Promise.race([run.exited, delay(15_000, null, { ref: false })]);
       }
     }
@@ -256,8 +395,10 @@ try {
       throw new Error('Fixture launcher did not exit: ' + run.dir);
     }
   }
-  for (const listener of listeners) listener.close();
-  // Keep a failed run's fake checkout for diagnosis; a passing run leaves nothing in the temp folder.
-  if (passed) await rm(fixture, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  else console.log('Fixture diagnostics retained in ' + fixture);
+  defaults?.close();
+  // Keep a failed run's fake checkouts for diagnosis; a passing run leaves nothing in the temp folder.
+  for (const checkout of [fixture, other]) {
+    if (passed) await rm(checkout, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    else console.log('Fixture diagnostics retained in ' + checkout);
+  }
 }

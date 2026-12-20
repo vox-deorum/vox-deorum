@@ -72,6 +72,22 @@ describe('game TCP port', () => {
     expect(loadConfig(configPath).gamepipe).toEqual({ id: 'game-b', tcpPort: 7803 });
   });
 
+  it('ignores the local config file during a private real-tier run', () => {
+    writeConfig('{ "id": "shared", "tcpPort": "invalid" }');
+    vi.stubEnv('VD_REAL_TEST_SUITE', 'bridge-service');
+    vi.stubEnv('VD_ISOLATED_JOB', 'private-job');
+    vi.stubEnv('VD_ISOLATED_RUN_DIR', folder);
+    vi.stubEnv('gamepipe_TCP_PORT', '7803');
+    vi.stubEnv('gamepipe_ID', 'private-game');
+    const readFile = vi.spyOn(fs, 'readFileSync');
+    try {
+      expect(loadConfig(configPath).gamepipe).toEqual({ id: 'private-game', tcpPort: 7803 });
+      expect(readFile).not.toHaveBeenCalledWith(configPath, expect.anything());
+    } finally {
+      readFile.mockRestore();
+    }
+  });
+
   it.each([['null'], ['""'], ['"7801"'], ['[7801]'], ['0'], ['65536'], ['1.5'], ['-1'], ['true'], ['{}']])(
     'stops startup on gamepipe.tcpPort %s in config.json',
     (value) => {

@@ -1,104 +1,34 @@
 /**
- * Real-tier server setup. Every suite gets a real MCP server and client, while
- * the bridge and Civ database remain controlled test fixtures.
+ * Real-tier client setup. Each test file connects its own MCP client to the run's headless game: over HTTP to
+ * the launcher's MCP Server, or over stdio to a source MCP Server child that closes before the next file.
  */
-
 import { afterAll, beforeAll } from 'vitest';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { readPublishedUrl } from './fixtures/server-process.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import {
+  connectMcp, realTierRun, verifyBridgePairing, verifyGame,
+  type GameEvent, type McpConnection, type RealTierRun,
+} from '../../scripts/tests/real-tier-mcp.js';
 
 process.env.NODE_ENV = 'test';
 
+const run: RealTierRun = realTierRun();
+const gameId = process.env.VD_REAL_GAME_ID;
+const prefix = process.env.VD_REAL_GAME_PREFIX;
+let connection: McpConnection | undefined;
 let mcpClient: Client;
-let closeTransport: () => Promise<void>;
-let shutdownFileDirectory: string | undefined;
-let fixtureCleanup: (() => Promise<void>) | undefined;
-let knowledgeFixtureCleanup: (() => Promise<void>) | undefined;
-let originalShutdownFile: string | undefined;
+let gameEvents: GameEvent[] = [];
 
 beforeAll(async () => {
-  const fixture = await import('./fixtures/game-database.js');
-  const { gameDatabase, knowledgeManager } = await import('../src/server.js');
-  fixtureCleanup = await fixture.configureGameDatabase(gameDatabase);
-  const knowledgeFixture = await import('./fixtures/knowledge.js');
-  knowledgeFixtureCleanup = await knowledgeFixture.configureKnowledgeManager(knowledgeManager);
-
-  mcpClient = new Client({ name: 'test-client', version: '1.0.0' });
-  switch (process.env.TEST_TRANSPORT ?? 'http') {
-    case 'stdio': {
-      const { config } = await import('../src/utils/config.js');
-      config.transport.type = 'stdio';
-      config.bridgeService.eventPipe.enabled = false;
-      await mcpClient.connect(new StdioClientTransport({
-        command: process.execPath,
-        args: ['--import', 'tsx', 'tests/real-source-bootstrap.ts'],
-        env: {
-          ...process.env,
-          MCP_TRANSPORT: 'stdio',
-          TEST_TRANSPORT: 'stdio',
-        },
-        cwd: process.cwd(),
-      }));
-      closeTransport = () => mcpClient.close();
-      break;
-    }
-    case 'http': {
-      shutdownFileDirectory = await mkdtemp(join(tmpdir(), 'vox-mcp-real-'));
-      const shutdownFile = join(shutdownFileDirectory, 'shutdown-url.txt');
-      originalShutdownFile = process.env.MCP_SHUTDOWN_URL_FILE;
-      process.env.MCP_SHUTDOWN_URL_FILE = shutdownFile;
-
-      const { config } = await import('../src/utils/config.js');
-      config.transport.type = 'http';
-      config.transport.host = '127.0.0.1';
-      config.transport.port = 0;
-      config.bridgeService.eventPipe.enabled = false;
-      const { startHttpServer } = await import('../src/http.js');
-      const closeServer = await startHttpServer();
-      closeTransport = async () => {
-        await mcpClient.close();
-        await closeServer();
-      };
-
-      // startHttpServer returns only after initialization, so the server is ready here.
-      const shutdownUrl = await readPublishedUrl(shutdownFile);
-      await mcpClient.connect(new StreamableHTTPClientTransport(
-        new URL(shutdownUrl.replace('/shutdown', '/mcp'))
-      ));
-      break;
-    }
-    default:
-      throw new Error(`Unknown transport type: ${process.env.TEST_TRANSPORT}`);
-  }
-
-  // Both transports finish initialization before accepting the client, so tools are listed at once.
-  const { tools } = await mcpClient.listTools();
-  if (!tools.some(tool => tool.name === 'search-database')) throw new Error('MCP server did not expose its tools');
-}, 30000);
-
-afterAll(async () => {
-  try {
-    await closeTransport?.();
-  } finally {
-    try {
-      await knowledgeFixtureCleanup?.();
-    } finally {
-      try {
-        await fixtureCleanup?.();
-      } finally {
-        if (originalShutdownFile === undefined) delete process.env.MCP_SHUTDOWN_URL_FILE;
-        else process.env.MCP_SHUTDOWN_URL_FILE = originalShutdownFile;
-        if (shutdownFileDirectory) {
-          await rm(shutdownFileDirectory, { recursive: true, force: true });
-        }
-      }
-    }
-  }
+  if (!gameId || !prefix) throw new Error('The real-tier global setup did not record the test game');
+  connection = await connectMcp(run, 'real-tier-test', 180_000, gameId);
+  mcpClient = connection.client;
+  gameEvents = connection.events;
+  await verifyGame(connection, prefix);
+  await verifyBridgePairing(run);
 });
 
-export { mcpClient };
+afterAll(async () => {
+  await connection?.close();
+});
+
+export { mcpClient, gameEvents, run, prefix };

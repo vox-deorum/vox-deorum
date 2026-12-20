@@ -33,6 +33,8 @@ A `config.json` looks like this, and the committed `bridge-service/config.json` 
 
 Loading happens once at startup in `bridge-service/src/utils/config.ts`, and apart from the TCP port there is no validation in it. Missing values fall back through the three sources to a default, and whatever is found is used as-is.
 
+The [private headless real-tier tests](../testing.md#real-tier-tests-with-a-private-headless-game) skip `config.json`, using the launcher's private environment and built-in defaults.
+
 The resolved `logging.level` sets the level of every Bridge Service logger, so `"level": "debug"` in `config.json` shows debug lines on the console with `LOG_LEVEL` unset, while `LOG_LEVEL=warn` overrides the file and hides them. The two log files keep their own levels: `error.log` records errors only, and `combined.log` records debug and more severe lines whatever the setting.
 
 Both log files write one JSON record per line with an ISO UTC `timestamp`, such as `2026-12-16T18:49:45.474Z`, in development and production alike. The development console still shows local time, such as `2026-12-16 12:49:45.474`.

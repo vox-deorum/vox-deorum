@@ -1,4 +1,5 @@
-param([switch]$Inner)
+# -Test runs a workspace's real-tier Vitest suite instead of Vox Agents; scripts/tests/real-tier.mjs starts it.
+param([switch]$Inner, [switch]$Test)
 
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -8,6 +9,9 @@ Add-Type -Path (Join-Path $PSScriptRoot 'isolated-job.cs')
 # Documents\My Games\Sid Meier's Civilization 5\VoxDeorumRL\<game>\baselines\campaign\player-63\turn-1500\campaign-123.bin.
 $maxRunDirectory = 108
 $userFolder = "Documents\My Games\Sid Meier's Civilization 5"
+# Real-tier suites the test branch accepts, and the longest a Vitest run may take, including a first game data build.
+$testSuites = @('bridge-service:http', 'mcp-server:http', 'mcp-server:stdio')
+$testMinutes = 40
 
 # Check the save an isolated --load copies into the private saves, so a bad one is refused before the run exists.
 function Get-LoadSave([string]$runDir) {
@@ -53,8 +57,18 @@ function New-RunDirectory {
     if (([IO.File]::GetAttributes($cursor) -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
         throw "Private run path cannot traverse a reparse point: $cursor"
     }
+    Lock-Checkout (Join-Path $checks 'launch.lock')
     [IsolatedJob]::CreateRunDirectory($path)
     return $path
+}
+
+# Allow one isolated launch per checkout. The open handle is the lock, so the OS releases it if the owner dies.
+function Lock-Checkout([string]$file) {
+    try {
+        $script:checkoutLock = [IO.File]::Open($file, 'OpenOrCreate', 'ReadWrite', 'None')
+    } catch [IO.IOException] {
+        throw "Another isolated launch is running in this checkout ($file is held). Wait for it to finish or use a separate checkout."
+    }
 }
 
 # Remove only the transient files of this invocation, after its job is empty.
@@ -65,8 +79,17 @@ function Clear-Discovery {
     }
 }
 
-# The outer process owns the job handle and confirms all descendants have exited.
+# The outer process owns the job handle and confirms all descendants have exited before releasing the checkout.
 function Invoke-OwnedLauncher {
+    try {
+        return Invoke-OwnedJob
+    } finally {
+        if ($script:checkoutLock) { $script:checkoutLock.Dispose() }
+    }
+}
+
+# Run the inner launcher in a fresh job and wait until every descendant has exited.
+function Invoke-OwnedJob {
     $env:VD_ISOLATED_RUN_DIR = New-RunDirectory
     $env:VD_ISOLATED_JOB = "VD-check-$([Guid]::NewGuid().ToString('N'))"
     $job = [IsolatedJob]::new($env:VD_ISOLATED_JOB)
@@ -75,14 +98,23 @@ function Invoke-OwnedLauncher {
         @{ pid = $PID; startTime = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') } |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $env:VD_ISOLATED_RUN_DIR 'owner.json') -Encoding ASCII
         $exe = Join-Path $PSHOME 'powershell.exe'
-        $innerPid = $job.Start($exe, ('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -Inner' -f $exe, $PSCommandPath), $root)
+        $mode = if ($Test) { ' -Test' } else { '' }
+        $innerPid = $job.Start($exe, ('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -Inner{2}' -f $exe, $PSCommandPath, $mode), $root)
         Write-Host "[INFO] Isolated launcher PID $PID, contained child $innerPid"
         while (!$job.Wait(250)) { }
         $code = $job.ExitCode()
     } finally {
         try {
+            # A test run's descendants should be gone once its launcher returns; allow a moment to finish exiting.
+            $deadline = [DateTime]::UtcNow.AddSeconds($(if ($Test) { 5 } else { 0 }))
+            while ($job.ActiveProcesses() -gt 0 -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
             if ($job.ActiveProcesses() -gt 0) {
                 Write-Host '[WARN] Forcing remaining isolated processes to stop.'
+                # Tests that leave processes behind did not finish their teardown, whatever Vitest reported.
+                if ($Test -and $code -eq 0) {
+                    Write-Host '[ERROR] Real-tier processes were still running after the tests finished.'
+                    $code = 1
+                }
                 $job.Terminate()
                 $deadline = [DateTime]::UtcNow.AddSeconds(10)
                 while ($job.ActiveProcesses() -gt 0 -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
@@ -203,17 +235,19 @@ function Start-ServiceChild($name, $command, $file, $seconds) {
     throw "Timed out waiting for $name shutdown URL at $file"
 }
 
-# Request graceful shutdown in reverse order, only for a still-owned listener.
+# Request graceful shutdown in reverse order, only for a still-owned listener. Returns whether every service stopped.
 function Stop-ServiceChildren {
     $dir = $env:VD_ISOLATED_RUN_DIR
-    [IO.File]::Delete((Join-Path $dir 'endpoints.json'))
+    # Preserve the strategist's discovery lifecycle. Real-tier discovery stays until the job is empty.
+    if (!$Test) { [IO.File]::Delete((Join-Path $dir 'endpoints.json')) }
+    $stopped = $true
     for ($i = $script:services.Count - 1; $i -ge 0; $i--) {
         $service = $script:services[$i]
         if ($service.Process.HasExited) { continue }
         try {
             $url = $service.Url
             if (!$url) { $url = Read-ServiceUrl $service }
-            if (!$url) { continue }
+            if (!$url) { throw 'No shutdown URL' }
             if (!(Test-OwnedListener $url)) { throw 'Shutdown listener is no longer owned by this run' }
             Write-Host "[INFO] Stopping $($service.Name) at $url"
             # No proxy, redirects or unbounded requests.
@@ -222,9 +256,11 @@ function Stop-ServiceChildren {
             $seconds = if ($service.Name -eq 'vox-agents') { 120 } else { 30 }
             if (!$service.Process.WaitForExit($seconds * 1000)) { throw 'Shutdown timed out' }
         } catch {
+            $stopped = $false
             Write-Host "[WARN] $($service.Name): $_; the outer job will stop remaining processes."
         }
     }
+    return $stopped
 }
 
 # Sequentially discover the actual upstream URLs before starting dependent services.
@@ -246,28 +282,91 @@ function Invoke-ContainedLauncher {
         $vox = Start-ServiceChild 'vox-agents' $command $env:VOX_SHUTDOWN_URL_FILE 90
         if (!$vox) { return 0 }
         Assert-ServicesRunning
-        $dir = $env:VD_ISOLATED_RUN_DIR
-        @{
+        Publish-Endpoints @{
             bridge = $env:BRIDGE_SERVICE_URL
             mcp = $env:MCP_ENDPOINT
             gamepipe = $env:gamepipe_ID
             gameTcpPort = [int]$env:gamepipe_TCP_PORT
             pauseMutex = $env:VOX_DEORUM_PAUSE_MUTEX_NAME
             eventPipe = $env:EVENTPIPE_NAME
-        } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'endpoints.tmp') -Encoding ASCII
-        [IO.File]::Move((Join-Path $dir 'endpoints.tmp'), (Join-Path $dir 'endpoints.json'))
-        Write-Host "[INFO] Isolated endpoints published in $dir. Press Q or create the stop file to stop."
+        }
+        Write-Host "[INFO] Isolated endpoints published in $env:VD_ISOLATED_RUN_DIR. Press Q or create the stop file to stop."
         while (!(Test-Stop)) {
             Assert-ServicesRunning
             Start-Sleep -Milliseconds 250
         }
         return 0
     } finally {
-        Stop-ServiceChildren
+        [void](Stop-ServiceChildren)
     }
 }
 
+# Write the discovered endpoints atomically, so a reader never sees a partial file.
+function Publish-Endpoints($endpoints) {
+    $dir = $env:VD_ISOLATED_RUN_DIR
+    $endpoints | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'endpoints.tmp') -Encoding ASCII
+    [IO.File]::Move((Join-Path $dir 'endpoints.tmp'), (Join-Path $dir 'endpoints.json'))
+}
+
+# Start the suite's private services, then run its Vitest real tier in the workspace and return Vitest's exit code.
+# Vitest starts the game itself. Any service exit, cancellation or the deadline fails the run.
+function Invoke-ContainedTest {
+    if (![IsolatedJob]::Contains($env:VD_ISOLATED_JOB, $PID)) { throw 'Inner launcher is not contained in its job' }
+    $suite = $env:VD_REAL_TEST_SUITE
+    $transport = $env:VD_REAL_TEST_TRANSPORT
+    if ($testSuites -notcontains "${suite}:$transport") { throw "Unknown real-tier suite $suite over $transport" }
+    $script:services = @()
+    $code = 1
+    try {
+        Initialize-Run
+        $bridge = Start-ServiceChild 'bridge-service' 'start' $env:BRIDGE_SHUTDOWN_URL_FILE 60
+        if (!$bridge) { throw 'The real-tier run was cancelled during startup' }
+        $env:BRIDGE_SERVICE_URL = $bridge.GetLeftPart([UriPartial]::Authority)
+        $env:BRIDGE_SERVICE_HOST = $bridge.Host
+        $env:BRIDGE_SERVICE_PORT = [string]$bridge.Port
+        $endpoints = [ordered]@{
+            bridge = $env:BRIDGE_SERVICE_URL
+            gamepipe = $env:gamepipe_ID
+            gameTcpPort = [int]$env:gamepipe_TCP_PORT
+            pauseMutex = $env:VOX_DEORUM_PAUSE_MUTEX_NAME
+            eventPipe = $env:EVENTPIPE_NAME
+        }
+        # A stdio test file starts its own MCP Server, so only one ever holds the game connection.
+        Remove-Item Env:MCP_ENDPOINT -ErrorAction SilentlyContinue
+        if ($transport -eq 'http') {
+            $mcp = Start-ServiceChild 'mcp-server' 'start' $env:MCP_SHUTDOWN_URL_FILE 60
+            if (!$mcp) { throw 'The real-tier run was cancelled during startup' }
+            $env:MCP_ENDPOINT = "$($mcp.GetLeftPart([UriPartial]::Authority))/mcp"
+            $endpoints.mcp = $env:MCP_ENDPOINT
+        }
+        Assert-ServicesRunning
+        Publish-Endpoints $endpoints
+        $node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
+        $vitest = Start-Process -FilePath $node -ArgumentList ('"{0}" --vitest' -f (Join-Path $PSScriptRoot 'tests\real-tier.mjs')) `
+            -WorkingDirectory (Join-Path $root $suite) -NoNewWindow -PassThru
+        $null = $vitest.Handle # Keep the handle so the exit code stays readable.
+        Write-Host "[INFO] Started Vitest for $suite over $transport (PID $($vitest.Id))"
+        $deadline = [DateTime]::UtcNow.AddMinutes($testMinutes)
+        while (!$vitest.WaitForExit(250)) {
+            if (Test-Stop) { throw 'The real-tier run was cancelled' }
+            Assert-ServicesRunning
+            if ([DateTime]::UtcNow -gt $deadline) { throw "The real-tier tests did not finish within $testMinutes minutes" }
+        }
+        $vitest.WaitForExit()
+        $code = $vitest.ExitCode
+        if ($code -ne 0) { Write-Host "[ERROR] Vitest exited with code $code" }
+        Assert-ServicesRunning
+    } finally {
+        if (!(Stop-ServiceChildren)) {
+            Write-Host '[ERROR] A real-tier service did not stop cleanly.'
+            $code = 1
+        }
+    }
+    return $code
+}
+
 try {
+    if ($Inner -and $Test) { exit (Invoke-ContainedTest) }
     if ($Inner) { exit (Invoke-ContainedLauncher) }
     exit (Invoke-OwnedLauncher)
 } catch {

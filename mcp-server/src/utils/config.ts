@@ -118,8 +118,9 @@ export function loadConfig(): MCPServerConfig {
   const configPath = path.join(process.cwd(), 'config.json');
   let fileConfig: Partial<MCPServerConfig> = {};
 
-  // Load from config file if exists
-  if (fs.existsSync(configPath)) {
+  // The real-tier launcher supplies private settings; do not read a developer's local config.
+  const realTest = process.env.VD_REAL_TEST_SUITE && process.env.VD_ISOLATED_JOB && process.env.VD_ISOLATED_RUN_DIR;
+  if (!realTest && fs.existsSync(configPath)) {
     try {
       const configContent = fs.readFileSync(configPath, 'utf-8');
       fileConfig = JSON.parse(configContent);

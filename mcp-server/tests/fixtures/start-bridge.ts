@@ -1,6 +1,6 @@
 /**
  * Start the real Bridge Service with deterministic raw Lua response behavior.
- * tests/real.setup.ts spawns this with the port, host, pipe ID, and event pipe settings.
+ * tests/mock-bridge/global-setup.ts spawns this with the port, host, pipe ID, and event pipe settings.
  */
 
 import { createRequire } from 'node:module';

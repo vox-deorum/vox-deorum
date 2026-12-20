@@ -4,15 +4,15 @@
  * Run from the repository root: node scripts/tests/isolated-headless-check.mjs
  */
 import assert from 'node:assert/strict';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
-import { createServer } from 'node:http';
 import { access, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import * as z from 'zod';
+import { defaultOwners, occupyDefaults, processesGone, processTree, terminateOwner } from './isolated-check-helpers.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const checkId = 'headless-check-' + randomUUID();
@@ -26,26 +26,7 @@ const notification = z.object({
     data: z.record(z.string(), z.unknown()),
   }),
 });
-const listeners = [];
-let defaultRequests = 0;
-
-/** Observe listener PIDs without opening any connections to the default occupants. */
-function owners(port) {
-  return execFileSync('netstat.exe', ['-ano', '-p', 'tcp'], { encoding: 'utf8' }).split(/\r?\n/)
-    .map(line => line.match(new RegExp('^\\s*TCP\\s+\\S+:' + port + '\\s+\\S+\\s+LISTENING\\s+(\\d+)\\s*$')))
-    .filter(Boolean).map(match => Number(match[1])).sort();
-}
-
-/** Occupy a default port only when there is no listener already. */
-async function occupy(port) {
-  if (owners(port).length) return;
-  const server = createServer((req, res) => { defaultRequests++; res.end('default fixture'); });
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, '127.0.0.1', resolve);
-  });
-  listeners.push(server);
-}
+let defaults;
 
 /** Snapshot installed Vox Deorum text inputs without modifying them or the player's caches. */
 async function installedTextHashes() {
@@ -203,41 +184,10 @@ async function privateState(run, prefix) {
   console.log('Private saves:', saves, checkpoints, 'recording:', capture, 'native configs:', configs);
 }
 
-/** List all processes with their creation time in milliseconds. */
-function snapshot() {
-  return JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-Command',
-    'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CreationDate,Name | ConvertTo-Json -Compress'],
-  { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })).map(p => ({ ...p, created: Number(/\d+/.exec(p.CreationDate ?? '')?.[0]) }));
-}
-
-/**
- * Capture descendant PIDs and start times for teardown evidence without killing by image name.
- * A child must start after its parent: an older process whose exited parent's PID was reused is not ours.
- */
-function processes(run) {
-  const all = snapshot();
-  const created = new Map(all.filter(p => p.ProcessId === run.child.pid).map(p => [p.ProcessId, p.created]));
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const p of all) {
-      if (!created.has(p.ProcessId) && created.has(p.ParentProcessId) && p.created >= created.get(p.ParentProcessId)) {
-        created.set(p.ProcessId, p.created);
-        changed = true;
-      }
-    }
-  }
-  return all.filter(p => created.has(p.ProcessId));
-}
-
 /** End the actual owner only after comparing its recorded start time to the live process. */
-async function terminateOwner(run) {
+async function endOwner(run) {
   const owner = JSON.parse(await readFile(join(run.dir, 'owner.json'), 'utf8'));
-  execFileSync('powershell.exe', ['-NoProfile', '-Command',
-    '$o = Get-Content -LiteralPath $env:VD_TEST_OWNER -Raw | ConvertFrom-Json; ' +
-    '$p = Get-Process -Id $o.pid -ErrorAction Stop; ' +
-    'if ($p.StartTime.ToUniversalTime().ToString(\'o\') -ne $o.startTime) { throw \'Owner PID was reused\' }; ' +
-    'Stop-Process -InputObject $p -Force'],
-  { env: { ...process.env, VD_TEST_OWNER: join(run.dir, 'owner.json') }, encoding: 'utf8' });
+  terminateOwner(run.dir);
   console.log('Terminated owned helper:', owner);
 }
 
@@ -247,17 +197,17 @@ async function terminateOwner(run) {
  */
 async function stop(run, abrupt = false) {
   await run.client?.close().catch(() => {});
-  const observed = processes(run);
+  const observed = processTree(run.child.pid);
   const requested = run.child.exitCode === null;
   if (requested) {
-    if (abrupt) await terminateOwner(run);
+    if (abrupt) await endOwner(run);
     else {
       await waitFor({ ...run, disconnected: false }, 'run directory for stop', 30_000,
         async () => access(run.dir).then(() => true, () => false));
       await writeFile(join(run.dir, 'stop'), '');
       const timeout = await Promise.race([run.exited.then(() => false), delay(210_000, true, { ref: false })]);
       if (timeout) {
-        await terminateOwner(run);
+        await endOwner(run);
         await run.exited;
         throw new Error('Graceful shutdown exceeded its bound');
       }
@@ -266,14 +216,7 @@ async function stop(run, abrupt = false) {
   const code = await Promise.race([run.exited, delay(15_000, null, { ref: false })]);
   assert.notEqual(code, null, 'Launcher did not exit');
   // Match PID and creation time, so a PID reused after exit does not count as a survivor.
-  const deadline = Date.now() + 10_000;
-  for (;;) {
-    const now = snapshot();
-    const remaining = observed.filter(o => now.some(p => p.ProcessId === o.ProcessId && p.created === o.created));
-    if (!remaining.length) break;
-    assert.ok(Date.now() < deadline, 'Processes remain: ' + JSON.stringify(remaining));
-    await delay(500);
-  }
+  await processesGone(observed);
   console.log('Exited:', code, 'confirmed gone:', observed);
   if (!abrupt) {
     if (requested) assert.equal(code, 0);
@@ -289,10 +232,8 @@ async function stop(run, abrupt = false) {
 
 let run;
 try {
-  await occupy(4000);
-  await occupy(5000);
-  const defaults = [owners(4000), owners(5000)];
-  console.log('Default listener PIDs:', defaults);
+  defaults = await occupyDefaults();
+  console.log('Default listener identities:', defaults.original);
   const installed = await installedTextHashes();
   await mkdir(configDir, { recursive: true });
   await writeFile(configFile, JSON.stringify({
@@ -345,19 +286,19 @@ try {
   console.log('Recovered same game:', recovered);
   await stop(run);
   run = undefined;
-  assert.deepEqual([owners(4000), owners(5000)], defaults);
+  assert.deepEqual(defaultOwners(), defaults.original);
 
   run = launch('abrupt');
   await connect(run);
   await pairing(run);
   await stop(run, true);
   run = undefined;
-  assert.deepEqual([owners(4000), owners(5000)], defaults);
+  assert.deepEqual(defaultOwners(), defaults.original);
   assert.deepEqual(await installedTextHashes(), installed);
-  assert.equal(defaultRequests, 0);
+  assert.equal(defaults.requests, 0);
   console.log('PASS: isolated live game, recovery and cleanup; defaults and installed text unchanged.');
 } finally {
   if (run) await stop(run).catch(error => { console.error('Cleanup:', error); process.exitCode = 1; });
   await rm(configFile, { force: true });
-  for (const listener of listeners) listener.close();
+  defaults?.close();
 }

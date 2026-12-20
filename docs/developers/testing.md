@@ -43,16 +43,16 @@ Vitest skips Vite's environment files in every tier. Vox Agents also skips its o
 
 ### Bridge service: mock vs. real DLL
 
-The bridge talks to a named pipe, so its tests can run against either a **mock DLL server** that implements the full IPC protocol or the **real** game. The `USE_MOCK` environment variable chooses the mode:
+The bridge talks to a named pipe, so its tests can run against either a **mock DLL server** that implements the full IPC protocol or a **real** headless game. The `USE_MOCK` environment variable chooses the mode:
 
 - `npm test` (`USE_MOCK=true`, the default) runs with mocks, so the suite is fast and needs no game.
-- `npm run test:real` (`USE_MOCK=false`) targets `bridge-service/tests/real/` against a live Civilization V DLL. It is live-only by design.
+- `npm run test:real` runs `bridge-service/tests/real/` against the Bridge Service of a [private headless game](#real-tier-tests-with-a-private-headless-game).
 
 The mock implements the whole protocol, including registering Lua functions dynamically and simulating game events with adjustable response delays, so integration paths are covered without a running game.
 
 Mock setup ignores inherited HTTP and IPC bindings. It binds HTTP to `127.0.0.1` on an OS-assigned port, uses fresh DLL and event pipe names, and leaves the event pipe off unless a test explicitly enables it. Read the bound address from the listener for REST, SSE, or a mock external callback. When testing shutdown URL publication, point `BRIDGE_SHUTDOWN_URL_FILE` at a file in a directory owned by the test.
 
-Manual pause in the mock tier uses a fresh `TEST_PAUSE_MUTEX_NAME`. The bridge reads this variable only with `NODE_ENV=test`. The live DLL tier clears it and, like a normal bridge, uses `TurnByTurn`.
+Manual pause in the mock tier uses a fresh `TEST_PAUSE_MUTEX_NAME`. The bridge reads this variable only with `NODE_ENV=test`. The real tier clears it and uses the run's private mutex, `TurnByTurn_<gamepipe>`, so it never pauses the desktop game.
 
 ### MCP server: both transports
 
@@ -62,7 +62,58 @@ The default `npm test` and `npm run test:mock` run `tests/mock/` and `tests/news
 
 Mock and newspaper tests block outbound Node TCP and IPC connections except to loopback TCP listeners opened by the same process and still listening. The source stdio fixtures install the same guard before startup. Fake Bridge Service responses and events at their client seams, or open an HTTP fixture on loopback with port `0` and use its bound address.
 
-`npm run test:real` runs `mcp-server/tests/real/`, booting the real MCP server against a separate Bridge Service on a mock DLL through `tests/real.setup.ts`. The bridge publishes its OS-assigned loopback port to a fresh shutdown URL file and uses its own DLL pipe and test mutex. Both transports use that bridge. This stack needs no copy of Civilization V, but some existing real-tier tests still expect live game data.
+`npm run test:mock-bridge` runs `tests/mock-bridge/`, booting the real MCP Server against a separate Bridge Service on a mock DLL through `tests/mock-bridge/global-setup.ts`. `npm run test:mock-bridge:stdio` runs the same files over stdio. The bridge publishes its OS-assigned loopback port to a fresh shutdown URL file and uses its own DLL pipe and test mutex, ignoring inherited real-game bindings. This tier needs no game. It keeps the checks that depend on controlled data: exact catalog counts and costs from the fixture database, the mock DLL's Lua echo and error forwarding, and the bridge's test mutex contract.
+
+`npm run test:real` (HTTP) and `npm run test:stdio` run `tests/real/` against a [private headless game](#real-tier-tests-with-a-private-headless-game). Over HTTP the tests are clients of the run's MCP Server. Over stdio each test file starts its own source MCP Server child, which connects to the same game, and closes it before the next file.
+
+### Real-tier tests with a private headless game
+
+The Bridge Service and MCP Server real tiers start their own headless game, so they run unattended even while a desktop game or another Vox Deorum stack holds ports 4000 and 5000. They need Windows, Civilization V with the mods the [game data builder](vox-agents/agents/strategists/game-session.md#game-data) reads, and this checkout's Release server, built from `civ5-dll` with `.\build_vd.cmd --release`. No deployment, model keys or desktop session are needed. Run from the repository root:
+
+| Command | Tests |
+| --- | --- |
+| `npm.cmd run test:real -w bridge-service` | The Bridge Service. A private MCP HTTP server runs beside it to report when the game is ready. |
+| `npm.cmd run test:real -w mcp-server` | The MCP Server over HTTP. |
+| `npm.cmd run test:stdio -w mcp-server` | The MCP Server over stdio. |
+
+Add Vitest arguments after `--` to select files. A path may start from the workspace or from the repository root:
+
+```powershell
+npm.cmd run test:real -w mcp-server -- tests/real/tools/general/lua-executor.test.ts
+npm.cmd run test:stdio -w mcp-server -- mcp-server/tests/real/client.test.ts
+```
+
+A run goes through these steps:
+
+1. `scripts/tests/real-tier.mjs` checks for the Release server, chooses a fresh `temp/checks/rt<hex>` run directory and starts the [isolated launcher](#isolated-windows-headless-checks) in test mode. It drops inherited endpoint, mutex, save, fixture and capture settings, so a shell set up for the desktop stack cannot redirect the run.
+2. The launcher starts the Bridge Service and, except for the stdio suite, the MCP HTTP server on private ports. Both services use the private run settings and skip their local `config.json` files. It publishes `endpoints.json`, then runs Vitest in the workspace inside its Windows job.
+3. Vitest's global setup, `scripts/tests/real-tier-game.ts`, starts one fresh game through `StandaloneHost`: four major civilizations on a Tiny Continents map, no city-states, Quick speed and fixed seeds. It waits for `GameSwitched` and checks the game ID and host prefix against the live game, and the Bridge Service's `/stats` against the run's pipe, game port, pause mutex and event pipe. The game stays paused at its start. A test that needs a turn to pass resumes it and pauses it again.
+4. After the tests, global teardown closes the game and the launcher stops the services. Once the job is empty, it removes the transient discovery files. The command exits with Vitest's code. A service that exits, an early game exit, a process still running after the tests pass, cancellation (Ctrl+C, or a `stop` file in the run directory) and a 40-minute deadline also fail the run.
+
+The first run after the game inputs change builds the game data. In the December 2026 verification, this added 42 seconds; later runs reused the data and took 15 to 46 seconds for a selected file, including service builds and teardown.
+
+After a passing run, the runner removes the test game's knowledge store, `mcp-server/data/<gameId>.db` and its SQLite sidecar files, unless they existed before the run. A failing run keeps them and prints the path. The run directory keeps the service logs, private saves and native diagnostics either way.
+
+Only one isolated launch runs in a checkout at a time. A second real-tier run or isolated launcher in the same checkout stops at once with a busy error, before it creates a run directory. Separate checkouts run in parallel. Plain Vitest with `USE_MOCK=false` refuses to start without a run's discovery, so it never connects to configured or default ports.
+
+`scripts/tests/real-tier-mcp.ts` holds the shared helpers: `realTierRun()` returns the run's validated endpoints, `connectMcp()` connects a client over the run's transport and waits for the game, and `lua()` runs Lua through the `lua-executor` tool. MCP tests use the `mcpClient` from `tests/setup.ts`, which is already connected to the test game.
+
+The real tier covers what a headless game can do. Desktop diplomacy panels, chat and transcript screens and deal screen conversations need the desktop UI, so they have no real-tier tests. Their mock tests and Lua fixtures, such as `scripts/tests/mcp-deal-gameplay.lua`, stay as they are. The Vox Agents `test:game` tier detects and stops the desktop game, so it needs exclusive use of the desktop and never runs unattended.
+
+In Sloth, use the cleared patterns for these commands. A file slot takes a path in your copy, from the repository root or absolute:
+
+| Pattern | Runs |
+| --- | --- |
+| `bridge-real`, `bridge-real-file` | `npm.cmd run test:real -w bridge-service`, for all files or the `file` slot |
+| `mcp-real`, `mcp-real-file` | `npm.cmd run test:real -w mcp-server` |
+| `mcp-stdio`, `mcp-stdio-file` | `npm.cmd run test:stdio -w mcp-server` |
+| `mcp-mock-bridge`, `mcp-mock-bridge-file` | `npm.cmd run test:mock-bridge -w mcp-server` |
+| `mcp-mock-bridge-stdio`, `mcp-mock-bridge-stdio-file` | `npm.cmd run test:mock-bridge:stdio -w mcp-server` |
+| `vd-real-tier-check` | `node scripts/tests/real-tier-check.mjs`, described below |
+
+For example, `sloth run mcp-real-file --slot file=mcp-server/tests/real/client.test.ts`.
+
+`node scripts/tests/real-tier-check.mjs` verifies the real tiers end to end. It holds ports 4000 and 5000 with its own listeners, or records their existing owners without connecting. It runs all three suites and one selected file for each, a deliberately failing run and a second launch in the same checkout while one is running. It then checks that each selected file ran, each failure was reported, no run process or game survived, the stores were removed or kept as expected and the default listeners are unchanged and received no requests.
 
 ### Vox agents: six tiers
 
@@ -71,7 +122,7 @@ Each Vox Agents test script sets `TEST_TIER` for the tier it targets, so `npm te
 | Tier | Command | Notes |
 | --- | --- | --- |
 | **Mock** | `npm test` or `npm run test:mock` | The default tier in `tests/mock/**`, with the MCP client replaced at the client seam. Tests run in-process, except the Archivist CLI test, which runs the source CLI as a child process against temp fixtures. Telepathist coverage lives under `tests/mock/telepathist` and skips when recorded telemetry is unavailable. |
-| **Real** | `npm run test:real` | **Not wired yet.** `tests/real/` does not exist, and the script runs with `--passWithNoTests`, so it is a clean no-op. The tier is reserved for a future out-of-process run against a real MCP server over a mock-DLL bridge. |
+| **Real** | `npm run test:real` | **Not wired.** `tests/real/` does not exist, and the script runs with `--passWithNoTests`, so it is a clean no-op. It does not start a game. |
 | **Game** | `npm run test:game` | The live Civilization V tier in `tests/live/game/**`. It needs Windows and Civ V, uses one worker (`maxWorkers: 1`) with long timeouts, and is excluded from the default suite. |
 | **OBS** | `npm run test:obs` | The live OBS tier in `tests/live/obs/**`. It needs OBS Studio with its WebSocket server, and is excluded from the default suite. |
 | **Claude Code** | `npm run test:claude-code` | The live Claude Code tier in `tests/live/claude-code/**`. A short run against the real CLI checks that tools are called natively, their results reach the model, and one query spans the run. It needs a logged-in Claude Code CLI, uses a little subscription usage, and is excluded from the default suite. Rerun it after upgrading the Agent SDK or the Claude Code provider. |
@@ -116,9 +167,9 @@ node scripts/tests/isolated-launcher-check.mjs
 node scripts/tests/isolated-headless-check.mjs
 ```
 
-The launcher check uses fake services and default-port listeners, tests refusal and cancellation, and checks whether surviving descendants are terminated. If either default is already held, it observes the original listener PID without connecting or stopping it. The game check starts a two-seat built-in AI game, verifies settings, advance, pause and recovery before stopping, then tests abrupt teardown. In Sloth request the Windows game-check resource for the second command.
+The launcher check uses fake services and default-port listeners, tests refusal and cancellation, and checks whether surviving descendants are terminated. It also runs the real-tier runner's test mode with a stand-in for Vitest, covering exit codes, store cleanup and the checkout lock. If either default is already held, it observes the original listener PID without connecting or stopping it. The game check starts a two-seat built-in AI game, verifies settings, advance, pause and recovery before stopping, then tests abrupt teardown. In Sloth request the Windows game-check resource for the second command.
 
-Private saves and recordings live under the run's `Documents` folder; native run directories and diagnostics live under the run's `tmp` folder. Knowledge, telemetry, archive and game-data snapshots stay in the checkout. Installed game inputs are read by the [game data builder](vox-agents/agents/strategists/game-session.md#game-data). Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds or launchers in the same checkout.
+Private saves and recordings live under the run's `Documents` folder; native run directories and diagnostics live under the run's `tmp` folder. Knowledge, telemetry, archive and game-data snapshots stay in the checkout. Installed game inputs are read by the [game data builder](vox-agents/agents/strategists/game-session.md#game-data). Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. The launcher holds `temp/checks/launch.lock` open for its whole run, so a second isolated launch in the same checkout stops with a busy error.
 
 ### Game data comparison
 

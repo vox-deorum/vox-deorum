@@ -91,6 +91,21 @@ describe('loadConfig', () => {
       expect(() => loadConfig()).toThrow(/DB_DOCUMENTS_PATH/);
     });
 
+    it('ignores the local config file during a private real-tier run', () => {
+      useConfigFile({ database: { language: 'ko_KR' }, transport: { port: 4000 } });
+      const dir = tempDirs[0];
+      vi.stubEnv('VD_REAL_TEST_SUITE', 'mcp-server');
+      vi.stubEnv('VD_ISOLATED_JOB', 'private-job');
+      vi.stubEnv('VD_ISOLATED_RUN_DIR', dir);
+      vi.stubEnv('DB_DOCUMENTS_PATH', path.join(dir, 'Documents'));
+      vi.stubEnv('DB_GAME_DATA_PATH', path.join(dir, 'runs'));
+      vi.stubEnv('DB_LANGUAGE', undefined);
+      vi.stubEnv('MCP_PORT', '0');
+      const readFile = vi.spyOn(fs, 'readFileSync');
+      expect(loadConfig()).toMatchObject({ transport: { port: 0 }, database: { language: 'auto' } });
+      expect(readFile).not.toHaveBeenCalledWith(path.join(dir, 'config.json'), expect.anything());
+    });
+
     it('should fall back to the default port when nothing is configured', () => {
       useConfigFile({});
 
