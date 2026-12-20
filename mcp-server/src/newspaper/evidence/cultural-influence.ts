@@ -18,7 +18,6 @@ type ParsedReading = Omit<Reading, 'otherPlayerID' | 'direction'>;
 type Level = Reading['level'];
 type Trend = NonNullable<Reading['trend']>;
 
-const levels = new Set<Level>(['Exotic', 'Familiar', 'Popular', 'Influential', 'Dominant']);
 const simpleTrend = /^(Falling|Static|Rising Slowly) \(tourism\/culture ratio (-?\d+)%\)$/;
 const risingWithEta = /^Rising \((\d+) turns to Influential, tourism\/culture ratio (-?\d+)%\)$/;
 const risingOnly = /^Rising \(tourism\/culture ratio (-?\d+)%\)$/;
@@ -27,19 +26,20 @@ const risingOnly = /^Rising \(tourism\/culture ratio (-?\d+)%\)$/;
 function parseReading(value: unknown): ParsedReading | undefined {
   if (typeof value !== 'string') return undefined;
   const match = /^(Exotic|Familiar|Popular|Influential|Dominant) \((\d+)%\) - (.*)$/.exec(value);
-  if (!match || !levels.has(match[1] as Level)) return undefined;
+  if (!match) return undefined;
+  const level = match[1] as Level;
   const percentage = Number(match[2]);
   if (!Number.isSafeInteger(percentage) || percentage < 0) return undefined;
 
   const trendText = match[3]!.trim();
-  if (!trendText) return { level: match[1] as Level, percentage };
+  if (!trendText) return { level, percentage };
 
   let trend = simpleTrend.exec(trendText);
   if (trend) {
     const ratio = Number(trend[2]);
     if (!Number.isSafeInteger(ratio)) return undefined;
     return {
-      level: match[1] as Level, percentage, trend: trend[1] as Trend, tourismCultureRatio: ratio
+      level, percentage, trend: trend[1] as Trend, tourismCultureRatio: ratio
     };
   }
 
@@ -49,7 +49,7 @@ function parseReading(value: unknown): ParsedReading | undefined {
     const ratio = Number(trend[2]);
     if (!Number.isSafeInteger(turns) || turns < 0 || !Number.isSafeInteger(ratio)) return undefined;
     return {
-      level: match[1] as Level, percentage, trend: 'Rising', turnsToInfluential: turns, tourismCultureRatio: ratio
+      level, percentage, trend: 'Rising', turnsToInfluential: turns, tourismCultureRatio: ratio
     };
   }
 
@@ -57,7 +57,7 @@ function parseReading(value: unknown): ParsedReading | undefined {
   if (trend) {
     const ratio = Number(trend[1]);
     if (!Number.isSafeInteger(ratio)) return undefined;
-    return { level: match[1] as Level, percentage, trend: 'Rising', tourismCultureRatio: ratio };
+    return { level, percentage, trend: 'Rising', tourismCultureRatio: ratio };
   }
 
   // An unfamiliar trend cannot be dropped while keeping the rest of the reading as if it were complete.

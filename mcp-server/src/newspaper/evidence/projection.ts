@@ -243,7 +243,6 @@ export function projectTacticalZones(
   }));
 }
 
-
 /** Private deal terms, copied whole when every named party is met and graded for presentation. */
 export interface DealTermsConfig {
   /** Signer ID fields, used for the terms grade. */
@@ -724,8 +723,8 @@ function markWonders(values: Record<string, unknown>, catalog: NewspaperGameCata
 /** Disambiguate historic false statuses using the hook's positive award or zero-turn ending. */
 function goldenAgeStarting(payload: Record<string, unknown>): boolean | undefined {
   const { Starting, TurnChange } = payload;
-  const explicitStart = Starting === true || Starting === 1;
-  if (!explicitStart && !explicitlyFalse(Starting)) return undefined;
+  const explicitStart = recordedBoolean(Starting);
+  if (explicitStart === undefined) return undefined;
   if (typeof TurnChange !== 'number') return explicitStart ? true : undefined;
   if (!Number.isInteger(TurnChange) || TurnChange < 0) return undefined;
   if (TurnChange > 0) return true;
@@ -738,11 +737,6 @@ function trainingCreations(row: Selectable<GameEvent>, context: NewspaperProject
   if (!knowsPlayer(PlayerID, context) || typeof UnitID !== 'number' || !Number.isInteger(UnitID) || UnitID < 0) return [];
   return context.turnEvents?.filter(event => event.Type === 'UnitCreated' && event.Turn === row.Turn &&
     event.Payload.PlayerID === PlayerID && event.Payload.UnitID === UnitID) ?? [];
-}
-
-/** Test a flag recorded explicitly as false or zero. */
-function explicitlyFalse(value: unknown): boolean {
-  return value === false || value === 0;
 }
 
 /** Normalize a recorded boolean flag, including legacy numeric captures. */
@@ -1054,7 +1048,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   if (row.Type === 'CityTrained') {
     // Report the receiver's launches only when the dated city join identifies the port.
     const port = payload.PlayerID === context.receiverPlayerID &&
-      explicitlyFalse(payload.WithGold) && explicitlyFalse(payload.WithFaith) ? recordedName(mainCity?.Name) : undefined;
+      recordedBoolean(payload.WithGold) === false && recordedBoolean(payload.WithFaith) === false ? recordedName(mainCity?.Name) : undefined;
     const matches = trainingCreations(row, context);
     const preceding = port ? matches.filter(event => event.ID < row.ID) : [];
     const launchCreation = preceding.length === 1 ? preceding[0] : undefined;

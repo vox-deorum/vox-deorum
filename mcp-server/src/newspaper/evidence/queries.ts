@@ -181,10 +181,7 @@ export async function queryNewspaperEvidence(
   const latest = new Map(baseSummaries.map(row => [row.Key, row]));
   const orderedTurns = [...turns].sort((a, b) => a - b);
   /** Resolve contact on the lifecycle event's own turn, including anchors predating the window. */
-  function canReadLifecycle(event: Selectable<GameEvent>): boolean {
-    return permittedLifecycleIDs.has(event.ID);
-  }
-  const cityContext = { receiverPlayerID, players, cityHistory, cityLifecycle, canReadLifecycle };
+  const cityContext = { receiverPlayerID, players, cityHistory, cityLifecycle, canReadLifecycle: (event: Selectable<GameEvent>) => permittedLifecycleIDs.has(event.ID) };
   /** Accept a private receiver roster only at full recorded receiver access. */
   function ownRoster(row: (RecordedRoster & Partial<Pick<CityRow, ReceiverField>>) | undefined): RecordedRoster | undefined {
     return row?.[visibilityField] === 2 ? row : undefined;
@@ -663,20 +660,18 @@ function followsObservation(
 }
 
 /** Retire observed city rows only when coordinates and recorded ordering establish a later removal. */
-function retiredCity(row: Selectable<CityInformation>, events: Selectable<GameEvent>[], result?: NewspaperEvidence): boolean {
+function retiredCity(row: Selectable<CityInformation>, events: Selectable<GameEvent>[], result: NewspaperEvidence): boolean {
   for (const event of events) {
     if (event.Type !== 'CityRazed' && event.Type !== 'CityCaptureComplete') continue;
     if (event.Turn < row.Turn) continue;
     const payload = event.Payload;
     if (typeof payload.CityX !== 'number' || typeof payload.CityY !== 'number') {
-      if (result) addLimitation(result, 'cityLifecycleUnresolved');
+      addLimitation(result, 'cityLifecycleUnresolved');
       continue;
     }
     if (payload.CityX !== row.X || payload.CityY !== row.Y) continue;
     if (followsObservation(event, row)) return true;
-    if (result && event.CreatedAt === row.CreatedAt) {
-      addLimitation(result, 'cityLifecycleOrderUnknown');
-    }
+    if (event.CreatedAt === row.CreatedAt) addLimitation(result, 'cityLifecycleOrderUnknown');
   }
   return false;
 }

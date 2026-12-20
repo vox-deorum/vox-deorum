@@ -41,14 +41,14 @@ export const newspaperAccessSources = [
 ] as const;
 
 /** One access grade: how much detail the receiver has on a civilization, city or event. */
-export const newspaperAccessSchema = z.object({
+const newspaperAccessSchema = z.object({
   level: z.enum(newspaperAccessLevels).describe('Presentation level'),
   source: z.enum(newspaperAccessSources).describe('Best source of the receiver\'s knowledge'),
   points: z.number().optional().describe('Network points of the diplomat or spy that supplied the grade')
 });
 
 /** An event's grade, the best of its met subjects and its location, with each part kept for scoring. */
-export const newspaperEventAccessSchema = newspaperAccessSchema.extend({
+const newspaperEventAccessSchema = newspaperAccessSchema.extend({
   subjects: z.record(z.string(), newspaperAccessSchema).optional()
     .describe('Grade of each met subject, keyed by its payload ID field'),
   city: newspaperAccessSchema.optional().describe('Grade of the event\'s city or plot'),
@@ -59,7 +59,7 @@ export const newspaperEventAccessSchema = newspaperAccessSchema.extend({
 export const newspaperAnonymousSubject = { anonymous: true } as const;
 
 /** Permitted raw snapshot values; absent fields remain unknown. */
-export const newspaperSnapshotSchema = z.object({
+const newspaperSnapshotSchema = z.object({
   source: newspaperSourceReferenceSchema,
   relatedSources: z.array(newspaperSourceReferenceSchema).optional().describe('Permitted supporting rows used for joined values'),
   subjectID: z.number().int().describe('Original subject Key, including the existing city ID'),
@@ -68,7 +68,7 @@ export const newspaperSnapshotSchema = z.object({
 });
 
 /** Permitted event payload with its original identity and date. */
-export const newspaperEventSchema = z.object({
+const newspaperEventSchema = z.object({
   source: newspaperSourceReferenceSchema,
   relatedSources: z.array(newspaperSourceReferenceSchema).optional().describe('Permitted supporting rows used for joined values'),
   type: z.string().describe('Recorded event type'),
@@ -80,7 +80,7 @@ export const newspaperEventSchema = z.object({
 });
 
 /** The most recent named change for a technology on the receiving team. */
-export const newspaperTechnologySchema = z.object({
+const newspaperTechnologySchema = z.object({
   source: newspaperSourceReferenceSchema.extend({ table: z.literal('GameEvents') }),
   name: z.string().describe('Technology name in the recording'),
   gained: z.boolean().describe('Whether the last recorded change was a gain')
@@ -117,7 +117,7 @@ const newspaperVictoryProgressObservationSchema = z.object({
 });
 
 /** Public relationship observations derived from a visible dated summary. */
-export const newspaperDiplomacySnapshotSchema = z.object({
+const newspaperDiplomacySnapshotSchema = z.object({
   source: newspaperSourceReferenceSchema.describe('Original national summary row and observation date'),
   subjectID: z.number().int().describe('Observing player'),
   teamID: z.number().int().describe('Observing player team'),
@@ -146,11 +146,11 @@ export const newspaperDiplomacySnapshotSchema = z.object({
   majorAllyPlayerID: z.number().int().nullable().optional().describe('Visible resolved city-state ally; null means explicitly no ally')
 });
 
-/** One private front observation recorded for the receiving player. */
 const tacticalZoneSourceSchema = newspaperSourceReferenceSchema.extend({ table: z.literal('TacticalZones') });
 const tacticalPostureSchema = z.object({ posture: z.string(), source: tacticalZoneSourceSchema });
 
-export const newspaperTacticalZoneSchema = z.object({
+/** One private front observation recorded for the receiving player. */
+const newspaperTacticalZoneSchema = z.object({
   source: tacticalZoneSourceSchema
     .describe('Latest recorded zone row and its observation date'),
   zoneID: z.number().int().describe('Recorded tactical zone ID; negative IDs are valid and zero is excluded'),
@@ -171,7 +171,7 @@ const newspaperTacticalPostureChangeSchema = tacticalPostureSchema.extend({
 });
 
 /** One public cultural victory observation, limited to directions between the receiver and known majors. */
-export const newspaperCulturalInfluenceObservationSchema = z.object({
+const newspaperCulturalInfluenceObservationSchema = z.object({
   source: newspaperSourceReferenceSchema.extend({ table: z.literal('VictoryProgress') }),
   readings: z.array(z.object({
     otherPlayerID: z.number().int(),
@@ -185,7 +185,7 @@ export const newspaperCulturalInfluenceObservationSchema = z.object({
 });
 
 /** One recorded World Congress proposal. */
-export const newspaperCongressProposalSchema = z.object({
+const newspaperCongressProposalSchema = z.object({
   name: z.string().describe('Resolution name without the recorded Enact or Repeal prefix'),
   isEnact: z.boolean().describe('Whether the proposal would enact rather than repeal the resolution'),
   proposer: z.string().optional().describe('Recorded proposer label when one is named'),
@@ -193,7 +193,7 @@ export const newspaperCongressProposalSchema = z.object({
 });
 
 /** One resolution already active in the league. */
-export const newspaperCongressResolutionSchema = z.object({
+const newspaperCongressResolutionSchema = z.object({
   name: z.string().describe('Recorded resolution name'),
   description: z.string().optional().describe('Recorded resolution help text'),
   enactedTurn: z.number().int().optional()
@@ -201,7 +201,7 @@ export const newspaperCongressResolutionSchema = z.object({
 });
 
 /** One public Congress snapshot derived from recorded victory progress. */
-export const newspaperCongressObservationSchema = z.object({
+const newspaperCongressObservationSchema = z.object({
   source: newspaperSourceReferenceSchema.extend({ table: z.literal('VictoryProgress') })
     .describe('Recorded victory-progress row and observation date'),
   available: z.boolean()
@@ -218,7 +218,7 @@ export const newspaperCongressObservationSchema = z.object({
 });
 
 /** Baseline and window observations for the public Congress record. */
-export const newspaperCongressEvidenceSchema = z.object({
+const newspaperCongressEvidenceSchema = z.object({
   baseline: newspaperCongressObservationSchema.optional()
     .describe('Latest usable snapshot at or before the previous check'),
   observations: z.array(newspaperCongressObservationSchema)
@@ -228,7 +228,7 @@ export const newspaperCongressEvidenceSchema = z.object({
 });
 
 /** Incomplete diplomatic observations stay separate from city lifecycle limitations. */
-export const newspaperDiplomacyGapSchema = z.object({
+const newspaperDiplomacyGapSchema = z.object({
   source: newspaperSourceReferenceSchema.describe('Original national summary row containing the incomplete observation'),
   subjectID: z.number().int().describe('Player whose diplomatic observation could not be fully resolved'),
   kind: z.enum(['unresolvedIdentity', 'ambiguousIdentity', 'missingRelationships', 'unknownRelationship'])
@@ -241,7 +241,7 @@ const newspaperSnapshotSetSchema = z.object({
 });
 
 /** Bounded trigger inputs kept separate from the reporting period and comparison reads. */
-export const newspaperHistorySchema = z.object({
+const newspaperHistorySchema = z.object({
   fromTurn: z.number().int().min(-1).describe('Baseline turn and exclusive lower bound for dated history'),
   baseline: newspaperSnapshotSetSchema.describe('Final observation per subject at or before the baseline turn, omitted if hidden'),
   snapshots: newspaperSnapshotSetSchema.describe('Permitted final observations per subject and turn, oldest first'),
