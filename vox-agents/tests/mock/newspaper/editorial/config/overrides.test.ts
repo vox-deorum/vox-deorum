@@ -36,6 +36,14 @@ describe('editorial catalogue overrides', () => {
     expect(styleRepeat.genre).toBeLessThan(1);
   });
 
+  it('should still load a saved catalogue or local overlay that sets the retired importance cap', async () => {
+    const base = await stockEditorialConfig();
+    const restored = await parseEditorialConfig({ ...base, defaults: { ...base.defaults, importanceMax: 100 } });
+    expect(restored.triggers).toEqual(base.triggers);
+    await overlay.write('defaults.json', { importanceMax: 50 });
+    expect((await overlay.load()).defaults.decayPerTurn).toBe(base.defaults.decayPerTurn);
+  });
+
   it('should expand shared trigger values before layering rule overrides and saving a replay', async () => {
     await overlay.write('triggers.json', [{ id: 'shared-test', values: { quantity: '2' } }]);
     await overlay.write('triggers/shared.json', {

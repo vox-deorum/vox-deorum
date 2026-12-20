@@ -5,14 +5,9 @@ import {
   type EditorialExpression,
   type ExpressionRunner,
 } from '../shared/expressions.js';
-import type { EditorialConstants } from './constants.js';
 import { literalTierName, type EditorialConfig, type EditorialTriggerRule } from './schema.js';
 import type { ChoiceExpressions } from '../shared/eligibility.js';
 import type { StyleCatalogue } from './styles.js';
-
-type TriggerExpressionFields = Pick<EditorialTriggerRule, 'id' | 'values' | 'tier' | 'adjust' | 'urgent' | 'access' | 'group'> & {
-  when: Readonly<EditorialTriggerRule['when']>;
-};
 
 /** Indices of the compiled expressions used by one rule. */
 export interface TriggerExpressionSlots {
@@ -64,20 +59,6 @@ export interface CompiledEditorialExpressions extends CompiledTriggerExpressions
   styleRules: readonly (StyleCatalogue['rules'][number] & { slot: number })[];
 }
 
-/** Compile the expression fields of each rule and keep its catalogue location for diagnostics. */
-export async function prepareTriggerExpressions(
-  rules: readonly TriggerExpressionFields[],
-  constants?: EditorialConstants,
-): Promise<CompiledTriggerExpressions> {
-  const expressions: EditorialExpression[] = [];
-  const terms = termSlots(constants?.terms, expressions);
-  const slots = triggerSlots(rules, expressions);
-  return {
-    runner: await compileEditorialExpressions(expressions, { shortcuts: constants?.shortcuts, stakes: constants?.stakes }),
-    slots, terms,
-  };
-}
-
 /** Record a compiled index and its authored location. */
 function addExpression(expressions: EditorialExpression[], rule: string, field: string, source: string): number {
   return expressions.push({ rule, field, source }) - 1;
@@ -94,7 +75,7 @@ function termSlots(
 }
 
 /** Register all rule fields in the catalogue's common expression table. */
-function triggerSlots(rules: readonly TriggerExpressionFields[], expressions: EditorialExpression[]) {
+function triggerSlots(rules: readonly EditorialTriggerRule[], expressions: EditorialExpression[]) {
   const slots = new Map<string, TriggerExpressionSlots>();
   for (const rule of rules) {
     if (slots.has(rule.id)) throw new Error(`Duplicate trigger rule ID "${rule.id}".`);

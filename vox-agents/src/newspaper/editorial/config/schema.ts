@@ -169,7 +169,8 @@ export const editorialConfigSchema = z
       frequencyStandardTurns: z.number().int().positive(),
       llmEnabled: z.boolean(),
       publicationTitle: z.string().min(1),
-      importanceMax: z.number().positive(),
+      /** Ignored. Still accepted so replays saved and catalogues written while it existed still load. */
+      importanceMax: z.number().optional(),
       decayPerTurn: z.number().min(0).max(1),
       seriesWeight: z.number().nonnegative(),
       noveltyBonus: z.number().nonnegative(),

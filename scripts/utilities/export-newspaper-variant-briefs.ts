@@ -6,11 +6,9 @@ import { parseArgs } from 'node:util';
 import { variantStyleKinds, type VariantStyle } from '../../vox-agents/src/newspaper/contracts/style.js';
 import { deskVariantRevision, readDeskCatalogue, type DeskCatalogue, type DeskTemplate } from '../../vox-agents/src/newspaper/desk/catalogue.js';
 import { templateVariables } from '../../vox-agents/src/newspaper/desk/variables.js';
-import { loadEditorialConfig } from '../../vox-agents/src/newspaper/editorial/config/load.js';
+import { loadEditorialConfig, templateDesks } from '../../vox-agents/src/newspaper/editorial/config/load.js';
 import type { AuthoredVariant, EditorialConfig, EditorialTemplate } from '../../vox-agents/src/newspaper/editorial/config/schema.js';
 import { resolveVariantStyle } from '../../vox-agents/src/newspaper/editorial/config/styles.js';
-import { readTemplateSources } from '../../vox-agents/src/newspaper/editorial/config/template-sources.js';
-import { isRecord } from '../../vox-agents/src/utils/guards.js';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 const defaultOutputDirectory = path.join(repositoryRoot, '.tmp', 'newspaper-variant-briefs');
@@ -31,17 +29,6 @@ function variantPools(config: EditorialConfig): VariantPool[] {
     if (template.merge) pools.push({ template, kind: 'merge', variants: template.merge.variants });
   }
   return pools;
-}
-
-/** Map template IDs to the base files workers will edit. */
-async function templateFileIndex(directory: string): Promise<Map<string, string>> {
-  const index = new Map<string, string>();
-  for (const { file, base } of await readTemplateSources(path.join(directory, 'templates'))) {
-    for (const row of base) {
-      if (isRecord(row) && typeof row.id === 'string') index.set(row.id, file);
-    }
-  }
-  return index;
 }
 
 /** Keep expressions and guidance in a single Markdown table cell. */
@@ -160,17 +147,17 @@ async function main(): Promise<void> {
     throw new Error('--min-variants must be a positive integer.');
   const outputDirectory = path.resolve(positionals[0] ?? defaultOutputDirectory);
 
-  const [config, catalogue] = await Promise.all([loadEditorialConfig(), readDeskCatalogue()]);
+  const [config, catalogue, desks] = await Promise.all([loadEditorialConfig(), readDeskCatalogue(), templateDesks()]);
   if (!catalogue.available) throw new Error(catalogue.reason ?? 'The Writing Desk catalogue is unavailable.');
-  const files = await templateFileIndex(catalogue.directory);
   const deskTemplates = new Map(catalogue.templates.map(template => [template.id, template]));
   const pools = variantPools(config);
   const briefs = new Map<string, string[]>();
   const thinPools = pools.filter(pool => pool.variants.length < minimumVariants);
   for (const pool of thinPools) {
     const { id } = pool.template;
-    const file = files.get(id);
-    if (file === undefined) throw new Error(`No base template file for ${id}.`);
+    const desk = desks.get(id);
+    if (desk === undefined) throw new Error(`No base template file for ${id}.`);
+    const file = `${desk}.json`;
     const lines = briefs.get(file) ?? [`# Newspaper variant brief: ${file}`, ''];
     lines.push(...renderPool(pool, file, deskTemplates.get(id), catalogue, minimumVariants));
     briefs.set(file, lines);

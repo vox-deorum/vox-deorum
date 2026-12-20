@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { triggerRepeatStateSchema, triggerRuleAuditSchema, type TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import type { EditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
-import { prepareTriggerExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';
 import { getEditorialExpressions } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialTriggerRule } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { evaluateTriggerRules, ruleHistoryTurns } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
-import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { compileTriggerRules, stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 import { cityRow, gameEvent } from '../../../../helpers/newspaper-editorial.js';
 
 const constants: EditorialConstants = {
@@ -59,7 +58,7 @@ function facts({ cities = [], history = cities, events = [], turn = 20, previous
 
 /** Compile once and share the prepared catalogue between checks. */
 async function prepare(rules: EditorialTriggerRule[], speedMultiplier = 1) {
-  const compiled = await prepareTriggerExpressions(rules, constants);
+  const compiled = await compileTriggerRules(rules, constants);
   return (model: ReturnType<typeof facts>, repeatState?: Awaited<ReturnType<typeof evaluateTriggerRules>>['repeatState'],
     identitySeed?: string) =>
     evaluateTriggerRules({ rules, compiled, constants, facts: model, speedMultiplier, repeatState, identitySeed });

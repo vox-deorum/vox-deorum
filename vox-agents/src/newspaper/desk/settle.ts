@@ -289,8 +289,6 @@ export function settleManyVariants(
   request: DeskSettleManyRequest,
   options: DeskSettleOptions = {},
 ): Promise<void> {
-  if (request.siblings.length === 0)
-    return Promise.reject(new DeskError(400, 'A multiple settle needs at least one sibling copy.'));
   return serializeWrite(() => updateVariant(ref, request.revision, options, {
     primary: request.primary,
     siblings: request.siblings,

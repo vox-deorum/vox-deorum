@@ -97,8 +97,6 @@ export type DeskWriter = (request: DeskWriteRequest) => Promise<DeskWriteReply>;
 
 /** Thrown when a second batch is started while one is still running. */
 export class DeskJobRunningError extends DeskError {
-  readonly code = 'desk-job-running';
-
   /** Report a conflict when a batch is already in flight. */
   constructor() {
     super(409, 'A writing desk job is already running. Stop it before starting another.');

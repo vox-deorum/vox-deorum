@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
-import { prepareTriggerExpressions } from '../../../../src/newspaper/editorial/config/expressions.js';
 import { getEditorialExpressions, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
 import {
@@ -9,7 +8,7 @@ import {
   type ExpressionBatch,
 } from '../../../../src/newspaper/editorial/shared/expressions.js';
 import { cityRow, editorialEvidence, gameEvent } from '../../../helpers/newspaper-editorial.js';
-import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
+import { compileTriggerRules, stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const runaway = {
   rule: 'growth',
@@ -72,15 +71,15 @@ describe('newspaper expressions', () => {
   describe('catalogue preparation', () => {
     it('should reject duplicate rule IDs before assigning expression slots', async () => {
       await expect(
-        prepareTriggerExpressions([
-          { id: 'settler-departure', tier: 'filler', when: 'city.own' },
-          { id: 'settler-departure', tier: 'filler', when: 'city.population > 10' },
+        compileTriggerRules([
+          { id: 'settler-departure', subject: 'city', tier: 'filler', when: 'city.own', tags: [] },
+          { id: 'settler-departure', subject: 'city', tier: 'filler', when: 'city.population > 10', tags: [] },
         ])
       ).rejects.toThrow('settler-departure');
     });
 
     it.each([
-      ['when[1]', { when: ['city.own', 'city.'] }, 'city.'],
+      ['when[1]', { when: ['city.own', 'city.'] as string[] }, 'city.'],
       ['values.lost', { values: { lost: 'city.population -' } }, 'city.population -'],
       ['tier', { tier: 'count >' }, 'count >'],
       ['tier', { tier: 'routine); 1; (routine' }, 'routine); 1; (routine'],
@@ -90,8 +89,8 @@ describe('newspaper expressions', () => {
     ] as const)(
       'should report the rule, field and source for invalid %s',
       async (field, change, source) => {
-        const error = prepareTriggerExpressions([
-          { id: 'settler-departure', tier: 'filler', when: 'city.own', ...change },
+        const error = compileTriggerRules([
+          { id: 'settler-departure', subject: 'city', tier: 'filler', when: 'city.own', tags: [], ...change },
         ]);
         await expect(error).rejects.toThrow('settler-departure');
         await expect(error).rejects.toThrow(field);

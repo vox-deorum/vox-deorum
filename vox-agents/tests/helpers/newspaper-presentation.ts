@@ -23,7 +23,7 @@ import { stockEditorialConfig } from './newspaper-config.js';
 /** Defaults every small presentation catalogue shares. */
 export const presentationDefaults = {
   frequencyStandardTurns: 5, llmEnabled: false, publicationTitle: 'Publication',
-  importanceMax: 100, decayPerTurn: 0.9,
+  decayPerTurn: 0.9,
   seriesWeight: 1, noveltyBonus: 1, varietyBonus: 1,
   feedback: { window: 50, series: 3, tag: 1, bound: 10 },
 };

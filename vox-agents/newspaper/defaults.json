@@ -2,7 +2,6 @@
   "frequencyStandardTurns": 5,
   "llmEnabled": false,
   "publicationTitle": "The Civic Record",
-  "importanceMax": 100,
   "decayPerTurn": 0.94,
   "seriesWeight": 0.15,
   "noveltyBonus": 6,
