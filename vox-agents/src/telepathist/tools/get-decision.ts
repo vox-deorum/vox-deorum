@@ -83,14 +83,7 @@ export class GetDecisionTool extends TelepathistTool<GetDecisionInput> {
     const sections: string[] = [];
 
     const multiTurn = turns.length > 1;
-    let hasConsolidated = false;
-    if (multiTurn) {
-      const refSection = await this.buildReferenceSection(params, turns);
-      if (refSection) {
-        sections.push(refSection);
-        hasConsolidated = true;
-      }
-    }
+    let reference: string | undefined;
 
     for (const turn of turns) {
       const turnSections: string[] = [];
@@ -104,8 +97,30 @@ export class GetDecisionTool extends TelepathistTool<GetDecisionInput> {
         continue;
       }
 
-      const turnRoot = turnRoots.get(turn);
-      await this.addOptionsSection(params, turn, turnRoot, agents, turnSections, hasConsolidated ? consolidatedOptionKeys : []);
+      const traceIds = this.collectTraceIds(turnRoots.get(turn), agents);
+      const output = (await readRecordedReports(params.db, turn, ['get-options'], [...traceIds], params)).get('get-options');
+      if (output) {
+        // Lift shared choices into the reference section while reading each archive turn only once.
+        if (multiTurn && output.Options) {
+          if (!reference) {
+            const refParts: string[] = ['# Reference Data'];
+            for (const key of consolidatedOptionKeys) {
+              if (output.Options[key]) {
+                refParts.push(`## ${key}`);
+                refParts.push(this.formatToolOutput('get-options', { [key]: output.Options[key] }));
+              }
+            }
+
+            if (refParts.length > 1) reference = refParts.join('\n\n');
+          }
+          if (reference) {
+            for (const key of consolidatedOptionKeys) delete output.Options[key];
+          }
+        }
+        turnSections.push(this.formatToolOutput('get-options', output));
+      } else {
+        turnSections.push('*Recorded options unavailable.*');
+      }
 
       await this.addAgentsSection(params, agents, turnSections);
 
@@ -133,60 +148,8 @@ export class GetDecisionTool extends TelepathistTool<GetDecisionInput> {
       sections.push(cleanToolArtifacts(turnSections.join('\n\n')));
     }
 
+    if (reference) sections.unshift(reference);
     return sections;
-  }
-
-  /**
-   * Build a reference section with static Options data (GrandStrategies, Flavors)
-   * by reading the first available get-options output across requested turns.
-   */
-  private async buildReferenceSection(
-    params: TelepathistParameters,
-    turns: number[]
-  ): Promise<string | null> {
-    for (const turn of turns) {
-      const { turnRoots, agents } = await this.getRootSpans(params.db, [turn]);
-      const traceIds = this.collectTraceIds(turnRoots.get(turn), agents);
-      if (traceIds.size === 0) continue;
-
-      const output = (await readRecordedReports(params.db, turn, ['get-options'], [...traceIds])).get('get-options');
-      if (!output?.Options) continue;
-
-      const refParts: string[] = ['# Reference Data'];
-      for (const key of consolidatedOptionKeys) {
-        if (output.Options[key]) {
-          refParts.push(`## ${key}`);
-          refParts.push(this.formatToolOutput('get-options', { [key]: output.Options[key] }));
-        }
-      }
-
-      return refParts.length > 1 ? refParts.join('\n\n') : null;
-    }
-
-    return null;
-  }
-
-  /** Add get-options output to the turn sections, optionally stripping consolidated keys */
-  private async addOptionsSection(
-    params: TelepathistParameters,
-    turn: number,
-    turnRoot: Span | undefined,
-    agents: Record<string, Span[]>,
-    turnSections: string[],
-    stripKeys: string[]
-  ): Promise<void> {
-    const traceIds = this.collectTraceIds(turnRoot, agents);
-    if (traceIds.size === 0) return;
-
-    const output = (await readRecordedReports(params.db, turn, ['get-options'], [...traceIds])).get('get-options');
-    if (output) {
-      if (stripKeys.length > 0 && output.Options) {
-        for (const key of stripKeys) {
-          delete output.Options[key];
-        }
-      }
-      turnSections.push(this.formatToolOutput('get-options', output));
-    }
   }
 
   /** Collect valid traceIds from turn root and agent spans */

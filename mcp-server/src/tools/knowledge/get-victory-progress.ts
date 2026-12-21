@@ -20,7 +20,7 @@ import { Selectable } from "kysely";
 import { PlayerInformation } from "../../knowledge/schema/public.js";
 import { sortBySchema } from "../../utils/schema.js";
 import { readCheckpointRows, readStoredIdentities, selectSectionPair } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportReadBound } from "../../knowledge/report-bound.js";
 import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
@@ -127,7 +127,7 @@ class GetVictoryProgressTool extends ToolBase {
   }
 
   /** Read the report within an already resolved internal limit. */
-  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportReadBound): Promise<z.infer<typeof this.outputSchema>> {
     const db = bound.store.getDatabase();
     // Progress counts only with the summaries of the same turn end, which decide its visibility
     const victoryAt = await selectSectionPair(

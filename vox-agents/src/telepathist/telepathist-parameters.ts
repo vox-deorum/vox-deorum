@@ -71,6 +71,8 @@ export interface TelepathistDatabase {
 export interface TelepathistParameters extends AgentParameters {
   /** Absolute path to the telemetry .db file */
   databasePath: string;
+  /** Exact archive selected by Archivist, when available. */
+  gameDbPath?: string;
   /** Read-only Kysely connection to the telemetry database */
   db: Kysely<TelemetryDatabase>;
   /** Read-write Kysely connection for generated data (summaries, etc.) */

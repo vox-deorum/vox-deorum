@@ -9,7 +9,7 @@ import * as z from "zod";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { readCheckpointRows, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportReadBound } from "../../knowledge/report-bound.js";
 import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
@@ -82,7 +82,7 @@ class GetMilitaryReportTool extends ToolBase {
   }
 
   /** Read the report within an already resolved internal limit. */
-  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportReadBound): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID } = args;
     const db = bound.store.getDatabase();
     // The section succeeds only when both the unit map and the zones were written

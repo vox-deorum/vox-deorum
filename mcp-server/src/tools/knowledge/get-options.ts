@@ -15,9 +15,10 @@ import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
-import { loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
+import { projectStrategies } from "../databases/ai-strategy-tool.js";
+import { loadEconomicStrategies, loadMilitaryStrategies, loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
 import { readCheckpointRows, readStoredIdentities, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportReadBound } from "../../knowledge/report-bound.js";
 import { reportTurnSchema, type WireReport } from "./report-wire.js";
 import type { Selectable } from "kysely";
 
@@ -189,7 +190,7 @@ class GetOptionsTool extends ToolBase {
   }
 
   /** Read the report within an already resolved internal limit. */
-  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportReadBound): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID } = args;
     const isFlavorMode = args.Mode === "Flavor";
     const db = bound.store.getDatabase();
@@ -220,12 +221,16 @@ class GetOptionsTool extends ToolBase {
       strategyAt ? readCheckpointRows(db, "StrategyChanges", strategyAt.eventId, byKey) : Promise.resolve([]),
       personaAt ? readCheckpointRows(db, "PersonaChanges", personaAt.eventId, byKey) : Promise.resolve([]),
       readStoredIdentities(db, optionsAt.eventId),
-      getTool("getTechnology")?.getSummaries(),
-      getTool("getPolicy")?.getSummaries(),
-      loadGrandStrategyDescriptions(args.Mode),
-      isFlavorMode ? null : getTool("getEconomicStrategy")?.getSummaries(bound.tacticalFlavors),
-      isFlavorMode ? null : getTool("getMilitaryStrategy")?.getSummaries(bound.tacticalFlavors),
-      !isFlavorMode ? null : loadFlavorDescriptions(),
+      bound.archived ? undefined : getTool("getTechnology")?.getSummaries(),
+      bound.archived ? undefined : getTool("getPolicy")?.getSummaries(),
+      loadGrandStrategyDescriptions(args.Mode, bound.archived),
+      isFlavorMode ? null : bound.archived
+        ? loadEconomicStrategies(true).then(rows => projectStrategies(rows, false, true))
+        : getTool("getEconomicStrategy")?.getSummaries(bound.tacticalFlavors),
+      isFlavorMode ? null : bound.archived
+        ? loadMilitaryStrategies(true).then(rows => projectStrategies(rows, false, true))
+        : getTool("getMilitaryStrategy")?.getSummaries(bound.tacticalFlavors),
+      !isFlavorMode ? null : loadFlavorDescriptions(bound.archived),
     ]);
 
     const playerOptions = optionRows.at(-1) as Selectable<PlayerOptions> | undefined;
@@ -274,7 +279,7 @@ class GetOptionsTool extends ToolBase {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- incrementally constructed with mode-specific fields
     const optionsObject: any = {
       GrandStrategies: Object.fromEntries(
-        Object.values(enumMappings["GrandStrategy"])
+        (bound.archived ? Object.keys(grandStrategyDescriptions) : Object.values(enumMappings["GrandStrategy"]))
           .filter(s => s !== "None")
           .map(strategyName => [
             strategyName,
@@ -414,10 +419,10 @@ class GetOptionsTool extends ToolBase {
           const strategy = economicStrategies!.find((s) => s.Type === strategyName);
           return [
             strategyName,
-            strategy?.Description ?? {
+            strategy?.Description ?? (bound.archived && !strategy ? strategyName : {
               Production: strategy?.Production,
               Overall: strategy?.Overall
-            }
+            })
           ];
         })
       );
@@ -426,10 +431,10 @@ class GetOptionsTool extends ToolBase {
           const strategy = militaryStrategies!.find((s) => s.Type === strategyName);
           return [
             strategyName,
-            strategy?.Description ?? {
+            strategy?.Description ?? (bound.archived && !strategy ? strategyName : {
               Production: strategy?.Production,
               Overall: strategy?.Overall
-            }
+            })
           ];
         })
       );

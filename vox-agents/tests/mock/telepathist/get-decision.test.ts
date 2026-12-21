@@ -8,6 +8,12 @@
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openSqliteKysely } from '../../../src/agents/telemetry/sqlite-helpers.js';
+import { setupKnowledgeDatabase } from '../../../../mcp-server/dist/knowledge/schema/setup.js';
+import type { KnowledgeDatabase } from '../../../../mcp-server/dist/knowledge/schema/base.js';
 import type { Kysely } from 'kysely';
 
 // Mock agent-registry to break circular dependency chain:
@@ -108,4 +114,52 @@ describe('GetDecisionTool (detailed mode, legacy telemetry)', () => {
     expect(situation.join('\n')).toContain('Writing');
     expect(situation.join('\n')).not.toContain('_Turn');
   });
+});
+
+it('expands trimmed spans from the matching archive and never falls back to an older decision', async ({ onTestFinished }) => {
+  const folder = mkdtempSync(join(tmpdir(), 'decision-'));
+  onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+  const path = join(folder, 'game.db');
+  const { db, sqlite } = openSqliteKysely<KnowledgeDatabase>(path);
+  try {
+    await setupKnowledgeDatabase(db);
+    sqlite.exec(`
+      INSERT INTO GameMetadata (Key, Value) VALUES ('gameId', 'controlled-game');
+      INSERT INTO TurnCheckpoints (EventID, Turn, PlayerID, Kind) VALUES (12000010, 12, 1, 'steered');
+      INSERT INTO CheckpointSections (EventID, Section, Subject) VALUES
+        (12000010, 'PlayerSummaries', -1), (12000010, 'CityInformations', -1),
+        (12000010, 'VictoryProgress', -1), (12000010, 'MilitaryReport', 1), (12000010, 'PlayerOptions', 1);
+      INSERT INTO VictoryProgress (CheckpointEventID, Turn, Key, Payload, DominationVictory, ScienceVictory,
+        CulturalVictory, DiplomaticVictory) VALUES (12000010, 12, 0, '{}', '{}', '{}', '{}', '{}');
+      INSERT INTO PlayerOptions (CheckpointEventID, Turn, PlayerID, Payload, Technologies, Policies,
+        PolicyBranches, EconomicStrategies, MilitaryStrategies)
+        VALUES (12000010, 12, 1, '{}', '["Writing"]', '[]', '[]', '[]', '[]');
+    `);
+  } finally {
+    await db.destroy();
+  }
+  const shared = { turn: TURN, traceId: 'trace-12', parentSpanId: 'root', name: 'mcp-tool.get-decision-reports' };
+  const params = createDecisionTelemetryParams([
+    { ...shared, spanId: 'old', attributes: {
+      'tool.output': JSON.stringify({ Reports: { 'get-options': { Options: { Technologies: ['STALE'] } } } }),
+    } },
+    { ...shared, spanId: 'trimmed', attributes: {
+      'tool.input': JSON.stringify({ PlayerID: 1, Mode: 'Flavor', After: 0 }),
+      'tool.output': JSON.stringify({ GameID: 'controlled-game', Timeline: 'A', CheckpointID: 12_000_010 }),
+    } },
+  ]);
+  params.gameDbPath = path;
+  const input = { Turns: '12', Detailed: true };
+  const situation = new GetSituationTool();
+  const decision = new GetDecisionTool();
+  const text = (await situation.execute(input, params)).join('\n');
+  expect(text).toContain('Writing');
+  expect(text).toContain('Growth');
+  expect((await decision.execute(input, params)).join('\n')).toContain('Writing');
+
+  params.gameDbPath = join(folder, 'missing.db');
+  expect((await situation.readDetailedTurn(TURN, params, ['options'])).hasGameState).toBe(false);
+  const missing = (await decision.execute(input, params)).join('\n');
+  expect(missing).toMatch(/options unavailable/i);
+  expect(missing).not.toContain('STALE');
 });

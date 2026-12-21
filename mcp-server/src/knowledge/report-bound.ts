@@ -41,6 +41,12 @@ export interface ReportBound extends ReportTimeline {
   eventId: number;
 }
 
+/** Inputs shared by live and archived report reads. Archives have no connected game catalog. */
+export interface ReportReadBound extends Pick<ReportBound, 'asOf' | 'decision' | 'ceiling' | 'completion' | 'tacticalFlavors'> {
+  store: Pick<ReportBound['store'], 'getDatabase'>;
+  archived?: boolean;
+}
+
 /** Resolve the latest safe recorded point on the verified connection. */
 export async function resolveReportBound(): Promise<ReportBound> {
   const current = await knowledgeManager.reportTimeline();

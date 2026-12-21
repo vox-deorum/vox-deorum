@@ -59,6 +59,7 @@ export async function createStoryMiner(options: StoryMiningOptions, modelOverrid
           const params = await createTelepathistParameters(player.telemetryDbPath, {
             gameID: entry.gameId, playerID: player.playerId,
           });
+          params.gameDbPath = entry.gameDbPath;
           context.setBaseParameters(params);
           await minePlayerStories(writer, model, options, embedPitches, context, params, playerLogger, stats);
         } finally {

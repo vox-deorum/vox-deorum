@@ -13,7 +13,7 @@ import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { MaxMajorCivs, worldSubject, type KnowledgeDatabase } from "../../knowledge/schema/base.js";
 import type { PlayerSummary } from "../../knowledge/schema/timed.js";
 import { parseVisibility } from "../../knowledge/helpers/visibility.js";
-import { confirmReportBound, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { confirmReportBound, resolveReportBound, type ReportReadBound } from "../../knowledge/report-bound.js";
 import pluralize from 'pluralize-esm'
 
 /**
@@ -138,7 +138,7 @@ class GetEventsTool extends ToolBase {
   }
 
   /** Read the report within an already resolved internal limit. */
-  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportReadBound): Promise<z.infer<typeof this.outputSchema>> {
     const db = bound.store.getDatabase();
 
     const events = await readEvents(db, { ...args, Bound: bound });
@@ -147,7 +147,7 @@ class GetEventsTool extends ToolBase {
     const player = args.PlayerID === undefined ? null : await readViewerSummary(db, args.PlayerID, bound.asOf);
 
     // Format the output
-    const trackedResources = player?.Resources ? await getTrackedResourceNames() : undefined;
+    const trackedResources = player?.Resources && !bound.archived ? await getTrackedResourceNames() : undefined;
     const formattedEvents = events.map((event) => {
       const processedPayload = redactEventResources(event.Payload, player, trackedResources);
       // The recorder keeps personal names for the newspaper. The strategist gets the existing unit details.

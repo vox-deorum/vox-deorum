@@ -1,6 +1,9 @@
 /**
  * Read the latest completed own turn end for an active seat, with one internal limit.
  */
+import type { ReportReadBound } from "../../knowledge/report-bound.js";
+import type { Kysely } from "kysely";
+import type { KnowledgeDatabase } from "../../knowledge/schema/base.js";
 import * as z from "zod";
 import { ToolBase } from "../base.js";
 import { getTools } from "../index.js";
@@ -49,25 +52,7 @@ class GetDecisionReportsTool extends ToolBase {
         .orderBy("EventID", "desc").limit(1).executeTakeFirst();
       if (!completion) throw noPicture(`No completed turn end for player ${args.PlayerID}`);
       const bound = { ...latest, asOf: completion.EventID, decision: true, completion };
-      const tools = getTools();
-      const viewer = { PlayerID: args.PlayerID };
-      const [players, cities, options, military, victory, events] = await Promise.all([
-        tools.getPlayers.read(viewer, bound),
-        tools.getCities.read(viewer, bound),
-        tools.getOptions.read({ ...viewer, Mode: args.Mode }, bound),
-        tools.getMilitaryReport.read(viewer, bound),
-        tools.getVictoryProgress.read(viewer, bound),
-        tools.getEvents.read({ ...viewer, After: args.After }, bound),
-      ]);
-      return {
-        GameID: bound.gameId,
-        Timeline: bound.timeline,
-        CheckpointID: completion.EventID,
-        Reports: {
-          "get-players": players, "get-cities": cities, "get-options": options,
-          "get-military-report": military, "get-victory-progress": victory, "get-events": events,
-        },
-      };
+      return await readBundle(args, bound, latest.gameId, latest.timeline);
     } finally {
       confirmReportBound(latest);
     }
@@ -77,4 +62,47 @@ class GetDecisionReportsTool extends ToolBase {
 /** Create the read-only decision refresh tool. */
 export default function createGetDecisionReportsTool() {
   return new GetDecisionReportsTool();
+}
+
+/** Read all six reports with one viewer and inclusive completion limit. */
+async function readBundle(
+  args: z.infer<typeof decisionReportsInputSchema>, bound: ReportReadBound, gameId: string, timeline: string
+): Promise<DecisionReports> {
+  const tools = getTools();
+  const viewer = { PlayerID: args.PlayerID };
+  const [players, cities, options, military, victory, events] = await Promise.all([
+    tools.getPlayers.read(viewer, bound),
+    tools.getCities.read(viewer, bound),
+    tools.getOptions.read({ ...viewer, Mode: args.Mode }, bound),
+    tools.getMilitaryReport.read(viewer, bound),
+    tools.getVictoryProgress.read(viewer, bound),
+    tools.getEvents.read({ ...viewer, After: args.After }, bound),
+  ]);
+  return {
+    GameID: gameId,
+    Timeline: timeline,
+    CheckpointID: bound.asOf,
+    Reports: {
+      "get-players": players, "get-cities": cities, "get-options": options,
+      "get-military-report": military, "get-victory-progress": victory, "get-events": events,
+    },
+  };
+}
+
+/** Resolve only the recorded completion. Connection tokens are opaque and aren't stored in the archive. */
+export async function readArchivedDecisionReports(
+  db: Kysely<KnowledgeDatabase>, turn: number, input: unknown, output: unknown
+): Promise<DecisionReports> {
+  const args = decisionReportsInputSchema.parse(input);
+  const { GameID, Timeline, CheckpointID } = decisionReportsSchema.omit({ Reports: true }).parse(output);
+  const game = await db.selectFrom("GameMetadata").select("Value").where("Key", "=", "gameId").executeTakeFirst();
+  if (!Timeline || game?.Value !== GameID) throw noPicture("Missing or mismatched game identity");
+  const completion = await db.selectFrom("TurnCheckpoints").selectAll()
+    .where("PlayerID", "=", args.PlayerID).where("Turn", "=", turn)
+    .where("EventID", "=", CheckpointID).executeTakeFirst();
+  if (!completion) throw noPicture("Recorded turn end unavailable");
+  return readBundle(args, {
+    store: { getDatabase: () => db }, asOf: CheckpointID, decision: true, completion,
+    ceiling: Infinity, archived: true, tacticalFlavors: false,
+  }, GameID, Timeline);
 }

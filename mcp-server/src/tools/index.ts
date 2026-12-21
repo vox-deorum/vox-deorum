@@ -151,3 +151,5 @@ export const registerDefaultTools = (server: MCPServer): void => {
     const tools = getTools();
     Object.values(tools).forEach(tool => server.registerTool(tool));
 };
+
+export { readArchivedDecisionReports } from "./knowledge/get-decision-reports.js";

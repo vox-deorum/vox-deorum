@@ -237,7 +237,7 @@ async function processGame(
         // Generate telepathist summaries for target turns only
         if (!skipTelepathist) {
           logger.info(`[${workerLabel}] Player ${player.playerId}: generating summaries for ${targetTurns.length} turns (${landmarkTurns.length} landmarks + ${targetTurns.length - landmarkTurns.length} consequence)`);
-          const contextExceededTurns = await prepareTelepathist(player.telemetryDbPath, entry.gameId, player.playerId, targetTurns, modelOverride);
+          const contextExceededTurns = await prepareTelepathist(player.telemetryDbPath, entry.gameId, player.playerId, targetTurns, modelOverride, entry.gameDbPath);
 
           // Unmark landmark turns that exceeded the model's context window
           if (contextExceededTurns.size > 0) {

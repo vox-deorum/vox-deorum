@@ -37,8 +37,8 @@ const CACHE_DURATION = 5 * 60 * 1000;
  * @param filename The name of the JSON file (without path)
  * @returns The parsed JSON content or empty object if file doesn't exist
  */
-async function loadStrategyFile<T = unknown>(filename: string, duration = CACHE_DURATION): Promise<T> {
-  const cacheKey = filename;
+async function loadStrategyFile<T = unknown>(filename: string, duration = CACHE_DURATION, archived = false): Promise<T> {
+  const cacheKey = archived ? 'archive:' + filename : filename;
   const now = Date.now();
 
   // Check if we have a valid cached version
@@ -49,7 +49,8 @@ async function loadStrategyFile<T = unknown>(filename: string, duration = CACHE_
 
   // Load from file
   try {
-    const jsonPath = path.join(process.cwd(), 'docs', 'strategies', filename);
+    const root = archived ? path.resolve(import.meta.dirname, '../../..') : process.cwd();
+    const jsonPath = path.join(root, 'docs', 'strategies', filename);
     const content = await fs.readFile(jsonPath, 'utf-8');
     const data = JSON.parse(content);
 
@@ -73,23 +74,23 @@ type FlavorEntry = Label | { default: Label; whenPresent: Record<string, Label> 
 export type FlavorConfig = Record<string, Record<string, FlavorEntry>>;
 
 /** Keep advertised names stable until the server restarts. */
-export function loadFlavorDescriptions(): Promise<FlavorConfig> {
-  return loadStrategyFile<FlavorConfig>('flavors.json', Infinity);
+export function loadFlavorDescriptions(archived = false): Promise<FlavorConfig> {
+  return loadStrategyFile<FlavorConfig>('flavors.json', Infinity, archived);
 }
 
 /**
  * Load grand strategy descriptions from JSON file
  */
-export async function loadGrandStrategyDescriptions(mode: string): Promise<Record<string, string>> {
-  return loadStrategyFile<Record<string, string>>(`grand-${mode.toLowerCase()}.json`);
+export async function loadGrandStrategyDescriptions(mode: string, archived = false): Promise<Record<string, string>> {
+  return loadStrategyFile<Record<string, string>>(`grand-${mode.toLowerCase()}.json`, CACHE_DURATION, archived);
 }
 
 /**
  * Load military strategy descriptions from JSON file
  * @returns Array of military strategies or empty array if file doesn't exist
  */
-export async function loadMilitaryStrategies(): Promise<MilitaryStrategy[]> {
-  const data = await loadStrategyFile<MilitaryStrategy[]>('military.json');
+export async function loadMilitaryStrategies(archived = false): Promise<MilitaryStrategy[]> {
+  const data = await loadStrategyFile<MilitaryStrategy[]>('military.json', CACHE_DURATION, archived);
   return Array.isArray(data) ? data : [];
 }
 
@@ -97,8 +98,8 @@ export async function loadMilitaryStrategies(): Promise<MilitaryStrategy[]> {
  * Load economic strategy descriptions from JSON file
  * @returns Array of economic strategies or empty array if file doesn't exist
  */
-export async function loadEconomicStrategies(): Promise<EconomicStrategy[]> {
-  const data = await loadStrategyFile<EconomicStrategy[]>('economic.json');
+export async function loadEconomicStrategies(archived = false): Promise<EconomicStrategy[]> {
+  const data = await loadStrategyFile<EconomicStrategy[]>('economic.json', CACHE_DURATION, archived);
   return Array.isArray(data) ? data : [];
 }
 

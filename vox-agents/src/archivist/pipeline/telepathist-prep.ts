@@ -34,7 +34,8 @@ export async function prepareTelepathist(
   gameId: string,
   playerId: number,
   targetTurns?: number[],
-  modelOverride?: string
+  modelOverride?: string,
+  gameDbPath?: string
 ): Promise<Set<number>> {
   logger.info(`Preparing telepathist for player ${playerId} in game ${gameId}`, {
     targetTurns: targetTurns ? targetTurns.length : 'all',
@@ -57,6 +58,7 @@ export async function prepareTelepathist(
   try {
     // Opens telemetry DB (read-only) + telepathist DB (read-write, created if absent)
     parameters = await createTelepathistParameters(telemetryDbPath, parsedId);
+    parameters.gameDbPath = gameDbPath;
 
     // Filter to specific turns if requested
     if (targetTurns) {

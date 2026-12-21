@@ -13,7 +13,7 @@ import { cityDetailFields, projectCityReportFields } from "../../knowledge/helpe
 import { pickFields } from "../../utils/fields.js";
 import { sortBySchema } from "../../utils/schema.js";
 import { readCheckpointRows, selectSection } from "../../knowledge/history.js";
-import { confirmReportBound, noPicture, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
+import { confirmReportBound, noPicture, resolveReportBound, type ReportReadBound } from "../../knowledge/report-bound.js";
 import { reportTurnSchema, type WireReport } from "./report-wire.js";
 
 /**
@@ -129,7 +129,7 @@ class GetCitiesTool extends ToolBase {
   }
 
   /** Read the report within an already resolved internal limit. */
-  async read(args: z.infer<typeof this.inputSchema>, bound: ReportBound): Promise<z.infer<typeof this.outputSchema>> {
+  async read(args: z.infer<typeof this.inputSchema>, bound: ReportReadBound): Promise<z.infer<typeof this.outputSchema>> {
     const { PlayerID, Owner } = args;
     const db = bound.store.getDatabase();
     // The newest successful city list, even when that turn end lacks other sections

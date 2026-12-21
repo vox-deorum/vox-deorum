@@ -123,7 +123,7 @@ export class GetSituationTool extends TelepathistTool<GetSituationInput> {
     }
 
     const reports = await readRecordedReports(params.db, turn,
-      categories.map(category => categoryRegistry.get(category)!.toolName), [...validTraceIds]);
+      categories.map(category => categoryRegistry.get(category)!.toolName), [...validTraceIds], params);
     for (const category of categories) {
       const { toolName, label } = categoryRegistry.get(category)!;
       const output = reports.get(toolName);

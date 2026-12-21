@@ -15,7 +15,7 @@ import { composeVisibility } from '../../../src/knowledge/helpers/visibility.js'
 import { checkpointTables } from '../../../src/knowledge/schema/base.js';
 import { KnowledgeStore } from '../../../src/knowledge/store.js';
 import * as strategyLoader from '../../../src/utils/strategies/loader.js';
-import { getTool } from '../../../src/tools/index.js';
+import { getTool, readArchivedDecisionReports } from '../../../src/tools/index.js';
 import createGetPlayersTool from '../../../src/tools/knowledge/get-players.js';
 import createGetCitiesTool from '../../../src/tools/knowledge/get-cities.js';
 import createGetOptionsTool from '../../../src/tools/knowledge/get-options.js';
@@ -281,6 +281,34 @@ describe('repeatable', () => {
     expect(failed.checkpoint).toBe(101_000_010);
     expect(failed.options).not.toHaveProperty('Waiting');
     expect(failed.players['0'].Gold).toBe(70);
+
+    const db = store.getDatabase();
+    const input = { PlayerID: 0, Mode: 'Strategy', After: 100_000_001 };
+    const output = { GameID: 'test', Timeline: testTimeline, CheckpointID: romeSteered };
+    vi.mocked(strategyLoader.loadGrandStrategyDescriptions).mockRestore();
+    vi.mocked(strategyLoader.loadFlavorDescriptions).mockRestore();
+    await db.updateTable('PlayerOptions').set({
+      EconomicStrategies: ['CitiesNeedNavalGrowth', 'UnknownEconomic'],
+      MilitaryStrategies: ['AtWar', 'UnknownMilitary'],
+    }).where('CheckpointEventID', '=', romeSteered).execute();
+    const { Reports } = await readArchivedDecisionReports(db, 100, input, output);
+    expect(Reports['get-events']).toEqual(report.events);
+    expect(Reports['get-players']['0'].Gold).toBe(60);
+    expect(Reports['get-options']).toMatchObject({ Waiting: ['Research'], Options: { Technologies: ['Pottery'] } });
+    const choices = Reports['get-options'].Options;
+    expect(choices.GrandStrategies.Conquest).toBeTruthy();
+    expect(choices.EconomicStrategies).toEqual({ CitiesNeedNavalGrowth: expect.any(String), UnknownEconomic: 'UnknownEconomic' });
+    expect(choices.MilitaryStrategies).toEqual({ AtWar: expect.any(String), UnknownMilitary: 'UnknownMilitary' });
+    const flavor = await readArchivedDecisionReports(db, 100, { ...input, Mode: 'Flavor' }, output);
+    const names = Object.values(flavor.Reports['get-options'].Options.Flavors!).flatMap(group => Object.keys(group));
+    expect(names).toContain('Growth');
+    expect(names).not.toContain('HoldCity');
+    await expect(readArchivedDecisionReports(db, 101, input, output)).rejects.toThrow();
+    await expect(readArchivedDecisionReports(db, 100, input, { ...output, Timeline: '' })).rejects.toThrow();
+    await expect(readArchivedDecisionReports(db, 100, { ...input, PlayerID: 1 }, output)).rejects.toThrow();
+    await expect(readArchivedDecisionReports(db, 100, input, { ...output, GameID: 'other' })).rejects.toThrow();
+    await db.deleteFrom('GameMetadata').where('Key', '=', 'gameId').execute();
+    await expect(readArchivedDecisionReports(db, 100, input, output)).rejects.toThrow();
   });
 });
 
