@@ -10,7 +10,7 @@ See the [simulation overview](overview.md) for the shared combat search and [con
 | `VoxTactical/CvTacticalAirSearch.cpp` and `.h` | Air helpers, scorers, option cut, and per-position air and interceptor state. |
 | `CvTacticalAI.h` | The position class's air members. |
 | `CvTacticalAI.cpp` | Calls into air code during recruitment, expansion, and assignment application. |
-| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared with air scorers. |
+| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared with air scorers, and the declarations of the air strike and sweep scorers that the VDRL policy walk calls. |
 | `CvPlot.cpp` | `GetInterceptorValue` and `GetBestInterceptor`: eligibility and ranking shared by live combat and search. |
 
 ## Recruitment and actions

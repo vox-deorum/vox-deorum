@@ -22,7 +22,7 @@ The source files are under `civ5-dll/CvGameCoreDLL_Expansion2`:
 | `CvTacticalAI.cpp` and `CvTacticalAI.h` | Search state, action scoring, plan acceptance, support placement, and replay. |
 | `VoxTactical/CvTacticalAirSearch.cpp` and `.h` | The air search: air targets, launch plots, interception, air scoring and the option cut, and aircraft and carrier state. `CvTacticalAI.h` includes the header. |
 | `VoxTactical/CvTacticalTradeSearch.cpp` | [Trade route scoring](scoring.md#trade-routes) for friendly and enemy routes. |
-| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches and the [operational loop](../commands/reference.md#code). |
+| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches and the [operational loop](../commands/reference.md#code). It also declares the [policy switch](#policy-switch) and the move, attack and support scorers, rule and unit helpers, lookahead and search pool sizes that the VDRL policy walk calls. |
 
 ## Coordinated combat search
 
@@ -126,3 +126,12 @@ Attack recruitment admits civilian support that can reach within two plots of th
 The search uses attack **checkpoints** to decide when coverage matters. Each checkpoint retains the combat position's last attack, its plots, and attacker domain, even when finish or stay-put assignments follow it. Support moves form one **group** per checkpoint. A group ends when every support unit still available has waited; the search then records where the group ended and moves on to the next checkpoint. `AddSupportMoves` places each group right before the attack it was planned for, so a support move that routes through a plot an earlier attack freed comes after that attack. Duplicate pruning compares combat states too.
 
 A final attack bundled with another unit's stay-put action can get a different candidate score from the same actions in separate positions because the checkpoint falls at a different point in the plan. The completed support plan ranks finishing units by their final placement and keeps the coverage bonuses earned for earlier attacks.
+
+## Policy switch
+
+`gVoxPolicyExpansion` lets the VDRL policy walk list and forecast every legal attack. It is off by default and nothing in the game sets it. While it is on, the search skips two preferences:
+
+- `ScoreAttackDamage` keeps a melee city attack that the "too early" check would reject, such as a wounded swordsman attacking a strong city. The forecast, including the attacker's predicted death, is unchanged.
+- The root position leaves `gSafePlotCount` empty, so the [melee trade veto](#entry-points-and-aggression) and other checks that need a safe retreat cannot reject a risky attack.
+
+Legality, visibility, movement and damage rules stay the same, and support placement keeps its own safe plot count. The simulator's command adapter, native plan checker and local token reader have friend access to `CvTacticalPosition` in `CvTacticalAI.h`; only the plan checker has it to `CvSupportPosition`. These classes exist only in the simulator.
