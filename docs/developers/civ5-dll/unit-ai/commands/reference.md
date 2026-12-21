@@ -19,6 +19,7 @@ flowchart TD
 | Setting | Default | Source |
 | --- | --- | --- |
 | `VOX_TACTICAL_OPERATIONAL_LOOP` | 0 (on while the Vox Deorum Tactical Search game option is ticked) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_INFERENCE` | 0 (native search). In VP64, 1 enables the [learned policy](../../building.md#optional-tactical-scorer) for major AI civilizations and 2 includes city-states. Requires the operational loop. | `NewCustomModOptions.xml` |
 | `VOX_TACTICAL_AIR_SEARCH` | 0 (on while the game option is ticked; plans sweeps, strikes and carrier launches in combat search) | `NewCustomModOptions.xml` |
 | `VOX_TACTICAL_TRADE_SEARCH` | 0 (on while the game option is ticked; scores positions that intercept or guard trade routes) | `NewCustomModOptions.xml` |
 | `VOX_TACTICAL_FLAVORS` | 0 (on while the game option is ticked; combat flavors and purpose defaults) | `NewCustomModOptions.xml` |
@@ -30,6 +31,10 @@ flowchart TD
 | `march.readyUnits` | 2 | `CvTacticalOperationalWeights.cpp` |
 
 The game defines are in `(1) Community Patch/Database Changes/Defines/CoreDefineChanges.sql`. The mod options are in `(1) Community Patch/Database Changes/NewCustomModOptions.xml`, also under `civ5-dll/`. Set a tactical option's `Value` to 1 to keep that feature with the game option unticked. Each row defaults to 0.
+
+The game option alone never enables inference. In single-player, hotseat and headless games the policy replaces only engagement search. Command selection, movement restrictions and execution stay native. Barbarians and network multiplayer always use native search. Recording is independent.
+
+When a move reveals an enemy and execution stops, the policy can plan again from the changed board. A failed proposal without progress counts toward a four-failure limit. At the limit, or immediately if scoring is unavailable, native search gets its full allowance with completed moves kept. The next eligible engagement tries the policy again.
 
 ## Posture rows and kind rows
 

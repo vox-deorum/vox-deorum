@@ -4,7 +4,7 @@ Run `.\build_vd.cmd` from `civ5-dll` to build the Debug x64 gamecore and standal
 
 Use Windows x64, Python 3.11+, Visual Studio 2022 Community with Desktop development with C++, CMake and Ninja, and LLVM 20.1.8 at the [VP64 build paths](../../../civ5-dll/64bit/BUILDING.md). The standalone build skips the Win32 proxy and live EXE address tables.
 
-The VP64 gamecore adds the C++14 command walk and tactical actor encoder under `VoxDeorumRL/inference/` to the common source list. Edit the originals in the sibling `vox-deorum-rl` checkout and run `python simulator/scripts/deploy.py` there before rebuilding. Win32 skips these files. Unit control stays with the existing search.
+The VP64 gamecore adds the C++14 command walk and tactical actor encoder under `VoxDeorumRL/inference/` to the common source list. Edit the originals in the sibling `vox-deorum-rl` checkout and run `python simulator/scripts/deploy.py` there before rebuilding. Win32 skips these files and always uses native search.
 
 | Command | Result |
 | --- | --- |
@@ -19,6 +19,17 @@ Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `..
 [Headless games](../vox-agents/agents/strategists/game-session.md#game-data) and `npm run gamedata -w vox-agents` build their game databases by running the Release server as `VP64Server.exe --build-database <config>`. A Release server built before this mode existed cannot do that, and the launch stops with `does not support database-only builds`. Rebuild it with `.\build_vd.cmd --release`.
 
 Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both configurations and uploads only Release binaries and symbols on pushes and manual runs.
+
+## Optional tactical scorer
+
+The gamecore builds without ONNX. To test [tactical inference](unit-ai/commands/reference.md#settings), supply a separate `inference/` folder beside the loaded x64 gamecore. Put `vox_scorer.dll`, the DirectML build of `onnxruntime.dll` and its matching dependencies there. Put the complete model export (manifest and graphs) in `inference/model/`. Automatic staging is still pending.
+
+| Gamecore | Example manifest |
+| --- | --- |
+| Standalone Release | `temp/vp64/release/bin/inference/model/manifest.json` |
+| Live | `(1) Community Patch/VP64/inference/model/manifest.json` |
+
+When enabled, VP64 starts loading in the background at game start or reload. Engagements use native search while loading. Check `TacticalInference.log` for the selected adapter and fallback reasons. Start the standalone server with `--dll-logs` to save this log.
 
 ## Live deployment
 
