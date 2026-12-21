@@ -28,7 +28,7 @@ What the spans contain is the valuable part:
 - **Agent executions** record their starting tier, even when triage does not run or the system prompt is empty. As the run gets that far, they also record the system prompt, the messages, the active tools, and the model for each step.
 - **Agent triage** records the chosen tier, where it came from, and an optional note (see [Tiers and triage](../models/tiers-and-triage.md#telemetry)).
 - **Evaluations** record their purpose (`triage` or `execution`), the requesting agent, the state, questions, answers, and token usage. A triage evaluation is nested under its agent span, so its cost and latency can be analyzed alongside the resulting tier.
-- **Tool calls** record their inputs and outputs.
+- **Tool calls** record their inputs and outputs. For a successful `get-decision-reports` call, the output records only `GameID`, `Timeline` and `CheckpointID`. The full reports reach the strategist. The span keeps the player, mode and event window start in its input and retains error details on failure.
 - **Turn-level spans** record pacing decisions, completion status, and token usage (input, reasoning, and output, counted per step and accumulated per context).
 
 ### Span naming

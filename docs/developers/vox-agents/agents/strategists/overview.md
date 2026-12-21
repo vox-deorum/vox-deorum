@@ -54,6 +54,8 @@ The session config picks one of two modes:
 | `Strategy` | Explicit strategies.             |
 | `Flavor`   | The in-game AI's flavor weights. |
 
+In Flavor mode, the strategist sees one `# Options` block. Grand strategies, flavors, technologies and policies are sibling sections. Under `## Flavors`, each category groups the available flavors with their descriptions and any current values.
+
 ## What a decision leaves behind
 
 Every strategist tool call carries a `Rationale`, and that text travels on:

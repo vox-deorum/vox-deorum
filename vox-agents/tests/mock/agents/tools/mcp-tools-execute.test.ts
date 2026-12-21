@@ -117,6 +117,17 @@ describe('wrapMCPTool execute', () => {
     expect(JSON.parse(otelSpans[0].attributes['tool.output'] as string)._Turn).toBe(3);
   });
 
+  it('returns the decision bundle but records only its identity on the span', async () => {
+    const tool = { ...mcpTool(), name: 'get-decision-reports' };
+    const args = { PlayerID: 7, Mode: 'Flavor', After: 10 };
+    const identity = { GameID: 'game', Timeline: 'A', CheckpointID: 4_000_030 };
+    const bundle = { ...identity, Reports: { 'get-cities': { Rome: {} } } };
+    mcp.respondWith(tool.name, structuredResult(bundle));
+    expect(await exec(tool, args)).toEqual(bundle);
+    expect(JSON.parse(otelSpans[0].attributes['tool.input'] as string)).toEqual(args);
+    expect(JSON.parse(otelSpans[0].attributes['tool.output'] as string)).toEqual(identity);
+  });
+
   it('lets the server decide whether an ordinary read has a picture', async () => {
     mcp.respondWith('get-cities', structuredResult({ _Turn: 4, Rome: {} }));
     expect(await exec(mcpTool({ autoComplete: ['PlayerID'] }), {}, { playerID: 7 })).toEqual({ Rome: {} });

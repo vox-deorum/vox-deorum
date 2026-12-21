@@ -1,7 +1,8 @@
 import { ModelMessage } from "ai";
 import { AgentParameters } from "../agents/runtime/vox-agent.js";
 import { VoxContext } from "../agents/runtime/vox-context.js";
-import { renderSection, type SectionKey } from "../knowledge/sections.js";
+import { jsonToMarkdown } from "../agents/tools/json-to-markdown.js";
+import { renderSection, sections, type SectionKey } from "../knowledge/sections.js";
 import { splitEntries } from "../knowledge/records.js";
 import { attachMarkdownConfig, isFailedToolResult } from "../agents/tools/mcp-tools.js";
 import { abortRun } from "../agents/runtime/vox-run.js";
@@ -490,45 +491,52 @@ export function flatFlavors<T extends string | number>(groups?: Record<string, R
   return flat;
 }
 
-/** Keep the overview stable and render each available flavor once beside its current value. */
-export function strategistSections(state: GameState) {
-  if (!state.options) return { overview: undefined, strategy: {}, flavors: "", choices: "" };
-  const { Options, ...strategy } = state.options;
-  if (!Options?.Flavors) return { overview: Options, strategy, flavors: "", choices: "" };
+/** Keep Strategy mode's options in the overview and group Flavor mode's choices in one message. */
+export function strategistSections(parameters: StrategistParameters, state: GameState) {
+  const { YouAre, ...situation } = parameters.metadata || {};
+  const { Options, ...strategy }: Partial<OptionsReport> = state.options ?? {};
+  const overview = [
+    `You are ${YouAre?.Leader}, leader of ${YouAre?.Name} (Player ${parameters.playerID ?? 0}).`,
+    renderSection("situation", situation),
+    renderSection("civilization", YouAre),
+  ];
+  if (!Options?.Flavors) {
+    overview.push(renderSection("options", Options));
+    return { overview: overview.join("\n\n"), options: "", strategy };
+  }
+
   const { GrandStrategies, Flavors, ...choices } = Options;
   const values = flatFlavors(strategy.Strategy?.Flavors);
   if (strategy.Strategy) {
     strategy.Strategy = { ...strategy.Strategy };
     delete strategy.Strategy.Flavors;
   }
-  const lines = ["# Flavors"];
+  const lines = [renderSection("options", { GrandStrategies }).trimEnd()];
+  if (Object.keys(Flavors).length) lines.push("", "## Flavors");
   for (const [category, group] of Object.entries(Flavors)) {
     const entries = isRecord(group) ? group : { [category]: group };
-    if (isRecord(group)) lines.push("", "## " + category);
+    if (isRecord(group)) lines.push("", "### " + category);
     for (const [name, description] of Object.entries(entries)) {
       const value = values[name];
       lines.push(`- ${name}${value === undefined ? "" : ` (${value})`}: ${description}`);
     }
   }
-  return {
-    overview: { GrandStrategies }, strategy,
-    flavors: lines.length > 1 ? lines.join("\n") : "",
-    choices: renderSection("options", choices),
-  };
+  lines.push("", jsonToMarkdown(choices, sections.options.markdown));
+  return { overview: overview.join("\n\n"), options: lines.join("\n").trim(), strategy };
 }
 
-/** Reserve the second Claude Code breakpoint for flavors when file directions use the first. */
-export function strategistMessages([overview, flavors, reports]: [string, string, string], files: boolean): ModelMessage[] {
+/** Reserve the second Claude Code breakpoint for options when file directions use the first. */
+export function strategistMessages([overview, options, reports]: [string, string, string], files: boolean): ModelMessage[] {
   const messages: ModelMessage[] = [
-    { role: "system", content: overview, providerOptions: files && flavors ? undefined : { ...cacheBreakpoint } },
+    { role: "system", content: overview, providerOptions: files && options ? undefined : { ...cacheBreakpoint } },
   ];
-  if (flavors) messages.push({ role: "user", content: flavors, providerOptions: { ...cacheBreakpoint } });
+  if (options) messages.push({ role: "user", content: options, providerOptions: { ...cacheBreakpoint } });
   messages.push({ role: "user", content: reports });
   return messages;
 }
 
 /**
- * Render the stable overview, optional inline flavor list and changing reports as markdown.
+ * Render the stable overview, optional choices and changing reports as markdown.
  * The simple strategist and the evaluator strategist read this text.
  *
  * @param options - `events` replaces the events report, by default the decision window's.
@@ -541,9 +549,8 @@ export function renderStrategistReports(
   parameters: StrategistParameters,
   state: GameState,
   { events = state.mergedEvents ?? state.events, fileMode = false }: { events?: unknown; fileMode?: boolean } = {},
-): [overview: string, flavors: string, reports: string] {
-  const { YouAre, ...SituationData } = parameters.metadata || {};
-  const { overview, flavors, choices, strategy } = strategistSections(state);
+): [overview: string, options: string, reports: string] {
+  const { overview, options, strategy } = strategistSections(parameters, state);
   const sectionData: [SectionKey, unknown][] = [
     ["strategies", strategy],
     ["victory", state.victory],
@@ -554,7 +561,6 @@ export function renderStrategistReports(
   ];
   const relayed = fileMode && isRecord(events) ? filterRelayedReports(events as ConsolidatedEventsReport) : {};
   const reports = [
-    ...(choices ? [choices] : []),
     ...sectionData
       .filter(([key]) => !fileMode || key !== "events")
       .map(([key, data]) => fileMode && key === "cities"
@@ -563,15 +569,7 @@ export function renderStrategistReports(
     ...(Object.keys(relayed).some((key) => key !== "_markdownConfig") ? [renderSection("relayed", relayed)] : []),
     getDecisionTurnContext(parameters, fileMode),
   ];
-  return [`
-You are ${parameters.metadata?.YouAre!.Leader}, leader of ${parameters.metadata?.YouAre!.Name} (Player ${parameters.playerID ?? 0}).
-
-${renderSection("situation", SituationData)}
-
-${renderSection("civilization", YouAre)}
-
-${renderSection("options", overview)}
-`.trim(), flavors, reports.join("\n\n").trim()];
+  return [overview, options, reports.join("\n\n").trim()];
 }
 
 /**

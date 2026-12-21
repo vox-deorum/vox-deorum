@@ -172,9 +172,11 @@ export function wrapMCPTool(tool: Tool, context: VoxContext<AgentParameters>): V
         context.activeRoot?.abortController.signal.throwIfAborted();
         logger.debug(`Tool call completed: ${tool.name}`);
 
-        span.setAttributes({
-          'tool.output': JSON.stringify(result)
-        });
+        // Keep the checkpoint for post-game lookup without serializing all six reports again.
+        const output = tool.name === "get-decision-reports" && isRecord(result) && !isFailedToolResult(result)
+          ? { GameID: result.GameID, Timeline: result.Timeline, CheckpointID: result.CheckpointID }
+          : result;
+        span.setAttributes({ 'tool.output': JSON.stringify(output) });
         // Failures returned as data still reach the model, but the span records them as errors
         if (isFailedToolResult(result)) {
           logger.warn(`Tool ${tool.name} returned an error result`);

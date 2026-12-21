@@ -67,7 +67,7 @@ function messageWith(messages: ModelMessage[], marker: string): number {
 /**
  * Assert the run holds exactly one system message with the records directions, first in the run
  * and carrying its own cache breakpoint, followed by the inline build's leading system messages
- * and then the cached flavor message.
+ * and then the cached options message.
  */
 function expectDirectionsFirst(messages: ModelMessage[], inline: ModelMessage[], directions: string): void {
   const boundary = inline.findIndex((m) => m.role !== 'system');
@@ -137,7 +137,7 @@ describe('strategist prompt builders in file mode', () => {
   }
 
   describe('simple-strategist', () => {
-    it('puts inline flavor values and help in a separate cached user message before choices', async () => {
+    it('groups flavors, current values and other choices under a single cached Options heading', async () => {
       const { messages, inline } = await build('simple-strategist', () => {
         const parameters = freshParameters();
         const report = parameters.gameStates[parameters.turn].options!;
@@ -152,7 +152,11 @@ describe('strategist prompt builders in file mode', () => {
         expect(hasCacheBreakpoint(users[0])).toBe(true);
         expect(users[0].content).toContain('ArmyFocus (0): Advance now');
         expect(users[0].content).toContain('Risk: Accept losses');
-        expect(users[1].content).toContain('TestTech');
+        expect(users[0].content).toContain('TestTech');
+        expect(prompt.map(m => m.content).join('\n').match(/^# Options$/gm)).toHaveLength(1);
+        expect(String(users[0].content).match(/^#+ .+$/gm)).toEqual(expect.arrayContaining([
+          '# Options', '## Flavors', '### Military', '## Technologies',
+        ]));
         expect(prompt.filter(m => String(m.content).includes('ArmyFocus'))).toEqual([users[0]]);
       }
       expect(messages.filter(hasCacheBreakpoint)).toEqual([messages[0], messages.at(-2)]);
@@ -163,7 +167,7 @@ describe('strategist prompt builders in file mode', () => {
 
       expect(messages).toHaveLength(inline.length + 1);
       expect(withoutDirections(messages, directions).map((m) => m.role)).toEqual(inline.map((m) => m.role));
-      // File directions and flavors use the two Claude Code breakpoints.
+      // File directions and options use the two Claude Code breakpoints.
       expect(messages[1].content).toEqual(inline[0].content);
       expect(hasCacheBreakpoint(messages[1])).toBe(false);
 

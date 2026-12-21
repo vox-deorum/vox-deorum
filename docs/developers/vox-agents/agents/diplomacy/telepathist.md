@@ -40,9 +40,11 @@ Three tools answer conversation-time questions. They are designed as zoom levels
 
 | Tool | Zoom level | Returns |
 | --- | --- | --- |
-| `get-situation` | Wide | The world as the AI saw it (players, cities, military, resources), reconstructed from the recorded knowledge-tool outputs and formatted the way live agents saw it. The ground truth for judging a decision. |
+| `get-situation` | Wide | The world as the AI saw it (players, cities, military, resources), reconstructed from recorded knowledge-tool outputs when available. |
 | `get-decision` | Medium | What the AI did and why: which agents ran, the options on the table, the reasoning, and each decision with its rationale. Calls the game rejected or that failed are left out, since they had no effect. For turn ranges it serves cached turn summaries first and digs into the detailed record only where needed. |
 | `get-conversation-log` | Close | The full LLM conversation for a specified turn and agent, from system prompt through responses. Both inputs are required. |
+
+New [decision report spans](../../framework/observability.md#tracing) keep only the checkpoint identity. Telemetry alone can still show prompts, decisions and rationales. Until the readers use the MCP knowledge database, these turns lack structured situation and option data for summaries, story mining and similar episode lookup. Older recordings with full reports still work.
 
 ## The agents
 

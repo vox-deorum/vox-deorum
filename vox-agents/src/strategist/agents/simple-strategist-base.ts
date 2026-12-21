@@ -33,11 +33,8 @@ export abstract class SimpleStrategistBase extends Strategist {
     briefingsContent: string,
     additionalReports = ""
   ): ModelMessage[] {
-    const { YouAre, ...SituationData } = parameters.metadata || {};
-    const { overview, flavors, choices, strategy } = strategistSections(state);
+    const { overview, options, strategy } = strategistSections(parameters, state);
     let reportsContent = `
-${choices}
-
 ${renderSection("strategies", strategy)}
 
 ${renderSection("players", getStrategicPlayersReport(state.players!))}
@@ -52,14 +49,7 @@ ${getDecisionTurnContext(parameters, fileMode(context))}
       reportsContent += `\n\n${additionalReports}`;
     }
 
-    const messages = strategistMessages([`
-You are ${parameters.metadata?.YouAre!.Leader}, leader of ${parameters.metadata?.YouAre!.Name} (Player ${parameters.playerID ?? 0}).
-
-${renderSection("situation", SituationData)}
-
-${renderSection("civilization", YouAre)}
-
-${renderSection("options", overview)}`.trim(), flavors, reportsContent], fileMode(context));
+    const messages = strategistMessages([overview, options, reportsContent], fileMode(context));
     insertRecordsDirections(messages, context, strategistInlineSections);
     return messages;
   }

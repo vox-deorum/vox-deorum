@@ -27,8 +27,10 @@ export async function readRecordedReports(
     }
     if (!isRecord(output) || isFailedToolResult(output)) continue;
     const name = span.name.replace("mcp-tool.", "");
-    if (name === "get-decision-reports" && isRecord(output.Reports)) {
+    if (name === "get-decision-reports") {
       const reports = new Map<string, any>();
+      // A checkpoint-only span must not fall through to an older decision or a chat snapshot.
+      if (!isRecord(output.Reports)) return reports;
       for (const key of names) {
         const report = output.Reports[key];
         if (isRecord(report)) reports.set(key, splitReportTurn(report).report);
