@@ -53,6 +53,10 @@ The steering tools share `ActionTool` (`mcp-server/src/tools/abstract/action.ts`
 - A description string to keep the original name.
 - A pair such as `["Attack", "Prioritize attacks."]` to advertise a different name.
 - An object with `default` and `whenPresent`. Both the default and each override accept either format. The first matching original key in `whenPresent` wins. For example, Offense drops its casualty advice when Risk is visible.
+- An object with `hidden: true` to hide the key and always apply 50. For example, `"Infrastructure": { "hidden": true }` forces 50 over any earlier value.
+- An object with `deriveFrom` to hide the key and copy one visible canonical flavor. For example, `"NavalTileImprovement": { "deriveFrom": "NavalGrowth" }` applies NavalGrowth's value to both keys one way. The source must be a visible canonical key; derived keys cannot source another hidden key.
+
+Hidden keys stay out of options, listings, conditional visibility and change summaries, and direct set attempts are ignored. `set-flavors` and Flavor mode `keep-status-quo` apply hidden rules, deriving from the effective visible value after merging updates with current game values. The game and snapshots keep the canonical keys.
 
 Use unique names across categories. Reports group descriptions in `Options.Flavors` and current values in `Strategy.Flavors`. The strategist sees both together in a separate user message before changing choices and reports. Send a flat map of advertised names to `set-flavors`. Unknown names are ignored. The game and recordings keep the original keys.
 

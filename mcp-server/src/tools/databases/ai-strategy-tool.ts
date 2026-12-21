@@ -185,13 +185,13 @@ export abstract class AiStrategyTool extends DatabaseQueryTool<AiStrategy, AiStr
 
 /** Apply the same public flavor labels and visibility to live and bundled strategy weights. */
 export async function projectStrategies(summaries: AiStrategy[], tactical?: boolean, archived = false) {
-  const { names } = resolveFlavors(await loadFlavorDescriptions(archived), tactical ?? await isTacticalFlavorsEnabled());
+  const { names, hidden } = resolveFlavors(await loadFlavorDescriptions(archived), tactical ?? await isTacticalFlavorsEnabled());
 
-  /** Keep mod-specific weights without exposing hidden tactical entries. */
+  /** Keep mod-specific weights without exposing hidden or tactical entries. */
   function weights(values: Record<string, number>) {
     return Object.fromEntries([
       ...Array.from(names).filter(([key]) => Object.hasOwn(values, key)).map(([key, name]) => [name, values[key]]),
-      ...Object.entries(values).filter(([key]) => !names.has(key) && !tacticalFlavorNameSet.has(key)),
+      ...Object.entries(values).filter(([key]) => !names.has(key) && !hidden.has(key) && !tacticalFlavorNameSet.has(key)),
     ]);
   }
 

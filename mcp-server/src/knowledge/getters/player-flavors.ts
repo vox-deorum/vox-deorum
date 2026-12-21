@@ -37,6 +37,18 @@ const readPlayerFlavorsFunction = () => (readPlayerFlavorsFunctionInstance ??= n
   `
 ));
 
+/** Read the raw custom flavors and grand strategy from the game. */
+export async function readPlayerFlavorsRaw(playerId: number): Promise<{ Flavors?: Record<string, number>; GrandStrategy?: number } | null> {
+  const result = await readPlayerFlavorsFunction().execute(playerId);
+
+  if (!result || !result.success || !result.result) {
+    logger.error(`Failed to read flavors for player ${playerId}`);
+    return null;
+  }
+
+  return result.result;
+}
+
 /**
  * Reads the current custom flavor values and grand strategy, stores them in the knowledge database
  *
@@ -45,14 +57,12 @@ const readPlayerFlavorsFunction = () => (readPlayerFlavorsFunctionInstance ??= n
  */
 export async function getPlayerFlavors(playerId: number): Promise<FlavorChange | null> {
   // Execute the Lua function to get custom flavors and grand strategy
-  const result = await readPlayerFlavorsFunction().execute(playerId);
+  const data = await readPlayerFlavorsRaw(playerId);
 
-  if (!result || !result.success || !result.result) {
-    logger.error(`Failed to read flavors for player ${playerId}`);
+  if (!data) {
     return null;
   }
 
-  const data = result.result;
   const flavors = data.Flavors;
   const grandStrategyId = data.GrandStrategy;
 

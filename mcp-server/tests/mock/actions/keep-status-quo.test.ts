@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setupStore, actionPushes, captureDirectives } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
+import * as loader from '../../../src/utils/strategies/loader.js';
 import createKeepStatusQuoTool from '../../../src/tools/actions/keep-status-quo.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 import type { DirectiveUpdates } from '../../../src/knowledge/helpers/directives.js';
@@ -141,6 +142,73 @@ describe('keep-status-quo', () => {
 
     const history = await store.getMutableKnowledgeHistory('StrategyChanges', 0);
     expect(history.map((h) => h.Version)).toEqual([1]); // only the seed remains
+    expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
+  });
+
+  it('applies hidden flavor rules on a Flavor refresh and records what the game receives', async () => {
+    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+      Infrastructure: { hidden: true },
+      Gold: 'Gold',
+    } });
+    await store.storeMutableKnowledge('FlavorChanges', 0, {
+      NavalGrowth: 20, NavalTileImprovement: 90, Infrastructure: 80, Gold: 50,
+      GrandStrategy: 'Conquest', Rationale: 'baseline',
+    } as any);
+    const current = { FLAVOR_NAVAL_GROWTH: 0, FLAVOR_INFRASTRUCTURE: 90, FLAVOR_GOLD: 70 };
+    vi.spyOn(LuaFunction.prototype, 'execute').mockImplementation(async (...args: any[]) => {
+      if (args.length >= 3) return { success: true, result: { GrandStrategy: 1, Flavors: args[2] } } as any;
+      return { success: true, result: { Flavors: current, GrandStrategy: 1 } } as any;
+    });
+
+    const result = await client.call({ PlayerID: 0, Mode: 'Flavor', Rationale: 'Keep priorities' });
+    expect(result).toMatchObject({ Success: true, Result: true });
+
+    const refresh = vi.mocked(LuaFunction.prototype.execute).mock.calls.find((args) => args.length >= 3)!;
+    expect(refresh[2]).toEqual({
+      FLAVOR_NAVAL_GROWTH: 0,
+      FLAVOR_GOLD: 70,
+      FLAVOR_NAVAL_TILE_IMPROVEMENT: 0,
+      FLAVOR_INFRASTRUCTURE: 50,
+    });
+    expect(directives.get(0)!.Flavors!.Flavors).toEqual({
+      NavalGrowth: 0, Gold: 70, NavalTileImprovement: 0, Infrastructure: 50,
+    });
+    const latest = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
+    expect(latest).toMatchObject({
+      NavalGrowth: 0, Gold: 70, NavalTileImprovement: 0, Infrastructure: 50, Rationale: 'Keep priorities',
+    });
+    expect(actionPushes()[0]).toMatchObject({ actionType: 'status-quo', rationale: 'Keep priorities' });
+  });
+
+  it('applies hidden flavor rules on a skipped Flavor refresh without recording', async () => {
+    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+      Infrastructure: { hidden: true },
+    } });
+    await store.storeMutableKnowledge('FlavorChanges', 0, {
+      NavalGrowth: 80, NavalTileImprovement: 80, Infrastructure: 50,
+      GrandStrategy: 'Conquest', Rationale: 'baseline',
+    } as any);
+    const current = { FLAVOR_NAVAL_GROWTH: 80, FLAVOR_INFRASTRUCTURE: 90, FLAVOR_NAVAL_TILE_IMPROVEMENT: 10 };
+    vi.spyOn(LuaFunction.prototype, 'execute').mockImplementation(async (...args: any[]) => {
+      if (args.length >= 3) return { success: true, result: { GrandStrategy: 1, Flavors: args[2] } } as any;
+      return { success: true, result: { Flavors: current, GrandStrategy: 1 } } as any;
+    });
+
+    const result = await client.call({ PlayerID: 0, Mode: 'Flavor', Rationale: '[skipped]' });
+    expect(result).toMatchObject({ Success: true, Result: true });
+
+    const refresh = vi.mocked(LuaFunction.prototype.execute).mock.calls.find((args) => args.length >= 3)!;
+    expect(refresh[2]).toEqual({
+      FLAVOR_NAVAL_GROWTH: 80,
+      FLAVOR_INFRASTRUCTURE: 50,
+      FLAVOR_NAVAL_TILE_IMPROVEMENT: 80,
+    });
+    expect(await store.getMutableKnowledgeHistory('FlavorChanges', 0)).toHaveLength(1);
     expect(actionPushes()).toHaveLength(0);
     expect(directives.size).toBe(0);
   });

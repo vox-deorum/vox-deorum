@@ -224,6 +224,22 @@ describe('get-options: recorded instructions', () => {
     });
   });
 
+  it('omits hidden flavors from Flavor options and recorded values', async () => {
+    vi.mocked(strategyLoader.loadFlavorDescriptions).mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+      Infrastructure: { hidden: true },
+    } });
+    await round(99_000_050, {}, { Flavors: {
+      Flavors: { NavalGrowth: 80, NavalTileImprovement: 80, Infrastructure: 50 },
+      GrandStrategy: 'Capitalist', Rationale: 'naval', Turn: 99,
+    } });
+
+    const result = await client.call({ PlayerID: 0, Mode: 'Flavor' });
+    expect(result.Options.Flavors).toEqual({ Expansion: { NavalGrowth: 'Naval growth' } });
+    expect(result.Strategy.Flavors).toEqual({ Expansion: { NavalGrowth: 80 } });
+  });
+
   it('seeds a recapture after a rewind only from the instructions frozen at retained captures', async () => {
     const writing = { Technology: 'Writing', Rationale: 'Unlock libraries', Turn: 99 };
     await steered(99_000_010, {}, { Research: writing });

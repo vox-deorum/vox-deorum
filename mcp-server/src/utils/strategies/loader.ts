@@ -70,7 +70,9 @@ async function loadStrategyFile<T = unknown>(filename: string, duration = CACHE_
 }
 
 type Label = string | [name: string, description: string];
-type FlavorEntry = Label | { default: Label; whenPresent: Record<string, Label> };
+/** A hidden flavor is fixed at 50 or copies one visible canonical flavor. */
+export type FlavorRule = { hidden: true } | { deriveFrom: string };
+export type FlavorEntry = Label | { default: Label; whenPresent: Record<string, Label> } | FlavorRule;
 export type FlavorConfig = Record<string, Record<string, FlavorEntry>>;
 
 /** Keep advertised names stable until the server restarts. */

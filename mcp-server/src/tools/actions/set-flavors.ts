@@ -2,13 +2,13 @@
  * Tool for setting custom flavor values for a player in Civilization V
  */
 
-import { flavorKeys, resolveFlavors } from "../../utils/strategies/flavors.js";
+import { convertToFlavorFormat, flavorKeys, resolveFlavors, toCanonicalFlavorValues } from "../../utils/strategies/flavors.js";
 import { ActionTool, sourceTurnField } from "../abstract/action.js";
 import * as z from "zod";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
 import { composeVisibility } from "../../knowledge/helpers/visibility.js";
-import { pascalCase } from "change-case";
 import { retrieveEnumName, retrieveEnumValue } from "../../knowledge/helpers/enum.js";
+import { readPlayerFlavorsRaw } from "../../knowledge/getters/player-flavors.js";
 import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
 import { isTacticalFlavorsEnabled } from "../../utils/strategies/tactical-flavors.js";
 import { FlavorChange } from "../../knowledge/schema/timed.js";
@@ -24,30 +24,6 @@ const SetFlavorsResultSchema = z.object({
 });
 
 type SetFlavorsResultType = z.infer<typeof SetFlavorsResultSchema>;
-
-/**
- * Convert PascalCase flavor keys to FLAVOR_ format
- */
-function convertToFlavorFormat(key: string): string {
-  // Split at capital letters, but keep consecutive capitals together
-  let result = '';
-  for (let i = 0; i < key.length; i++) {
-    const char = key[i];
-    const nextChar = key[i + 1];
-
-    // Add underscore before capital letter if:
-    // - It's not the first character
-    // - Previous char was lowercase OR next char is lowercase
-    if (i > 0 && char === char.toUpperCase() &&
-        (key[i - 1] === key[i - 1].toLowerCase() ||
-         (nextChar && nextChar === nextChar.toLowerCase()))) {
-      result += '_';
-    }
-    result += char.toUpperCase();
-  }
-
-  return 'FLAVOR_' + result;
-}
 
 /**
  * Tool that sets custom flavor values for a player using a Lua function
@@ -155,6 +131,20 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
       }
     }
 
+    // Hidden flavors apply their configured value, derived from effective current and updated source values.
+    let hiddenFlavors: Record<string, number> = {};
+    if (catalog.hidden.size > 0) {
+      const current = await readPlayerFlavorsRaw(otherArgs.PlayerID);
+      if (!current) {
+        return { Success: false, Error: { Code: "FLAVOR_READ_FAILED", Message: "Failed to read current flavors" } };
+      }
+      const effective = { ...toCanonicalFlavorValues(current.Flavors ?? {}), ...newFlavors };
+      hiddenFlavors = catalog.hiddenValues(effective);
+      for (const [key, value] of Object.entries(hiddenFlavors)) {
+        flavorsTable[convertToFlavorFormat(key)] = value;
+      }
+    }
+
     // Call the parent execute with the converted flavors and grand strategy
     const grandStrategyId = retrieveEnumValue("GrandStrategy", otherArgs.GrandStrategy)
     const recordDirective = this.directiveRecorder();
@@ -170,13 +160,7 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
       };
 
       // GetCustomFlavors now returns MCP range (0-100) directly
-      const currentFlavors: Record<string, number> = {};
-      for (const [key, value] of Object.entries(previous.Flavors)) {
-        // Use pascalCase from change-case for consistency
-        const withoutPrefix = key.replace(/^FLAVOR_/, '');
-        const pascalKey = pascalCase(withoutPrefix);
-        currentFlavors[pascalKey] = value as number; // Already in MCP range
-      }
+      const currentFlavors = toCanonicalFlavorValues(previous.Flavors);
 
       const changeDescriptions: string[] = [];
       // Add grand strategy change if provided
@@ -193,7 +177,7 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
           changeDescriptions.push(`${catalog.names.get(key)}: ${beforeValue} → ${value}`);
         }
       }
-      Object.assign(currentFlavors, newFlavors);
+      Object.assign(currentFlavors, newFlavors, hiddenFlavors);
 
       // Store ALL flavors (both existing and new) in the knowledge store
       const allFlavors: Record<string, number> = {};

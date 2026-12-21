@@ -242,4 +242,77 @@ describe('set-flavors', () => {
     expect(actionPushes()).toHaveLength(0);
     expect(directives.size).toBe(0);
   });
+
+  it('applies hidden fixed and derived flavors, ignores direct sets, and keeps summaries clean', async () => {
+    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+      Infrastructure: { hidden: true },
+      Gold: 'Gold',
+    } });
+    mockLua({ flavors: { FLAVOR_NAVAL_GROWTH: 20 } });
+
+    await client.call({
+      PlayerID: 0,
+      Flavors: { NavalGrowth: 80, NavalTileImprovement: 10, Infrastructure: 99 },
+      Rationale: 'hidden rules',
+    });
+
+    const flavorCall = vi.mocked(LuaFunction.prototype.execute).mock.calls
+      .find(([, flavors]) => flavors !== null && typeof flavors === 'object')!;
+    expect(flavorCall[1]).toEqual({
+      FLAVOR_NAVAL_GROWTH: 80,
+      FLAVOR_NAVAL_TILE_IMPROVEMENT: 80,
+      FLAVOR_INFRASTRUCTURE: 50,
+    });
+    const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
+    expect(row).toMatchObject({ NavalGrowth: 80, NavalTileImprovement: 80, Infrastructure: 50, Gold: 50 });
+    expect(directives.get(0)!.Flavors!.Flavors).toMatchObject({
+      NavalGrowth: 80, NavalTileImprovement: 80, Infrastructure: 50,
+    });
+    const summary = actionPushes()[0].summary;
+    expect(summary).toContain('NavalGrowth');
+    expect(summary).not.toContain('NavalTileImprovement');
+    expect(summary).not.toContain('Infrastructure');
+  });
+
+  it.each([
+    { current: { FLAVOR_NAVAL_GROWTH: 80 }, expected: 80 },
+    { current: { FLAVOR_NAVAL_GROWTH: 0 }, expected: 0 },
+    { current: {}, expected: 50 },
+  ])('keeps the effective derived source when updating another flavor ($expected)', async ({ current, expected }) => {
+    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+      Infrastructure: { hidden: true },
+      Gold: 'Gold',
+    } });
+    mockLua({ flavors: current });
+
+    await client.call({ PlayerID: 0, Flavors: { Gold: 70 }, Rationale: 'gold only' });
+
+    const flavorCall = vi.mocked(LuaFunction.prototype.execute).mock.calls
+      .find(([, flavors]) => flavors !== null && typeof flavors === 'object')!;
+    expect(flavorCall[1]).toEqual({
+      FLAVOR_GOLD: 70,
+      FLAVOR_NAVAL_TILE_IMPROVEMENT: expected,
+      FLAVOR_INFRASTRUCTURE: 50,
+    });
+    const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
+    expect(row).toMatchObject({ NavalGrowth: expected, NavalTileImprovement: expected, Infrastructure: 50, Gold: 70 });
+  });
+
+  it('does no store write or push when the hidden flavor read fails', async () => {
+    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+    } });
+    vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false } as any);
+
+    const result = await client.call({ PlayerID: 0, Flavors: { Gold: 70 }, Rationale: 'r' });
+    expect(result.Success).toBe(false);
+    expect(await store.getMutableKnowledgeHistory('FlavorChanges', 0)).toHaveLength(0);
+    expect(actionPushes()).toHaveLength(0);
+    expect(directives.size).toBe(0);
+  });
 });

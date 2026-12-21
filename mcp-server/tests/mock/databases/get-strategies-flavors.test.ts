@@ -35,6 +35,7 @@ import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import createGetEconomicStrategyTool from '../../../src/tools/databases/get-economic-strategy.js';
 import createGetMilitaryStrategyTool from '../../../src/tools/databases/get-military-strategy.js';
 import createGetFlavorsTool from '../../../src/tools/databases/get-flavors.js';
+import { projectStrategies } from '../../../src/tools/databases/ai-strategy-tool.js';
 import { callToolOnce, connectToolClient } from '../tool-client.js';
 
 const ECONOMIC = [
@@ -108,6 +109,28 @@ describe('get-economic-strategies / get-military-strategies', () => {
 
     expect(result.Count).toBe(expected.length);
     expect(result.Items).toEqual(expect.arrayContaining(expected));
+  });
+
+  it('omits hidden flavor keys while keeping mod-specific strategy weights', async () => {
+    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({ Military: {
+      Offense: 'Offense',
+      Hidden: { hidden: true },
+      Derived: { deriveFrom: 'Offense' },
+    } });
+
+    const projected = await projectStrategies([{
+      Type: 'Conquest',
+      Production: { Offense: 10, Hidden: 50, Derived: 10, ModOnly: 3 },
+      Overall: { Offense: 8, Hidden: 50 },
+      Description: '',
+    }], false, true);
+
+    expect(projected).toEqual([{
+      Type: 'Conquest',
+      Production: { Offense: 10, ModOnly: 3 },
+      Overall: { Offense: 8 },
+      Description: '',
+    }]);
   });
 });
 
@@ -183,5 +206,18 @@ describe('get-flavors', () => {
     } finally {
       await client.close();
     }
+  });
+
+  it('omits hidden flavors from the listing', async () => {
+    vi.mocked(strategiesLoader.loadFlavorDescriptions).mockResolvedValue({ Expansion: {
+      NavalGrowth: 'Naval growth',
+      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
+      Infrastructure: { hidden: true },
+    } });
+    const result = await callToolOnce(createGetFlavorsTool(), { MaxResults: 20 });
+
+    expect(result.Items).toEqual([
+      { Category: 'Expansion', Name: 'NavalGrowth', Description: 'Naval growth' },
+    ]);
   });
 });
