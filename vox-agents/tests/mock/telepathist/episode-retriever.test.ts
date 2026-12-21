@@ -65,7 +65,7 @@ let streamProgress: (text: string) => void;
 beforeEach(() => {
   vi.mocked(requestEpisodesFromTelemetry).mockReset();
   vi.mocked(formatEpisodeResults).mockReset();
-  vi.mocked(requestEpisodesFromTelemetry).mockResolvedValue([] as any);
+  vi.mocked(requestEpisodesFromTelemetry).mockResolvedValue([]);
   vi.mocked(formatEpisodeResults).mockReturnValue('FORMATTED_EPISODES');
   streamed = [];
   streamProgress = (t: string) => streamed.push(t);
@@ -83,7 +83,8 @@ describe('EpisodeRetriever.handleMessage', () => {
         params.db,
         params.telepathistDb,
         20,
-        params.playerID
+        params.playerID,
+        params
       );
       expect(thread.metadata!.turn).toBe(20);
     });
@@ -98,7 +99,8 @@ describe('EpisodeRetriever.handleMessage', () => {
         params.db,
         params.telepathistDb,
         10,
-        params.playerID
+        params.playerID,
+        params
       );
     });
 
@@ -127,7 +129,8 @@ describe('EpisodeRetriever.handleMessage', () => {
         params.db,
         params.telepathistDb,
         30,
-        params.playerID
+        params.playerID,
+        params
       );
     });
 
@@ -141,7 +144,8 @@ describe('EpisodeRetriever.handleMessage', () => {
         params.db,
         params.telepathistDb,
         20,
-        params.playerID
+        params.playerID,
+        params
       );
     });
   });
@@ -158,7 +162,8 @@ describe('EpisodeRetriever.handleMessage', () => {
         params.db,
         params.telepathistDb,
         20,
-        params.playerID
+        params.playerID,
+        params
       );
       expect(thread.metadata!.turn).toBe(20);
     });
@@ -174,6 +179,32 @@ describe('EpisodeRetriever.handleMessage', () => {
       expect(requestEpisodesFromTelemetry).not.toHaveBeenCalled();
       expect(thread.messages).toHaveLength(1);
       expect(thread.messages[0].message.role).toBe('assistant');
+    });
+  });
+
+  describe('source data availability', () => {
+    it('streams an unavailable message instead of formatting a zero-match result', async () => {
+      const params = makeParams();
+      const thread = makeThread({ metadata: { turn: 20 } });
+      vi.mocked(requestEpisodesFromTelemetry).mockResolvedValueOnce(null);
+
+      await retriever.handleMessage(params, thread, '{{{Greeting}}}', streamProgress);
+
+      expect(formatEpisodeResults).not.toHaveBeenCalled();
+      expect(thread.messages).toHaveLength(1);
+      expect(thread.messages[0].message.content).not.toBe('FORMATTED_EPISODES');
+      expect(thread.messages[0].message.content.length).toBeGreaterThan(0);
+    });
+
+    it('formats a completed search with no matches', async () => {
+      const params = makeParams();
+      const thread = makeThread({ metadata: { turn: 20 } });
+      vi.mocked(requestEpisodesFromTelemetry).mockResolvedValueOnce([]);
+
+      await retriever.handleMessage(params, thread, '{{{Greeting}}}', streamProgress);
+
+      expect(formatEpisodeResults).toHaveBeenCalledWith([]);
+      expect(thread.messages[0].message.content).toBe('FORMATTED_EPISODES');
     });
   });
 

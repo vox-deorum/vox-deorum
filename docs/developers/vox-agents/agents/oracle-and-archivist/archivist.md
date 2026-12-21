@@ -39,7 +39,7 @@ The console starts the DuckDB UI for inspection during and after processing (sup
 Two consumers sit on top:
 
 - the learned strategist's `find-episodes` tool, which injects retrieved cases into the next decision's context;
-- the telepathist family's `episode-retriever` agent, which lets a human browse the same results interactively.
+- the telepathist family's `episode-retriever` agent, which lets a human browse the same results interactively from the turn's recorded players, cities and victory progress, expanding trimmed decision report spans from the game archive.
 
 ## Story mining
 

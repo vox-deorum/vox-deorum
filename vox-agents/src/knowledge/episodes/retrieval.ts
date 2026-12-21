@@ -8,7 +8,7 @@
  * - formatEpisodeResults: formats episode results as markdown for LLM consumption
  */
 
-import { readRecordedReports } from "../recorded-reports.js";
+import { readRecordedReports, type RecordedSeat } from "../recorded-reports.js";
 import { Kysely } from 'kysely';
 import { createLogger } from '../../utils/logger.js';
 import { buildLiveGameStateVector } from '../../archivist/pipeline/game-state-vector.js';
@@ -115,30 +115,35 @@ export async function requestEpisodes(
  * @param telepathistDb - Optional Kysely connection to the telepathist database (for abstracts)
  * @param turn - The turn number to retrieve episodes for
  * @param playerId - The player ID to build vectors for
- * @returns Array of matching episode results, or empty array on failure
+ * @param seat - Recorded game and player identity used to expand trimmed decision report spans from the finished game's archive
+ * @returns Array of matching episode results (empty when the search has no matches), or null when the recorded source reports are unavailable
  */
 export async function requestEpisodesFromTelemetry(
   telemetryDb: Kysely<TelemetryDatabase>,
   telepathistDb: Kysely<TelepathistDatabase> | null,
   turn: number,
-  playerId: number
-): Promise<EpisodeResult[]> {
+  playerId: number,
+  seat?: RecordedSeat
+): Promise<EpisodeResult[] | null> {
+  let query: EpisodeQuery;
   try {
-    const toolOutputs = await readRecordedReports(telemetryDb, turn, ['get-players', 'get-cities', 'get-victory-progress']);
+    const toolOutputs = await readRecordedReports(
+      telemetryDb, turn, ['get-players', 'get-cities', 'get-victory-progress'], undefined, seat
+    );
 
     // Extract reports from tool outputs
     const players = toolOutputs.get('get-players') as PlayersReport | undefined;
     const cities = toolOutputs.get('get-cities') as CitiesReport | undefined;
     const victory = toolOutputs.get('get-victory-progress') as VictoryProgressReport | undefined;
 
-    if (!players) return [];
+    if (!players) return null;
 
     // Construct a partial GameState from the extracted reports
     const gameState: GameState = { turn, players, cities, victory, reports: {} };
 
     // Build game-state and neighbor vectors
     const vectors = buildLiveGameStateVector(gameState, playerId, 'telemetry');
-    if (!vectors) return [];
+    if (!vectors) return null;
 
     // Read situationAbstract from telepathist DB if available
     let situationAbstract: string | undefined;
@@ -155,15 +160,15 @@ export async function requestEpisodesFromTelemetry(
 
     // Get player entry and build query
     const playerEntry = players[playerId.toString()];
-    if (!playerEntry || typeof playerEntry === 'string') return [];
+    if (!playerEntry || typeof playerEntry === 'string') return null;
 
-    const query = buildEpisodeQuery(players, playerEntry, vectors, null, situationAbstract);
-
-    return await findEpisodes(query);
+    query = buildEpisodeQuery(players, playerEntry, vectors, null, situationAbstract);
   } catch (error) {
     logger.error('Failed to request episodes from telemetry', error);
-    return [];
+    return null;
   }
+
+  return await findEpisodes(query);
 }
 
 /**

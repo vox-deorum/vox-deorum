@@ -92,11 +92,14 @@ export class EpisodeRetriever extends VoxAgent<TelepathistParameters, EnvoyThrea
         parameters.db,
         parameters.telepathistDb,
         resolvedTurn,
-        parameters.playerID
+        parameters.playerID,
+        parameters
       );
 
-      // Format and stream results
-      const formatted = formatEpisodeResults(episodes);
+      // Format and stream results, distinguishing unavailable source data from a zero-match search
+      const formatted = episodes === null
+        ? `Recorded reports for turn ${resolvedTurn} are unavailable, so historical episodes could not be searched.`
+        : formatEpisodeResults(episodes);
       streamProgress(formatted);
 
       // Update thread state

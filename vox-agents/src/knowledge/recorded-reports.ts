@@ -9,7 +9,7 @@ import { createLogger } from "../utils/logger.js";
 
 const logger = createLogger("RecordedReports");
 
-interface RecordedSeat {
+export interface RecordedSeat {
   gameID: string;
   playerID: number;
   gameDbPath?: string;
