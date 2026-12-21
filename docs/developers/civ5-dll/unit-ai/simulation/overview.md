@@ -22,7 +22,7 @@ The source files are under `civ5-dll/CvGameCoreDLL_Expansion2`:
 | `CvTacticalAI.cpp` and `CvTacticalAI.h` | Search state, action scoring, plan acceptance, support placement, and replay. |
 | `VoxTactical/CvTacticalAirSearch.cpp` and `.h` | The air search: air targets, launch plots, interception, air scoring and the option cut, and aircraft and carrier state. `CvTacticalAI.h` includes the header. |
 | `VoxTactical/CvTacticalTradeSearch.cpp` | [Trade route scoring](scoring.md#trade-routes) for friendly and enemy routes. |
-| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches and the [operational loop](../commands/reference.md#code). It also declares the [policy switch](#policy-switch) and the move, attack and support scorers, trade step plunder and defender rules, rule and unit helpers, lookahead and search pool sizes that the VDRL policy walk calls. |
+| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches, the [operational loop](../commands/reference.md#code) and the VP64 command walk in `VoxDeorumRL/inference/`. It also declares the [policy switch](#policy-switch) and the move, attack and support scorers, trade step plunder and defender rules, rule and unit helpers, lookahead and search pool sizes that the VDRL policy walk calls. |
 
 ## Coordinated combat search
 
@@ -137,9 +137,13 @@ A final attack bundled with another unit's stay-put action can get a different c
 
 ## Policy switch
 
-`gVoxPolicyExpansion` lets the VDRL policy walk list and forecast every legal attack. It is off by default and nothing in the game sets it. While it is on, the search skips two preferences:
+`gVoxPolicyExpansion` lets the VDRL policy walk list and forecast every legal attack. It defaults to off. Each walk operation restores the previous setting before it returns. While it is on, the search skips two preferences:
 
 - `ScoreAttackDamage` keeps a melee city attack that the "too early" check would reject, such as a wounded swordsman attacking a strong city. The forecast, including the attacker's predicted death, is unchanged.
 - The root position leaves `gSafePlotCount` empty, so the [melee trade veto](#entry-points-and-aggression) and other checks that need a safe retreat cannot reject a risky attack.
 
-Legality, visibility, movement and damage rules stay the same, and support placement keeps its own safe plot count. The simulator's command adapter, native plan checker and local token reader have friend access to `CvTacticalPosition` in `CvTacticalAI.h`; only the plan checker has it to `CvSupportPosition`. These classes exist only in the simulator.
+Legality, visibility, movement and damage rules stay the same, and support placement keeps its own safe plot count.
+
+A separate flag, `gVoxSkipSweepRankBonus`, defaults to off. Only discarded trials that ignore rank set it, including checks for a legal action during admission. The trial restores the previous setting on exit, so accepted sweeps and ordinary search still compute the ranking bonus.
+
+The shared command adapter, native plan checker and local token reader have friend access to `CvTacticalPosition` in `CvTacticalAI.h`; only the plan checker has it to `CvSupportPosition`. The plan checker and token reader run only in the simulator.
