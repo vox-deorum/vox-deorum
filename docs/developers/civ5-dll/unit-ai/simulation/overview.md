@@ -22,7 +22,7 @@ The source files are under `civ5-dll/CvGameCoreDLL_Expansion2`:
 | `CvTacticalAI.cpp` and `CvTacticalAI.h` | Search state, action scoring, plan acceptance, support placement, and replay. |
 | `VoxTactical/CvTacticalAirSearch.cpp` and `.h` | The air search: air targets, launch plots, interception, air scoring and the option cut, and aircraft and carrier state. `CvTacticalAI.h` includes the header. |
 | `VoxTactical/CvTacticalTradeSearch.cpp` | [Trade route scoring](scoring.md#trade-routes) for friendly and enemy routes. |
-| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches and the [operational loop](../commands/reference.md#code). It also declares the [policy switch](#policy-switch) and the move, attack and support scorers, rule and unit helpers, lookahead and search pool sizes that the VDRL policy walk calls. |
+| `VoxTactical/CvTacticalSearchShared.h` | Search internals shared by `CvTacticalAI.cpp`, the air and trade searches and the [operational loop](../commands/reference.md#code). It also declares the [policy switch](#policy-switch) and the move, attack and support scorers, trade step plunder and defender rules, rule and unit helpers, lookahead and search pool sizes that the VDRL policy walk calls. |
 
 ## Coordinated combat search
 
