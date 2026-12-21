@@ -219,7 +219,7 @@ The source is in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical`.
 | --- | --- |
 | `CvTacticalAI::ProcessDominanceZones` | Option branch at entry. |
 | `FindTacticalTargets` and cleanup | Preserve and clear the pre-suppression target snapshot. |
-| `TacticalAIHelpers::ExecuteUnitAssignments` | Optional counter of action rows counted as run. |
+| `TacticalAIHelpers::ExecuteUnitAssignments` | Optional count of leading rows run, including skips. The optional [execution report](../simulation/overview.md#execution-report) lists confirmed actions, processed unit IDs and where replay stopped. |
 | `CvTacticalAI::ComputeTotalExpectedDamage` | Optional garrison-damage output for every counted attack, retained across a garrison's death. |
 | `CvTacticalAI.h`, `CvDangerPlots.h`, `CvPlayer::GetDangerPlots` | Friend access and a non-const danger accessor. |
 

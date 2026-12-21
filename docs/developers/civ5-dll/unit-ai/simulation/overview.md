@@ -114,8 +114,16 @@ What a replay leaves behind:
 | A plan gives each unit an attack, a move, a finish (end the turn in place), or nothing. | A unit with nothing stays free for later passes. |
 | Replay runs rows in order and stops at the first that fails, for example when a move reveals a hidden enemy. | Rows already run stay done. Rows after the failure never run. |
 | A hold takes effect immediately. When the plan succeeds, check each surviving surface unit's need to heal on the final board before marking any units processed. | If an ally kills the last adjacent enemy, a wounded unit with moves left can still seek healing even if it held before the attack. Barbarians and exhausted units are done. |
-| A restart leaves holds in place without marking the units processed. A movement gate can commit just the executed prefix. | A gate that stops the plan uses the decisions made when each hold ran. |
+| A restart or a yield after an action leaves holds in place without marking the units processed. | A formation refusal before a row commits earlier finishes using the decisions made when each hold ran. |
 | Each retry looks up its units by ID and builds positions from the current state. | It sees newly revealed enemies and drops units lost during replay, such as a civilian killed by a retreating enemy. |
+
+#### Execution report
+
+Pass a caller-owned `STacticalExecutionReport` from `VoxTactical/CvTacticalExecutionReport.h` as the last argument to `ExecuteUnitAssignments`. Each call clears the report. The optional row count includes skips and moves that passed their initial checks. A queued move that took no step and spent no movement adds no action. A move that stopped one tile short records its actual endpoint and cost even if that row failed.
+
+- **Stop:** Completion has no stopping row. Failure, formation refusal and restart identify the zero-based row that stopped replay. A yield gives the first unrun index, possibly the list size. A successful swap also counts its reverse row before yielding.
+- **Actions:** Look up the planned kind by row. Each confirmed action gives the unit ID, actual plot indices, movement spent in native units and attacks spent. A swap includes the actual moving partner and its movement on the same row. A lost unit has no end plot. Missing plots, absent partners and counters unavailable after removal use `-1`. Holds and bookkeeping add no actions.
+- **Processed units:** On completion or formation refusal these are the IDs passed to `UnitProcessed`, before any upgrade can replace a unit. Other stops leave this list empty.
 
 ### Support placement
 
