@@ -30,7 +30,9 @@ export default defineConfig({
     // VoxContext databases never pollute the real `telemetry/` directory (the
     // "Past Games" UI). Applied before any source module loads, so config.ts
     // picks it up as `config.telemetryDir`. The dir is wiped by global-setup.ts.
-    env: { TELEMETRY_DIR: createTestTelemetryPath(), VD_SKIP_ENV_FILE: '1' },
+    // An explicit game data mod list from the developer's shell would change every fixture
+    // build, so tests start in desktop mode and set VD_GAMEDATA_MODS where they need it.
+    env: { TELEMETRY_DIR: createTestTelemetryPath(), VD_SKIP_ENV_FILE: '1', VD_GAMEDATA_MODS: '' },
     globalSetup: ['./tests/global-setup.ts'],
     coverage: {
       include: ['src/**/*.ts'],

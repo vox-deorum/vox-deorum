@@ -39,6 +39,8 @@ interface StandaloneOptions {
 export interface StandaloneGameData {
   dir: string;
   saveMods: string[];
+  /** The `VD_GAMEDATA_MODS` list a Windows build used; absent when it used Civ V's Mods menu. */
+  selection?: string[];
 }
 
 /** Find the same installation used by the VP64 installer, or the exported folder on Linux. */

@@ -320,6 +320,52 @@ describe('StandaloneHost', () => {
     expect(existsSync(snapshot().dir)).toBe(false);
   });
 
+  /** Make the next snapshot a CP v3 build, chosen by VD_GAMEDATA_MODS when `selection` is given. */
+  function buildWithCommunityPatch3(selection?: string[]): void {
+    const original = vi.mocked(ensureGameData).getMockImplementation()!;
+    vi.mocked(ensureGameData).mockImplementationOnce(async (destination, options) => {
+      const built = await original(destination, options);
+      return { ...built, manifest: { ...built.manifest, saveMods: [`${communityPatch}|3|(1) Community Patch`], selection } };
+    });
+  }
+
+  it('advises how to match an explicit build to a loaded or recovered save from its snapshot, not the environment', async () => {
+    const selection = [communityPatch, '8411a7a8-dad3-4622-a18e-fcc18324c799', '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e'];
+    const older = [`${communityPatch}|2|(1) Community Patch`];
+    const expectExplicitFix = async (start: Promise<boolean>) => {
+      await expect(start).rejects.toBeInstanceOf(GameDataError);
+      const message = await start.catch((error: Error) => error.message);
+      expect(message).toMatch(/save.*Community Patch v2.*installed.*Community Patch v3/i);
+      expect(message).toMatch(/VD_GAMEDATA_MODS.*highest installed/i);
+      expect(message).toMatch(/unset.*VD_GAMEDATA_MODS.*enable.*Mods menu.*exit/i);
+    };
+    await save('AutoSave.Civ5Save', 1);
+    buildWithCommunityPatch3(selection);
+    vi.mocked(readSaveMods).mockResolvedValueOnce(older);
+    await expectExplicitFix(host.startGame('LoadGame.lua'));
+    expect(spawn).not.toHaveBeenCalled();
+    await host.close(async () => {});
+
+    host = new StandaloneHost();
+    buildWithCommunityPatch3(selection);
+    await host.startGame('StartGame.lua');
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0].gameData?.selection).toEqual(selection);
+    child.emit('close', 1);
+    await save(host.prefix + '-1.Civ5Save', 2);
+    vi.mocked(readSaveMods).mockResolvedValueOnce(older);
+    await expectExplicitFix(host.startGame('StartGame.lua'));
+  });
+
+  it('keeps the Mods menu advice for a desktop build even when VD_GAMEDATA_MODS is set later', async () => {
+    await save('AutoSave.Civ5Save', 1);
+    buildWithCommunityPatch3();
+    vi.stubEnv('VD_GAMEDATA_MODS', communityPatch);
+    vi.mocked(readSaveMods).mockResolvedValueOnce([`${communityPatch}|2|(1) Community Patch`]);
+    const message = await host.startGame('LoadGame.lua').catch((error: Error) => error.message);
+    expect(message).toMatch(/enable.*Mods menu.*exit.*new game/i);
+    expect(message).not.toContain('VD_GAMEDATA_MODS');
+  });
+
   it('resolves the game data again for the next game, including an explicit --load', async () => {
     await save('AutoSave.Civ5Save', 1);
     await host.startGame('StartGame.lua');

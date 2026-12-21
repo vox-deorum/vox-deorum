@@ -8,8 +8,10 @@ import { buildGameData, gameplayFile, localizationFile, postProcess } from '../.
 import { resolveGameDataInputs, type GameDataFolders } from '../../../src/gamedata/inputs.js';
 import { compareDatabases } from '../../../src/gamedata/compare.js';
 import { serverFiles, packageRoot } from '../../../src/portable/layout.js';
+import { createHash } from 'node:crypto';
 import {
-  createGameDataInstall, installMod, mockDatabaseServer as mockServer, queryRows as rows, requiredModIds as ids, writeFixture as write,
+  createGameDataInstall, euiCompatibilityId as eui, installMod, mockDatabaseServer as mockServer, queryRows as rows,
+  requiredModIds as ids, writeFixture as write, type ModOptions,
 } from '../../helpers/game-data-install.js';
 
 vi.mock('node:child_process', () => ({ spawn: vi.fn() }));
@@ -18,8 +20,20 @@ let root: string;
 let folders: GameDataFolders;
 
 /** Install another mod in this test's fixture. */
-function mod(directory: string, id: string, version: number, after: string | undefined, sql: string) {
-  installMod(folders, directory, id, version, after, sql);
+function mod(directory: string, id: string, version: number, after: string | undefined, sql: string, options?: ModOptions) {
+  installMod(folders, directory, id, version, after, sql, options);
+}
+
+/** Select mods through VD_GAMEDATA_MODS. */
+function select(...list: string[]) {
+  vi.stubEnv('VD_GAMEDATA_MODS', list.join(','));
+}
+
+/** Change the activation rows Civ V's Mods menu keeps in the fixture's mod database. */
+function activations(sql: string) {
+  const db = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
+  db.exec(sql);
+  db.close();
 }
 
 beforeEach(() => {
@@ -30,7 +44,10 @@ beforeEach(() => {
   mockServer('success');
 });
 
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(root, { recursive: true, force: true });
+});
 
 describe('game data build', () => {
   it('selects the activated version, then the highest installed version and uses it throughout the build', async () => {
@@ -233,5 +250,180 @@ describe('game data build', () => {
       expect.objectContaining({ table: 'sqlite_stat1', accepted: true }),
       expect.objectContaining({ table: 'sqlite_stat4', accepted: true }),
     ]);
+  });
+});
+
+describe('explicit mod selection', () => {
+  const selectionDb = () => join(folders.userDir, 'cache/Civ5ModsDatabase.db');
+
+  it('builds the highest installed versions of the listed mods whatever the activation database holds', async () => {
+    select(...ids);
+    const inputs = await resolveGameDataInputs(folders);
+    expect(inputs.selection).toEqual(ids);
+    expect(inputs.mods.map(m => [m.directory, m.version])).toEqual([['MODS/CP v3', '3'], ['MODS/VP', '1'], ['MODS/VD', '1']]);
+    expect(inputs.activated).toEqual([
+      { id: ids[0], version: '3', name: 'CP v3' }, { id: ids[1], version: '1', name: 'VP' }, { id: ids[2], version: '1', name: 'VD' },
+    ]);
+    expect(inputs.notices).toEqual([]);
+    activations(`UPDATE Mods SET Activated=0 WHERE ModID='${ids[0]}'`);
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(inputs.fingerprint);
+    activations("UPDATE Mods SET Activated=0; INSERT INTO Mods(ModID,Version,Activated) VALUES ('other','1',1)");
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(inputs.fingerprint);
+    write(selectionDb(), 'not a database');
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(inputs.fingerprint);
+    rmSync(selectionDb());
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(inputs.fingerprint);
+    // IDs compare without regard to case, and spaces around them are ignored.
+    vi.stubEnv('VD_GAMEDATA_MODS', ` ${ids[0].toUpperCase()} ,${ids[1]}, ${ids[2]} `);
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(inputs.fingerprint);
+
+    await buildGameData(inputs, join(root, 'explicit'));
+    expect(rows(join(root, 'explicit', gameplayFile), 'SELECT Value FROM ValuesTable'))
+      .toEqual(['base','package','cp3','vp','vd'].map(Value => ({ Value })));
+    const manifest = JSON.parse(readFileSync(join(root, 'explicit/manifest.json'), 'utf8'));
+    expect(manifest.fingerprint).toBe(inputs.fingerprint);
+    expect(manifest.selection).toEqual(ids);
+    expect(manifest.activated.map((m: { id: string }) => m.id)).toEqual(ids);
+    expect(manifest.saveMods).toEqual([`${ids[0]}|3|CP v3`, `${ids[2]}|1|VD`, `${ids[1]}|1|VP`]);
+  });
+
+  it('chooses the first folder among copies of the highest version and reports that choice', async () => {
+    mod('A CP', ids[0], 3, undefined, 'SELECT 1');
+    select(...ids);
+    const inputs = await resolveGameDataInputs(folders);
+    expect(inputs.mods[0].directory).toBe('MODS/A CP');
+    expect(inputs.notices).toEqual([expect.stringMatching(/multiple.*v3.*A CP\//i)]);
+  });
+
+  it('orders a listed reference first and identifies unresolved mods if references form a cycle', async () => {
+    mod('Alpha', 'a', 1, undefined, 'SELECT 1', { references: ['b'] });
+    mod('Beta', 'b', 1, undefined, 'SELECT 1');
+    select(...ids, 'a', 'b');
+    expect((await resolveGameDataInputs(folders)).mods.map(m => m.id)).toEqual([...ids, 'b', 'a']);
+
+    mod('Beta', 'b', 1, undefined, 'SELECT 1', { references: ['a'] });
+    await expect(resolveGameDataInputs(folders)).rejects.toThrow(
+      /VD_GAMEDATA_MODS.*circular.*Alpha.*Beta.*correct.*references.*remove.*optional/i);
+  });
+
+  it('loads dependencies and references first, then follows the list order, fingerprinting each order', async () => {
+    mod('X', 'x', 1, undefined, "UPDATE ValuesTable SET Value='X' WHERE Value='vp'", { references: ['not-installed'] });
+    const orders = [[...ids], [ids[2], ids[1], ids[0]], [ids[0], 'x', ids[1], ids[2]], [...ids, 'x']];
+    const results = [];
+    for (const order of orders) {
+      select(...order);
+      results.push(await resolveGameDataInputs(folders));
+    }
+    expect(results.map(inputs => inputs.mods.map(m => m.id))).toEqual([ids, ids, [ids[0], 'x', ids[1], ids[2]], [...ids, 'x']]);
+    expect(new Set(results.map(inputs => inputs.fingerprint)).size).toBe(orders.length);
+    await buildGameData(results[3], join(root, 'last'));
+    expect(rows(join(root, 'last', gameplayFile), 'SELECT Value FROM ValuesTable'))
+      .toEqual(['base','package','cp3','X','vd'].map(Value => ({ Value })));
+  });
+
+  it('refuses an incomplete or malformed list with the entry and the fix', async () => {
+    mod('VD', ids[2], 1, ids[1], "INSERT INTO ValuesTable VALUES ('vd')", { dependencies: [{ id: eui, title: '(3a) VP - EUI Compatibility Files' }] });
+    mod('EUI', eui, 1, ids[1], 'SELECT 1');
+    mod('X', 'x', 1, undefined, 'SELECT 1');
+    mod('Y', 'y', 1, 'x', 'SELECT 1');
+    mod('Z', 'z', 1, 'not-installed', 'SELECT 1');
+    const all = [ids[0], ids[1], eui, ids[2]];
+    const cases: [string[], RegExp][] = [
+      [[ids[0], ids[1], eui], new RegExp(`VD_GAMEDATA_MODS.*Vox Deorum.*${ids[2]}.*add`, 'i')],
+      [[...ids], new RegExp(`VD_GAMEDATA_MODS.*VD.*depends.*VP - EUI Compatibility Files.*${eui}.*add`, 'i')],
+      [[...all, 'y'], /VD_GAMEDATA_MODS.*Y.*depends.*X.*add/i],
+      [[...all, 'z'], /VD_GAMEDATA_MODS.*Z.*depends.*not-installed.*add/i],
+      [[ids[0], '', ids[1]], /VD_GAMEDATA_MODS.*entry 2.*empty.*comma-separated.*d1b6328c/i],
+      [[...all, ids[1].toUpperCase()], new RegExp(`VD_GAMEDATA_MODS.*${ids[1]}.*entries 2.*5.*remove`, 'i')],
+      [[ids[0], 'Vox Populi', eui, ids[2]], /VD_GAMEDATA_MODS.*entry 2.*installed.*vox populi.*MODS.*comma-separated/i],
+    ];
+    for (const [list, message] of cases) {
+      select(...list);
+      await expect(resolveGameDataInputs(folders), list.join(',')).rejects.toThrow(message);
+    }
+    select(...all);
+    await resolveGameDataInputs(folders);
+    rmSync(join(folders.userDir, 'MODS/CP v3/action.sql'));
+    await expect(resolveGameDataInputs(folders)).rejects.toThrow(/CP v3.action\.sql.*reinstall/i);
+  });
+
+  it('requires every installed file the chosen manifests declare, except the LUA folders EUI replaces', async () => {
+    const plots = 'Core Files/Overrides/Includes/AssignStartingPlots.lua';
+    mod('CP v3', ids[0], 3, undefined, "INSERT INTO ValuesTable VALUES ('cp3')", {
+      files: { 'LUA/Missing.lua': null, 'lua\\Other.lua': null, 'Lua/Present.lua': 'present', [plots.replaceAll('/', '\\')]: null },
+    });
+    write(join(folders.userDir, 'MODS/CP v3', plots.toLowerCase()), 'plots');
+    mod('CP v2', ids[0], 2, undefined, "INSERT INTO ValuesTable VALUES ('cp2')", { files: { 'Missing.lua': null } });
+    mod('VP', ids[1], 1, ids[0], "INSERT INTO ValuesTable VALUES ('vp')", { files: { 'LUA/VP.lua': null } });
+    mod('EUI', eui, 1, ids[1], 'SELECT 1', { files: { 'LUA/EUI.lua': 'eui' } });
+    select(ids[0], ids[1], eui, ids[2]);
+    const inputs = await resolveGameDataInputs(folders);
+    expect(inputs.mods[0].files.map(file => file.path)).toEqual(expect.arrayContaining([
+      'MODS/CP v3/Lua/Present.lua', `MODS/CP v3/${plots.toLowerCase()}`,
+    ]));
+    expect(inputs.mods.find(m => m.id === eui)!.files.map(file => file.path)).toContain('MODS/EUI/LUA/EUI.lua');
+
+    select(...ids);
+    await expect(resolveGameDataInputs(folders)).rejects.toThrow(/CP v3.LUA.Missing\.lua.*reinstall/i);
+    select(ids[0], ids[1], eui, ids[2]);
+    rmSync(join(folders.userDir, 'MODS/EUI/LUA/EUI.lua'));
+    await expect(resolveGameDataInputs(folders)).rejects.toThrow(/EUI.LUA.EUI\.lua.*reinstall/i);
+    write(join(folders.userDir, 'MODS/EUI/LUA/EUI.lua'), 'eui');
+    rmSync(join(folders.userDir, 'MODS/CP v3', plots.toLowerCase()));
+    await expect(resolveGameDataInputs(folders)).rejects
+      .toThrow(/CP v3.Core Files.Overrides.Includes.AssignStartingPlots\.lua.*reinstall/i);
+    write(join(folders.userDir, 'MODS/CP v3', plots), 'plots');
+    mod('VD', ids[2], 1, ids[1], "INSERT INTO ValuesTable VALUES ('vd')", { files: { 'UI/Panel.lua': null } });
+    await expect(resolveGameDataInputs(folders)).rejects.toThrow(/VD.UI.Panel\.lua.*reinstall/i);
+    // Desktop mode keeps building from the files that are present.
+    vi.stubEnv('VD_GAMEDATA_MODS', '');
+    expect((await resolveGameDataInputs(folders)).mods.map(m => m.directory)).toEqual(['MODS/CP v2', 'MODS/VP', 'MODS/VD']);
+  });
+
+  it('gives a new fingerprint for a newer installed version or changed selected bytes, but not for unselected mods', async () => {
+    select(...ids);
+    const base = await resolveGameDataInputs(folders);
+    mod('CP v4', ids[0], 4, undefined, "INSERT INTO ValuesTable VALUES ('cp4')");
+    const newer = await resolveGameDataInputs(folders);
+    expect(newer.mods[0].directory).toBe('MODS/CP v4');
+    expect(newer.fingerprint).not.toBe(base.fingerprint);
+    rmSync(join(folders.userDir, 'MODS/CP v4'), { recursive: true });
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(base.fingerprint);
+    write(join(folders.userDir, 'MODS/CP v2/action.sql'), "INSERT INTO ValuesTable VALUES ('changed')");
+    mod('Unlisted', 'unlisted', 1, undefined, 'SELECT 1');
+    expect((await resolveGameDataInputs(folders)).fingerprint).toBe(base.fingerprint);
+    write(join(folders.userDir, 'MODS/VP/action.sql'), "INSERT INTO ValuesTable VALUES ('changed')");
+    expect((await resolveGameDataInputs(folders)).fingerprint).not.toBe(base.fingerprint);
+  });
+
+  it('keeps desktop fingerprints unless the list is set, and never shares one with an explicit build', async () => {
+    rmSync(join(folders.userDir, 'MODS/CP v3'), { recursive: true });
+    const desktop = await resolveGameDataInputs(folders);
+    expect(desktop.selection).toBeUndefined();
+    const { folders: _folders, fingerprint, ...description } = desktop;
+    expect(JSON.stringify(description)).not.toContain('"selection"');
+    expect(createHash('sha256').update(JSON.stringify(description)).digest('hex')).toBe(fingerprint);
+    for (const blank of ['', '  ']) {
+      vi.stubEnv('VD_GAMEDATA_MODS', blank);
+      expect((await resolveGameDataInputs(folders)).fingerprint).toBe(desktop.fingerprint);
+    }
+    select(ids[2], ids[1], ids[0]);
+    const explicit = await resolveGameDataInputs(folders);
+    expect(explicit.mods).toEqual(desktop.mods);
+    expect(explicit.fingerprint).not.toBe(desktop.fingerprint);
+  });
+
+  it('verifies a build with its recorded selection, whatever the environment holds by then', async () => {
+    select(...ids);
+    const explicit = await resolveGameDataInputs(folders);
+    mockServer('success', () => vi.stubEnv('VD_GAMEDATA_MODS', ''));
+    await buildGameData(explicit, join(root, 'explicit'));
+    expect(JSON.parse(readFileSync(join(root, 'explicit/manifest.json'), 'utf8')).selection).toEqual(ids);
+    const desktop = await resolveGameDataInputs(folders);
+    mockServer('success', () => select(...ids));
+    await buildGameData(desktop, join(root, 'desktop'));
+    expect(JSON.parse(readFileSync(join(root, 'desktop/manifest.json'), 'utf8')).selection).toBeUndefined();
+    mockServer('success', () => write(join(folders.userDir, 'MODS/CP v3/action.sql'), "INSERT INTO ValuesTable VALUES ('changed')"));
+    await expect(buildGameData(explicit, join(root, 'changed'))).rejects.toThrow(/inputs changed/i);
   });
 });

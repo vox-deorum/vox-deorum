@@ -8,10 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   exportFromCheckout, exportLinuxPackage, publicationLockFile, publishPackage, stagePackage, type ExportSources,
 } from '../../../src/portable/export.js';
-import { gameDataLogFile, gameDataManifestFile, gameDataPointerFile, serverFiles, shippedBuildFiles, strategyFiles } from '../../../src/portable/layout.js';
+import {
+  gameDataLogFile, gameDataManifestFile, gameDataPointerFile, releaseBin, serverFiles, shippedBuildFiles, strategyFiles,
+} from '../../../src/portable/layout.js';
 import { loadShippedBuild, validatePackage } from '../../../src/portable/validate.js';
+import { main as gameDataCommand } from '../../../src/gamedata/cli.js';
+import type { GameDataManifest } from '../../../src/gamedata/store.js';
 import { database, prepareExportFixture, put, readTracked, strategies } from '../../helpers/export-fixture.js';
-import { mockDatabaseServer, requiredModIds, writeFixture } from '../../helpers/game-data-install.js';
+import { installMod, mockDatabaseServer, requiredModIds, writeFixture } from '../../helpers/game-data-install.js';
 import { launchMockFixture } from '../../helpers/launch-mock-fixture.mjs';
 
 vi.mock('node:child_process', async importOriginal => ({
@@ -48,6 +52,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rm(base, { recursive: true, force: true });
 });
 
@@ -376,6 +381,56 @@ describe('exportLinuxPackage', () => {
     expect(problems[0].fix).toBe('Fix the cause named above, then run npm run package:linux again.');
     expect(await readFile(join(output, 'stale.txt'), 'utf8')).toBe('old');
     expect(await stagingFolders()).toEqual([]);
+  });
+
+  it('ships the build whose fingerprint the command printed for VD_GAMEDATA_MODS, whatever Civ V activates meanwhile', async () => {
+    await prepareInputs();
+    const install = { gameDir: sources.gameDir, userDir: sources.userDir, binDir: releaseBin(sources.repo) };
+    const squads = '3645dbca-bdfb-4d86-bdc5-46cb5a426cc2';
+    installMod(install, 'Squads', squads, 1, requiredModIds[0], 'SELECT 1', { references: [requiredModIds[1]], files: { 'Lua/Squads.lua': 'squads' } });
+    const list = [...requiredModIds, squads];
+    vi.stubEnv('VD_GAMEDATA_MODS', list.join(','));
+    const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    await gameDataCommand(['--fingerprint'], install);
+    const printed = String(stdout.mock.calls[0][0]).trim();
+    stdout.mockRestore();
+    const db = new Database(join(sources.userDir, 'cache', 'Civ5ModsDatabase.db'));
+    db.prepare('UPDATE Mods SET Activated = 0 WHERE ModID = ?').run(requiredModIds[0]);
+    db.close();
+
+    expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
+    const pointer = JSON.parse(await readFile(join(output, 'temp', 'gamedata', gameDataPointerFile), 'utf8')) as { fingerprint: string };
+    expect(pointer.fingerprint).toBe(printed);
+    const manifest = JSON.parse(await readFile(join(output, 'temp', 'gamedata', printed, gameDataManifestFile), 'utf8')) as GameDataManifest;
+    expect(manifest.selection).toEqual(list);
+    expect(manifest.activated.map(mod => mod.id)).toEqual(list);
+    expect(manifest.mods.map(mod => mod.directory)).toEqual(['MODS/CP v3', 'MODS/VP', 'MODS/VD', 'MODS/Squads']);
+    expect(manifest.mods.at(-1)!.files.map(file => file.path)).toContain('MODS/Squads/Lua/Squads.lua');
+    const overlay = join(output, 'game', 'Assets', 'DLC', 'VoxDeorum');
+    expect(await readFile(join(overlay, 'CP v3', 'Lua', 'Core.lua'), 'utf8')).toBe('unselected cp v3');
+    expect(await readFile(join(overlay, 'VP', 'Maps', 'Communitu_79a.lua'), 'utf8')).toBe('selected map');
+    for (const absent of ['CP v2', 'Squads']) expect(await exists(join(overlay, absent)), absent).toBe(false);
+    expect(await validatePackage(output)).toEqual([]);
+  });
+
+  it('reports a refused VD_GAMEDATA_MODS selection with the re-export fix and keeps the previous folder', async () => {
+    await prepareInputs();
+    const script = 'Core Files/Overrides/Includes/AssignStartingPlots.lua';
+    installMod({ gameDir: sources.gameDir, userDir: sources.userDir, binDir: releaseBin(sources.repo) }, 'CP v3', requiredModIds[0], 3,
+      undefined, "INSERT INTO ValuesTable VALUES ('cp3')", { files: { [script]: null } });
+    for (const [list, message] of [
+      [`${requiredModIds[0]},,${requiredModIds[1]}`, /VD_GAMEDATA_MODS.*entry 2.*empty/i],
+      [requiredModIds.join(','), join(sources.userDir, 'MODS', 'CP v3', script)],
+    ] as const) {
+      vi.stubEnv('VD_GAMEDATA_MODS', list);
+      const problems = await exportLinuxPackage(sources, output, readTracked);
+      expect(problems).toHaveLength(1);
+      expect(problems[0].problem).toMatch(message);
+      if (typeof message === 'string') expect(problems[0].problem).toMatch(/reinstall/i);
+      expect(problems[0].fix).toContain('npm run package:linux');
+      expect(await readFile(join(output, 'stale.txt'), 'utf8')).toBe('old');
+      expect(await stagingFolders()).toEqual([]);
+    }
   });
 
   it('rebuilds the game data store when its published build log is missing', async () => {

@@ -42,6 +42,12 @@ You need a working Windows checkout ([Setup](setup.md)) and a game prepared for 
 
 2. Start Civ V once with Community Patch, Vox Populi and Vox Deorum enabled in **Mods**, reach the mod menu, then exit. Civ V records this mod selection in its database. The export reads the installed mods and game files and builds its own game data; it does not copy the desktop cache.
 
+   To choose the mods without starting Civ V, set `VD_GAMEDATA_MODS` to their IDs instead, as described in [Choosing the mods](../vox-agents/agents/strategists/game-session.md#choosing-the-mods). Like `VD_BUILD_DIR`, keep it set for the game data fingerprint and the export:
+
+   ```powershell
+   $env:VD_GAMEDATA_MODS = 'd1b6328c-ff44-4b0d-aad7-c657f83610cd,8411a7a8-dad3-4622-a18e-fcc18324c799,24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2,04c67ca5-d408-4b9e-be1b-bbc00e67fd8e'
+   ```
+
 3. Export:
 
    ```powershell
@@ -50,7 +56,7 @@ You need a working Windows checkout ([Setup](setup.md)) and a game prepared for 
 
    Expected: the services build, then `[INFO] Wrote <checkout>\scripts\dist\vox-deorum-linux. Copy this whole folder to Linux or WSL and run: bash setup.sh`.
 
-   If something is missing, each `[ERROR]` line names it and the next line gives the fix, for example `Fix: cd civ5-dll; .\build_vd.cmd --release`. All missing inputs are listed in one run, including the Release build and compiled services when the VP64 install cannot be found. Game data build failures name the cause and fix, such as a mod not enabled in Civ V's Mods menu, an unreadable mod database, a missing game file or a Release server without database-only mode. The previous export, if any, stays in place.
+   If something is missing, each `[ERROR]` line names it and the next line gives the fix, for example `Fix: cd civ5-dll; .\build_vd.cmd --release`. All missing inputs are listed in one run, including the Release build and compiled services when the VP64 install cannot be found. Game data build failures name the cause and fix, such as a mod not enabled in Civ V's Mods menu, an unreadable mod database, a refused `VD_GAMEDATA_MODS` entry, a file missing from a listed mod, a missing game file or a Release server without database-only mode. The previous export, if any, stays in place.
 
 The export takes compiled services with their prompts, Lua scripts and MCP strategy tables (`mcp-server/docs/strategies`), the standalone game files, and the game data build in `temp/gamedata/<fingerprint>/` (`Civ5DebugDatabase.db`, `Localization-Merged.db`, `manifest.json` and `build.log`) with `temp/gamedata/current.json` naming that folder. It copies only the server binaries and DLLs recorded in the build manifest, and only the game assets and selected mod scripts recorded there, checking their bytes against it. The Release `bin` save utility `civ5save.exe` and symbols stay behind. It also adds a key-free built-in AI config as `vox-agents/configs/self-play.json`, and records the checkout's commit in `version.json` because the folder has no Git. For the remaining copied folders it takes only the expected file types: `.js` from compiled services, `.md` prompts, `.lua` scripts and `.patch` files. It never copies `.env` files, local `config.json` overrides, other configs, seating progress, telemetry, session logs, saves, desktop caches, store locks or `node_modules`.
 

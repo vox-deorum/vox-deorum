@@ -179,7 +179,7 @@ After a change to the game data builder, VP or VD's database files, compare the 
 npm run gamedata -w vox-agents -- --compare
 ```
 
-The command builds from the current game files, the mods enabled in `cache/Civ5ModsDatabase.db` in the Civ V user folder, all installed files of those mods and the user `Text` files. It runs a private copy of the Release server from `temp/vp64/release/bin` and leaves Civ V's cache untouched. Each run writes a new `temp/gamedata-check/build-*` folder, printed as `Output: <folder>`, with `build.log`, the two databases, `manifest.json` once the build succeeds, and the server's run folder `native-*`, whose `server.log` explains a server rejection. Nothing deletes these folders, so remove old ones by hand.
+The command builds from the current game files, the mods enabled in `cache/Civ5ModsDatabase.db` in the Civ V user folder, all installed files of those mods and the user `Text` files. When [`VD_GAMEDATA_MODS`](vox-agents/agents/strategists/game-session.md#choosing-the-mods) is set, it builds the mods that setting lists instead, and the comparison is meaningful only when desktop Civ V has the same mods enabled. It runs a private copy of the Release server from `temp/vp64/release/bin` and leaves Civ V's cache untouched. Each run writes a new `temp/gamedata-check/build-*` folder, printed as `Output: <folder>`, with `build.log`, the two databases, `manifest.json` once the build succeeds, and the server's run folder `native-*`, whose `server.log` explains a server rejection. Nothing deletes these folders, so remove old ones by hand.
 
 To inspect `build.log` without comparing databases, run:
 
@@ -193,7 +193,7 @@ With `--compare`, the command then opens desktop Civ V's cached databases read-o
 - Localization `ScannedFiles` rows, which desktop uses to track its cache.
 - `sqlite_stat1` and `sqlite_stat4`, which hold SQLite query planner estimates and samples that can differ by engine version. All other tables, including `sqlite_sequence`, are checked.
 
-The builder places each mod after the mods it depends on or references. Among mods whose dependencies and references are already placed, it takes the one with the lowest activation `RowID` in `Civ5ModsDatabase.db`. The comparison with CP, VP, EUI and VD verifies their dependency order; the desktop order of mods with no dependency between them remains unverified. With another mod set, any difference still fails the comparison unless it is one of the accepted differences above.
+The builder places each mod after the mods it depends on or references. Among mods whose dependencies and references are already placed, it takes the one with the lowest activation `RowID` in `Civ5ModsDatabase.db`, or the earliest in `VD_GAMEDATA_MODS` when that is set. The comparison with CP, VP, EUI and VD verifies their dependency order; the desktop order of mods with no dependency between them remains unverified. With another mod set, any difference still fails the comparison unless it is one of the accepted differences above.
 
 To check whether the game data inputs have changed without building databases, print their fingerprint:
 
@@ -201,7 +201,7 @@ To check whether the game data inputs have changed without building databases, p
 npm run --silent gamedata -w vox-agents -- --fingerprint
 ```
 
-On success this prints only the SHA-256 input fingerprint, without creating an output folder or running the server. Missing or invalid inputs fail with diagnostics and exit code 1. It reads the Release server from `temp/vp64/release/bin`, like the builds above and Windows headless games, so the fingerprint names the build folder `temp/gamedata/<fingerprint>` a headless game would use. When `VD_BUILD_DIR` is set, as for the [Linux export](distribution/linux.md), it reads `release/bin` under that folder instead and describes the export's build.
+On success this prints only the SHA-256 input fingerprint, without creating an output folder or running the server. Missing or invalid inputs fail with diagnostics and exit code 1. It reads the Release server from `temp/vp64/release/bin`, like the builds above and Windows headless games, so the fingerprint names the build folder `temp/gamedata/<fingerprint>` a headless game would use. When `VD_BUILD_DIR` is set, as for the [Linux export](distribution/linux.md), it reads `release/bin` under that folder instead and describes the export's build. When `VD_GAMEDATA_MODS` is set, it describes the listed mods without opening the activation database, so with the same value it matches the build `npm run package:linux` ships.
 
 ### Vox agents UI: a suite of its own
 

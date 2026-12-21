@@ -25,14 +25,34 @@ export function writeFixture(path: string, text: string): void {
   writeFileSync(path, text);
 }
 
+/** VP - EUI Compatibility Files, whose installer leaves out the top-level LUA folders of CP and VP. */
+export const euiCompatibilityId = '24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2';
+
+/** More manifest content for {@link installMod}. */
+export interface ModOptions {
+  /** Further dependencies, with the title Civ V shows for a missing one. */
+  dependencies?: { id: string; title?: string }[];
+  /** Mods this one loads after when both are selected. */
+  references?: string[];
+  /** Files declared under `<Files>` with their contents; null declares a file that is not installed. */
+  files?: Record<string, string | null>;
+}
+
 /** Create a minimal installed mod with one ordered SQL action file. */
-export function installMod(folders: GameDataFolders, directory: string, id: string, version: number, after: string | undefined, sql: string): void {
+export function installMod(folders: GameDataFolders, directory: string, id: string, version: number, after: string | undefined, sql: string,
+  options: ModOptions = {}): void {
   const path = join(folders.userDir, 'MODS', directory);
+  const dependencies = [...(after ? [{ id: after }] : []), ...options.dependencies ?? []]
+    .map(mod => `<Mod id="${mod.id}"${mod.title ? ` title="${mod.title}"` : ''}/>`).join('');
+  const references = options.references?.map(mod => `<Mod id="${mod}"/>`).join('');
+  const declared = options.files && Object.keys(options.files).map(file => `<File import="0">${file}</File>`).join('');
   writeFixture(join(path, 'test.modinfo'), `<Mod id="${id}" version="${version}">
     <Properties><Name>${directory}</Name><AffectsSavedGames>1</AffectsSavedGames></Properties>
-    <Dependencies>${after ? `<Mod id="${after}"/>` : ''}</Dependencies>
+    <Dependencies>${dependencies}</Dependencies>${references ? `<References>${references}</References>` : ''}${
+  declared ? `<Files>${declared}</Files>` : ''}
     <Actions><OnModActivated><UpdateDatabase>action.sql</UpdateDatabase></OnModActivated></Actions></Mod>`);
   writeFixture(join(path, 'action.sql'), sql);
+  for (const [file, text] of Object.entries(options.files ?? {})) if (text !== null) writeFixture(join(path, file), text);
 }
 
 /** Query a finished database without modifying it. */

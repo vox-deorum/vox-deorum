@@ -7,7 +7,7 @@ import { getStandaloneFolders } from '../game/standalone-config.js';
 import { portableLayout, serverFiles } from '../portable/layout.js';
 import { coreFiles } from './core-files.js';
 import { packedMembers, readPackedMember, type PackedMember } from './fpk.js';
-import { child, descendants, readXml, value } from './xml.js';
+import { child, descendants, readXml, value, type Element } from './xml.js';
 
 export interface GameDataFolders {
   gameDir: string;
@@ -70,6 +70,9 @@ export interface GameDataInputs {
   builderVersion: number;
   parserVersion: string;
   sqliteVersion: string;
+  /** The normalized `VD_GAMEDATA_MODS` list of an explicit build; absent for a desktop build. */
+  selection?: string[];
+  /** The selected mods in Mods menu or list order, with the versions chosen. */
   activated: Activation[];
   mods: InstalledMod[];
   packages: InstalledPackage[];
@@ -88,14 +91,57 @@ export interface GameDataInputs {
   notices: string[];
 }
 
+const communityPatchId = 'd1b6328c-ff44-4b0d-aad7-c657f83610cd';
+const voxPopuliId = '8411a7a8-dad3-4622-a18e-fcc18324c799';
+
 /** Community Patch and Vox Populi, whose Lua scripts a standalone game runs. */
-export const scriptModIds = ['d1b6328c-ff44-4b0d-aad7-c657f83610cd', '8411a7a8-dad3-4622-a18e-fcc18324c799'];
+export const scriptModIds = [communityPatchId, voxPopuliId];
 
 const requiredMods = {
-  'd1b6328c-ff44-4b0d-aad7-c657f83610cd': 'Community Patch',
-  '8411a7a8-dad3-4622-a18e-fcc18324c799': 'Vox Populi',
+  [communityPatchId]: 'Community Patch',
+  [voxPopuliId]: 'Vox Populi',
   '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e': 'Vox Deorum',
 };
+
+/** VP - EUI Compatibility Files, whose installer leaves out the top-level LUA folders of CP and VP. */
+const euiCompatibilityId = '24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2';
+
+/** The environment setting that selects the game data mods in place of Civ V's Mods menu. */
+export const modSelectionSetting = 'VD_GAMEDATA_MODS';
+
+const expectedSelection = 'Expected comma-separated mod IDs from the mods\' .modinfo files, such as ' +
+  'd1b6328c-ff44-4b0d-aad7-c657f83610cd,8411a7a8-dad3-4622-a18e-fcc18324c799,' +
+  '24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2,04c67ca5-d408-4b9e-be1b-bbc00e67fd8e';
+
+/**
+ * Read the ordered mod IDs of `VD_GAMEDATA_MODS`, lowercased and trimmed. Unset or blank returns
+ * null, which selects the mods enabled in Civ V's Mods menu.
+ */
+export function readModSelection(text = process.env[modSelectionSetting]): string[] | null {
+  if (!text?.trim()) return null;
+  const ids = text.split(',').map(entry => entry.trim().toLowerCase());
+  ids.forEach((id, index) => {
+    if (!id) throw new Error(`${modSelectionSetting} entry ${index + 1} is empty. ${expectedSelection}`);
+    const first = ids.indexOf(id);
+    if (first < index) throw new Error(`${modSelectionSetting} lists ${id} twice (entries ${first + 1} and ${index + 1}). Remove one.`);
+  });
+  return ids;
+}
+
+/** A mod's display name from its manifest, or empty when it has none. */
+function modName(manifest?: Element): string {
+  const properties = manifest && child(manifest, 'Properties');
+  return properties ? value(properties, 'Name') : '';
+}
+
+/** Refuse a mod list without Community Patch, Vox Populi and Vox Deorum, with the fix for its source. */
+function requireMods(activated: Activation[], explicit: boolean): void {
+  for (const [id, name] of Object.entries(requiredMods)) {
+    if (activated.some(row => row.id === id)) continue;
+    throw new Error(explicit ? `${modSelectionSetting} must select ${name} (${id}). Add its ID.`
+      : `${name} is not enabled in Civ V's Mods menu. Start Civ V, enable ${name} in Mods, then exit.`);
+  }
+}
 
 /** The Tablet package, which desktop shows inactive and no enabled mod blocks. */
 const inactivePackageId = 'CBE91AF606834326BC7758BB489E509F';
@@ -165,14 +211,16 @@ function activations(userDir: string): Activation[] {
   } catch (error) {
     throw new Error(`Cannot read ${path}. Start Civ V, enable the mods and exit.`, { cause: error });
   }
-  for (const [id, name] of Object.entries(requiredMods)) {
-    if (!rows.some(row => row.id === id)) throw new Error(`${name} is not enabled in Civ V's Mods menu. Start Civ V, enable ${name} in Mods, then exit.`);
-  }
   return rows;
 }
 
-/** Resolve the current installed files exactly once, without using desktop data caches. */
-export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<GameDataInputs> {
+/**
+ * Resolve the current installed files exactly once, without using desktop data caches. With a
+ * `selection` of mod IDs (by default from `VD_GAMEDATA_MODS`), the listed mods come from the
+ * installed manifests and Civ V's mod database is never opened; null selects the Mods menu's mods.
+ */
+export async function resolveGameDataInputs(folders?: GameDataFolders,
+  selection: string[] | null = readModSelection()): Promise<GameDataInputs> {
   if (!folders) folders = { ...await getStandaloneFolders(), binDir: portableLayout().bin };
   folders = { gameDir: resolve(folders.gameDir), userDir: resolve(folders.userDir), binDir: resolve(folders.binDir) };
   const inventory = new Map<string, InputFile>();
@@ -193,8 +241,10 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
     if (scanned) entry.dateTime = packed ? '0' : String(statSync(path, { bigint: true }).mtimeNs / 100n + 116444736000000000n);
     return entry;
   }
-  const activated = activations(folders.userDir);
   const modRoot = join(folders.userDir, 'MODS');
+  // Desktop mode reads the Mods menu before the installed mods, so its errors keep their order.
+  const menu = selection ? undefined : activations(folders.userDir);
+  if (menu) requireMods(menu, false);
   const modFiles = files(modRoot, true);
   const candidates = modFiles.filter(file => /\.modinfo$/i.test(file)).map(path => {
     let source: string;
@@ -203,10 +253,18 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
     const manifest = readXml(source);
     return { path, manifest, id: manifest.attributes.id?.toLowerCase(), version: manifest.attributes.version };
   });
-  const selected = activated.map(active => {
-    const matches = candidates.filter(candidate => candidate.id === active.id && /^\d+$/.test(candidate.version));
-    matches.sort((a, b) => Number(b.version) - Number(a.version) ||
+  /** The installed copies of a mod, highest version first, then in folder order. */
+  const installed = (id: string) => candidates.filter(candidate => candidate.id === id && /^\d+$/.test(candidate.version))
+    .sort((a, b) => Number(b.version) - Number(a.version) ||
       pathOrder(normalized(relative(modRoot, a.path)), normalized(relative(modRoot, b.path))));
+  const activated = menu ?? selection!.map((id, index) => {
+    const best = installed(id)[0];
+    if (!best) throw new Error(`${modSelectionSetting} entry ${index + 1}: no installed mod has ID "${id}" in ${modRoot}. ${expectedSelection}`);
+    return { id, version: best.version, name: modName(best.manifest) || id };
+  });
+  if (selection) requireMods(activated, true);
+  const selected = activated.map(active => {
+    const matches = installed(active.id);
     const chosen = matches.find(item => item.version === active.version) ?? matches[0];
     if (!chosen) throw new Error(`Enabled mod ${active.name} is missing from ${modRoot}. Reinstall the mod or disable it in Civ V.`);
     if (matches.filter(item => item.version === chosen.version).length > 1)
@@ -216,6 +274,17 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
     const manifest = record('userDir', chosen.path);
     const xml = readXml(readInput({ folders }, manifest).toString('utf8'));
     const properties = child(xml, 'Properties')!;
+    const name = value(properties, 'Name');
+    if (selection) {
+      // Civ V refuses to enable a mod without its dependencies; a reference only orders mods both selected.
+      for (const dependency of child(xml, 'Dependencies')?.children.filter(item => item.name === 'Mod') ?? []) {
+        const id = dependency.attributes.id.toLowerCase();
+        if (selection.includes(id)) continue;
+        const label = dependency.attributes.title || modName(installed(id)[0]?.manifest) || id;
+        throw new Error(`${modSelectionSetting}: ${name} depends on ${label === id ? id : `${label} (${id})`}, ` +
+          `which the list does not select. Add its ID to ${modSelectionSetting}.`);
+      }
+    }
     const after = ['Dependencies', 'References'].flatMap(key => child(xml, key)?.children
       .filter(item => item.name === 'Mod').map(item => item.attributes.id.toLowerCase()) ?? []);
     const blockedDlc = (child(xml, 'Blocks')?.children ?? []).filter(item => item.name === 'Dlc')
@@ -225,23 +294,40 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
       }));
     const actions = descendants(xml, 'OnModActivated').flatMap(node => node.children
       .filter(item => item.name === 'UpdateDatabase').map(item => record('userDir', join(directory, item.text))));
+    const contents = files(directory);
+    if (selection) {
+      // Desktop installs may lack declared files Civ V never loads, but an explicit list names exact
+      // copies. The EUI installer intentionally leaves out the top-level LUA folders of CP and VP.
+      const euiOmits = selection.includes(euiCompatibilityId) && [communityPatchId, voxPopuliId].includes(active.id);
+      const present = new Set(contents.map(path => normalized(relative(directory, path)).toLowerCase()));
+      for (const file of child(xml, 'Files')?.children.filter(item => item.name === 'File') ?? []) {
+        const logical = normalized(file.text).toLowerCase();
+        if (present.has(logical) || (euiOmits && logical.split('/')[0] === 'lua')) continue;
+        throw unreadable('userDir', join(directory, normalized(file.text)), new Error(`${chosen.path} declares a missing file`));
+      }
+    }
     return {
-      id: active.id, version: chosen.version, name: value(properties, 'Name'), manifest,
+      id: active.id, version: chosen.version, name, manifest,
       directory: normalized(relative(folders!.userDir, directory)), after, blockedDlc, actions,
       affectsSavedGames: value(properties, 'AffectsSavedGames') === '1',
       mapEntries: scriptModIds.includes(active.id) ? descendants(xml, 'EntryPoint')
         .filter(node => node.attributes.type === 'MapScript' && /\.lua$/i.test(node.attributes.file))
         .map(node => record('userDir', join(directory, normalized(node.attributes.file)))) : [],
-      files: files(directory).map(path => record('userDir', path))
+      files: contents.map(path => record('userDir', path))
     };
   });
   const mods: InstalledMod[] = [];
   const remaining = [...selected];
   while (remaining.length) {
-    // Among eligible mods, use activation RowID order. The standard desktop
-    // CP/VP/EUI/VD comparison verifies the dependency chain, not independent ties.
+    // Among eligible mods, use the Mods menu's RowID order or the explicit list order. The standard
+    // desktop CP/VP/EUI/VD comparison verifies the dependency chain, not independent ties.
     const index = remaining.findIndex(mod => !mod.after.some(id => remaining.some(other => other.id === id)));
-    if (index < 0) throw new Error('Selected mods have a circular dependency or reference');
+    if (index < 0) {
+      if (!selection) throw new Error('Selected mods have a circular dependency or reference');
+      const unresolved = remaining.map(mod => `${mod.name} (${mod.id})`).join(', ');
+      throw new Error(`${modSelectionSetting}: a circular dependency or reference blocks loading ${unresolved}. ` +
+        'Correct the dependencies or references, or remove a conflicting optional mod from the list.');
+    }
     mods.push(...remaining.splice(index, 1));
   }
   const saveMods = mods.filter(mod => mod.affectsSavedGames).sort((a, b) => pathOrder(a.name, b.name))
@@ -356,16 +442,21 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
   const versionDb = new Database(':memory:');
   const sqliteVersion = versionDb.prepare('SELECT sqlite_version()').pluck().get() as string;
   versionDb.close();
+  // Only an explicit build records its list. JSON drops an undefined field, so desktop
+  // descriptions and their fingerprints stay as they were before explicit selection existed.
   const description = {
-    builderVersion: 2, parserVersion, sqliteVersion, activated, mods, packages, saveMods,
+    builderVersion: 2, parserVersion, sqliteVersion, selection: selection ?? undefined, activated, mods, packages, saveMods,
     inventory: [...inventory.values()], coreSchema, applicationVersion, localizationSchema, packageSchema, core, baseText, userText,
     nativeAssets, binaries, mapScripts, notices,
   };
   return { folders, ...description, fingerprint: digest(JSON.stringify(description)) };
 }
 
-/** Detect any change in bytes, source membership or chosen versions before publication. */
+/**
+ * Detect any change in bytes, source membership or chosen versions before publication. The inputs
+ * resolve again with the recorded selection, never with the environment of this moment.
+ */
 export async function verifyGameDataInputs(inputs: GameDataInputs): Promise<void> {
-  const current = await resolveGameDataInputs(inputs.folders);
+  const current = await resolveGameDataInputs(inputs.folders, inputs.selection ?? null);
   if (current.fingerprint !== inputs.fingerprint) throw new Error('Game data inputs changed during the build. Resolve the inputs again.');
 }

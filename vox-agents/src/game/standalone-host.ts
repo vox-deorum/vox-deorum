@@ -13,6 +13,7 @@ import { copiedRunFiles, type ResolvedRetention } from './retention.js';
 import { isPortable, launcherOwnershipKey, portableLayout } from '../portable/layout.js';
 import { loadShippedBuild, shippedBuildFix } from '../portable/validate.js';
 import { ensureGameData, GameDataError, snapshotFiles, snapshotGameAssets } from '../gamedata/store.js';
+import { modSelectionSetting } from '../gamedata/inputs.js';
 import { stopWinePrefix, toWindowsPaths, wineCommandTimeoutMs, wineEnvironment } from '../portable/wine.js';
 
 const logger = createLogger('StandaloneHost');
@@ -79,15 +80,17 @@ async function newestSave(directory: string, prefix?: string): Promise<string | 
 /**
  * Refuse to load a save whose mods differ from the game data's. A loaded game keeps its save's mod
  * list in every later save, so only then do its saves list the mod versions its game data used.
- * Mods are compared by ID and version, in any order.
+ * Mods are compared by ID and version, in any order. The fix follows how the snapshot chose its
+ * mods, never the current environment.
  */
-async function checkSaveMods(save: string, saveMods: string[]): Promise<void> {
+async function checkSaveMods(save: string, gameData: StandaloneGameData): Promise<void> {
   let listed: string[];
   try {
     listed = await readSaveMods(save);
   } catch (error) {
     throw new GameDataError(`Game data: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
+  const { saveMods } = gameData;
   const key = (mod: string) => mod.split('|', 2).join('|');
   const describe = (mods: string[]) => mods.map(mod => {
     const [, version, ...name] = mod.split('|');
@@ -98,7 +101,11 @@ async function checkSaveMods(save: string, saveMods: string[]): Promise<void> {
   if (!saveOnly.length && !buildOnly.length) return;
   const fix = isPortable()
     ? 'export again on Windows with the mod versions the save lists, then copy the folder over, or start a new game.'
-    : 'enable the mod versions the save lists in Civ V\'s Mods menu, then exit, or start a new game.';
+    : gameData.selection
+      ? `this game data came from ${modSelectionSetting}. List the save's mods there and make the versions the save lists ` +
+        `the highest installed in MODS, or unset ${modSelectionSetting}, enable those versions in Civ V's Mods menu and exit Civ V. ` +
+        'Then launch again, or start a new game.'
+      : 'enable the mod versions the save lists in Civ V\'s Mods menu, then exit, or start a new game.';
   throw new GameDataError(`Game data: ${save} was saved with other mods than the installed ones ` +
     `(only in the save: ${describe(saveOnly)}; only installed: ${describe(buildOnly)}). A loaded game keeps its save's ` +
     `mod list, so its saves would not match its game data. Fix: ${fix}`);
@@ -269,7 +276,7 @@ export class StandaloneHost {
         return false;
       }
     }
-    if (loadSave) await checkSaveMods(loadSave, this.gameData.saveMods);
+    if (loadSave) await checkSaveMods(loadSave, this.gameData);
 
     let runRoot = tmpdir();
     if (this.portable) {
@@ -377,7 +384,7 @@ export class StandaloneHost {
     try {
       const { manifest } = await ensureGameData(dir);
       await snapshotGameAssets(manifest, dir);
-      return { dir, saveMods: manifest.saveMods };
+      return { dir, saveMods: manifest.saveMods, selection: manifest.selection };
     } catch (error) {
       await rm(dir, { recursive: true, force: true, maxRetries: 3 });
       if (error instanceof GameDataError) throw error;

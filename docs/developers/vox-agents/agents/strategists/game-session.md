@@ -165,7 +165,7 @@ On Linux, `StandaloneHost` runs the server through `wine` in the folder's own pr
 
 1. Build the [Release server](../../../civ5-dll/building.md) with `.\build_vd.cmd --release` from `civ5-dll`. The host expects `temp\vp64\release\bin\VP64Server.exe` and its DLLs under the repository root. Use ASCII paths for the build, temporary folder and saves because VP64 reads paths through the Windows code page.
 2. Check `%LOCALAPPDATA%\Vox Populi 64-bit patch\installer-folders.txt`. The host reads the installed game from `gamedir` and the Civ V user folder from `mygames`.
-3. Enable Community Patch, Vox Populi and Vox Deorum in Civ V's Mods menu once, then exit. The launch reads this selection but does not need desktop Civ V to load the mods again after they change.
+3. Enable Community Patch, Vox Populi and Vox Deorum in Civ V's Mods menu once, then exit. The launch reads this selection but does not need desktop Civ V to load the mods again after they change. To choose the mods without Civ V, set `VD_GAMEDATA_MODS` instead (see [Choosing the mods](#choosing-the-mods)).
 
 From the repository root, check two games before running the configured batch of 1,000. For a custom Bridge connection, set `gamepipe_ID` or `gamepipe_TCP_PORT` in the launch environment.
 
@@ -183,7 +183,7 @@ Headless games, new or loaded with `--load`, use gameplay and localization datab
 
 A **build** is one finished set in `temp\gamedata`; each game gets its own **snapshot** of a build in `temp\runs\VD-<host UUID>` (`temp/runs/VD-<host UUID>` on Linux), and each launch copies it into its own **run folder**. On Windows the host builds or reuses one as follows:
 
-1. Under the store lock `temp\gamedata\lock.db`, it reads the inputs: game files, enabled mods, installed mod files, user `Text` files and the Release server. With several versions of an enabled mod installed, it uses the activated version, or the newest installed when that is missing, recording the choice in `build.log`.
+1. Under the store lock `temp\gamedata\lock.db`, it reads the inputs: game files, the mods enabled in Civ V's Mods menu or listed in [`VD_GAMEDATA_MODS`](#choosing-the-mods), installed mod files, user `Text` files and the Release server. With several versions of an enabled mod installed, it uses the activated version, or the newest installed when that is missing, recording the choice in `build.log`. A listed mod always uses its newest installed version.
 2. It looks in `temp\gamedata\<fingerprint>`, the folder named by the input fingerprint, for a complete build: its `manifest.json` names that fingerprint, both databases carry Vox Deorum's markers and `build.log` exists. A matching build is reused, logging `Game data: up to date`; otherwise it logs `Game data: building for ...`, builds in a temporary `build-*` folder, checks both databases and renames it to the fingerprint. Windows writes `temp\gamedata\current.json` after each success without reading it; the Linux export ships it. Games that start together wait for the first build and reuse it, and a launch also waits while a Linux export holds the lock; a waiting launch logs `Game data: waiting for another launch to finish with the game data store`.
 3. Before releasing the lock, it copies `Civ5DebugDatabase.db`, `Localization-Merged.db` and `manifest.json` into the snapshot and removes every other store folder, including failed `build-*` folders; a folder it cannot remove stays, with the warning `Game data: cannot remove the obsolete build <folder>`. The Linux export (`npm run package:linux`) shares this store, so it also waits for the lock and prunes.
 
@@ -195,11 +195,54 @@ The snapshot serves the whole game on both platforms. Before the first launch, W
 
 MCP reads each game's rules and text from that game's snapshot, never from the store or the desktop cache (see [Headless game data snapshots](../../../mcp-server/database/overview.md#headless-game-data-snapshots)).
 
-A loaded game keeps its save header's mod list; its rules come from the build. Before each load, including recovery checkpoints, the host compares the save's mod IDs and versions with the build's save list; a mismatch refuses the load with a `Game data:` line naming mods only in the save and only installed. On Windows, enable the save's mod versions in Civ V's Mods menu, then exit, or start a new game. On Linux, export again on Windows with those versions, then copy the folder over, or start a new game. Recovery checkpoints keep the continuing game's list, so they pass.
+A loaded game keeps its save header's mod list; its rules come from the build. Before each load, including recovery checkpoints, the host compares the save's mod IDs and versions with the build's save list; a mismatch refuses the load with a `Game data:` line naming mods only in the save and only installed. On Windows the line's fix follows how the game's snapshot chose its mods, even if `VD_GAMEDATA_MODS` has changed since:
 
-If game data cannot be built, the launch prints one `Game data:` line naming the cause and stops without retrying other games. Causes include a required mod missing from the Mods menu selection, a Release server missing or built before database-only builds, and a server failure. If a build lacks Vox Deorum's data, the `Game data:` line names its `build.log`, which lists any database file errors. A failed build's `temp\gamedata\build-*` folder holds `build.log` and, after a server failure, the `native-*` folder with the `server.log` that the failure line names; it stays until the next headless launch or Linux export whose game data succeeds, so copy it elsewhere first to keep its logs. A game's missing or damaged snapshot stops launch or recovery with an error naming the snapshot instead of desktop Civ V.
+- **Mods menu build:** enable the save's mod versions in Civ V's Mods menu, then exit, or start a new game.
+- **`VD_GAMEDATA_MODS` build:** list the save's mods in `VD_GAMEDATA_MODS` and make the versions the save lists the highest installed in `MODS`, or unset the setting, enable those versions in the Mods menu and exit Civ V. Then launch again, or start a new game. For example, if the save lists CP v2 while v3 is also installed, the list keeps choosing v3 until you remove it from `MODS`.
+
+On Linux, export again on Windows with those versions, then copy the folder over, or start a new game. Recovery checkpoints keep the continuing game's list, so they pass.
+
+If game data cannot be built, the launch prints one `Game data:` line naming the cause and stops without retrying other games. Causes include a required mod missing from the Mods menu selection, a refused [`VD_GAMEDATA_MODS`](#choosing-the-mods) list or a declared file missing from a listed mod, a Release server missing or built before database-only builds, and a server failure. If a build lacks Vox Deorum's data, the `Game data:` line names its `build.log`, which lists any database file errors. A failed build's `temp\gamedata\build-*` folder holds `build.log` and, after a server failure, the `native-*` folder with the `server.log` that the failure line names; it stays until the next headless launch or Linux export whose game data succeeds, so copy it elsewhere first to keep its logs. A game's missing or damaged snapshot stops launch or recovery with an error naming the snapshot instead of desktop Civ V.
 
 After a change to the builder or to VP or VD's database files, compare a fresh build with desktop Civ V's cache using `npm run gamedata -w vox-agents -- --compare`, as described in [Game data comparison](../../../testing.md#game-data-comparison). Headless play does not need this check.
+
+#### Choosing the mods
+
+By default a build uses the mods enabled in Civ V's Mods menu, which Civ V records in `cache/Civ5ModsDatabase.db` in the Civ V user folder and rewrites whenever it runs. Automated work that must not depend on the desktop session, such as an image refresh, can name the mods itself in `VD_GAMEDATA_MODS`. With the setting present, a build takes exactly those mods from the installed `MODS` folder and never opens the activation database, so Civ V can be closed, open or set to other mods. Unset or empty means the Mods menu, as before.
+
+The value is the mods' manifest IDs (the `id` attribute in each `.modinfo`), separated by commas. IDs compare without regard to case, and spaces around an ID are ignored. Vox Deorum depends on VP - EUI Compatibility Files, so the working list for Community Patch, Vox Populi and Vox Deorum names four mods:
+
+| Position | Mod | ID |
+| --- | --- | --- |
+| 1 | (1) Community Patch | `d1b6328c-ff44-4b0d-aad7-c657f83610cd` |
+| 2 | (2) Vox Populi | `8411a7a8-dad3-4622-a18e-fcc18324c799` |
+| 3 | (3a) VP - EUI Compatibility Files | `24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2` |
+| 4 | (5) Vox Deorum | `04c67ca5-d408-4b9e-be1b-bbc00e67fd8e` |
+
+Set it in the shell or in the subprocess environment of the command that builds game data, and keep the same value for the fingerprint and the export. `vox-agents/.env` does not reach the fingerprint command or the export. From PowerShell at the checkout root:
+
+```powershell
+$env:VD_GAMEDATA_MODS = 'd1b6328c-ff44-4b0d-aad7-c657f83610cd,8411a7a8-dad3-4622-a18e-fcc18324c799,24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2,04c67ca5-d408-4b9e-be1b-bbc00e67fd8e'
+npm run --silent gamedata -w vox-agents -- --fingerprint
+npm run package:linux
+```
+
+From Python, pass `",".join(ids)` as `VD_GAMEDATA_MODS` in the environment of both commands.
+
+To add an optional mod, append its ID. For example, append `,3645dbca-bdfb-4d86-bdc5-46cb5a426cc2` for `(4a) Squads for VP`, whose manifest depends on Community Patch and references Vox Populi. The list selects game data only. Headless games stage Lua scripts from Community Patch and Vox Populi alone, so Squads adds its database changes but no headless UI.
+
+| Case | With `VD_GAMEDATA_MODS` |
+| --- | --- |
+| Version | The highest installed version of each ID. There is no version pin: to build with an older version, remove the newer copy from `MODS`. Two copies of that version use the first in folder order, noted in `build.log`. |
+| Load order | The list takes the place of the Mods menu order. A mod still loads after the listed mods it depends on or references, as Civ V would load them. |
+| Missing dependency | Refused, naming the mod to add. A reference to an unlisted mod is allowed, since a reference only orders mods that are both present. |
+| Missing required mod | Refused unless the list names Community Patch, Vox Populi and Vox Deorum. |
+| Malformed list | An empty entry, a repeated ID or an entry that matches no installed mod is refused with the entry's position and the expected form. |
+| Declared files | Every file a listed mod's `.modinfo` declares under `<Files>` must be installed; a missing one stops the build with its path and `Reinstall the mod`. With VP - EUI Compatibility Files listed, files under the top-level `LUA/` folders of Community Patch and Vox Populi may be absent, because the EUI installer leaves those folders out. Files present there are still read, and database action files are always required. A Mods menu build keeps building from the declared files that are present. |
+
+The setting belongs to game data resolution, so every build in a process that has it set follows it: `--fingerprint`, `--compare`, `npm run package:linux` and Windows headless games. Desktop Civ V games are not affected, since Civ V keeps using its own Mods menu.
+
+A build from the list records it in its fingerprint and `manifest.json`, so it never shares a fingerprint with a Mods menu build, even for the same mods. Changing the list, its order, the installed version of a listed mod or any byte of a listed mod's files gives a new fingerprint. The store keeps one build, so a checkout that alternates between the two modes builds again on each switch, which added 42 seconds per build in the December 2026 verification on the [testing page](../../../testing.md#real-tier-tests-with-a-private-headless-game).
 
 ### Resume a headless game
 
