@@ -5,6 +5,7 @@
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createLogger } from './utils/logger.js';
+import { lazySingleton } from './utils/lazy-singleton.js';
 import { config } from './utils/config.js';
 import { registerToolOnServer } from './utils/mcp.js';
 import { ToolBase } from './tools/base.js';
@@ -326,64 +327,17 @@ export class MCPServer {
   }
 }
 
-/**
- * Lazily resolve a manager singleton on first property access.
- *
- * These three managers used to be constructed eagerly at module-evaluation time
- * (`MCPServer.getInstance()` at import). Because server.ts and the manager / lua-function
- * modules form an import cycle, that made the whole graph order-sensitive: importing a
- * cycle member before server.ts had finished evaluating would run `getInstance()` while a
- * collaborator class was still `undefined`, throwing "X is not a constructor". Deferring
- * construction to first access removes that hazard while keeping every
- * `import { knowledgeManager } from '../server.js'` call site (and object identity)
- * unchanged. Methods are bound to the resolved instance so `this`/private fields behave
- * exactly as on the raw object.
- */
-function lazyManager<T extends object>(resolve: () => T): T {
-  let instance: T | undefined;
-  const get = () => (instance ??= resolve());
-  return new Proxy(Object.create(null), {
-    get(_t, prop) {
-      const target = get() as any;
-      const value = target[prop];
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-    set(_t, prop, value) {
-      (get() as any)[prop] = value;
-      return true;
-    },
-    has(_t, prop) {
-      return prop in (get() as object);
-    },
-    getPrototypeOf() {
-      return Object.getPrototypeOf(get());
-    },
-    getOwnPropertyDescriptor(_t, prop) {
-      const descriptor = Object.getOwnPropertyDescriptor(get(), prop);
-      if (descriptor) descriptor.configurable = true;
-      return descriptor;
-    },
-    defineProperty(_t, prop, descriptor) {
-      Object.defineProperty(get(), prop, descriptor);
-      return true;
-    },
-    ownKeys() {
-      return Reflect.ownKeys(get());
-    },
-  }) as T;
-}
-
-/**
- * Export singleton bridge manager for easy access
- */
-export const bridgeManager = lazyManager(() => MCPServer.getInstance().getBridgeManager());
+// Resolve all three managers on first access so the server, managers and Lua functions
+// finish their circular imports before MCPServer constructs its collaborators.
+/** Shared bridge manager. */
+export const bridgeManager = lazySingleton(() => MCPServer.getInstance().getBridgeManager());
 
 /**
  * Export singleton database manager for easy access
  */
-export const gameDatabase = lazyManager(() => MCPServer.getInstance().getDatabaseManager());
+export const gameDatabase = lazySingleton(() => MCPServer.getInstance().getDatabaseManager());
 
 /**
  * Export singleton knowledge manager for easy access
  */
-export const knowledgeManager = lazyManager(() => MCPServer.getInstance().getKnowledgeManager());
+export const knowledgeManager = lazySingleton(() => MCPServer.getInstance().getKnowledgeManager());

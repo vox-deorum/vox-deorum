@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import { lazySingleton } from './lazy-singleton.js';
 import { createLogger } from './logger.js';
 
 const execAsync = promisify(exec);
@@ -256,8 +257,8 @@ export async function getDocumentsPath(): Promise<string> {
 }
 
 /**
- * Singleton configuration instance
+ * Archive reads share tool modules but never need a live server configuration.
  */
-export const config = loadConfig();
+export const config = lazySingleton(loadConfig);
 
 export default config;

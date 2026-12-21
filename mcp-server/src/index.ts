@@ -17,10 +17,11 @@
  */
 
 import { config } from './utils/config.js';
-import { createLogger, logStartup } from './utils/logger.js';
+import { createLogger, initializeServerLogging, logStartup } from './utils/logger.js';
 import { startStdioServer } from './stdio.js';
 import { startHttpServer } from './http.js';
 
+initializeServerLogging();
 const logger = createLogger('index');
 
 /**

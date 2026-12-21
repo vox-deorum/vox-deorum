@@ -23,12 +23,6 @@ import winston from 'winston';
 import path from 'path';
 import fs from 'fs';
 
-// Ensure logs directory exists
-const logsDir = path.join(process.cwd(), 'logs');
-if (!fs.existsSync(logsDir)) {
-  fs.mkdirSync(logsDir, { recursive: true });
-}
-
 /**
  * ANSI color codes for terminal styling
  * Used to colorize log output in development mode
@@ -153,43 +147,52 @@ const jsonFormat = winston.format.combine(
   winston.format.json()
 );
 
-/**
- * The root Winston logger instance
- *
- * Configured with:
- * - Console transport for immediate feedback
- * - File transport for error logs (10MB, 5 files)
- * - File transport for combined logs (10MB, 10 files)
- * - Log level from LOG_LEVEL environment variable (default: info)
- * - Format based on NODE_ENV (development uses colors, production uses JSON)
- */
-export const logger = winston.createLogger({
-  level: process.env.LOG_LEVEL || 'info',
-  format: process.env.NODE_ENV === 'production' ? jsonFormat : customFormat,
-  transports: [
-    // Console transport with enhanced formatting
-    new winston.transports.Console({
-      format: process.env.NODE_ENV === 'production' ? jsonFormat : customFormat
-    }),
-    // File transport for errors
-    new winston.transports.File({
-      filename: path.join(logsDir, 'error.log'),
-      level: 'error',
-      format: jsonFormat,
-      maxsize: 10485760, // 10MB
-      maxFiles: 5
-    }),
-    // File transport for all logs
-    new winston.transports.File({
-      filename: path.join(logsDir, 'combined.log'),
-      level: 'debug',
-      format: jsonFormat,
-      maxsize: 10485760, // 10MB
-      maxFiles: 10
-    })
-  ],
-  exitOnError: false
-});
+// Child loggers created by shared tools inherit the server transports only after startup.
+export const logger = winston.createLogger({ silent: true, exitOnError: false });
+
+/** Only the MCP executable owns log files and process-wide crash handling. */
+export function initializeServerLogging(): void {
+  if (logger.transports.length) return;
+  const logsDir = path.join(process.cwd(), 'logs');
+  fs.mkdirSync(logsDir, { recursive: true });
+  logger.configure({
+    silent: false,
+    exitOnError: false,
+    level: process.env.LOG_LEVEL || 'info',
+    format: process.env.NODE_ENV === 'production' ? jsonFormat : customFormat,
+    transports: [
+      // Console transport with enhanced formatting
+      new winston.transports.Console({
+        format: process.env.NODE_ENV === 'production' ? jsonFormat : customFormat
+      }),
+      // File transport for errors
+      new winston.transports.File({
+        filename: path.join(logsDir, 'error.log'),
+        level: 'error',
+        format: jsonFormat,
+        maxsize: 10485760, // 10MB
+        maxFiles: 5
+      }),
+      // File transport for all logs
+      new winston.transports.File({
+        filename: path.join(logsDir, 'combined.log'),
+        level: 'debug',
+        format: jsonFormat,
+        maxsize: 10485760, // 10MB
+        maxFiles: 10
+      })
+    ]
+  });
+
+  process.on('uncaughtException', (error) => {
+    logger.error('Uncaught Exception:', error);
+    process.exit(1);
+  });
+
+  process.on('unhandledRejection', (reason, promise) => {
+    logger.error('Unhandled Rejection at: ' + promise?.toString() + ', reason:', reason);
+  });
+}
 
 /**
  * Create a child logger with context
@@ -269,28 +272,6 @@ export function logStartup(serviceName: string, version: string, port?: number):
   logger.info(`📊 Log level: ${logger.level}`);
   logger.info(`🏗️  Environment: ${process.env.NODE_ENV || 'development'}`);
   logSeparator();
-}
-
-// Log unhandled errors here because this service's index.ts does not own crash handling
-// (unlike bridge-service, whose index.ts registers its own handlers and graceful shutdown).
-// Guard against duplicate registration: a normal Node import registers these
-// once (modules are cached), but a test runner that isolates the module registry (vitest/vite-node)
-// re-evaluates this module per test file while sharing the real `process`, which would otherwise
-// stack a fresh pair of handlers each time and trip Node's MaxListenersExceededWarning. The flag
-// lives on `process`, the shared object the handlers attach to, so the guard holds across
-// re-evaluations. Behaviour in production (single import) is unchanged.
-const GLOBAL_HANDLERS_FLAG = Symbol.for('vox.logger.globalErrorHandlersRegistered');
-if (!(process as unknown as Record<symbol, boolean>)[GLOBAL_HANDLERS_FLAG]) {
-  (process as unknown as Record<symbol, boolean>)[GLOBAL_HANDLERS_FLAG] = true;
-
-  process.on('uncaughtException', (error) => {
-    logger.error('Uncaught Exception:', error);
-    process.exit(1);
-  });
-
-  process.on('unhandledRejection', (reason, promise) => {
-    logger.error('Unhandled Rejection at: ' + promise?.toString() + ', reason:', reason);
-  });
 }
 
 export default logger;

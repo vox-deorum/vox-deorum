@@ -4,7 +4,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sql } from 'kysely';
 import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { recordTurnEnd, seedPlayer, setupStore, testTimeline, useTimeline } from '../helpers.js';
@@ -189,6 +191,47 @@ afterEach(async () => {
   for (const key of injectedEnums) delete (enumMappings as any)[key];
   await base.close();
   for (const extra of opened.splice(0)) await extra.close();
+});
+
+it('reads archived reports without starting MCP logging or requiring live database paths', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'archive-import-'));
+  try {
+    await recordTurnEnd(store, round99, 63, world([city(10)]));
+    await recordTurnEnd(store, romeSteered, 0, { Steered: true, ...own(), ...world([], 60) });
+    const archive = path.join(dir, 'archive.db');
+    const cwd = path.join(dir, 'isolated');
+    await fs.mkdir(cwd);
+    await sql`VACUUM INTO ${archive}`.execute(store.getDatabase());
+    execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', `
+      import assert from 'node:assert/strict';
+      import Database from 'better-sqlite3';
+      import { Kysely, ParseJSONResultsPlugin, SqliteDialect } from 'kysely';
+      const entry = import.meta.resolve('./src/tools/index.ts');
+      process.chdir(process.env.VD_ISOLATED_RUN_DIR);
+      delete process.env.DB_DOCUMENTS_PATH;
+      delete process.env.DB_GAME_DATA_PATH;
+      const handlers = () => [process.listeners('uncaughtException'), process.listeners('unhandledRejection')];
+      const before = handlers();
+      const { readArchivedDecisionReports } = await import(entry);
+      const db = new Kysely({
+        dialect: new SqliteDialect({ database: new Database(process.argv[1], { readonly: true }) }),
+        plugins: [new ParseJSONResultsPlugin()],
+      });
+      try {
+        const { Reports } = await readArchivedDecisionReports(db, 100,
+          { PlayerID: 0, Mode: 'Strategy', After: 100_000_001 },
+          { GameID: 'test', Timeline: 'archive', CheckpointID: ${romeSteered} });
+        assert.equal(Reports['get-players']['0'].Gold, 60);
+        assert.deepEqual(Reports['get-options'].Options.Technologies, ['Pottery']);
+      } finally {
+        await db.destroy();
+      }
+      assert.deepEqual(handlers(), before);
+    `, archive], { env: { ...process.env, VD_ISOLATED_RUN_DIR: cwd } });
+    expect(await fs.readdir(cwd)).toEqual([]);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 });
 
 describe('repeatable', () => {

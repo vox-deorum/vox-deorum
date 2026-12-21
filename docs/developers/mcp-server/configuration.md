@@ -8,7 +8,9 @@ The server reads its configuration from three sources, in order of precedence:
 2. A **`config.json`** file, read from the process's working directory (normally `mcp-server/`).
 3. The **built-in defaults**, lowest precedence.
 
-Loading happens once at startup in `mcp-server/src/utils/config.ts`, which exports a single frozen config object that the rest of the server imports. A missing `config.json` is fine, and a malformed one logs an error and is skipped rather than stopping the server. Two settings break the simple precedence rule; see [Precedence exceptions](#precedence-exceptions).
+The MCP executable sets up logging and process error handlers before it first reads `config`. At that point `mcp-server/src/utils/config.ts` loads the settings once. Vox Agents can import and use the archived report reader without reading its working directory's `config.json`, creating MCP logs or installing those handlers.
+
+A missing `config.json` is fine, and a malformed one logs an error and is skipped rather than stopping the server. Two settings break the simple precedence rule; see [Precedence exceptions](#precedence-exceptions).
 
 The [private headless real-tier tests](../testing.md#real-tier-tests-with-a-private-headless-game) skip `config.json`, using the launcher's private environment and built-in defaults.
 
