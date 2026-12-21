@@ -65,7 +65,7 @@ Registration is the inbound half of the transport. `VoxDeorumDiploTransport.lua`
 | `VoxDeorumDiploStatus` | The agent's activity state: composing, reasoning, using a tool, idle, or error. |
 | `VoxDeorumDiploDelta` | The reply text accumulated so far, throttled to about once a second. |
 
-The deal screen has its own driver, which resolves pending actions by watching the rows that arrive through the callbacks. The mod's reference tooltips addin registers its own function separately.
+The deal screen has its own driver, which resolves pending actions by watching the rows that arrive through the callbacks. The mod's reference tooltips script registers its own function separately.
 
 From the dashboard, the same conversation opens through `POST /api/agents/chat` (`vox-agents/src/web/chat/factory.ts`). Threads are keyed by the ordered player pair, so both clients see one conversation.
 

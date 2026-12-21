@@ -156,10 +156,19 @@ describe('game data build', () => {
     write(join(vp, 'Mapscripts/Extra/Drift.lua'), '5');
     write(join(vp, 'Mapscripts/Fixture.lua'), '8');
     write(join(vp, 'Mapscripts/Helper.lua'), '9');
+    const vd = join(folders.userDir, 'MODS/VD');
+    const vdManifest = join(vd, 'test.modinfo');
+    write(vdManifest, readFileSync(vdManifest, 'utf8').replace('</Mod>', `<EntryPoints>
+      <EntryPoint type="MapScript" file="Mapscripts/Vox_Deorum.lua"/>
+    </EntryPoints></Mod>`));
+    write(join(vd, 'Mapscripts/Vox_Deorum.lua'), '6');
     const dlc = join(folders.gameDir, 'Assets/DLC/Fixture/Test.Civ5Pkg');
     write(dlc, readFileSync(dlc, 'utf8').replace('</Civ5Package>', '<MapDirectory>Maps</MapDirectory></Civ5Package>'));
     write(join(folders.gameDir, 'Assets/DLC/Fixture/Maps/fixture.lua'), '1');
-    await buildGameData(await resolveGameDataInputs(folders), join(root, 'built'));
+    const inputs = await resolveGameDataInputs(folders);
+    // Vox Deorum's map script stays out of map selection even though its Lua folder is staged.
+    expect(inputs.mods.find(m => m.id === ids[2])?.mapEntries).toEqual([]);
+    await buildGameData(inputs, join(root, 'built'));
     expect(rows(join(root, 'built', gameplayFile), 'SELECT * FROM MapScripts ORDER BY FileName')).toEqual([
       { FileName: 'Assets\\DLC\\Fixture\\Maps\\fixture.lua', DefaultValue: 8 },
       { FileName: 'Assets\\Maps\\Drift.lua', DefaultValue: 5 },

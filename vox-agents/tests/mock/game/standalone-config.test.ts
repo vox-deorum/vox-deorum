@@ -118,6 +118,7 @@ it('prepares recovery with the selected scripts even after the installed mod is 
   writeFixture(join(folders.userDir, 'MODS/CP v2/Lua/patch.lua'), 'v2');
   writeFixture(join(folders.userDir, 'MODS/CP v3/Lua/patch.lua'), 'v3');
   writeFixture(join(folders.userDir, 'MODS/VP/Maps/Communitu_79a.lua'), 'map');
+  writeFixture(join(folders.userDir, 'MODS/VD/Lua/VoxDeorumReference.lua'), 'reference');
   const manifest = { ...await resolveGameDataInputs(folders), errors: 0 };
   const runDir = join(root, 'run');
   const dir = join(root, 'snapshot');
@@ -128,7 +129,8 @@ it('prepares recovery with the selected scripts even after the installed mod is 
   const overlay = join(runDir, 'game/Assets/DLC/VoxDeorum');
   expect(await readFile(join(overlay, 'CP v2/Lua/patch.lua'), 'utf8')).toBe('v2');
   expect(await readFile(join(overlay, 'VP/Maps/Communitu_79a.lua'), 'utf8')).toBe('map');
-  expect((await readdir(overlay)).sort()).toEqual(['CP v2', 'VD.Civ5Pkg', 'VP']);
+  expect(await readFile(join(overlay, 'VD/Lua/VoxDeorumReference.lua'), 'utf8')).toBe('reference');
+  expect((await readdir(overlay)).sort()).toEqual(['CP v2', 'VD', 'VD.Civ5Pkg', 'VP']);
 
   // The CP update removes v2, and VP and the base map also change in place.
   await rm(join(folders.userDir, 'MODS/CP v2'), { recursive: true });
@@ -155,7 +157,8 @@ it('prepares recovery with the selected scripts even after the installed mod is 
   await prepareStandalone({ ...options, gameData: { dir: nextDir, saveMods: next.saveMods } });
   expect(await readFile(join(overlay, 'CP v3/Lua/patch.lua'), 'utf8')).toBe('v3');
   expect(await readFile(join(overlay, 'VP/Maps/Communitu_79a.lua'), 'utf8')).toBe('new map');
-  expect((await readdir(overlay)).sort()).toEqual(['CP v3', 'VD.Civ5Pkg', 'VP']);
+  expect(await readFile(join(overlay, 'VD/Lua/VoxDeorumReference.lua'), 'utf8')).toBe('reference');
+  expect((await readdir(overlay)).sort()).toEqual(['CP v3', 'VD', 'VD.Civ5Pkg', 'VP']);
 });
 
 it('reads the mod list of a save header in its stored form', async () => {

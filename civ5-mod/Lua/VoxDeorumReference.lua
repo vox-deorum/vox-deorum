@@ -1,9 +1,9 @@
 -- Vox Deorum game reference: registers a bridge-callable function that returns the game's own player-agnostic tooltips for units, buildings, technologies, and projects.
 --
 -- The includes resolve to the Community Patch overrides, the same tooltip code EUI screens use.
--- Registration waits for LuaEvents.VoxDeorumReferenceRegister, which the MCP server fires before
--- it asks for tooltips. Registering at context load would reach the DLL before its connection
--- service starts and crash the game.
+-- The MCP server includes this script with the client Lua context before it asks for tooltips.
+-- The mod does not load it as a UI addin, because registering before the DLL's connection service
+-- starts would crash the game.
 
 include("InfoTooltipInclude")
 include("TechHelpInclude")
@@ -65,4 +65,5 @@ local function registerTooltips()
 	end
 end
 
-LuaEvents.VoxDeorumReferenceRegister.Add(registerTooltips)
+-- Register when the MCP server includes this script on demand.
+registerTooltips()

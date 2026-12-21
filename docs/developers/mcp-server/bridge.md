@@ -48,7 +48,7 @@ Pick the smallest context the script needs. Use `client` when it calls UI or eng
 | --- | --- |
 | `registerAction`, `setPlayerInfo` and `presentHumanDecision` | The functions fire `LuaEvents` for UI addins. |
 | `syncGameIdentity` | The function reads `Modding.OpenSaveData`. |
-| `LuaEvents.VoxDeorumReferenceRegister` and `LuaEvents.VoxDeorumNewspaperRegister` | The mod registers UI-side functions from those events. |
+| `include("VoxDeorumReference")` and `LuaEvents.VoxDeorumNewspaperRegister` | The reference tooltip script and the mod's newspaper screen register UI-side functions. |
 | Game transitions and shutdown events, including `Events.LoadScreenClose` and `Events.UserRequestClose` | The scripts reach engine and UI services. |
 | Strategic-view entry with `ToggleStrategicView` | The toggle belongs to the client. |
 

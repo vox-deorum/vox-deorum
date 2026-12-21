@@ -13,8 +13,8 @@ export type TooltipKind = 'unit' | 'building' | 'technology' | 'project';
 /** Name of the function the mod registers with the DLL. */
 const gameTooltipFunction = 'VoxDeorumReferenceTooltips';
 
-/** Script that asks the mod to register the function; the mod waits for it because registering at load crashes the game. */
-const registerScript = 'LuaEvents.VoxDeorumReferenceRegister()\nreturn true';
+/** Script that includes the mod's reference tooltip script, which registers the function with the DLL. */
+const registerScript = 'include("VoxDeorumReference")\nreturn true';
 
 /** Types per call, which keeps each response well under the DLL's 512 KB message buffer. */
 const batchSize = 50;
@@ -85,7 +85,7 @@ function sameWord(a: string, b: string): boolean {
   return long === short || long === `${short}s` || long === `${short}es`;
 }
 
-/** Call the game function for one batch; when it is not registered yet, ask the mod to register it and retry once. */
+/** Call the game function for one batch; when it is not registered yet, include the mod script to register it and retry once. */
 async function callTooltips(kind: TooltipKind, types: string[]): Promise<Record<string, unknown>> {
   let response = await bridgeManager.callLuaFunction(gameTooltipFunction, [kind, types]);
   if (!response.success && response.error?.code === 'INVALID_FUNCTION') {

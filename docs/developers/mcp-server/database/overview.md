@@ -113,11 +113,11 @@ For example, `MaxResults: 1` can trigger full detail even without `Search`.
 
 ### Game tooltips
 
-For full reports from `get-unit`, `get-building`, `get-technology`, and `get-project`, the [tooltip helper](../../../../mcp-server/src/database/helpers/game-tooltips.ts) calls `VoxDeorumReferenceTooltips` in the [Vox Deorum mod](../../civ5-mod/lua-hooks.md#the-reference-tooltips-addin) through the [bridge](../bridge.md).
+For full reports from `get-unit`, `get-building`, `get-technology`, and `get-project`, the [tooltip helper](../../../../mcp-server/src/database/helpers/game-tooltips.ts) calls `VoxDeorumReferenceTooltips` in the [Vox Deorum mod](../../civ5-mod/lua-hooks.md#the-reference-tooltips-script) through the [bridge](../bridge.md).
 
 The tooltip in `Help` is the same for every player. Its prose uses the game's locale, which can differ from the database language. Known yield and resource icons become localized names, so text such as “+1 Production +1 Gold” keeps the meaning of each amount.
 
-On `INVALID_FUNCTION`, the helper asks the mod to register the function with the `client` script target and retries once if that request succeeds.
+On `INVALID_FUNCTION`, the helper includes `VoxDeorumReference` with the `client` script target and retries once if that include succeeds.
 
 ### Failures
 

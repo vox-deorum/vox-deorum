@@ -32,7 +32,7 @@
     <File md5="33CA4604421E8178D0D7591CC340CB11" import="0">Text/VoxDeorum_Text.sql</File>
     <File md5="EC57063AC2747B932E023B4F53931150" import="1">Mapscripts/Vox_Deorum.lua</File>
     <File md5="5D7335597E59C93C21783DDB3335B80C" import="0">Lua/VoxDeorumTest.lua</File>
-    <File md5="F0B6A6B9470640315AED43F1256FBA91" import="1">Lua/VoxDeorumReference.lua</File>
+    <File md5="82203C7C1AE4CCB19FED6949DC07C089" import="1">Lua/VoxDeorumReference.lua</File>
     <File md5="6A81D25D48634A30D3435A7D2DB35553" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
     <File md5="6452B033FCDA2F344C0E4D046440F5D5" import="0">UI/HumanControl/VoxDeorumHumanPanel.xml</File>
     <File md5="ACFDDB368B9EA8F33794CED7A289F211" import="1">UI/HumanControl/VoxDeorumHumanTrigger.lua</File>
@@ -74,10 +74,6 @@
     <EntryPoint type="InGameUIAddin" file="Lua/VoxDeorumTest.lua">
       <Name>VoxDeorumTest</Name>
       <Description>Test listener for Vox Deorum observer API events</Description>
-    </EntryPoint>
-    <EntryPoint type="InGameUIAddin" file="Lua/VoxDeorumReference.lua">
-      <Name>VoxDeorumReference</Name>
-      <Description>Game tooltips for the agents' game reference</Description>
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="UI/HumanControl/VoxDeorumHumanPanel.xml">
       <Name>VoxDeorumHumanPanel</Name>

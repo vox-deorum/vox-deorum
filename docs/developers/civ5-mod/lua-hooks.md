@@ -25,7 +25,7 @@ Three Lua files carry the hooks and scripts described here:
 | Script | Loaded as | Role |
 | --- | --- | --- |
 | `Lua/VoxDeorumTest.lua` | `InGameUIAddin` | Reference observer for the events below, and the forwarder for render events. |
-| `Lua/VoxDeorumReference.lua` | `InGameUIAddin` | Registers `VoxDeorumReferenceTooltips` for the MCP server to call. |
+| `Lua/VoxDeorumReference.lua` | Client include | Registers `VoxDeorumReferenceTooltips` when the MCP server includes it. |
 | `Mapscripts/Vox_Deorum.lua` | `MapScript` | Reproducible research map. Runs once at world generation. |
 
 The interactive screens are documented on their own pages ([diplomacy-panel.md](diplomacy-panel.md), [deal-screen.md](deal-screen.md)).
@@ -70,9 +70,9 @@ The addin sits at the center of a loop that spans every layer. An agent decides,
 
 The mod is small but required: it is the in-game end of the protocol, where external decisions become events the game and its UI can see.
 
-## The reference tooltips addin
+## The reference tooltips script
 
-`Lua/VoxDeorumReference.lua` is the second standalone Lua addin. It registers `VoxDeorumReferenceTooltips(kind, types)`, which the [MCP server](../mcp-server/overview.md) calls through the bridge when a database tool returns a full report (see the [game database guide](../mcp-server/database/overview.md)). It builds **player-agnostic** text, identical for every seat, using the same Community Patch tooltip code as the in-game screens.
+`Lua/VoxDeorumReference.lua` is a VFS Lua module (`import="1"`) with no manifest entry point. The MCP server includes it with the `client` script target on demand, and it registers `VoxDeorumReferenceTooltips(kind, types)`, which the [MCP server](../mcp-server/overview.md) calls through the bridge when a database tool returns a full report (see the [game database guide](../mcp-server/database/overview.md)). It builds **player-agnostic** text, identical for every seat, using the same Community Patch tooltip code as the in-game screens.
 
 ### Registration
 
@@ -80,10 +80,11 @@ Registration happens when the MCP server asks for it:
 
 | Aspect | Rule |
 | --- | --- |
-| Load time | The addin does not call `Game.RegisterFunction` when it loads. UI contexts load before the DLL's connection service starts; registering that early crashes the game. |
-| Trigger | The addin listens for `LuaEvents.VoxDeorumReferenceRegister` and registers the function when that event fires. |
-| MCP retry | When a call returns `INVALID_FUNCTION`, the MCP server fires the event with the `client` script target and retries the call once. The error can also appear after a save is loaded. |
-| Repeat calls | A repeat registration replaces the earlier one. |
+| Load time | The manifest does not load the script through an entry point. UI contexts load before the DLL's connection service starts; registering at load crashes the game. |
+| Trigger | When a tooltip call first returns `INVALID_FUNCTION`, the MCP server runs `include("VoxDeorumReference")` with the `client` script target. Including the script calls `Game.RegisterFunction` immediately. |
+| MCP retry | The MCP server includes the script and retries the call once after `INVALID_FUNCTION`. The error can also appear after a save is loaded. |
+| Repeat calls | A repeat include replaces the earlier registration. |
+| Standalone games | The game data snapshot and Linux export stage the mod's Lua files alongside Community Patch and Vox Populi scripts, so the include resolves in both modes. |
 
 ### Calling contract
 
@@ -99,7 +100,7 @@ Registration happens when the MCP server asks for it:
 
 ### Output builders
 
-The addin loads Community Patch's `InfoTooltipInclude` and `TechHelpInclude`, which provide the tooltip code the in-game screens use:
+The script loads Community Patch's `InfoTooltipInclude` and `TechHelpInclude`, which provide the tooltip code the in-game screens use:
 
 | Kind | Builder and output |
 | --- | --- |

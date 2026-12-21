@@ -93,14 +93,18 @@ export interface GameDataInputs {
 
 const communityPatchId = 'd1b6328c-ff44-4b0d-aad7-c657f83610cd';
 const voxPopuliId = '8411a7a8-dad3-4622-a18e-fcc18324c799';
+const voxDeorumId = '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e';
 
-/** Community Patch and Vox Populi, whose Lua scripts a standalone game runs. */
-export const scriptModIds = [communityPatchId, voxPopuliId];
+/** Mods whose Lua scripts a standalone game stages so its VFS can include them. */
+export const scriptModIds = [communityPatchId, voxPopuliId, voxDeorumId];
+
+/** Mods whose map entry points a standalone game offers alongside its own maps. */
+const mapScriptModIds = [communityPatchId, voxPopuliId];
 
 const requiredMods = {
   [communityPatchId]: 'Community Patch',
   [voxPopuliId]: 'Vox Populi',
-  '04c67ca5-d408-4b9e-be1b-bbc00e67fd8e': 'Vox Deorum',
+  [voxDeorumId]: 'Vox Deorum',
 };
 
 /** VP - EUI Compatibility Files, whose installer leaves out the top-level LUA folders of CP and VP. */
@@ -310,7 +314,8 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
       id: active.id, version: chosen.version, name, manifest,
       directory: normalized(relative(folders!.userDir, directory)), after, blockedDlc, actions,
       affectsSavedGames: value(properties, 'AffectsSavedGames') === '1',
-      mapEntries: scriptModIds.includes(active.id) ? descendants(xml, 'EntryPoint')
+      // Vox Deorum's scripts are staged for includes only, so its map script stays out of map selection.
+      mapEntries: mapScriptModIds.includes(active.id) ? descendants(xml, 'EntryPoint')
         .filter(node => node.attributes.type === 'MapScript' && /\.lua$/i.test(node.attributes.file))
         .map(node => record('userDir', join(directory, normalized(node.attributes.file)))) : [],
       files: contents.map(path => record('userDir', path))

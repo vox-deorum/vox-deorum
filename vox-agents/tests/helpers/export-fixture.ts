@@ -89,8 +89,10 @@ export async function prepareExportFixture(base: string): Promise<ExportSources>
   await put(join(userDir, 'MODS', 'CP v2', 'Lua', 'Core.lua'), 'selected cp v2');
   await put(join(userDir, 'MODS', 'CP v3', 'Lua', 'Core.lua'), 'unselected cp v3');
   await put(join(userDir, 'MODS', 'VP', 'Maps', 'Communitu_79a.lua'), 'selected map');
+  await put(join(userDir, 'MODS', 'VD', 'Lua', 'VoxDeorumReference.lua'), 'selected reference');
   await put(join(userDir, 'MODS', '(1) Community Patch', 'Core.lua'), 'canonical cp decoy');
   await put(join(userDir, 'MODS', '(2) Vox Populi', 'Communitu_79a.lua'), 'canonical map decoy');
+  await put(join(userDir, 'MODS', '(5) Vox Deorum', 'Lua', 'VoxDeorumReference.lua'), 'canonical reference decoy');
   await put(join(userDir, 'MODS', '(1) Community Patch', 'VP64', 'manifest.json'), JSON.stringify({ release: 'Release-5.0.1' }));
   // The desktop cache describes the mods but must never ship.
   const cache = join(userDir, 'cache');

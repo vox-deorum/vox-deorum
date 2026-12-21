@@ -221,6 +221,7 @@ describe('exportLinuxPackage', () => {
       'mcp-server/docs/strategies/event-categories.json', 'temp/vp64/release/bin/VP64Server.exe', 'temp/vp64/release/bin/helper.dll',
       'game/Assets/Maps/Fixture.lua', 'game/Locale/text.dat', 'game/Assets/DLC/VoxDeorum/VD.Civ5Pkg',
       'game/Assets/DLC/VoxDeorum/CP v2/Lua/Core.lua', 'game/Assets/DLC/VoxDeorum/VP/Maps/Communitu_79a.lua',
+      'game/Assets/DLC/VoxDeorum/VD/Lua/VoxDeorumReference.lua',
       'scripts/.dll-cache/version.txt',
       'temp/vp64/release/bin/lua51_x64.dll', 'mcp-server/lua/a.lua', 'mcp-server/dist/index.js',
       'vox-agents/prompts/a.md', 'vox-agents/prompts/shared/b.md', 'vox-agents/dist-ui/index.html',
@@ -229,11 +230,13 @@ describe('exportLinuxPackage', () => {
       .toBe('selected cp v2');
     expect(await readFile(join(output, 'game', 'Assets', 'DLC', 'VoxDeorum', 'VP', 'Maps', 'Communitu_79a.lua'), 'utf8'))
       .toBe('selected map');
+    expect(await readFile(join(output, 'game', 'Assets', 'DLC', 'VoxDeorum', 'VD', 'Lua', 'VoxDeorumReference.lua'), 'utf8'))
+      .toBe('selected reference');
     for (const decoy of ['stale.txt', 'vox-agents/.env', 'vox-agents/config.json', 'vox-agents/configs/experiment.json',
       'vox-agents/configs/self-play.seating.json', 'vox-agents/telemetry/game.db', 'mcp-server/archive/a.db',
       'temp/vp64/release/bin/VP64Server.pdb', 'temp/vp64/release/bin/civ5save.exe', 'game/Assets/Art/texture.dds',
       'game/Assets/DLC/VoxDeorum/CP v3/Lua/Core.lua', 'game/Assets/DLC/VoxDeorum/(1) Community Patch/Core.lua',
-      'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua',
+      'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua', 'game/Assets/DLC/VoxDeorum/(5) Vox Deorum/Lua/VoxDeorumReference.lua',
       'temp/vp64/release/bin/server.cfg', 'temp/vp64/release/bin/.env', 'temp/vp64/release/bin/VP64Server.log',
       'temp/vp64/release/bin/game.db', 'vox-agents/prompts/.env', 'vox-agents/prompts/notes.log',
       'mcp-server/lua/session.db', 'mcp-server/dist/.env', 'mcp-server/dist/index.js.map', 'patches/local.txt',
@@ -269,7 +272,8 @@ describe('exportLinuxPackage', () => {
     const overlay = join(output, 'game', 'Assets', 'DLC', 'VoxDeorum');
     expect(await readFile(join(overlay, 'CP v2', 'Lua', 'Core.lua'), 'utf8')).toBe('selected cp v2');
     expect(await readFile(join(overlay, 'VP', 'Maps', 'Communitu_79a.lua'), 'utf8')).toBe('selected map');
-    for (const unselected of ['CP v3', '(1) Community Patch', '(2) Vox Populi']) {
+    expect(await readFile(join(overlay, 'VD', 'Lua', 'VoxDeorumReference.lua'), 'utf8')).toBe('selected reference');
+    for (const unselected of ['CP v3', '(1) Community Patch', '(2) Vox Populi', '(5) Vox Deorum']) {
       await expect(access(join(overlay, unselected)), unselected).rejects.toThrow();
     }
     expect(await validatePackage(output)).toEqual([]);

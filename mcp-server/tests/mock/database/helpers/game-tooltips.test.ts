@@ -1,4 +1,4 @@
-/** Check that game-tooltip registration uses the client target and retries once in order. */
+/** Check that game-tooltip registration includes the reference script on the client target and retries once in order. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const bridge = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe('fetchGameTooltips registration', () => {
-  it('asks the mod to register on the client target and retries the call once in order', async () => {
+  it('includes the reference script on the client target and retries the call once in order', async () => {
     bridge.callLuaFunction
       .mockResolvedValueOnce({ success: false, error: { code: 'INVALID_FUNCTION', message: 'not registered' } })
       .mockResolvedValueOnce({ success: true, result: {} });
@@ -29,7 +29,7 @@ describe('fetchGameTooltips registration', () => {
     expect(bridge.callLuaFunction).toHaveBeenCalledTimes(2);
     expect(bridge.executeLuaScript).toHaveBeenCalledTimes(1);
     expect(bridge.executeLuaScript).toHaveBeenCalledWith(
-      'LuaEvents.VoxDeorumReferenceRegister()\nreturn true',
+      'include("VoxDeorumReference")\nreturn true',
       'client',
     );
     expect(bridge.callLuaFunction.mock.invocationCallOrder[0])
@@ -48,6 +48,6 @@ describe('fetchGameTooltips registration', () => {
 
     await expect(fetchGameTooltips('unit', ['UNIT_WARRIOR'])).rejects.toThrow('Could not ask the game to register');
     expect(bridge.callLuaFunction).toHaveBeenCalledTimes(1);
-    expect(bridge.executeLuaScript).toHaveBeenCalledWith(expect.stringContaining('VoxDeorumReferenceRegister'), 'client');
+    expect(bridge.executeLuaScript).toHaveBeenCalledWith(expect.stringContaining('include("VoxDeorumReference")'), 'client');
   });
 });
