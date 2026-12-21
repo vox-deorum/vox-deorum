@@ -37,6 +37,7 @@ export interface InstalledMod {
   blockedDlc: { id: string; min: number; max: number }[];
   actions: InputFile[];
   files: InputFile[];
+  mapEntries: InputFile[];
 }
 
 interface PackageText { language: string; name: string; description: string }
@@ -86,6 +87,9 @@ export interface GameDataInputs {
   mapScripts: string[];
   notices: string[];
 }
+
+/** Community Patch and Vox Populi, whose Lua scripts a standalone game runs. */
+export const scriptModIds = ['d1b6328c-ff44-4b0d-aad7-c657f83610cd', '8411a7a8-dad3-4622-a18e-fcc18324c799'];
 
 const requiredMods = {
   'd1b6328c-ff44-4b0d-aad7-c657f83610cd': 'Community Patch',
@@ -225,6 +229,9 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
       id: active.id, version: chosen.version, name: value(properties, 'Name'), manifest,
       directory: normalized(relative(folders!.userDir, directory)), after, blockedDlc, actions,
       affectsSavedGames: value(properties, 'AffectsSavedGames') === '1',
+      mapEntries: scriptModIds.includes(active.id) ? descendants(xml, 'EntryPoint')
+        .filter(node => node.attributes.type === 'MapScript' && /\.lua$/i.test(node.attributes.file))
+        .map(node => record('userDir', join(directory, normalized(node.attributes.file)))) : [],
       files: files(directory).map(path => record('userDir', path))
     };
   });
@@ -336,6 +343,11 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
     const file = normalized(relative(game, path));
     return file.startsWith(dir + '/') && /\.lua$/i.test(file);
   }).map(path => normalized(relative(game, path)).replaceAll('/', '\\'))))];
+  // PreGame looks up defaults by the exact path used in the headless config.
+  for (const mod of mods) for (const file of mod.mapEntries) {
+    const alias = 'Assets\\Maps\\' + basename(file.path);
+    if (!mapScripts.includes(alias)) mapScripts.push(alias);
+  }
   const binaries = [...new Set([...Object.values(serverFiles).map(name => join(folders!.binDir, name)),
     ...files(folders.binDir, true).filter(path => /\.dll$/i.test(path))])].map(path => record('binDir', path));
   const require = createRequire(import.meta.url);
@@ -345,7 +357,7 @@ export async function resolveGameDataInputs(folders?: GameDataFolders): Promise<
   const sqliteVersion = versionDb.prepare('SELECT sqlite_version()').pluck().get() as string;
   versionDb.close();
   const description = {
-    builderVersion: 1, parserVersion, sqliteVersion, activated, mods, packages, saveMods,
+    builderVersion: 2, parserVersion, sqliteVersion, activated, mods, packages, saveMods,
     inventory: [...inventory.values()], coreSchema, applicationVersion, localizationSchema, packageSchema, core, baseText, userText,
     nativeAssets, binaries, mapScripts, notices,
   };

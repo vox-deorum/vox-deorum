@@ -57,9 +57,12 @@ export function mockDatabaseServer(result: 'success' | 'usage' | 'no-marker' | '
       if (result === 'success') {
         const marker = join(config.run_dir, 'database-built-v1.ok');
         writeFixture(marker, 'database-built-v1\n');
-        const script = readFileSync(join(config.game_dir, 'Assets/Maps/Fixture.lua'), 'utf8');
         const db = new Database(config.db);
-        db.prepare('INSERT INTO MapScripts VALUES (?, ?)').run('Assets\\Maps\\Fixture.lua', Number(script));
+        const insert = db.prepare('INSERT INTO MapScripts VALUES (?, ?)');
+        for (const path of readFileSync(config.map_scripts, 'utf8').split('\n').filter(Boolean)) {
+          const script = readFileSync(join(config.game_dir, path.replaceAll('\\', '/')), 'utf8');
+          insert.run(path, Number(script));
+        }
         db.close();
       }
       beforeExit?.();

@@ -128,6 +128,28 @@ describe('game data build', () => {
     expect(rows(localization, "SELECT Tag,Text FROM Language_en_US WHERE Tag IN ('user','dlc','stale')")).toEqual([{ Tag: 'dlc', Text: 'fresh' }]);
   });
 
+  it('scans mod maps under the headless path, including overrides but excluding helper Lua', async () => {
+    const vp = join(folders.userDir, 'MODS/VP');
+    const manifest = join(vp, 'test.modinfo');
+    write(manifest, readFileSync(manifest, 'utf8').replace('</Mod>', `<EntryPoints>
+      <EntryPoint type="MapScript" file="Mapscripts/Extra/Drift.lua"/>
+      <EntryPoint type="MapScript" file="Mapscripts/Fixture.lua"/>
+      <EntryPoint type="InGameUIAddin" file="Mapscripts/Helper.lua"/>
+    </EntryPoints></Mod>`));
+    write(join(vp, 'Mapscripts/Extra/Drift.lua'), '5');
+    write(join(vp, 'Mapscripts/Fixture.lua'), '8');
+    write(join(vp, 'Mapscripts/Helper.lua'), '9');
+    const dlc = join(folders.gameDir, 'Assets/DLC/Fixture/Test.Civ5Pkg');
+    write(dlc, readFileSync(dlc, 'utf8').replace('</Civ5Package>', '<MapDirectory>Maps</MapDirectory></Civ5Package>'));
+    write(join(folders.gameDir, 'Assets/DLC/Fixture/Maps/fixture.lua'), '1');
+    await buildGameData(await resolveGameDataInputs(folders), join(root, 'built'));
+    expect(rows(join(root, 'built', gameplayFile), 'SELECT * FROM MapScripts ORDER BY FileName')).toEqual([
+      { FileName: 'Assets\\DLC\\Fixture\\Maps\\fixture.lua', DefaultValue: 8 },
+      { FileName: 'Assets\\Maps\\Drift.lua', DefaultValue: 5 },
+      { FileName: 'Assets\\Maps\\Fixture.lua', DefaultValue: 8 },
+    ]);
+  });
+
   it.each(['usage', 'no-marker', 'failure'] as const)('rejects a native %s', async mode => {
     mockServer(mode);
     const inputs = await resolveGameDataInputs(folders);

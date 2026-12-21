@@ -17,7 +17,7 @@
 
 import Database from 'better-sqlite3';
 import { access, copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative } from 'node:path';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createLogger } from '../utils/logger.js';
 import {
@@ -25,7 +25,7 @@ import {
 } from '../portable/layout.js';
 import { checkGameDatabases } from '../game/standalone-config.js';
 import { buildGameData, gameplayFile, localizationFile, resolveGameDataInputs } from './build.js';
-import { readInput, type GameDataFolders, type GameDataInputs, type InputFile } from './inputs.js';
+import type { GameDataFolders, GameDataInputs } from './inputs.js';
 
 const logger = createLogger('GameData');
 
@@ -45,29 +45,7 @@ export class GameDataError extends Error {
   name = 'GameDataError';
 }
 
-/** Community Patch and Vox Populi, whose Lua scripts a standalone game runs. */
-const scriptModIds = ['d1b6328c-ff44-4b0d-aad7-c657f83610cd', '8411a7a8-dad3-4622-a18e-fcc18324c799'];
-
-/** Stage the runtime VFS once for a host, reading only the exact assets described by its build. */
-export async function snapshotGameAssets(manifest: GameDataManifest, destination: string): Promise<void> {
-  const game = join(destination, 'game');
-  /** Copy a manifest file, rejecting changed bytes instead of pairing them with old rules. */
-  const copy = async (file: InputFile, target: string) => {
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, readInput(manifest, file));
-  };
-  for (const file of manifest.nativeAssets) await copy(file, join(game, file.path));
-  const overlay = join(game, 'Assets', 'DLC', 'VoxDeorum');
-  await mkdir(overlay, { recursive: true });
-  await writeFile(join(overlay, 'VD.Civ5Pkg'), '<Priority>9999</Priority>');
-  for (const mod of manifest.mods.filter(mod => scriptModIds.includes(mod.id))) {
-    const folder = join(overlay, basename(mod.directory));
-    await mkdir(folder, { recursive: true });
-    for (const file of mod.files.filter(file => /\.lua$/i.test(file.path))) {
-      await copy(file, join(folder, relative(mod.directory, file.path)));
-    }
-  }
-}
+export { snapshotGameAssets } from './assets.js';
 
 /** Store options for tests: another store folder and fixture installation folders. */
 export interface GameDataStoreOptions {

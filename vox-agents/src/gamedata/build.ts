@@ -1,9 +1,10 @@
 import Database from 'better-sqlite3';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, writeFileSync, appendFileSync, mkdtempSync, existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, win32 } from 'node:path';
 import { checkGameDatabases } from '../game/standalone-config.js';
 import { gameplayFile, localizationFile, serverFiles } from '../portable/layout.js';
+import { snapshotGameAssets } from './assets.js';
 import { loadArt } from './art.js';
 import { applyXml, ident, readXml } from './xml.js';
 import { readInput, verifyGameDataInputs, type GameDataInputs, type InputFile } from './inputs.js';
@@ -125,12 +126,15 @@ export async function postProcess(inputs: GameDataInputs, folder: string, gamepl
   const run = mkdtempSync(join(folder, 'native-'));
   const game = join(run, 'game');
   const bin = join(run, 'bin');
-  mkdirSync(game);
   mkdirSync(bin);
-  for (const file of inputs.nativeAssets) {
-    const destination = join(game, file.path);
-    mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, readInput(inputs, file));
+  await snapshotGameAssets(inputs, run);
+  // The scanner opens literal paths. Mirror the VFS basename override for base and DLC paths alike.
+  const overrides = new Map(inputs.mods.flatMap(mod => mod.mapEntries)
+    .map(file => [basename(file.path).toLowerCase(), file]));
+  mkdirSync(join(game, 'Assets', 'Maps'), { recursive: true });
+  for (const script of inputs.mapScripts) {
+    const file = overrides.get(win32.basename(script).toLowerCase());
+    if (file) writeFileSync(join(game, script.replaceAll('\\', '/')), readInput(inputs, file));
   }
   for (const file of inputs.binaries) {
     const destination = join(bin, file.path);
