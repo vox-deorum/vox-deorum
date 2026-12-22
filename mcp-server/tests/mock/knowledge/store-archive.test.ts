@@ -316,6 +316,26 @@ it('reports the exact host save and closed game snapshot for a retained victory'
   expect(archivedGameDbs()).toHaveLength(0);
 });
 
+it('reports the numeric victory type while the stored event and metadata keep its name', async () => {
+  retention = { prefix: 'VD-host-one', saves: 'none', rlRecording: false };
+  enumMappings.VictoryType = { 2: 'Domination' };
+  try {
+    await victory(10_000_001);
+  } finally {
+    delete enumMappings.VictoryType;
+  }
+  const report = victories()[0][4] as any;
+  expect(report.victoryType).toBe(2);
+  expect(readFile(report.databasePath, 'victoryType').value).toBe('Domination');
+  const db = new Database(report.databasePath, { readonly: true, fileMustExist: true });
+  try {
+    const payload = db.prepare('SELECT Payload FROM GameEvents WHERE ID = ?').pluck().get(10_000_001) as string;
+    expect(JSON.parse(payload)).toMatchObject({ PlayerID: 1, VictoryType: 'Domination' });
+  } finally {
+    db.close();
+  }
+});
+
 it('includes only reported game settings in the retained victory recording', async () => {
   retention = { prefix: 'VD-host-one', saves: 'none', rlRecording: true };
   const captures = path.join(root, 'captures');

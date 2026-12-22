@@ -727,6 +727,9 @@ export class KnowledgeStore {
         // Postprocess the event
         if (extraPayload)
           Object.assign(data, extraPayload);
+        // The archive report and summary use the numeric victory type; storeGameEvent explains
+        // VictoryType to its name in data for the stored event and metadata.
+        const victoryType = type == "PlayerVictory" ? data.VictoryType : undefined;
         
         // Store the event. Even a failed victory write must let an opted-in session receive
         // a failed archive result and tear down instead of waiting indefinitely.
@@ -755,7 +758,7 @@ export class KnowledgeStore {
           // while it saves the replay and waits, and close still waits for it.
           if (type == "PlayerVictory") {
             const victory = storeScope.exit(() => this.admit(() => {
-              const attempt = this.victoryChain.then(() => this.handleVictory(id, data, eventWriteFailed));
+              const attempt = this.victoryChain.then(() => this.handleVictory(id, data, eventWriteFailed, victoryType));
               this.victoryChain = attempt.then(() => undefined, () => undefined);
               return attempt;
             }));
@@ -805,7 +808,7 @@ export class KnowledgeStore {
    * standalone heartbeat resets undici's bodyTimeout on the SSE channel before the (potentially
    * 5+ minute) replay save.
    */
-  private async handleVictory(id: number, data: any, eventWriteFailed: boolean): Promise<RetainedVictory | undefined> {
+  private async handleVictory(id: number, data: any, eventWriteFailed: boolean, victoryType: number): Promise<RetainedVictory | undefined> {
     if (this.retainedVictoryStarted) return;
     const gameId = this.gameId!;
     const databasePath = this.databasePath!;
@@ -888,7 +891,7 @@ export class KnowledgeStore {
       }
       // Do not close inside this admitted event; close waits for it to leave.
       return {
-        gameId, hostPrefix: retention.prefix, playerId: data.PlayerID, victoryType: data.VictoryType,
+        gameId, hostPrefix: retention.prefix, playerId: data.PlayerID, victoryType,
         turn: eventTurn(id), eventId: id, archive: retainedResult,
       };
     }

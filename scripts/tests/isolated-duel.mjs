@@ -84,7 +84,7 @@ async function check() {
   assert.equal(build.server, server);
   assert.equal(build.gamecore, gamecore);
   assert.deepEqual(seeds, config.randomSeeds);
-  // PlayerVictory can publish a winner with a null victoryType. Confirm completion at the server.
+  // Confirm completion at the server.
   assert.ok(turns.played > 0 && [0, 1].includes(outcome.winner), 'Missing victory');
   const logs = join(archive, gameID + '-logs');
   const runs = await readdir(logs);

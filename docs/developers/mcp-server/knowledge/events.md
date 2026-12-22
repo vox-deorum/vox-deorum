@@ -235,7 +235,7 @@ After the victory event leaves admitted work, the knowledge manager closes that 
 | Field | Meaning |
 | --- | --- |
 | `hostPrefix` | The standalone host that played the game. |
-| `victoryType` | The victory type from the event. |
+| `victoryType` | The numeric victory type ID from the event. |
 | `archiveSucceeded` | True only when the requested copies and final game database refresh and removal succeeded under the current attempt. |
 | `archiveFolder` | Absolute local attempt folder, or `null` if none was created. |
 | `databasePath`, `savePath`, `recordingPath` | Absolute paths of successful copies, or `null` for missing or unrequested copies. A database copy reported on failure may precede the final refresh. |
