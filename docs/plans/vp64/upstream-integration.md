@@ -43,7 +43,7 @@ A **checkpoint** is the last upstream commit whose changes have been accounted f
 
 ## Try an incoming pull request
 
-In a clean isolated copy run `node scripts/upstream/vp-pull.mjs --pr request.json`. Pin the source's master tip at selection time and each open PR's head. Replace the placeholders with full lowercase commit SHAs:
+In a clean isolated copy, save the request as `.tmp/request.json` and run `sloth run vd-prepare-pr --slot request=.tmp/request.json`. Pin the source's master tip at selection time and each open PR's head. Replace the placeholders with full lowercase commit SHAs:
 
 ```json
 {
@@ -119,10 +119,18 @@ The fixtures use local histories and URL rewrites, without contacting upstream. 
 
 ### Sloth rule and activation inputs
 
-The installed `vd-prepare-upstream` pattern in VD's `rules/resource-patterns.yaml` is the only cleared route to `node scripts/upstream/vp-pull.mjs {request}`. It has one file slot, `request`, runs directly with a 30 minute limit, and `reviewed_candidate: true` allows it only in a clean landed copy or a reviewed candidate. This gives the job the server user's access for fetching history and writing Git objects and `FETCH_HEAD`, while the script's fixed source URLs and validated input limit what it fetches. Invoke it as:
+The installed `vd-prepare-upstream` and `vd-prepare-pr` patterns in VD's `rules/resource-patterns.yaml` are the named routes to `node scripts/upstream/vp-pull.mjs`. Sloth bars direct `node scripts/upstream/` commands, and `--command` stays refused even with these patterns in place. Both patterns have one file slot, `request`, run directly with a 30 minute limit, and `reviewed_candidate: true` allows them only in a clean landed copy or a reviewed candidate. Each gives the job the server user's access for fetching history and writing Git objects and `FETCH_HEAD`, while the script's fixed source URLs and validated input limit what it fetches.
+
+The `vd-prepare-upstream` pattern prepares only a checkpoint request and takes no `--pr` option:
 
 ```powershell
 sloth run vd-prepare-upstream --slot request=.tmp/upstream-request.json
+```
+
+The `vd-prepare-pr` pattern passes `--pr {request}` and prepares the incoming PR request above:
+
+```powershell
+sloth run vd-prepare-pr --slot request=.tmp/request.json
 ```
 
 Wait for the job result before examining or resolving files. The installed `pull-vp` workflow in VD's `rules/workflows/pull-vp.yaml` is shared by both sources. Its brief holds the worker steps: prepare the pinned range, inspect every incoming hunk, reconcile only affected code, route decisions about customized VD behavior to the owner, advance only the selected checkpoint, verify what changed with the named check patterns and open linked upstream candidates, then open the Abstract with the completion report. One independent result review follows. Keep `vp-diff`, `vp-pr` and `update:dll` for their existing outbound contribution and release-pin purposes.
