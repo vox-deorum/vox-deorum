@@ -28,7 +28,7 @@ it.each([0, 1])('moves only the learned player to seat %i on both hosts', id => 
   expect(settings.tacticalInferencePlayers).toEqual([id]);
   for (const prefix of [undefined, 'vd-test']) {
     expect(buildTacticsLua(settings, 'G1', prefix)).toContain(
-      `SetStrategistTactics(3, ${1 << id}, 2, 0, 0, "HANDICAP_DEITY", true)`);
+      `SetStrategistTactics(3, ${1 << id}, 2, 0, 1, "HANDICAP_DEITY", true)`);
   }
 });
 
@@ -117,20 +117,21 @@ describe('resolveGameSettings', () => {
       });
     });
 
-    it.each(['greedy', 'outcome'] as const)('keeps %s without ranked tuning', decoder => {
+    it.each([['outcome', 2], ['sampled', 4]] as const)('passes %s temperature without a candidate count', (decoder, id) => {
       const settings = resolve({ tacticalDecoder: decoder });
-      expect(settings.tacticalDecoder).toBe(decoder);
       expect(settings.tacticalCandidates).toBeUndefined();
-      expect(settings.tacticalTemperature).toBeUndefined();
+      expect(settings.tacticalTemperature).toBe(1);
+      expect(buildTacticsLua(resolve({ tacticalDecoder: decoder, tacticalTemperature: 1.3 }), 'G'))
+        .toContain(`(-1, 0, ${id}, 0, 1.3, nil, false)`);
     });
 
     it.each([
       [{ tacticalDecoder: 'greedy', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
       [{ tacticalDecoder: 'outcome', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalDecoder: 'sampled', tacticalCandidates: 4 }, /game\.tacticalCandidates/],
       [{ tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
-      [{ tacticalDecoder: 'greedy', tacticalTemperature: 1.0 }, /game\.tacticalTemperature requires game\.tacticalDecoder "outcome-ranked"/],
-      [{ tacticalDecoder: 'outcome', tacticalTemperature: 0.7 }, /game\.tacticalTemperature requires game\.tacticalDecoder "outcome-ranked"/],
-      [{ tacticalTemperature: 1.0 }, /game\.tacticalTemperature requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalDecoder: 'greedy', tacticalTemperature: 1.0 }, /game\.tacticalTemperature/],
+      [{ tacticalTemperature: 1.0 }, /game\.tacticalTemperature/],
     ])('rejects misplaced tuning %j', (game, message) => {
       expect(() => resolve(game as GameSettingsConfig)).toThrow(message);
     });

@@ -364,10 +364,10 @@ export interface GameSettingsConfig {
   /** VP64 tactical scorer: off, major AI civilizations, or majors and city-states. */
   tacticalInference?: 0 | 1 | 2;
   /** VP64 decoder override for players already using inference. */
-  tacticalDecoder?: 'greedy' | 'outcome' | 'outcome-ranked';
+  tacticalDecoder?: 'greedy' | 'sampled' | 'outcome' | 'outcome-ranked';
   /** Positive draw count for outcome-ranked decoding. Defaults to 4 with that decoder and is rejected otherwise. */
   tacticalCandidates?: number;
-  /** Positive finite sampling temperature for outcome-ranked decoding. Defaults to 1.0 with that decoder and is rejected otherwise. */
+  /** Temperature for sampling or the outcome decoder's plausible rows. Defaults to 1.0. */
   tacticalTemperature?: number;
   /** Native tactical limits only. Omit to use game difficulty. */
   tacticalSearchDifficulty?: string;
