@@ -13,7 +13,6 @@ import {
   headlessDefaults,
   missingTypeProblem,
   namedGameSettings,
-  tacticalInferenceProblem,
   type NamedGameSetting,
   type ResolvedGameSettings
 } from './game-settings.js';
@@ -174,7 +173,7 @@ export function newGameSettings(dbPath: string, settings: ResolvedGameSettings):
 }
 
 /** Set the scorer and its required loop in this launch's copy, adding rows missing from older builds. */
-function applyTacticalInference(file: string, mode: number): void {
+function applyTacticalInference(file: string, mode: number, players?: number[]): void {
   const db = new Database(file, { fileMustExist: true });
   try {
     const update = db.prepare('UPDATE CustomModOptions SET Value = ? WHERE Name = ?');
@@ -184,7 +183,9 @@ function applyTacticalInference(file: string, mode: number): void {
       if (!update.run(value, name).changes) insert.run(value, name);
     }
     set('VOX_TACTICAL_INFERENCE', mode);
-    if (mode !== 0) set('VOX_TACTICAL_OPERATIONAL_LOOP', 1);
+    // VP64 private mode 3 reads one bit per actual major seat (at most 22).
+    if (players) set('VOX_TACTICAL_INFERENCE_MASK', players.reduce((mask, id) => mask | (1 << id), 0));
+    if (mode !== 0 || players) set('VOX_TACTICAL_OPERATIONAL_LOOP', 1);
   } finally {
     db.close();
   }
@@ -201,9 +202,12 @@ const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', '
  */
 export async function prepareStandalone(options: StandaloneOptions): Promise<{ executable: string; configPath: string }> {
   const { runDir, loadSave, seeds, gameData } = options;
-  const inference = options.settings?.tacticalInference;
-  const problem = tacticalInferenceProblem(inference, true);
-  if (problem) throw new Error(problem);
+  const players = options.settings?.tacticalInferencePlayers;
+  const inference = players ? (players.length ? 3 : 0) : options.settings?.tacticalInference;
+  if (inference !== undefined && isPortable()) {
+    const field = players ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
+    throw new Error(`${field} requires Windows with --headless.`);
+  }
   if (!/^[a-zA-Z0-9_-]+$/.test(options.prefix)) throw new Error('Invalid standalone autosave prefix');
   if (!gameData) throw new Error('A standalone game requires a game data snapshot');
   const bin = portableLayout().bin;
@@ -223,7 +227,7 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   checkGameDatabases(db, localization,
     `This game's game data snapshot in ${source} is damaged, so the game cannot continue. Start a new game.`);
 
-  if (inference !== undefined) applyTacticalInference(db, inference);
+  if (inference !== undefined) applyTacticalInference(db, inference, players);
 
   const settings: Record<string, string | number> = {
     run_dir: runDir, game_dir: game, db, loc_db: localization,

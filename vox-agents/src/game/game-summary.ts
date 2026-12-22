@@ -118,7 +118,7 @@ interface SummaryRow {
 
 /** Requested settings fields the summary keeps. */
 const requestedFields = ['host', 'majors', 'mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era',
-  'climate', 'seaLevel', 'victories', 'civilizations'];
+  'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInferencePlayers'];
 /** Observed setup fields the summary keeps. */
 const observedFields = ['turn', 'startTurn', 'climate', 'seaLevel', 'cityStates', 'civilizations'];
 /** Settings the game reports through `get-game-settings`. */

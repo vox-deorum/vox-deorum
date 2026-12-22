@@ -116,6 +116,31 @@ The automatic size follows the player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard
 
 Civilizations stay on their seats when `randomizeSeating` rotates the strategists, so each strategist tries the same starts. If the strategist from config slot 1 rotates to seat 2, Rome stays at seat 1 for whoever plays it.
 
+### Compare tactical search in one game
+
+For a new Windows `--headless` game, [stage the scorer](../../../civ5-dll/building.md#optional-tactical-scorer) and use a current Release gamecore. Set `tacticalInference` on the players you want to rotate through the starts. Leave out `game.tacticalInference`: combining it with any player setting is an error.
+
+```json
+{
+  "name": "tactical-comparison",
+  "type": "strategist",
+  "autoPlay": true,
+  "llmPlayers": {
+    "0": { "strategist": "none-strategist", "tacticalInference": true },
+    "1": { "strategist": "none-strategist" }
+  },
+  "game": { "civilizations": { "0": "CIVILIZATION_ROME", "1": "CIVILIZATION_ZULU" } },
+  "randomSeeds": { "map": 417, "sync": 912 },
+  "randomizeSeating": true,
+  "repetition": "auto",
+  "retention": {}
+}
+```
+
+The two games keep Rome and the Zulu on the same starts. Each gets config slot 0 once. Everyone runs the operational loop. Only major AI players marked `true` try learned search. Players marked `false`, unmarked players and city-states use native search. With no player settings, the global rules below apply.
+
+The retained summary's `settings.requested.tacticalInferencePlayers` lists actual player IDs, so expect `[0]` for Rome and `[1]` for the Zulu, in either order. Automatic checkpoint recovery keeps those IDs. A separate `--load` cannot use player settings because seating is unknown until the game starts. Each engagement can fall back to native search and retry on the next engagement.
+
 ### Defaults
 
 | Field | Desktop, when unset | Headless, when unset |

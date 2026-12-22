@@ -10,10 +10,18 @@ import type { GameSettingsConfig, StrategistSessionConfig } from '../types/confi
 import { isPortable } from '../portable/layout.js';
 
 /** Reject even an explicit off switch on hosts that cannot override the gameplay database. */
-export function tacticalInferenceProblem(mode: GameSettingsConfig['tacticalInference'], headless: boolean): string | undefined {
-  if (mode !== undefined && (!headless || isPortable())) {
-    return 'game.tacticalInference requires Windows with --headless. Remove the field to use this host.';
+export function tacticalInferenceProblem(
+  config: Pick<StrategistSessionConfig, 'game' | 'llmPlayers' | 'gameMode'>, headless: boolean,
+): string | undefined {
+  const selective = Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined);
+  if ((selective || config.game?.tacticalInference !== undefined) && (!headless || isPortable())) {
+    const field = selective ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
+    return `${field} requires Windows with --headless. Remove the field to use this host.`;
   }
+  if (selective && config.gameMode === 'load') {
+    return 'Player tacticalInference requires a new game so seating is known before launch.';
+  }
+  return undefined;
 }
 
 /**
@@ -29,6 +37,8 @@ export interface ResolvedGameSettings {
   mapSize: string;
   cityStates?: number;
   tacticalInference?: GameSettingsConfig['tacticalInference'];
+  /** Actual major IDs after seating. An empty list selects native search for everyone. */
+  tacticalInferencePlayers?: number[];
   difficulty?: string;
   speed?: string;
   era: string;
@@ -172,10 +182,14 @@ function mapScriptOf(field: string, value: unknown): string | undefined {
  * Check a session config's new-game settings and resolve them to type keys. Throws an error
  * naming the field for an unknown name, a conflicting map script, too many seats, a bad
  * city-state count, an empty victory list, or a civilization seat that is out of range or
- * picked twice. Whether a civilization exists is checked later against each host's game data.
+ * picked twice. Player tacticalInference values must be boolean and cannot be combined with
+ * game.tacticalInference. Each host later checks civilization names against its own game data.
+ * @param seatingMap Optional config slot to player ID mapping for tactical inference.
+ * Civilizations stay on their original seats. Without a map, slot IDs are player IDs.
  */
 export function resolveGameSettings(
   config: Pick<StrategistSessionConfig, 'llmPlayers' | 'mapScript' | 'game'>,
+  seatingMap?: Record<string, number>,
 ): ResolvedGameSettings {
   const block: unknown = config.game;
   if (block !== undefined && (block === null || typeof block !== 'object' || Array.isArray(block))) {
@@ -209,6 +223,18 @@ export function resolveGameSettings(
   if (mapScript) settings.mapScript = mapScript;
   if (game.difficulty !== undefined) settings.difficulty = resolveName('difficulty', game.difficulty);
   if (game.speed !== undefined) settings.speed = resolveName('speed', game.speed);
+
+  for (const [slot, player] of Object.entries(config.llmPlayers)) {
+    if (player.tacticalInference === undefined) continue;
+    if (typeof player.tacticalInference !== 'boolean') {
+      throw new Error(`llmPlayers[${slot}].tacticalInference must be a boolean`);
+    }
+    if (game.tacticalInference !== undefined) {
+      throw new Error('Choose either game.tacticalInference or llmPlayers tacticalInference settings.');
+    }
+    settings.tacticalInferencePlayers ??= [];
+    if (player.tacticalInference) settings.tacticalInferencePlayers.push(seatingMap?.[slot] ?? Number(slot));
+  }
 
   if (game.tacticalInference !== undefined) {
     if (![0, 1, 2].includes(game.tacticalInference)) {

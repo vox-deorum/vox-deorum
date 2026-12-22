@@ -111,6 +111,43 @@ function tacticalFlags(folder: string): unknown[] {
   }
 }
 
+it.each([0, 1])('follows slot zero to major %i and keeps the same mask on recovery', async id => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  const settings = resolveGameSettings({
+    llmPlayers: {
+      0: { strategist: 'none-strategist', tacticalInference: true },
+      1: { strategist: 'none-strategist' },
+    },
+    game: { civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' } },
+  }, { 0: id, 1: 1 - id });
+  expect(settings.tacticalInferencePlayers).toEqual([id]);
+  expect(settings.civilizations[0]).toEqual({ seat: 0, type: 'CIVILIZATION_ROME' });
+  await newGameLines(settings);
+  expect(tacticalFlags('run')).toEqual([3, 1 << id, 1]);
+  await mkdir(join(root, 'recovery'));
+  await prepareStandalone({
+    runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
+  });
+  expect(tacticalFlags('recovery')).toEqual([3, 1 << id, 1]);
+  expect(tacticalFlags('snapshot')).toEqual([]);
+});
+
+it('keeps the operational loop for a native-only player comparison', async () => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  const native = { strategist: 'none-strategist', tacticalInference: false };
+  const settings = resolveGameSettings({ llmPlayers: { 0: native, 1: native } });
+  expect(settings.tacticalInferencePlayers).toEqual([]);
+  await newGameLines(settings);
+  expect(tacticalFlags('run')).toEqual([0, 0, 1]);
+});
+
+it('rejects an explicit global off switch mixed with a player choice', () => {
+  expect(() => resolveGameSettings({
+    llmPlayers: { 0: { strategist: 'none-strategist', tacticalInference: true } },
+    game: { tacticalInference: 0 },
+  })).toThrow(/tacticalInference/);
+});
+
 it.each([1, 2] as const)('applies mode %i and enables the loop on a fresh launch and recovery', async tacticalInference => {
   vi.spyOn(layout, 'isPortable').mockReturnValue(false);
   createDatabase('Civ5DebugDatabase.db', "INSERT INTO CustomModOptions VALUES ('VOX_TACTICAL_OPERATIONAL_LOOP', 0)");

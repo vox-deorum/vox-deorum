@@ -259,6 +259,8 @@ export type ResolvedFilesConfig = Required<FilesConfig>;
  * Player-specific configuration for LLM control
  */
 export interface PlayerConfig {
+  /** Windows headless: rotate learned tactical search with this player. */
+  tacticalInference?: boolean;
   /** Strategist type to use for this player */
   strategist: string;
   /**
