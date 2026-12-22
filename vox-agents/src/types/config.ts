@@ -364,7 +364,11 @@ export interface GameSettingsConfig {
   /** Windows headless tactical scorer: off, major AI civilizations, or majors and city-states. */
   tacticalInference?: 0 | 1 | 2;
   /** Windows headless decoder override for players already using inference. */
-  tacticalDecoder?: 'greedy' | 'outcome';
+  tacticalDecoder?: 'greedy' | 'outcome' | 'outcome-ranked';
+  /** Positive draw count for outcome-ranked decoding. Defaults to 4 with that decoder and is rejected otherwise. */
+  tacticalCandidates?: number;
+  /** Positive finite sampling temperature for outcome-ranked decoding. Defaults to 1.0 with that decoder and is rejected otherwise. */
+  tacticalTemperature?: number;
   difficulty?: string;
   speed?: string;
   era?: string;

@@ -15,8 +15,14 @@ export function tacticalInferenceProblem(
 ): string | undefined {
   const selective = Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined);
   const decoder = config.game?.tacticalDecoder;
-  if ((selective || config.game?.tacticalInference !== undefined || decoder !== undefined) && (!headless || isPortable())) {
-    const field = decoder !== undefined ? 'game.tacticalDecoder' : selective ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
+  const candidates = config.game?.tacticalCandidates;
+  const temperature = config.game?.tacticalTemperature;
+  if ((selective || config.game?.tacticalInference !== undefined || decoder !== undefined
+    || candidates !== undefined || temperature !== undefined) && (!headless || isPortable())) {
+    const field = decoder !== undefined ? 'game.tacticalDecoder'
+      : candidates !== undefined ? 'game.tacticalCandidates'
+        : temperature !== undefined ? 'game.tacticalTemperature'
+          : selective ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
     return `${field} requires Windows with --headless. Remove the field to use this host.`;
   }
   if (selective && config.gameMode === 'load') {
@@ -39,6 +45,9 @@ export interface ResolvedGameSettings {
   cityStates?: number;
   tacticalInference?: GameSettingsConfig['tacticalInference'];
   tacticalDecoder?: GameSettingsConfig['tacticalDecoder'];
+  /** Effective ranked decoder tuning; set only when tacticalDecoder is outcome-ranked. */
+  tacticalCandidates?: number;
+  tacticalTemperature?: number;
   /** Actual major IDs after seating. An empty list selects native search for everyone. */
   tacticalInferencePlayers?: number[];
   difficulty?: string;
@@ -169,7 +178,7 @@ export function majorSeats(config: Pick<StrategistSessionConfig, 'llmPlayers'>):
 }
 
 /** Fields a `game` block may have. */
-const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder'];
+const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder', 'tacticalCandidates', 'tacticalTemperature'];
 
 /** Read an optional map script path, naming the field when it is not a string. An empty string counts as unset. */
 function mapScriptOf(field: string, value: unknown): string | undefined {
@@ -239,10 +248,31 @@ export function resolveGameSettings(
   }
 
   if (game.tacticalDecoder !== undefined) {
-    if (game.tacticalDecoder !== 'greedy' && game.tacticalDecoder !== 'outcome') {
-      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be greedy or outcome`);
+    if (game.tacticalDecoder !== 'greedy' && game.tacticalDecoder !== 'outcome' && game.tacticalDecoder !== 'outcome-ranked') {
+      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be greedy, outcome or outcome-ranked`);
     }
     settings.tacticalDecoder = game.tacticalDecoder;
+  }
+  for (const field of ['tacticalCandidates', 'tacticalTemperature'] as const) {
+    if (game[field] !== undefined && game.tacticalDecoder !== 'outcome-ranked') {
+      throw new Error(`game.${field} requires game.tacticalDecoder "outcome-ranked"`);
+    }
+  }
+  if (game.tacticalCandidates !== undefined) {
+    if (!Number.isInteger(game.tacticalCandidates) || game.tacticalCandidates <= 0) {
+      throw new Error(`game.tacticalCandidates ${JSON.stringify(game.tacticalCandidates)} must be a positive integer`);
+    }
+    settings.tacticalCandidates = game.tacticalCandidates;
+  }
+  if (game.tacticalTemperature !== undefined) {
+    if (typeof game.tacticalTemperature !== 'number' || !Number.isFinite(game.tacticalTemperature) || game.tacticalTemperature <= 0) {
+      throw new Error(`game.tacticalTemperature ${JSON.stringify(game.tacticalTemperature)} must be a positive finite number`);
+    }
+    settings.tacticalTemperature = game.tacticalTemperature;
+  }
+  if (game.tacticalDecoder === 'outcome-ranked') {
+    settings.tacticalCandidates ??= 4;
+    settings.tacticalTemperature ??= 1.0;
   }
   if (game.tacticalInference !== undefined) {
     if (![0, 1, 2].includes(game.tacticalInference)) {

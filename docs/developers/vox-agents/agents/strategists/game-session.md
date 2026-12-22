@@ -98,7 +98,9 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
 | `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
 | `tacticalInference` | Windows headless only. Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. Desktop and Linux runs reject this field, even when set to `0`. |
-| `tacticalDecoder` | Windows headless only. Choose `"greedy"` or `"outcome"` for all players using inference, or omit to use the scorer manifest. This choice survives checkpoint recovery and never enables inference by itself. |
+| `tacticalDecoder` | Windows headless only. Choose `"greedy"`, `"outcome"` or `"outcome-ranked"` for all players using inference, or omit to use the scorer manifest. An explicit `"outcome-ranked"` override draws several plans and plays the best predicted outcome. This choice survives checkpoint recovery and never enables inference by itself. |
+| `tacticalCandidates` | Windows headless only. Positive integer draw count for `tacticalDecoder` `"outcome-ranked"`. Defaults to `4` for an explicit ranked override. Rejected without that decoder. |
+| `tacticalTemperature` | Windows headless only. Positive finite sampling temperature for `tacticalDecoder` `"outcome-ranked"`; fractional values are allowed. Defaults to `1.0` for an explicit ranked override. Rejected without that decoder. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -142,6 +144,19 @@ For a new Windows `--headless` game, [stage the scorer](../../../civ5-dll/buildi
 ```
 
 For the example above, check for `settings.requested.tacticalDecoder` equal to `"outcome"` in the summary and `decoder=row-outcome` in the scorer ready line in `TacticalInference.log`. This decoder uses one draw and compares predicted outcomes among plausible rows.
+
+For outcome-ranked decoding, replace the game block with:
+
+```json
+"game": {
+  "tacticalDecoder": "outcome-ranked",
+  "tacticalCandidates": 4,
+  "tacticalTemperature": 1.0,
+  "civilizations": { "0": "CIVILIZATION_ROME", "1": "CIVILIZATION_ZULU" }
+}
+```
+
+An explicit `"outcome-ranked"` override works with an unchanged greedy scorer manifest: the game makes `tacticalCandidates` seeded draws and plays the one with the best predicted outcome. Omit `tacticalCandidates` or `tacticalTemperature` to use the defaults `4` and `1.0`. Both tuning fields are rejected unless `tacticalDecoder` is `"outcome-ranked"`. The summary's `settings.requested` keeps the decoder and effective tuning, and checkpoint recovery reapplies them. Check for `decoder=outcome-ranked candidates=4 temperature=1` in the scorer ready line in `TacticalInference.log`.
 
 The two games keep Rome and the Zulu on the same starts. Each gets config slot 0 once. Everyone runs the operational loop. Only major AI players marked `true` try learned search. Players marked `false`, unmarked players and city-states use native search. With no player settings, the global rules below apply.
 

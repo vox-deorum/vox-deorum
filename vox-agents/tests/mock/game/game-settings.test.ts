@@ -16,6 +16,15 @@ it('rejects a decoder override on desktop even without inference settings', () =
     .toMatch(/game\.tacticalDecoder/);
 });
 
+it('rejects ranked decoder tuning on desktop, naming the field', () => {
+  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalDecoder: 'outcome-ranked' } }, false))
+    .toMatch(/game\.tacticalDecoder/);
+  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalCandidates: 4 } }, false))
+    .toMatch(/game\.tacticalCandidates/);
+  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalTemperature: 0.7 } }, false))
+    .toMatch(/game\.tacticalTemperature/);
+});
+
 describe('resolveGameSettings', () => {
   it('resolves a config without a game block to the automatic size and host defaults', () => {
     expect(resolve()).toEqual({
@@ -77,6 +86,52 @@ describe('resolveGameSettings', () => {
     expect(resolve().configured).toBe(false);
   });
 
+  describe('tactical decoder override', () => {
+    it('resolves an explicit outcome-ranked override with defaults', () => {
+      expect(resolve({ tacticalDecoder: 'outcome-ranked' })).toMatchObject({
+        tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 1.0,
+      });
+    });
+
+    it('keeps a fractional temperature and explicit candidates', () => {
+      expect(resolve({ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2, tacticalTemperature: 0.7 })).toMatchObject({
+        tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2, tacticalTemperature: 0.7,
+      });
+    });
+
+    it.each(['greedy', 'outcome'] as const)('keeps %s without ranked tuning', decoder => {
+      const settings = resolve({ tacticalDecoder: decoder });
+      expect(settings.tacticalDecoder).toBe(decoder);
+      expect(settings.tacticalCandidates).toBeUndefined();
+      expect(settings.tacticalTemperature).toBeUndefined();
+    });
+
+    it.each([
+      [{ tacticalDecoder: 'greedy', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalDecoder: 'outcome', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalDecoder: 'greedy', tacticalTemperature: 1.0 }, /game\.tacticalTemperature requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalDecoder: 'outcome', tacticalTemperature: 0.7 }, /game\.tacticalTemperature requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalTemperature: 1.0 }, /game\.tacticalTemperature requires game\.tacticalDecoder "outcome-ranked"/],
+    ])('rejects misplaced tuning %j', (game, message) => {
+      expect(() => resolve(game as GameSettingsConfig)).toThrow(message);
+    });
+
+    it.each([
+      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 0 }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: -1 }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2.5 }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: '4' as unknown as number }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: 0 }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: -1 }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: Number.POSITIVE_INFINITY }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: Number.NaN }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: '1' as unknown as number }, /game\.tacticalTemperature/],
+    ])('rejects invalid ranked tuning %j', (game, message) => {
+      expect(() => resolve(game as GameSettingsConfig)).toThrow(message);
+    });
+  });
+
   describe('map script', () => {
     const script = 'Assets\\Maps\\Continents.lua';
     it.each([
@@ -107,7 +162,9 @@ describe('resolveGameSettings', () => {
       ['{"mapScript": ["Assets/Maps/Continents.lua"]}', /^mapScript\b/],
       ['{"game": {"difficulty": null}}', /^game\.difficulty\b/],
       ['{"game": {"cityStates": "16"}}', /^game\.cityStates\b/],
-      ['{"game": {"tacticalDecoder": "outcome-ranked"}}', /^game\.tacticalDecoder\b/],
+      ['{"game": {"tacticalDecoder": "ranked"}}', /^game\.tacticalDecoder\b/],
+      ['{"game": {"tacticalCandidates": "4"}}', /^game\.tacticalCandidates\b/],
+      ['{"game": {"tacticalTemperature": null}}', /^game\.tacticalTemperature\b/],
       ['{"game": {"tacticalInference": "1"}}', /^game\.tacticalInference\b/],
       ['{"game": {"tacticalInference": 3}}', /^game\.tacticalInference\b/],
       ['{"game": {"tacticalInference": 1.5}}', /^game\.tacticalInference\b/],

@@ -139,6 +139,36 @@ it('sets only the decoder without opting anyone in', async () => {
   expect(tacticalFlags('run')).toEqual([1]);
 });
 
+it('writes the ranked decoder and tuning and keeps them on recovery', async () => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  const settings = resolveGameSettings({
+    llmPlayers: {
+      0: { strategist: 'none-strategist', tacticalInference: true },
+      1: { strategist: 'none-strategist' },
+    },
+    game: { tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 0.75 },
+  });
+  await newGameLines(settings);
+  expect(tacticalFlags('run')).toEqual([4, 3, 3, 1, 1, 0.75]);
+  await mkdir(join(root, 'recovery'));
+  await prepareStandalone({
+    runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
+  });
+  expect(tacticalFlags('recovery')).toEqual([4, 3, 3, 1, 1, 0.75]);
+  expect(tacticalFlags('snapshot')).toEqual([]);
+});
+
+it('writes the default ranked tuning when only the decoder is set', async () => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  await newGameLines(eightSeats({ tacticalDecoder: 'outcome-ranked' }));
+  expect(tacticalFlags('run')).toEqual([4, 3, 1]);
+});
+
+it('rejects a ranked decoder on portable Linux', async () => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(true);
+  await expect(newGameLines(eightSeats({ tacticalDecoder: 'outcome-ranked' }))).rejects.toThrow(/game\.tacticalDecoder/);
+});
+
 it('keeps the operational loop for a native-only player comparison', async () => {
   vi.spyOn(layout, 'isPortable').mockReturnValue(false);
   const native = { strategist: 'none-strategist', tacticalInference: false };

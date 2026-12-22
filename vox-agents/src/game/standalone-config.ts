@@ -173,7 +173,10 @@ export function newGameSettings(dbPath: string, settings: ResolvedGameSettings):
 }
 
 /** Set the scorer and its required loop in this launch's copy, adding rows missing from older builds. */
-function applyTacticalInference(file: string, mode: number | undefined, players?: number[], decoder?: ResolvedGameSettings['tacticalDecoder']): void {
+function applyTacticalInference(
+  file: string, mode: number | undefined, players?: number[], decoder?: ResolvedGameSettings['tacticalDecoder'],
+  candidates?: number, temperature?: number,
+): void {
   const db = new Database(file, { fileMustExist: true });
   try {
     const update = db.prepare('UPDATE CustomModOptions SET Value = ? WHERE Name = ?');
@@ -182,8 +185,14 @@ function applyTacticalInference(file: string, mode: number | undefined, players?
     function set(name: string, value: number): void {
       if (!update.run(value, name).changes) insert.run(value, name);
     }
-    // GameDecoder in CvTacticalInference reads 1 for greedy and 2 for row-outcome.
-    if (decoder !== undefined) set('VOX_TACTICAL_DECODER', decoder === 'greedy' ? 1 : 2);
+    // GameDecoder in CvTacticalInference reads 1 for greedy, 2 for row-outcome and 3 for outcome-ranked.
+    if (decoder !== undefined) {
+      set('VOX_TACTICAL_DECODER', decoder === 'greedy' ? 1 : decoder === 'outcome' ? 2 : 3);
+      if (decoder === 'outcome-ranked') {
+        if (candidates !== undefined) set('VOX_TACTICAL_CANDIDATES', candidates);
+        if (temperature !== undefined) set('VOX_TACTICAL_TEMPERATURE', temperature);
+      }
+    }
     if (mode === undefined) return;
     set('VOX_TACTICAL_INFERENCE', mode);
     // VP64 private mode 3 reads one bit per actual major seat (at most 22).
@@ -208,8 +217,13 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   const players = options.settings?.tacticalInferencePlayers;
   const inference = players ? (players.length ? 3 : 0) : options.settings?.tacticalInference;
   const decoder = options.settings?.tacticalDecoder;
-  if ((inference !== undefined || decoder !== undefined) && isPortable()) {
-    const field = decoder !== undefined ? 'game.tacticalDecoder' : players ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
+  const candidates = options.settings?.tacticalCandidates;
+  const temperature = options.settings?.tacticalTemperature;
+  if ((inference !== undefined || decoder !== undefined || candidates !== undefined || temperature !== undefined) && isPortable()) {
+    const field = decoder !== undefined ? 'game.tacticalDecoder'
+      : candidates !== undefined ? 'game.tacticalCandidates'
+        : temperature !== undefined ? 'game.tacticalTemperature'
+          : players ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
     throw new Error(`${field} requires Windows with --headless.`);
   }
   if (!/^[a-zA-Z0-9_-]+$/.test(options.prefix)) throw new Error('Invalid standalone autosave prefix');
@@ -231,7 +245,9 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   checkGameDatabases(db, localization,
     `This game's game data snapshot in ${source} is damaged, so the game cannot continue. Start a new game.`);
 
-  if (inference !== undefined || decoder !== undefined) applyTacticalInference(db, inference, players, decoder);
+  if (inference !== undefined || decoder !== undefined || candidates !== undefined || temperature !== undefined) {
+    applyTacticalInference(db, inference, players, decoder, candidates, temperature);
+  }
 
   const settings: Record<string, string | number> = {
     run_dir: runDir, game_dir: game, db, loc_db: localization,
