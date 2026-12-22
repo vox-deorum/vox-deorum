@@ -10,7 +10,6 @@ import { applyXml, ident, readXml } from './xml.js';
 import { readInput, verifyGameDataInputs, type GameDataInputs, type InputFile } from './inputs.js';
 
 export { resolveGameDataInputs } from './inputs.js';
-export type { GameDataInputs } from './inputs.js';
 export { gameplayFile, localizationFile };
 
 /** Open a fresh database with the foreign-key checking behavior of the desktop loader. */
@@ -35,7 +34,7 @@ function action(db: Database.Database, inputs: GameDataInputs, file: InputFile, 
 }
 
 /** Build the core database from the schema and logical XML sequence. */
-export function buildCore(inputs: GameDataInputs, path: string, onError: (message: string) => void): void {
+function buildCore(inputs: GameDataInputs, path: string, onError: (message: string) => void): void {
   const db = openDatabase(path);
   try {
     db.exec(readInput(inputs, inputs.coreSchema).toString('utf8'));
@@ -47,8 +46,7 @@ export function buildCore(inputs: GameDataInputs, path: string, onError: (messag
         if (!entry.unscanned)
           scan.run((entry.file?.packed ? entry.logical : entry.file?.path ?? entry.logical).replaceAll('/', '\\'), BigInt(entry.file?.dateTime ?? '0'));
         if (!entry.file) continue;
-        const bytes = readInput(inputs, entry.file);
-        const root = readXml(bytes.toString('utf8'));
+        const root = readXml(readInput(inputs, entry.file).toString('utf8'));
         if (root.name === 'GameData') {
           try { applyXml(db, root); }
           catch (error) { onError(`${entry.file.path}: ${String(error)}`); }
@@ -61,7 +59,7 @@ export function buildCore(inputs: GameDataInputs, path: string, onError: (messag
 }
 
 /** Recreate the base localization tables and merge the independently loaded package texts. */
-export function buildLocalization(inputs: GameDataInputs, path: string, onError: (message: string) => void): void {
+function buildLocalization(inputs: GameDataInputs, path: string, onError: (message: string) => void): void {
   const db = openDatabase(path);
   try {
     db.exec(readInput(inputs, inputs.localizationSchema).toString('utf8'));
@@ -105,7 +103,7 @@ export function buildLocalization(inputs: GameDataInputs, path: string, onError:
 }
 
 /** Run DLC actions and then the ordered mod actions with the merged text database attached. */
-export function applyActions(inputs: GameDataInputs, gameplay: string, localization: string, onError: (message: string) => void): void {
+function applyActions(inputs: GameDataInputs, gameplay: string, localization: string, onError: (message: string) => void): void {
   const db = openDatabase(gameplay);
   try {
     db.prepare('ATTACH DATABASE ? AS Localization').run(localization);

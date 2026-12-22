@@ -38,7 +38,7 @@ export function loadArt(db: Database.Database, roots: Element[]): void {
     for (const name of ['EnableActions', 'DisableActions']) {
       row[name] = [inherited.row[name], value(node, name)].filter(Boolean).join(' ');
     }
-    const weapons = inherited.weapons.map(entries => [...entries]);
+    const weapons = inherited.weapons;
     node.children.filter(item => item.name === 'Weapon').forEach((weapon, index) => {
       const nested = weapon.children.filter(item => item.name === 'Weapon');
       const entries = weapons[index] ?? [];

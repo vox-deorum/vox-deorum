@@ -61,7 +61,7 @@ export function ident(name: string): string {
 }
 
 /** Read a row's attributes and child values. */
-export function fields(node: Element): Record<string, string> {
+function fields(node: Element): Record<string, string> {
   return { ...node.attributes, ...Object.fromEntries(node.children.map(item => [item.name, item.text])) };
 }
 
@@ -102,7 +102,7 @@ function defineTable(db: Database.Database, node: Element): void {
     if (a.unique === 'true') parts.push('UNIQUE');
     if (a.default !== undefined) {
       const v = scalar(a.default, a.type, true);
-      parts.push('DEFAULT', v === null || typeof v === 'number' || /^null$/i.test(v) ? String(v) : "'" + v.replaceAll("'", "''") + "'");
+      parts.push('DEFAULT', typeof v === 'string' ? "'" + v.replaceAll("'", "''") + "'" : String(v));
     }
     if (a.reference) parts.push('REFERENCES', a.reference);
     return parts.join(' ');
@@ -129,7 +129,7 @@ export function applyXml(db: Database.Database, root: Element, packageId?: strin
       continue;
     }
     const name = ident(table.name);
-    const info = db.prepare(`PRAGMA table_info(${name})`).all() as { name: string; type: string; pk: number }[];
+    const info = db.prepare(`PRAGMA table_info(${name})`).all() as { name: string; type: string }[];
     const types = new Map(info.map(column => [column.name.toLowerCase(), column.type]));
     const statements = new Map<string, Database.Statement>();
     /** Execute a statement sharing preparations across rows of the same shape. */
@@ -170,8 +170,7 @@ export function applyXml(db: Database.Database, root: Element, packageId?: strin
         run(`UPDATE ${name} SET ${Object.keys(data).map(key => ident(key) + ' = ?').join(',')}${where(predicate)}`,
           [...params(data), ...params(predicate)]);
       } else if (op.name === 'Delete') {
-        const filter = child(op, 'Where');
-        const predicate = fields(filter ?? op);
+        const predicate = fields(child(op, 'Where') ?? op);
         run(`DELETE FROM ${name}${where(predicate)}`, params(predicate));
       } else {
         throw new Error(`Unsupported XML operation ${op.name} in ${table.name}`);
