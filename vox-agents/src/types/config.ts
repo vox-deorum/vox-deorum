@@ -363,6 +363,8 @@ export interface GameSettingsConfig {
   cityStates?: number;
   /** Windows headless tactical scorer: off, major AI civilizations, or majors and city-states. */
   tacticalInference?: 0 | 1 | 2;
+  /** Windows headless decoder override for players already using inference. */
+  tacticalDecoder?: 'greedy' | 'outcome';
   difficulty?: string;
   speed?: string;
   era?: string;

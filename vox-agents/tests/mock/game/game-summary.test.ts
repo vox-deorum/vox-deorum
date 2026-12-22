@@ -30,7 +30,7 @@ function database(file: string, sql: string, rows: Array<[string, unknown[]]> = 
 function gameDatabase(overrides: Record<string, string> = {}): string {
   const metadata = {
     gameId: 'G1', mapRandSeed: '11', syncRandSeed: '22', vpVersion: '5.0.1', vpDllVersion: 'vd-x64-abc',
-    requestedGameSettings: JSON.stringify({ host: 'headless', majors: 8, speed: 'GAMESPEED_QUICK', tacticalInferencePlayers: [3], apiKey: 'secret' }),
+    requestedGameSettings: JSON.stringify({ host: 'headless', majors: 8, speed: 'GAMESPEED_QUICK', tacticalInferencePlayers: [3], tacticalDecoder: 'outcome', apiKey: 'secret' }),
     observedGameSetup: JSON.stringify({ turn: 0, startTurn: 0, climate: 'CLIMATE_TEMPERATE', seaLevel: 'SEALEVEL_MEDIUM', cityStates: 16, civilizations: {} }),
     gameSpeed: 'Quick', experiment: 'self-play', seatingMap: '{"0":3,"1":7}',
     ...overrides,
@@ -114,7 +114,7 @@ it('summarizes the outcome, players, seats, usage and timings from the final sna
     performance: { elapsedSeconds: 3600, timedTurns: 4, secondsPerTurn: 2.5 },
     settings: { reported: { gameSpeed: 'Quick' } },
   });
-  expect(summary.settings.requested).toEqual({ host: 'headless', majors: 8, speed: 'GAMESPEED_QUICK', tacticalInferencePlayers: [3] });
+  expect(summary.settings.requested).toEqual({ host: 'headless', majors: 8, speed: 'GAMESPEED_QUICK', tacticalInferencePlayers: [3], tacticalDecoder: 'outcome' });
   expect(summary.settings.observed).toMatchObject({ startTurn: 0, cityStates: 16 });
   expect(summary.players).toEqual([
     { id: 0, configSlot: null, civilization: 'Rome', leader: 'Augustus', strategist: null, model: null, tacticalInference: false,

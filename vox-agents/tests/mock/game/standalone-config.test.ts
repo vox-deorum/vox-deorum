@@ -102,7 +102,7 @@ it('configures a paused Standard game with private assets and the snapshot build
   expect(await readFile(join(runDir, 'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua'), 'utf8')).toBe('map');
 });
 
-/** Read both tactical flags, including any duplicates, from a launch or snapshot. */
+/** Read tactical flags, including any duplicates, from a launch or snapshot. */
 function tacticalFlags(folder: string): unknown[] {
   const db = new Database(join(root, folder, 'Civ5DebugDatabase.db'), { readonly: true });
   try {
@@ -119,18 +119,24 @@ it.each([0, 1])('follows slot zero to major %i and keeps the same mask on recove
       0: { strategist: 'none-strategist', tacticalInference: true },
       1: { strategist: 'none-strategist' },
     },
-    game: { civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' } },
+    game: { tacticalDecoder: 'outcome', civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' } },
   }, { 0: id, 1: 1 - id });
   expect(settings.tacticalInferencePlayers).toEqual([id]);
   expect(settings.civilizations[0]).toEqual({ seat: 0, type: 'CIVILIZATION_ROME' });
   await newGameLines(settings);
-  expect(tacticalFlags('run')).toEqual([3, 1 << id, 1]);
+  expect(tacticalFlags('run')).toEqual([2, 3, 1 << id, 1]);
   await mkdir(join(root, 'recovery'));
   await prepareStandalone({
     runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
   });
-  expect(tacticalFlags('recovery')).toEqual([3, 1 << id, 1]);
+  expect(tacticalFlags('recovery')).toEqual([2, 3, 1 << id, 1]);
   expect(tacticalFlags('snapshot')).toEqual([]);
+});
+
+it('sets only the decoder without opting anyone in', async () => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  await newGameLines(eightSeats({ tacticalDecoder: 'greedy' }));
+  expect(tacticalFlags('run')).toEqual([1]);
 });
 
 it('keeps the operational loop for a native-only player comparison', async () => {

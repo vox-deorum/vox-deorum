@@ -14,8 +14,9 @@ export function tacticalInferenceProblem(
   config: Pick<StrategistSessionConfig, 'game' | 'llmPlayers' | 'gameMode'>, headless: boolean,
 ): string | undefined {
   const selective = Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined);
-  if ((selective || config.game?.tacticalInference !== undefined) && (!headless || isPortable())) {
-    const field = selective ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
+  const decoder = config.game?.tacticalDecoder;
+  if ((selective || config.game?.tacticalInference !== undefined || decoder !== undefined) && (!headless || isPortable())) {
+    const field = decoder !== undefined ? 'game.tacticalDecoder' : selective ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
     return `${field} requires Windows with --headless. Remove the field to use this host.`;
   }
   if (selective && config.gameMode === 'load') {
@@ -37,6 +38,7 @@ export interface ResolvedGameSettings {
   mapSize: string;
   cityStates?: number;
   tacticalInference?: GameSettingsConfig['tacticalInference'];
+  tacticalDecoder?: GameSettingsConfig['tacticalDecoder'];
   /** Actual major IDs after seating. An empty list selects native search for everyone. */
   tacticalInferencePlayers?: number[];
   difficulty?: string;
@@ -167,7 +169,7 @@ export function majorSeats(config: Pick<StrategistSessionConfig, 'llmPlayers'>):
 }
 
 /** Fields a `game` block may have. */
-const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference'];
+const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder'];
 
 /** Read an optional map script path, naming the field when it is not a string. An empty string counts as unset. */
 function mapScriptOf(field: string, value: unknown): string | undefined {
@@ -236,6 +238,12 @@ export function resolveGameSettings(
     if (player.tacticalInference) settings.tacticalInferencePlayers.push(seatingMap?.[slot] ?? Number(slot));
   }
 
+  if (game.tacticalDecoder !== undefined) {
+    if (game.tacticalDecoder !== 'greedy' && game.tacticalDecoder !== 'outcome') {
+      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be greedy or outcome`);
+    }
+    settings.tacticalDecoder = game.tacticalDecoder;
+  }
   if (game.tacticalInference !== undefined) {
     if (![0, 1, 2].includes(game.tacticalInference)) {
       throw new Error(`game.tacticalInference ${JSON.stringify(game.tacticalInference)} must be 0 (off), 1 (majors) or 2 (majors and city-states)`);

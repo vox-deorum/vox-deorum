@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { majorSeats, resolveGameSettings } from '../../../src/game/game-settings.js';
+import { majorSeats, resolveGameSettings, tacticalInferenceProblem } from '../../../src/game/game-settings.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
 
 /** Seats 0..n-1 assigned to the built-in AI. */
@@ -10,6 +10,11 @@ function seats(count: number): Record<number, { strategist: string }> {
 /** Resolve a game block with eight seats. */
 const resolve = (game?: GameSettingsConfig, mapScript?: string) =>
   resolveGameSettings({ llmPlayers: seats(8), game, mapScript });
+
+it('rejects a decoder override on desktop even without inference settings', () => {
+  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalDecoder: 'outcome' } }, false))
+    .toMatch(/game\.tacticalDecoder/);
+});
 
 describe('resolveGameSettings', () => {
   it('resolves a config without a game block to the automatic size and host defaults', () => {
@@ -102,6 +107,7 @@ describe('resolveGameSettings', () => {
       ['{"mapScript": ["Assets/Maps/Continents.lua"]}', /^mapScript\b/],
       ['{"game": {"difficulty": null}}', /^game\.difficulty\b/],
       ['{"game": {"cityStates": "16"}}', /^game\.cityStates\b/],
+      ['{"game": {"tacticalDecoder": "outcome-ranked"}}', /^game\.tacticalDecoder\b/],
       ['{"game": {"tacticalInference": "1"}}', /^game\.tacticalInference\b/],
       ['{"game": {"tacticalInference": 3}}', /^game\.tacticalInference\b/],
       ['{"game": {"tacticalInference": 1.5}}', /^game\.tacticalInference\b/],

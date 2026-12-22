@@ -98,6 +98,7 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
 | `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
 | `tacticalInference` | Windows headless only. Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. Desktop and Linux runs reject this field, even when set to `0`. |
+| `tacticalDecoder` | Windows headless only. Choose `"greedy"` or `"outcome"` for all players using inference, or omit to use the scorer manifest. This choice survives checkpoint recovery and never enables inference by itself. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -129,13 +130,18 @@ For a new Windows `--headless` game, [stage the scorer](../../../civ5-dll/buildi
     "0": { "strategist": "none-strategist", "tacticalInference": true },
     "1": { "strategist": "none-strategist" }
   },
-  "game": { "civilizations": { "0": "CIVILIZATION_ROME", "1": "CIVILIZATION_ZULU" } },
+  "game": {
+    "tacticalDecoder": "outcome",
+    "civilizations": { "0": "CIVILIZATION_ROME", "1": "CIVILIZATION_ZULU" }
+  },
   "randomSeeds": { "map": 417, "sync": 912 },
   "randomizeSeating": true,
   "repetition": "auto",
   "retention": {}
 }
 ```
+
+For the example above, check for `settings.requested.tacticalDecoder` equal to `"outcome"` in the summary and `decoder=row-outcome` in the scorer ready line in `TacticalInference.log`. This decoder uses one draw and compares predicted outcomes among plausible rows.
 
 The two games keep Rome and the Zulu on the same starts. Each gets config slot 0 once. Everyone runs the operational loop. Only major AI players marked `true` try learned search. Players marked `false`, unmarked players and city-states use native search. With no player settings, the global rules below apply.
 
