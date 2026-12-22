@@ -102,6 +102,9 @@ describe('resolveGameSettings', () => {
       ['{"mapScript": ["Assets/Maps/Continents.lua"]}', /^mapScript\b/],
       ['{"game": {"difficulty": null}}', /^game\.difficulty\b/],
       ['{"game": {"cityStates": "16"}}', /^game\.cityStates\b/],
+      ['{"game": {"tacticalInference": "1"}}', /^game\.tacticalInference\b/],
+      ['{"game": {"tacticalInference": 3}}', /^game\.tacticalInference\b/],
+      ['{"game": {"tacticalInference": 1.5}}', /^game\.tacticalInference\b/],
       ['{"game": {"victories": "Science"}}', /^game\.victories\b/],
       ['{"game": {"civilizations": null}}', /^game\.civilizations\b/],
     ])('rejects %s before launch, naming the field', (json, field) => {

@@ -13,6 +13,7 @@ import {
   headlessDefaults,
   missingTypeProblem,
   namedGameSettings,
+  tacticalInferenceProblem,
   type NamedGameSetting,
   type ResolvedGameSettings
 } from './game-settings.js';
@@ -22,7 +23,7 @@ interface StandaloneOptions {
   autosaveDir: string;
   prefix: string;
   seeds?: Required<RandomSeedsConfig>;
-  /** The resolved settings for a new game; a loaded save keeps its own. */
+  /** Original game settings. Only the private database override also applies on recovery. */
   settings?: ResolvedGameSettings;
   loadSave?: string;
   /** Convert native absolute paths to what the server reads. Windows passes them through. */
@@ -172,6 +173,23 @@ export function newGameSettings(dbPath: string, settings: ResolvedGameSettings):
   }
 }
 
+/** Set the scorer and its required loop in this launch's copy, adding rows missing from older builds. */
+function applyTacticalInference(file: string, mode: number): void {
+  const db = new Database(file, { fileMustExist: true });
+  try {
+    const update = db.prepare('UPDATE CustomModOptions SET Value = ? WHERE Name = ?');
+    const insert = db.prepare('INSERT INTO CustomModOptions (Value, Name) VALUES (?, ?)');
+    /** Preserve any other columns on existing options. */
+    function set(name: string, value: number): void {
+      if (!update.run(value, name).changes) insert.run(value, name);
+    }
+    set('VOX_TACTICAL_INFERENCE', mode);
+    if (mode !== 0) set('VOX_TACTICAL_OPERATIONAL_LOOP', 1);
+  } finally {
+    db.close();
+  }
+}
+
 /** Absolute server settings that the Wine boundary must convert. */
 const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', 'db_dll', 'loc_dll',
   'autosave_dir', 'lua_probe', 'load_save'];
@@ -183,6 +201,9 @@ const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', '
  */
 export async function prepareStandalone(options: StandaloneOptions): Promise<{ executable: string; configPath: string }> {
   const { runDir, loadSave, seeds, gameData } = options;
+  const inference = options.settings?.tacticalInference;
+  const problem = tacticalInferenceProblem(inference, true);
+  if (problem) throw new Error(problem);
   if (!/^[a-zA-Z0-9_-]+$/.test(options.prefix)) throw new Error('Invalid standalone autosave prefix');
   if (!gameData) throw new Error('A standalone game requires a game data snapshot');
   const bin = portableLayout().bin;
@@ -201,6 +222,8 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   }
   checkGameDatabases(db, localization,
     `This game's game data snapshot in ${source} is damaged, so the game cannot continue. Start a new game.`);
+
+  if (inference !== undefined) applyTacticalInference(db, inference);
 
   const settings: Record<string, string | number> = {
     run_dir: runDir, game_dir: game, db, loc_db: localization,

@@ -25,6 +25,7 @@ import { processManager } from "../agents/runtime/process-manager.js";
 import { mergeRandomSeeds, parseSeedArgument, validateRandomSeeds, validateRandomSeedsList } from "../game/random-seeds.js";
 import type { RandomSeedsConfig } from "../types/config.js";
 import { retentionProblem } from "../game/retention.js";
+import { tacticalInferenceProblem } from "../game/game-settings.js";
 import { GameDataError } from "../gamedata/store.js";
 
 const logger = createLogger('Strategists');
@@ -183,9 +184,9 @@ if (headless && (isWaitMode || !sessionConfig.autoPlay || isHumanControl(session
   process.exit(1);
 }
 
-const retentionError = retentionProblem(sessionConfig, headless);
-if (retentionError) {
-  logger.error(retentionError);
+const hostError = retentionProblem(sessionConfig, headless) ?? tacticalInferenceProblem(sessionConfig.game?.tacticalInference, headless);
+if (hostError) {
+  logger.error(hostError);
   process.exit(1);
 }
 

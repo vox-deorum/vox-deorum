@@ -5,6 +5,7 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { prepareStandalone, readSaveMods } from '../../../src/game/standalone-config.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
+import * as layout from '../../../src/portable/layout.js';
 import { resolveGameDataInputs } from '../../../src/gamedata/inputs.js';
 import { snapshotGameAssets } from '../../../src/gamedata/store.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
@@ -64,6 +65,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   await rm(root, { recursive: true });
 });
@@ -97,6 +99,45 @@ it('configures a paused Standard game with private assets and the snapshot build
     'seed_sync=4294967295', 'autosave_prefix=vd-id', `db=${join(runDir, 'Civ5DebugDatabase.db')}`]));
   expect(lines.filter(line => line.startsWith('save_mod='))).toEqual(requiredMods.map(mod => `save_mod=${mod}`));
   expect(await readFile(join(runDir, 'game/Assets/DLC/VoxDeorum/(2) Vox Populi/Communitu_79a.lua'), 'utf8')).toBe('map');
+});
+
+/** Read both tactical flags, including any duplicates, from a launch or snapshot. */
+function tacticalFlags(folder: string): unknown[] {
+  const db = new Database(join(root, folder, 'Civ5DebugDatabase.db'), { readonly: true });
+  try {
+    return db.prepare("SELECT Value FROM CustomModOptions WHERE Name GLOB 'VOX_TACTICAL_*' ORDER BY Name").pluck().all();
+  } finally {
+    db.close();
+  }
+}
+
+it.each([1, 2] as const)('applies mode %i and enables the loop on a fresh launch and recovery', async tacticalInference => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  createDatabase('Civ5DebugDatabase.db', "INSERT INTO CustomModOptions VALUES ('VOX_TACTICAL_OPERATIONAL_LOOP', 0)");
+  const settings = eightSeats({ tacticalInference });
+  await newGameLines(settings);
+  expect(tacticalFlags('run')).toEqual([tacticalInference, 1]);
+  await mkdir(join(root, 'recovery'));
+  await prepareStandalone({
+    runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
+  });
+  expect(tacticalFlags('recovery')).toEqual([tacticalInference, 1]);
+  expect(tacticalFlags('snapshot')).toEqual([0]);
+});
+
+it.each([0, 2] as const)('rejects tactical inference mode %i on portable Linux', async tacticalInference => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(true);
+  await expect(newGameLines(eightSeats({ tacticalInference }))).rejects.toThrow(/game\.tacticalInference/);
+});
+
+it('keeps snapshot defaults on omission and switches off only inference for zero', async () => {
+  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
+  createDatabase('Civ5DebugDatabase.db', "INSERT INTO CustomModOptions VALUES ('VOX_TACTICAL_INFERENCE', 2), ('VOX_TACTICAL_OPERATIONAL_LOOP', 1)");
+  await newGameLines(eightSeats());
+  expect(tacticalFlags('run')).toEqual([2, 1]);
+  await newGameLines(eightSeats({ tacticalInference: 0 }));
+  expect(tacticalFlags('run')).toEqual([0, 1]);
+  expect(tacticalFlags('snapshot')).toEqual([2, 1]);
 });
 
 it('copies private databases from the snapshot, never from the desktop cache', async () => {

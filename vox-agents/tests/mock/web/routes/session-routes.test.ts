@@ -178,6 +178,17 @@ describe('session routes', () => {
       expect(runStrategistLoop).not.toHaveBeenCalled();
     });
 
+    it.each([0, 2])('rejects tactical inference mode %i before starting desktop Civ V', async tacticalInference => {
+      (runStrategistLoop as Mock).mockClear();
+      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
+      const res = await request(app)
+        .post('/api/session/start')
+        .send({ config: { llmPlayers: { 0: {} }, autoPlay: true, game: { tacticalInference } } });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/game\.tacticalInference/);
+      expect(runStrategistLoop).not.toHaveBeenCalled();
+    });
+
     it('starts the strategist loop with the request game mode, not a stored mode', async () => {
       (runStrategistLoop as Mock).mockClear();
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);

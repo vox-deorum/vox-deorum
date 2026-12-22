@@ -11,6 +11,7 @@ import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
 import { resolveMaxRepetitions } from '../../strategist/session/repetition.js';
 import { retentionProblem } from '../../game/retention.js';
+import { tacticalInferenceProblem } from '../../game/game-settings.js';
 import { Model, SessionConfig, StrategistSessionConfig } from '../../types/config.js';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
@@ -199,10 +200,10 @@ export function createSessionRoutes(): Router {
         return;
       }
 
-      // The dashboard always starts desktop Civ V, which cannot keep a retention section's promises.
-      const retentionError = retentionProblem(strategistConfig, false);
-      if (retentionError) {
-        sendError(res, 400, retentionError);
+      // The dashboard always starts desktop Civ V.
+      const hostError = retentionProblem(strategistConfig, false) ?? tacticalInferenceProblem(strategistConfig.game?.tacticalInference, false);
+      if (hostError) {
+        sendError(res, 400, hostError);
         return;
       }
 

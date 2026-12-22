@@ -7,6 +7,14 @@
  */
 
 import type { GameSettingsConfig, StrategistSessionConfig } from '../types/config.js';
+import { isPortable } from '../portable/layout.js';
+
+/** Reject even an explicit off switch on hosts that cannot override the gameplay database. */
+export function tacticalInferenceProblem(mode: GameSettingsConfig['tacticalInference'], headless: boolean): string | undefined {
+  if (mode !== undefined && (!headless || isPortable())) {
+    return 'game.tacticalInference requires Windows with --headless. Remove the field to use this host.';
+  }
+}
 
 /**
  * The checked settings for one new game. Values are game type keys. An absent optional field
@@ -20,6 +28,7 @@ export interface ResolvedGameSettings {
   mapScript?: string;
   mapSize: string;
   cityStates?: number;
+  tacticalInference?: GameSettingsConfig['tacticalInference'];
   difficulty?: string;
   speed?: string;
   era: string;
@@ -148,7 +157,7 @@ export function majorSeats(config: Pick<StrategistSessionConfig, 'llmPlayers'>):
 }
 
 /** Fields a `game` block may have. */
-const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations'];
+const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference'];
 
 /** Read an optional map script path, naming the field when it is not a string. An empty string counts as unset. */
 function mapScriptOf(field: string, value: unknown): string | undefined {
@@ -200,6 +209,13 @@ export function resolveGameSettings(
   if (mapScript) settings.mapScript = mapScript;
   if (game.difficulty !== undefined) settings.difficulty = resolveName('difficulty', game.difficulty);
   if (game.speed !== undefined) settings.speed = resolveName('speed', game.speed);
+
+  if (game.tacticalInference !== undefined) {
+    if (![0, 1, 2].includes(game.tacticalInference)) {
+      throw new Error(`game.tacticalInference ${JSON.stringify(game.tacticalInference)} must be 0 (off), 1 (majors) or 2 (majors and city-states)`);
+    }
+    settings.tacticalInference = game.tacticalInference;
+  }
 
   if (game.cityStates !== undefined) {
     if (!Number.isInteger(game.cityStates) || game.cityStates < 0 || game.cityStates > maxCityStates) {

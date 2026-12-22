@@ -172,6 +172,7 @@ export class StandaloneHost {
   private exited = Promise.resolve();
   private initialSave?: string;
   private gameSeeds?: Required<RandomSeedsConfig>;
+  private gameSettings?: ResolvedGameSettings;
   private autosaveDir?: string;
   private launched = false;
   private closing = false;
@@ -264,6 +265,7 @@ export class StandaloneHost {
       throw new Error(`No completed ${this.launched ? this.prefix : 'Civ V'} checkpoint in ${this.launched ? autosaveDir : saveDir}`);
     }
     if (!loadSave) {
+      this.gameSettings ??= settings;
       this.gameSeeds ??= {
         map: seeds?.map ?? randomInt(1, 0x100000000),
         sync: seeds?.sync ?? randomInt(1, 0x100000000),
@@ -289,7 +291,7 @@ export class StandaloneHost {
     try {
       const toGamePaths = this.portable ? (paths: string[]) => toWindowsPaths(paths, env) : undefined;
       const { executable, configPath } = await prepareStandalone({
-        runDir, seeds: this.gameSeeds, settings, loadSave, autosaveDir, prefix: this.prefix,
+        runDir, seeds: this.gameSeeds, settings: this.gameSettings, loadSave, autosaveDir, prefix: this.prefix,
         toGamePaths, retention: this.retention, gameData: this.gameData,
       });
       if (this.closing) return false;

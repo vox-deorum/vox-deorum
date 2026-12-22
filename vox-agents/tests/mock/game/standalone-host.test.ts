@@ -116,7 +116,7 @@ describe('StandaloneHost', () => {
 
   it('reuses the same random and configured seeds when retrying turn zero, and passes the settings through', async () => {
     vi.stubEnv('gamepipe_TCP_PORT', '4112');
-    const settings = resolveGameSettings({ llmPlayers: { 7: { strategist: 'none-strategist' } }, game: { speed: 'Quick' } });
+    const settings = resolveGameSettings({ llmPlayers: { 7: { strategist: 'none-strategist' } }, game: { speed: 'Quick', tacticalInference: 2 } });
     await host.startGame('StartGame.lua', false, { sync: 123 }, settings);
     const seeds = vi.mocked(prepareStandalone).mock.lastCall![0].seeds;
     expect(seeds).toEqual({ sync: 123, map: expect.any(Number) });
@@ -126,6 +126,12 @@ describe('StandaloneHost', () => {
     await host.startGame('StartGame.lua', false, undefined, settings);
     expect(vi.mocked(prepareStandalone).mock.lastCall![0].seeds).toEqual(seeds);
     expect(vi.mocked(prepareStandalone).mock.lastCall![0].settings).toBe(settings);
+    child.emit('close', 1);
+    const checkpoint = await save(host.prefix + '-1.Civ5Save', 1);
+    await host.startGame('LoadGame.lua');
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0]).toMatchObject({
+      loadSave: checkpoint, settings: { tacticalInference: 2 },
+    });
   });
 
   it('keeps crash diagnostics without retaining private database copies', async () => {

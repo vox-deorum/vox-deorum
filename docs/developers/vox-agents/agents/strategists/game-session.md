@@ -97,6 +97,7 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `mapScript` | A script path as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). The top-level `mapScript` means the same. An empty value counts as unset. If both are set they must be equal. |
 | `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
 | `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
+| `tacticalInference` | Windows headless only. Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. Desktop and Linux runs reject this field, even when set to `0`. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -132,7 +133,9 @@ The desktop sea level changed from Low to Medium with these settings. The old la
 
 ### How each host applies them
 
-Both hosts receive one resolved list from `resolveGameSettings` (`src/game/game-settings.ts`), with every setting as a game type key such as `HANDICAP_EMPEROR`, and look up the numeric IDs in the game data they loaded. A crash relaunch or a retry before the first checkpoint passes the same list, so it starts the same game. `--load`, `--wait` and loading a save during crash recovery apply no settings, since a save keeps its own.
+Both hosts receive one resolved list from `resolveGameSettings` (`src/game/game-settings.ts`) and look up named settings such as `HANDICAP_EMPEROR` in their game data. A retry before the first checkpoint uses the same list. `--load`, `--wait` and desktop crash recovery from a save skip new-game settings.
+
+For Windows headless games, [stage the tactical scorer, runtime and model beside the Release gamecore](../../../civ5-dll/building.md#optional-tactical-scorer) and set `"game": { "tacticalInference": 2 }` to use the learned policy for majors and city-states. Modes 1 and 2 also enable the operational loop. Mode 0 leaves the loop unchanged. The host applies the choice to each launch's private gameplay database, including during checkpoint recovery. The save keeps its own map and player setup. Recording (`retention.rlRecording`) is independent. If the scorer is unavailable, VP64 falls back to native search.
 
 | Host | Route |
 | --- | --- |
