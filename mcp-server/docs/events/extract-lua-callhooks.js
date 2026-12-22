@@ -23,8 +23,9 @@ function ensureOutputDir() {
     }
 }
 
-function findFilesRecursively(dir, extensions = ['.cpp', '.c', '.cc', '.cxx']) {
+function findFilesRecursively(dir) {
     const files = [];
+    const extensions = ['.cpp', '.c', '.cc', '.cxx'];
     
     function traverseDirectory(currentDir) {
         try {
@@ -38,11 +39,8 @@ function findFilesRecursively(dir, extensions = ['.cpp', '.c', '.cc', '.cxx']) {
                     if (!['node_modules', '.git', '.vs', 'build', 'Debug', 'Release'].includes(item.name)) {
                         traverseDirectory(fullPath);
                     }
-                } else if (item.isFile()) {
-                    const ext = extname(item.name).toLowerCase();
-                    if (extensions.includes(ext)) {
-                        files.push(fullPath);
-                    }
+                } else if (item.isFile() && extensions.includes(extname(item.name).toLowerCase())) {
+                    files.push(fullPath);
                 }
             }
         } catch (error) {
@@ -62,63 +60,49 @@ function searchFileForCallHooks(filePath) {
         const lines = content.split('\n');
         
         lines.forEach((line, index) => {
-            if (line.includes('LuaSupport::CallHook')) {
-                // Extract the event name from the CallHook call
-                const eventNameMatch = line.match(/CallHook\([^,]+,\s*"([^"]+)"/);
-                const eventName = eventNameMatch ? eventNameMatch[1] : null;
+            if (!line.includes('LuaSupport::CallHook')) return;
+            
+            const eventNameMatch = line.match(/CallHook\([^,]+,\s*"([^"]+)"/);
+            const eventName = eventNameMatch ? eventNameMatch[1] : null;
+            
+            const argLines = [];
+            let searchIndex = index - 1;
+            let bracketDepth = 0;
+            let foundArgSetup = false;
+            
+            while (searchIndex >= 0 && searchIndex >= index - 50) { // Limit search to 50 lines back
+                const trimmedLine = lines[searchIndex].trim();
                 
-                // Extract preceding argument-related code
-                const argLines = [];
-                let searchIndex = index - 1;
-                let bracketDepth = 0;
-                let foundArgSetup = false;
-                
-                // Look backwards for argument setup code
-                while (searchIndex >= 0 && searchIndex >= index - 50) { // Limit search to 50 lines back
-                    const prevLine = lines[searchIndex];
-                    const trimmedLine = prevLine.trim();
-                    
-                    // Check for closing braces that might indicate we've gone too far back
-                    if (trimmedLine === '}' && !foundArgSetup) {
-                        bracketDepth++;
-                        if (bracketDepth > 2) break; // Stop if we've gone too deep
-                    }
-                    
-                    // Check for opening braces
-                    if (trimmedLine === '{') {
-                        bracketDepth--;
-                        if (bracketDepth < 0) break; // We've gone outside the current scope
-                    }
-                    
-                    // Look for argument-related patterns
-                    if (trimmedLine.includes('args->')) {
-                        foundArgSetup = true;
-                        argLines.unshift({
-                            line: searchIndex + 1,
-                            content: trimmedLine
-                        });
-                    } else if (foundArgSetup) {
-                        // If we've found args but this line doesn't contain args, check if it's related
-                        if (trimmedLine.includes('CvLuaArgsHandle args')) {
-                            // Skip variable declarations, empty lines, and comments
-                            break;
-                        } else if (!trimmedLine.includes('{') && !trimmedLine.includes('}')) {
-                            // Stop if we hit unrelated code
-                            break;
-                        }
-                    }
-                    
-                    searchIndex--;
+                if (trimmedLine === '}' && !foundArgSetup) {
+                    bracketDepth++;
+                    if (bracketDepth > 2) break; // Stop if we've gone too deep
                 }
                 
-                references.push({
-                    file: filePath.replace(/\\/g, '/').replace(/^.*civ5-dll\//, ''),
-                    line: index + 1,
-                    content: line.trim(),
-                    eventName: eventName,
-                    args: argLines
-                });
+                if (trimmedLine === '{') {
+                    bracketDepth--;
+                    if (bracketDepth < 0) break; // We've gone outside the current scope
+                }
+                
+                if (trimmedLine.includes('args->')) {
+                    foundArgSetup = true;
+                    argLines.unshift({
+                        line: searchIndex + 1,
+                        content: trimmedLine
+                    });
+                } else if (foundArgSetup && (trimmedLine.includes('CvLuaArgsHandle args') || (!trimmedLine.includes('{') && !trimmedLine.includes('}')))) {
+                    break;
+                }
+                
+                searchIndex--;
             }
+            
+            references.push({
+                file: filePath.replace(/\\/g, '/').replace(/^.*civ5-dll\//, ''),
+                line: index + 1,
+                content: line.trim(),
+                eventName: eventName,
+                args: argLines
+            });
         });
     } catch (error) {
         console.warn(`Warning: Cannot read file ${filePath}: ${error.message}`);
@@ -148,32 +132,15 @@ function extractCallHookReferences() {
             console.log(`Processing file ${index + 1}/${cppFiles.length}...`);
         }
         
-        const fileReferences = searchFileForCallHooks(filePath);
-        references.push(...fileReferences);
+        references.push(...searchFileForCallHooks(filePath));
     });
     
     console.log(`Found ${references.length} CallHook references in ${cppFiles.length} files`);
     return references;
 }
 
-function groupReferencesByEvent(references) {
-    const eventMap = new Map();
-    
-    references.forEach(ref => {
-        if (ref.eventName) {
-            if (!eventMap.has(ref.eventName)) {
-                eventMap.set(ref.eventName, []);
-            }
-            eventMap.get(ref.eventName).push(ref);
-        }
-    });
-    
-    return eventMap;
-}
-
 function saveResults(references, eventMap) {
     // Save individual event files
-    const eventFiles = [];
     eventMap.forEach((refs, eventName) => {
         const eventData = {
             eventName: eventName,
@@ -184,7 +151,6 @@ function saveResults(references, eventMap) {
         
         const eventFile = join(JSON_DIR, `${eventName}.json`);
         writeFileSync(eventFile, JSON.stringify(eventData, null, 2));
-        eventFiles.push(eventFile);
     });
     console.log(`Saved ${eventMap.size} individual event files to ${JSON_DIR}/`);
     
@@ -206,7 +172,6 @@ function saveResults(references, eventMap) {
     console.log(`Saved summary to ${summaryFile}`);
     
     return {
-        eventFiles,
         summaryFile,
         summary
     };
@@ -225,7 +190,7 @@ function main() {
         return;
     }
     
-    const eventMap = groupReferencesByEvent(references);
+    const eventMap = Map.groupBy(references.filter(ref => ref.eventName), ref => ref.eventName);
     const results = saveResults(references, eventMap);
     
     console.log('\n=== EXTRACTION COMPLETE ===');
