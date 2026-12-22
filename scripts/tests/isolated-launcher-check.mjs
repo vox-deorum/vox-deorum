@@ -27,10 +27,13 @@ async function makeCheckout() {
   for (const name of services) {
     await mkdir(join(checkout, name, 'src'), { recursive: true });
     await writeFile(join(checkout, name, 'src', 'index.ts'), '');
+    const service = 'node ../scripts/isolated-service-fixture.mjs';
     await writeFile(join(checkout, name, 'package.json'), JSON.stringify({
-      scripts: { start: 'node ../scripts/isolated-service-fixture.mjs', strategist: 'node ../scripts/isolated-service-fixture.mjs' },
+      scripts: { start: service, 'start:dist': service, 'strategist:dist': service },
     }));
   }
+  // These service stand-ins have no build step.
+  await writeFile(join(checkout, 'vox-agents', 'bootstrap.mjs'), '');
   return checkout;
 }
 

@@ -98,7 +98,9 @@ scripts\vox-deorum.cmd --keep-open
 
 When Vox Agents exits with code 0, as after a headless batch, the launcher stops the MCP Server and Bridge Service and exits with code 0, matching the Linux launcher. A Bridge Service or MCP Server exit, or a Vox Agents exit with a nonzero code, still fails the launch and prints the exit code when available.
 
-The launcher prefers a bundled Node under `node/` and falls back to a system install. It automatically runs the compiled build (`dist/`) when source isn't present, or the source directly when it is.
+The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the first launch builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the dashboard under `temp/launch-build/`. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder. The lock ends before services start.
+
+Use `scripts\vox-deorum.cmd --rebuild` to force a fresh build, for example after changing dependencies locally. If compilation fails, fix the reported step or use `scripts\vox-deorum.cmd --no-build` to run the previous build. A missing output requires a rebuild. If Windows blocks replacement, close programs holding the reported files and retry. Later imports in a running game can see newly published code. Direct npm build commands still write to the workspace outputs, so run them separately from launcher builds.
 
 ### Isolated Windows headless checks
 

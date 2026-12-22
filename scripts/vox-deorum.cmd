@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 :: Vox Deorum Services Manager
 :: Usage: vox-deorum.cmd [--keep-open] [vox-agents-mode] [additional-args...]
 :: Default mode: webui (launches web interface)
-:: Supports any mode matching an npm script in vox-agents (e.g. briefer, strategist)
+:: Use --rebuild to force compilation or --no-build to use existing outputs.
 :: --keep-open keeps each service window open after its command exits
 :: Example: vox-deorum.cmd --keep-open --strategist --verbose --debug
 :: Graceful shutdown uses local POST /shutdown endpoints discovered from plain-text temp files.
@@ -54,6 +54,7 @@ if errorlevel 1 (
 :: Read the launcher-only option without forwarding it to Vox Agents.
 set "CHILD_CMD_SWITCH=/c"
 set "KEEP_OPEN="
+set "BUILD_FLAGS="
 set "VOX_MODE="
 set "ADDITIONAL_ARGS="
 set "HEADLESS="
@@ -63,6 +64,10 @@ for %%a in (%*) do (
     if /i "%%~a"=="--keep-open" (
         set "KEEP_OPEN=1"
         set "CHILD_CMD_SWITCH=/k"
+    ) else if /i "%%~a"=="--rebuild" (
+        set "BUILD_FLAGS=!BUILD_FLAGS! --rebuild"
+    ) else if /i "%%~a"=="--no-build" (
+        set "BUILD_FLAGS=!BUILD_FLAGS! --no-build"
     ) else if not defined VOX_MODE (
         set "VOX_MODE=%%~a"
     ) else (
@@ -108,29 +113,14 @@ if defined VD_ISOLATED_RUN_DIR (
 :: Headless games each get a game data snapshot under temp\runs; MCP reads the connected game's own.
 if defined HEADLESS for %%i in ("%~dp0..\temp\runs") do set "DB_GAME_DATA_PATH=%%~fi"
 
-:: Remove -- prefix if present
-set "VOX_MODE=%VOX_MODE:--=-%"
-
-:: Check if vox-agents/src exists to determine dev vs dist mode
-if not exist "%~dp0..\vox-agents\src\index.ts" (
-    echo [INFO] Source directory not found, using compiled distribution...
-
-    :: Map webui to start:dist; all other modes get :dist suffix
-    if "%VOX_MODE%"=="webui" (
-        set "VOX_MODE=start:dist"
-    ) else (
-        set "VOX_MODE=%VOX_MODE%:dist"
-    )
-) else (
-    :: Map webui to start; all other modes pass through as-is
-    if "%VOX_MODE%"=="webui" set "VOX_MODE=start"
-)
-
-:: Determine service commands based on source availability.
-set "BRIDGE_COMMAND=start"
-if not exist "%~dp0..\bridge-service\src\index.ts" set "BRIDGE_COMMAND=start:dist"
-set "MCP_COMMAND=start"
-if not exist "%~dp0..\mcp-server\src\index.ts" set "MCP_COMMAND=start:dist"
+:: Prepare once before starting any of the three externally supervised commands.
+if "%VOX_MODE:~0,2%"=="--" set "VOX_MODE=%VOX_MODE:~2%"
+node "%~dp0..\vox-agents\bootstrap.mjs" --prepare-only "%VOX_MODE%" %BUILD_FLAGS%
+if errorlevel 1 exit /b 1
+if "%VOX_MODE%"=="webui" set "VOX_MODE=start"
+set "VOX_MODE=%VOX_MODE%:dist"
+set "BRIDGE_COMMAND=start:dist"
+set "MCP_COMMAND=start:dist"
 
 :: Isolated runs have their own process containment and sequential discovery.
 if defined VD_ISOLATED_RUN_DIR goto :isolated_start
