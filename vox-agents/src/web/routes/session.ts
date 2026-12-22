@@ -201,7 +201,7 @@ export function createSessionRoutes(): Router {
       }
 
       // The dashboard always starts desktop Civ V.
-      const hostError = retentionProblem(strategistConfig, false) ?? tacticalInferenceProblem(strategistConfig, false);
+      const hostError = retentionProblem(strategistConfig, false) ?? tacticalInferenceProblem(strategistConfig);
       if (hostError) {
         sendError(res, 400, hostError);
         return;

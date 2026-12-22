@@ -7,28 +7,29 @@
  */
 
 import type { GameSettingsConfig, StrategistSessionConfig } from '../types/config.js';
-import { isPortable } from '../portable/layout.js';
 
-/** Reject even an explicit off switch on hosts that cannot override the gameplay database. */
-export function tacticalInferenceProblem(
-  config: Pick<StrategistSessionConfig, 'game' | 'llmPlayers' | 'gameMode'>, headless: boolean,
-): string | undefined {
-  const selective = Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined);
-  const decoder = config.game?.tacticalDecoder;
-  const candidates = config.game?.tacticalCandidates;
-  const temperature = config.game?.tacticalTemperature;
-  if ((selective || config.game?.tacticalInference !== undefined || decoder !== undefined
-    || candidates !== undefined || temperature !== undefined) && (!headless || isPortable())) {
-    const field = decoder !== undefined ? 'game.tacticalDecoder'
-      : candidates !== undefined ? 'game.tacticalCandidates'
-        : temperature !== undefined ? 'game.tacticalTemperature'
-          : selective ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
-    return `${field} requires Windows with --headless. Remove the field to use this host.`;
-  }
-  if (selective && config.gameMode === 'load') {
-    return 'Player tacticalInference requires a new game so seating is known before launch.';
-  }
+/** Logging also applies on load, which skips the new-game setup. */
+function loggingProblem(value: unknown): string | undefined {
+  if (value !== undefined && typeof value !== 'boolean') return 'game.dllLogging must be a boolean';
   return undefined;
+}
+
+/** Check launch constraints before either host starts. */
+export function tacticalInferenceProblem(
+  config: Pick<StrategistSessionConfig, 'game' | 'llmPlayers' | 'gameMode'>,
+): string | undefined {
+  if (config.gameMode === 'load' || config.gameMode === 'wait') {
+    if (Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined)) {
+      return 'Player tacticalInference requires a new game so seating is known before launch.';
+    }
+    return loggingProblem(config.game?.dllLogging);
+  }
+  try {
+    resolveGameSettings(config);
+    return undefined;
+  } catch (error) {
+    return (error as Error).message;
+  }
 }
 
 /**
@@ -48,6 +49,8 @@ export interface ResolvedGameSettings {
   /** Effective ranked decoder tuning; set only when tacticalDecoder is outcome-ranked. */
   tacticalCandidates?: number;
   tacticalTemperature?: number;
+  tacticalSearchDifficulty?: string;
+  dllLogging?: boolean;
   /** Actual major IDs after seating. An empty list selects native search for everyone. */
   tacticalInferencePlayers?: number[];
   difficulty?: string;
@@ -159,10 +162,10 @@ export function missingTypeProblem(field: string, type: string): string {
 }
 
 /** Turn one name into its type key, naming the field and the accepted names on failure. */
-function resolveName(field: NamedGameSetting, value: unknown): string {
+function resolveName(field: NamedGameSetting, value: unknown, label: string = field): string {
   const names: Record<string, string> = namedGameSettings[field].names;
   if (typeof value === 'string' && Object.hasOwn(names, value)) return names[value];
-  throw new Error(`game.${field} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
+  throw new Error(`game.${label} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
 }
 
 /** The automatic size for a player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. */
@@ -178,7 +181,7 @@ export function majorSeats(config: Pick<StrategistSessionConfig, 'llmPlayers'>):
 }
 
 /** Fields a `game` block may have. */
-const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder', 'tacticalCandidates', 'tacticalTemperature'];
+const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder', 'tacticalCandidates', 'tacticalTemperature', 'tacticalSearchDifficulty', 'dllLogging'];
 
 /** Read an optional map script path, naming the field when it is not a string. An empty string counts as unset. */
 function mapScriptOf(field: string, value: unknown): string | undefined {
@@ -233,6 +236,14 @@ export function resolveGameSettings(
   const mapScript = topScript ?? gameScript;
   if (mapScript) settings.mapScript = mapScript;
   if (game.difficulty !== undefined) settings.difficulty = resolveName('difficulty', game.difficulty);
+  if (game.tacticalSearchDifficulty !== undefined) {
+    settings.tacticalSearchDifficulty = resolveName('difficulty', game.tacticalSearchDifficulty, 'tacticalSearchDifficulty');
+  }
+  if (game.dllLogging !== undefined) {
+    const problem = loggingProblem(game.dllLogging);
+    if (problem) throw new Error(problem);
+    settings.dllLogging = game.dllLogging;
+  }
   if (game.speed !== undefined) settings.speed = resolveName('speed', game.speed);
 
   for (const [slot, player] of Object.entries(config.llmPlayers)) {

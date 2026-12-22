@@ -230,19 +230,43 @@ async function stop(run, abrupt = false) {
   }
 }
 
+/** Compare the native helper's selection with the active mod data. */
+async function expectedTactics(run, key) {
+  const limits = await tool(run, 'lua-executor', { Target: 'client', Script: `
+    local row = GameInfo.HandicapInfos[${JSON.stringify(key)}]
+    return { difficulty = GameInfo.HandicapInfos[Game.GetHandicapType()].Type,
+      branches = row.TacticalSimMaxBranches, choices = row.TacticalSimMaxChoicesPerUnit,
+      completed = row.TacticalSimMaxCompletedPositions }
+  ` });
+  assert.equal(limits.difficulty, 'HANDICAP_PRINCE');
+  return `game=HANDICAP_PRINCE search=${key} branches=${limits.branches} choices=${limits.choices} completed=${limits.completed} mode=3 mask=2`;
+}
+
+/** VP64 holds an exclusive lock on the current log until shutdown. */
+async function checkTactics(dir, expected, count) {
+  const temp = join(dir, 'tmp');
+  const logs = (await readdir(temp, { recursive: true })).filter(name => name.toLowerCase().endsWith('tacticalinference.log'));
+  assert.equal(logs.length, count);
+  const contents = await Promise.all(logs.map(name => readFile(join(temp, name), 'utf8')));
+  assert.ok(contents.every(log => log.includes(expected)), expected);
+  console.log('Verified tactical settings:', expected);
+}
+
 let run;
 try {
   defaults = await occupyDefaults();
   console.log('Default listener identities:', defaults.original);
   const installed = await installedTextHashes();
   await mkdir(configDir, { recursive: true });
-  await writeFile(configFile, JSON.stringify({
+  const config = {
     name: checkId, type: 'strategist', autoPlay: true, repetition: 1,
     retention: { rlRecording: true },
-    llmPlayers: { 1: { strategist: 'none-strategist' } },
+    llmPlayers: { 1: { strategist: 'none-strategist', tacticalInference: true } },
     randomSeeds: { map: 12345, sync: 67890 },
-    game: { mapSize: 'Duel', mapScript: 'Assets\\Maps\\Continents.lua', cityStates: 0, speed: 'Quick' },
-  }, null, 2), { flag: 'wx' });
+    game: { difficulty: 'Prince', tacticalSearchDifficulty: 'Deity', tacticalDecoder: 'outcome', dllLogging: true,
+      mapSize: 'Duel', mapScript: 'Assets\\Maps\\Continents.lua', cityStates: 0, speed: 'Quick' },
+  };
+  await writeFile(configFile, JSON.stringify(config, null, 2), { flag: 'wx' });
   run = launch('normal');
   const switched = await connect(run);
   const settings = await tool(run, 'get-game-settings', {});
@@ -284,10 +308,27 @@ try {
   assert.ok(recovered.turn > first.turn);
   await pairing(run);
   await privateState(run, first.prefix);
+  const deity = await expectedTactics(run, 'HANDICAP_DEITY');
+  await waitFor(run, 'play after recovery', 120_000, () => run.events.some(event =>
+    event.event === 'PlayerDoneTurn' && event.turn > recovered.turn));
   console.log('Recovered same game:', recovered);
+  const normalDir = run.dir;
   await stop(run);
   run = undefined;
+  await checkTactics(normalDir, deity, 2);
   assert.deepEqual(defaultOwners(), defaults.original);
+
+  delete config.game.tacticalSearchDifficulty;
+  await writeFile(configFile, JSON.stringify(config, null, 2));
+  // A forced kill discards buffered DLL logs, so finish this comparison normally.
+  run = launch('prince');
+  await connect(run);
+  await pairing(run);
+  const prince = await expectedTactics(run, 'HANDICAP_PRINCE');
+  const princeDir = run.dir;
+  await stop(run);
+  run = undefined;
+  await checkTactics(princeDir, prince, 1);
 
   run = launch('abrupt');
   await connect(run);

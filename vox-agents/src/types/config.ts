@@ -259,7 +259,7 @@ export type ResolvedFilesConfig = Required<FilesConfig>;
  * Player-specific configuration for LLM control
  */
 export interface PlayerConfig {
-  /** Windows headless: rotate learned tactical search with this player. */
+  /** VP64: rotate learned tactical search with this player. */
   tacticalInference?: boolean;
   /** Strategist type to use for this player */
   strategist: string;
@@ -361,14 +361,18 @@ export interface GameSettingsConfig {
   mapScript?: string;
   mapSize?: string;
   cityStates?: number;
-  /** Windows headless tactical scorer: off, major AI civilizations, or majors and city-states. */
+  /** VP64 tactical scorer: off, major AI civilizations, or majors and city-states. */
   tacticalInference?: 0 | 1 | 2;
-  /** Windows headless decoder override for players already using inference. */
+  /** VP64 decoder override for players already using inference. */
   tacticalDecoder?: 'greedy' | 'outcome' | 'outcome-ranked';
   /** Positive draw count for outcome-ranked decoding. Defaults to 4 with that decoder and is rejected otherwise. */
   tacticalCandidates?: number;
   /** Positive finite sampling temperature for outcome-ranked decoding. Defaults to 1.0 with that decoder and is rejected otherwise. */
   tacticalTemperature?: number;
+  /** Native tactical limits only. Omit to use game difficulty. */
+  tacticalSearchDifficulty?: string;
+  /** Request detailed DLL logs for this launch, independently of archiving. */
+  dllLogging?: boolean;
   difficulty?: string;
   speed?: string;
   era?: string;

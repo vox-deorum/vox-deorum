@@ -747,6 +747,16 @@ describe('VoxCivilization new-game settings (mock tier)', () => {
     expect(lua).toContain('civilizations = { { seat = 1, type = "CIVILIZATION_ROME" } }');
   });
 
+  it('restores opt-in logging on a load without changing the saved seeds', async () => {
+    configText = '[CONFIG]\nSyncRandSeed = 321\n';
+    await civ.startGame('LoadGame.lua', false, undefined, undefined, true);
+    expect(configText).toMatch(/LoggingEnabled\s*=\s*1/);
+    expect(configText).toContain('321');
+    await civ.restoreLaunchSettings();
+    expect(configText).not.toMatch(/LoggingEnabled/);
+    expect(configText).toContain('321');
+  });
+
   it('turns on logging for civilization picks and restores the original value once the game is in', async () => {
     await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } }));
     expect(configText).toMatch(/LoggingEnabled\s*=\s*1/);

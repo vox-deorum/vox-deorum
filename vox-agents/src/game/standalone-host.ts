@@ -223,7 +223,7 @@ export class StandaloneHost {
 
   /** Launch VP64 directly, through Wine on Linux; MCP handles game readiness once the server connects. */
   async startGame(luaName: string, _visualMode?: boolean,
-    seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
+    seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings, dllLogging?: boolean): Promise<boolean> {
     if (this.child || this.closing) return false;
     if (this.portable && !process.env[launcherOwnershipKey]) {
       throw new Error('Start headless games on Linux with scripts/vox-deorum.sh, which owns the Wine prefix');
@@ -233,7 +233,7 @@ export class StandaloneHost {
     try {
       if (stopFailure) throw stopFailure;
       if (this.child || this.closing) return false;
-      spawned = await this.launch(luaName, release, seeds, settings);
+      spawned = await this.launch(luaName, release, seeds, settings, dllLogging);
       return spawned;
     } finally {
       if (!spawned) release();
@@ -242,7 +242,7 @@ export class StandaloneHost {
 
   /** Prepare and spawn one game. The slot release passes to the game's exit once it spawns. */
   private async launch(luaName: string, release: () => void,
-    seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
+    seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings, dllLogging?: boolean): Promise<boolean> {
     let userDir: string;
     if (!this.portable && process.env.VD_ISOLATED_RUN_DIR) {
       const documents = process.env.DB_DOCUMENTS_PATH;
@@ -292,7 +292,7 @@ export class StandaloneHost {
       const toGamePaths = this.portable ? (paths: string[]) => toWindowsPaths(paths, env) : undefined;
       const { executable, configPath } = await prepareStandalone({
         runDir, seeds: this.gameSeeds, settings: this.gameSettings, loadSave, autosaveDir, prefix: this.prefix,
-        toGamePaths, retention: this.retention, gameData: this.gameData,
+        toGamePaths, dllLogging, retention: this.retention, gameData: this.gameData,
       });
       if (this.closing) return false;
       let command = executable;

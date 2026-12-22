@@ -6,7 +6,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { prepareStandalone, readSaveMods } from '../../../src/game/standalone-config.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
 import { resolveRetention } from '../../../src/game/retention.js';
-import * as layout from '../../../src/portable/layout.js';
 import { resolveGameDataInputs } from '../../../src/gamedata/inputs.js';
 import { snapshotGameAssets } from '../../../src/gamedata/store.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
@@ -112,106 +111,13 @@ function tacticalFlags(folder: string): unknown[] {
   }
 }
 
-it.each([0, 1])('follows slot zero to major %i and keeps the same mask on recovery', async id => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  const settings = resolveGameSettings({
-    llmPlayers: {
-      0: { strategist: 'none-strategist', tacticalInference: true },
-      1: { strategist: 'none-strategist' },
-    },
-    game: { tacticalDecoder: 'outcome', civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' } },
-  }, { 0: id, 1: 1 - id });
-  expect(settings.tacticalInferencePlayers).toEqual([id]);
-  expect(settings.civilizations[0]).toEqual({ seat: 0, type: 'CIVILIZATION_ROME' });
-  await newGameLines(settings);
-  expect(tacticalFlags('run')).toEqual([2, 3, 1 << id, 1]);
-  await mkdir(join(root, 'recovery'));
-  await prepareStandalone({
-    runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
-  });
-  expect(tacticalFlags('recovery')).toEqual([2, 3, 1 << id, 1]);
-  expect(tacticalFlags('snapshot')).toEqual([]);
-});
-
-it('sets only the decoder without opting anyone in', async () => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  await newGameLines(eightSeats({ tacticalDecoder: 'greedy' }));
-  expect(tacticalFlags('run')).toEqual([1]);
-});
-
-it('writes the ranked decoder and tuning and keeps them on recovery', async () => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  const settings = resolveGameSettings({
-    llmPlayers: {
-      0: { strategist: 'none-strategist', tacticalInference: true },
-      1: { strategist: 'none-strategist' },
-    },
-    game: { tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 0.75 },
-  });
-  await newGameLines(settings);
-  expect(tacticalFlags('run')).toEqual([4, 3, 3, 1, 1, 0.75]);
-  await mkdir(join(root, 'recovery'));
-  await prepareStandalone({
-    runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
-  });
-  expect(tacticalFlags('recovery')).toEqual([4, 3, 3, 1, 1, 0.75]);
-  expect(tacticalFlags('snapshot')).toEqual([]);
-});
-
-it('writes the default ranked tuning when only the decoder is set', async () => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  await newGameLines(eightSeats({ tacticalDecoder: 'outcome-ranked' }));
-  expect(tacticalFlags('run')).toEqual([4, 3, 1]);
-});
-
-it('rejects a ranked decoder on portable Linux', async () => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(true);
-  await expect(newGameLines(eightSeats({ tacticalDecoder: 'outcome-ranked' }))).rejects.toThrow(/game\.tacticalDecoder/);
-});
-
-it('keeps the operational loop for a native-only player comparison', async () => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  const native = { strategist: 'none-strategist', tacticalInference: false };
-  const settings = resolveGameSettings({ llmPlayers: { 0: native, 1: native } });
-  expect(settings.tacticalInferencePlayers).toEqual([]);
-  await newGameLines(settings);
-  expect(tacticalFlags('run')).toEqual([0, 0, 1]);
-});
-
-it('rejects an explicit global off switch mixed with a player choice', () => {
-  expect(() => resolveGameSettings({
-    llmPlayers: { 0: { strategist: 'none-strategist', tacticalInference: true } },
-    game: { tacticalInference: 0 },
-  })).toThrow(/tacticalInference/);
-});
-
-it.each([1, 2] as const)('applies mode %i and enables the loop on a fresh launch and recovery', async tacticalInference => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  createDatabase('Civ5DebugDatabase.db', "INSERT INTO CustomModOptions VALUES ('VOX_TACTICAL_OPERATIONAL_LOOP', 0)");
-  const settings = eightSeats({ tacticalInference });
-  await newGameLines(settings);
-  expect(tacticalFlags('run')).toEqual([tacticalInference, 1]);
-  await mkdir(join(root, 'recovery'));
-  await prepareStandalone({
-    runDir: join(root, 'recovery'), autosaveDir: root, prefix: 'vd-id', settings, gameData: gameData(), loadSave: 'checkpoint.Civ5Save',
-  });
-  expect(tacticalFlags('recovery')).toEqual([tacticalInference, 1]);
-  expect(tacticalFlags('snapshot')).toEqual([0]);
-});
-
-it.each([0, 2] as const)('rejects tactical inference mode %i on portable Linux', async tacticalInference => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(true);
-  await expect(newGameLines(eightSeats({ tacticalInference }))).rejects.toThrow(/game\.tacticalInference/);
-});
-
-it('keeps snapshot defaults on omission and switches off only inference for zero', async () => {
-  vi.spyOn(layout, 'isPortable').mockReturnValue(false);
-  createDatabase('Civ5DebugDatabase.db', "INSERT INTO CustomModOptions VALUES ('VOX_TACTICAL_INFERENCE', 2), ('VOX_TACTICAL_OPERATIONAL_LOOP', 1)");
-  await newGameLines(eightSeats());
-  expect(tacticalFlags('run')).toEqual([2, 1]);
-  await newGameLines(eightSeats({ tacticalInference: 0 }));
-  expect(tacticalFlags('run')).toEqual([0, 1]);
-  expect(tacticalFlags('snapshot')).toEqual([2, 1]);
+it('logs independently of retention and leaves tactical options and the game handicap intact', async () => {
+  const lines = await newGameLines(eightSeats({
+    difficulty: 'Prince', tacticalSearchDifficulty: 'Deity', tacticalInference: 2, dllLogging: true,
+  }));
+  expect(lines).toContain('dll_logs=1');
+  expect(lines).toContain('handicap=3');
+  expect(tacticalFlags('run')).toEqual(tacticalFlags('snapshot'));
 });
 
 it('copies private databases from the snapshot, never from the desktop cache', async () => {

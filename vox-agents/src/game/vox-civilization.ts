@@ -54,6 +54,7 @@ type BoundCallback = (imageName: string) => void;
 
 interface LaunchRestoreState {
   path: string;
+  loggingOnly?: boolean;
   sync: string;
   map: string;
   lastCiv?: string;
@@ -416,7 +417,7 @@ export class VoxCivilization {
    * seeds, a map script nor logging then leaves it alone; otherwise it creates
    * the file with just the launch settings.
    */
-  async applyLaunchSettings(seeds?: RandomSeedsConfig, mapScript?: string, enableLogging = false): Promise<void> {
+  async applyLaunchSettings(seeds?: RandomSeedsConfig, mapScript?: string, enableLogging = false, loggingOnly = false): Promise<void> {
     const configPath = await getCiv5UserFilePath('config.ini');
     const seeded = seeds?.sync !== undefined || seeds?.map !== undefined;
     let content: string;
@@ -432,18 +433,19 @@ export class VoxCivilization {
     }
 
     // Repair first so a restore never brings back the legacy map script path.
-    content = updateCivConfigLegacyMapScriptContent(content);
+    if (loggingOnly && readCivLoggingEnabledContent(content)) return;
+    if (!loggingOnly) content = updateCivConfigLegacyMapScriptContent(content);
 
     const original = readCivConfigSeedsContent(content);
     this.launchRestoreState ??= {
-      path: configPath,
+      path: configPath, loggingOnly,
       sync: original.sync ?? '0',
       map: original.map ?? '0',
       threadedExecute: original.threadedExecute,
       lastCiv: original.lastCiv
     };
 
-    let updated = updateCivConfigSeedsContent(content, {
+    let updated = loggingOnly ? content : updateCivConfigSeedsContent(content, {
       sync: seeds?.sync ?? 0,
       map: seeds?.map ?? 0,
       threadedExecute: '0', // Keep scene submission from racing VP64's camera update.
@@ -479,7 +481,7 @@ export class VoxCivilization {
 
     try {
       const content = await readFile(restoreState.path, 'utf-8');
-      let restored = updateCivConfigSeedsContent(content, {
+      let restored = restoreState.loggingOnly ? content : updateCivConfigSeedsContent(content, {
         sync: restoreState.sync,
         map: restoreState.map,
         threadedExecute: restoreState.threadedExecute,
@@ -541,27 +543,29 @@ export class VoxCivilization {
    * @param settings - Resolved settings, required for StartGame.lua
    * @returns True when a Civilization V process is bound, false when launch fails
    */
-  async startGame(luaName: string = 'LoadMods.lua', visualMode?: boolean, randomSeeds?: RandomSeedsConfig, settings?: ResolvedGameSettings): Promise<boolean> {
+  async startGame(luaName: string = 'LoadMods.lua', visualMode?: boolean, randomSeeds?: RandomSeedsConfig, settings?: ResolvedGameSettings, dllLogging = settings?.dllLogging): Promise<boolean> {
     // Check if game is already running
     this.attached = await this.bindToExistingProcess() || this.isGameRunning();
     if (this.attached) {
+      if (dllLogging || settings?.tacticalInference !== undefined || settings?.tacticalInferencePlayers ||
+          settings?.tacticalDecoder || settings?.tacticalSearchDifficulty) {
+        throw new Error('Close the running game before launching with tactical overrides or DLL logging.');
+      }
       logger.info('Game instance already exists, monitoring it...');
       return true;
     }
 
     try {
       // Generate temp Lua scripts from templates with required mods
+      if (luaName !== 'StartGame.lua' && dllLogging) await this.applyLaunchSettings(undefined, undefined, true, true);
       let actualLuaName = luaName;
       // A launch-specific marker, so a failure printed by an earlier launch never matches.
       let failureMarker: string | undefined;
       if (luaName === 'StartGame.lua') {
         if (!settings) throw new Error('A new game requires resolved game settings');
         failureMarker = `VoxDeorumLaunchFailure ${randomUUID()}:`;
-        // Only a brand-new game reads pregame seeds and the map script from
-        // config.ini. Wait/load modes bind to an existing setup and should not
-        // rewrite user settings. Only civilization picks can plausibly fail, so
-        // only they turn on logging for the failure marker.
-        await this.applyLaunchSettings(randomSeeds, settings.mapScript, settings.civilizations.length > 0);
+        // Civilization picks need Lua.log even without an explicit logging request.
+        await this.applyLaunchSettings(randomSeeds, settings.mapScript, dllLogging || settings.civilizations.length > 0);
         await this.generateStartGameLua(settings, failureMarker);
         actualLuaName = 'StartGame.temp.lua';
         if (settings.civilizations.length === 0) failureMarker = undefined;

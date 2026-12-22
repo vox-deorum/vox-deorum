@@ -43,7 +43,9 @@ Omit `--dll` from the live command to stage both. Only `--deploy` writes to the 
 
 Staging leaves [tactical inference](unit-ai/commands/reference.md#settings) off by default. If installed gameplay files lack the settings or need updating, add `--assets` to the live command before editing them. This overwrites local XML edits. Model changes alone need no asset refresh.
 
-In `(1) Community Patch/Database Changes/NewCustomModOptions.xml` used to build the game database, set `VOX_TACTICAL_INFERENCE` to 1 for major AI civilizations or 2 to include city-states (0 disables it). Also tick Vox Deorum Tactical Search or set `VOX_TACTICAL_OPERATIONAL_LOOP` to 1. Rebuild any reused standalone database after changing settings.
+For Strategist, [configure one comparison](../vox-agents/agents/strategists/game-session.md#compare-tactical-search-in-one-game) on either host without editing shared files.
+
+For a game-wide default, in `(1) Community Patch/Database Changes/NewCustomModOptions.xml` used to build the game database, set `VOX_TACTICAL_INFERENCE` to 1 for major AI civilizations or 2 to include city-states (0 disables it). Also tick Vox Deorum Tactical Search or set `VOX_TACTICAL_OPERATIONAL_LOOP` to 1. Rebuild any reused standalone database after changing settings.
 
 When enabled, VP64 starts loading in the background at game start or reload. Engagements use native search while loading. Check `TacticalInference.log` for the selected adapter and fallback reasons. Start the standalone server with `--dll-logs` to save this log.
 

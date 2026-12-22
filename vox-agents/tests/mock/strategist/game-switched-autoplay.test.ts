@@ -134,18 +134,75 @@ const luaCalls = () => mcp.calls('lua-executor').map((c) => c.args);
 
 describe('strategist session startup', () => {
   /** Start a session without seats so only host and notification behavior is exercised. */
-  async function launch(headless = true) {
+  async function launch(headless = true, game?: { tacticalInference: 1 }) {
     mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: true }));
     mcp.respondWith('set-production-mode', textResult(true));
     if (!headless) vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
     const manager = { attachGameID: vi.fn(), releaseCell: vi.fn() };
     const s = new StrategistSession({
-      name: 'recovery', type: 'strategist', gameMode: 'start', autoPlay: headless, llmPlayers: {},
+      name: 'recovery', type: 'strategist', gameMode: 'start', game, autoPlay: headless, llmPlayers: {},
     }, manager as any, { seatingMap: {}, rotation: 0, seedIndex: 0, claimedAt: 'trivial' }, headless);
     const started = s.start();
     await vi.waitFor(() => expect(mcp.connect).toHaveBeenCalled());
     return { s, manager, started };
   }
+
+  it.each([true, false])('applies tactics before releasing play (headless: %s)', async headless => {
+    const { s, started } = await launch(headless, { tacticalInference: 1 });
+    try {
+      await gameSwitched(s, 0);
+      const scripts = luaScripts();
+      const applied = scripts.findIndex(script => script.includes('SetStrategistTactics('));
+      expect(applied).toBeGreaterThanOrEqual(0);
+      expect(scripts.findIndex(script => script.includes('SetPausePlayer(-1)'))).toBeGreaterThan(applied);
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('reapplies tactics once before resuming the same checkpoint', async () => {
+    const { s, started } = await launch(true, { tacticalInference: 1 });
+    try {
+      await gameSwitched(s, 4);
+      await standalone.onGameExit.mock.calls.at(-1)![0](1);
+      await (s as any).handleDLLConnected({ gameID: 'G1' });
+      const applied = luaScripts().filter(script => script.includes('SetStrategistTactics('));
+      expect(applied).toHaveLength(2);
+      expect(applied[0]).toEqual(applied[1]);
+      expect(luaScripts().at(-1)).toContain('SetPausePlayer(-1)');
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('leaves launch tactics behind when a desktop restart is later recovered', async () => {
+    const { s, started } = await launch(false, { tacticalInference: 1 });
+    try {
+      await gameSwitched(s, 0, 'G1');
+      await gameSwitched(s, 0, 'G2');
+      (s as any).state = 'recovering';
+      await (s as any).handleDLLConnected({ gameID: 'G2' });
+
+      expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2' });
+      const applied = luaScripts().filter(script => script.includes('SetStrategistTactics('));
+      expect(applied).toEqual([expect.stringContaining('"G1"')]);
+    } finally {
+      await s.shutdown();
+      await started;
+    }
+  });
+
+  it('stops desktop setup before unpause if the DLL refuses tactics', async () => {
+    const { s, started } = await launch(false, { tacticalInference: 1 });
+    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: false }));
+    const rejected = expect(started).rejects.toThrow();
+    await gameSwitched(s, 0);
+    await rejected;
+    expect(luaScripts().some(script => script.includes('SetPausePlayer(-1)'))).toBe(false);
+    await s.shutdown();
+  });
 
   it('reports failed standalone shutdown after archiving and still releases all resources', async () => {
     const { s, manager, started } = await launch();

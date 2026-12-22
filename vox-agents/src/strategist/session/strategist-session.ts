@@ -25,7 +25,7 @@ import { Strategist } from "../strategist.js";
 import { formatModelReference } from "../../agents/models/model-reference.js";
 import path from "node:path";
 import { voxCivilization } from "../../game/vox-civilization.js";
-import { resolveGameSettings, type ResolvedGameSettings } from "../../game/game-settings.js";
+import { tacticalInferenceProblem, resolveGameSettings, type ResolvedGameSettings } from "../../game/game-settings.js";
 import { setTimeout } from 'node:timers/promises';
 import { VoxSession } from "../../agents/runtime/vox-session.js";
 import { sessionRegistry } from "../../agents/runtime/session-registry.js";
@@ -48,6 +48,7 @@ import { writeGameReference } from '../../knowledge/reference.js';
 import { workspaceNodeSupported } from '../../agents/workspace/player-workspace.js';
 import {
   autoPlayTurnLimit,
+  buildTacticsLua,
   buildNonFreshTransitionLua,
   buildObserverOverrideLua,
   buildStrategicViewLua,
@@ -87,6 +88,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * checked the game ID. While set, a new game ID comes from crash recovery, not the player.
    */
   private recoveryPending = false;
+  private resuming?: Promise<void>;
   /** Whether the bound game was a player restart whose seeds differ from the claim's fixed seeds. */
   private seedMismatch = false;
   /** Number of different-ID game switches in progress. recoverGame waits for none. */
@@ -266,10 +268,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       const luaScript = this.config.gameMode === 'start' ? 'StartGame.lua' :
         this.config.gameMode === 'wait' ? 'LoadMods.lua' : 'LoadGame.lua';
+
       // Check the new-game settings first, so a bad config never starts a game. A loaded save keeps its own.
       if (luaScript === 'StartGame.lua') {
         this.gameSettings = resolveGameSettings(this.config, this.seatingClaim?.seatingMap);
         logger.info(`Resolved game settings for ${this.gameSettings.majors} players`, this.gameSettings);
+      } else {
+        const problem = tacticalInferenceProblem(this.config);
+        if (problem) throw new Error(problem);
       }
 
       // Verify every model reference reachable through each configured seat before launching Civ V.
@@ -309,7 +315,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       // The seed set comes from the (always-present) seating claim; trivial
       // mode supplies seedSets[0] directly, cycle mode picks per cell.
-      const started = await this.host.startGame(luaScript, isVisualMode(this.config.production), this.seatingClaim?.seeds, this.gameSettings);
+      const started = await this.launchGame(luaScript, this.gameSettings);
       if (!started) {
         throw new Error('Failed to start Civilization V');
       }
@@ -394,6 +400,35 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       if (!this.standalone) await voxCivilization.restoreLaunchSettings();
       sessionRegistry.unregister(this.id);
       throw error;
+    }
+  }
+
+  /** On a load only the logging request goes to the launcher. */
+  private launchGame(script: string, settings?: ResolvedGameSettings): Promise<boolean> {
+    const visual = isVisualMode(this.config.production);
+    if (!settings && this.config.game?.dllLogging) {
+      return this.host.startGame(script, visual, undefined, undefined, true);
+    }
+    return this.host.startGame(script, visual, this.seatingClaim?.seeds, settings);
+  }
+
+  /** Stop setup on refusal so the session cannot play with different tactical rules. */
+  private async applyTactics(gameID: string): Promise<boolean> {
+    const script = this.gameSettings && buildTacticsLua(this.gameSettings, gameID, this.standalone?.prefix);
+    if (!script) return true;
+    try {
+      const response = unwrapMcpResponse(await mcpClient.callTool("lua-executor", {
+        Script: script, Target: "client",
+      }, { retry: false, emitToolError: false }), "lua-executor");
+      if (!response.Success || response.Result !== true) {
+        throw new Error(response.Error ? JSON.stringify(response.Error) : 'Could not verify the game for tactical settings');
+      }
+      return !this.abortController.signal.aborted;
+    } catch (error) {
+      this.retryable = false;
+      this.failSession(error);
+      await this.host.killGame();
+      return false;
     }
   }
 
@@ -936,6 +971,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // Only the first game an automated new-game launch binds was started from these settings.
     const request = playerRestart ? undefined : this.pendingGameRequest;
     this.pendingGameRequest = undefined;
+    if (!request) this.gameSettings = undefined;
     // Invalidate queued diplomacy work before any await can yield into the new
     // MCP database. Existing tasks re-check this generation after every await.
     this.ingameBridge.resetForGame(params.gameID);
@@ -1009,6 +1045,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // a bad experiment never produces usable-looking data.
     if (!await this.verifyRandomSeeds(playerRestart)) return;
 
+    if (request && !await this.applyTactics(params.gameID)) return;
     await this.writeConfiguredSeedMetadata();
     if (request) await this.recordGameRequest(params.gameID, request);
     await this.observeGameSettings();
@@ -1489,8 +1526,18 @@ return false`,
    * state, or while a switch to a different game ID is in progress: that
    * switch verifies the seeds and then sends the transition itself.
    */
-  private async recoverGame(): Promise<void> {
+  private recoverGame(): Promise<void> {
+    if (this.resuming) return this.resuming;
+    if (this.state !== 'recovering' || this.pendingSwitches) return Promise.resolve();
+    this.resuming = this.resumeRecoveredGame().finally(() => { this.resuming = undefined; });
+    return this.resuming;
+  }
+
+  /** A duplicate DLLConnected must wait for the same settings check and unpause. */
+  private async resumeRecoveredGame(): Promise<void> {
     if (this.state === 'recovering' && this.pendingSwitches === 0) {
+      if (!this.standalone) await voxCivilization.restoreLaunchSettings();
+      if (this.lastGameID && !await this.applyTactics(this.lastGameID)) return;
       logger.warn(`Game successfully recovered from crash, resuming play... (autoplay: ${this.config.autoPlay})`);
       this.onStateChange('running');
       await this.obsCall('resumeProduction', () => this.production!.resume());
@@ -1778,8 +1825,7 @@ return false`,
     // The active claim's seeds stay valid across the crash/recovery boundary,
     // so the recovered run stays on the same cycle cell. A fresh retry passes
     // the same settings object as the first launch, so it starts the same game.
-    const started = await this.host.startGame(luaScript, isVisualMode(this.config.production), this.seatingClaim?.seeds,
-      retryFresh ? this.gameSettings : undefined);
+    const started = await this.launchGame(luaScript, retryFresh ? this.gameSettings : undefined);
     if (started) this.armGameRequest(luaScript);
     if (this.standalone && started) this.armReconnectTimer();
 

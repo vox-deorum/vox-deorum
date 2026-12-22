@@ -1,3 +1,4 @@
+import { buildTacticsLua } from '../../../src/game/control-lua.js';
 import { describe, expect, it } from 'vitest';
 import { majorSeats, resolveGameSettings, tacticalInferenceProblem } from '../../../src/game/game-settings.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
@@ -11,18 +12,35 @@ function seats(count: number): Record<number, { strategist: string }> {
 const resolve = (game?: GameSettingsConfig, mapScript?: string) =>
   resolveGameSettings({ llmPlayers: seats(8), game, mapScript });
 
-it('rejects a decoder override on desktop even without inference settings', () => {
-  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalDecoder: 'outcome' } }, false))
-    .toMatch(/game\.tacticalDecoder/);
+it.each([0, 1])('moves only the learned player to seat %i on both hosts', id => {
+  const config = {
+    llmPlayers: {
+      0: { strategist: 'none-strategist', tacticalInference: true },
+      1: { strategist: 'none-strategist' },
+    },
+    game: { difficulty: 'Prince', tacticalSearchDifficulty: 'Deity', tacticalDecoder: 'outcome' as const,
+      civilizations: { 0: 'CIVILIZATION_ROME' } },
+  };
+  expect(tacticalInferenceProblem(config)).toBeUndefined();
+  expect(tacticalInferenceProblem({ ...config, gameMode: 'load' })).toBeDefined();
+  const settings = resolveGameSettings(config, { 0: id, 1: 1 - id });
+  expect(settings.civilizations[0].seat).toBe(0);
+  expect(settings.tacticalInferencePlayers).toEqual([id]);
+  for (const prefix of [undefined, 'vd-test']) {
+    expect(buildTacticsLua(settings, 'G1', prefix)).toContain(
+      `SetStrategistTactics(3, ${1 << id}, 2, 0, 0, "HANDICAP_DEITY", true)`);
+  }
 });
 
-it('rejects ranked decoder tuning on desktop, naming the field', () => {
-  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalDecoder: 'outcome-ranked' } }, false))
-    .toMatch(/game\.tacticalDecoder/);
-  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalCandidates: 4 } }, false))
-    .toMatch(/game\.tacticalCandidates/);
-  expect(tacticalInferenceProblem({ llmPlayers: seats(2), game: { tacticalTemperature: 0.7 } }, false))
-    .toMatch(/game\.tacticalTemperature/);
+it('distinguishes native comparisons, global off, decoder-only and no overrides', () => {
+  const native = resolveGameSettings({ llmPlayers: { 0: { strategist: 'none-strategist', tacticalInference: false } } });
+  expect(buildTacticsLua(native, 'G')).toContain('(0, 0, 0, 0, 0, nil, true)');
+  expect(buildTacticsLua(resolve({ tacticalInference: 0 }), 'G')).toContain('(0, 0, 0, 0, 0, nil, false)');
+  expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-ranked', tacticalTemperature: 0.75 }), 'G'))
+    .toContain('(-1, 0, 3, 4, 0.75, nil, false)');
+  expect(buildTacticsLua(resolve(), 'G')).toBeUndefined();
+  expect(() => resolve({ tacticalSearchDifficulty: 'Unknown' })).toThrow(/tacticalSearchDifficulty/);
+  expect(() => resolve(JSON.parse('{"dllLogging":1}'))).toThrow(/dllLogging/);
 });
 
 describe('resolveGameSettings', () => {

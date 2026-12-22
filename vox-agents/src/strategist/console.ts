@@ -184,7 +184,7 @@ if (headless && (isWaitMode || !sessionConfig.autoPlay || isHumanControl(session
   process.exit(1);
 }
 
-const hostError = retentionProblem(sessionConfig, headless) ?? tacticalInferenceProblem(sessionConfig, headless);
+const hostError = retentionProblem(sessionConfig, headless) ?? tacticalInferenceProblem(sessionConfig);
 if (hostError) {
   logger.error(hostError);
   process.exit(1);

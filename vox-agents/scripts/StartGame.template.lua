@@ -111,6 +111,9 @@ local function applyPreGame(PreGame, GameInfo, ids)
     PreGame.SetWorldSize(ids.mapSize)
     PreGame.SetNumMinorCivs(gameSettings.cityStates)
   end
+  -- Match standalone's active game-data default, independently of inference.
+  local tactical = GameInfo.GameOptions["GAMEOPTION_VOX_TACTICAL_SEARCH"]
+  PreGame.SetGameOption("GAMEOPTION_VOX_TACTICAL_SEARCH", tactical ~= nil and isTrue(tactical.Default))
   if ids.difficulty then PreGame.SetHandicap(0, ids.difficulty) end
   if ids.speed then PreGame.SetGameSpeed(ids.speed) end
   if ids.victories then

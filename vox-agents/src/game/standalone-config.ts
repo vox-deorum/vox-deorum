@@ -22,8 +22,9 @@ interface StandaloneOptions {
   autosaveDir: string;
   prefix: string;
   seeds?: Required<RandomSeedsConfig>;
-  /** Original game settings. Only the private database override also applies on recovery. */
+  /** Original new-game setup. */
   settings?: ResolvedGameSettings;
+  dllLogging?: boolean;
   loadSave?: string;
   /** Convert native absolute paths to what the server reads. Windows passes them through. */
   toGamePaths?: (paths: string[]) => Promise<string[]>;
@@ -172,37 +173,6 @@ export function newGameSettings(dbPath: string, settings: ResolvedGameSettings):
   }
 }
 
-/** Set the scorer and its required loop in this launch's copy, adding rows missing from older builds. */
-function applyTacticalInference(
-  file: string, mode: number | undefined, players?: number[], decoder?: ResolvedGameSettings['tacticalDecoder'],
-  candidates?: number, temperature?: number,
-): void {
-  const db = new Database(file, { fileMustExist: true });
-  try {
-    const update = db.prepare('UPDATE CustomModOptions SET Value = ? WHERE Name = ?');
-    const insert = db.prepare('INSERT INTO CustomModOptions (Value, Name) VALUES (?, ?)');
-    /** Preserve any other columns on existing options. */
-    function set(name: string, value: number): void {
-      if (!update.run(value, name).changes) insert.run(value, name);
-    }
-    // GameDecoder in CvTacticalInference reads 1 for greedy, 2 for row-outcome and 3 for outcome-ranked.
-    if (decoder !== undefined) {
-      set('VOX_TACTICAL_DECODER', decoder === 'greedy' ? 1 : decoder === 'outcome' ? 2 : 3);
-      if (decoder === 'outcome-ranked') {
-        if (candidates !== undefined) set('VOX_TACTICAL_CANDIDATES', candidates);
-        if (temperature !== undefined) set('VOX_TACTICAL_TEMPERATURE', temperature);
-      }
-    }
-    if (mode === undefined) return;
-    set('VOX_TACTICAL_INFERENCE', mode);
-    // VP64 private mode 3 reads one bit per actual major seat (at most 22).
-    if (players) set('VOX_TACTICAL_INFERENCE_MASK', players.reduce((mask, id) => mask | (1 << id), 0));
-    if (mode !== 0 || players) set('VOX_TACTICAL_OPERATIONAL_LOOP', 1);
-  } finally {
-    db.close();
-  }
-}
-
 /** Absolute server settings that the Wine boundary must convert. */
 const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', 'db_dll', 'loc_dll',
   'autosave_dir', 'lua_probe', 'load_save'];
@@ -214,18 +184,6 @@ const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', '
  */
 export async function prepareStandalone(options: StandaloneOptions): Promise<{ executable: string; configPath: string }> {
   const { runDir, loadSave, seeds, gameData } = options;
-  const players = options.settings?.tacticalInferencePlayers;
-  const inference = players ? (players.length ? 3 : 0) : options.settings?.tacticalInference;
-  const decoder = options.settings?.tacticalDecoder;
-  const candidates = options.settings?.tacticalCandidates;
-  const temperature = options.settings?.tacticalTemperature;
-  if ((inference !== undefined || decoder !== undefined || candidates !== undefined || temperature !== undefined) && isPortable()) {
-    const field = decoder !== undefined ? 'game.tacticalDecoder'
-      : candidates !== undefined ? 'game.tacticalCandidates'
-        : temperature !== undefined ? 'game.tacticalTemperature'
-          : players ? 'llmPlayers[].tacticalInference' : 'game.tacticalInference';
-    throw new Error(`${field} requires Windows with --headless.`);
-  }
   if (!/^[a-zA-Z0-9_-]+$/.test(options.prefix)) throw new Error('Invalid standalone autosave prefix');
   if (!gameData) throw new Error('A standalone game requires a game data snapshot');
   const bin = portableLayout().bin;
@@ -245,10 +203,6 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   checkGameDatabases(db, localization,
     `This game's game data snapshot in ${source} is damaged, so the game cannot continue. Start a new game.`);
 
-  if (inference !== undefined || decoder !== undefined || candidates !== undefined || temperature !== undefined) {
-    applyTacticalInference(db, inference, players, decoder, candidates, temperature);
-  }
-
   const settings: Record<string, string | number> = {
     run_dir: runDir, game_dir: game, db, loc_db: localization,
     dll: join(bin, serverFiles.dll), lua_dll: join(bin, serverFiles.lua_dll),
@@ -258,7 +212,7 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
     autosave_dir: options.autosaveDir, autosave_prefix: options.prefix,
     lua_probe: join(runDir, 'host.lua')
   };
-  if (options.retention?.logs === 'dll') settings.dll_logs = 1;
+  if (options.dllLogging || options.settings?.dllLogging || options.retention?.logs === 'dll') settings.dll_logs = 1;
   const mods = loadSave ? [] : gameData.saveMods;
   if (loadSave) {
     settings.load_save = loadSave;
