@@ -5,8 +5,6 @@ import path from 'path';
 import { schemaDirectory, eventSchemaFiles } from './schema-files.js';
 import ts from 'typescript';
 
-const dir = schemaDirectory;
-
 // Parse TypeScript file to extract property names and detect array types
 function extractPropertyNames(filePath) {
   const sourceCode = fs.readFileSync(filePath, 'utf8');
@@ -19,52 +17,22 @@ function extractPropertyNames(filePath) {
 
   const properties = [];
 
-  /** Detect arrays through chained Zod calls. */
-  function isArrayType(node) {
-    // Check if this is z.array() or z.number().array() or similar
-    if (ts.isCallExpression(node)) {
-      if (ts.isPropertyAccessExpression(node.expression) &&
-          ts.isIdentifier(node.expression.name) &&
-          node.expression.name.text === 'array') {
-        return true;
-      }
-      // Check for chained calls like z.number().array()
-      if (ts.isPropertyAccessExpression(node.expression)) {
-        return isArrayType(node.expression.expression);
-      }
+  /** Detect a Zod type method through chained calls, including boolean unions. */
+  function hasType(node, method) {
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
+      return false;
     }
-    return false;
-  }
-
-  /** Detect booleans through unions and chained Zod calls. */
-  function isBooleanType(node) {
-    // Check if this is z.boolean()
-    if (ts.isCallExpression(node)) {
-      if (ts.isPropertyAccessExpression(node.expression) &&
-          ts.isIdentifier(node.expression.name) &&
-          node.expression.name.text === 'boolean') {
-        return true;
-      }
-      // Check for z.union([...]) that contains boolean
-      if (ts.isPropertyAccessExpression(node.expression) &&
-          ts.isIdentifier(node.expression.name) &&
-          node.expression.name.text === 'union') {
-        // Check if any of the union members is a boolean
-        if (node.arguments.length > 0 && ts.isArrayLiteralExpression(node.arguments[0])) {
-          const unionArray = node.arguments[0];
-          for (const element of unionArray.elements) {
-            if (isBooleanType(element)) {
-              return true;
-            }
-          }
-        }
-      }
-      // Check for chained calls like z.boolean().optional() or z.union(...).transform()
-      if (ts.isPropertyAccessExpression(node.expression)) {
-        return isBooleanType(node.expression.expression);
-      }
+    const { expression } = node;
+    const name = ts.isIdentifier(expression.name) ? expression.name.text : '';
+    if (name === method) {
+      return true;
     }
-    return false;
+    if (method === 'boolean' && name === 'union' &&
+        node.arguments.length > 0 && ts.isArrayLiteralExpression(node.arguments[0]) &&
+        node.arguments[0].elements.some(element => hasType(element, method))) {
+      return true;
+    }
+    return hasType(expression.expression, method);
   }
 
   /** Collect properties from each object schema in source order. */
@@ -80,21 +48,10 @@ function extractPropertyNames(filePath) {
       // Check if it's an object literal
       if (ts.isObjectLiteralExpression(arg)) {
         arg.properties.forEach(prop => {
-          if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) {
-            const propName = prop.name.text;
-            const isArray = isArrayType(prop.initializer);
-            const isBoolean = isBooleanType(prop.initializer);
-
-            // Add prefix based on type
-            let finalName = propName;
-            if (isArray) {
-              finalName = `*${propName}`;
-            } else if (isBoolean) {
-              finalName = `!${propName}`;
-            }
-
-            properties.push(finalName);
-          }
+          if (!ts.isPropertyAssignment(prop) || !ts.isIdentifier(prop.name)) return;
+          const name = prop.name.text;
+          const prefix = hasType(prop.initializer, 'array') ? '*' : hasType(prop.initializer, 'boolean') ? '!' : '';
+          properties.push(`${prefix}${name}`);
         });
       }
     }
@@ -114,28 +71,18 @@ const eventMapEntries = [];
 
 files.forEach(file => {
   const basename = path.basename(file, '.ts');
-  const filePath = path.join(dir, file);
+  const filePath = path.join(schemaDirectory, file);
 
+  let properties = [];
   try {
-    const properties = extractPropertyNames(filePath);
-    const varName = `props_${basename}`;
-
-    if (properties.length > 0) {
-      const propsQuoted = properties.map(p => `"${p}"`);
-      // Static array inside function with NULL terminator
-      eventArrayDefinitions.push(`    static const char* ${varName}[] = {${propsQuoted.join(', ')}, NULL};`);
-      eventMapEntries.push(`        schemas["${basename}"] = ${varName};`);
-    } else {
-      // Empty event - just NULL
-      eventArrayDefinitions.push(`    static const char* ${varName}[] = {NULL};`);
-      eventMapEntries.push(`        schemas["${basename}"] = ${varName};`);
-    }
+    properties = extractPropertyNames(filePath);
   } catch (error) {
     console.warn(`Warning: Could not parse ${file}: ${error.message}`);
-    const varName = `props_${basename}`;
-    eventArrayDefinitions.push(`    static const char* ${varName}[] = {NULL};`);
-    eventMapEntries.push(`        schemas["${basename}"] = ${varName};`);
   }
+  const varName = `props_${basename}`;
+  const names = [...properties.map(p => `"${p}"`), 'NULL'].join(', ');
+  eventArrayDefinitions.push(`static const char* ${varName}[] = {${names}};`);
+  eventMapEntries.push(`        schemas["${basename}"] = ${varName};`);
 });
 
 // Generate the C++ header file
@@ -161,7 +108,7 @@ const cppContent = `// Auto-generated file - DO NOT EDIT
 #include "CvConnectionSchema.h"
 
 // Static property arrays for each event
-${eventArrayDefinitions.map(def => def.trim()).join('\n')}
+${eventArrayDefinitions.join('\n')}
 
 std::map<std::string, const char**> GetEventSchemas() {
     static std::map<std::string, const char**> schemas;
@@ -177,11 +124,11 @@ ${eventMapEntries.join('\n')}
 `;
 
 // Write the C++ header file
-const headerPath = path.join(dir, 'CvConnectionSchema.h');
+const headerPath = path.join(schemaDirectory, 'CvConnectionSchema.h');
 fs.writeFileSync(headerPath, headerContent, 'utf8');
 
 // Write the C++ implementation file
-const cppPath = path.join(dir, 'CvConnectionSchema.cpp');
+const cppPath = path.join(schemaDirectory, 'CvConnectionSchema.cpp');
 fs.writeFileSync(cppPath, cppContent, 'utf8');
 
 console.log(`✓ Generated CvConnectionSchema.h and CvConnectionSchema.cpp with ${files.length} event schemas`);
