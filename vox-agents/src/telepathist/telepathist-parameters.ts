@@ -32,7 +32,7 @@ export interface TurnSummaryRecord {
 /**
  * Schema for the phase_summaries table in the telepathist database
  */
-export interface PhaseSummaryRecord {
+interface PhaseSummaryRecord {
   fromTurn: number;
   toTurn: number;
   situation: string;
@@ -48,7 +48,7 @@ export interface PhaseSummaryRecord {
  * Schema for the summary_cache table in the telepathist database.
  * Caches LLM-generated summaries of tool results to avoid redundant calls.
  */
-export interface SummaryCacheRecord {
+interface SummaryCacheRecord {
   cacheKey: string;
   result: string;
   model: string;

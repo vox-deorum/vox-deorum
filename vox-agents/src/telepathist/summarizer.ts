@@ -4,7 +4,6 @@
  * General-purpose summarization agent for the telepathist system.
  * Handles all summarization needs: tool result focusing, turn summaries,
  * and phase summaries — driven by a flexible instruction parameter.
- * Replaces the previous TurnSummarizer and PhaseSummarizer agents.
  */
 
 import { createHash } from 'node:crypto';
@@ -60,7 +59,7 @@ export class Summarizer extends VoxAgent<TelepathistParameters, SummarizerInput,
   readonly description = 'General-purpose summarizer for historical data';
   public modelSize = summarizerSize;
 
-  /** Build the archivist system prompt from the shared historian guidelines template. */
+  /** Build the summarizer system prompt from the shared historian guidelines template. */
   public async getSystem(
     params: TelepathistParameters,
     _input: SummarizerInput,

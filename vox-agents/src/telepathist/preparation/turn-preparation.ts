@@ -59,8 +59,7 @@ export async function prepareTurnSummaries(
     turnsToSummarize.map((turn, i) =>
       limit(() =>
         // Each concurrent turn runs in its own root with its own `turn` override, abort signal,
-        // and token sink, composing over the base parameters. `parameters` below is the run's
-        // composed view (carrying this turn), replacing the old `{ ...parameters, turn }` copy.
+        // and token sink. The run's parameters reflect that turn.
         context.withRun({ overrides: { turn }, streamProgress }, async (run) => {
         const parameters = run.parameters;
         context.streamProgress?.(`Analyzing turn ${turn} (${i + 1}/${turnsToSummarize.length})...`);
