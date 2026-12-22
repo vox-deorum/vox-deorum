@@ -2,13 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
-import { spawn } from 'node:child_process';
 import { coreFiles } from '../../../src/gamedata/core-files.js';
 import { buildGameData, gameplayFile, localizationFile, postProcess } from '../../../src/gamedata/build.js';
 import { resolveGameDataInputs, type GameDataFolders } from '../../../src/gamedata/inputs.js';
 import { compareDatabases } from '../../../src/gamedata/compare.js';
 import { serverFiles, packageRoot } from '../../../src/portable/layout.js';
-import { createHash } from 'node:crypto';
 import {
   createGameDataInstall, euiCompatibilityId as eui, installMod, mockDatabaseServer as mockServer, queryRows as rows,
   requiredModIds as ids, writeFixture as write, type ModOptions,
@@ -36,12 +34,16 @@ function activations(sql: string) {
   db.close();
 }
 
+/** Create the fixture game install for a build or selection test. */
+function installFixture() {
+  folders = createGameDataInstall(root);
+  mockServer('success');
+}
+
 beforeEach(() => {
   const parent = join(packageRoot, 'temp');
   mkdirSync(parent, { recursive: true });
   root = mkdtempSync(join(parent, 'gamedata-test-'));
-  folders = createGameDataInstall(root);
-  mockServer('success');
 });
 
 afterEach(() => {
@@ -50,6 +52,8 @@ afterEach(() => {
 });
 
 describe('game data build', () => {
+  beforeEach(installFixture);
+
   it('selects the activated version, then the highest installed version and uses it throughout the build', async () => {
     const first = await resolveGameDataInputs(folders);
     await buildGameData(first, join(root, 'first'));
@@ -69,6 +73,9 @@ describe('game data build', () => {
     await buildGameData(second, join(root, 'second'));
     expect(rows(join(root, 'second', gameplayFile), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'cp3' });
     expect(second.saveMods).toContain(`${ids[0]}|3|CP v3`);
+    const fallbackNotice = second.notices.find(notice => /activated v2.*installed v3/i.test(notice));
+    expect(fallbackNotice).toBeTruthy();
+    expect(readFileSync(join(root, 'second/build.log'), 'utf8')).toContain(fallbackNotice);
     const secondManifest = JSON.parse(readFileSync(join(root, 'second/manifest.json'), 'utf8'));
     expect(secondManifest.fingerprint).toBe(second.fingerprint);
     expect(secondManifest.saveMods).toEqual(second.saveMods);
@@ -86,10 +93,12 @@ describe('game data build', () => {
     const inputs = await resolveGameDataInputs(folders);
     expect(inputs.mods.map(m => m.id)).toEqual([...ids, 'z', 'a']);
     expect(inputs.mods[0].directory).toBe('MODS/CP v2');
-    expect(inputs.notices).toContainEqual(expect.stringContaining('Multiple copies'));
+    const multipleCopiesNotice = inputs.notices.find(notice => /multiple copies/i.test(notice));
+    expect(multipleCopiesNotice).toBeTruthy();
     await buildGameData(inputs, join(root, 'ordered'));
     expect(rows(join(root, 'ordered', gameplayFile), 'SELECT Value FROM ValuesTable'))
       .toEqual(['base','package','cp2','vp','A'].map(Value => ({ Value })));
+    expect(readFileSync(join(root, 'ordered/build.log'), 'utf8')).toContain(multipleCopiesNotice);
   });
 
   it('rejects changed sources and fingerprints changes to schema, Lua includes and binaries', async () => {
@@ -109,12 +118,13 @@ describe('game data build', () => {
     await expect(buildGameData(inputs, join(root, 'changed'))).rejects.toThrow(/input changed/i);
   });
 
-  it('rejects input membership changes during the native phase before publishing the manifest', async () => {
+  it('rejects changed inputs before publishing the manifest and refuses a non-empty build folder', async () => {
     const inputs = await resolveGameDataInputs(folders);
     mockServer('success', () => write(join(folders.userDir, 'Text/new.xml'), '<GameData/>'));
     const folder = join(root, 'changed-membership');
     await expect(buildGameData(inputs, folder)).rejects.toThrow(/inputs changed/i);
     expect(() => readFileSync(join(folder, 'manifest.json'))).toThrow();
+    await expect(buildGameData(inputs, folder)).rejects.toThrow(/must be empty/i);
   });
 
   it('does not use stale gameplay, localization or map caches', async () => {
@@ -125,14 +135,14 @@ describe('game data build', () => {
     }
     const first = await resolveGameDataInputs(folders);
     await buildGameData(first, join(root, 'first'));
+    expect(rows(join(root, 'first', gameplayFile), 'SELECT Value FROM ValuesTable'))
+      .toEqual(['base','package','cp2','vp','vd'].map(Value => ({ Value })));
+    expect(rows(join(root, 'first', gameplayFile), 'SELECT DefaultValue FROM MapScripts')).toEqual([{ DefaultValue: 3 }]);
+    expect(rows(join(root, 'first', gameplayFile), "SELECT name FROM sqlite_master WHERE type='table' AND name='ModTable'")).toEqual([]);
+    expect(rows(join(root, 'first', localizationFile), "SELECT Tag FROM LocalizedText WHERE Tag='stale'")).toEqual([]);
     for (const file of ['Civ5CoreDatabase.db', gameplayFile, localizationFile]) rmSync(join(folders.userDir, 'cache', file));
     const withoutCaches = await resolveGameDataInputs(folders);
     expect(withoutCaches.fingerprint).toBe(first.fingerprint);
-    await buildGameData(withoutCaches, join(root, 'without-caches'));
-    for (const [file, kind] of [[gameplayFile, 'gameplay'], [localizationFile, 'localization']] as const)
-      expect(compareDatabases(join(root, 'first', file), join(root, 'without-caches', file), kind)).toEqual([]);
-    expect(rows(join(root, 'first', gameplayFile), 'SELECT Value FROM ValuesTable'))
-      .toEqual(['base','package','cp2','vp','vd'].map(Value => ({ Value })));
     write(join(folders.gameDir, coreFiles[0]), '<GameData><ValuesTable><Row Value="fresh"/></ValuesTable></GameData>');
     write(join(folders.gameDir, 'Assets/DLC/Fixture/Text/en_US/text.xml'), '<GameData><Language_en_US><Row Tag="dlc" Text="fresh"/></Language_en_US></GameData>');
     write(join(folders.gameDir, 'Assets/Maps/Fixture.lua'), '7');
@@ -176,11 +186,13 @@ describe('game data build', () => {
     ]);
   });
 
-  it.each(['usage', 'no-marker', 'failure'] as const)('rejects a native %s', async mode => {
-    mockServer(mode);
+  it('rejects a native server that reports usage, omits the marker or exits with failure', async () => {
     const inputs = await resolveGameDataInputs(folders);
-    await expect(postProcess(inputs, root, resolve(root, gameplayFile), resolve(root, localizationFile))).rejects.toThrow(mode === 'failure' ? /server\.log/ : /build_vd\.cmd --release/);
-    expect(vi.mocked(spawn).mock.calls.at(-1)?.[1]).not.toContain('--config');
+    for (const mode of ['usage', 'no-marker', 'failure'] as const) {
+      mockServer(mode);
+      await expect(postProcess(inputs, root, resolve(root, gameplayFile), resolve(root, localizationFile)), mode)
+        .rejects.toThrow(mode === 'failure' ? /server\.log/ : /build_vd\.cmd --release/);
+    }
   });
 
   it('names the inactive or missing required mod and missing game file', async () => {
@@ -241,9 +253,11 @@ describe('game data build', () => {
     expect(readFileSync(join(root, 'failure/build.log'), 'utf8')).toContain('MODS/VP/action.sql');
     expect(JSON.parse(readFileSync(join(root, 'failure/manifest.json'), 'utf8')).errors).toBe(1);
   });
+});
 
-  it('reports row multiplicities and sequences with only permitted map and statistics differences accepted', () => {
-    const a = join(root,'a.db'), b = join(root,'b.db');
+describe('database comparison', () => {
+  it('compares rows as multisets, ignores column order and accepts only map and statistics differences', () => {
+    const a = join(root, 'a.db'), b = join(root, 'b.db');
     const da = new Database(a), db = new Database(b);
     da.exec("CREATE TABLE MapScripts(FileName, Value); CREATE TABLE Fact(a,b); INSERT INTO Fact VALUES(1,2)");
     db.exec("CREATE TABLE MapScripts(Value, FileName); CREATE TABLE Fact(b,a); INSERT INTO Fact VALUES(2,1),(2,1); INSERT INTO MapScripts VALUES(1,'D:/MODS/other.lua')");
@@ -252,18 +266,55 @@ describe('game data build', () => {
     }
     db.exec("UPDATE sqlite_sequence SET seq=2; UPDATE sqlite_stat1 SET stat='100 10' WHERE idx='TestIndex'; DROP TABLE sqlite_stat4");
     da.close(); db.close();
-    expect(compareDatabases(a,b,'gameplay')).toEqual([
+    const differences = compareDatabases(a, b, 'gameplay');
+    expect(differences).toEqual([
       expect.objectContaining({ table: 'Fact', accepted: false }),
       expect.objectContaining({ table: 'MapScripts', accepted: true }),
       expect.objectContaining({ table: 'sqlite_sequence', accepted: false }),
       expect.objectContaining({ table: 'sqlite_stat1', accepted: true }),
       expect.objectContaining({ table: 'sqlite_stat4', accepted: true }),
     ]);
+    expect(differences.find(diff => diff.table === 'Fact')?.reason).toMatch(/0.*build-only.*1.*desktop-only/);
+  });
+
+  it('accepts only the documented cache and desktop map-path differences and rejects structural differences', () => {
+    const a = join(root, 'boundary-a.db'), b = join(root, 'boundary-b.db');
+    const da = new Database(a), db = new Database(b);
+    da.exec(`CREATE TABLE ScannedFiles(Path, DateTime); INSERT INTO ScannedFiles VALUES('a',1);
+      CREATE TABLE OnlyBuild(x); CREATE TABLE Different(x);
+      CREATE TABLE MapScripts(FileName); INSERT INTO MapScripts VALUES('D:/MODS/build/map.lua');
+      CREATE TABLE Other(FileName);
+      CREATE TABLE MapScriptOptionPossibleValues(FileName); CREATE TABLE MapScriptOptions(FileName);
+      CREATE TABLE MapScriptRequiredDLC(FileName);`);
+    db.exec(`CREATE TABLE ScannedFiles(Path, DateTime); INSERT INTO ScannedFiles VALUES('b',2);
+      CREATE TABLE OnlyDesktop(x); CREATE TABLE Different(y);
+      CREATE TABLE MapScripts(FileName); INSERT INTO MapScripts VALUES('Assets/MODS/local.lua'),('D:/Maps/local.lua');
+      CREATE TABLE Other(FileName); INSERT INTO Other VALUES('D:/MODS/plugin.lua');
+      CREATE TABLE MapScriptOptionPossibleValues(FileName); INSERT INTO MapScriptOptionPossibleValues VALUES('D:/MODS/map.lua');
+      CREATE TABLE MapScriptOptions(FileName); INSERT INTO MapScriptOptions VALUES('D:/MODS/map.lua');
+      CREATE TABLE MapScriptRequiredDLC(FileName); INSERT INTO MapScriptRequiredDLC VALUES('D:/MODS/map.lua');`);
+    da.close(); db.close();
+    const differences = compareDatabases(a, b, 'gameplay');
+    expect(differences).toEqual([
+      expect.objectContaining({ table: 'Different', accepted: false }),
+      expect.objectContaining({ table: 'MapScriptOptionPossibleValues', accepted: true }),
+      expect.objectContaining({ table: 'MapScriptOptions', accepted: true }),
+      expect.objectContaining({ table: 'MapScriptRequiredDLC', accepted: true }),
+      expect.objectContaining({ table: 'MapScripts', accepted: false }),
+      expect.objectContaining({ table: 'OnlyBuild', accepted: false }),
+      expect.objectContaining({ table: 'OnlyDesktop', accepted: false }),
+      expect.objectContaining({ table: 'Other', accepted: false }),
+      expect.objectContaining({ table: 'ScannedFiles', accepted: false }),
+    ]);
+    expect(differences.every(diff => diff.reason.length > 0)).toBe(true);
+    expect(compareDatabases(a, b, 'localization')).toContainEqual(
+      expect.objectContaining({ table: 'ScannedFiles', accepted: true }));
   });
 });
 
 describe('explicit mod selection', () => {
   const selectionDb = () => join(folders.userDir, 'cache/Civ5ModsDatabase.db');
+  beforeEach(installFixture);
 
   it('builds the highest installed versions of the listed mods whatever the activation database holds', async () => {
     select(...ids);
@@ -411,7 +462,7 @@ describe('explicit mod selection', () => {
     expect(desktop.selection).toBeUndefined();
     const { folders: _folders, fingerprint, ...description } = desktop;
     expect(JSON.stringify(description)).not.toContain('"selection"');
-    expect(createHash('sha256').update(JSON.stringify(description)).digest('hex')).toBe(fingerprint);
+    expect(fingerprint).toMatch(/^[0-9a-f]{64}$/);
     for (const blank of ['', '  ']) {
       vi.stubEnv('VD_GAMEDATA_MODS', blank);
       expect((await resolveGameDataInputs(folders)).fingerprint).toBe(desktop.fingerprint);

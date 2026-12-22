@@ -21,20 +21,21 @@ it('applies table definitions, mixed operations and SQL in source order', () => 
         <Row Key="b" Value="new"/>
         <Replace Key="b" Value="replacement"/>
       </Example>
-      <Index name="ExampleValue" table="Example"><Column name="Value"/></Index>
+      <Index name="ExampleValue" table="Example" unique="true"><Column name="Value"/></Index>
     </GameData>`));
-    applyDatabaseFile(db, 'data.sql', Buffer.from("UPDATE Example SET Flag=1 WHERE Key='b';"));
+    applyDatabaseFile(db, 'DATA.SQL', Buffer.from("\uFEFFUPDATE Example SET Flag=1 WHERE Key='b';"));
     expect(db.prepare('SELECT Key,Value,Flag FROM Example ORDER BY Key').all()).toEqual([
       { Key: 'a', Value: '005', Flag: 1 }, { Key: 'b', Value: 'replacement', Flag: 1 }
     ]);
     expect(db.prepare("SELECT ID FROM Example WHERE Key='a'").pluck().get()).toBe(0);
+    expect(() => db.prepare("INSERT INTO Example(Key,Value) VALUES('c','005')").run()).toThrow(/UNIQUE constraint failed: Example\.Value/);
   } finally { db.close(); }
 });
 
 it('supports implicit SQLite IDs, empty elements and conditional inserts', () => {
   const db = new Database(':memory:');
   try {
-    applyDatabaseFile(db, 'example.xml', Buffer.from(`<GameData>
+    applyDatabaseFile(db, 'EXAMPLE.XML', Buffer.from(`<GameData>
       <Table name="Example">
         <Column name="ID" type="integer" primarykey="true" autoincrement="true"/>
         <Column name="Key" type="text" unique="true"/>
@@ -55,7 +56,7 @@ it('supports implicit SQLite IDs, empty elements and conditional inserts', () =>
 it('retains successful statements before a failing SQL file', () => {
   const db = new Database(':memory:');
   try {
-    expect(() => applyDatabaseFile(db, 'data.sql', Buffer.from("CREATE TABLE Example(Value); INSERT INTO Example VALUES(1); INSERT INTO Missing VALUES(2); INSERT INTO Example VALUES(3)"))).toThrow();
+    expect(() => applyDatabaseFile(db, 'data.sql', Buffer.from("CREATE TABLE Example(Value); INSERT INTO Example VALUES(1); INSERT INTO Missing VALUES(2); INSERT INTO Example VALUES(3)"))).toThrow(/no such table: Missing/);
     expect(db.prepare('SELECT Value FROM Example').pluck().all()).toEqual([1]);
   } finally { db.close(); }
 });
@@ -64,7 +65,7 @@ it('retains successful operations before a failing XML row', () => {
   const db = new Database(':memory:');
   try {
     db.exec('CREATE TABLE Example(Value INTEGER UNIQUE)');
-    expect(() => applyDatabaseFile(db, 'data.xml', Buffer.from('<GameData><Example><Row Value="1"/><Row Value="1"/><Row Value="2"/></Example></GameData>'))).toThrow();
+    expect(() => applyDatabaseFile(db, 'data.xml', Buffer.from('<GameData><Example><Row Value="1"/><Row Value="1"/><Row Value="2"/></Example></GameData>'))).toThrow(/UNIQUE constraint failed/);
     expect(db.prepare('SELECT Value FROM Example').pluck().all()).toEqual([1]);
   } finally { db.close(); }
 });
@@ -84,8 +85,13 @@ it('deletes only orphan rows referencing the selected parent column', () => {
   const db = new Database(':memory:');
   try {
     db.pragma('foreign_keys = OFF');
-    db.exec('CREATE TABLE Parent(Type TEXT UNIQUE); CREATE TABLE Related(ParentType TEXT REFERENCES Parent(Type)); INSERT INTO Parent VALUES (\'kept\')');
+    db.exec(`CREATE TABLE Parent(Type TEXT UNIQUE, Other TEXT UNIQUE);
+      CREATE TABLE Related(ParentType TEXT REFERENCES Parent(Type));
+      CREATE TABLE OtherRelated(ParentOther TEXT REFERENCES Parent(Other));
+      INSERT INTO Parent VALUES ('kept', 'other');
+      INSERT INTO OtherRelated VALUES ('orphan');`);
     applyDatabaseFile(db, 'example.xml', Buffer.from('<GameData><Related><Row ParentType="deleted"/><Row ParentType="kept"/><Row/></Related><DeleteMissingReferences table="Parent" column="Type"/></GameData>'));
     expect(db.prepare('SELECT ParentType FROM Related ORDER BY rowid').pluck().all()).toEqual(['kept', null]);
+    expect(db.prepare('SELECT ParentOther FROM OtherRelated').pluck().all()).toEqual(['orphan']);
   } finally { db.close(); }
 });
