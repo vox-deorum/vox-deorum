@@ -16,6 +16,7 @@ import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
 
 const logger = createLogger('HTTP');
+const owned = process.env.VD_OWNED_SERVICE === '1' && !!process.send;
 const shutdownUrlFile = process.env.MCP_SHUTDOWN_URL_FILE;
 
 function getShutdownHost(host: string): string {
@@ -221,7 +222,14 @@ export async function startHttpServer(setupSignalHandlers = true): Promise<() =>
 
   try {
     await new Promise<void>((resolve, reject) => {
+      let retried = false;
       const onError = (error: NodeJS.ErrnoException) => {
+        if (owned && error.code === 'EADDRINUSE' && !retried && port) {
+          retried = true;
+          httpServer.once('error', onError);
+          httpServer.listen(0, '127.0.0.1');
+          return;
+        }
         if (error.code === 'EADDRINUSE') {
           reject(new Error(`MCP HTTP server could not listen on ${host}:${port}: address is already in use. This is likely an orphaned mcp-server process.`, { cause: error }));
           return;
@@ -255,6 +263,12 @@ export async function startHttpServer(setupSignalHandlers = true): Promise<() =>
     // Register the tool catalog (kept out of server.ts's import graph; see tools/index.ts)
     registerDefaultTools(mcpServer);
     ready = true;
+    if (owned) {
+      const address = httpServer.address();
+      if (!address || typeof address === 'string') throw new Error('Missing HTTP listener');
+      process.once('disconnect', shutdown);
+      process.send!({ ready: address.port });
+    }
 
     return shutdown;
   } catch (error) {

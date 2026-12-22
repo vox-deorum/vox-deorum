@@ -235,7 +235,7 @@ On Windows, build and prepare the host before starting a game:
 3. Enable Community Patch, Vox Populi and Vox Deorum in Civ V's Mods menu once, then exit. The launch reads this selection but does not need desktop Civ V to load the mods again after they change. To choose the mods without Civ V, set `VD_GAMEDATA_MODS` instead (see [Choosing the mods](#choosing-the-mods)).
 4. If `vox-agents\configs\self-play.json` is absent, create `vox-agents\configs\` if needed and copy `scripts\linux\self-play.json` there. The Windows console resolves a relative `--config` filename under `vox-agents\configs\`, while a checkout keeps the starter under `scripts\linux\`; the portable Linux export places the copy at `vox-agents/configs/self-play.json`. Preserve any local overrides in an existing config. The starter assigns seat 7 to `none-strategist`, sets `autoPlay` to `true` and `repetition` to `1000`, and has no [game settings](#game-settings), so it runs the built-in AI with eight civilizations on the [headless defaults](#defaults).
 
-From the repository root, check two games before running the configured batch of 1,000. For a custom Bridge connection, set `gamepipe_ID` or `gamepipe_TCP_PORT` in the launch environment.
+From the repository root, check two games before running the configured batch of 1,000. The Windows headless launcher chooses a private game ID and TCP port for each run, replacing `gamepipe_ID` and `gamepipe_TCP_PORT`.
 
 ```cmd
 scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 2

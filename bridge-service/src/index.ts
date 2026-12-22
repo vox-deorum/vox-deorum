@@ -21,6 +21,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { createLogger } from './utils/logger.js';
 import { config } from './utils/config.js';
+import { dllConnector } from './services/dll-connector.js';
 import { bridgeService } from './service.js';
 import { getSSEStats } from './routes/events.js';
 import luaRoutes from './routes/lua.js';
@@ -35,6 +36,7 @@ import { pauseManager } from './services/pause-manager.js';
 import * as fs from 'fs/promises';
 
 const logger = createLogger('Index');
+const owned = process.env.VD_OWNED_SERVICE === '1' && !!process.send;
 const shutdownUrlFile = process.env.BRIDGE_SHUTDOWN_URL_FILE;
 let requestShutdown: (() => void) | null = null;
 
@@ -249,7 +251,14 @@ async function startServer(): Promise<void> {
 
     await new Promise<void>((resolve, reject) => {
       // Reject startup if the HTTP listener cannot bind.
-      const handleListenError = (error: Error) => {
+      let retried = false;
+      const handleListenError = (error: NodeJS.ErrnoException) => {
+        if (owned && error.code === 'EADDRINUSE' && !retried && config.rest.port) {
+          retried = true;
+          server.once('error', handleListenError);
+          server.listen(0, '127.0.0.1');
+          return;
+        }
         reject(error);
       };
 
@@ -279,6 +288,18 @@ async function startServer(): Promise<void> {
 
     logger.info('Starting Bridge Service IPC connections...');
     await bridgeService.start();
+    if (owned) {
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Missing HTTP listener');
+      process.once('disconnect', shutdown);
+      // Dashboard-only launches have no strategist tracking the game process.
+      const reportConnection = () => {
+        if (process.connected) process.send!({ connected: dllConnector.isConnected() });
+      };
+      dllConnector.on('connected', reportConnection);
+      dllConnector.on('disconnected', reportConnection);
+      process.send!({ ready: address.port, connected: dllConnector.isConnected() });
+    }
 
     // Handle uncaught exceptions
     process.on('uncaughtException', (error) => {

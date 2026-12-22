@@ -51,6 +51,29 @@ class ProcessManager {
     }
   }
 
+  /** Keep launcher exit keys alongside the strategist's own raw keyboard controls. */
+  listenForExit(mode: string) {
+    if (process.stdin.isTTY && ['webui', 'start', 'strategist', 'headless'].includes(mode)) {
+      logger.info('Q: exit Vox Deorum. K: also close the connected desktop game.');
+      process.stdin.setRawMode(true);
+      let pending: string | undefined;
+      process.stdin.on('data', data => {
+        const key = data.toString().toUpperCase();
+        if (pending) {
+          if (key === 'Y') void this.shutdown(pending);
+          else logger.info('Exit cancelled.');
+          pending = undefined;
+        } else if (key === 'Q' || key === 'K') {
+          pending = key;
+          logger.info(key === 'K' ? 'Exit and close the game? [Y/N]' : 'Exit Vox Deorum? [Y/N]');
+        } else if (key === '\x03' && ['webui', 'start'].includes(mode)) {
+          void this.shutdown('SIGINT');
+        }
+      });
+      this.register('dashboard-input', async () => { process.stdin.setRawMode(false); });
+    }
+  }
+
   /**
    * Execute all registered hooks in order, then exit.
    * A second signal skips the remaining hooks and exits at once.
@@ -66,6 +89,17 @@ class ProcessManager {
 
     logger.info(`Received ${signal}, shutting down gracefully... (press Ctrl+C again to force-quit)`);
 
+    const closeFailed = (error: unknown) => {
+      logger.error(`Could not close Civilization V. Check the game window. ${String(error)}`);
+      process.exitCode = 1;
+    };
+    let closeDesktop;
+    if (signal === 'K' && process.env.VD_LAUNCH_MODE && process.env.VD_LAUNCH_MODE !== 'headless') {
+      const { desktopCloser } = await import('./services.js');
+      const { voxCivilization } = await import('../../game/vox-civilization.js');
+      closeDesktop = await desktopCloser(voxCivilization.getProcessId()).catch(closeFailed);
+    }
+
     for (const [name, hook] of this.hooks) {
       try {
         logger.debug(`Running shutdown hook: ${name}`);
@@ -75,7 +109,22 @@ class ProcessManager {
       }
     }
 
-    process.exit(0);
+    if (process.env.VD_LAUNCH_MODE) {
+      const { stopServices } = await import('./services.js');
+      if (closeDesktop) await closeDesktop().catch(closeFailed);
+      await stopServices();
+      const { finishStoppedInstance } = await import('../../game/instance.js');
+      try { finishStoppedInstance(process.env.VD_INSTANCE_DIR!); }
+      catch (error) { logger.warn('Could not clean launch files', error); }
+      if (process.exitCode && process.stdin.isTTY && !process.env.CI &&
+          ['webui', 'start', 'strategist'].includes(process.env.VD_LAUNCH_MODE)) {
+        const { createInterface } = await import('node:readline/promises');
+        const terminal = createInterface({ input: process.stdin, output: process.stderr });
+        await terminal.question('Press Enter to close.');
+        terminal.close();
+      }
+    }
+    process.exit(process.exitCode ?? 0);
   }
 
   /**

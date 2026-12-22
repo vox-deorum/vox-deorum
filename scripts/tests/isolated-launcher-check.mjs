@@ -1,4 +1,6 @@
 /** Repeatable Windows ownership and discovery check, using no actual game or installed inputs. */
+import ts from 'typescript';
+import { createServer } from 'node:net';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, realpath, writeFile, access, rm } from 'node:fs/promises';
@@ -32,8 +34,18 @@ async function makeCheckout() {
       scripts: { start: service, 'start:dist': service, 'strategist:dist': service },
     }));
   }
-  // These service stand-ins have no build step.
-  await writeFile(join(checkout, 'vox-agents', 'bootstrap.mjs'), '');
+  // Use the real child manager with a short dashboard stand-in and fake children.
+  for (const name of ['agents/runtime/services', 'game/instance', 'game/windows-process']) {
+    const source = await readFile(join(root, 'vox-agents/src', name + '.ts'), 'utf8');
+    const output = join(checkout, 'vox-agents/dist', name + '.js');
+    await mkdir(resolve(output, '..'), { recursive: true });
+    await writeFile(output, ts.transpile(source.replace('vox-deorum-desktop-controller', 'fixture-claim-' + process.pid), { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext }));
+  }
+  for (const name of ['bridge-service', 'mcp-server']) {
+    await mkdir(join(checkout, name, 'dist'));
+    await cp(join(checkout, 'scripts/isolated-service-fixture.mjs'), join(checkout, name, 'dist/index.js'));
+  }
+  await cp(join(root, 'scripts/tests/dashboard-fixture.mjs'), join(checkout, 'vox-agents/bootstrap.mjs'));
   return checkout;
 }
 
@@ -117,6 +129,7 @@ async function launchRegular(name, scenario, args = ['strategist']) {
   const env = {
     ...conflicting(scenario),
     VD_TEST_RUN_DIR: dir,
+    gamepipe_ID: 'fixture_' + process.pid,
     DB_DOCUMENTS_PATH: join(dir, 'Documents'),
     TEMP: join(dir, 'tmp'),
     TMP: join(dir, 'tmp'),
@@ -275,34 +288,31 @@ async function normal(name, scenario, { args = ['strategist', '--headless'], sav
 }
 
 try {
-  // The regular launcher uses the default ports, so exercise it only while they are free.
-  if (defaultOwners().every(pids => pids.length === 0)) {
-    // A clean Vox Agents exit after its batch completes stops MCP and Bridge and exits 0.
-    const completed = await launchRegular('complete', 'vox-complete');
-    const completedServices = await Promise.all(services.map(async name => JSON.parse(await waitFile(completed, name + '.env.json'))));
-    await waitOutput(completed, 'All services started successfully');
-    await writeFile(join(completed.dir, 'vox-finish'), '');
-    await finish(completed, 0);
-    for (const name of ['bridge-service', 'mcp-server']) await access(join(completed.dir, name + '.stopped'));
-    await gone(completedServices.map(service => service.pid));
-    // A failing Vox Agents exit still fails the run with its code and stops the remaining services.
-    const failed = await launchRegular('fail', 'vox-fail');
-    const failedServices = await Promise.all(services.map(async name => JSON.parse(await waitFile(failed, name + '.env.json'))));
-    await waitOutput(failed, 'All services started successfully');
-    await writeFile(join(failed.dir, 'vox-finish'), '');
-    await finish(failed, 1);
-    assert.match(failed.output, /Vox Agents exited unexpectedly \(code 21\)/);
-    for (const name of ['bridge-service', 'mcp-server']) await access(join(failed.dir, name + '.stopped'));
-    await gone(failedServices.map(service => service.pid));
-    // A clean exit by another service still fails the launch.
-    const bridgeExit = await launchRegular('bridge-exit', 'clean-exit');
-    await finish(bridgeExit, 1);
-    assert.match(bridgeExit.output, /Bridge Service exited unexpectedly \(code 0\)/);
-  } else {
-    console.log('Skipping regular launcher checks because a default port is already in use.');
-  }
   defaults = await occupyDefaults();
-  await finish(launch(null), 1);
+  const idle = await launchRegular('idle', 'idle', ['webui']);
+  await waitOutput(idle, 'idle dashboard');
+  await assert.rejects(access(join(idle.dir, 'bridge-service.env.json')));
+  const pipe = createServer(socket => { socket.destroy(); assert.fail('dashboard opened the DLL pipe'); });
+  await new Promise(resolve => pipe.listen('\\\\.\\pipe\\tmp-app.fixture_' + process.pid, resolve));
+  try {
+    await waitOutput(idle, 'ready dashboard');
+    const contender = await launchRegular('contender', 'vox-complete');
+    await finish(contender, 1);
+    assert.match(contender.output, /127\.0\.0\.1:5555/);
+    await writeFile(join(idle.dir, 'vox-finish'), '');
+    await finish(idle, 0);
+  } finally { pipe.close(); }
+  for (const scenario of ['vox-complete', 'vox-fail', 'clean-exit']) {
+    const run = await launchRegular(scenario, scenario);
+    if (scenario === 'clean-exit') {
+      await finish(run, 1);
+      continue;
+    }
+    await waitOutput(run, 'ready dashboard');
+    await writeFile(join(run.dir, 'vox-finish'), '');
+    await finish(run, scenario === 'vox-complete' ? 0 : 21);
+    for (const name of ['bridge-service', 'mcp-server']) await access(join(run.dir, name + '.stopped'));
+  }
   await finish(launch('desktop', '', ['strategist']), 1);
   await finish(launch('wait', '', ['strategist', '--headless', '-w']), 1);
   await finish(launch('keep-open', '', ['strategist', '--headless', '--keep-open']), 1);

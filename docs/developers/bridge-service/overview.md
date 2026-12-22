@@ -65,7 +65,7 @@ The components in `bridge-service/src/services/` are singletons. The DLL connect
 
 ### Discovering the running port
 
-When the port is chosen dynamically, a launcher needs a way to find it without scraping logs. Set the environment variable `BRIDGE_SHUTDOWN_URL_FILE` and the service writes a one-line file with its real shutdown URL (`http://127.0.0.1:<actual-port>/shutdown`) once it is listening. This happens before the service starts its DLL and event-pipe connections, so the launcher can always request shutdown during IPC initialization. Local launchers such as `scripts/vox-deorum.cmd` read that file.
+When the port is chosen dynamically, a launcher needs a way to find it without scraping logs. Set the environment variable `BRIDGE_SHUTDOWN_URL_FILE` and the service writes a one-line file with its real shutdown URL (`http://127.0.0.1:<actual-port>/shutdown`) once it is listening. This happens before the service starts its DLL and event-pipe connections, so the launcher can always request shutdown during IPC initialization. External supervisors can read that file. The Windows dashboard instead forks Bridge, which retries a busy loopback port with port 0 and reports its bound port over child IPC after service initialization. The game can connect later. The dashboard checks for the configured pipe by name only, leaving Bridge as the sole client.
 
 ## Running without the game
 

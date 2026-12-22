@@ -47,7 +47,7 @@ A `config.json` looks like this:
 | `bridgeService.eventPipe.name` | `vox-deorum-events` | `EVENTPIPE_NAME` | Event-pipe identifier. Must match the bridge's `eventpipe.name`. |
 | `database.language` | `auto` | `DB_LANGUAGE` | Language for database text lookups. `auto` follows the game's locale on each verified connection, using `en_US` before a game connects or when its locale is unavailable. An explicit language code overrides automatic selection. See [localization](database/overview.md#localization-and-txt_key-resolution). |
 | `database.documentsPath` | auto-detected | `DB_DOCUMENTS_PATH` | Documents folder holding the game's cache. See below. |
-| `database.gameDataPath` | unset | `DB_GAME_DATA_PATH` | Folder of headless game data snapshots, one subfolder per standalone host. When set, the server ignores the desktop cache and opens the snapshot of each connected game. `scripts\vox-deorum.cmd` sets it to the repository's `temp\runs` when the command includes `--headless`, as in `scripts\vox-deorum.cmd strategist --config self-play.json --headless`; the Linux launcher sets it to the folder's absolute `temp/runs`. A relative path resolves from the working directory. See [headless game data snapshots](database/overview.md#headless-game-data-snapshots). |
+| `database.gameDataPath` | unset | `DB_GAME_DATA_PATH` | Folder of headless game data snapshots, one subfolder per standalone host. When set, the server ignores the desktop cache and opens the snapshot of each connected game. `scripts\vox-deorum.cmd` sets it to the instance's `runs` when the command includes `--headless`, as in `scripts\vox-deorum.cmd strategist --config self-play.json --headless`; the Linux launcher sets it to the folder's absolute `temp/runs`. A relative path resolves from the working directory. See [headless game data snapshots](database/overview.md#headless-game-data-snapshots). |
 | `logging.level` | `info` | `LOG_LEVEL` | One of `error`, `warn`, `info`, `debug`. |
 | `server.name` | `vox-deorum-mcp-server` | `MCP_SERVER_NAME` | Server identity reported over MCP and on `/health`. |
 | `server.version` | `1.0.0` | `MCP_SERVER_VERSION` | Server version reported over MCP and on `/health`. |
@@ -67,7 +67,9 @@ Two environment variables are one-way, because of how `config.ts` combines them:
 - `EVENTPIPE_ENABLED` can only turn the event pipe **on**. It is compared against the string `true`, and any other value falls through to `config.json` and then the default. Setting it to `false` will not disable a pipe that `config.json` enabled.
 - `MCP_CORS_CREDENTIALS` can only turn credentials **off**. It is compared against the string `false`; any other value falls through to `config.json` and then the default.
 
-`MCP_PORT` is not one-way. Set it to `0` to have the operating system assign any free port, which is what the launcher relies on: the server then writes the port it actually bound to `MCP_SHUTDOWN_URL_FILE`. An unparseable value still falls through to `config.json` and then the default.
+The Windows dashboard passes the owned Bridge URL and event pipe to MCP. Its HTTP child retries a busy port with port 0 and reports the actual port over IPC after initialization. Desktop database files can open when the game connects.
+
+`MCP_PORT` is not one-way. Set it to `0` to have the operating system assign any free port, as external supervisors can request: the server then writes the port it actually bound to `MCP_SHUTDOWN_URL_FILE`. An unparseable value still falls through to `config.json` and then the default.
 
 ## Other environment variables
 

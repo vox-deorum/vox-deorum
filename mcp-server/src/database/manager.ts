@@ -196,6 +196,12 @@ export class DatabaseManager {
       return;
     }
 
+    // The owned service must be ready before a desktop game creates its cache.
+    if (process.env.VD_OWNED_SERVICE) {
+      this.initialized = true;
+      return;
+    }
+
     // Open the database files, retrying every 5 seconds until both exist.
     // Enum mappings are built later, once a game connects (see initializeMappings).
     for (;;) {
@@ -585,6 +591,7 @@ export class DatabaseManager {
       logger.warn('Configured database language differs from game locale', { language, gameLanguage: reportedLanguage });
     }
     if (this.gameDataRoot) return await this.checkSnapshot(gameChecksums, language);
+    if (!this.mainDb && process.env.VD_OWNED_SERVICE) await this.openConnections();
     try {
       try {
         await this.initializeMappings(this.publishedOrThrow(), gameChecksums, language);

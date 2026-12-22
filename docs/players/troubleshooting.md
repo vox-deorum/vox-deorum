@@ -5,7 +5,7 @@ Find your symptom below for a quick fix or more detailed steps. For general help
 | Symptom | Most likely fix |
 | --- | --- |
 | [Installer can't find Civilization V](#the-installer-couldnt-find-civilization-v) | Select the game folder in the installer. |
-| [Dashboard doesn't open](#the-dashboard-doesnt-open) | Wait a few seconds, then open `http://localhost:5555`. |
+| [Dashboard doesn't open](#the-dashboard-doesnt-open) | Wait a few seconds, then open the dashboard address shown in the console. |
 | [Startup reports `ERR_PACKAGE_PATH_NOT_EXPORTED`](#startup-reports-a-package-export-error) | Close Vox Deorum and run the installer again. |
 | [Setup rejects a key or can't load models](#setup-rejects-my-key-or-cannot-load-models) | Check the key, your connection, or the model server. |
 | [Codex login doesn't start or finish](#codex-login-doesnt-start-or-finish) | Use the sign-in link and code shown in the dashboard. |
@@ -24,7 +24,7 @@ Install Civilization V through Steam before running the Vox Deorum installer. Th
 
 ## The dashboard doesn't open
 
-Give it a few seconds, then try opening `http://localhost:5555` in your browser. If the dashboard still doesn't open, close any leftover Vox Deorum console windows and launch it again. Keep the new console window open while you play. See [First launch](getting-started.md#first-launch) for the normal startup steps.
+Give it a few seconds, then open the address shown in this launch?s console. If that fails, exit only this launch with Q and start it again. Leave other games and headless runs open. Keep the new console window open while you play. See [First launch](getting-started.md#first-launch) for the normal startup steps.
 
 ## Startup reports a package export error
 
@@ -48,7 +48,7 @@ See [Configuration](configuration.md) for connection options.
 The dashboard and console both show the sign-in link and one-time code. You can use them to sign in from another device.
 
 - **Browser never opened.** Open the link yourself and enter the code, or restart Vox Deorum to begin again.
-- **Port busy.** Vox Deorum tries nearby ports automatically. Startup fails if they're all taken.
+- **Port busy.** The Windows launcher picks a free port automatically. Use the dashboard address printed in its console.
 - **Taking too long.** Vox Deorum waits up to five minutes by default.
 
 If login still fails, the [developer Operations page](../developers/distribution/operations.md) covers running the proxy by hand for diagnosis.

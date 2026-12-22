@@ -79,6 +79,13 @@ export function finishInstance(root: string) {
   return root;
 }
 
+/** Skip cleanup while any child may still be writing. */
+export function finishStoppedInstance(root: string) {
+  const files = readdirSync(root);
+  if (files.includes('starting') || files.some(f => f.startsWith('child-') && !gone(join(root, f)))) return;
+  return finishInstance(root);
+}
+
 /** Reclaim only positively abandoned siblings. Return paths with surviving recovery files. */
 export function reclaimInstances(install: string): string[] {
   const parent = resolve(install, 'temp', 'instances');
@@ -89,9 +96,7 @@ export function reclaimInstances(install: string): string[] {
     const root = join(parent, entry.name);
     try {
       if (!gone(join(root, 'owner'))) continue;
-      const files = readdirSync(root);
-      if (files.includes('starting') || files.some(f => f.startsWith('child-') && !gone(join(root, f)))) continue;
-      recovered.push(finishInstance(root));
+      if (finishStoppedInstance(root)) recovered.push(root);
     } catch { /* Missing evidence or another launch already claimed cleanup. */ }
   }
   return recovered;

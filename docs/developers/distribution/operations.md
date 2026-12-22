@@ -38,7 +38,7 @@ Credentials, configuration, and memory are kept. Proxy state or Codex homes stor
 After optional cache cleanup, it runs these steps in order:
 
 1. `cleanup-data` deletes raw DLL captures from the Civilization V user folder in Documents.
-2. `cleanup-logs` deletes the service logs.
+2. `cleanup-logs` deletes standalone service logs.
 3. `git checkout main --force` resets the checkout onto `main`.
 4. `git pull` updates `main`.
 5. `git submodule update` updates the submodules.
@@ -55,7 +55,7 @@ When the external `recycle` command-line tool is on your `PATH`, the files go to
 
 #### `scripts/cleanup-logs.cmd`
 
-Deletes every file directly under `bridge-service/logs`, `mcp-server/logs`, and `vox-agents/logs` with `del`. These are permanently removed.
+Deletes every file directly under `bridge-service/logs`, `mcp-server/logs`, and `vox-agents/logs` with `del`. These are permanently removed. The script leaves Windows launcher logs under `temp\instances\<id>\` untouched.
 
 #### `scripts/uninstall-mods.cmd`
 
@@ -65,7 +65,7 @@ Other scripts in `scripts/` are covered elsewhere: `vox-deorum.cmd` and building
 
 ## Logs
 
-All three services log through the same Winston setup (each service's own `src/utils/logger.ts`), writing to a `logs/` folder under the service directory:
+Every Windows launcher run, desktop or headless, writes the paths below relative to its own `temp\instances\<id>\` folder. Standalone starts use the installation root instead.
 
 | Service        | Log directory          |
 | -------------- | ---------------------- |

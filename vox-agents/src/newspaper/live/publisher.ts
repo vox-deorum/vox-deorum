@@ -97,6 +97,10 @@ export class LiveNewspaperPublisher {
     if (mcpClient.connected || this.connecting) return;
     this.connecting = true;
     try {
+      if (process.env.VD_LAUNCH_MODE) {
+        const { publisherAwake } = await import('../../agents/runtime/services.js');
+        if (!await publisherAwake() || !this.unsubscribe) return;
+      }
       await mcpClient.connect();
     } catch (error) {
       if (this.unsubscribe) logger.warn('Could not connect the live newspaper to MCP', { error: errorMessage(error) });

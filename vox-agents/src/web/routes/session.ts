@@ -209,6 +209,15 @@ export function createSessionRoutes(): Router {
 
       const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(strategistConfig);
 
+      if (process.env.VD_LAUNCH_MODE) {
+        const { ensureDesktop } = await import('../../agents/runtime/services.js');
+        await ensureDesktop();
+        if (sessionRegistry.hasActiveSession()) {
+          sendError(res, 400, 'A session is already active');
+          return;
+        }
+      }
+
       // Kick off the loop in the background — sessions appear in
       // `sessionRegistry` as the loop creates them (the session lifecycle
       // self-registers/unregisters), so the client polls `/api/session/status`.

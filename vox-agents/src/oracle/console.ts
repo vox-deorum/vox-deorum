@@ -187,9 +187,9 @@ async function main() {
       : `Experiment "${config.experimentName}" complete.`);
   } catch (error) {
     logger.error('Experiment failed:', error);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
-    await processManager.shutdown('main-complete');
+    if (!processManager.isShuttingDown) await processManager.shutdown('main-complete');
   }
 }
 

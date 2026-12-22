@@ -53,6 +53,26 @@ export async function killProcess(
   await commandRunner(`taskkill /F /PID ${pid}`);
 }
 
+/** Identify only the bound game, or a single desktop game when Bridge confirms its connection. */
+export async function desktopTarget(bound: number | null, connected: boolean, run = runCommand) {
+  if (!bound && !connected) throw new Error('No desktop game connection to verify.');
+  const { stdout } = await run('tasklist /FI "IMAGENAME eq CivilizationV*" /FO CSV');
+  const games = parseTasklistCsv(stdout).filter(([image, pid]) =>
+    /^CivilizationV(?:_DX11)?\.exe$/i.test(image) && /^\d+$/.test(pid) && (!bound || Number(pid) === bound));
+  if (games.length !== 1) throw new Error('Could not identify one controlled Civilization V process.');
+  const [image, pid] = games[0];
+  // Keep the original PID across session shutdown. Never switch to another game.
+  return async () => {
+    const stillRunning = async () => {
+      const result = await run(`tasklist /FI "PID eq ${pid}" /FO CSV`);
+      return parseTasklistCsv(result.stdout).some(row => row[1] === pid && row[0] === image);
+    };
+    if (!await stillRunning()) return;
+    await run(`taskkill /F /PID ${pid} /FI "IMAGENAME eq ${image}"`);
+    if (await stillRunning()) throw new Error(`Civilization V (PID ${pid}) is still running.`);
+  };
+}
+
 function parseTasklistCsv(stdout: string): string[][] {
   return stdout
     .trim()

@@ -275,6 +275,10 @@ export async function runReplay(
       logger.info('Using cached MCP tool schemas for replay');
     } else {
       logger.info('Connecting to MCP server for tool schemas...');
+      if (process.env.VD_LAUNCH_MODE) {
+        const { ensureSchemas } = await import('../agents/runtime/services.js');
+        await ensureSchemas();
+      }
       await mcpClient.connect();
       connectedToMcp = true;
       await voxContext.registerTools();

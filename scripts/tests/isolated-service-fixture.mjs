@@ -128,8 +128,23 @@ function start() {
     'mcp-server': process.env.MCP_PORT,
     'vox-agents': process.env.WEBUI_PORT,
   }[service]);
+  if (process.send) {
+    server.once('error', error => {
+      if (error.code !== 'EADDRINUSE') throw error;
+      server.listen(0, '127.0.0.1');
+    });
+    process.once('disconnect', () => {
+      writeFileSync(join(dir, service + '.stopped'), '');
+      server.close();
+    });
+  }
   server.listen(port, '127.0.0.1', () => {
     const url = 'http://127.0.0.1:' + server.address().port + '/shutdown';
+    if (process.send) {
+      writeFileSync(join(dir, service + '.port'), String(server.address().port));
+      process.send({ ready: server.address().port, connected: scenario === 'idle' });
+      return;
+    }
     if (scenario === 'share') {
       // Hold the URL file open for writing so the launcher must retry the sharing violation.
       const fd = openSync(file, 'w');

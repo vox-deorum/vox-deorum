@@ -176,7 +176,8 @@ export function loadConfig(configPath: string = path.join(process.cwd(), 'config
   }
 
   // Build final configuration with environment variable overrides
-  const tcpPort = resolveTcpPort(process.env.gamepipe_TCP_PORT, fileConfig.gamepipe);
+  const tcpPort = process.env.VD_OWNED_SERVICE && !process.env.gamepipe_TCP_PORT
+    ? undefined : resolveTcpPort(process.env.gamepipe_TCP_PORT, fileConfig.gamepipe);
   const pauseMutex = resolvePauseMutex(tcpPort);
   const config: ServiceConfig = {
     rest: {

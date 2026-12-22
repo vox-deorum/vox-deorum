@@ -350,6 +350,11 @@ export class StandaloneHost {
         env.VOX_RL_CAPTURE_ROOT = join(env.VOX_RL_CAPTURE_ROOT!, this.prefix);
         await mkdir(env.VOX_RL_CAPTURE_ROOT, { recursive: true });
       }
+      if (process.env.VD_LAUNCH_MODE === 'headless') {
+        const { releaseGamePort } = await import('../agents/runtime/services.js');
+        await releaseGamePort();
+        if (this.closing) return false;
+      }
       const child = spawnWriter(() => spawn(command, args, {
         cwd: runDir, env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'],
       }));

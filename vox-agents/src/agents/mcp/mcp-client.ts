@@ -19,6 +19,8 @@ import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { EventEmitter } from 'node:events';
 
+import { ensureServices } from '../runtime/services.js';
+
 const logger = createLogger('MCPClient');
 const connectTimeoutMs = 3_600_000;
 const toolTimeoutMs = 660_000;
@@ -105,7 +107,7 @@ export class MCPClient extends EventEmitter {
 
   constructor() {
     super();
-    this.initializeClient();
+    if (!process.env.VD_LAUNCH_MODE) this.initializeClient();
   }
 
   /**
@@ -114,7 +116,7 @@ export class MCPClient extends EventEmitter {
    *
    * @private
    */
-  private initializeClient() {
+  private initializeClient(endpoint?: string) {
     this.healthUrl = undefined;
     this.client = new Client(
       {
@@ -128,7 +130,9 @@ export class MCPClient extends EventEmitter {
       }
     );
 
-    const transportConfig = config.mcpServer.transport;
+    const transportConfig = endpoint
+      ? { ...config.mcpServer.transport, type: 'http', endpoint }
+      : config.mcpServer.transport;
     if (transportConfig.type === 'stdio') {
       if (!transportConfig.command) {
         throw new Error('Command is required for stdio transport');
@@ -295,6 +299,8 @@ export class MCPClient extends EventEmitter {
    * Internal connection logic, called by connect() with deduplication.
    */
   private async _doConnect(): Promise<void> {
+    const endpoint = await ensureServices();
+    if (endpoint) this.initializeClient(endpoint);
     const abortController = new AbortController();
     const timeout = globalThis.setTimeout(() => abortController.abort(), connectTimeoutMs);
 
@@ -417,7 +423,7 @@ export class MCPClient extends EventEmitter {
         }
         await this.client.close();
       } finally {
-        this.initializeClient();
+        if (!process.env.VD_LAUNCH_MODE) this.initializeClient();
       }
       logger.info('Disconnected from MCP server');
     } catch (error) {

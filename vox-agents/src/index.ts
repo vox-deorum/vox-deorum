@@ -3,6 +3,7 @@
  * This file starts the web server and makes agents available through the UI
  */
 
+import { processManager } from './agents/runtime/process-manager.js';
 import { startWebServer } from './web/server.js';
 import { createLogger, logStartup } from './utils/logger.js';
 import config from './agents/config/load.js';
@@ -14,9 +15,6 @@ const voxLogger = createLogger('VoxAgents');
  * Main function to start Vox Agents with Web UI
  */
 async function main() {
-  // Use the centralized logStartup utility
-  logStartup('Vox Agents', '1.0.0', config.webui.port);
-
   try {
     // Check if web UI is enabled
     if (!config.webui.enabled) {
@@ -28,17 +26,19 @@ async function main() {
     const actualPort = await startWebServer({ publishNewspapers: true });
 
     if (actualPort !== null) {
+      logStartup('Vox Agents', '1.0.0', actualPort);
       // Open browser after successful startup
-      const url = `http://localhost:${actualPort}`;
+      const url = `http://127.0.0.1:${actualPort}`;
       voxLogger.info(`Opening GUI at ${url}...`);
 
       // Dynamic import to handle ESM module
       const open = (await import('open')).default;
-      await open(url);
+      await open(url).catch(() => voxLogger.warn('Open the dashboard in your browser: ' + url));
     }
   } catch (error) {
     voxLogger.error('Failed to start Vox Agents:', error);
-    process.exit(1);
+    process.exitCode = 1;
+    if (!processManager.isShuttingDown) await processManager.shutdown('startup-failed');
   }
 }
 

@@ -19,7 +19,7 @@ If the installer cannot find your game, see [Troubleshooting](troubleshooting.md
 
 ## First launch
 
-Start **Vox Deorum** from the Start menu. It opens a console window and the dashboard in your browser. Keep the console open while you play, and use its prompt to stop Vox Deorum when you finish. If the dashboard doesn't open, visit `http://localhost:5555`.
+Start **Vox Deorum** from the Start menu. It opens a console window and the dashboard in your browser. Keep the console open while you play, and use its prompt to stop Vox Deorum when you finish. If the dashboard doesn't open, open the dashboard address shown in the console.
 
 To play against Vox Populi AI alone, choose **Play without agentic AI** on the first Setup screen. To add language-model opponents, connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game.
 

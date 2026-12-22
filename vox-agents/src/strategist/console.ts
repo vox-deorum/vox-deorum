@@ -314,6 +314,10 @@ async function main() {
   const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(sessionConfig);
 
   try {
+    if (process.env.VD_LAUNCH_MODE) {
+      const { ensureServices } = await import('../agents/runtime/services.js');
+      await ensureServices();
+    }
     await runStrategistLoop({
       config: sessionConfig,
       headless,
@@ -326,9 +330,9 @@ async function main() {
   } catch (error) {
     // The session has already shown a game data failure with its fix.
     if (!(error instanceof GameDataError)) logger.error('Session failed:', error);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
-    await processManager.shutdown('main-complete');
+    if (!processManager.isShuttingDown) await processManager.shutdown('main-complete');
   }
 }
 

@@ -69,7 +69,7 @@ Agents need provider credentials and, optionally, a model and strategist configu
 2. **Models.** Pick models in the Setup wizard, or add entries under `llms` in `vox-agents/config.json`. A seat can set its own model in the session config, and an individual agent assignment can override that. `vox-agents/src/agents/config/defaults.ts` ships only the `default` and `embedder` aliases; explicit entries are used as written. For provider options and reasoning settings, see [model configuration](../vox-agents/models/configuration.md).
 3. **Players and strategist.** `vox-agents/configs/` holds a small set of curated starters. Copy one to control which civilizations the AI plays and how: `llmPlayers` (which player IDs the AI controls), `autoPlay`, and the chosen `strategist`. `vox-agents/configs/experiments/` holds research configurations, including model comparisons and recording runs. Start mode is supplied when launching: `--load` loads a save, `--wait` waits for manual start, and the default starts a new game. See [game session](../vox-agents/agents/strategists/game-session.md).
 
-The bridge service and MCP server read their own settings from environment and config files; see [bridge-service/configuration.md](../bridge-service/configuration.md) and [mcp-server/overview.md](../mcp-server/overview.md). Both can start on a dynamically chosen port and publish their real shutdown URL to a temp file when given `BRIDGE_SHUTDOWN_URL_FILE` or `MCP_SHUTDOWN_URL_FILE`. This is how the launcher finds them.
+The bridge service and MCP server read their own settings from environment and config files; see [bridge-service/configuration.md](../bridge-service/configuration.md) and [mcp-server/overview.md](../mcp-server/overview.md). Both can start on a dynamically chosen port and publish their real shutdown URL to a temp file when given `BRIDGE_SHUTDOWN_URL_FILE` or `MCP_SHUTDOWN_URL_FILE`. External supervisors can use those files. The Windows launcher receives the actual ports from its children over Node IPC after initialization.
 
 ### How model references resolve
 
@@ -83,20 +83,21 @@ The bridge service and MCP server read their own settings from environment and c
 
 For a full session you need the game, with the mod enabled, plus all three services.
 
-The launcher `scripts/vox-deorum.cmd` brings the services up in dependency order (bridge, then MCP server, then vox-agents) and waits for each to publish its port. Press Q or K, then confirm the action, to stop the services. K also kills Civilization V after the services stop, under either the DirectX 11 or the standard image name. If a service exits unexpectedly, the launcher stops the remaining services and shows the final 50 lines of that service's `logs/combined.log`. It shuts services down gracefully, falling back to a force-kill:
+Run the Windows launcher from the installation or checkout:
 
 ```bat
-REM Default: web UI
 scripts\vox-deorum.cmd
-REM Or any mode matching a vox-agents npm script
 scripts\vox-deorum.cmd strategist
-REM Keep service windows open after their commands exit
-scripts\vox-deorum.cmd --keep-open
+scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1
 ```
 
-`--keep-open` can appear anywhere in the argument list. The launcher continues to detect stopped services, but leaves each finished command prompt open for inspection. Close those command prompts manually when you no longer need them.
+Vox Agents binds the dashboard first. Use the address in the console. The dashboard, Bridge and MCP prefer ports 5555, 5000 and 4000 respectively. If a port is busy Windows assigns a free loopback port for this launch. Saved settings stay unchanged.
 
-When Vox Agents exits with code 0, as after a headless batch, the launcher stops the MCP Server and Bridge Service and exits with code 0, matching the Linux launcher. A Bridge Service or MCP Server exit, or a Vox Agents exit with a nonzero code, still fails the launch and prints the exit code when available.
+- Browsing telemetry, retrieving Oracle records and replaying with cached schemas need no services. A schema miss starts services without contacting the desktop game.
+- A game command starts Bridge and MCP immediately. The main dashboard waits for a live action or the desktop DLL pipe. A second desktop controller reports the first dashboard's address.
+- Each headless command has private game transport and keeps logs, saves and working data under its own `temp\instances\<id>` folder. Use `--load` for the latest eligible save or `--load "C:\Games\Example.Civ5Save"` for a specific one.
+
+In the dashboard or strategist console press Q to exit or K to also force-close the controlled desktop game. Confirm with Y. K checks the game process before closing it and reports when it cannot verify or close the game. Either choice stops this launch's headless game. A completed batch stops MCP and Bridge and returns 0 without prompting.
 
 The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the first launch builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the dashboard under `temp/launch-build/`. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder. The lock ends before services start.
 

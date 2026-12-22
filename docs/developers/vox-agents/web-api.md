@@ -13,7 +13,7 @@ The backend reads the agents' in-memory registries and telemetry exporter direct
 
 ## The backend
 
-`src/web/server.ts` starts Express on the configured port (5555 by default, or 5556 if that is taken), serves the built UI from `dist-ui/`, and registers with the process manager for a clean shutdown.
+`src/web/server.ts` starts Express on the configured port (5555 by default, with a Windows-assigned free port on collision under the Windows launcher and the next port for direct starts), serves the built UI from `dist-ui/`, and registers with the process manager for a clean shutdown.
 
 The server listens on `127.0.0.1` only, and its CORS policy allows only loopback browser origins. The guard in `src/web/loopback.ts` answers 403 on `/api`, `/shutdown` and the newspaper routes unless the Host is `localhost`, `127.0.0.1` or `::1` and the Origin, when the request has one, is a loopback origin. A launcher can call `POST /shutdown` without an Origin header, but its Host must still be one of those loopback names.
 

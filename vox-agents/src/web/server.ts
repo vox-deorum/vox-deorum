@@ -22,6 +22,7 @@ import { createAgentMessageRoutes } from './chat/message.js';
 import { createAgentDealStatusRoutes } from './chat/deal.js';
 import sessionRoutes from './routes/session.js';
 import { createDebugRoutes } from './routes/debug.js';
+import { dashboardBound } from '../agents/runtime/services.js';
 import { processManager } from '../agents/runtime/process-manager.js';
 import type { HealthStatus, ErrorResponse } from '../types/index.js';
 import { allowLoopbackCorsOrigin, requireLoopbackRequest } from './loopback.js';
@@ -232,8 +233,20 @@ function tryListen(port: number): Promise<number | null> {
         await shutdownWebServer();
       });
 
+      dashboardBound(getWebServerUrl(), reason => {
+        webLogger.error(reason);
+        process.exitCode = 1;
+        if (!processManager.isShuttingDown) void processManager.shutdown('service-exit');
+      });
+      if (process.env.VD_LAUNCH_MODE) {
+        processManager.register('dashboard-session', async () => {
+          const { sessionRegistry } = await import('../agents/runtime/session-registry.js');
+          await sessionRegistry.getActive()?.stop();
+        });
+        processManager.listenForExit(process.env.VD_LAUNCH_MODE);
+      }
       const shutdownUrl = `http://127.0.0.1:${actualPort}/shutdown`;
-      webLogger.info(`🌐 Web UI available at: http://localhost:${actualPort}`);
+      webLogger.info(`🌐 Web UI available at: http://127.0.0.1:${actualPort}`);
       webLogger.info('Press Ctrl+C to stop the server');
       webLogger.info(`Shutdown endpoint: POST ${shutdownUrl}`);
 
@@ -271,7 +284,7 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
   // prompt folder fails here instead of in the middle of a chat.
   reloadRootPrompts();
   const result = await tryListen(PORT);
-  const fallback = PORT + 1;
+  const fallback = process.env.VD_LAUNCH_MODE ? 0 : PORT + 1;
   if (result === null && process.env.VD_ISOLATED_RUN_DIR) {
     throw new Error(`Could not bind isolated Web UI port ${PORT}`);
   }
