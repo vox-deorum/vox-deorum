@@ -26,13 +26,18 @@ export interface ModelUsage {
 
 /** One major civilization's end state and who played it. */
 export interface PlayerResult {
+  /** The physical player ID in the game. */
   id: number;
+  /** The logical config slot assigned to the player, or null for a player without a configured seat. */
+  configSlot: number | null;
   civilization: string | null;
   leader: string | null;
   /** The seat's strategist, or null for a player without a seat (the built-in AI). */
   strategist: string | null;
   /** The strategist's default model, or null for the built-in AI. */
   model: string | null;
+  /** The configured learned tactical search choice for the player, or null when the game data default applies. */
+  tacticalInference: boolean | null;
   /** The turn of the player's latest recorded summary; earlier than the final turn once eliminated. */
   lastTurn: number | null;
   score: number | null;
@@ -124,15 +129,43 @@ const observedFields = ['turn', 'startTurn', 'climate', 'seaLevel', 'cityStates'
 /** Settings the game reports through `get-game-settings`. */
 const reportedFields = ['gameSpeed', 'mapType', 'mapSize', 'difficulty', 'startEra', 'maxTurns', 'victoryTypes'];
 
-/** Keep only the listed fields of a JSON metadata value, or null when it is missing or unreadable. */
-function pick(json: string | undefined, fields: string[]): Record<string, unknown> | null {
+/** Parse a JSON metadata value as an object, or null when it is missing, unreadable or not an object. */
+function metadataObject(json: string | undefined): Record<string, unknown> | null {
   if (!json) return null;
   try {
-    const value = JSON.parse(json) as Record<string, unknown>;
-    return Object.fromEntries(fields.filter(field => value[field] !== undefined).map(field => [field, value[field]]));
+    const value: unknown = JSON.parse(json);
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
   } catch {
     return null;
   }
+}
+
+/** Keep only the listed fields of a metadata object, or null when it is missing. */
+function pick(value: Record<string, unknown> | null, fields: string[]): Record<string, unknown> | null {
+  if (!value) return null;
+  return Object.fromEntries(fields.filter(field => value[field] !== undefined).map(field => [field, value[field]]));
+}
+
+/** Map each actual player ID to its logical config slot from the recorded seating map. */
+function configSlotsByPlayer(json: string | undefined): Map<number, number> {
+  const slots = new Map<number, number>();
+  const seating = metadataObject(json);
+  if (!seating) return slots;
+  for (const [slot, playerID] of Object.entries(seating)) {
+    if (!/^(0|[1-9]\d*)$/.test(slot) || typeof playerID !== 'number' || !Number.isInteger(playerID)) continue;
+    slots.set(playerID, Number(slot));
+  }
+  return slots;
+}
+
+/** The configured learned tactical search choice for a player, or null when the game data default applies. */
+function tacticalInferenceFor(playerID: number, requested: Record<string, unknown> | null): boolean | null {
+  if (!requested) return null;
+  const selected = requested.tacticalInferencePlayers;
+  if (Array.isArray(selected)) return selected.includes(playerID);
+  const mode = requested.tacticalInference;
+  if (mode === 0 || mode === 1 || mode === 2) return mode > 0;
+  return null;
 }
 
 /** A finite number from a metadata text, or null. */
@@ -225,12 +258,15 @@ export async function buildGameSummary(input: SummaryInput): Promise<GameSummary
     db.close();
   }
 
+  const requested = metadataObject(metadata.requestedGameSettings);
+  const configSlots = configSlotsByPlayer(metadata.seatingMap);
   const players: PlayerResult[] = informations.map(({ Key: id, Civilization, Leader }) => {
     const seat = input.seats[id];
     const latest = summaries.get(id);
     return {
-      id, civilization: Civilization, leader: Leader,
+      id, configSlot: configSlots.get(id) ?? null, civilization: Civilization, leader: Leader,
       strategist: seat?.strategist ?? null, model: seat?.model ?? null,
+      tacticalInference: tacticalInferenceFor(id, requested),
       lastTurn: latest?.Turn ?? null, score: latest?.Score ?? null, era: latest?.Era ?? null,
       cities: latest?.Cities ?? null, population: latest?.Population ?? null,
       usage: seat ? readModelUsage(seat.telemetry) : [],
@@ -252,8 +288,8 @@ export async function buildGameSummary(input: SummaryInput): Promise<GameSummary
       gamecore: await fingerprint(join(bin, serverFiles.dll)),
     },
     settings: {
-      requested: pick(metadata.requestedGameSettings, requestedFields),
-      observed: pick(metadata.observedGameSetup, observedFields),
+      requested: pick(requested, requestedFields),
+      observed: pick(metadataObject(metadata.observedGameSetup), observedFields),
       reported: Object.fromEntries(reportedFields.filter(key => metadata[key] !== undefined).map(key => [key, metadata[key]!])),
     },
     seeds: { map: numberOf(metadata.mapRandSeed), sync: numberOf(metadata.syncRandSeed) },
