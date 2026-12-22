@@ -49,6 +49,12 @@ When enabled, VP64 starts loading in the background at game start or reload. Eng
 
 To check batching, run `outcome-ranked` with four candidates. Look for `decoder=outcome-ranked candidates=4` and `batchAPI=1` on the ready line. VP64 scores the shared root once. When candidates diverge, `first successful batch states=4`, for example, confirms that the scorer accepted four distinct states together at one command depth. VP64 logs only the first successful batch per load. The scorer can split that request into smaller model runs depending on graph availability and capacity. With `batchAPI=0`, VP64 calls the scorer once per distinct state. Single states always use the original call.
 
+### Live VP64 under Wine on Apple silicon
+
+Use the same game settings and ONNX export. For a separate Wine installation, build `vox_scorer_proxy` on Windows and copy `vox_scorer_proxy.dll` to `(1) Community Patch/VP64/inference/vox_scorer.dll` with the game closed. Skip Windows `--inference` staging here: it replaces that directory with the DirectML distribution. Keep the model and Core ML runtime on the Mac.
+
+Follow [launch and check live VP64](../../../../vox-deorum-rl/docs/clients/inference.md#launch-and-check-live-vp64) to build the arm64 helper and wrap the existing Wine command. The installer can use this same entry point. With inference disabled, launch as usual without the wrapper.
+
 ## Live deployment
 
 Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
