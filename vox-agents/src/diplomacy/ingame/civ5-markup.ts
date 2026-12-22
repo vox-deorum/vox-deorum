@@ -30,11 +30,6 @@ const civ5TagPattern = /\[\/?[A-Z][A-Z0-9_]*[:=][^\]\r\n]*\]|\[\/?[A-Z][A-Z0-9_]
 // eslint-disable-next-line no-control-regex -- NUL is the deliberate sentinel around inline tokens
 const inlineTokenPattern = /\u0000(\d+)\u0000/g;
 
-/** Normalize Windows and legacy Mac line endings before scanning markdown blocks. */
-function normalizeNewlines(markdown: string): string {
-  return markdown.replace(/\r\n?/g, "\n");
-}
-
 /** Store protected inline text and return a placeholder that markdown regexes cannot consume. */
 function stashInlineToken(tokens: string[], value: string): string {
   const index = tokens.push(value) - 1;
@@ -73,23 +68,16 @@ function emitInline(value: string, mode: OutputMode): string {
       return stashInlineToken(tokens, content);
     });
 
-    result = result.replace(/\*\*(.+?)\*\*/g, (_match, content: string) => {
-      const styled = styleInline(processInline(content), civ5BoldColor, mode);
-      return stashInlineToken(tokens, styled);
-    });
-    result = result.replace(/(?<!\w)__(.+?)__(?!\w)/g, (_match, content: string) => {
-      const styled = styleInline(processInline(content), civ5BoldColor, mode);
-      return stashInlineToken(tokens, styled);
-    });
+    /** Build a replacement callback that stashes one fragment with the given style color. */
+    const styleReplacement = (color: string) => (_match: string, content: string) => {
+      return stashInlineToken(tokens, styleInline(processInline(content), color, mode));
+    };
 
-    result = result.replace(/\*([^*\n]+?)\*/g, (_match, content: string) => {
-      const styled = styleInline(processInline(content), civ5ItalicColor, mode);
-      return stashInlineToken(tokens, styled);
-    });
-    result = result.replace(/(?<!\w)_([^_\n]+?)_(?!\w)/g, (_match, content: string) => {
-      const styled = styleInline(processInline(content), civ5ItalicColor, mode);
-      return stashInlineToken(tokens, styled);
-    });
+    result = result.replace(/\*\*(.+?)\*\*/g, styleReplacement(civ5BoldColor));
+    result = result.replace(/(?<!\w)__(.+?)__(?!\w)/g, styleReplacement(civ5BoldColor));
+
+    result = result.replace(/\*([^*\n]+?)\*/g, styleReplacement(civ5ItalicColor));
+    result = result.replace(/(?<!\w)_([^_\n]+?)_(?!\w)/g, styleReplacement(civ5ItalicColor));
 
     return result.replace(/`/g, "");
   }
@@ -104,8 +92,7 @@ function renderLine(line: string, mode: OutputMode): string {
   const unquoted = line.replace(/^(?:[ \t]{0,3}>[ \t]?)+/, "");
   const heading = unquoted.match(/^[ \t]{0,3}#{1,6}[ \t]+(.+?)[ \t]*$/);
   if (heading) {
-    const content = emitInline(heading[1]!, mode);
-    return mode === "civ5" ? `[${civ5BoldColor}]${content}[ENDCOLOR]` : content;
+    return styleInline(emitInline(heading[1]!, mode), civ5BoldColor, mode);
   }
 
   const bullet = unquoted.match(/^[ \t]*[-*+][ \t]+(.*)$/);
@@ -132,7 +119,7 @@ function collapseBlankLines(lines: string[]): string[] {
 function convertMarkdown(markdown: string, mode: OutputMode): string {
   // Drop the NUL sentinel from input so real text can never collide with a generated token.
   // eslint-disable-next-line no-control-regex -- NUL is the deliberate sentinel this strips
-  const sanitized = normalizeNewlines(markdown).replace(/\u0000/g, "");
+  const sanitized = markdown.replace(/\r\n?/g, "\n").replace(/\u0000/g, "");
   const lines = sanitized.split("\n").map((line) => renderLine(line, mode));
   if (mode === "plain") return lines.join("\n");
   return collapseBlankLines(lines).join("[NEWLINE]");
