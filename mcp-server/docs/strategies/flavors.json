@@ -1,9 +1,9 @@
 {
   "Expansion and Development": {
-    "Expansion": "Favor producing more settlers to found more cities, and encourage settling in less desirable locations.",
+    "Expansion": "Favor producing more settler units to found cities. Accept less desirable locations.",
     "Growth": "Favor buildings that boost food and growth. Prefer settling near food-rich tiles.",
-    "TileImprovement": "Favor worker units that improve tiles, including sea resources.",
-    "NavalGrowth": "Favor coastal growth, industry and trade infrastructure.",
+    "TileImprovement": "Favor producing more worker units to improve tiles and resources.",
+    "NavalGrowth": "Favor coastal buildings that support growth, industry and trade.",
     "Infrastructure": { "hidden": true },
     "WaterConnection": { "hidden": true },
     "NavalTileImprovement": { "deriveFrom": "NavalGrowth" }
@@ -17,9 +17,9 @@
     "GreatPeople": "Favor buildings and beliefs that help generate Great People.",
     "Wonder": "Favor wonders and cities that specialize in building them.",
     "Religion": "Favor faith buildings, purchases to spread religion and religious pressure from trade.",
-    "Diplomacy": "Favor diplomatic units, gifts to city-states and embassies.",
+    "Diplomacy": "Favor diplomatic units, gold gifts and embassies in city-states.",
     "Spaceship": "Favor space projects, spaceship parts and cities equipped to build them.",
-    "Espionage": "Favor security buildings, especially in leading science cities."
+    "Espionage": "Favor security buildings, especially in leading science cities, and diplomatic missions over embassies."
   },
   "Military Doctrine": {
     "Risk": "Accept more danger and potential losses in combat.",
@@ -31,9 +31,9 @@
   "Military Composition": {
     "Mobilization": "Favor dedicating more cities to military production.",
     "Offense": {
-      "default": ["Attackers", "Favor offensive units, fill army formations and prioritize city attack promotions. Accept more risk in combat."],
+      "default": ["Attackers", "Favor offensive units, army reinforcements and promotions for attacking cities. Accept more risk in combat."],
       "whenPresent": {
-        "Risk": ["Attackers", "Favor offensive units, fill army formations and prioritize city attack promotions."]
+        "Risk": ["Attackers", "Favor offensive units, army reinforcements and promotions for attacking cities."]
       }
     },
     "Defense": ["Defenders", "Favor defensive units, defensive promotions and emergency military production."],
@@ -46,7 +46,7 @@
     "NavalRecon": "Favor sea exploration, melee warships and submarines.",
     "Air": "Favor offensive and defensive aircraft and air infrastructure.",
     "AirCarrier": "Favor ships that carry aircraft.",
-    "Antiair": "Favor air defenses, ground units that counter aircraft and aerial interception.",
+    "Antiair": "Favor ground and air units that counter aircraft, and interception promotions.",
     "Nuke": "Favor developing and building nuclear weapons and their delivery ships.",
     "UseNuke": "Be more willing to launch nuclear strikes in war. Zero still allows strikes.",
     "Airlift": { "hidden": true }

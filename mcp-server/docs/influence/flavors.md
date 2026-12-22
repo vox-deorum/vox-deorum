@@ -59,7 +59,7 @@ The same input has different meanings depending on the reader. In particular, 50
 | Expansion | Producing units that found cities and accepting lower-quality sites. | [Unit production][BuildUnit], [site acceptance][Player] |
 | Growth | Buildings that boost food and growth, cities specializing in food and settling near food-rich tiles. | [Buildings][Buildings], [specialization][Specialize], [site evaluation][Sites] |
 | TileImprovement | Producing more units to improve tiles before cities report having enough. Also increases the gold weight in site evaluation. | [Units][Units], [city strategies][City], [sites][Sites] |
-| NavalGrowth | Coastal development. More cities qualify for the naval growth strategy, and [a second building preference](#hidden-keys) follows this value. | [City strategies][City], [buildings][Buildings] |
+| NavalGrowth | Coastal buildings that support growth, industry and trade. More cities qualify for the naval growth strategy, and [a second building preference](#hidden-keys) follows this value. | [City strategies][City], [buildings][Buildings] |
 
 ### Which sites qualify?
 
@@ -93,16 +93,18 @@ Food, production, gold, science, culture and faith compete for [city specializat
 | Flavor | What a higher value favors | Other effects and limits |
 | --- | --- | --- |
 | Production | Buildings that increase production, cities specializing in production and settling near productive tiles. | [Site evaluation][Sites] scores potential yields before founding. |
-| Gold | Income buildings, trade units and profitable routes. | The [operational loop][Operations] also values pillaging. |
+| Gold | Income buildings, trade units and profitable routes. | Higher Gold makes the AI more willing to [demand gold tribute from city-states][Diplomacy] when it takes a hostile approach. It also raises the [value of pillaging][Operations]. |
 | Science | Research buildings, science cities and science from trade. | Also affects [settlement scores][Sites]. |
 | Culture | Cultural buildings, guilds, culture cities and culture from trade. | Affects both local production and [trade][Trade]. |
 | Happiness | Buildings and [projects][Projects] that ease unhappiness, plus settling near new luxuries. | Can activate [happiness strategies](#auto-activation-thresholds). [Settlement scoring][Sites] gives an unclaimed luxury five times its usual happiness value if the empire lacks it. |
 | GreatPeople | Buildings and [beliefs][Beliefs] that grant Great Person points. | The investment produces the points. |
 | Wonder | [Wonder production][Wonder] and specialization. | The next available wonder caps the specialization weight. Critical defense halves it. |
 | Religion | Faith cities, religious buildings, pressure from trade and [purchases to spread religion][Beliefs]. | Purchases depend on conversion targets. |
-| Diplomacy | Diplomatic units, [gifts to city-states][Diplomacy] and [embassies][PlayerAI]. | The [diplomat strategies][Strategies] address demand for units. |
+| Diplomacy | Diplomatic units, [gold gifts to city-states][Diplomacy] and [embassies in city-states][PlayerAI]. | The [diplomat strategies][Strategies] address demand for units. |
 | Spaceship | The space program, its [projects][ProjectAI], parts, supporting buildings and eligible production cities. | The four parts each carry weight 150 in the [unit data][Units]. |
-| Espionage | Security buildings. Once espionage starts, more leading science cities qualify for extra investment. | The [city check][City] adds 20 local Espionage and raises the [research process modifier][ProcessAI] by 30. Spy assignments are separate. Also affects [specialist scoring][Citizen] and [diplomatic missions][PlayerAI]. |
+| Espionage | Security buildings. Once espionage starts, more leading science cities qualify for extra investment. | The [city check][City] adds 20 local Espionage and raises the [research process modifier][ProcessAI] by 30. Spy assignments are separate. Also affects [specialist scoring][Citizen]. |
+
+When choosing between a [diplomatic mission and an embassy in a city-state][PlayerAI], higher Diplomacy favors the embassy and higher Espionage favors the mission. A civilization pursuing diplomatic victory builds the embassy whenever eligible.
 
 ## Military Doctrine
 
@@ -127,7 +129,7 @@ These preferences shape the forces a civilization prepares. [Military reports](.
 | Flavor | What a higher value favors | How to distinguish it |
 | --- | --- | --- |
 | Mobilization | [Dedicating more cities to military production][Specialize]. Each personality point above or below 5 changes the training weight by 80, with a floor of zero. | Production must win the yield choice first. `AI/CIV5CitySpecializations.xml` gives the training city +20 Offense, +20 Defense, +10 Ranged and +75 MilitaryTraining. |
-| Attackers (`Offense`) | [Filling army formations][City], offensive units, training cities and [city attack promotions][Unit]. | Also raises the offensive weight in [land and sea force planning][Military]. Risk controls losses separately when enabled. |
+| Attackers (`Offense`) | [Producing reinforcements to fill army formations][City], offensive units, training cities and [city attack promotions][Unit]. | Also raises the offensive weight in [land and sea force planning][Military]. Risk controls losses separately when enabled. |
 | Defenders (`Defense`) | Land and sea defense, defensive units and promotions. | At 60 and 80, [emergency unit production](#auto-activation-thresholds) gains priority. |
 | CityDefense | Fortifications and promotions for friendly territory or capital defense. | In the audited data, 20 buildings and no units carry this weight. HoldCity affects combat. The [Defense process][Processes] starts at 100 independently in the [city AI][City]. |
 | MilitaryTraining | Training buildings and [saving gold for unit upgrades][Homeland]. | War increases the savings priority. Mobilization changes the city role. |
