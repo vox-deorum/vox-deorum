@@ -11,10 +11,11 @@ The VP64 gamecore adds the C++14 command walk and tactical actor encoder under `
 | `.\build_vd.cmd --release` | Build both targets with the upstream profile for the DLL. |
 | `.\build_vd.cmd --dll` | Rebuild just the DLL and support libraries. |
 | `.\build_vd.cmd --server` | Reuse the matching DLL build and refresh the standalone binaries. |
-| `.\build_vd.cmd --deploy` | Build both and replace the installed live code package. |
+| `.\build_vd.cmd --desktop` | Build the DLL and desktop server without deploying. Add `--server` to reuse the matching DLL. |
+| `.\build_vd.cmd --deploy` | Build the DLL and both servers, then install the desktop package. Add `--dll` to skip the standalone server. |
 | `.\build_vd.cmd --deploy --assets` | Also copy VP gameplay and UI files and the sibling `civ5-mod` when present. |
 
-Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `../temp/vp64/release`: `deps/dll` holds the DLL and symbols, `deps/logs` records build steps, and `bin` holds the standalone bundle after a server build. Set `VD_BUILD_DIR` to change the output and cache root. Keep it outside the submodule.
+Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `../temp/vp64/release`: `deps/dll` holds the DLL and symbols, `deps/logs` records build steps, and `bin` holds the standalone bundle. The desktop bundle goes in `desktop/bin`. Set `VD_BUILD_DIR` to change the output and cache root. Keep it outside the submodule.
 
 [Headless games](../vox-agents/agents/strategists/game-session.md#game-data) and `npm run gamedata -w vox-agents` build their game databases by running the Release server as `VP64Server.exe --build-database <config>`. A Release server built before this mode existed cannot do that, and the launch stops with `does not support database-only builds`. Rebuild it with `.\build_vd.cmd --release`.
 
@@ -61,7 +62,13 @@ Follow [launch and check live VP64](../../../../vox-deorum-rl/docs/clients/infer
 
 Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
 
-Deployment verifies and extracts the cached official installer with innoextract. It replaces the proxy, live server, helper, libraries and package defaults. As a temporary workaround, deployment preserves existing `shell_composite.dll`, `shell_composite.sha256` and `shell_composite.ini` files and installs any that are missing. It preserves the original x86 fallback DLL and the proxy setting in `vpproxy.ini`. If you switched VP64 off, enable it with `vp64helper` before testing. Your gamecore goes under `(1) Community Patch/VP64` with local hashes and an empty purity list. The standalone server rejects live connections. Check `vpproxy.log` for `DLL build local` and confirm the game runs in x64 mode.
+Desktop builds currently support **Steam 4390913** only. Set `CIV5_GAME_DIR` if the installer did not record the folder containing `CivilizationV_DX11.exe`. Until upstream supports building from one installation, the build verifies this EXE and generates its local address table under `desktop/exe-tables` for both the server and renderer. Other builds are marked unsupported. A missing or incompatible EXE stops the build before deployment.
+
+Deployment verifies and extracts the cached official installer with innoextract for the proxy, helper, libraries and package defaults. It replaces the stock server and gamecore with the pair from `desktop/bin` and records both hashes in `manifest.json`.
+
+As a temporary workaround, deployment preserves existing `shell_composite.dll`, `shell_composite.sha256` and `shell_composite.ini` files and installs any that are missing. It preserves the original x86 fallback DLL and the proxy setting in `vpproxy.ini`. If you switched VP64 off, enable it with `vp64helper` before testing. Your gamecore goes under `(1) Community Patch/VP64` with local hashes and an empty purity list. The standalone server rejects live connections.
+
+Check `vpproxy.log` for `DLL build local`. In the same run's `server.log`, look for `ConnectionService paired VM: enabled` and a nonzero `ConnectionService gameplay VM` address with `locale ready`.
 
 `--assets` refreshes gameplay, Squads and the installed UI variant. It removes obsolete mod manifests and loose UI scripts. The game cache stays in place. The presence of `(3a) VP - EUI Compatibility Files` selects EUI, including UI_bc1 and excluding the two top-level non-EUI Lua folders. Use the VP installer to switch variants.
 
