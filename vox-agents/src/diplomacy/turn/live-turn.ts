@@ -2,16 +2,6 @@
  * @module diplomacy/turn/live-turn
  *
  * The single authority on which turn this conversation is acting on and whether it may act.
- *
- * Every conversation action — a streamed chat turn, a deal accept, a deal reject — needs the same two
- * answers before it writes anything: the live game turn, and whether the conversation was already
- * closed on it. Those checks used to exist twice, and the two copies disagreed: `runChatTurn` treated
- * a live thread with no current turn as *unavailable*, while the Express deal routes silently fell
- * back to `thread.metadata.turn` or turn zero, which turns "the game is not running" into "turn 0,
- * definitely not closed". This module keeps the stricter behaviour and deletes the fallback.
- *
- * Both failure modes get their own error type, so the Web mapper and the in-game bridge classify them
- * by `instanceof` rather than by inspecting message text.
  */
 
 import { contextRegistry } from "../../agents/runtime/context-registry.js";
@@ -26,10 +16,8 @@ import { isClosedThisTurn } from "../transcript/transcript-utils.js";
  * *transient* infrastructure state the caller should retry (the Web mapper sends 503).
  */
 export class LiveTurnUnavailableError extends Error {
-  constructor(
-    message = "The live game turn is not available yet. Please retry once the game is running."
-  ) {
-    super(message);
+  constructor() {
+    super("The live game turn is not available yet. Please retry once the game is running.");
     this.name = "LiveTurnUnavailableError";
   }
 }
@@ -64,23 +52,6 @@ export function currentTurnOf(
 }
 
 /**
- * The turn a thread's conversation acts on right now.
- *
- * For a `live` thread the game must have reported a turn; there is deliberately no fallback, because
- * committing against a guessed turn is what let a phantom row be archived (and a closed-this-turn
- * conversation be reopened) while the game was not running. A non-live (database/observer) thread has
- * no game clock, so it acts on turn zero.
- *
- * @throws {LiveTurnUnavailableError} when a live thread has no current turn.
- */
-export function requireCurrentTurn(thread: EnvoyThread): number {
-  const context = contextRegistry.get<StrategistParameters>(thread.contextId);
-  const liveTurn = currentTurnOf(context);
-  if (thread.contextType === "live" && liveTurn === undefined) throw new LiveTurnUnavailableError();
-  return liveTurn ?? 0;
-}
-
-/**
  * The shared live-turn + closed-this-turn guard every conversation action runs before it writes:
  * `runChatTurn`, {@link import("../deal/deal-actions.js").acceptDealAction}, and
  * {@link import("../deal/deal-actions.js").rejectDealAction}.
@@ -97,7 +68,10 @@ export function requireOpenConversationTurn(
   thread: EnvoyThread,
   options: { closedMessage?: string } = {}
 ): number {
-  const turn = requireCurrentTurn(thread);
+  const context = contextRegistry.get<StrategistParameters>(thread.contextId);
+  const liveTurn = currentTurnOf(context);
+  if (thread.contextType === "live" && liveTurn === undefined) throw new LiveTurnUnavailableError();
+  const turn = liveTurn ?? 0;
   // The close lock is a diplomacy-transcript concept; an ordinary chat has no close row to derive.
   if (thread.diplomacy && isClosedThisTurn(thread.closeTurn, turn)) {
     throw new ConversationClosedThisTurnError(options.closedMessage);
