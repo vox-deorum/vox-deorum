@@ -159,7 +159,7 @@ A newly started game with no checkpoint retries fresh with the same seeds only i
    nano vox-agents/.env
    ```
 
-2. Edit `vox-agents/config.json`. Merge the following example into any existing settings, choosing a [model](../vox-agents/models/configuration.md#the-config-file) available to your account: `{ "llms": { "default": "openai/gpt-5-mini" } }`.
+2. Create or edit `vox-agents/config.json`. Merge the following example into any existing settings, choosing a [model](../vox-agents/models/configuration.md#the-config-file) available to your account: `{ "llms": { "default": "openai/gpt-5-mini" } }`.
 
 3. Create or edit `vox-agents/configs/llm-play.json` to give seat 1 to the LLM and leave the rest to built-in AI. Preserve any existing custom settings.
 
