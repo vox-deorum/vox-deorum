@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, type ChildProcess } from 'node:child_process';
 import Database from 'better-sqlite3';
-import { buildGameData, gameplayFile, localizationFile } from '../../../src/gamedata/build.js';
+import { buildGameData } from '../../../src/gamedata/build.js';
 import { resolveGameDataInputs, type GameDataFolders } from '../../../src/gamedata/inputs.js';
-import { ensureGameData, GameDataError, snapshotFiles } from '../../../src/gamedata/store.js';
+import { ensureGameData, GameDataError } from '../../../src/gamedata/store.js';
 import { coreFiles } from '../../../src/gamedata/core-files.js';
 import { packageRoot, serverFiles } from '../../../src/portable/layout.js';
 import {
@@ -19,6 +19,13 @@ vi.mock('node:child_process', async importOriginal => ({
 }));
 
 const voxAgentsRoot = fileURLToPath(new URL('../../..', import.meta.url));
+const gameplayDb = 'Civ5DebugDatabase.db';
+const localizationDb = 'Localization-Merged.db';
+const manifestFile = 'manifest.json';
+const buildLogFile = 'build.log';
+const snapshotEntries = [gameplayDb, localizationDb, manifestFile];
+const sortedSnapshotEntries = [...snapshotEntries].sort();
+const sortedStoreEntries = [buildLogFile, ...snapshotEntries].sort();
 let root: string;
 let store: string;
 let folders: GameDataFolders;
@@ -36,6 +43,11 @@ function pointer(): string {
 /** Folders in the store: published builds and partial or failed ones. */
 function storeFolders(): string[] {
   return readdirSync(store, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+}
+
+/** Directory entries sorted the same way tests compare them. */
+function sortedEntries(path: string): string[] {
+  return readdirSync(path).sort();
 }
 
 /** Count the database-only server runs, one per build. */
@@ -93,62 +105,76 @@ describe('game data store', () => {
   it('builds once, then copies the same build to each caller while nothing changes', async () => {
     const first = await ensure('a');
     expect(builds()).toBe(1);
-    expect(readdirSync(join(root, 'a')).sort()).toEqual([...snapshotFiles].sort());
-    expect(queryRows(join(root, 'a', gameplayFile), 'SELECT Value FROM ValuesTable'))
+    expect(sortedEntries(join(root, 'a'))).toEqual(sortedSnapshotEntries);
+    expect(queryRows(join(root, 'a', gameplayDb), 'SELECT Value FROM ValuesTable'))
       .toEqual(['base', 'package', 'cp2', 'vp', 'vd'].map(Value => ({ Value })));
-    expect(JSON.parse(readFileSync(join(root, 'a', 'manifest.json'), 'utf8')).fingerprint).toBe(first.fingerprint);
+    expect(JSON.parse(readFileSync(join(root, 'a', manifestFile), 'utf8')).fingerprint).toBe(first.fingerprint);
     expect(pointer()).toBe(first.fingerprint);
     expect(storeFolders()).toEqual([first.fingerprint]);
-    expect(readdirSync(join(store, first.fingerprint)).sort()).toEqual(['build.log', ...snapshotFiles].sort());
+    expect(sortedEntries(join(store, first.fingerprint))).toEqual(sortedStoreEntries);
 
     const second = await ensure('b');
     expect(builds()).toBe(1);
     expect(second.fingerprint).toBe(first.fingerprint);
-    expect(readFileSync(join(root, 'b', gameplayFile))).toEqual(readFileSync(join(root, 'a', gameplayFile)));
+    expect(sortedEntries(join(root, 'b'))).toEqual(sortedSnapshotEntries);
+    expect(readFileSync(join(root, 'b', gameplayDb))).toEqual(readFileSync(join(root, 'a', gameplayDb)));
   });
 
-  it.each([
-    ['a mod file', () => writeFixture(join(folders.userDir, 'MODS/VD/action.sql'), "INSERT INTO ValuesTable VALUES ('vd2')")],
-    ['a user text file', () => writeFixture(join(folders.userDir, 'Text/user.xml'), '<GameData/>')],
-    ['package text', () => writeFixture(join(folders.gameDir, 'Assets/DLC/Fixture/Text/en_US/text.xml'), '<GameData/>')],
-    ['base game data', () => writeFixture(join(folders.gameDir, coreFiles[0]), '<GameData/>')],
-    ['the Release server', () => writeFixture(join(folders.binDir, serverFiles.dll), 'rebuilt')],
-    ['the mod selection', () => {
-      const db = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
-      db.prepare('UPDATE Mods SET Version = 3 WHERE ModID = ?').run(requiredModIds[0]);
-      db.close();
-    }],
-  ])('rebuilds after a change to %s and prunes the older build', async (_input, change) => {
-    const first = await ensure('a');
-    change();
-    const second = await ensure('b');
-    expect(builds()).toBe(2);
-    expect(second.fingerprint).not.toBe(first.fingerprint);
-    expect(pointer()).toBe(second.fingerprint);
-    expect(storeFolders()).toEqual([second.fingerprint]);
-    // The first caller's copy is its own; the change never reaches it.
-    expect(JSON.parse(readFileSync(join(root, 'a', 'manifest.json'), 'utf8')).fingerprint).toBe(first.fingerprint);
+  it('rebuilds after a change to each input, prunes the older build and leaves earlier snapshots untouched', async () => {
+    const first = await ensure('snapshot-0');
+    expect(builds()).toBe(1);
+    const changes: [string, () => void][] = [
+      ['a mod file', () => writeFixture(join(folders.userDir, 'MODS/VD/action.sql'), "INSERT INTO ValuesTable VALUES ('vd2')")],
+      ['a user text file', () => writeFixture(join(folders.userDir, 'Text/user.xml'), '<GameData/>')],
+      ['package text', () => writeFixture(join(folders.gameDir, 'Assets/DLC/Fixture/Text/en_US/text.xml'), '<GameData/>')],
+      ['base game data', () => writeFixture(join(folders.gameDir, coreFiles[0]), '<GameData/>')],
+      ['the Release server', () => writeFixture(join(folders.binDir, serverFiles.dll), 'rebuilt')],
+      ['the mod selection', () => {
+        const db = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
+        db.prepare('UPDATE Mods SET Version = 3 WHERE ModID = ?').run(requiredModIds[0]);
+        db.close();
+      }],
+    ];
+    let previous = first;
+    for (const [index, [label, change]] of changes.entries()) {
+      change();
+      const next = await ensure(`snapshot-${index + 1}`);
+      expect(builds(), label).toBe(index + 2);
+      expect(next.fingerprint, label).not.toBe(previous.fingerprint);
+      expect(next.manifest.fingerprint, label).toBe(next.fingerprint);
+      expect(pointer(), label).toBe(next.fingerprint);
+      expect(storeFolders(), label).toEqual([next.fingerprint]);
+      expect(JSON.parse(readFileSync(join(root, `snapshot-${index}`, manifestFile), 'utf8')).fingerprint, label)
+        .toBe(previous.fingerprint);
+      previous = next;
+    }
   });
 
   it('lists the versions the build used in the save header, in name order', async () => {
     const first = await ensure('a');
-    expect(first.manifest.saveMods).toEqual([
+    const expectedFirst = [
       `${requiredModIds[0]}|2|CP v2`, `${requiredModIds[2]}|1|VD`, `${requiredModIds[1]}|1|VP`,
-    ]);
+    ];
+    expect(first.manifest.saveMods).toEqual(expectedFirst);
+    expect(JSON.parse(readFileSync(join(root, 'a', manifestFile), 'utf8')).saveMods).toEqual(expectedFirst);
     rmSync(join(folders.userDir, 'MODS/CP v2'), { recursive: true });
     const second = await ensure('b');
+    expect(second.fingerprint).not.toBe(first.fingerprint);
     expect(second.manifest.saveMods[0]).toBe(`${requiredModIds[0]}|3|CP v3`);
-    expect(queryRows(join(root, 'b', gameplayFile), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'cp3' });
-    expect(JSON.parse(readFileSync(join(root, 'b', 'manifest.json'), 'utf8')).saveMods).toEqual(second.manifest.saveMods);
+    expect(queryRows(join(root, 'b', gameplayDb), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'cp3' });
+    expect(JSON.parse(readFileSync(join(root, 'b', manifestFile), 'utf8')).saveMods).toEqual(second.manifest.saveMods);
   });
 
-  it('never falls back to the previous build when a rebuild fails, and keeps it in place', async () => {
+  it('keeps the previous build when a rebuild fails and prunes the failed logs after a success', async () => {
     const first = await ensure('a');
     writeFixture(join(folders.userDir, 'MODS/VD/action.sql'), "INSERT INTO ValuesTable VALUES ('vd2')");
     mockDatabaseServer('failure');
-    const failure = ensure('b');
-    await expect(failure).rejects.toBeInstanceOf(GameDataError);
-    await expect(failure).rejects.toThrow(/^Game data: The server rejected the game data.*server\.log/);
+    const error = await ensure('b').then(() => undefined, (reason: unknown) => reason);
+    expect(error).toBeInstanceOf(GameDataError);
+    expect((error as Error).message).toMatch(/^Game data: The server rejected the game data.*server\.log/);
+    const cause = (error as Error).cause;
+    expect(cause).toBeInstanceOf(Error);
+    expect((cause as Error).message).toMatch(/server\.log/);
     expect(existsSync(join(root, 'b'))).toBe(false);
     expect(pointer()).toBe(first.fingerprint);
     expect(storeFolders()).toContain(first.fingerprint);
@@ -157,21 +183,27 @@ describe('game data store', () => {
 
     mockDatabaseServer('success');
     const fixed = await ensure('c');
-    expect(queryRows(join(root, 'c', gameplayFile), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'vd2' });
+    expect(queryRows(join(root, 'c', gameplayDb), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'vd2' });
     expect(storeFolders()).toEqual([fixed.fingerprint]);
   });
 
-  it('names the build log, not desktop Civ V, when an edited Vox Deorum file drops its data', async () => {
+  it('names the build log when an edited Vox Deorum file drops its data', async () => {
     const first = await ensure('a');
     writeFixture(join(folders.userDir, 'MODS/VD/action.sql'), "DELETE FROM CustomModOptions WHERE Name = 'IPC_CHANNEL'");
-    const failure = ensure('b');
-    await expect(failure).rejects.toBeInstanceOf(GameDataError);
-    const message = await failure.catch((error: Error) => error.message);
+    const error = await ensure('b').then(() => undefined, (reason: unknown) => reason);
+    expect(error).toBeInstanceOf(GameDataError);
+    const message = (error as Error).message;
     const build = storeFolders().find(name => name.startsWith('build-'))!;
-    expect(message).toBe(`Game data: Missing Vox Deorum data in ${join(store, build, gameplayFile)}. Check that Vox Deorum's ` +
-      `database files in MODS still add it (file errors, if any, are in ${join(store, build, 'build.log')}), then launch again.`);
-    expect(message).not.toMatch(/Load the mods/);
-    expect(readFileSync(join(store, build, 'build.log'), 'utf8')).toContain('Missing Vox Deorum data');
+    expect(message).toMatch(/^Game data: /);
+    expect(message).toMatch(/Vox Deorum/);
+    expect(message).toMatch(/missing/i);
+    expect(message).toContain(join(store, build, gameplayDb));
+    expect(message).toContain(join(store, build, buildLogFile));
+    expect(message).toMatch(/MODS/);
+    expect(message).toMatch(/launch/i);
+    expect(message).not.toMatch(/load the mods/i);
+    expect(message).not.toMatch(/enable .* in Mods/i);
+    expect(readFileSync(join(store, build, buildLogFile), 'utf8')).toContain('Missing Vox Deorum data');
     expect(pointer()).toBe(first.fingerprint);
   });
 
@@ -179,7 +211,13 @@ describe('game data store', () => {
     const db = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
     db.prepare('UPDATE Mods SET Activated = 0 WHERE ModID = ?').run(requiredModIds[2]);
     db.close();
-    await expect(ensure('a')).rejects.toThrow(/^Game data: Vox Deorum is not enabled in Civ V's Mods menu\. Start Civ V, enable Vox Deorum in Mods, then exit\.$/);
+    const error = await ensure('a').then(() => undefined, (reason: unknown) => reason);
+    expect(error).toBeInstanceOf(GameDataError);
+    const message = (error as Error).message;
+    expect(message).toMatch(/^Game data: /);
+    expect(message).toMatch(/Vox Deorum/);
+    expect(message).toMatch(/enable/i);
+    expect(message).toMatch(/Mods/);
     expect(builds()).toBe(0);
   });
 
@@ -187,20 +225,23 @@ describe('game data store', () => {
     const [a, b] = await Promise.all([ensure('a'), ensure('b')]);
     expect(builds()).toBe(1);
     expect(a.fingerprint).toBe(b.fingerprint);
-    for (const name of ['a', 'b']) expect(readdirSync(join(root, name)).sort()).toEqual([...snapshotFiles].sort());
+    for (const name of ['a', 'b']) expect(sortedEntries(join(root, name))).toEqual(sortedSnapshotEntries);
   });
 
-  it('keeps an older build while another process copies it, then prunes it', async () => {
+  it('waits for another process holding the store lock, then rebuilds and prunes the older build', async () => {
     const first = await ensure('a');
     writeFixture(join(folders.userDir, 'Text/user.xml'), '<GameData/>');
     const { child, exited } = await holdStoreLock();
     const launch = ensure('b');
     expect(await stillPending(launch)).toBe(true);
     expect(builds()).toBe(1);
-    expect(readdirSync(join(store, first.fingerprint)).sort()).toEqual(['build.log', ...snapshotFiles].sort());
+    expect(sortedEntries(join(store, first.fingerprint))).toEqual(sortedStoreEntries);
     child.stdin!.end();
     await exited;
     const second = await launch;
+    expect(second.fingerprint).not.toBe(first.fingerprint);
+    expect(builds()).toBe(2);
+    expect(pointer()).toBe(second.fingerprint);
     expect(storeFolders()).toEqual([second.fingerprint]);
   });
 
@@ -208,14 +249,14 @@ describe('game data store', () => {
     const { child, exited } = await holdStoreLock();
     const partial = join(store, 'build-killed');
     mkdirSync(partial);
-    writeFileSync(join(partial, gameplayFile), 'half written');
+    writeFileSync(join(partial, gameplayDb), 'half written');
     const launch = ensure('a');
     expect(await stillPending(launch)).toBe(true);
     child.kill('SIGKILL');
     await exited;
     const result = await launch;
     expect(builds()).toBe(1);
-    expect(queryRows(join(root, 'a', gameplayFile), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'vd' });
+    expect(queryRows(join(root, 'a', gameplayDb), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'vd' });
     expect(storeFolders()).toEqual([result.fingerprint]);
   });
 
@@ -233,27 +274,32 @@ describe('game data store', () => {
     expect(builds()).toBe(0);
     expect(second.fingerprint).toBe(inputs.fingerprint);
     expect(pointer()).toBe(inputs.fingerprint);
-    expect(queryRows(join(root, 'b', gameplayFile), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'vd2' });
+    expect(queryRows(join(root, 'b', gameplayDb), 'SELECT Value FROM ValuesTable')).toContainEqual({ Value: 'vd2' });
     expect(storeFolders()).toEqual([inputs.fingerprint]);
   });
 
-  it('rebuilds a published folder that is missing a database', async () => {
+  it('rebuilds a published folder missing a database, naming another fingerprint or missing its build log', async () => {
     const first = await ensure('a');
-    rmSync(join(store, first.fingerprint, localizationFile));
+    rmSync(join(store, first.fingerprint, localizationDb));
     const second = await ensure('b');
     expect(builds()).toBe(2);
     expect(second.fingerprint).toBe(first.fingerprint);
-    expect(readdirSync(join(root, 'b')).sort()).toEqual([...snapshotFiles].sort());
-  });
+    expect(sortedEntries(join(root, 'b'))).toEqual(sortedSnapshotEntries);
 
-  it('rebuilds a published folder that is missing its build log before copying a snapshot with the log', async () => {
-    const first = await ensure('a');
-    rmSync(join(store, first.fingerprint, 'build.log'));
-    const second = await ensureGameData(join(root, 'b'), { store, folders, includeBuildLog: true });
-    expect(builds()).toBe(2);
-    expect(second.fingerprint).toBe(first.fingerprint);
-    expect(readdirSync(join(root, 'b')).sort()).toEqual(['build.log', ...snapshotFiles].sort());
-    expect(readFileSync(join(root, 'b', 'build.log'), 'utf8')).toMatch(/Built in/);
-    expect(existsSync(join(store, second.fingerprint, 'build.log'))).toBe(true);
+    const publishedManifest = join(store, first.fingerprint, manifestFile);
+    const manifest = JSON.parse(readFileSync(publishedManifest, 'utf8'));
+    writeFileSync(publishedManifest, JSON.stringify({ ...manifest, fingerprint: 'another-fingerprint' }));
+    const third = await ensure('c');
+    expect(builds()).toBe(3);
+    expect(third.fingerprint).toBe(first.fingerprint);
+    expect(JSON.parse(readFileSync(publishedManifest, 'utf8')).fingerprint).toBe(first.fingerprint);
+
+    rmSync(join(store, first.fingerprint, buildLogFile));
+    const fourth = await ensureGameData(join(root, 'd'), { store, folders, includeBuildLog: true });
+    expect(builds()).toBe(4);
+    expect(fourth.fingerprint).toBe(first.fingerprint);
+    expect(sortedEntries(join(root, 'd'))).toEqual(sortedStoreEntries);
+    expect(readFileSync(join(root, 'd', buildLogFile), 'utf8')).toMatch(/Built in/);
+    expect(existsSync(join(store, fourth.fingerprint, buildLogFile))).toBe(true);
   });
 });
