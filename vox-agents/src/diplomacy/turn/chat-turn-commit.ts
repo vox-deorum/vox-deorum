@@ -127,27 +127,15 @@ export async function beginChatTurn(thread: EnvoyThread, commit: TurnCommit, tur
   let dealRow: DealTranscriptMessage | undefined;
   let callerRow: TranscriptPushMessage | undefined;
   try {
-    // Bound the replayed prompt UNDER the lock, before committing this move or capturing the reply
-    // boundary: if the ongoing exchange (retained native traces included) has outgrown the soft token
-    // ceiling, fold it into the compiled past block now. autoCompact re-syncs thread.messages
-    // wholesale, so this is the only safe point for it: running it here, inside the per-thread lock and
-    // ahead of both the caller append and the replyStart capture, keeps a concurrent turn from
-    // re-syncing the array out from under an in-flight one and invalidating its reply index. It stays
-    // ahead of the caller append so this move remains part of the ongoing exchange, not the past block.
-    // No-op for non-diplomacy threads and when under the ceiling.
+    // Compact under the lock, before the caller append and replyStart capture: autoCompact re-syncs
+    // thread.messages wholesale, and staying ahead of the append keeps this move in the ongoing exchange.
     await maybeAutoCompact(thread);
 
     if (commit.kind === "deal") {
-      // Proposing and countering are one action — submitting a deal. Under this per-thread lock, reconcile
-      // the submission against the live offer state: the submitter's view (`expectedProposalID`, or
-      // undefined for "none open") must match reality. That both yields the archival type (a counter when
-      // it answers the open offer, a fresh proposal when none is open) AND stops a stale/fresh submission
-      // from silently superseding an offer that opened under it, or a stale counter from reviving a dead
-      // one. A mismatch throws ProposalConflictError → the route 409s; the check and the ensuing append
-      // are atomic because both run under this lock.
+      // Under the lock, reconcile the submission against the live offer: expectedProposalID must match
+      // reality or classifyDealSubmission throws ProposalConflictError (the route maps it to 409).
       const messageType = await classifyDealSubmission(thread, commit.expectedProposalID);
-      // The durable commit point for a deal turn: inspect, hard-legality-guard, snapshot values, stamp
-      // durations, and append the deal-proposal/deal-counter. It returns the authoritative row.
+      // The durable commit point for a deal turn; returns the authoritative row.
       const result = await appendDealProposal(thread, audienceID(thread), messageType, commit.deal);
       dealRow = result.row;
       callerRow = result.row;
@@ -196,9 +184,8 @@ export async function beginChatTurn(thread: EnvoyThread, commit: TurnCommit, tur
     async complete() {
       if (thread.diplomacy) {
         const slice = thread.messages.slice(replyStart);
-        // Raw free text is never the reply here (see VoxAgent.speaksOnlyViaSendMessage).
         const spoken = collectSpokenReply(slice, { sendMessageOnly: true });
-        if (!spoken && needsRetryReply(slice)) {
+        if (needsRetryReply(slice, spoken)) {
           await appendTranscriptMessageRow(thread, thread.agent, retryMessage);
         }
         // The cache is deliberately left without reply rows until the turn state is frozen.

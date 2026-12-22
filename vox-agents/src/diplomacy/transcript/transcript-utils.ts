@@ -54,9 +54,8 @@ const CONVERSATION_TYPES = new Set(["text", "close"]);
  * minting a parallel one.
  */
 export function diplomacyThreadId(gameID: string, playerA: number, playerB: number): string {
-  const lo = Math.min(playerA, playerB);
-  const hi = Math.max(playerA, playerB);
-  return `dipl:${gameID}:${lo}:${hi}`;
+  const { player1ID, player2ID } = orderPair(playerA, playerB);
+  return `dipl:${gameID}:${player1ID}:${player2ID}`;
 }
 
 /** Order a player pair the way the store does: Player1ID = min, Player2ID = max. */
@@ -86,11 +85,6 @@ export function speakerLabel(thread: EnvoyThread, seat: number): string {
   const role = roleOf(thread, seat)?.trim();
   if (!role) return civ;
   return /^the\s/i.test(role) ? `${civ}, ${role}` : `${civ}, the ${role}`;
-}
-
-/** The agent-voiced (LLM) seat — the civ the agent speaks as. */
-export function voicedID(thread: EnvoyThread): number {
-  return thread.agent;
 }
 
 /** The executable VoxAgent name = the agent-voiced seat's role descriptor. */
@@ -154,7 +148,7 @@ export function hydrateDealRow(row: DealTranscriptMessage, voicedID: number): Me
 }
 
 /** The durable store IDs already mirrored into a thread's live message cache. */
-export function cachedRowIDs(thread: EnvoyThread): Set<number> {
+function cachedRowIDs(thread: EnvoyThread): Set<number> {
   const ids = new Set<number>();
   for (const item of thread.messages) {
     if (item.metadata.id !== undefined) ids.add(item.metadata.id);
@@ -351,8 +345,6 @@ export function collectTrace(messages: MessageWithMetadata[]): ModelMessage[] {
   for (const item of messages) {
     const message = item.message;
     if (message.role === "assistant") {
-      // A raw free-text assistant row is the junk tool-force fallback, never part of the trajectory.
-      if (typeof message.content === "string") continue;
       if (!Array.isArray(message.content)) continue;
       const kept = message.content
         .filter((part) => {
@@ -442,7 +434,7 @@ export const terminalActionTools = new Set(["call-negotiator", "close-conversati
  * `get-briefing`, `get-diplomatic-events`) is kept, paired with its result. Flip an entry to change
  * the policy in one place.
  */
-export const traceExcludedTools = new Set<string>([sendMessageToolName, "call-diplomatic-analyst", ...terminalActionTools]);
+const traceExcludedTools = new Set<string>([sendMessageToolName, "call-diplomatic-analyst", ...terminalActionTools]);
 
 /**
  * Whether a reply slice contains a deliberate non-spoken outcome (a negotiator handoff or a
@@ -482,18 +474,10 @@ export function tookTerminalAction(messages: MessageWithMetadata[]): boolean {
   return candidates.size > 0;
 }
 
-/**
- * Whether a diplomacy turn's reply slice is a "stuck" turn that needs the {@link retryMessage}
- * stand-in: it spoke nothing ({@link collectSpokenReply} is empty) AND took no deliberate terminal
- * action ({@link tookTerminalAction} — a deal handoff or close is its own visible outcome). This is
- * the single decision behind the retry line: the commit path archives `retryMessage` and the web
- * route streams it under exactly this predicate, so both call this one function and can never drift
- * (e.g. a model whose spoken reply happens to equal `retryMessage` verbatim is NOT stuck — it spoke,
- * so this returns false and the route does not double the line the streamer already showed live).
- *
- * Free text does not count as "spoke", so the stuck-turn decision uses the same reply definition the
- * archive does (see the diplomacy-voice contract on {@link VoxAgent.speaksOnlyViaSendMessage}).
- */
-export function needsRetryReply(messages: MessageWithMetadata[]): boolean {
-  return !collectSpokenReply(messages, { sendMessageOnly: true }) && !tookTerminalAction(messages);
+/** Whether a turn needs the {@link retryMessage} stand-in: it spoke nothing and took no terminal action. */
+export function needsRetryReply(
+  messages: MessageWithMetadata[],
+  spoken: string = collectSpokenReply(messages, { sendMessageOnly: true })
+): boolean {
+  return !spoken && !tookTerminalAction(messages);
 }

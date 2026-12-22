@@ -6,8 +6,8 @@
  * is the source of truth: threads are hydrated from `read-transcript` on open and every
  * message is written through `append-message`.
  *
- * The pure reconciliation helpers (id derivation, role mapping, hydration, close-status) live
- * in `./transcript-utils.ts` and are re-exported here for convenience.
+ * The pure reconciliation helpers live in `./transcript-utils.ts`; this module re-exports those
+ * its callers use.
  */
 
 import type { EnvoyThread } from "../../types/index.js";
@@ -18,25 +18,15 @@ import { reportThreadRow } from "../turn/active-turn-state.js";
 import { countTokens } from "../../agents/models/token-counter.js";
 import type { TranscriptMessage, TranscriptPushMessage } from "./transcript-utils.js";
 
-export type { TranscriptMessage, TranscriptPushMessage } from "./transcript-utils.js";
+export type { TranscriptPushMessage } from "./transcript-utils.js";
 export {
   diplomacyThreadId,
-  orderPair,
-  roleOf,
   identityOf,
-  voicedID,
   agentName,
   audienceID,
-  speakerRole,
-  hydrateMessages,
-  deriveCloseTurn,
-  isClosedThisTurn,
-  isDealRow,
   insertDurableRows,
-  joinAssistantText,
   collectSpokenReply,
   retryMessage,
-  tookTerminalAction,
   needsRetryReply,
 } from "./transcript-utils.js";
 
@@ -46,7 +36,7 @@ export async function readTranscript(playerAID: number, playerBID: number): Prom
 }
 
 /** A page of durable transcript rows plus its raw-store continuation metadata. */
-export interface TranscriptPage {
+interface TranscriptPage {
   messages: TranscriptMessage[];
   hasMore: boolean;
   nextBeforeID?: number;
@@ -93,7 +83,7 @@ export async function syncThreadMessages(thread: EnvoyThread, opts?: { preserveT
 }
 
 /** Soft token ceiling for a diplomacy thread's ongoing (uncompacted) exchange before it auto-compacts. */
-export const AUTO_COMPACT_TOKEN_LIMIT = 100_000;
+const AUTO_COMPACT_TOKEN_LIMIT = 100_000;
 
 /**
  * Fold the retained ongoing exchange back into the compiled past block ("auto-compaction"): re-sync
