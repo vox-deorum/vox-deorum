@@ -58,20 +58,18 @@ describe("packMessageBatches", () => {
     });
   });
 
-  it("splits large pages without truncation and puts paging state on the final batch", () => {
+  it("splits large pages in message order", () => {
     const messages = [
       row(1, "a".repeat(18_000)),
       row(2, "b".repeat(18_000)),
       row(3, "c".repeat(18_000)),
     ];
 
-    const batches = packMessageBatches(messages, "prepend", true);
+    const batches = packMessageBatches(messages, "prepend");
 
     expect(batches.map((batch) =>
       (batch.messages as TranscriptPushMessage[]).map((message) => message.ID)
     )).toEqual([[1], [2], [3]]);
-    expect(batches.slice(0, -1).every((batch) => !("hasMore" in batch))).toBe(true);
-    expect(batches.at(-1)?.hasMore).toBe(true);
     expect(batches.flatMap((batch) => batch.messages as TranscriptPushMessage[]))
       .toHaveLength(messages.length);
   });

@@ -143,8 +143,3 @@ export function activeProposalDeal(reduction: DealReduction): DealPayload | unde
   const deal = (reduction.active?.Payload as Record<string, unknown> | undefined)?.Deal;
   return deal as DealPayload | undefined;
 }
-
-/** True when the conversation has reached a both-sides-agreed deal (accepted or enacted). */
-export function isAgreed(reduction: DealReduction): boolean {
-  return reduction.status === "accepted" || reduction.status === "enacted";
-}

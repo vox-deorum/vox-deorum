@@ -217,23 +217,6 @@ export function isClosedThisTurn(closeTurn: number | undefined, currentTurn: num
   return closeTurn !== undefined && currentTurn <= closeTurn;
 }
 
-/** Concatenate the readable text of assistant messages, used to capture an LLM reply. */
-export function joinAssistantText(messages: MessageWithMetadata[]): string {
-  const parts: string[] = [];
-  for (const item of messages) {
-    if (item.message.role !== "assistant") continue;
-    const content = item.message.content;
-    if (typeof content === "string") {
-      parts.push(content);
-    } else if (Array.isArray(content)) {
-      for (const part of content) {
-        if (part.type === "text") parts.push(part.text);
-      }
-    }
-  }
-  return parts.join("\n").trim();
-}
-
 /**
  * The polite retry line streamed to the client and archived as the turn's reply when a turn ends
  * with no usable spoken reply (the step ceiling was hit, or the model produced nothing usable), so

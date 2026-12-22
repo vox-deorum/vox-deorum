@@ -8,7 +8,6 @@ import {
   deriveActiveProposal,
   deriveProposalOutcomes,
   activeProposalDeal,
-  isAgreed,
 } from '../../../../src/diplomacy/deal/deal-reduce.js';
 import type { TranscriptMessage } from '../../../../src/diplomacy/transcript/transcript-utils.js';
 import { transcriptRow } from '../../../helpers/diplomacy-fixtures.js';
@@ -81,18 +80,11 @@ describe('deriveActiveProposal', () => {
   });
 });
 
-describe('activeProposalDeal / isAgreed', () => {
+describe('activeProposalDeal', () => {
   it('returns the active proposal terms', () => {
     const terms = { version: 1 as const, items: [{ fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD' as const, amount: 50 }], promises: [] };
     const r = deriveActiveProposal([msg('deal-proposal', { Deal: terms })]);
     expect(activeProposalDeal(r)).toEqual(terms);
-  });
-
-  it('reports agreement for accepted and enacted, not for open/rejected', () => {
-    const proposal = msg('deal-proposal', { Deal: deal });
-    expect(isAgreed(deriveActiveProposal([proposal]))).toBe(false);
-    const accept = msg('deal-accept', { ProposalMessageID: proposal.ID });
-    expect(isAgreed(deriveActiveProposal([proposal, accept]))).toBe(true);
   });
 });
 

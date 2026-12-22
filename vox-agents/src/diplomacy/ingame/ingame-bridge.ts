@@ -306,14 +306,9 @@ export function toGameContent(content: string): string {
 }
 
 /** Pack ordered transcript rows into conservative Lua-call batches. */
-export function packMessageBatches(messages: TranscriptPushMessage[], mode: "append" | "prepend", hasMore?: boolean): Record<string, unknown>[] {
+export function packMessageBatches(messages: TranscriptPushMessage[], mode: "append" | "prepend"): Record<string, unknown>[] {
   const batches: Record<string, unknown>[] = [];
   let rows: Record<string, unknown>[] = [];
-  const makeBatch = (batchRows: Record<string, unknown>[], includeMore: boolean): Record<string, unknown> => ({
-    mode,
-    messages: batchRows,
-    ...(includeMore && hasMore !== undefined ? { hasMore } : {}),
-  });
   for (const message of messages) {
     const projected: Record<string, unknown> = {
       ID: message.ID,
@@ -326,14 +321,14 @@ export function packMessageBatches(messages: TranscriptPushMessage[], mode: "app
     const row = fitMessageRow(projected, mode);
     if (
       rows.length > 0
-      && wireSize({ ...makeBatch([...rows, row], false), hasMore: true }) > wireBudget
+      && wireSize({ mode, messages: [...rows, row], hasMore: true }) > wireBudget
     ) {
-      batches.push(makeBatch(rows, false));
+      batches.push({ mode, messages: rows });
       rows = [];
     }
     rows.push(row);
   }
-  if (rows.length > 0 || mode === "prepend") batches.push(makeBatch(rows, true));
+  if (rows.length > 0 || mode === "prepend") batches.push({ mode, messages: rows });
   return batches;
 }
 

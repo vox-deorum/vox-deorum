@@ -14,7 +14,6 @@ import {
   hydrateMessages,
   deriveCloseTurn,
   isClosedThisTurn,
-  joinAssistantText,
   collectSpokenReply,
   collectTrace,
   tookTerminalAction,
@@ -178,27 +177,6 @@ describe('diplomacy transcript helpers', () => {
       expect(isClosedThisTurn(9, 8)).toBe(true);   // close recorded in the future relative to read
       expect(isClosedThisTurn(9, 10)).toBe(false); // later turn → reopenable
       expect(isClosedThisTurn(undefined, 10)).toBe(false);
-    });
-  });
-
-  describe('joinAssistantText', () => {
-    it('should concatenate only assistant text, string and array content', () => {
-      const messages: MessageWithMetadata[] = [
-        { message: { role: 'user', content: 'ignore me' }, metadata: { datetime: new Date(0), turn: 1 } },
-        { message: { role: 'assistant', content: 'plain reply' }, metadata: { datetime: new Date(0), turn: 1 } },
-        {
-          message: {
-            role: 'assistant',
-            content: [
-              { type: 'text', text: 'part one' },
-              { type: 'tool-call', toolCallId: 't', toolName: 'x', input: {} },
-              { type: 'text', text: 'part two' },
-            ],
-          },
-          metadata: { datetime: new Date(0), turn: 1 },
-        },
-      ];
-      expect(joinAssistantText(messages)).toBe('plain reply\npart one\npart two');
     });
   });
 
