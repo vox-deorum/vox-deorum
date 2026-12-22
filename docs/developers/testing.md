@@ -138,11 +138,20 @@ The browser tier uses installed Edge or Chrome to render built assets from a loo
 
 ### Isolated Windows headless checks
 
-Use the [isolated Windows launcher](distribution/setup.md#isolated-windows-headless-checks) when checking a real headless game while another stack holds ports 4000 and 5000. Build the matching Release gamecore and server in a separate checkout. No deployment or model keys are needed for a built-in AI game.
+Use the [isolated Windows launcher](distribution/setup.md#isolated-windows-headless-checks) when checking a real headless game while another stack holds ports 4000 and 5000. From the repository root, run the repeatable checks:
 
-A check script follows these steps:
+```powershell
+node scripts/tests/isolated-launcher-check.mjs
+node scripts/tests/isolated-headless-check.mjs
+```
 
-1. Choose an absolute, unused `temp/checks/<name>` directory in the checkout, with a short name so the whole path stays within 108 characters. Set `VD_ISOLATED_RUN_DIR` in the child environment and start `scripts\vox-deorum.cmd strategist --config self-play.json --headless`. Keep the launcher process and the chosen path. The launcher creates the directory exclusively. To resume a save instead, also set `VD_ISOLATED_LOAD_SAVE` to its absolute path and add `--load`; the launcher [copies that save](distribution/setup.md#isolated-windows-headless-checks) into the run's private saves before any service starts.
+The launcher check needs Windows and Node but no game, Release server or installed inputs. It runs the real launchers against fake services and default-port listeners, covering refusal, cancellation, descendant cleanup, shutdown-URL discovery retries, and the real-tier runner's test mode with a stand-in for Vitest (exit codes, store cleanup and the checkout lock). See [`isolated-launcher-check.mjs`](../../scripts/tests/isolated-launcher-check.mjs) for individual cases. If a default port is already held, it observes the original listener PID without connecting to or stopping it. In Sloth run `sloth run vd-isolated-launcher`.
+
+The game check needs Windows, the matching [Release gamecore and server](civ5-dll/building.md) built in a separate checkout, and readable activated mod inputs: Civ V with the mods that the [game data builder](vox-agents/agents/strategists/game-session.md#game-data) reads installed and enabled, including readable installed `VoxDeorum_Text.xml` files. No deployment or model keys are needed. It creates its own config and runs a two-seat built-in AI game through settings, turn advance, pause and recovery, checking the Deity tactical search override in the initial and recovered games, then a clean Prince fallback run and a forced teardown, with default listeners and installed texts unchanged. See [`isolated-headless-check.mjs`](../../scripts/tests/isolated-headless-check.mjs) for its assertions. In Sloth run `sloth run vd-build-release`, then `sloth run vd-isolated-headless`.
+
+The custom procedure needs the [Release gamecore and server](civ5-dll/building.md) built in a separate checkout, no deployment, and a local built-in AI config: copy the tracked [`scripts/linux/self-play.json`](../../scripts/linux/self-play.json) to `vox-agents/configs/self-play.json`, creating the folder if needed and keeping an existing local file. Only the Linux export supplies that filename, and `--config self-play.json` resolves under `vox-agents/configs`. Then follow these steps:
+
+1. Choose an absolute, unused `temp/checks/<name>` directory in the checkout, with a short name so the whole path stays within 108 characters. Set `VD_ISOLATED_RUN_DIR` in the child environment and start `scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1`, which stops after one game instead of the config's 1,000. Keep the launcher process and the chosen path. The launcher creates the directory exclusively. To resume a save instead, also set `VD_ISOLATED_LOAD_SAVE` to its absolute path and add `--load`; the launcher [validates and copies that save](distribution/setup.md#isolated-windows-headless-checks) into the run's private saves before any service starts.
 2. Wait up to four minutes for its `endpoints.json` file, while checking that the launcher still runs. The file appears atomically, after all three HTTP services have listened. For example:
 
    ```json
@@ -160,16 +169,9 @@ A check script follows these steps:
 4. Call game tools such as `get-game-settings` and observe subsequent `PlayerDoneTurn` events. For connection checks, compare the discovery identity with `GET /stats` at `bridge`: `dll.instance`, `dll.remotePort`, `dll.pauseMutex`, and `eventPipe.pipeName`. Recovery keeps these identities and the private save prefix. Fail on invalid discovery, an early exit, disconnect before a query, or timeout. Never substitute default ports or reuse an earlier run's discovery.
 5. In a finally block, close the MCP client and write an empty `stop` file to the same directory. Allow up to 210 seconds for the launcher to finish (Vox Agents first, then MCP and Bridge, with forced job cleanup if needed). If the launcher hangs, terminate its own PowerShell owner after checking the PID and start time recorded in `owner.json`. Closing its job handle stops only its descendants. Confirm exit before cleaning transient files; keep the private results and diagnostics. Never search for an image name to kill.
 
-Run the repeatable checks from the repository root:
+Private saves and recordings live under the run's `Documents` folder; native run directories and diagnostics live under the run's `tmp` folder. Knowledge, telemetry, archive and game-data snapshots stay in the checkout. Installed game inputs are read by the [game data builder](vox-agents/agents/strategists/game-session.md#game-data).
 
-```powershell
-node scripts/tests/isolated-launcher-check.mjs
-node scripts/tests/isolated-headless-check.mjs
-```
-
-The launcher check uses fake services and default-port listeners, tests refusal and cancellation, checks whether surviving descendants are terminated and verifies service discovery retries while a shutdown URL file is still open for writing. It also runs the real-tier runner's test mode with a stand-in for Vitest, covering exit codes, store cleanup and the checkout lock. If either default is already held, it observes the original listener PID without connecting or stopping it. The game check starts a two-seat built-in AI game, verifies settings, advance, pause and recovery before stopping, then tests abrupt teardown. In Sloth request the Windows game-check resource for the second command.
-
-Private saves and recordings live under the run's `Documents` folder; native run directories and diagnostics live under the run's `tmp` folder. Knowledge, telemetry, archive and game-data snapshots stay in the checkout. Installed game inputs are read by the [game data builder](vox-agents/agents/strategists/game-session.md#game-data). Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. The launcher holds `temp/checks/launch.lock` open for its whole run, so a second isolated launch in the same checkout stops with a busy error.
+Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. The launcher holds `temp/checks/launch.lock` open for its whole run, so a second isolated launch in the same checkout stops with a busy error.
 
 ### Game data comparison
 
