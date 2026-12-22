@@ -19,6 +19,9 @@ import createGetEventsTool from '../../../src/tools/knowledge/get-events.js';
 import createGetDiplomaticEventsTool from '../../../src/tools/knowledge/get-diplomatic-events.js';
 import createSetRelationshipTool from '../../../src/tools/actions/set-relationship.js';
 import { composeVisibility } from '../../../src/knowledge/helpers/visibility.js';
+import { createInstance, finishInstance } from '../../../../vox-agents/src/game/instance.js';
+import { WorkspaceStore } from '../../../../vox-agents/src/agents/workspace/workspace-store.js';
+import { resolveTelemetry, telemetryRoots } from '../../../../vox-agents/src/agents/telemetry/roots.js';
 
 let manager: KnowledgeManager;
 let tmpDir: string;
@@ -115,7 +118,48 @@ afterEach(async () => {
   reports = undefined;
   await manager.shutdown();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
   await fs.rm(tmpDir, { recursive: true, force: true });
+});
+
+it('resumes a desktop campaign after Q with the event and sibling strategist note intact', async () => {
+  const first = createInstance(tmpDir, false).root;
+  const seat = path.join('telemetry', 'old', 'game-one-player-1.db');
+  vi.stubEnv('VD_INSTANCE_DIR', first);
+  const previous = new KnowledgeManager();
+  await previous.loadKnowledge(game.gameId);
+  await previous.getStore().storeGameEvent(70, 'PlayerDoneTurn', { PlayerID: 1 }, [], 9);
+  const notes = WorkspaceStore.open(path.join(first, seat));
+  notes.commit({ kind: 'notes', turn: 9, author: 'host', changes: [{ path: 'game/a.md', type: 'file', content: 'settle east' }] });
+  notes.close();
+  await previous.shutdown();
+  finishInstance(first);
+
+  const next = createInstance(tmpDir, false).root;
+  vi.stubEnv('VD_INSTANCE_DIR', next);
+  (manager as any).config.databasePath = path.join(next, 'data');
+  await dllStatus(true);
+  const events = manager.getStore().getDatabase().selectFrom('GameEvents').select('ID');
+  expect(await events.execute()).toEqual([{ ID: 70 }]);
+  const target = path.join(next, seat);
+  expect(WorkspaceStore.findSeed(path.join(next, 'telemetry', 'new', path.basename(seat)))).toBe(target);
+  const resumed = WorkspaceStore.open(target);
+  expect(Buffer.from(resumed.readFile('game/a.md')!).toString()).toBe('settle east');
+  resumed.commit({ kind: 'notes', turn: 10, author: 'host', changes: [{ path: 'game/a.md', type: 'file', content: 'build' }] });
+  resumed.close();
+  await manager.getStore().storeGameEvent(71, 'PlayerDoneTurn', { PlayerID: 1 }, [], 10);
+  expect(await events.execute()).toHaveLength(2);
+  const local = path.join(next, 'telemetry');
+  const key = '@' + path.basename(first);
+  expect(telemetryRoots(local).get(key)).toBe(path.join(first, 'telemetry'));
+  const old = WorkspaceStore.open(resolveTelemetry(local, key + '/old/game-one-player-1.db')!);
+  expect(Buffer.from(old.readFile('game/a.md')!).toString()).toBe('settle east');
+  old.close();
+  const original = new KnowledgeManager();
+  (original as any).config.databasePath = path.join(first, 'data');
+  await original.loadKnowledge(game.gameId);
+  expect(await original.getStore().getDatabase().selectFrom('GameEvents').select('ID').execute()).toEqual([{ ID: 70 }]);
+  await original.shutdown();
 });
 
 it('exposes game state only after verification and advances the turn and active seat', async () => {

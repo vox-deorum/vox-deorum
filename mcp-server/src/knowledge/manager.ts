@@ -10,6 +10,7 @@ import { GameIdentity, syncGameIdentity } from './getters/game-identity.js';
 import { eventTurn, KnowledgeStore, storeScope, type RetainedVictory } from './store.js';
 import { eventSchemas } from './schema/events/index.js';
 import { defaultTelemetryRoot } from './helpers/archive.js';
+import { resumeCampaign } from './helpers/resume.js';
 import { isCurrentArchiveAttempt } from './helpers/database-files.js';
 import path from 'path';
 import { MaxMajorCivs } from './schema/base.js';
@@ -142,7 +143,7 @@ export class KnowledgeManager {
   private feedRefresh?: DllConnection;
 
   private config = {
-    databasePath: 'data/',
+    databasePath: process.env.VD_INSTANCE_DIR ? path.join(process.env.VD_INSTANCE_DIR, 'data') : 'data/',
     autoSaveInterval: 30000,
   };
 
@@ -723,6 +724,10 @@ export class KnowledgeManager {
     identity = live;
 
     // Load knowledge store
+    if (process.env.VD_INSTANCE_DIR) {
+      await resumeCampaign(process.env.VD_INSTANCE_DIR, identity.gameId);
+      if (this.shuttingDown || this.connection !== connection) return;
+    }
     this.gameIdentity = identity;
     this.confirmGame(connection, check, identity, live);
     await this.openKnowledge(identity.gameId);
@@ -838,6 +843,7 @@ export class KnowledgeManager {
       logger.error('Failed to load knowledge:', error);
       if (this.knowledgeStore === store) this.knowledgeStore = undefined;
       await store.close().catch(() => undefined);
+      throw error;
     }
   }
 

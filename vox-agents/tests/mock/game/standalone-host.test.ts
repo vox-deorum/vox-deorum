@@ -10,6 +10,7 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStandaloneFolders, prepareStandalone, readSaveMods } from '../../../src/game/standalone-config.js';
 import { StandaloneHost } from '../../../src/game/standalone-host.js';
+import { createInstance, reclaimInstances } from '../../../src/game/instance.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
 import { retentionDefaults } from '../../../src/game/retention.js';
 import { ensureGameData, GameDataError, type GameDataSnapshot } from '../../../src/gamedata/store.js';
@@ -92,6 +93,56 @@ describe('StandaloneHost', () => {
     await utimes(path, time, time);
     return path;
   }
+
+  it('reclaims only abandoned writers, keeping diagnostics and recovery files', async () => {
+    const { root } = createInstance(userDir, false);
+    const run = join(root, 'tmp', 'vd-test');
+    await mkdir(join(run, 'cache'), { recursive: true });
+    await writeFile(join(run, 'crash.log'), 'error');
+    await writeFile(join(root, 'data', 'campaign.db'), 'history');
+    const owner = join(root, 'owner');
+    const writer = join(root, 'child-1');
+    await writeFile(owner, '100');
+    await writeFile(writer, '101');
+    const probe = vi.spyOn(process, 'kill').mockImplementation(pid => {
+      if (pid === 101) return true;
+      throw Object.assign(new Error('gone'), { code: 'ESRCH' });
+    });
+    try {
+      expect(reclaimInstances(userDir)).toEqual([]);
+      expect(existsSync(join(run, 'cache'))).toBe(true);
+      await rm(writer);
+      expect(reclaimInstances(userDir)).toEqual([root]);
+      expect(existsSync(join(run, 'cache'))).toBe(false);
+      expect(existsSync(join(run, 'crash.log'))).toBe(true);
+      expect(existsSync(join(root, 'data', 'campaign.db'))).toBe(true);
+    } finally { probe.mockRestore(); }
+  });
+
+  it.each([true, false])('copies the selected input once and recovers only A with a newer B (explicit=%s)', async explicit => {
+    const { root, env } = createInstance(userDir, true);
+    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    const source = await save('A.Civ5Save', 1);
+    if (explicit) {
+      vi.stubEnv('VD_LOAD_SAVE', source);
+      await save('B.Civ5Save', 2);
+    }
+    await host.startGame('LoadGame.lua');
+    const first = vi.mocked(prepareStandalone).mock.lastCall![0];
+    expect(first.loadSave).toBe(join(first.autosaveDir, '..', 'A.Civ5Save'));
+    expect(first.gameData.dir).toBe(join(root, 'runs', host.prefix));
+    child.emit('close', 1);
+    await writeFile(source, 'changed');
+    await save('B.Civ5Save', 3);
+    await host.startGame('LoadGame.lua');
+    expect(await readFile(vi.mocked(prepareStandalone).mock.lastCall![0].loadSave!, 'utf8')).toBe('CIV5');
+    child.emit('close', 1);
+    autosave = first.autosaveDir;
+    const own = await save(host.prefix + '-1.Civ5Save', 4);
+    await save('VD-B-1.Civ5Save', 5);
+    await host.startGame('LoadGame.lua');
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0].loadSave).toBe(own);
+  });
 
   it('pins --load across early failures, then prefers the latest owned playable slot', async () => {
     const original = await save('AutoSave.Civ5Save', 1);

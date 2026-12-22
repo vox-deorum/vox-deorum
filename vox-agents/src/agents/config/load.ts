@@ -139,6 +139,11 @@ function loadConfig(): VoxAgentsConfig {
     }
   };
 
+  if (process.env.VD_INSTANCE_DIR) {
+    process.env.VD_LEGACY_TELEMETRY = path.resolve(config.telemetryDir || 'telemetry');
+    config.telemetryDir = path.join(process.env.VD_INSTANCE_DIR, 'telemetry');
+  }
+
   // Update logger level based on configuration
   logger.level = config.logging.level;
 

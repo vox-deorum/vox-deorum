@@ -7,6 +7,11 @@
  */
 
 import { Kysely } from 'kysely';
+import { basename, dirname, join, sep } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { telemetryRoots } from '../agents/telemetry/roots.js';
+import { snapshotToTemporary } from '../agents/telemetry/archive-cleanup.js';
 import { openSqliteKysely, openSqliteKyselyReadonly } from '../agents/telemetry/sqlite-helpers.js';
 import { AgentParameters } from '../agents/runtime/vox-agent.js';
 import { createLogger } from '../utils/logger.js';
@@ -85,6 +90,43 @@ export interface TelepathistParameters extends AgentParameters {
   availableTurns: number[];
 }
 
+/** Reuse the latest analysis of this exact recording without opening a writer in another launch. */
+async function analysisPath(databasePath: string): Promise<string> {
+  const sibling = databasePath.replace(/\.db$/, '.telepathist.db');
+  const root = process.env.VD_INSTANCE_DIR;
+  if (!root) return sibling;
+  const local = join(root, 'telemetry');
+  if (databasePath.startsWith(local + sep) ||
+      ![...telemetryRoots(local).values()].some(dir => databasePath.startsWith(dir + sep))) return sibling;
+
+  const source = createHash('sha256').update(dirname(databasePath)).digest('hex').slice(0, 16);
+  const relative = join('analysis', source, basename(sibling));
+  const target = join(root, relative);
+  if (existsSync(target)) return target;
+  mkdirSync(dirname(target), { recursive: true });
+  const candidates = [sibling];
+  for (const entry of readdirSync(dirname(root), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const prior = join(dirname(root), entry.name);
+    if (existsSync(join(prior, 'inactive'))) candidates.push(join(prior, relative));
+  }
+  let latest: string | undefined;
+  let newest = -Infinity;
+  for (const file of candidates) {
+    const db = statSync(file, { throwIfNoEntry: false });
+    if (!db) continue;
+    const time = Math.max(db.mtimeMs, statSync(file + '-wal', { throwIfNoEntry: false })?.mtimeMs ?? 0);
+    if (time > newest) { latest = file; newest = time; }
+  }
+  if (latest) {
+    const copy = await snapshotToTemporary(latest, target);
+    // Another chat may have opened the same recording while the backup ran.
+    if (existsSync(target)) rmSync(copy);
+    else renameSync(copy, target);
+  }
+  return target;
+}
+
 /**
  * Creates TelepathistParameters by opening databases and extracting game identity.
  *
@@ -96,11 +138,8 @@ export async function createTelepathistParameters(
   databasePath: string,
   parsedId: GameIdentifierInfo
 ): Promise<TelepathistParameters> {
-  // Open telemetry DB read-only
+  const telepathistPath = await analysisPath(databasePath);
   const db = openSqliteKyselyReadonly<TelemetryDatabase>(databasePath).db;
-
-  // Open/create telepathist DB for generated data
-  const telepathistPath = databasePath.replace(/\.db$/, '.telepathist.db');
   const telepathistDb = openSqliteKysely<TelepathistDatabase>(telepathistPath).db;
 
   /** Close both database connections */

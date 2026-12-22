@@ -191,6 +191,7 @@ export class KnowledgeStore {
   /** The game this store was opened for, and the absolute path of its database. */
   private gameId?: string;
   private databasePath?: string;
+  private hostPrefix?: string;
   /** Set once close begins: events, render events and autosaves are no longer admitted. */
   private closing = false;
   /** Set once admitted work has finished during close: no more writes enter the queue. */
@@ -237,6 +238,7 @@ export class KnowledgeStore {
     await releasingFiles.get(pathKey(dbPath));
     this.gameId = gameId;
     this.databasePath = path.resolve(dbPath);
+    this.hostPrefix = gameDatabase.hostPrefix;
 
     logger.info(`Initializing KnowledgeStore for game: ${gameId} at path: ${dbPath}`);
 
@@ -859,6 +861,7 @@ export class KnowledgeStore {
       if (!this.isCurrent(gameId)) {
         logger.warn(`Skipping the archive of game ${gameId}: its knowledge store was replaced`);
       } else if (retention) {
+        if (this.hostPrefix && retention.prefix !== this.hostPrefix) throw new Error('Standalone host changed');
         retainedResult = await archiveRetainedGameData({
           gameId, databasePath, telemetryRoot, guardHeld: guard.held,
           recordingSettings: retention.rlRecording ? await this.recordingSettings() : undefined,
@@ -870,11 +873,12 @@ export class KnowledgeStore {
       } else {
         const experiment = await this.getMetadata('experiment') ?? "none";
         result = await archiveGameData({
-          gameId, experiment, databasePath, telemetryRoot,
+          gameId, experiment, databasePath, telemetryRoot, hostPrefix: this.hostPrefix,
           recordingSettings: await this.recordingSettings(),
           guardHeld: guard.held,
           // Civ V may have loaded another game during the waits; its autosave must not stand in for this one.
-          isLiveGame: async () => (await syncGameIdentity())?.gameId === gameId,
+          isLiveGame: async () => (await syncGameIdentity())?.gameId === gameId &&
+            (!this.hostPrefix || (await bridgeManager.executeLuaScript('return VoxDeorumHost', 'client')).result === this.hostPrefix),
         });
       }
     } catch (error) {

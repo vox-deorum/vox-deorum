@@ -29,7 +29,7 @@ import path from 'path';
 import fs from 'fs';
 
 // Ensure logs directory exists
-const logsDir = path.join(process.cwd(), 'logs');
+const logsDir = path.join(process.env.VD_INSTANCE_DIR ? path.join(process.env.VD_INSTANCE_DIR, 'bridge-service') : process.cwd(), 'logs');
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
 }

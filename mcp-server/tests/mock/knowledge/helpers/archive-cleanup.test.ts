@@ -17,10 +17,12 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { archiveGameData } from '../../../../src/knowledge/helpers/archive.js';
+import { resumeCampaign } from '../../../../src/knowledge/helpers/resume.js';
 import {
   acquireArchiveGuard, readArchiveAttempt, refreshArchiveAndRemove,
 } from '../../../../src/knowledge/helpers/database-files.js';
 import { holdDatabase } from '../../../../../vox-agents/tests/helpers/hold-database-process.js';
+import { importingSeat, resolveTelemetry } from '../../../../../vox-agents/src/agents/telemetry/roots.js';
 
 const gameId = 'game-7';
 const originalCwd = process.cwd();
@@ -81,13 +83,60 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   for (const db of openDbs.splice(0)) if (db.open) db.close();
   process.chdir(originalCwd);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+it('imports committed WAL rows from the legacy installation only after every seat can be copied', async () => {
+  vi.stubEnv('VD_LEGACY_TELEMETRY', telemetryRoot);
+  const current = path.join(root, 'instances', 'current');
+  fs.mkdirSync(path.join(current, 'data'), { recursive: true });
+  const knowledge = openWriter(path.join(workDir, 'data', gameId + '.db'));
+  knowledge.exec('CREATE TABLE GameMetadata (Key TEXT)');
+  write(knowledge, 'event');
+  const seat = path.join('simple', gameId + '-player-1.db');
+  write(openWriter(path.join(telemetryRoot, seat)), 'note');
+  const broken = path.join(telemetryRoot, 'simple', gameId + '-player-2.db');
+  fs.writeFileSync(broken, 'invalid database');
+  // Simulate MCP stopping after the first seat rename but before committing knowledge.
+  vi.stubEnv('VD_INSTANCE_DIR', current);
+  const target = path.join(current, 'data', gameId + '.db');
+  const local = path.join(current, 'telemetry');
+  fs.mkdirSync(target + '.seeding');
+  fs.mkdirSync(path.join(local, 'simple'), { recursive: true });
+  fs.writeFileSync(path.join(local, seat), 'uncommitted');
+  expect(importingSeat(local, path.basename(seat))).toBe(true);
+  await expect(resumeCampaign(current, gameId)).rejects.toThrow();
+  expect(importingSeat(local, path.basename(seat))).toBe(true);
+  expect(resolveTelemetry(local, seat)).toBeUndefined();
+  expect(exists(target)).toBe(false);
+  expect(exists(path.join(current, 'telemetry', seat))).toBe(false);
+  fs.rmSync(broken);
+  await resumeCampaign(current, gameId);
+  expect(resolveTelemetry(local, seat)).toBe(path.join(local, seat));
+  expect(labels(target)).toEqual(['event']);
+  expect(labels(path.join(current, 'telemetry', seat))).toEqual(['note']);
+});
+
 describe('archive of open databases', () => {
+  it('archives only the bound host in an ordinary batch with newer saves and similarly named games', async () => {
+    vi.stubEnv('VD_INSTANCE_DIR', root);
+    const databasePath = path.join(workDir, 'data', gameId + '.db');
+    write(openWriter(databasePath), 'game A');
+    write(openWriter(path.join(telemetryRoot, 'old', gameId + '-player-1.db')), 'seat A');
+    write(openWriter(path.join(telemetryRoot, 'old', gameId + '1-player-1.db')), 'seat B');
+    const slot = path.join(savesDir, 'VD-A-1.Civ5Save');
+    fs.writeFileSync(slot, 'A');
+    fs.utimesSync(slot, 1, 1);
+    fs.writeFileSync(path.join(savesDir, 'VD-B-1.Civ5Save'), 'B');
+    const result = await archiveGameData({ gameId, experiment: 'exp', databasePath, telemetryRoot, hostPrefix: 'VD-A' });
+    expect(fs.readFileSync(result!.savePath, 'utf8')).toBe('A');
+    expect(fs.readdirSync(archiveDir).filter(name => name.includes('-player-'))).toEqual([gameId + '-player-1.db']);
+  });
+
   it('refreshes each archive with writes made after it and then deletes the closed source and sidecars', async () => {
     const gameDb = path.join(workDir, 'data', `${gameId}.db`);
     const seatDb = path.join(telemetryRoot, 'simple-strategist', `${gameId}-player-0.db`);

@@ -14,11 +14,11 @@ import { errorMessage } from '../utils/errors.js';
 import type { SeatingStateManager } from './seating/state.js';
 import type { SeatingClaim } from './seating/types.js';
 import { createLogger } from '../utils/logger.js';
+import { copiedRunFiles } from './instance.js';
 
 const logger = createLogger('retention');
 
-/** Top-level names in a server run folder that were copied in for the server and are never diagnostics. */
-export const copiedRunFiles = /^(game|cache|Civ5DebugDatabase\.db.*|Localization-Merged\.db.*)$/i;
+export { copiedRunFiles };
 
 /** A retention section with every default filled in. */
 export type ResolvedRetention = Required<RetentionConfig>;

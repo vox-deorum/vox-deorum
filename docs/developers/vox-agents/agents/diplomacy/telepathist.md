@@ -11,9 +11,9 @@ Telepathists are [envoys](envoys.md). They reuse the same chat-thread machinery,
 | Database | File | Access | Holds |
 | --- | --- | --- | --- |
 | Telemetry | `{gameID}-player-{playerID}.db` | read-only | The raw OpenTelemetry spans from the original run. Never modified. |
-| Telepathist | `.telepathist.db` (beside it) | read-write | Everything the telepathist generates: per-turn summaries, phase summaries, and a content-hash cache of summarization calls so the same material is never summarized twice. |
+| Telepathist | `.telepathist.db` beside the recording or in private analysis storage | read-write | Everything the telepathist generates: per-turn summaries, phase summaries, and a content-hash cache of summarization calls so the same material is never summarized twice. |
 
-`createTelepathistParameters` in `src/telepathist/telepathist-parameters.ts` opens the two connections.
+When a private Windows launch opens an older recording, it keeps new analysis under `temp/instances/<id>/analysis/<source-folder-hash>/`. It copies the newest matching cache from beside the recording or from an inactive launch. For example, reopening the same seat after Q reuses the previous turn summaries without changing the original recording or its cache.
 
 Setup also inspects the database to discover the available turns and the player's identity (civilization and leader), recovered from the recorded game-metadata tool output.
 

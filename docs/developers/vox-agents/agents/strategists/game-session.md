@@ -214,7 +214,19 @@ Players cannot read `requestedGameSettings` or `observedGameSetup` through `get-
 
 ## Headless self-play
 
-Use `--headless` on Windows to run autoplay without rendering or live newspaper publishing. Leave out `--wait`, human seats and visual production. The launcher starts Bridge and MCP as usual. Keep desktop Civ V closed during an ordinary run because MCP archives the newest autosave in the shared folder. For concurrent developer checks, use the [isolated Windows launcher](../../../distribution/setup.md#isolated-windows-headless-checks) from a separate checkout. To run the same command on Linux or WSL2, export a folder with `npm run package:linux` and follow [Headless play on Linux and WSL](../../../distribution/linux.md).
+Use `--headless` on Windows to run autoplay without rendering or live newspaper publishing. Leave out `--wait`, human seats and visual production. The launcher starts Bridge and MCP as usual. Keep desktop Civ V closed during an ordinary CMD run because it shares services and save folders. For concurrent developer checks, use the [isolated Windows launcher](../../../distribution/setup.md#isolated-windows-headless-checks) from a separate checkout. To run the same command on Linux or WSL2, export a folder with `npm run package:linux` and follow [Headless play on Linux and WSL](../../../distribution/linux.md).
+
+#### Private Windows storage
+
+The Windows owner can opt into private storage with `createInstance(install, headless)` in `game/instance.ts`. Apply its environment before loading configuration or logging. Pass the resulting environment, including `VD_INSTANCE_DIR` and the configured `VD_LEGACY_TELEMETRY`, to Bridge and MCP. Wrap child starts in `spawnWriter` so the next launch can check their PIDs. The existing CMD and PowerShell entry points keep their own paths.
+
+Under `temp/instances/<id>`, look in `data` for knowledge, `telemetry` for seats, `tmp` for VP64 runs and each service's `logs` for diagnostics. Desktop Civ V keeps its own profile. Headless launches use `runs` for snapshots, `rl/<host>` for captures and `d` as Documents. Use a short installation path: the instance folder can take up to 108 characters.
+
+For a private headless launch, `--load C:\Saves\game.Civ5Save` copies that file into the private single-player folder. Bare `--load` compares eligible saves in the real profile and inactive instances' autosave folders. Recovery uses the copy or a completed numbered slot from this host. MCP checks the verified host prefix when archiving, even between games in one batch.
+
+After verifying the campaign, MCP reuses local knowledge or imports the newest inactive unfinished copy and its seat databases. On first migration it checks `mcp-server/data` and the configured telemetry directory. The dashboard lists older seats under their instance names or `@legacy`. For example, after Q leaves desktop Civ V running, reopening the same campaign carries its events and seat notes into a new folder.
+
+Call `finishInstance(root)` only after writers stop. On startup, `reclaimInstances(install)` skips uncertain owners or children. Report the returned folders for recovery. Cleanup keeps saves, databases, captures, failed publications and diagnostics.
 
 On Windows, build and prepare the host before starting a game:
 

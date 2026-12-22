@@ -31,7 +31,21 @@ import { GameDataError } from "../gamedata/store.js";
 const logger = createLogger('Strategists');
 
 // Parse command line arguments using parseArgs
+const args = process.argv.slice(2);
+if (process.env.VD_INSTANCE_DIR && args.includes('--headless')) {
+  const index = args.findIndex(arg => arg === '--load' || arg === '-l' || arg.startsWith('--load='));
+  if (index >= 0) {
+    const next = args[index + 1];
+    if (args[index].startsWith('--load=')) {
+      process.env.VD_LOAD_SAVE = args[index].slice(7);
+      args[index] = '--load';
+    } else if (next && !next.startsWith('-')) {
+      process.env.VD_LOAD_SAVE = args.splice(index + 1, 1)[0];
+    }
+  }
+}
 const { values } = parseArgs({
+  args,
   options: {
     config: {
       type: 'string',

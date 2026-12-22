@@ -15,6 +15,7 @@
  */
 
 import { sqliteExporter } from "../instrumentation.js";
+import { resolveTelemetry } from '../agents/telemetry/roots.js';
 import { createLogger } from "../utils/logger.js";
 import { parseArgs } from 'node:util';
 import { setTimeout } from 'node:timers/promises';
@@ -79,7 +80,11 @@ if (agentDef?.diplomacyOnly) {
   process.exit(1);
 }
 
-const databasePath = path.resolve(path.join("telemetry", rawDatabasePath));
+const selected = process.env.VD_INSTANCE_DIR
+  ? resolveTelemetry(process.env.VD_LEGACY_TELEMETRY || 'telemetry', rawDatabasePath)
+  : path.resolve(path.join("telemetry", rawDatabasePath));
+if (!selected) throw new Error(`Unknown telemetry selection: ${rawDatabasePath}`);
+const databasePath = selected;
 
 // Register shutdown hooks with processManager
 processManager.register('contexts', async () => {

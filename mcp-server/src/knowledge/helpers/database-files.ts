@@ -49,7 +49,7 @@ export async function snapshotToTemporary(source: string, dest: string): Promise
   // Leave room for SQLite journal suffixes under long Windows checkout paths.
   const temporary = path.join(path.dirname(dest), `${randomUUID()}.tmp`);
   try {
-    const db = new Database(source, { fileMustExist: true });
+    const db = new Database(source, { readonly: true, fileMustExist: true });
     try {
       await db.backup(temporary);
     } finally {

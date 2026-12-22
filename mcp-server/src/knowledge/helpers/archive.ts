@@ -41,7 +41,7 @@ async function autosaveFolder(): Promise<string> {
 /**
  * Find the newest save file in Civilization V's autosave directory
  */
-async function findLatestSaveFile(): Promise<SaveFileInfo | null> {
+async function findLatestSaveFile(prefix?: string): Promise<SaveFileInfo | null> {
   const savesPath = await autosaveFolder();
   try {
     // Check if directory exists
@@ -58,9 +58,11 @@ async function findLatestSaveFile(): Promise<SaveFileInfo | null> {
     // Keep the candidate with the newest modified time; the first entry wins a tie
     let latest: SaveFileInfo | null = null;
     for (const file of files) {
+      if (prefix && (!file.startsWith(prefix) || !/^-(\d+|Victory)\.Civ5Save$/.test(file.slice(prefix.length)))) continue;
       if (file.endsWith('.Civ5Save')) {
         const filePath = path.join(savesPath, file);
         const stats = await fs.stat(filePath);
+        if (!stats.isFile() || !stats.size) continue;
         if (!latest || stats.mtime.getTime() > latest.modifiedTime.getTime()) {
           latest = {
             path: filePath,
@@ -150,6 +152,8 @@ export interface ArchiveAttempt {
   experiment: string;
   /** The absolute path of the open game database. */
   databasePath: string;
+  /** The verified host for an ordinary headless archive. */
+  hostPrefix?: string;
   /** Settings reported by the game, when available. */
   recordingSettings?: Record<string, string>;
   /** The shared Vox Agents telemetry folder. Defaults to {@link defaultTelemetryRoot}. */
@@ -213,12 +217,13 @@ export interface RetainedArchiveResult {
 
 /** The Vox Agents telemetry folder, next to the MCP server's working folder. */
 export function defaultTelemetryRoot(): string {
+  if (process.env.VD_INSTANCE_DIR) return path.join(process.env.VD_INSTANCE_DIR, 'telemetry');
   return path.resolve('..', 'vox-agents', 'telemetry');
 }
 
 /** The standalone host uses a private Documents folder for isolated runs, or the installer-selected folder on ordinary Windows launches. */
 async function standaloneUserFolder(): Promise<string> {
-  if (process.env.VD_ISOLATED_RUN_DIR) return civ5UserFolder();
+  if (process.env.VD_ISOLATED_RUN_DIR || process.env.VD_INSTANCE_DIR) return civ5UserFolder();
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
     const settings = path.join(process.env.LOCALAPPDATA, 'Vox Populi 64-bit patch', 'installer-folders.txt');
     try {
@@ -271,6 +276,7 @@ async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePa
   for (const file of files) {
     const name = path.basename(file);
     if (!name.startsWith(gameId) || !name.endsWith('.db')) continue;
+    if (process.env.VD_INSTANCE_DIR && !/^(?:-(?:[^-]+-)?\d+)?(?:\.telepathist)?\.db$/.test(name.slice(gameId.length))) continue;
     if (seatsOnly && !seatName.test(name)) continue;
     const key = pathKey(path.join(archivePath, name));
     byDestination.set(key, [...byDestination.get(key) ?? [], path.join(telemetryRoot, file)]);
@@ -427,7 +433,7 @@ export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveR
       logger.error(`Game ${gameId} is no longer loaded in Civ V; its autosave cannot be identified, so the archive fails`);
       return null;
     }
-    const latestSave = await findLatestSaveFile();
+    const latestSave = await findLatestSaveFile(attempt.hostPrefix);
     if (!latestSave) {
       logger.error('No save file found to archive');
       return null;
@@ -453,7 +459,9 @@ export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveR
       gameId, databasePath: attempt.databasePath, telemetryRoot, archivePath,
       guardHeld: guard.held,
       recordingSettings: attempt.recordingSettings,
-      captureSource: async () => path.join(await civ5UserFolder(), 'VoxDeorumRL', gameId),
+      captureSource: async () => process.env.VD_INSTANCE_DIR && attempt.hostPrefix
+        ? path.join(await captureRoot(), attempt.hostPrefix, gameId)
+        : path.join(await civ5UserFolder(), 'VoxDeorumRL', gameId),
     });
     const { database } = copies;
     let { telemetry } = copies;
@@ -511,7 +519,8 @@ export async function archiveRetainedGameData(
       gameId, databasePath, telemetryRoot, archivePath: folder, guardHeld: guard.held,
       seatsOnly: true,
       recordingSettings: attempt.recordingSettings,
-      captureSource: retention.rlRecording ? async () => path.join(await captureRoot(), gameId) : undefined,
+      captureSource: retention.rlRecording ? async () =>
+        path.join(await captureRoot(), process.env.VD_INSTANCE_DIR ? retention.prefix : '', gameId) : undefined,
     });
     result.database = copies.database;
     result.recording = copies.recording;

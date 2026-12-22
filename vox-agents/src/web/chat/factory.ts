@@ -30,6 +30,7 @@ import {
   parseDatabaseIdentifier,
 } from '../../agents/telemetry/identifier-parser.js';
 import { VoxSpanExporter } from '../../agents/telemetry/vox-exporter.js';
+import { resolveTelemetry } from '../../agents/telemetry/roots.js';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { ensureModelsResolved, selectModelReference } from '../../agents/models/resolution.js';
@@ -327,6 +328,11 @@ async function createProductionTelepathistContext(
 ): Promise<TelepathistChatContext> {
   let context: VoxContext<TelepathistParameters> | undefined;
   try {
+    if (process.env.VD_INSTANCE_DIR) {
+      const selected = resolveTelemetry(process.env.VD_INSTANCE_DIR + '/telemetry', databasePath.replace(/^telemetry[\\/]/, ''));
+      if (!selected) throw new Error('Unknown telemetry database');
+      databasePath = selected;
+    }
     await fs.access(databasePath);
     const identifier = parseDatabaseIdentifier(databasePath);
     const instance = threadId.replaceAll('-', '');

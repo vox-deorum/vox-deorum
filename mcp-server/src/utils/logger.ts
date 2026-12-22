@@ -153,7 +153,7 @@ export const logger = winston.createLogger({ silent: true, exitOnError: false })
 /** Only the MCP executable owns log files and process-wide crash handling. */
 export function initializeServerLogging(): void {
   if (logger.transports.length) return;
-  const logsDir = path.join(process.cwd(), 'logs');
+  const logsDir = path.join(process.env.VD_INSTANCE_DIR ? path.join(process.env.VD_INSTANCE_DIR, 'mcp-server') : process.cwd(), 'logs');
   fs.mkdirSync(logsDir, { recursive: true });
   logger.configure({
     silent: false,

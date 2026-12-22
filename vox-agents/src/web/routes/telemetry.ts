@@ -12,6 +12,7 @@ import multer from 'multer';
 import { createLogger } from '../../utils/logger.js';
 import { sqliteExporter } from '../../instrumentation.js';
 import { parseDatabaseIdentifier, parseContextIdentifier } from '../../agents/telemetry/identifier-parser.js';
+import { importingSeat, telemetryRoots } from '../../agents/telemetry/roots.js';
 import { sendError } from '../http-utils.js';
 import { errorMessage } from '../../utils/errors.js';
 import { WorkspaceStore } from '../../agents/workspace/workspace-store.js';
@@ -74,7 +75,7 @@ router.get('/databases', async (_req: Request, res: Response<TelemetryDatabasesR
 
     await fs.mkdir(telemetryDir, { recursive: true });
 
-    const scanDirectory = async (dir: string, baseDir: string): Promise<void> => {
+    const scanDirectory = async (dir: string, baseDir: string, prefix: string): Promise<void> => {
       const entries = await fs.readdir(dir, { withFileTypes: true });
 
       for (const entry of entries) {
@@ -83,14 +84,15 @@ router.get('/databases', async (_req: Request, res: Response<TelemetryDatabasesR
         if (entry.isDirectory()) {
           // Shared agent folders may hold their own .db files, which are not game telemetry
           if (dir === baseDir && entry.name === 'workspaces') continue;
-          await scanDirectory(fullPath, baseDir);
+          await scanDirectory(fullPath, baseDir, prefix);
         } else if (entry.isFile() && entry.name.endsWith('.db') && !entry.name.endsWith('.telepathist.db')) {
+          if (importingSeat(baseDir, entry.name)) continue;
           const stats = await fs.stat(fullPath);
 
           const identifierInfo = parseDatabaseIdentifier(fullPath, baseDir);
 
           databases.push({
-            folder: identifierInfo.folderPath || '',
+            folder: [prefix, identifierInfo.folderPath].filter(Boolean).join('/'),
             filename: entry.name,
             gameID: identifierInfo.gameID,
             playerID: identifierInfo.playerID.toString(),
@@ -102,7 +104,7 @@ router.get('/databases', async (_req: Request, res: Response<TelemetryDatabasesR
       }
     };
 
-    await scanDirectory(telemetryDir, telemetryDir);
+    for (const [prefix, root] of telemetryRoots(telemetryDir)) await scanDirectory(root, root, prefix);
 
     res.json({ databases });
   } catch (error) {

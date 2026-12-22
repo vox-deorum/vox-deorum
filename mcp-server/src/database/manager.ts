@@ -161,6 +161,9 @@ export class DatabaseManager {
   private readonly gameDataRoot?: string;
   /** The standalone host whose snapshot is bound, kept across a disconnect so a reconnect reopens it. */
   private host?: string;
+
+  /** Host verified when the current headless snapshot was bound. */
+  get hostPrefix(): string | undefined { return this.host; }
   /** A bound snapshot's readers, which serve no reads until the mapping check passes and publishes them. */
   private pending?: Readers;
   /** Bumped on retirement, so a binding or check that a disconnect overtook never publishes. */

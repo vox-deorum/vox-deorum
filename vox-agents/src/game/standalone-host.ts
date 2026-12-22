@@ -1,9 +1,10 @@
+import { spawnWriter } from './instance.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomInt, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { copyFile, cp, mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { createLogger } from '../utils/logger.js';
@@ -75,6 +76,43 @@ async function newestSave(directory: string, prefix?: string): Promise<string | 
     }
   }
   return latest;
+}
+
+/** Select once from the desktop profile and closed instances, then preserve a private original. */
+export async function copyInitialSave(root: string, saveDir: string, requested?: string): Promise<string> {
+  let source = requested && resolve(requested);
+  if (!source) {
+    const { userDir } = await getStandaloneFolders();
+    const directories = [join(userDir, 'ModdedSaves', 'single')];
+    for (const entry of await readdir(dirname(root), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const sibling = join(dirname(root), entry.name);
+      if ((await readdir(sibling)).includes('inactive')) {
+        directories.push(join(sibling, 'd', 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single', 'auto'));
+      }
+    }
+    let newest = -Infinity;
+    for (const dir of directories) {
+      try {
+        const candidate = await newestSave(dir);
+        if (!candidate) continue;
+        const time = (await stat(candidate)).mtimeMs;
+        if (time > newest) { newest = time; source = candidate; }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    }
+  }
+  if (!source) throw new Error('No completed checkpoint found. Specify --load <file.Civ5Save>.');
+  const info = await stat(source);
+  if (!info.isFile() || !info.size || !/\.Civ5Save$/i.test(source) || /-Victory\.Civ5Save$/i.test(source)) {
+    throw new Error(`Choose a nonempty, non-victory .Civ5Save file: ${source}`);
+  }
+  const target = join(saveDir, basename(source));
+  if (target.length > 259) throw new Error(`Shorten the save name for VP64: ${target}`);
+  await copyFile(source, target);
+  logger.info(`Copied ${source} to ${target} for recovery`);
+  return target;
 }
 
 /**
@@ -244,7 +282,7 @@ export class StandaloneHost {
   private async launch(luaName: string, release: () => void,
     seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings, dllLogging?: boolean): Promise<boolean> {
     let userDir: string;
-    if (!this.portable && process.env.VD_ISOLATED_RUN_DIR) {
+    if (!this.portable && (process.env.VD_ISOLATED_RUN_DIR || process.env.VD_INSTANCE_DIR)) {
       const documents = process.env.DB_DOCUMENTS_PATH;
       if (!documents || !isAbsolute(documents)) throw new Error('Isolated headless game requires a private DB_DOCUMENTS_PATH');
       userDir = join(documents, 'My Games', "Sid Meier's Civilization 5");
@@ -259,7 +297,10 @@ export class StandaloneHost {
     if (this.launched) {
       loadSave = await newestSave(autosaveDir, this.prefix) ?? this.initialSave;
     } else if (luaName === 'LoadGame.lua') {
-      this.initialSave = loadSave = await newestSave(saveDir);
+      this.initialSave ??= process.env.VD_INSTANCE_DIR && !this.portable
+        ? await copyInitialSave(process.env.VD_INSTANCE_DIR, saveDir, process.env.VD_LOAD_SAVE)
+        : await newestSave(saveDir);
+      loadSave = this.initialSave;
     }
     if (!loadSave && luaName !== 'StartGame.lua') {
       throw new Error(`No completed ${this.launched ? this.prefix : 'Civ V'} checkpoint in ${this.launched ? autosaveDir : saveDir}`);
@@ -305,9 +346,13 @@ export class StandaloneHost {
         if (this.closing) return false;
       }
       logger.info(`Starting VP64 in ${runDir}`, { loadSave, prefix: this.prefix });
-      const child = spawn(command, args, {
+      if (process.env.VD_INSTANCE_DIR && !this.portable) {
+        env.VOX_RL_CAPTURE_ROOT = join(env.VOX_RL_CAPTURE_ROOT!, this.prefix);
+        await mkdir(env.VOX_RL_CAPTURE_ROOT, { recursive: true });
+      }
+      const child = spawnWriter(() => spawn(command, args, {
         cwd: runDir, env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'],
-      });
+      }));
       spawned = true;
       this.child = child;
       if (this.retention) this.runDirs.push(runDir);
@@ -382,7 +427,7 @@ export class StandaloneHost {
    * keep the save list and runtime assets of the mod versions the build used.
    */
   private async takeSnapshot(): Promise<StandaloneGameData> {
-    const dir = join(portableLayout().runs, this.prefix);
+    const dir = join(process.env.VD_INSTANCE_DIR ? join(process.env.VD_INSTANCE_DIR, 'runs') : portableLayout().runs, this.prefix);
     try {
       const { manifest } = await ensureGameData(dir);
       await snapshotGameAssets(manifest, dir);

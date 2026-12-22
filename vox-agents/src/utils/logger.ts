@@ -13,7 +13,7 @@ import fs from 'fs';
 import { sseLogContext, sseManager } from '../web/sse-manager.js';
 
 /** Folder holding this service's rotated log files. Created on startup if missing. */
-export const logsDir = path.join(process.cwd(), 'logs');
+export const logsDir = path.join(process.env.VD_INSTANCE_DIR ? path.join(process.env.VD_INSTANCE_DIR, 'vox-agents') : process.cwd(), 'logs');
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
 }

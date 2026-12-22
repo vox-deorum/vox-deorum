@@ -13,6 +13,7 @@ import Database from 'better-sqlite3';
 import { openSqliteKysely, openSqliteKyselyReadonly } from './sqlite-helpers.js';
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveTelemetry } from './roots.js';
 import { EventEmitter } from 'events';
 import { createLogger } from '../../utils/logger.js';
 import { spanProcessor } from '../../instrumentation.js';
@@ -376,11 +377,7 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
    * the path leaves the folder or does not name a `.db` file.
    */
   resolveDatabaseFile(relativePath: string): string | undefined {
-    const root = this.rootDir;
-    const fullPath = path.resolve(root, relativePath);
-    const relative = path.relative(root, fullPath);
-    if (!fullPath.endsWith('.db') || relative.startsWith('..') || path.isAbsolute(relative)) return undefined;
-    return fullPath;
+    return resolveTelemetry(this.rootDir, relativePath);
   }
 
   /**
