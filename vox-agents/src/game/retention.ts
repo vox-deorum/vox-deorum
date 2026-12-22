@@ -47,7 +47,10 @@ export function resolveRetention(value: unknown): ResolvedRetention {
     if (key === 'saves') {
       if (setting !== 'final' && setting !== 'none') throw new Error('retention.saves must be "final" or "none"');
       resolved.saves = setting;
-    } else if (key === 'gameDatabase' || key === 'seatTelemetry' || key === 'rlRecording' || key === 'logs') {
+    } else if (key === 'logs') {
+      if (typeof setting !== 'boolean' && setting !== 'dll') throw new Error('retention.logs must be true, false or "dll"');
+      resolved.logs = setting;
+    } else if (key === 'gameDatabase' || key === 'seatTelemetry' || key === 'rlRecording') {
       if (typeof setting !== 'boolean') throw new Error(`retention.${key} must be true or false`);
       resolved[key] = setting;
     } else {

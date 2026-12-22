@@ -5,6 +5,7 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { prepareStandalone, readSaveMods } from '../../../src/game/standalone-config.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
+import { resolveRetention } from '../../../src/game/retention.js';
 import * as layout from '../../../src/portable/layout.js';
 import { resolveGameDataInputs } from '../../../src/gamedata/inputs.js';
 import { snapshotGameAssets } from '../../../src/gamedata/store.js';
@@ -271,9 +272,18 @@ it('names the host in host.lua and adds the live save and capture choices only f
   const options = { runDir, autosaveDir: root, prefix: 'VD-id', seeds: { map: 1, sync: 2 }, settings: eightSeats(), gameData: gameData() };
   await prepareStandalone(options);
   expect(await readFile(join(runDir, 'host.lua'), 'utf8')).toBe('VoxDeorumHost = "VD-id"\n');
-  await prepareStandalone({ ...options, retention: { saves: 'none', rlRecording: true } });
+  await prepareStandalone({ ...options, retention: resolveRetention({ saves: 'none', rlRecording: true }) });
   expect(await readFile(join(runDir, 'host.lua'), 'utf8'))
     .toBe('VoxDeorumHost = "VD-id"\nVoxDeorumRetention = { saves = "none", rlRecording = true }\n');
+});
+
+it.each([true, 'dll'])('writes detailed DLL logs only for the explicit logs mode (%s)', async logs => {
+  const { configPath } = await prepareStandalone({
+    runDir: join(root, 'run'), autosaveDir: root, prefix: 'vd-id', seeds: { map: 1, sync: 2 },
+    settings: eightSeats(), gameData: gameData(), retention: resolveRetention({ logs }),
+  });
+  const lines = (await readFile(configPath, 'utf8')).split('\n');
+  expect(lines.includes('dll_logs=1')).toBe(logs === 'dll');
 });
 
 it('lets the checkpoint supply seeds and mod metadata on reload', async () => {

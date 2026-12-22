@@ -27,8 +27,8 @@ interface StandaloneOptions {
   loadSave?: string;
   /** Convert native absolute paths to what the server reads. Windows passes them through. */
   toGamePaths?: (paths: string[]) => Promise<string[]>;
-  /** A retained game's save and recording choices, which MCP reads live at victory. */
-  retention?: Pick<ResolvedRetention, 'saves' | 'rlRecording'>;
+  /** The game's capture, save and logging choices, also used on recovery. */
+  retention?: ResolvedRetention;
   /** The host's immutable game data snapshot: databases, manifest and staged runtime game files. */
   gameData?: StandaloneGameData;
 }
@@ -238,6 +238,7 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
     autosave_dir: options.autosaveDir, autosave_prefix: options.prefix,
     lua_probe: join(runDir, 'host.lua')
   };
+  if (options.retention?.logs === 'dll') settings.dll_logs = 1;
   const mods = loadSave ? [] : gameData.saveMods;
   if (loadSave) {
     settings.load_save = loadSave;

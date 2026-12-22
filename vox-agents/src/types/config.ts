@@ -386,8 +386,8 @@ export interface RetentionConfig {
   rlRecording?: boolean;
   /** `final` publishes the victory save; `none` publishes no save. Defaults to `final`. */
   saves?: 'final' | 'none';
-  /** Publish the game server's logs of a successful game. Defaults to false. */
-  logs?: boolean;
+  /** Publish server logs. 'dll' also enables detailed DLL logs during play. Defaults to false. */
+  logs?: boolean | 'dll';
 }
 
 /**
