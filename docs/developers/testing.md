@@ -136,6 +136,12 @@ Only the resolved `mock` tier uses the Node socket guard and blocks unfaked chil
 
 The browser tier uses installed Edge or Chrome to render built assets from a loopback fixture host. The Pictogram Bulletin test checks page requests against that host. Page request interception cannot measure browser or operating-system background traffic.
 
+### Complete candidate Duel
+
+In a separate Windows checkout with the installed inputs described below, build the candidate with `sloth run vd-build-release`. After it finishes, run `node scripts/tests/isolated-duel.mjs` from the root with the game slot. Allow more than an hour including cleanup. It plays once to victory with two built-in AIs, Prince rules and native tactics, Quick Continents Duel, no city-states and map/sync seeds 12345/67890.
+
+The command prints the launcher log and archive paths. Success requires a zero launcher exit within an hour, one server launch across the retained logs and a fresh victory summary with matching Release fingerprints and seeds. Report any changed inputs outside this run, such as installed SQL, Lua or desktop UI files. The check uses installed mod data and never deploys candidate assets.
+
 ### Isolated Windows headless checks
 
 Use the [isolated Windows launcher](distribution/setup.md#isolated-windows-headless-checks) when checking a real headless game while another stack holds ports 4000 and 5000. From the repository root, run the repeatable checks:

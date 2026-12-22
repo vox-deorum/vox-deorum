@@ -117,12 +117,12 @@ function files(repo) {
 }
 
 /** Invokes the actual worker script and checks that it leaves managed Git state untouched. */
-function run(f, request, expected = 0) {
+function run(f, request, expected = 0, flags = []) {
   const before = snapshot(f.repo);
   const beforeFiles = expected === 1 ? files(f.repo) : null;
   const path = join(f.directory, 'request.json');
   writeFileSync(path, JSON.stringify(request));
-  const result = spawnSync(process.execPath, [f.script, path], { cwd: f.directory, encoding: 'utf8', env });
+  const result = spawnSync(process.execPath, [f.script, ...flags, path], { cwd: f.directory, encoding: 'utf8', env });
   assert.ifError(result.error);
   const output = result.stdout + result.stderr;
   assert.equal(result.status, expected, output);
@@ -324,4 +324,43 @@ test('the selected range cannot replace the VD-owned checkpoint', t => {
   write(f.repo, checkpoint, '{}\n');
   commit(f.repo, 'Malformed checkpoint');
   assert.match(run(f, { source: 'vp32', previous: f.baseline.vp32, target }, 1), /Invalid vd-upstreams\.json/);
+});
+
+test('stacked PRs exclude upstream-only history and preserve local edits', t => {
+  const f = fixture(t);
+  const source = 'vp32';
+  const repo = f.upstream[source];
+  write(repo, 'unrelated.txt', 'upstream only');
+  const master = commit(repo, 'unrelated');
+  git(repo, 'switch', '-c', 'stack');
+  write(repo, 'gameplay.txt', gameplay(source, 'one', 'old'));
+  const first = commit(repo, 'first');
+  git(repo, 'update-ref', 'refs/pull/1/head', first);
+  write(repo, 'gameplay.txt', gameplay(source, 'two', 'old'));
+  const second = commit(repo, 'second');
+  git(repo, 'update-ref', 'refs/pull/2/head', second);
+  run(f, { source, master, pulls: [{ number: 1, head: first }, { number: 2, head: second }] }, 0, ['--pr']);
+  assert.equal(read(f.repo, 'gameplay.txt'), gameplay('VD host', 'two', 'old'));
+  assert.ok(!existsSync(join(f.repo, 'unrelated.txt')));
+});
+
+test('conflicting master and earlier PR bases leave the candidate for resolution', t => {
+  const f = fixture(t);
+  const source = 'vp32';
+  const repo = f.upstream[source];
+  write(repo, 'gameplay.txt', gameplay(source, 'master', 'old'));
+  const master = commit(repo, 'master change');
+  git(repo, 'switch', '-c', 'stack', f.baseline[source]);
+  write(repo, 'gameplay.txt', gameplay(source, 'first', 'old'));
+  const first = commit(repo, 'first PR');
+  git(repo, 'update-ref', 'refs/pull/1/head', first);
+  git(repo, 'merge', '--no-commit', '-s', 'ours', master);
+  write(repo, 'gameplay.txt', gameplay(source, 'resolved', 'old'));
+  const second = commit(repo, 'resolve against master');
+  git(repo, 'update-ref', 'refs/pull/2/head', second);
+  run(f, { source, master, pulls: [{ number: 1, head: first }, { number: 2, head: second }] }, 2, ['--pr']);
+  const candidate = read(f.repo, 'gameplay.txt');
+  assert.match(candidate, /host=VD host/);
+  assert.match(candidate, /first=first/);
+  assert.match(candidate, /first=resolved/);
 });

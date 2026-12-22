@@ -46,7 +46,8 @@ async function removeTemporary(file: string): Promise<void> {
  * failure the temporary files are removed and the error is thrown.
  */
 export async function snapshotToTemporary(source: string, dest: string): Promise<string> {
-  const temporary = `${dest}.${randomUUID()}.tmp`;
+  // Leave room for SQLite journal suffixes under long Windows checkout paths.
+  const temporary = path.join(path.dirname(dest), `${randomUUID()}.tmp`);
   try {
     const db = new Database(source, { fileMustExist: true });
     try {

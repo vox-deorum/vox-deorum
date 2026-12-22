@@ -41,6 +41,27 @@ A **checkpoint** is the last upstream commit whose changes have been accounted f
 2. Serialize the two actions. Repeated clicks should show the pending integration. When both are requested together, process VP64 first, then check VP32 against the updated VD tree. Let ordinary development continue.
 3. For an advance, pin the source, old checkpoint and target SHA in the ticket. Verify the old revision is an ancestor of the target on that upstream. Stop on a missing or rewritten baseline. Later upstream commits belong to the next run.
 
+## Try an incoming pull request
+
+In a clean isolated copy run `node scripts/upstream/vp-pull.mjs --pr request.json`. Pin the source's master tip at selection time and each open PR's head. Replace the placeholders with full lowercase commit SHAs:
+
+```json
+{
+  "source": "vp32",
+  "master": "<master SHA>",
+  "pulls": [
+    { "number": 123, "head": "<PR 123 SHA>" },
+    { "number": 124, "head": "<PR 124 SHA>" }
+  ]
+}
+```
+
+Use `vp32` or `vp64` and one entry unless explicitly testing a group. Put dependencies first. The helper verifies the master pin is still on master and each head still matches its PR. It applies only changes since the merge base with the pinned master and any earlier heads. It leaves HEAD, the index and both checkpoints alone. Exit 2 leaves conflicts for manual resolution and lists any remaining PRs. Exit 1 means preparation failed. Inspect the checkout before retrying in a clean copy.
+
+After resolving a conflict, apply the remaining PRs manually in order. For each, run `git merge-base --all <head> <master> <earlier heads...>` with the pinned SHAs and apply only the diff from that base to the PR head. If Git lists several bases, combine their trees first with `git merge-tree --write-tree`, using the first output line as the tree even on conflicts.
+
+Review the path inventory for inputs the [complete Duel](../../developers/testing.md#complete-candidate-duel) cannot exercise. Report those gaps even when play succeeds.
+
 ## Integrate once
 
 Use the explicit upstream checkpoint as the three-way base, the worker's current VD tree as ours and the pinned upstream revision as theirs. Sloth lands a single-parent commit, so Git's common ancestor with upstream can predate an entire integration. Prepare the resulting file changes without moving the managed copy's HEAD. Keep existing restrictions on publishing and outbound PR scripts.

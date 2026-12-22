@@ -110,8 +110,70 @@ function materialize(head, tree) {
   }
 }
 
+/** Give an intermediate tree a commit identity for merge-tree without moving any ref. */
+function temporaryCommit(tree, parents = []) {
+  return git(['-c', 'user.name=VD', '-c', 'user.email=vd@example.invalid', 'commit-tree', tree,
+    ...parents.flatMap(parent => ['-p', parent]), '-m', 'Temporary PR preparation']).stdout.trim();
+}
+
+/** Prepare pinned PRs in order. Earlier heads count as integrated alongside the pinned master. */
+function preparePRs(request) {
+  const { source, master, pulls } = request;
+  if (!hasKeys(request, ['source', 'master', 'pulls']) || !sources.has(source) || !isSha(master)
+    || !Array.isArray(pulls) || !pulls.length || pulls.some(p => !hasKeys(p, ['number', 'head'])
+      || !Number.isSafeInteger(p.number) || p.number < 1 || !isSha(p.head))) {
+    throw new Error('Expected source, master SHA and ordered pulls [{number, head SHA}].');
+  }
+  requireCleanCheckout();
+  const head = git(['rev-parse', '--verify', 'HEAD']).stdout.trim();
+  const fetch = ref => {
+    git(['fetch', '--no-tags', '--no-recurse-submodules', '--no-auto-maintenance', sources.get(source), ref]);
+    return git(['rev-parse', '--verify', 'FETCH_HEAD']).stdout.trim();
+  };
+  const tip = fetch('refs/heads/master');
+  requireCommit(master);
+  git(['merge-base', '--is-ancestor', master, tip]);
+  for (const pull of pulls) {
+    if (fetch(`refs/pull/${pull.number}/head`) !== pull.head) throw new Error(`Stale PR #${pull.number} head.`);
+    requireCommit(pull.head);
+  }
+
+  let ours = head;
+  const covered = [master];
+  for (const { number, head: target } of pulls) {
+    // A dependent PR may have merged both newer master changes and an earlier PR.
+    const bases = git(['merge-base', '--all', target, ...covered]).stdout.trim().split(/\s+/);
+    let base = bases[0];
+    for (const other of bases.slice(1)) {
+      // Keep conflict markers in the virtual base so the candidate merge can surface the resolution.
+      const [tree] = git(['merge-tree', '--write-tree', base, other], [0, 1]).stdout.split('\n');
+      base = temporaryCommit(tree.trim(), [base, other]);
+    }
+    process.stdout.write(`${source} #${number}: ${base}..${target} (bases: ${bases.join(', ')})\n`);
+    const incoming = changedPaths(base, target);
+    reportPaths('Incoming paths', incoming);
+    if (changedPaths(base, target, checkpoint).length) throw new Error(`PR changes ${checkpoint}.`);
+    reportPaths('Verify coverage manually: installed assets and inputs outside the Release build may be unused',
+      incoming.filter(([, path]) => !/\.(cpp|h|hpp|inl)$/i.test(path)));
+    const merge = git(['merge-tree', '--write-tree', `--merge-base=${base}`, ours, target], [0, 1]);
+    const tree = merge.stdout.split(/\s+/)[0];
+    if (!isSha(tree)) throw new Error(merge.stdout + merge.stderr);
+    if (merge.status || covered.length === pulls.length) {
+      publish(head, merge, merge.status
+        ? `Conflicts prepared through #${number}. Resolve manually. Remaining PRs: ${pulls.slice(covered.length).map(p => p.number).join(', ') || 'none'}.`
+        : 'PR candidate prepared. Leave both checkpoints unchanged.');
+      return;
+    }
+    ours = temporaryCommit(tree);
+    covered.push(target);
+  }
+}
+
 /** Validates, fetches and prepares one request, keeping checkpoint advancement with the worker. */
 function main() {
+  if (process.argv.length === 4 && process.argv[2] === '--pr') {
+    return preparePRs(JSON.parse(readFileSync(process.argv[3], 'utf8')));
+  }
   if (process.argv.length !== 3) throw new Error('Usage: node scripts/upstream/vp-pull.mjs <request.json>');
   const request = JSON.parse(readFileSync(process.argv[2], 'utf8'));
   if (!hasKeys(request, ['source', 'previous', 'target']) || !sources.has(request.source)
@@ -151,6 +213,12 @@ function main() {
   }
 
   const merge = git(['merge-tree', '--write-tree', `--merge-base=${previous}`, head, target], [0, 1]);
+  publish(head, merge, merge.status ? 'Conflicts prepared. Resolve them manually before advancing the checkpoint.'
+    : 'Range prepared. Review all incoming changes before advancing the checkpoint.');
+}
+
+/** Check and write the proposed tree once, leaving the actual index alone. */
+function publish(head, merge, message) {
   const [tree, ...details] = merge.stdout.trimEnd().split('\n');
   if (!isSha(tree.trim())) throw new Error(`No proposed merge tree:\n${merge.stdout}${merge.stderr}`);
   const proposed = tree.trim();
@@ -169,12 +237,8 @@ function main() {
       process.stdout.write(`WARNING: New path hidden by ignore rules: ${JSON.stringify(path)}\n`);
     }
   }
-  if (merge.status === 1) {
-    process.stdout.write('Conflicts prepared. Resolve them manually before advancing the checkpoint.\n');
-    process.exitCode = 2;
-  } else {
-    process.stdout.write('Range prepared. Review all incoming changes before advancing the checkpoint.\n');
-  }
+  process.stdout.write(message + '\n');
+  if (merge.status === 1) process.exitCode = 2;
 }
 
 try {
