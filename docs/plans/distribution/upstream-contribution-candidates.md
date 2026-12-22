@@ -10,7 +10,7 @@ Checked on **2026-11-13**, after fetching both DLL remotes:
 
 | Reference | Commit | Purpose |
 | --- | --- | --- |
-| VD branch at the time, `vox-deorum-5.2` | `e2ec493f66bb69113d35764800a6834951b9772d` | Source implementations for this snapshot. The active branch is now `vox-deorum-5.5`, which contains VP 5.5.0, so recheck each candidate there before extracting it. |
+| VD branch at the time, `vox-deorum-5.2` | `e2ec493f66bb69113d35764800a6834951b9772d` | Source implementations for this snapshot. Recheck each candidate against the maintained VD branch, `vox-deorum-vp64`, before extracting it. |
 | Shared upstream ancestor, VP 5.2.7 | `76a576152f00a8780ced6c6721d3cd46c51d151b` | Identify changes introduced on the VD side. |
 | Refreshed `upstream/master` | `16596561fcd3779ad4d933cb87a56b69877751b2` | Check whether each change is still missing upstream. |
 
@@ -150,4 +150,4 @@ The candidate inventory was verified through source, history, exported diffs, an
 - `VoxDeorumRL/`, capture callbacks, generated schemas, simulator recording accessors, and grading-only interfaces without an upstream consumer.
 - Forced research or policy persistence, custom flavor serialization, scenario modifiers, promise writes, and custom diplomacy notifications. These need separate feature and save-format design.
 - Assertion suppression, `PRECONDITION` replacement, release optimization changes, fork CI, deployment scripts, and build-list additions used only by VD.
-- Publishing PRs, switching or rewriting existing review branches, staging changes, and backporting to additional VD lines as part of this plan refresh.
+- Publishing PRs, switching or rewriting existing review branches, staging changes, and backporting fixes to VD as part of this plan refresh.

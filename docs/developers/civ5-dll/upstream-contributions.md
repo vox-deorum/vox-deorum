@@ -2,7 +2,7 @@
 
 The `vp-pr` commands below target VP32 (`LoneGazebo/Community-Patch-DLL`). The default handoff is a local `pr/<slug>` branch based on `upstream/master`, with the selected edits unstaged and uncommitted for review. Never commit the outer repository's temporary gitlink change.
 
-For VP64-specific changes, fetch `master` from [VP64](https://github.com/VoxPopuliTeam/VP64) into a separate worktree and target that repository. Keep the VD checkout on `vox-deorum-vp64`. If a shared change already has an open VP32 PR, wait for the upstream sync instead of filing a duplicate.
+For VP64-specific changes, fetch `master` from [VP64](https://github.com/VoxPopuliTeam/VP64) into a separate worktree and target that repository. Keep the VD checkout on `vox-deorum-vp64`, the only maintained VD DLL branch. If a shared change already has an open VP32 PR, wait for the upstream sync instead of filing a duplicate.
 
 ## 1. Scope
 
@@ -84,6 +84,8 @@ After the user authorizes completion and the branch is clean and committed, run 
 npm.cmd run vp-pr -- finish <slug> --title "Short upstream title"
 ```
 
-Publish only when explicitly requested, using `git -C civ5-dll push -u origin pr/<slug>`. The script prints an optional compare URL; it never pushes or opens a pull request. Backport only requested fixes to maintained lines missing the change, using `scripts/vp-lines.txt`. Existing VD extractions need no backport. After preserved work and review are safely complete, use `npm.cmd run vp-pr -- restore`.
+Publish only when explicitly requested, using `git -C civ5-dll push -u origin pr/<slug>`. The script prints an optional compare URL; it never pushes or opens a pull request. After preserved work and review are safely complete, use `npm.cmd run vp-pr -- restore`.
+
+Port a requested fix to `vox-deorum-vp64` only if VD lacks it. The `vp-pr backport` command still defaults to the retired `vox-deorum-5.5` branch through `scripts/vp-lines.txt`. Apply the relevant changes directly to `vox-deorum-vp64` and record the upstream PR URL.
 
 See the [upstream-pr skill](../../../.agents/skills/upstream-pr/SKILL.md) for the detailed workflow and the [vp-pr.mjs](../../../scripts/upstream/vp-pr.mjs) and [vp-diff.mjs](../../../scripts/upstream/vp-diff.mjs) implementations.
