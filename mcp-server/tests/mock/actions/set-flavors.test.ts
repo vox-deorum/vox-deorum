@@ -74,7 +74,7 @@ describe('set-flavors', () => {
 
     const result = await client.call({
       PlayerID,
-      Flavors: { Offense: value },
+      Flavors: { Attackers: value },
       Rationale: 'Endpoint flavor',
     });
 
@@ -89,7 +89,7 @@ describe('set-flavors', () => {
 
     await client.call({
       PlayerID: 0,
-      Flavors: { Defense: 999, Science: 10 }, // 999 clamps to 100
+      Flavors: { Defenders: 999, Science: 10 }, // 999 clamps to 100
       Rationale: 'turtle',
     });
 
@@ -131,7 +131,7 @@ describe('set-flavors', () => {
   it('writes FlavorChanges visible only to the acting player', async () => {
     mockLua({ flavors: {} });
 
-    await client.call({ PlayerID: 0, Flavors: { Offense: 70 }, Rationale: 'r' });
+    await client.call({ PlayerID: 0, Flavors: { Attackers: 70 }, Rationale: 'r' });
 
     expect(await store.getMutableKnowledge('FlavorChanges', 0, 0)).not.toBeUndefined();
     expect(await store.getMutableKnowledge('FlavorChanges', 0, 1)).toBeUndefined();
@@ -142,14 +142,14 @@ describe('set-flavors', () => {
 
     await client.call({
       PlayerID: 0,
-      Flavors: { Offense: 90 },
+      Flavors: { Attackers: 90 },
       Rationale: 'aggressive',
     });
 
     const pushes = actionPushes();
     expect(pushes).toHaveLength(1);
     expect(pushes[0]).toMatchObject({ playerID: 0, actionType: 'flavors', replayPrefix: 'AI preferences', rationale: 'aggressive', turn: 10 });
-    expect(pushes[0].summary).toContain('Offense');
+    expect(pushes[0].summary).toContain('Attackers');
     expect(pushes[0].summary).toContain('30');
     expect(pushes[0].summary).toContain('90');
   });
@@ -159,7 +159,7 @@ describe('set-flavors', () => {
 
     await client.call({
       PlayerID: 0,
-      Flavors: { Offense: 70 }, // same value
+      Flavors: { Attackers: 70 }, // same value
       Rationale: 'noop',
     });
 
@@ -183,7 +183,7 @@ describe('set-flavors', () => {
 
     await client.call({
       PlayerID: 0,
-      Flavors: { NotARealFlavor: 99, Offense: 70 },
+      Flavors: { NotARealFlavor: 99, Attackers: 70 },
       Rationale: 'r',
     });
 
@@ -198,13 +198,15 @@ describe('set-flavors', () => {
 
     await client.call({
       PlayerID: 0,
-      Flavors: { Risk: 80, Occupation: 60, Attrition: 70, HoldCity: 90, HoldGround: 40 },
+      Flavors: { Attackers: 60, Defenders: 40, Risk: 80, Occupation: 60, Attrition: 70, HoldCity: 90, HoldGround: 40 },
       Rationale: 'tactical',
     });
 
     const flavorCall = vi.mocked(LuaFunction.prototype.execute).mock.calls
       .find(([, flavors]) => flavors !== null && typeof flavors === 'object')!;
-    expect(flavorCall[1]).toEqual({
+    expect(flavorCall[1]).toMatchObject({
+      FLAVOR_OFFENSE: 60,
+      FLAVOR_DEFENSE: 40,
       FLAVOR_RISK: 80,
       FLAVOR_OCCUPATION: 60,
       FLAVOR_ATTRITION: 70,
@@ -220,13 +222,19 @@ describe('set-flavors', () => {
 
     await client.call({
       PlayerID: 0,
-      Flavors: { Offense: 70, Risk: 80, HoldCity: 90 },
+      Flavors: { Attackers: 70, Risk: 80, HoldCity: 90 },
       Rationale: 'tactical off',
     });
 
     const flavorCall = vi.mocked(LuaFunction.prototype.execute).mock.calls
       .find(([, flavors]) => flavors !== null && typeof flavors === 'object')!;
-    expect(flavorCall[1]).toEqual({ FLAVOR_OFFENSE: 70 });
+    expect(flavorCall[1]).toEqual({
+      FLAVOR_OFFENSE: 70,
+      FLAVOR_INFRASTRUCTURE: 50,
+      FLAVOR_WATER_CONNECTION: 50,
+      FLAVOR_AIRLIFT: 50,
+      FLAVOR_NAVAL_TILE_IMPROVEMENT: 50,
+    });
     const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
     expect(row.Offense).toBe(70);
     expect(row.Risk).toBe(50);
@@ -236,7 +244,7 @@ describe('set-flavors', () => {
   it('does no store write or push when the Lua call fails', async () => {
     vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false } as any);
 
-    const result = await client.call({ PlayerID: 0, Flavors: { Offense: 70 }, Rationale: 'r' });
+    const result = await client.call({ PlayerID: 0, Flavors: { Attackers: 70 }, Rationale: 'r' });
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('FlavorChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
@@ -244,17 +252,11 @@ describe('set-flavors', () => {
   });
 
   it('applies hidden fixed and derived flavors, ignores direct sets, and keeps summaries clean', async () => {
-    vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({ Expansion: {
-      NavalGrowth: 'Naval growth',
-      NavalTileImprovement: { deriveFrom: 'NavalGrowth' },
-      Infrastructure: { hidden: true },
-      Gold: 'Gold',
-    } });
     mockLua({ flavors: { FLAVOR_NAVAL_GROWTH: 20 } });
 
     await client.call({
       PlayerID: 0,
-      Flavors: { NavalGrowth: 80, NavalTileImprovement: 10, Infrastructure: 99 },
+      Flavors: { NavalGrowth: 80, NavalTileImprovement: 10, Infrastructure: 99, WaterConnection: 0, Airlift: 80 },
       Rationale: 'hidden rules',
     });
 
@@ -264,6 +266,8 @@ describe('set-flavors', () => {
       FLAVOR_NAVAL_GROWTH: 80,
       FLAVOR_NAVAL_TILE_IMPROVEMENT: 80,
       FLAVOR_INFRASTRUCTURE: 50,
+      FLAVOR_WATER_CONNECTION: 50,
+      FLAVOR_AIRLIFT: 50,
     });
     const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
     expect(row).toMatchObject({ NavalGrowth: 80, NavalTileImprovement: 80, Infrastructure: 50, Gold: 50 });

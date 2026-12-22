@@ -56,6 +56,8 @@ The session config picks one of two modes:
 
 In Flavor mode, the strategist sees one `# Options` block. Grand strategies, flavors, technologies and policies are sibling sections. Under `## Flavors`, each category groups the available flavors with their descriptions and any current values.
 
+Military Doctrine appears only when the game enables the five tactical flavors. Military Composition includes `Attackers` and `Defenders` in either case. Use the [advertised names](../../../mcp-server/influence.md#flavor-catalog) for tool calls. The [flavor reference](../../../../../mcp-server/docs/influence/flavors.md) explains what each priority changes.
+
 ## What a decision leaves behind
 
 Every strategist tool call carries a `Rationale`, and that text travels on:

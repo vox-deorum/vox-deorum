@@ -46,36 +46,45 @@ The effect arrives indirectly: a tool writes a preference, and the game applies 
 
 The steering tools share `ActionTool` (`mcp-server/src/tools/abstract/action.ts`), an abstract base class for a Lua-backed state change. Each call names the player it acts on (and the target where relevant), records a source turn, and can log the action for replay. They fall into three families, each reaching the AI in a different way.
 
-**Flavors** are preference weights the AI applies to cities, technology, policies, wonders, and military production. Values run from 0 (forbid) through 30 (enough), 50 (balanced), and 70 (prioritize) to 100 (emergency focus). The flavor tools reach the widest set of game systems. `set-flavors` broadcasts a value to every subsystem that reads it. `set-strategy` applies flavor deltas plus a few hard-coded effects: yield targets, victory pursuit, and production weights.
+**Flavors** are preferences that guide city development, production, diplomacy and combat. The [strategist flavor reference](../../../mcp-server/docs/influence/flavors.md) traces each choice to its game effects and explains why the lowest setting can still allow an action.
+
+### Flavor catalog
 
 [flavors.json](../../../mcp-server/docs/strategies/flavors.json) groups original flavor keys by category. Strategists see the JSON order. The human panel uses Lua table order. Restart MCP after editing. Each entry accepts:
 
 - A description string to keep the original name.
-- A pair such as `["Attack", "Prioritize attacks."]` to advertise a different name.
-- An object with `default` and `whenPresent`. Both the default and each override accept either format. The first matching original key in `whenPresent` wins. For example, Offense drops its casualty advice when Risk is visible.
+- A pair such as `["Defenders", "Favor defensive units and promotions."]` to advertise a different name.
+- An object with `default` and `whenPresent`. Both the default and each override accept either format. The first matching original key in `whenPresent` wins. For example, `Offense` appears as `Attackers` with either tactical setting. Its description mentions combat risk only when `Risk` is unavailable.
 - An object with `hidden: true` to hide the key and always apply 50. For example, `"Infrastructure": { "hidden": true }` forces 50 over any earlier value.
-- An object with `deriveFrom` to hide the key and copy one visible canonical flavor. For example, `"NavalTileImprovement": { "deriveFrom": "NavalGrowth" }` applies NavalGrowth's value to both keys one way. The source must be a visible canonical key; derived keys cannot source another hidden key.
+- An object with `deriveFrom` to hide the key and copy one visible canonical flavor. For example, `"NavalTileImprovement": { "deriveFrom": "NavalGrowth" }` copies `NavalGrowth` into `NavalTileImprovement`. The source must be a visible canonical key; derived keys cannot source another hidden key.
 
 Hidden keys stay out of options, listings, conditional visibility and change summaries, and direct set attempts are ignored. `set-flavors` and Flavor mode `keep-status-quo` apply hidden rules, deriving from the effective visible value after merging updates with current game values. The game and snapshots keep the canonical keys.
 
-Use unique names across categories. Reports group descriptions in `Options.Flavors` and current values in `Strategy.Flavors`. The strategist sees both together in a separate user message before changing choices and reports. Send a flat map of advertised names to `set-flavors`. Unknown names are ignored. The game and recordings keep the original keys.
+Describe the intended priority in plain language. Refer to unit roles and building functions so the text still fits when mods change the roster. Keep native scoring rules in the reference because learned tactical policies can choose differently.
 
+Use unique names across categories. Reports group descriptions in `Options.Flavors` and current values in `Strategy.Flavors`. The strategist sees both together under `Options` in the prompt. Send a flat map of advertised names such as `{"Attackers": 70, "Defenders": 40}` to `set-flavors`. The tool ignores unknown names, including the original keys when they have aliases.
+
+### Flavor and strategy tools
 
 | Tool | What it sets | What shifts | Override lifetime |
 | --- | --- | --- | --- |
 | `set-flavors` | Custom flavor values (0 to 100, 50 balanced) and an optional grand strategy | Every flavor consumer; the grand strategy adds its own yield targets, victory pursuit, and production weights | Custom flavors expire about 10 turns after the call |
 | `unset-flavors` | Clears custom flavors | Back to the leader's baseline flavors | Ends the override at once |
 | `set-strategy` | Grand, economic, and military strategies | Flavor deltas, plus the grand strategy's yield targets, victory pursuit, and production weights | The in-game AI can override after about 10 turns |
-| `keep-status-quo` | Re-applies the current grand strategy and flavors or strategies | Nothing new; it refreshes the override timer | Resets the timer |
+| `keep-status-quo` | Re-applies the current grand strategy and flavors or strategies | Reapplies hidden rules in Flavor mode | Resets the timer |
 
-**Diplomacy** tools change a leader's personality or its attitude toward one other civilization. `set-persona` changes the caller's personality fields, which its own diplomacy AI reads directly. `set-relationship` adds public (visible) and private (hidden) modifiers toward one target; positive values mean friendlier intent. The negotiation and deal tools have their own page: [diplomacy.md](../diplomacy.md).
+### Diplomacy tools
+
+These tools change a leader's personality or its attitude toward one other civilization. `set-persona` changes the caller's personality fields, which its own diplomacy AI reads directly. `set-relationship` adds public (visible) and private (hidden) modifiers toward one target; positive values mean friendlier intent. The negotiation and deal tools have their own page: [diplomacy.md](../diplomacy.md).
 
 | Tool | What it sets | What shifts | When it lands |
 | --- | --- | --- | --- |
 | `set-persona` | Personality fields on the caller, each clamped 1 to 10. The 26 fields include `DiplomaticBalance`, which the setter currently ignores. | Approach selection, war and peace tendencies, friendship, denouncement, deal pricing, victory-pursuit scoring | Next diplomacy reevaluation; values persist until overwritten |
 | `set-relationship` | Public and private modifiers toward one target | Peace scoring, approach scores, and cooperative-war desire first, then the opinion cascade into deals, voting, trade, settlement, and tactical decisions | Direct readers on their next calculation; opinion bands on the next `DoUpdateOpinions` |
 
-**Forced choices** let a strategist queue the AI's next technology, policy, and first tenet. If a marked player has no usable pick when a choice comes due, `get-options` reports the live wait in `Waiting`. The game uses a pick queued during that turn or chooses on its own next turn.
+### Forced choices
+
+These tools let a strategist queue the AI's next technology, policy, and first tenet. If a marked player has no usable pick when a choice comes due, `get-options` reports the live wait in `Waiting`. The game uses a pick queued during that turn or chooses on its own next turn.
 
 | Tool | Queues | When the choice is due |
 | --- | --- | --- |
@@ -136,7 +145,7 @@ This page is the conceptual map. The exact reference lives inside the component:
 | --- | --- |
 | `mcp-server/docs/tactical-ai-influence.md` | Impact matrix and invariants |
 | `mcp-server/docs/influence/` | Per-family deep dives: `flavors.md`, `diplomacy.md` (including the three-audience visibility table: VPAI, the game's C++ AI; other LLM agents; and the human UI or raw Lua), and `forced-choices.md` |
-| `mcp-server/docs/flavors/` | Per-flavor subsystem tables, activation thresholds, formulas, and the subsystems each flavor steers |
+| `mcp-server/docs/flavors/` | Background on native AI consumers. For active custom values, use the [strategist flavor reference](../../../mcp-server/docs/influence/flavors.md). |
 | `mcp-server/docs/diplomacy/` | Deal impossibility and war planning that the relationship tools interact with |
 | [tools.md](tools.md) | Tool organization and the framework behind them |
 | `docs/developers/mcp-server/tools.md` | Full per-tool parameter reference |

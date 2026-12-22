@@ -1,54 +1,54 @@
 {
   "Expansion and Development": {
-    "Expansion": "Prioritizes settler production and lowers location criteria to settle more cities. Essential in early game.",
-    "Growth": "Prioritizes population growth through food-focused tile improvements and buildings.",
-    "TileImprovement": "Prioritizes worker production and peaceful tile development.",
-    "Infrastructure": "Prioritizes road construction and city connections for income and military readiness.",
-    "NavalGrowth": "Prioritizes naval economic infrastructure in coastal cities.",
-    "NavalTileImprovement": "Develops water resources for immediate economic benefit.",
-    "WaterConnection": "Prioritizes lighthouse construction for coastal city connectivity."
+    "Expansion": "Favor producing more settlers to found more cities, and encourage settling in less desirable locations.",
+    "Growth": "Favor buildings that boost food and growth. Prefer settling near food-rich tiles.",
+    "TileImprovement": "Favor worker units that improve tiles, including sea resources.",
+    "NavalGrowth": "Favor coastal growth, industry and trade infrastructure.",
+    "Infrastructure": { "hidden": true },
+    "WaterConnection": { "hidden": true },
+    "NavalTileImprovement": { "deriveFrom": "NavalGrowth" }
   },
   "Economy Priority": {
-    "Production": "Prioritizes production-focused tiles and buildings.",
-    "Gold": "Prioritizes gold-focused tiles and buildings.",
-    "Science": "Prioritizes science-focused tiles and buildings.",
-    "Culture": "Prioritizes culture-focused tiles and buildings.",
-    "Happiness": "Prioritizes happiness-generating buildings and luxury resources.",
-    "GreatPeople": "Prioritizes specialist buildings and great person generation infrastructure.",
-    "Wonder": "Prioritizes wonder construction.",
-    "Religion": "Prioritizes religious infrastructure, missionary production, and faith generation.",
-    "Diplomacy": "Prioritizes diplomatic unit production and city-state investment.",
-    "Spaceship": "Prioritizes late-game science victory components and spaceship part production.",
-    "Espionage": "Prioritizes counterintelligence protection for high-value science cities."
+    "Production": "Favor buildings that increase production. Prefer settling near productive tiles.",
+    "Gold": "Favor income buildings, trade units and profitable routes.",
+    "Science": "Favor research buildings, science specialization and science from trade.",
+    "Culture": "Favor cultural buildings, culture specialization and culture from trade.",
+    "Happiness": "Favor buildings and projects that reduce unhappiness. Prefer settling near new luxuries.",
+    "GreatPeople": "Favor buildings and beliefs that help generate Great People.",
+    "Wonder": "Favor wonders and cities that specialize in building them.",
+    "Religion": "Favor faith buildings, purchases to spread religion and religious pressure from trade.",
+    "Diplomacy": "Favor diplomatic units, gifts to city-states and embassies.",
+    "Spaceship": "Favor space projects, spaceship parts and cities equipped to build them.",
+    "Espionage": "Favor security buildings, especially in leading science cities."
   },
   "Military Doctrine": {
-    "Mobilization": "Increases the proportion of military production (compared with civilian production).",
-    "Offense": {
-      "default": "Pivots the military towards offensive stances. Accepts higher unit casualties to achieve objectives, increase thresholds of withdrawing, and increases production and promotion for offense.",
-      "whenPresent": {
-        "Risk": "Prioritizes offensive military operations, production and promotions."
-      }
-    },
-    "Defense": "Increases military production and unit promotion for defensive purposes.",
-    "CityDefense": "Prioritizes unit promotions for static defense (friendly territory bonuses, capital defense, garrisoned attacks).",
-    "MilitaryTraining": "Prioritizes military quality through training buildings and upgrading units with gold.",
-    "UseNuke": "Sets (flavor%) per-turn probability of launching nuclear strikes during war when strategic conditions are met.",
-    "Risk": "Accepts higher unit losses and fights at low health for a decisive result.",
-    "Occupation": "Prioritizes capturing and holding enemy cities and territory.",
-    "Attrition": "Prioritizes wearing down enemy units over time.",
-    "HoldCity": "Prioritizes keeping our own cities defended.",
-    "HoldGround": "Prioritizes keeping current positions and lines rather than giving ground."
+    "Risk": "Accept more danger and potential losses in combat.",
+    "Occupation": "Prioritize damaging and capturing enemy cities.",
+    "Attrition": "Prioritize damaging and killing enemy units.",
+    "HoldCity": "Defend friendly cities and target units threatening them.",
+    "HoldGround": "Favor holding home territory and attacking enemy land units there."
   },
   "Military Composition": {
-    "Recon": "Increases explorer unit production and tactical exploration of the map.",
-    "Ranged": "Increases firepower by raising target composition of ranged units and range-extending promotions.",
-    "Mobile": "Increases mobility and maneuverability by raising target composition of mobile units and prioritizes related promotions.",
-    "Nuke": "Increases nuclear weapon arsenals for strategic deterrence.",
-    "Naval": "Increases the production of naval production and prioritizes combat-effective naval promotions. Naval size is also based on coastal city percentage and geography.",
-    "NavalRecon": "Increases the production of more naval melee units for sea control and exploration.",
-    "Air": "Increases air control by raising target composition of air units and prioritizes related promotions.",
-    "AirCarrier": "Increases carrier production to support naval-based air force operations.",
-    "Antiair": "Increases anti-air unit composition ratio to counter enemy aircraft.",
-    "Airlift": "Prioritizes airlift infrastructure for rapid troop deployment, favoring centralized reserves over forward garrisons."
+    "Mobilization": "Favor dedicating more cities to military production.",
+    "Offense": {
+      "default": ["Attackers", "Favor offensive units, fill army formations and prioritize city attack promotions. Accept more risk in combat."],
+      "whenPresent": {
+        "Risk": ["Attackers", "Favor offensive units, fill army formations and prioritize city attack promotions."]
+      }
+    },
+    "Defense": ["Defenders", "Favor defensive units, defensive promotions and emergency military production."],
+    "CityDefense": "Favor city fortifications and promotions for defending home territory or the capital.",
+    "MilitaryTraining": "Favor training buildings and saving gold for unit upgrades.",
+    "Recon": "Favor land exploration and reconnaissance units.",
+    "Ranged": "Favor ranged and siege units, extra range and indirect fire.",
+    "Mobile": "Favor mobile units and promotions for fighting on open terrain.",
+    "Naval": "Favor a larger fleet, ranged warships, naval infrastructure and coastal settlement.",
+    "NavalRecon": "Favor sea exploration, melee warships and submarines.",
+    "Air": "Favor offensive and defensive aircraft and air infrastructure.",
+    "AirCarrier": "Favor ships that carry aircraft.",
+    "Antiair": "Favor air defenses, ground units that counter aircraft and aerial interception.",
+    "Nuke": "Favor developing and building nuclear weapons and their delivery ships.",
+    "UseNuke": "Be more willing to launch nuclear strikes in war. Zero still allows strikes.",
+    "Airlift": { "hidden": true }
   }
 }

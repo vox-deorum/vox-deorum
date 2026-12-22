@@ -100,7 +100,7 @@ Lua-backed steering tools and `post-notification` return `Success`, optional `Re
 | `set-strategy` | Set grand, economic, and military strategies by name | `PlayerID`, `GrandStrategy?`, `EconomicStrategies?`: string[], `MilitaryStrategies?`: string[], `Rationale` |
 | `set-persona` | Set any of 26 diplomatic personality fields, clamped to 1-10 | `PlayerID`, optional persona fields, `Rationale` |
 | `set-relationship` | Set additive modifiers toward another major civ; positive values mean friendlier intent | `PlayerID`, `TargetID`, `Public?`, `Private?`, `Rationale` |
-| `set-flavors` | Set tactical AI preferences, clamped to 0-100, and optional grand strategy | `PlayerID`, `GrandStrategy?`, `Flavors?`: record, `Rationale` |
+| `set-flavors` | Set [advertised flavor names](influence.md#flavor-catalog), clamped to 0-100, and optional grand strategy | `PlayerID`, `GrandStrategy?`, `Flavors?`: record, `Rationale` |
 | `unset-flavors` | Clear custom flavors and revert to defaults | `PlayerID` |
 | `set-metadata` | Set a metadata key-value pair | `Key`, `Value`: strings |
 | `set-research` | Set the next technology by name; `None` clears it | `PlayerID`, `Technology`, `Rationale` |
@@ -115,7 +115,7 @@ Lua-backed steering tools and `post-notification` return `Success`, optional `Re
 
 `Public` and `Private` default to zero. Their documented range is -100 to 100; the tool accepts numbers without enforcing that range. See [diplomatic influence](../../../mcp-server/docs/influence/diplomacy.md) for persona fields and the current `DiplomaticBalance` setter mismatch.
 
-`set-flavors`, `get-flavors` and `get-options` (Flavor mode) list the five combat flavors (Risk, Occupation, Attrition, HoldCity, HoldGround) only while the Vox Deorum Tactical Search game option or the `VOX_TACTICAL_FLAVORS` row enables them. Those five use the same 0-100 scale as the other flavors.
+The five combat flavors (`Risk`, `Occupation`, `Attrition`, `HoldCity`, `HoldGround`) use the same 0-100 scale. When either the Vox Deorum Tactical Search game option or the `VOX_TACTICAL_FLAVORS` row enables them, `get-flavors` and Flavor mode `get-options` list them and `set-flavors` accepts them.
 
 ### set-policy
 

@@ -78,7 +78,7 @@ Use the developer guides for tool behavior and `mcp-server/docs/` for component 
 
 - [Tool surface](tools.md), [database queries](database/overview.md#database-query-tools), [knowledge queries](knowledge/overview.md#knowledge-query-tools), and [newspaper tools](../vox-agents/newspaper/editorial/live.md#newspaper-publication-tools).
 - [Event schemas](schemas/events.md): schema sources, generators, and generated reference under `mcp-server/docs/events/`.
-- `docs/flavors/`: per-flavor deep dives into which AI subsystems each flavor steers.
+- [Strategist flavors](../../../mcp-server/docs/influence/flavors.md): which choices the strategist sees, how the game applies them and how to check the weights for a mod set. `docs/flavors/` contains background on native AI consumers.
 - `docs/strategies/`: the economic, military, grand, and flavor strategy reference data.
 - `docs/diplomacy/` and `docs/influence/`: diplomacy mechanics and the tactical-AI influence analysis.
 - `docs/database/`: exported game-database schema.

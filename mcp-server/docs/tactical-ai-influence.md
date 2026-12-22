@@ -2,7 +2,7 @@
 
 How MCP tools reach the Civilization V tactical AI. This doc answers: **which in-game AI decisions does each tool actually shift, and can a non-LLM civ feel the effect?**
 
-For tool schemas and arguments, see the [MCP tool reference](../../docs/developers/mcp-server/tools.md). For the knowledge persistence layer, see the [knowledge store guide](../../docs/developers/mcp-server/knowledge/overview.md). For per-flavor deep dives, see [the flavor reference](flavors/).
+For tool schemas and arguments, see the [MCP tool reference](../../docs/developers/mcp-server/tools.md). For the knowledge persistence layer, see the [knowledge store guide](../../docs/developers/mcp-server/knowledge/overview.md). For each strategist choice, see [the flavor reference](influence/flavors.md).
 
 ---
 
@@ -11,8 +11,8 @@ For tool schemas and arguments, see the [MCP tool reference](../../docs/develope
 | Tool | AI subsystems steered | Propagation | Cross-civ cascade |
 | --- | --- | --- | --- |
 | `set-flavors` / `unset-flavors` | `CvFlavorManager` broadcasts to all `CvFlavorRecipient`s; cities, tech, policy, wonder, grand strategy, economic, military AI. The five tactical combat flavors apply only while the game's tactical flavor switch is on. | Immediate `FlavorUpdate` callback; queues rebuild next turn; auto-expire ~10 turns | `FLAVOR_USE_NUKE` only |
-| `set-strategy` | Flavor deltas via `SetUsingStrategy` + hard-coded: `CvCitySpecializationAI` (yield targets), `CvDiplomacyAI` (victory pursuit), `CvMilitaryAI` (production weights) | Immediate; city spec rebuilds next DoTurn; override-protected ~10 turns | None |
-| `keep-status-quo` | Re-applies current strategy or flavor values | Refreshes override timer only | Same as whichever mode |
+| `set-strategy` | The Lua setters apply strategy flavor changes explicitly. Direct effects: `CvCitySpecializationAI` (yield targets), `CvDiplomacyAI` (victory pursuit), `CvMilitaryAI` (production weights) | Immediate; city spec rebuilds next DoTurn; override-protected ~10 turns | None |
+| `keep-status-quo` | Re-applies current strategy or flavor values | Refreshes the timer and applies hidden rules in Flavor mode | Same as whichever mode |
 | `set-persona` | `CvDiplomacyAI` (26 personality fields) | Immediate write; most behavior shifts on next diplomacy reevaluation | Teammates see live estimates; non-teammates usually see XML/default estimates |
 | `set-research` | `CvTechAI::m_iNextResearch` | Consumed at the next research choice. A marked player without a usable pick waits one turn. | None |
 | `set-policy` | `CvPolicyAI::m_iNextPolicy` | Consumed when the queued pick can fill an open slot. A marked player without a usable pick waits one turn. For a marked player, a queued branch or unaffordable normal policy stays queued while a free tenet is pending. | None |
@@ -25,7 +25,7 @@ For tool schemas and arguments, see the [MCP tool reference](../../docs/develope
 
 ## Detailed documentation
 
-- **[Flavor influence](influence/flavors.md)**; how `set-flavors`, `unset-flavors`, `set-strategy`, and `keep-status-quo` steer AI through the flavor system. Includes the per-flavor subsystem matrix, auto-activation thresholds, hard-coded strategy effects, dynamic wartime modifiers, and the `FLAVOR_USE_NUKE` cross-civ leak.
+- **[Flavor influence](influence/flavors.md)** traces strategist choices to in-game decisions, including hidden values, activation thresholds, refresh timing and the effect of `UseNuke` on other leaders.
 
 - **[Diplomatic influence](influence/diplomacy.md)**; how `set-persona` mutates personality fields and `set-relationship` cascades through the opinion system. Includes the three-audience visibility table.
 
