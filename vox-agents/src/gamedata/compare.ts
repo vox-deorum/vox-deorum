@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { win32 } from 'node:path';
 import { ident } from './xml.js';
 
-export interface TableDifference {
+interface TableDifference {
   table: string;
   reason: string;
   accepted: boolean;
@@ -12,14 +12,13 @@ const mapTables = ['MapScripts', 'MapScriptOptions', 'MapScriptOptionPossibleVal
 
 /** Encode a SQLite value without losing large integers, NULLs or binary values. */
 function cell(value: unknown): unknown {
-  if (typeof value === 'bigint') return ['number', value.toString()];
-  if (typeof value === 'number') return ['number', value.toString()];
+  if (typeof value === 'bigint' || typeof value === 'number') return ['number', value.toString()];
   if (Buffer.isBuffer(value)) return ['blob', value.toString('base64')];
   return value;
 }
 
 /** Compare the columns and row multisets, disregarding column and row order. */
-export function compareDatabases(actual: string, desktop: string, kind: 'core' | 'gameplay' | 'localization'): TableDifference[] {
+export function compareDatabases(actual: string, desktop: string, kind: 'gameplay' | 'localization'): TableDifference[] {
   const a = new Database(actual, { readonly: true, fileMustExist: true });
   const b = new Database(desktop, { readonly: true, fileMustExist: true });
   try {
