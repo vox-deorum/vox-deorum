@@ -47,6 +47,8 @@ In `(1) Community Patch/Database Changes/NewCustomModOptions.xml` used to build 
 
 When enabled, VP64 starts loading in the background at game start or reload. Engagements use native search while loading. Check `TacticalInference.log` for the selected adapter and fallback reasons. Start the standalone server with `--dll-logs` to save this log.
 
+To check batching, run `outcome-ranked` with four candidates. Look for `decoder=outcome-ranked candidates=4` and `batchAPI=1` on the ready line. VP64 scores the shared root once. When candidates diverge, `first successful batch states=4`, for example, confirms that the scorer accepted four distinct states together at one command depth. VP64 logs only the first successful batch per load. The scorer can split that request into smaller model runs depending on graph availability and capacity. With `batchAPI=0`, VP64 calls the scorer once per distinct state. Single states always use the original call.
+
 ## Live deployment
 
 Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
