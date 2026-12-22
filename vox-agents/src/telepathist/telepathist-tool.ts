@@ -3,7 +3,7 @@
  *
  * Abstract base class for Telepathist tools.
  * Wraps createSimpleTool with shared database query helpers for traversing
- * the span hierarchy: turns -> agent spans -> step spans -> tool call spans.
+ * the span hierarchy (turns -> agent spans), plus trace collection and tool input/output formatting.
  */
 
 import { splitReportTurn } from "../../../mcp-server/dist/tools/knowledge/report-wire.js";
@@ -23,7 +23,7 @@ import { parseSpanAttributes } from '../agents/telemetry/attributes.js';
 const logger = createLogger('TelepathistTool');
 
 /** Result from getRootSpans: turn root spans and agent execution spans grouped by name */
-export interface RootSpanResult {
+interface RootSpanResult {
   /** The strategist.turn.{N} container spans, keyed by turn number */
   turnRoots: Map<number, Span>;
   /** Agent execution spans grouped by agent name */
@@ -179,7 +179,7 @@ export abstract class TelepathistTool<TInput = any> {
     turns: string,
     availableTurns: number[],
     params: TelepathistParameters,
-    column: 'decisions' | 'situation' | 'conversation',
+    column: 'decisions' | 'situation',
     detailedFallback: (input: any, params: TelepathistParameters) => Promise<string[]>,
     buildFallbackInput: (missingTurns: number[]) => any,
     maxTurns = 20
@@ -196,12 +196,12 @@ export abstract class TelepathistTool<TInput = any> {
 
     const sections: string[] = [];
     for (const s of summaries) {
-      const value = s[column as keyof typeof s];
+      const value = s[column];
       if (value) sections.push(`## Turn ${s.turn}\n${value}`);
     }
 
     const summarizedTurns = new Set(
-      summaries.filter(s => s[column as keyof typeof s]).map(s => s.turn)
+      summaries.filter(s => s[column]).map(s => s.turn)
     );
     const missing = parsed.filter(t => !summarizedTurns.has(t));
     if (missing.length > 0) {
@@ -307,13 +307,11 @@ export abstract class TelepathistTool<TInput = any> {
       }
 
       // Find fire-and-forget agents (separate traceIds, same turn)
-      const detachedRoots = rootSpans.filter(s =>
-        !turnRootPattern.test(s.name) &&
-        agentPattern.test(s.name)
-      );
-      for (const span of detachedRoots) {
+      for (const span of rootSpans) {
+        if (turnRootPattern.test(span.name)) continue;
         const match = span.name.match(agentPattern);
-        const agentName = match ? match[1] : span.name.split('.')[1];
+        if (!match) continue;
+        const agentName = match[1];
         if (!result.agents[agentName]) result.agents[agentName] = [];
         result.agents[agentName].push(span);
       }
@@ -322,56 +320,16 @@ export abstract class TelepathistTool<TInput = any> {
     return result;
   }
 
-  /**
-   * Get step spans for a specific agent type across the given turns.
-   * Steps follow the pattern: {agentName}.turn.{turn}.step.{N}
-   */
-  protected async getAgentSteps(
-    db: Kysely<TelemetryDatabase>,
-    turns: number[],
-    agentType: string
-  ): Promise<Span[]> {
-    if (turns.length === 0) return [];
-
-    const { agents } = await this.getRootSpans(db, turns);
-    const agentSpans = agents[agentType] || [];
-    if (agentSpans.length === 0) return [];
-
-    const parentSpanIds = agentSpans.map((s: Span) => s.spanId);
-    return db
-      .selectFrom('spans')
-      .selectAll()
-      .where('parentSpanId', 'in', parentSpanIds)
-      .orderBy('startTime', 'asc')
-      .execute();
-  }
-
-  /**
-   * Get MCP tool call spans from step spans.
-   * Avoids re-filtering by turn/traceId since steps already have the right scope.
-   * Optional toolNames filter for specific tools.
-   */
-  protected async getToolCallSpans(
-    db: Kysely<TelemetryDatabase>,
-    stepSpans: Span[],
-    toolNames?: string[]
-  ): Promise<Span[]> {
-    if (stepSpans.length === 0) return [];
-
-    const parentIds = stepSpans.map(s => s.spanId);
-    let query = db
-      .selectFrom('spans')
-      .selectAll()
-      .where('parentSpanId', 'in', parentIds)
-      .where('name', 'like', 'mcp-tool.%')
-      .orderBy('startTime', 'asc');
-
-    if (toolNames && toolNames.length > 0) {
-      const prefixedNames = toolNames.map(n => `mcp-tool.${n}`);
-      query = query.where('name', 'in', prefixedNames);
+  /** Collect valid traceIds from turn root and agent spans */
+  protected collectTraceIds(turnRoot: Span | undefined, agents: Record<string, Span[]>): Set<string> {
+    const traceIds = new Set<string>();
+    if (turnRoot) traceIds.add(turnRoot.traceId);
+    for (const spans of Object.values(agents)) {
+      for (const span of spans) {
+        traceIds.add(span.traceId);
+      }
     }
-
-    return query.execute();
+    return traceIds;
   }
 
   /**

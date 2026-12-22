@@ -108,14 +108,7 @@ export class GetSituationTool extends TelepathistTool<GetSituationInput> {
     const turnSections = [`# Turn ${turn}`];
     const { turnRoots, agents } = await this.getRootSpans(params.db, [turn]);
 
-    const validTraceIds = new Set<string>();
-    const turnRoot = turnRoots.get(turn);
-    if (turnRoot) validTraceIds.add(turnRoot.traceId);
-    for (const agentSpans of Object.values(agents)) {
-      for (const span of agentSpans) {
-        validTraceIds.add(span.traceId);
-      }
-    }
+    const validTraceIds = this.collectTraceIds(turnRoots.get(turn), agents);
 
     if (validTraceIds.size === 0) {
       turnSections.push('*No valid agent executions found for this turn.*');

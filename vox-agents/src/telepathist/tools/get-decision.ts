@@ -152,18 +152,6 @@ export class GetDecisionTool extends TelepathistTool<GetDecisionInput> {
     return sections;
   }
 
-  /** Collect valid traceIds from turn root and agent spans */
-  private collectTraceIds(turnRoot: Span | undefined, agents: Record<string, Span[]>): Set<string> {
-    const traceIds = new Set<string>();
-    if (turnRoot) traceIds.add(turnRoot.traceId);
-    for (const spans of Object.values(agents)) {
-      for (const span of spans) {
-        traceIds.add(span.traceId);
-      }
-    }
-    return traceIds;
-  }
-
   /**
    * Build hierarchical agents-involved section by examining each agent's subspans
    * for agent-tool calls (subagent invocations).
