@@ -53,7 +53,7 @@ export function detailClause(...details: Array<string | undefined>): string {
 }
 
 /** A bare "lasts N turn(s)" phrase for a turn count (singular-aware). */
-export function lastsTurns(turns: number): string {
+function lastsTurns(turns: number): string {
   return `lasts ${turns} ${turns === 1 ? "turn" : "turns"}`;
 }
 
@@ -82,7 +82,7 @@ export function renderPromiseDuration(promiseType: PromiseTerm["promiseType"], t
  * append their stamped, fixed term length ("lasts N turns") off the item's own `duration` (set
  * server-side by `applyDealDurations`).
  */
-export function namedItemLabel(item: TradeItem, inspection?: InspectDealResult): string {
+function namedItemLabel(item: TradeItem, inspection?: InspectDealResult): string {
   const dur = item.duration ? ` (lasts ${item.duration} turns)` : "";
   const name = item.name ?? resolveItemName(item, inspection?.tradableRange[String(item.fromPlayerID)]);
   switch (item.itemType) {

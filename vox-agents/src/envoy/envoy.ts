@@ -51,19 +51,6 @@ function cloneModelMessage(message: ModelMessage): ModelMessage {
 }
 
 /**
- * The stand-in name for an audience seat the thread carries no civ identity for.
- *
- * A conversation is only ever opened by the human caller, and the observer paths deliberately carry
- * no civ: the in-game bridge suppresses the caller identity for `AsObserver` events (see
- * `resolveCaller`), the Web factory seats the observer at the `-1` sentinel, and a seat the game
- * state cannot resolve (fog of war, a stale/absent players map) looks identical. So a missing
- * audience identity always means "a human watching", never a broken civ seat — rendering this fixed
- * name keeps the prompt (and the transcript labels built from it) coherent instead of failing the
- * turn or leaking a bare seat number into the audience description.
- */
-export { observerName } from "../diplomacy/transcript/transcript-utils.js";
-
-/**
  * Generic base envoy agent that can chat with the user.
  * Accepts and returns EnvoyThread for maintaining conversation context.
  * Subclasses specialize for specific parameter types (e.g., LiveEnvoy for StrategistParameters).

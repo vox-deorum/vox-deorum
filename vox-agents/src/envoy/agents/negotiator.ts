@@ -44,11 +44,11 @@ import {
   NEGOTIATOR_TERMINAL_TOOLS,
   createNegotiatorTerminalTools,
   formatActiveProposalLedger,
-  formatGiveReceiveLedger,
   formatRecentDealHistory,
   summarizeMove,
   type NegotiatorInput,
 } from "../context/negotiator-utils.js";
+import { formatGiveReceiveLedger } from "../ledger/give-receive-menu.js";
 import { buildDiplomacyBackgroundMessage } from "../context/diplomacy-context.js";
 
 const logger = createLogger("negotiator");

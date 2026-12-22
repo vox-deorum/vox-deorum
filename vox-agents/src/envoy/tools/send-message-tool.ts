@@ -24,10 +24,6 @@ import { reportSpokenRow } from "../../diplomacy/turn/active-turn-state.js";
 import { speakerLabel } from "../../diplomacy/transcript/transcript-utils.js";
 import { stripSpokenEcho } from "../../agents/models/text-cleaning.js";
 
-// The canonical name lives in a zero-dependency leaf so the archival reducer and the streamer can
-// share it without pulling in this tool's heavy deps; re-export it here for tool-module importers.
-export { sendMessageToolName };
-
 /**
  * Creates the live envoy's `send-message` tool. The `Message` argument is the envoy's spoken
  * reply to the counterpart. Diplomacy calls are durably appended at execution time, because the

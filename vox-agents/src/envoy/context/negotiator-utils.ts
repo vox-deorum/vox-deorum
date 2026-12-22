@@ -7,7 +7,7 @@
  * the `format*` / `summarize*` helpers render the model context and the diplomat-facing
  * summary, and {@link createNegotiatorTerminalTools} builds the three terminal tools
  * (accept / propose / reject) that persist the chosen move through the durable store. The
- * GIVE/RECEIVE menu renderer lives in `./give-receive-menu.ts` (re-exported below).
+ * GIVE/RECEIVE menu renderer lives in `../ledger/give-receive-menu.ts`.
  */
 
 import { z } from "zod";
@@ -55,8 +55,6 @@ import {
   type DealLedgerOptions,
 } from "../ledger/deal-ledger.js";
 
-export { formatGiveReceiveLedger } from "../ledger/give-receive-menu.js";
-
 const logger = createLogger("negotiator");
 
 /** The negotiator's three terminal tool names — exactly one must be called per invocation. */
@@ -81,7 +79,7 @@ function toTermList(value: string | string[]): string[] {
 
 /** The still-open deal on the table — the counterpart's offer to answer, or our own standing offer
  * awaiting their reply (to revise or retract). Absent when proposing outright. */
-export interface ActiveProposalContext {
+interface ActiveProposalContext {
   /** Append ID of the deal-proposal / deal-counter being relayed. */
   messageID: number;
   /** The proposed terms stored on that message. */
@@ -89,7 +87,7 @@ export interface ActiveProposalContext {
 }
 
 /** The negotiator's chosen move, set by the terminal tool it calls and read back by the loop. */
-export type NegotiatorMove =
+type NegotiatorMove =
   | { type: "accept"; rationale: string; message: string; proposalMessageID: number; enact: EnactDealResult }
   | {
       type: "propose" | "counter";

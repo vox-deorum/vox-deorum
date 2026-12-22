@@ -20,21 +20,19 @@ import type { NormalizedSideRange } from "../../../../mcp-server/dist/tools/know
 import type { PlayersReport } from "../../../../mcp-server/dist/tools/knowledge/get-players.js";
 import type { InspectDealResult } from "../../diplomacy/deal/deal.js";
 import type { EnvoyThread } from "../../types/index.js";
-import { civNameFor } from "../../diplomacy/transcript/transcript-utils.js";
 import {
   detailClause,
   durationPhrase,
-  endpoints,
   ledgerContextFor,
   renderPromiseDuration,
   thirdPartyRelationshipBullets,
 } from "./deal-ledger.js";
 
 /** Role-specific framing for the same legal Give/Receive rows. */
-export type GiveReceivePresentation = "negotiator" | "diplomat";
+type GiveReceivePresentation = "negotiator" | "diplomat";
 
 /** Options controlling how the shared legal deal-item menu is presented. */
-export interface GiveReceiveLedgerOptions {
+interface GiveReceiveLedgerOptions {
   presentation?: GiveReceivePresentation;
 }
 
@@ -221,17 +219,15 @@ export function formatGiveReceiveLedger(
   options: GiveReceiveLedgerOptions = {}
 ): string {
   const presentation = options.presentation ?? "negotiator";
-  const { agentID, counterpartID } = endpoints(thread);
-  const name = civNameFor(thread);
   const ctx = ledgerContextFor(thread);
   // Menu sub-bullets carry only the public relationship status (no set-relationship directive;
   // that stays a deal-ledger detail), indented two spaces under the third-party candidate row.
   const relBullets = (targetName: string) =>
     thirdPartyRelationshipBullets(targetName, ctx, players, { indent: "  " });
-  const agentName = name(agentID);
-  const counterpartName = name(counterpartID);
+  const agentName = ctx.civName(ctx.viewerID);
+  const counterpartName = ctx.civName(ctx.counterpartID);
   const give = formatSideMenu(
-    inspection.tradableRange[String(agentID)],
+    inspection.tradableRange[String(ctx.viewerID)],
     agentName,
     counterpartName,
     `Potential terms ${agentName} (YOUR civ) can give ${counterpartName}`,
@@ -241,7 +237,7 @@ export function formatGiveReceiveLedger(
     relBullets
   );
   const receive = formatSideMenu(
-    inspection.tradableRange[String(counterpartID)],
+    inspection.tradableRange[String(ctx.counterpartID)],
     counterpartName,
     agentName,
     `Potential terms ${counterpartName} can give ${agentName} (YOUR civ)`,
