@@ -1,91 +1,41 @@
 # civ5-dll: Upstream contributions
 
-The `vp-pr` commands below target VP32 (`LoneGazebo/Community-Patch-DLL`). The default handoff is a local `pr/<slug>` branch based on `upstream/master`, with the selected edits unstaged and uncommitted for review. Never commit the outer repository's temporary gitlink change.
+When you find a general fix during VD work, describe the problem and fix on a linked Sloth PR ticket. Include enough evidence to reproduce it after your scratch files disappear. Continue the local ticket immediately, including any [inbound integration](../../plans/vp64/upstream-integration.md). Neither ticket waits for the other.
 
-For VP64-specific changes, fetch `master` from [VP64](https://github.com/VoxPopuliTeam/VP64) into a separate worktree and target that repository. Keep the VD checkout on `vox-deorum-vp64`, the only maintained VD DLL branch. If a shared change already has an open VP32 PR, wait for the upstream sync instead of filing a duplicate.
+## Propose one fix
 
-## 1. Scope
+Before opening a ticket, check the upstream code and any open VD PR tickets and GitHub PRs you can access. For shared fixes, check VP32 before proposing a second port to VP64. If you find an equivalent fix, link it on the local ticket and skip the proposal.
 
-Inspect the outer repository and submodule status, current branch, remotes, existing `vp-pr` state, and the **index**, Git's staged changes, before changing anything. Preserve human edits, commits, and staging. Continue work on a matching existing PR branch; `new` creates a fresh branch.
-
-| Worktree and index state | Action |
-| --- | --- |
-| Clean worktree | Create the branch with `vp-pr new <slug>`. |
-| Dirty, every edit belongs in the PR, and the user authorized moving the edits | Use `vp-pr new <slug> --carry` to move the uncommitted edits onto the new branch. |
-| Dirty, mixed selected and unrelated edits, and the user authorized stashing | Export first, then use `vp-pr new <slug> --stash` to set tracked and untracked edits aside until `restore`. Port selected hunks from the export. |
-| Dirty and the user has not authorized moving or stashing edits | Preserve the dirty checkout and obtain authorization before any move or stash. |
-
-For an existing Vox Deorum fix, reuse its candidate inventory or export and select only the requested hunks. Check the refreshed upstream tree and open pull request patches for an equivalent fix before porting it. For a new fix, author the behavior directly in the upstream-based branch.
-
-After carrying or restoring edits, inspect the index again and preserve human staging. Stash reapplication first tries `--index`, then falls back to a plain apply, so staging may need manual recovery. If a carry cannot reapply cleanly, its saved changes remain in the stash list.
-
-When no suitable inventory exists, export from the source checkout before changing branches. Run from the repository root, using `npm.cmd` in Windows PowerShell:
+Replace the example source ID with your ticket. Repeat `--path` for each file the fix needs upstream. Include the registered repository folder `vox-deorum/` even when running inside it. These hypothetical examples illustrate the two routes:
 
 ```powershell
-git -C civ5-dll fetch upstream --tags --prune
-npm.cmd run vp-diff -- --output temp/upstream-review/<slug>
+sloth open ticket "A unit can select a dead target. Skip dead candidates during selection." --workflow pr --from vd-401 --title "Skip dead unit targets" --path vox-deorum/civ5-dll/CvGameCoreDLL_Expansion2/CvUnit.cpp
+sloth open ticket "A wrapped write can lose its tail. Copy the remaining bytes at the start of the ring." --workflow pr --from vd-402 --title "Preserve wrapped IPC writes" --path vox-deorum/civ5-dll/64bit/ipc/src/ring.cpp
 ```
 
-`vp-diff` compares the shared upstream ancestor with the current tree, including committed, staged, unstaged, and non-ignored untracked changes. It does not modify the checkout. Read its `index.md` and patches to select the hunks.
+VD's `rules/workflows/pr.yaml` takes the first matching route per proposed file. Specific exceptions come first, then `vox-deorum/civ5-dll/64bit/` goes to VP64 (VoxPopuliTeam/VP64, master) and remaining `vox-deorum/civ5-dll/` files to VP32 (VoxPopuliTeam/Vox-Populi, master). Other paths have no default.
 
-## 2. Create the branch
+Split independent fixes. For one mixed fix or VP64-only code outside `64bit/`, explain the choice, for example `--recommend VP64 --reason "Both files implement the 64-bit host interface"`.
 
-Run these commands from the repository root. In Windows PowerShell, use `npm.cmd` to avoid the `npm.ps1` execution-policy issue:
+## Check for duplicates and approve
 
-```powershell
-npm.cmd run vp-pr -- new <slug>
-$tracking = git -C civ5-dll for-each-ref --format='%(upstream:short)' refs/heads/pr/<slug>
-if ($tracking -eq 'upstream/master') {
-  git -C civ5-dll branch --unset-upstream pr/<slug>
-}
-git -C civ5-dll config branch.pr/<slug>.pushRemote origin
-```
+Before approving the destination and start, Slothest checks **Similar upstream PRs** on the proposal's portal page. It matches open VD PR tickets by title or proposed path and GitHub PRs by title. Slothest inspects the linked changes to confirm a match. An unavailable or limited search can miss duplicates.
 
-`new` fetches both remotes and creates `pr/<slug>` from fetched `upstream/master`. The conditional removes automatic upstream tracking, while `pushRemote` always points publication at `origin`. Leave the branch checked out.
+Slothest approves publication after independent review. For changes to a published PR, Slothest selects **Request revision** in the portal or asks the aide to run `sloth open ticket --revise-pr <published-ticket-ID> --file <feedback>`. Revisions retain the destination and both approvals.
 
-## 3. Port and validate
+## Port and validate
 
-Edit the selected files directly in upstream context, using the source branch or saved export as a reference. For example, a tooltip argument fix needs only that line replacement, even if the exported file patch also contains observer UI changes. Do not apply the whole-file patch or use `pick`, which creates commits, in this default workflow.
+Work only in Sloth's upstream copy. Leave VD on `vox-deorum-vp64` and preserve its gitlink, human edits and staging. Sloth handles branches, remotes and publication.
 
-- Remove `// Vox Deorum:` and Lua `-- Vox Deorum:` markers, `MOD_IPC_CHANNEL`, IPC dependencies, and VD-only connection or third-party infrastructure.
-- Add no save-relevant enum values or fields. Preserve existing callers with defaulted parameters and existing Lua binding behavior.
-- Keep additive, cost-free APIs unconditional. For optional features needing a switch, use a VP-style CustomMods option defaulting off. Ordinary bug fixes need no new switch.
-
-Review the working delta and untracked files with:
-
-```powershell
-git -C civ5-dll diff upstream/master --
-git -C civ5-dll status --short
-git -C civ5-dll diff --check upstream/master
-```
-
-Scan changed files directly for VD residue. The marker census from `npm.cmd run vp-pr -- status` examines committed `HEAD` only, so a zero count does not validate uncommitted edits.
-
-For C++ changes, build the upstream checkout from `civ5-dll` with the process-local PATH setup:
+- Check the upstream base for an equivalent fix. Port only the necessary hunks. Exclude VD markers, `MOD_IPC_CHANNEL`, VD connection code and unrelated dependencies.
+- Preserve saves, existing callers and Lua behavior. Keep cost-free additive APIs unconditional. Use a default-off CustomMods option for optional features needing a switch. Ordinary fixes need none.
+- Inspect the full delta and untracked files for VD residue and run `git diff --check`. Follow the target's build and test instructions. For VP32 C++ with the Clang SDK script, run from the upstream root:
 
 ```powershell
 $env:Path = "$(Get-Location);$env:Path"
 python build_vp_clang_sdk.py --config debug
 ```
 
-Test the affected behavior where possible. Report missing tooling, unexplained warnings and unperformed in-game checks in the handoff.
+Test the affected behavior where possible. Report checks, missing tools, unexplained warnings and outstanding game checks separately from the PR draft. Lead the draft with the visible effect and reason, then summarize the implementation. Keep VD internals out of it.
 
-## 4. Handoff
-
-Write `temp/upstream-review/<slug>-pr.md` with a title and concise body. Explain the player-visible behavior and reason first, then summarize the relevant files or functions. Keep validation notes, VD internals, and routine compatibility boilerplate out of the draft. Report the branch, base SHA, changed files or diffstat, draft path, validation results, limitations, and any preserved staging separately.
-
-Leave `pr/<slug>` checked out with the selected edits unstaged and uncommitted. Preserve human commits and staging added during review. Do not run `finish`, push, open a pull request, or restore the checkout as routine cleanup.
-
-## Later actions, when requested
-
-After the user authorizes completion and the branch is clean and committed, run `finish` to obtain one reviewed commit:
-
-```powershell
-npm.cmd run vp-pr -- finish <slug> --title "Short upstream title"
-```
-
-Publish only when explicitly requested, using `git -C civ5-dll push -u origin pr/<slug>`. The script prints an optional compare URL; it never pushes or opens a pull request. After preserved work and review are safely complete, use `npm.cmd run vp-pr -- restore`.
-
-Port a requested fix to `vox-deorum-vp64` only if VD lacks it. The `vp-pr backport` command still defaults to the retired `vox-deorum-5.5` branch through `scripts/vp-lines.txt`. Apply the relevant changes directly to `vox-deorum-vp64` and record the upstream PR URL.
-
-See the [upstream-pr skill](../../../.agents/skills/upstream-pr/SKILL.md) for the detailed workflow and the [vp-pr.mjs](../../../scripts/upstream/vp-pr.mjs) and [vp-diff.mjs](../../../scripts/upstream/vp-diff.mjs) implementations.
+Outside Sloth, see [manual VP32 preparation](../../../.agents/skills/upstream-pr/SKILL.md#manual-vp32-preparation-outside-sloth).

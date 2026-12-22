@@ -56,7 +56,7 @@ Use the explicit upstream checkpoint as the three-way base, the worker's current
 
 Use the [VD differences](../../developers/civ5-dll/vp-differences.md), code history and current integration points to identify local intent. For example, an equivalent survivor cap can replace VD's fix immediately. A change that would remove victory bonuses from agent-negotiated peace deals needs an owner decision.
 
-For a worthwhile upstream contribution, check existing PRs and open a separate linked candidate ticket with the target, rationale and evidence. Follow the [contribution guide](../../developers/civ5-dll/upstream-contributions.md). Submission requires owner approval and never blocks this integration.
+For a general fix, skip known duplicates and open a [linked PR ticket](../../developers/civ5-dll/upstream-contributions.md) with the problem, fix and proposed files. Slothest checks similar tickets and GitHub PRs before approving work. Continue integration without waiting.
 
 ### Worker command
 
