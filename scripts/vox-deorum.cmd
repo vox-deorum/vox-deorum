@@ -53,7 +53,6 @@ if errorlevel 1 (
 
 :: Read the launcher-only option without forwarding it to Vox Agents.
 set "CHILD_CMD_SWITCH=/c"
-set "CHILD_COMMAND_SUFFIX="
 set "KEEP_OPEN="
 set "VOX_MODE="
 set "ADDITIONAL_ARGS="
@@ -64,7 +63,6 @@ for %%a in (%*) do (
     if /i "%%~a"=="--keep-open" (
         set "KEEP_OPEN=1"
         set "CHILD_CMD_SWITCH=/k"
-        set "CHILD_COMMAND_SUFFIX= & powershell -NoProfile -Command Set-Content -LiteralPath $env:VOX_SERVICE_EXIT_FILE -Value ([string]::Empty)"
     ) else if not defined VOX_MODE (
         set "VOX_MODE=%%~a"
     ) else (
@@ -77,6 +75,7 @@ for %%a in (%*) do (
     )
 )
 if not defined VOX_MODE set "VOX_MODE=webui"
+set "CHILD_COMMAND_SUFFIX= & call ..\scripts\record-service-exit.cmd"
 
 if defined VD_ISOLATED_RUN_DIR (
     if /i not "%VOX_MODE%"=="strategist" (
@@ -176,6 +175,8 @@ set "FAILED_SERVICE_ID="
 set "FAILED_SERVICE_NAME="
 set "FAILED_SERVICE_LOG="
 set "FAILED_SERVICE_LOG_START_LINE=0"
+set "FAILED_SERVICE_CODE_TEXT="
+set "VOX_BATCH_COMPLETED="
 
 call :count_log_lines "%BRIDGE_LOG_FILE%" BRIDGE_LOG_START_LINE
 call :count_log_lines "%MCP_LOG_FILE%" MCP_LOG_START_LINE
@@ -217,6 +218,7 @@ echo.
 echo [INFO] Waiting for shutdown URLs...
 
 call :wait_for_url_file "%BRIDGE_URL_FILE%" "Bridge Service" 60
+if defined VOX_BATCH_COMPLETED goto :batch_completed
 if errorlevel 2 goto :unexpected_exit
 if errorlevel 1 goto :startup_failed
 set /p BRIDGE_SHUTDOWN_URL=<"%BRIDGE_URL_FILE%"
@@ -225,6 +227,7 @@ set "BRIDGE_PORT=!EXTRACTED_PORT!"
 echo        Bridge Service URL: %BRIDGE_SHUTDOWN_URL%
 
 call :wait_for_url_file "%MCP_URL_FILE%" "MCP Server" 60
+if defined VOX_BATCH_COMPLETED goto :batch_completed
 if errorlevel 2 goto :unexpected_exit
 if errorlevel 1 goto :startup_failed
 set /p MCP_SHUTDOWN_URL=<"%MCP_URL_FILE%"
@@ -233,6 +236,7 @@ set "MCP_PORT=!EXTRACTED_PORT!"
 echo        MCP Server URL: %MCP_SHUTDOWN_URL%
 
 call :wait_for_url_file "%VOX_URL_FILE%" "Vox Agents" 90
+if defined VOX_BATCH_COMPLETED goto :batch_completed
 if errorlevel 2 goto :unexpected_exit
 if errorlevel 1 goto :startup_failed
 set /p VOX_SHUTDOWN_URL=<"%VOX_URL_FILE%"
@@ -241,6 +245,7 @@ set "VOX_PORT=!EXTRACTED_PORT!"
 echo        Shutdown URL: %VOX_SHUTDOWN_URL%
 
 call :check_services_running
+if defined VOX_BATCH_COMPLETED goto :batch_completed
 if errorlevel 1 goto :unexpected_exit
 
 echo ========================================
@@ -262,6 +267,7 @@ echo Press K to stop all services, then kill Civilization V.
 choice /c QKT /n /t 1 /d T >nul
 set "CHOICE_RESULT=!errorlevel!"
 call :check_services_running
+if defined VOX_BATCH_COMPLETED goto :batch_completed
 if errorlevel 1 goto :unexpected_exit
 if "!CHOICE_RESULT!"=="1" (
     set "PENDING_ACTION=Q"
@@ -281,6 +287,7 @@ goto :startup_failed
 choice /c YN /n /m "!CONFIRM_PROMPT!"
 set "CONFIRM_RESULT=!errorlevel!"
 call :check_services_running
+if defined VOX_BATCH_COMPLETED goto :batch_completed
 if errorlevel 1 goto :unexpected_exit
 if "!CONFIRM_RESULT!"=="1" (
     if "!PENDING_ACTION!"=="K" (
@@ -292,6 +299,12 @@ if "!CONFIRM_RESULT!"=="1" (
 if "!CONFIRM_RESULT!"=="2" goto :monitor_loop
 echo [ERROR] Could not read launcher confirmation.
 goto :startup_failed
+
+:batch_completed
+:: Vox Agents exits 0, as after a headless batch; stop the remaining services and exit 0.
+echo.
+echo [INFO] Vox Agents exited cleanly; stopping the remaining services.
+goto :normal_shutdown
 
 :normal_shutdown
 echo.
@@ -328,7 +341,7 @@ exit /b 0
 :unexpected_exit
 :: Stop the remaining services and show the failed service's recent output.
 echo.
-echo [ERROR] %FAILED_SERVICE_NAME% exited unexpectedly.
+echo [ERROR] %FAILED_SERVICE_NAME% exited unexpectedly%FAILED_SERVICE_CODE_TEXT%.
 echo [INFO] Shutting down remaining services...
 call :shutdown_services
 call :print_failed_log_tail
@@ -359,6 +372,7 @@ if exist "%WAIT_FILE%" (
     if defined WAIT_VALUE exit /b 0
 )
 call :check_services_running
+if defined VOX_BATCH_COMPLETED exit /b 0
 if errorlevel 1 (
     echo [ERROR] %FAILED_SERVICE_NAME% exited before %WAIT_NAME% published its shutdown URL.
     exit /b 2
@@ -389,15 +403,26 @@ if defined VOX_PID (
 exit /b 0
 
 :check_service_running
-:: Check the wrapper PID, plus the command-exit marker used by retained windows.
-if defined KEEP_OPEN if exist "%~4" goto :record_service_exit
+:: Check the command-exit marker or wrapper PID. Vox Agents exits 0 after a completed batch.
+set "SERVICE_EXIT_CODE="
+if exist "%~4" set /p SERVICE_EXIT_CODE=<"%~4"
+if defined SERVICE_EXIT_CODE goto :service_stopped
 call :is_pid_running "%~3"
 if not errorlevel 1 exit /b 0
+:: The wrapper writes the marker before exiting, so read it again once the PID is gone.
+if exist "%~4" set /p SERVICE_EXIT_CODE=<"%~4"
+:service_stopped
+if "%~1"=="vox" if "!SERVICE_EXIT_CODE!"=="0" (
+    set "VOX_BATCH_COMPLETED=1"
+    exit /b 0
+)
 :record_service_exit
 set "FAILED_SERVICE_ID=%~1"
 set "FAILED_SERVICE_NAME=%~2"
 set "FAILED_SERVICE_LOG=%~5"
 set "FAILED_SERVICE_LOG_START_LINE=%~6"
+set "FAILED_SERVICE_CODE_TEXT="
+if defined SERVICE_EXIT_CODE set "FAILED_SERVICE_CODE_TEXT= (code !SERVICE_EXIT_CODE!)"
 exit /b 1
 
 :print_failed_log_tail

@@ -8,7 +8,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { basename, join, relative } from 'node:path';
 
 const service = basename(process.cwd());
-const dir = process.env.VD_ISOLATED_RUN_DIR;
+const dir = process.env.VD_ISOLATED_RUN_DIR || process.env.VD_TEST_RUN_DIR;
 const scenario = process.env.VD_TEST_SCENARIO;
 const file = {
   'bridge-service': process.env.BRIDGE_SHUTDOWN_URL_FILE,
@@ -105,13 +105,15 @@ function vitest() {
 
 /** Start the fake listener and publish its actual port using the service contract. */
 function start() {
-  if (service === 'mcp-server') {
+  if (service === 'mcp-server' && process.env.BRIDGE_SHUTDOWN_URL_FILE) {
     const bridge = new URL(readFileSync(process.env.BRIDGE_SHUTDOWN_URL_FILE, 'utf8'));
     if (process.env.BRIDGE_SERVICE_URL !== bridge.origin) process.exit(18);
   }
   if (service === 'vox-agents') {
-    const mcp = new URL(readFileSync(process.env.MCP_SHUTDOWN_URL_FILE, 'utf8'));
-    if (process.env.MCP_ENDPOINT !== mcp.origin + '/mcp') process.exit(19);
+    if (process.env.MCP_SHUTDOWN_URL_FILE) {
+      const mcp = new URL(readFileSync(process.env.MCP_SHUTDOWN_URL_FILE, 'utf8'));
+      if (process.env.MCP_ENDPOINT !== mcp.origin + '/mcp') process.exit(19);
+    }
     if (scenario === 'grandchild') leaveGrandchild();
   }
   const server = createServer((req, res) => {
@@ -137,9 +139,9 @@ function start() {
       }, 1000);
     } else writeFileSync(file, url);
     if (service === 'vox-agents' && (scenario === 'vox-complete' || scenario === 'vox-fail')) {
-      // Finish after the launcher publishes endpoints, as a completed headless batch does.
+      // Finish after the launcher reports the services ready, as a completed headless batch does.
       const timer = setInterval(() => {
-        if (!existsSync(join(dir, 'endpoints.json'))) return;
+        if (!existsSync(join(dir, 'endpoints.json')) && !existsSync(join(dir, 'vox-finish'))) return;
         clearInterval(timer);
         process.exit(scenario === 'vox-complete' ? 0 : 21);
       }, 50);

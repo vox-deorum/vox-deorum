@@ -96,6 +96,8 @@ scripts\vox-deorum.cmd --keep-open
 
 `--keep-open` can appear anywhere in the argument list. The launcher continues to detect stopped services, but leaves each finished command prompt open for inspection. Close those command prompts manually when you no longer need them.
 
+When Vox Agents exits with code 0, as after a headless batch, the launcher stops the MCP Server and Bridge Service and exits with code 0, matching the Linux launcher. A Bridge Service or MCP Server exit, or a Vox Agents exit with a nonzero code, still fails the launch and prints the exit code when available.
+
 The launcher prefers a bundled Node under `node/` and falls back to a system install. It automatically runs the compiled build (`dist/`) when source isn't present, or the source directly when it is.
 
 ### Isolated Windows headless checks

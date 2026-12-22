@@ -1,6 +1,6 @@
 /** Repeatable Windows ownership and discovery check, using no actual game or installed inputs. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, realpath, writeFile, access, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -18,7 +18,7 @@ async function makeCheckout() {
   // The launcher expands 8.3 short names such as JOHNCH~1, so compare against the long path.
   const checkout = await realpath(await mkdtemp(join(tmpdir(), 'vd-launcher-')));
   await mkdir(join(checkout, 'scripts', 'tests'), { recursive: true });
-  for (const name of ['vox-deorum.cmd', 'isolated-run.ps1', 'isolated-job.cs', 'tests/isolated-service-fixture.mjs']) {
+  for (const name of ['vox-deorum.cmd', 'record-service-exit.cmd', 'isolated-run.ps1', 'isolated-job.cs', 'tests/isolated-service-fixture.mjs']) {
     await cp(join(root, 'scripts', name), join(checkout, 'scripts', name.split('/').at(-1)));
   }
   await cp(join(root, 'scripts', 'tests', 'real-tier.mjs'), join(checkout, 'scripts', 'tests', 'real-tier.mjs'));
@@ -49,6 +49,15 @@ let passed = false;
 let defaults;
 const runs = [];
 
+/** Wait until a launcher's output contains a readiness marker. */
+async function waitOutput(run, text, ms = 60_000) {
+  const deadline = Date.now() + ms;
+  while (!run.output.includes(text)) {
+    assert.ok(Date.now() < deadline && run.child.exitCode === null, 'Timed out waiting for output: ' + run.output);
+    await delay(100);
+  }
+}
+
 /** Wait for a specific file in a fresh launch, failing if its wrapper exits without it. */
 async function waitFile(run, name, ms = 60_000) {
   const deadline = Date.now() + ms;
@@ -75,8 +84,8 @@ function conflicting(scenario) {
 }
 
 /** Collect a started launcher's output and exit, so the check can wait on it and stop it on failure. */
-function track(child, dir) {
-  const run = { dir, child, output: '', exited: new Promise(resolve => child.once('close', resolve)) };
+function track(child, dir, regular = false) {
+  const run = { dir, child, regular, output: '', exited: new Promise(resolve => child.once('close', resolve)) };
   runs.push(run);
   child.stdout.on('data', data => { run.output += data; });
   child.stderr.on('data', data => { run.output += data; });
@@ -95,6 +104,30 @@ function launch(name, scenario, args = ['strategist', '--headless'], save) {
     cwd: fixture, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
   });
   return track(child, dir);
+}
+
+/** Invoke the regular cmd launcher against fake services on the default ports. */
+async function launchRegular(name, scenario, args = ['strategist']) {
+  const dir = join(fixture, 'temp', 'regular', name);
+  await mkdir(join(dir, 'tmp'), { recursive: true });
+  await mkdir(join(dir, 'Documents', 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single'), { recursive: true });
+  const env = {
+    ...conflicting(scenario),
+    VD_TEST_RUN_DIR: dir,
+    DB_DOCUMENTS_PATH: join(dir, 'Documents'),
+    TEMP: join(dir, 'tmp'),
+    TMP: join(dir, 'tmp'),
+    PORT: '5000', HOST: '127.0.0.1', MCP_PORT: '4000', MCP_HOST: '127.0.0.1', MCP_TRANSPORT: 'http',
+    WEBUI_PORT: '0',
+    BRIDGE_SERVICE_URL: 'http://127.0.0.1:5000',
+    MCP_ENDPOINT: 'http://127.0.0.1:4000/mcp',
+  };
+  delete env.VD_ISOLATED_RUN_DIR;
+  delete env.VD_ISOLATED_LOAD_SAVE;
+  const child = spawn(process.env.ComSpec, ['/d', '/c', 'scripts\\vox-deorum.cmd', ...args], {
+    cwd: fixture, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+  });
+  return track(child, dir, true);
 }
 
 /**
@@ -239,6 +272,32 @@ async function normal(name, scenario, { args = ['strategist', '--headless'], sav
 }
 
 try {
+  // The regular launcher uses the default ports, so exercise it only while they are free.
+  if (defaultOwners().every(pids => pids.length === 0)) {
+    // A clean Vox Agents exit after its batch completes stops MCP and Bridge and exits 0.
+    const completed = await launchRegular('complete', 'vox-complete');
+    const completedServices = await Promise.all(services.map(async name => JSON.parse(await waitFile(completed, name + '.env.json'))));
+    await waitOutput(completed, 'All services started successfully');
+    await writeFile(join(completed.dir, 'vox-finish'), '');
+    await finish(completed, 0);
+    for (const name of ['bridge-service', 'mcp-server']) await access(join(completed.dir, name + '.stopped'));
+    await gone(completedServices.map(service => service.pid));
+    // A failing Vox Agents exit still fails the run with its code and stops the remaining services.
+    const failed = await launchRegular('fail', 'vox-fail');
+    const failedServices = await Promise.all(services.map(async name => JSON.parse(await waitFile(failed, name + '.env.json'))));
+    await waitOutput(failed, 'All services started successfully');
+    await writeFile(join(failed.dir, 'vox-finish'), '');
+    await finish(failed, 1);
+    assert.match(failed.output, /Vox Agents exited unexpectedly \(code 21\)/);
+    for (const name of ['bridge-service', 'mcp-server']) await access(join(failed.dir, name + '.stopped'));
+    await gone(failedServices.map(service => service.pid));
+    // A clean exit by another service still fails the launch.
+    const bridgeExit = await launchRegular('bridge-exit', 'clean-exit');
+    await finish(bridgeExit, 1);
+    assert.match(bridgeExit.output, /Bridge Service exited unexpectedly \(code 0\)/);
+  } else {
+    console.log('Skipping regular launcher checks because a default port is already in use.');
+  }
   defaults = await occupyDefaults();
   await finish(launch(null), 1);
   await finish(launch('desktop', '', ['strategist']), 1);
@@ -406,7 +465,16 @@ try {
   // A failing assertion must still stop this test's runs.
   for (const run of runs) {
     if (run.child.exitCode !== null) continue;
-    if (run.dir) {
+    if (run.regular) {
+      // Regular service wrappers are separate trees, so stop each recorded service before the launcher.
+      const pids = [run.child.pid, ...Array.from(run.output.matchAll(/Started with PID:\s*(\d+)/g), match => Number(match[1]))];
+      for (const pid of pids) {
+        try {
+          execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+        } catch {}
+      }
+      await Promise.race([run.exited, delay(15_000, null, { ref: false })]);
+    } else if (run.dir) {
       await writeFile(join(run.dir, 'stop'), '').catch(() => {});
       await Promise.race([run.exited, delay(210_000, null, { ref: false })]);
       if (run.child.exitCode === null) {
