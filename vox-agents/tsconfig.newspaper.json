@@ -18,6 +18,7 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
+    "src/ini-api.d.ts",
     "newspaper/src/**/*",
     "newspaper/vite.config.ts"
   ]
