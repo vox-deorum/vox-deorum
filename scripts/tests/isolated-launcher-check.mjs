@@ -274,6 +274,8 @@ try {
   await refused(launch('load-long', '', load, longSave), /over the game's 259/);
   await normal('load', '', { args: ['strategist', '--headless', '-l'], save: seed, saves: { 'VD-seed-3.Civ5Save': 'seed save' } });
   assert.equal(await readFile(seed, 'utf8'), 'seed save');
+  // A service that still holds its shutdown URL file open delays discovery until it finishes writing.
+  await normal('share', 'share');
   const a = await normal('first', 'grandchild');
   const b = await normal('second');
   assert.notEqual(a.gamepipe, b.gamepipe);

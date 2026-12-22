@@ -199,9 +199,17 @@ function Test-OwnedListener([Uri]$url) {
 }
 
 # Read the service's complete shutdown URL, rejecting non-loopback addresses and foreign listeners.
+# A service may still hold its URL file open for writing, so the poll loop retries sharing and lock violations.
 function Read-ServiceUrl($service) {
-    if (![IO.File]::Exists($service.File)) { return $null }
-    $address = [IO.File]::ReadAllText($service.File).Trim()
+    try {
+        if (![IO.File]::Exists($service.File)) { return $null }
+        $address = [IO.File]::ReadAllText($service.File).Trim()
+    } catch {
+        $base = $_.Exception.GetBaseException()
+        if ($base -is [IO.FileNotFoundException]) { return $null }
+        if ($base -is [IO.IOException] -and $base.HResult -in @(0x80070020, 0x80070021)) { return $null }
+        throw
+    }
     if (!$address) { return $null }
     if ($address -notmatch '^http://127\.0\.0\.1:[1-9][0-9]{0,4}/shutdown$') {
         throw "Invalid shutdown URL for $($service.Name): $address"

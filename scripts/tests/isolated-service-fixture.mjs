@@ -4,7 +4,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
 const service = basename(process.cwd());
@@ -123,5 +123,15 @@ function start() {
     'mcp-server': process.env.MCP_PORT,
     'vox-agents': process.env.WEBUI_PORT,
   }[service]);
-  server.listen(port, '127.0.0.1', () => writeFileSync(file, 'http://127.0.0.1:' + server.address().port + '/shutdown'));
+  server.listen(port, '127.0.0.1', () => {
+    const url = 'http://127.0.0.1:' + server.address().port + '/shutdown';
+    if (scenario === 'share') {
+      // Hold the URL file open for writing so the launcher must retry the sharing violation.
+      const fd = openSync(file, 'w');
+      setTimeout(() => {
+        writeSync(fd, url);
+        closeSync(fd);
+      }, 1000);
+    } else writeFileSync(file, url);
+  });
 }
