@@ -267,6 +267,9 @@ export async function startHttpServer(setupSignalHandlers = true): Promise<() =>
       const address = httpServer.address();
       if (!address || typeof address === 'string') throw new Error('Missing HTTP listener');
       process.once('disconnect', shutdown);
+      process.on('message', (message: { bridgePort?: number | null }) => {
+        if (message.bridgePort !== undefined) mcpServer.getBridgeManager().rebind(message.bridgePort);
+      });
       process.send!({ ready: address.port });
     }
 

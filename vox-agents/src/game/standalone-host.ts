@@ -351,6 +351,7 @@ export class StandaloneHost {
         await mkdir(env.VOX_RL_CAPTURE_ROOT, { recursive: true });
       }
       if (process.env.VD_LAUNCH_MODE === 'headless') {
+        if (!this.portable) env.VD_PARENT_PID = String(process.pid);
         const { releaseGamePort } = await import('../agents/runtime/services.js');
         await releaseGamePort();
         if (this.closing) return false;

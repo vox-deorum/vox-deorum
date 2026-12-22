@@ -63,6 +63,8 @@ class ProcessManager {
           if (key === 'Y') void this.shutdown(pending);
           else logger.info('Exit cancelled.');
           pending = undefined;
+        } else if (key === 'R') {
+          void import('./services.js').then(runtime => runtime.retryService());
         } else if (key === 'Q' || key === 'K') {
           pending = key;
           logger.info(key === 'K' ? 'Exit and close the game? [Y/N]' : 'Exit Vox Deorum? [Y/N]');
@@ -76,16 +78,21 @@ class ProcessManager {
 
   /**
    * Execute all registered hooks in order, then exit.
-   * A second signal skips the remaining hooks and exits at once.
+   * SIGINT or SIGBREAK during shutdown skips the remaining hooks and exits at once.
    */
   async shutdown(signal: string): Promise<void> {
     if (this.shuttingDown) {
+      if (signal !== 'SIGINT' && signal !== 'SIGBREAK') return;
       // Registering a SIGINT listener suppresses Node's default terminate-on-Ctrl+C, so this
       // is the only way out while a slow or stuck hook is still running.
       logger.warn(`Received ${signal} during shutdown; exiting now.`);
       process.exit(130); // 128 + SIGINT
     }
     this.shuttingDown = true;
+    if (process.env.VD_LAUNCH_MODE) {
+      const runtime = await import('./services.js');
+      runtime.cancelRestarts();
+    }
 
     logger.info(`Received ${signal}, shutting down gracefully... (press Ctrl+C again to force-quit)`);
 
@@ -103,8 +110,12 @@ class ProcessManager {
     for (const [name, hook] of this.hooks) {
       try {
         logger.debug(`Running shutdown hook: ${name}`);
-        await hook();
+        if (!process.env.VD_LAUNCH_MODE) await hook();
+        else await Promise.race([hook(), new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error('Shutdown timed out: ' + name)), 60_000).unref();
+        })]);
       } catch (error) {
+        process.exitCode = 1;
         logger.error(`Error in shutdown hook '${name}':`, error);
       }
     }

@@ -35,7 +35,7 @@ Sessions that start Civilization V do it through `VoxCivilization` (`src/game/vo
 1. Generates the launch Lua from templates. A new game's Lua carries the resolved [game settings](../agents/strategists/game-session.md#game-settings).
 2. When preparing Civ's `config.ini` for a new game, sets `ThreadedExecute = 0` for VP64 rendering alongside any fixed seeds, map script and, for civilization picks, `LoggingEnabled = 1`. It restores the old values once the game is in. If the file is missing, only one of those overrides creates it (see [Game session](../agents/strategists/game-session.md#repeating-games)).
 3. Starts the game and attaches to its process.
-4. Kills the process on shutdown.
+4. Keeps the desktop process bound until the session ends.
 
 The `useDX11` setting (on by default) launches the DirectX 11 build. If an install does not have it, the launch script falls back to the standard build. The manager watches for both process names and reports the one it attached to through `getGameExecutable`.
 
@@ -49,7 +49,15 @@ Three registries connect the parts of the process:
 | `sessionRegistry` | Active sessions. Allows only one game session at a time. | `src/agents/runtime/session-registry.ts` |
 | `contextRegistry` | Live contexts, so web routes can find them. | `src/agents/runtime/context-registry.ts` |
 
+## Service recovery on Windows
+
+Vox Agents keeps one restart history per child. For example, when Bridge exits it tries the previous port first, gives MCP the new address over IPC and replaces the MCP client session and event stream. MCP stays up. After three automatic starts within five minutes, press R in an interactive desktop console to retry or Q to exit. An unattended run shuts down and reports failure.
+
+During recovery, strategist seats cancel their old work. Before releasing held turns the session compares the verified game ID and timeline with the live game, checks the headless host when applicable and reads the turn, pause and seat state. A different game stops the session. A game that remains unavailable can enter normal crash recovery.
+
 ## Shutdown
+
+Confirm Q with Y to leave desktop Civilization V running, including during autoplay. K also closes the verified desktop game. Either choice stops this launch's headless game. The launcher cancels restarts, runs shutdown hooks, drains MCP and Bridge and releases the desktop claim last. On abrupt parent loss the service children watch Node IPC and managed Windows VP64 watches the process named by `VD_PARENT_PID`.
 
 `processManager` (`src/agents/runtime/process-manager.ts`) handles the stop signals (SIGINT, SIGTERM, SIGBREAK, SIGHUP) in one place. Each entry point and long-lived service registers a named shutdown hook, and hooks run in the order they were registered.
 

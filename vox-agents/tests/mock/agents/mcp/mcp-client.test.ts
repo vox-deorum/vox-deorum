@@ -17,7 +17,10 @@ function fixture() {
   };
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe('MCP client reconnect', () => {
   it('should wait for disconnect before opening a fresh connection', async () => {
@@ -47,6 +50,22 @@ describe('MCP client reconnect', () => {
 });
 
 describe('MCP client tool retry policy', () => {
+  it('reports a persistent game timeout but never replays a managed transport loss', async () => {
+    vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
+    const { client, dispatch, disconnect } = fixture();
+    const onError = vi.fn();
+    client.onToolError(onError);
+    const timeout = new Error('Game timed out');
+    dispatch.mockRejectedValue(timeout);
+    await expect(client.callTool('pause-game')).rejects.toBe(timeout);
+    expect(dispatch).toHaveBeenCalledTimes(4);
+    expect(onError).toHaveBeenCalledExactlyOnceWith({ toolName: 'pause-game', error: timeout });
+    dispatch.mockImplementationOnce(async () => { disconnect(); throw new Error('Socket closed'); });
+    await expect(client.callTool('pause-game')).rejects.toThrow();
+    expect(dispatch).toHaveBeenCalledTimes(5);
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
   it('should reject a nonretrying call when transport disconnects without waiting for reconnection or dispatching again', async () => {
     const { client, dispatch, disconnect } = fixture();
     const onError = vi.fn();

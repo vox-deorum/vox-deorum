@@ -73,6 +73,25 @@ export class BridgeManager extends EventEmitter {
   private dllStatusRevision = 0;
   private httpClient: HttpClient;
   private shuttingDown = false;
+  private suspended = false;
+
+  /** Retire requests and subscriptions together, even when the replacement reused the port. */
+  rebind(port: number | null): void {
+    if (this.shuttingDown) return;
+    this.disconnectStreams();
+    this.suspended = !port;
+    this.dropAllPendingCalls('Bridge restarted');
+    void this.httpClient.shutdown().catch(error => logger.warn('Closing old Bridge client', error));
+    // A new feed may have missed dll_status. Have knowledge refresh health on connect.
+    this.isDllConnected = false;
+    this.emit('disconnected');
+    this.dllStatusRevision++;
+    this.resetFunctions();
+    if (!port) return;
+    this.baseUrl = 'http://127.0.0.1:' + port;
+    this.httpClient = new HttpClient(this.baseUrl);
+    this.connectEventPipe();
+  }
 
   /**
    * Create a new BridgeManager instance
@@ -303,6 +322,7 @@ export class BridgeManager extends EventEmitter {
    * Connect to event pipe for game events
    */
   public connectEventPipe(): void {
+    if (this.suspended) return;
     if (this.shuttingDown || this.eventPipeSocket) return;
     const pipeName = config.bridgeService.eventPipe!.name;
     const pipePath = eventPipePath(pipeName);
@@ -407,6 +427,8 @@ export class BridgeManager extends EventEmitter {
    * Connect to SSE stream for game events
    */
   public connectSSE(): void {
+    // An owned Bridge has a private event pipe. Never follow its old HTTP port on loss.
+    if (process.env.VD_OWNED_SERVICE === '1') return;
     // Don't switch to SSE if we're already connected via event pipe
     if (this.shuttingDown || this.eventPipeConnected) {
       logger.debug('Event pipe is connected, not switching to SSE');

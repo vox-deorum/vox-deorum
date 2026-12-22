@@ -1,4 +1,6 @@
 /** Windows bootstrap only. Direct entries keep their externally supplied transports. */
+import { EventEmitter } from 'node:events';
+import { createLogger } from '../../utils/logger.js';
 import { fork, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -18,6 +20,19 @@ let reservation: Server | undefined;
 let claim: Server | undefined;
 let starting: Promise<string> | undefined;
 let stopping = false;
+let draining = false;
+const logger = createLogger('Services');
+export const serviceEvents = new EventEmitter();
+let repairing = false;
+let active = false;
+let exhausted = false;
+let generation = 0;
+let mcpGeneration = 0;
+
+/** Consumers use the generation to discard asynchronous work from retired transports. */
+export function serviceStatus() {
+  return { generation, mcpGeneration, repairing, exhausted, bridge: bridge.port, mcp: mcp.port };
+}
 let schemaOnly = false;
 let waitingForOwner = false;
 let failedOnPipe = false;
@@ -102,11 +117,35 @@ export async function releaseGamePort() {
 class Service {
   private child?: ChildProcess;
   connected = false;
+  port?: number;
+  attempts: number[] = [];
+  private env!: NodeJS.ProcessEnv;
+  private preferred?: number;
+
+  /** Tell the running MCP child where to connect, or suspend it during replacement. */
+  rebind(bridgePort: number | null) {
+    if (this.child?.connected) this.child.send({ bridgePort }, error => {
+      if (error) logger.warn('Could not update MCP Bridge address', error);
+    });
+  }
+
+  /** Prefer the previous listener, preserving this launch's private game and event pipes. */
+  restart() {
+    const env = { ...this.env };
+    if (this === bridge) env.PORT = String(this.preferred);
+    else {
+      env.MCP_PORT = String(this.preferred);
+      env.BRIDGE_SERVICE_PORT = String(bridge.port);
+      env.BRIDGE_SERVICE_URL = 'http://' + host + ':' + bridge.port;
+    }
+    return this.start(env);
+  }
   constructor(private readonly name: string) {}
 
   /** Wait for initialization on this child's private IPC channel. */
   start(env: NodeJS.ProcessEnv): Promise<number> {
     if (stopping) throw new Error('Launcher is stopping');
+    this.env = env;
     const cwd = resolve('..', this.name);
     const child = this.child = spawnWriter(() => fork(resolve(cwd, 'dist/index.js'), [], {
       cwd, env, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
@@ -117,7 +156,18 @@ class Service {
       child.once('error', error => { clearTimeout(timer); reject(error); });
       child.once('exit', code => {
         clearTimeout(timer);
-        if (initialized && this.child === child && !stopping) failed?.(this.name + ' exited unexpectedly: ' + code);
+        if (initialized && this.child === child && !stopping) {
+          this.port = undefined;
+          this.connected = false;
+          if (!draining) {
+            if (this === bridge) mcp.rebind(null);
+            else mcpGeneration++;
+            generation++;
+            serviceEvents.emit('lost');
+            logger.warn(this.name + ' exited unexpectedly: ' + code);
+            if (active) void repair();
+          }
+        }
         reject(new Error(this.name + ' exited during startup: ' + code));
       });
       child.on('message', message => {
@@ -128,6 +178,7 @@ class Service {
         if (!Number.isInteger(ready) || ready < 1 || ready > 65535) return;
         clearTimeout(timer);
         initialized = true;
+        this.port = this.preferred = ready;
         accept(ready);
       });
     });
@@ -136,11 +187,15 @@ class Service {
   /** Ask the child to drain, then terminate only our handle if it stalls. */
   async stop() {
     const child = this.child;
+    this.port = undefined;
     this.child = undefined;
     this.connected = false;
     if (!child?.pid || child.exitCode !== null || child.signalCode !== null) return;
     await new Promise<void>(done => {
-      const timer = setTimeout(() => child.kill(), 5000);
+      const timer = setTimeout(() => {
+        child.kill();
+        setTimeout(done, 2000).unref();
+      }, 5000);
       child.once('exit', () => { clearTimeout(timer); done(); });
       if (child.connected) child.disconnect();
     });
@@ -149,6 +204,57 @@ class Service {
 
 const bridge = new Service('bridge-service');
 const mcp = new Service('mcp-server');
+
+/** Serialize replacements so a simultaneous MCP loss uses the new Bridge address. */
+async function repair() {
+  if (repairing || exhausted || draining) return;
+  repairing = true;
+  try {
+    while (!draining && (!bridge.port || !mcp.port)) {
+      const service = bridge.port ? mcp : bridge;
+      service.attempts = service.attempts.filter(time => time > Date.now() - 300_000);
+      if (service.attempts.length >= 3) {
+        exhausted = true;
+        const reason = 'Could not restore ' + (service === bridge ? 'Bridge' : 'MCP');
+        if (process.stdin.isTTY && !process.env.CI && ['webui', 'start', 'strategist'].includes(mode!)) {
+          logger.error(reason + '. R: retry. Q: exit.');
+        } else if (failed) failed(reason);
+        else {
+          logger.error(reason);
+          process.exitCode = 1;
+          const { processManager } = await import('./process-manager.js');
+          await processManager.shutdown('service-exit');
+        }
+        return;
+      }
+      service.attempts.push(Date.now());
+      try {
+        const port = await service.restart();
+        if (service === bridge) mcp.rebind(port);
+        logger.info('Restored ' + (service === bridge ? 'Bridge' : 'MCP') + ' on port ' + port);
+      } catch (error) {
+        logger.warn('Service restart failed', error);
+        await service.stop();
+      }
+    }
+  } finally {
+    repairing = false;
+  }
+  if (!draining) serviceEvents.emit('ready');
+}
+
+/** A user retry grants the failed service a fresh budget. */
+export function retryService() {
+  if (!exhausted || draining) return;
+  (bridge.port ? mcp : bridge).attempts = [];
+  exhausted = false;
+  void repair();
+}
+
+/** Freeze replacement before session cleanup starts. */
+export function cancelRestarts() {
+  draining = true;
+}
 
 /** Release the claim last so contenders cannot connect while Bridge is draining. */
 async function unwind() {
@@ -182,6 +288,8 @@ async function launch() {
       ...env, BRIDGE_SERVICE_HOST: host, BRIDGE_SERVICE_PORT: String(port),
       BRIDGE_SERVICE_URL: 'http://' + host + ':' + port,
     });
+    active = true;
+    if (!bridge.port) void repair();
     return 'http://' + host + ':' + mcpPort + '/mcp';
   } catch (error) {
     failedOnPipe = !!claim;
@@ -194,8 +302,10 @@ async function launch() {
 /** Share both the pending launch and the initialized endpoint. */
 export async function ensureServices() {
   if (!mode) return;
-  if (stopping) throw new Error('Launcher is stopping');
-  return starting ??= launch();
+  if (draining) throw new Error('Launcher is stopping');
+  await (starting ??= launch());
+  if (!bridge.port || !mcp.port) throw new Error('Game services unavailable');
+  return 'http://' + host + ':' + mcp.port + '/mcp';
 }
 
 /** Publish the bound dashboard before a command or publisher can claim desktop control. */
@@ -212,6 +322,7 @@ export async function desktopCloser(bound: number | null, run?: CommandRunner) {
 
 /** Finish session work before draining MCP and then Bridge. */
 export async function stopServices() {
+  cancelRestarts();
   stopping = true;
   await mcp.stop();
   await bridge.stop();

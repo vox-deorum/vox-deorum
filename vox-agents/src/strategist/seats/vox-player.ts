@@ -104,6 +104,7 @@ export class VoxPlayer {
   private parameters: StrategistParameters & { _decisionEventWindow: { fromTurn: number } };
   private logger;
   private pendingTurn?: QueuedTurn;
+  private interruptedTurn?: QueuedTurn;
   /** Turns announced to a passive seat and not yet passed, oldest first. */
   private readonly passiveTurns: QueuedTurn[] = [];
   private aborted = false;
@@ -344,6 +345,13 @@ export class VoxPlayer {
    * the same verified connection are still accepted after the transport reconnects.
    */
   handleConnectionLost(): void {
+    if (process.env.VD_LAUNCH_MODE) {
+      // Keep unstarted work outside the loop until the live game and seat are verified.
+      this.interruptedTurn ??= this.pendingTurn;
+      if (this.pendingTurn && this.controlsStrategy) this.resumeOwed = true;
+      this.pendingTurn = undefined;
+      this.passiveTurns.length = 0;
+    }
     this.invalidateConnection();
     this.context.abort();
   }
@@ -355,12 +363,22 @@ export class VoxPlayer {
     this.running = false;
   }
 
+  /** Requeue only an unstarted notice for the verified turn, using the new report timeline. */
+  restoreQueuedTurn(turn: number, timeline: string, alive: boolean): void {
+    const queued = this.interruptedTurn;
+    this.interruptedTurn = undefined;
+    if (!alive || queued?.turn !== turn || this.pendingTurn || this.aborted) return;
+    this.pendingTurn = queued.checkpoint
+      ? { ...queued, checkpoint: { ...queued.checkpoint, timeline } }
+      : queued;
+  }
+
   /**
    * Release a hold left by a turn the connection change cancelled. The session calls this once the
    * new or restored connection is verified. A queued or running turn releases its own hold.
    */
   releaseOwedResume(): Promise<void> {
-    if (!this.resumeOwed || this.running || this.pendingTurn || this.aborted || this.cleanupRevoked) {
+    if (!this.resumeOwed || this.running || this.pendingTurn || this.context.session?.isPaused() || this.aborted || this.cleanupRevoked) {
       return this.owedResume;
     }
     this.resumeOwed = false;
@@ -609,7 +627,8 @@ export class VoxPlayer {
           // can re-arm it while the seat is held).
           if (this.context.session?.isPaused()) {
             let held = false;
-            while (this.context.session.isPaused() && !this.aborted) {
+            while (this.context.session.isPaused() && !this.aborted &&
+                   (this.passiveTurns[0] ?? this.pendingTurn) === turnData) {
               if (!held) {
                 held = await this.context.callTool("pause-game", { PlayerID: this.playerID }, this.parameters) === true;
                 if (!held) this.logger.warn(`Failed to hold player ${this.playerID} for the session pause; retrying...`);

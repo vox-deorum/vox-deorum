@@ -68,7 +68,11 @@ export async function desktopTarget(bound: number | null, connected: boolean, ru
       return parseTasklistCsv(result.stdout).some(row => row[1] === pid && row[0] === image);
     };
     if (!await stillRunning()) return;
-    await run(`taskkill /F /PID ${pid} /FI "IMAGENAME eq ${image}"`);
+    await run(`taskkill /PID ${pid} /FI "IMAGENAME eq ${image}"`);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      if (!await stillRunning()) return;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
     if (await stillRunning()) throw new Error(`Civilization V (PID ${pid}) is still running.`);
   };
 }

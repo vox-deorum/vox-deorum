@@ -69,6 +69,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   config.telemetryDir = savedTelemetryDir as string;
   try {
@@ -163,6 +164,32 @@ function fetchedTurns(callTool: ReturnType<typeof makeSeat>['callTool'], tool: s
 }
 
 describe('VoxPlayer timeline', () => {
+  it('keeps a paused turn through service verification and decides it once on resume', async () => {
+    const { player, callTool, decisions } = makeSeat({ gameID: 'held', initialTurn: 5 });
+    vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
+    let paused = true;
+    player.context.session = { isPaused: () => paused, acceptReportTimeline: () => true } as never;
+    let before = 0;
+    await drive(player, [
+      () => {
+        before = fetchedTurns(callTool, 'resume-game').length;
+        notifyRecordedTurn(player, 5);
+      },
+      () => {
+        player.handleConnectionLost();
+        player.restoreQueuedTurn(5, 'recorded-0', true);
+        void player.releaseOwedResume();
+      },
+      () => {
+        expect(fetchedTurns(callTool, 'resume-game')).toHaveLength(before);
+        expect(decisions).toHaveLength(0);
+        paused = false;
+      },
+    ]);
+    expect(decisions.map(decision => decision.turn)).toEqual([5]);
+    expect(fetchedTurns(callTool, 'resume-game').length).toBeGreaterThan(before);
+  });
+
   describe('reloads', () => {
     it('should reset live state and decide on turn 50 when it follows turn 60 with the same player', async () => {
       const seat = makeSeat({ gameID: 'reload-live', initialTurn: 59, everyTurns: 5 });

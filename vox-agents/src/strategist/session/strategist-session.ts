@@ -29,6 +29,7 @@ import { tacticalInferenceProblem, resolveGameSettings, type ResolvedGameSetting
 import { setTimeout } from 'node:timers/promises';
 import { VoxSession } from "../../agents/runtime/vox-session.js";
 import { sessionRegistry } from "../../agents/runtime/session-registry.js";
+import { processManager } from "../../agents/runtime/process-manager.js";
 import { StrategistSessionConfig, type PlayerConfig, isVisualMode, isObsMode, isHumanControl, modelTiers } from "../../types/config.js";
 import { obsManager } from "../../game/recording/obs-manager.js";
 import { ProductionController } from "../../game/recording/production-controller.js";
@@ -97,6 +98,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * The latest turn per player that arrived while recovery or a switch was unconfirmed.
    * Delivered once play resumes, so no seat or autoplay acts on an unverified game.
    */
+  private serviceHold = false;
+  private reconnectEpoch = 0;
+  private readonly lastDecision = new Map<number, number>();
   private heldTurns: GameEventNotification[] = [];
   private reportTimeline?: string;
   private readonly retiredReportTimelines = new Set<string>();
@@ -351,6 +355,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       // to the same verified connection carries on.
       this.removeConnectionListener = mcpClient.onConnectionChange({
         lost: () => {
+          if (process.env.VD_LAUNCH_MODE && this.lastGameID) {
+            this.serviceHold = true;
+            this.reconnectEpoch++;
+            this.clearReconnectTimer();
+            this.heldTurns.length = 0;
+            this.ingameBridge.resetForGame(this.lastGameID);
+            this.humanDecisionBus.cancelAll(new Error('Game connection lost'));
+          }
           for (const player of this.activePlayers.values()) player.handleConnectionLost();
         },
         reconnected: () => {
@@ -434,6 +446,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
   /** Dispatch events after the MCP connection and production mode are ready. */
   private async handleNotification(params: GameEventNotification): Promise<void> {
+    if (this.serviceHold) {
+      if (params.event === 'PlayerDoneTurn') this.heldTurns.push(params);
+      if (params.event === 'GameSwitched' && params.gameID && params.gameID !== this.lastGameID) {
+        this.retryable = false;
+        this.failSession(new Error('Reconnected to a different game: ' + params.gameID));
+      }
+      return;
+    }
     switch (params.event) {
       case "PlayerDoneTurn":
         await this.handlePlayerDoneTurn(params);
@@ -547,7 +567,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.activePlayers.clear();
 
     try {
-      await this.clearStrategistMarks(players);
+      if (!this.serviceHold) await this.clearStrategistMarks(players);
       // Each seat flushes its last telemetry, closes its files and deletes an archived telemetry
       // database. Wait for all of them before the game, MCP or the process goes away.
       await this.waitForPlayersClosed(players);
@@ -563,7 +583,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
           logger.error(this.closeError.message);
         });
         if (this.retention) this.published = await this.finishRetainedGame(players);
-      } else if (wasVictory && this.config.autoPlay) {
+      } else if (wasVictory && this.config.autoPlay && !processManager.isShuttingDown && !this.serviceHold) {
         await this.requestVoluntaryGameShutdown();
       }
 
@@ -835,7 +855,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
   /** Deliver turns held during recovery or a switch, once neither is pending and play is running. */
   private releaseHeldTurns(): void {
-    if (this.recoveryPending || this.pendingSwitches > 0) return;
+    if (this.serviceHold || this.recoveryPending || this.pendingSwitches > 0) return;
     const held = this.heldTurns.splice(0);
     if (this.state !== 'running') return;
     for (const params of held) this.deliverTurn(params);
@@ -856,11 +876,90 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * A different timeline waits for its own verified notices, which retire the old one.
    */
   private async confirmReconnect(): Promise<void> {
+    if (this.serviceHold) return this.verifyServiceGame(++this.reconnectEpoch);
     const timeline = this.reportTimeline;
     if (!timeline || this.abortController.signal.aborted) return;
     const result = await mcpClient.callTool('get-report-context', {}, { retry: false, emitToolError: false });
     const recorded = unwrapMcpResponse(result, 'get-report-context');
     if (recorded.Timeline === timeline && this.reportTimeline === timeline) this.releaseHeldTurns();
+  }
+
+  /** A service can be ready before the DLL or the verified knowledge store. Only retry reads. */
+  private async verifyServiceGame(epoch: number): Promise<void> {
+    const expected = this.lastGameID;
+    const host = this.standalone?.prefix;
+    const deadline = Date.now() + reconnectTimeoutMs;
+    const current = () => epoch === this.reconnectEpoch && !this.abortController.signal.aborted;
+    while (current() && Date.now() < deadline) {
+      const options = { retry: false, emitToolError: false, signal: AbortSignal.timeout(5000) };
+      try {
+        const context = unwrapMcpResponse(await mcpClient.callTool('get-report-context', {}, options), 'get-report-context');
+        if (!current()) return;
+        if (context.GameID !== expected) return this.rejectServiceGame(expected);
+        const seats = [...this.activePlayers.keys()].join(',');
+        const snapshot = unwrapMcpResponse(await mcpClient.callTool('lua-executor', {
+          Target: 'client',
+          Script: `for row in Modding.OpenSaveData().Query("SELECT Value FROM Deorum WHERE Key='GameID'") do
+  if row.Value ~= ${JSON.stringify(expected)}${host ? ' or VoxDeorumHost ~= ' + JSON.stringify(host) : ''} then return false end
+  local state = {turn=Game.GetGameTurn(), paused=Game.IsPaused(), alive={}}
+  for _, id in ipairs({${seats}}) do
+    state.alive[tostring(id)] = Players[id]:IsAlive()
+  end
+  return state
+end`,
+        }, options), 'lua-executor');
+        if (!current()) return;
+        const state = snapshot.Result as { turn: number; paused: boolean; alive: Record<string, boolean> };
+        if (!snapshot.Success) throw new Error('Waiting for game state');
+        if (!state || !Number.isInteger(state.turn) || (!this.recoveryPending && state.turn < (this.turn ?? 0)) ||
+            [...this.activePlayers.keys()].some(id => typeof state.alive?.[id] !== 'boolean') ||
+            typeof state.paused !== 'boolean' || typeof context.Timeline !== 'string' ||
+            !this.acceptReportTimeline(context.Timeline)) return this.rejectServiceGame(expected);
+        if (state.paused) logger.info('Civilization V is paused. Leaving its pause in place.');
+        for (const [id, player] of this.activePlayers) {
+          player.restoreQueuedTurn(state.turn, context.Timeline, state.alive[id]);
+        }
+        this.turn = state.turn;
+        this.heldTurns = this.heldTurns.filter(turn => turn.turn === state.turn &&
+          turn.data?.Timeline === context.Timeline && state.alive[turn.playerID] &&
+          this.lastDecision.get(turn.playerID) !== turn.turn);
+        // Preserve a manual pause. Only release holds the cancelled seats acquired.
+        this.dllConnected = true;
+        this.serviceHold = false;
+        this.clearReconnectTimer();
+        this.recoveryPending = false;
+        // A failed transition can already have changed the game. Never retry its writes.
+        await this.recoverGame().catch(error => { if (current()) this.failSession(error); });
+        if (current()) this.releaseHeldTurns();
+        return;
+      } catch (error) {
+        if (!current()) return;
+        logger.debug('Waiting for verified game after service restart', error);
+        await setTimeout(500, undefined, { signal: this.abortController.signal });
+      }
+    }
+    if (!current()) return;
+    if (Date.now() >= deadline && (this.standalone || this.state === 'running')) {
+      // The same hang deadline as a DLL drop. A known identity mismatch never reaches it.
+      this.serviceHold = false;
+      if (!this.standalone) this.onStateChange('error');
+      if (await this.host.killGame()) return;
+    }
+    this.rejectServiceGame(expected);
+  }
+
+  /** Refuse an identity mismatch even when verification crossed the hang deadline. */
+  private rejectServiceGame(expected?: string): void {
+    this.retryable = false;
+    this.failSession(new Error('Could not verify the original game and turn after reconnect: ' + expected));
+  }
+
+  /** Release cancelled holds deferred by a session pause once play is verified. */
+  override resume(): void {
+    super.resume();
+    if (!this.serviceHold && !this.recoveryPending && !this.pendingSwitches && this.state === 'running') {
+      this.releaseOwedResumes();
+    }
   }
 
   /** Pass one turn to its seat and track progress. */
@@ -876,6 +975,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     }
     const player = this.activePlayers.get(params.playerID);
     if (player) {
+      this.lastDecision.set(params.playerID, params.turn);
       player.notifyTurn(params.turn, 'done', {
         checkpointID: params.latestID,
         timeline,
@@ -974,6 +1074,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     if (!request) this.gameSettings = undefined;
     // Invalidate queued diplomacy work before any await can yield into the new
     // MCP database. Existing tasks re-check this generation after every await.
+    this.lastDecision.clear();
     this.ingameBridge.resetForGame(params.gameID);
     // Stop existing production before switching game context
     await this.obsCall('stopProduction', () => this.production!.stop());

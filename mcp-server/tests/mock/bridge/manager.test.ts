@@ -154,6 +154,23 @@ beforeEach(() => {
   manager = new BridgeManager('http://test-bridge:9999');
 });
 
+it('retires both Bridge transports when the owner replaces the listener', async () => {
+  const old = netHolder.nextSocket = new FakeSocket();
+  manager.connectEventPipe();
+  old.emit('connect');
+  await markDllConnected(true);
+  manager.rebind(null);
+  expect(old.destroyed).toBe(true);
+  expect(manager.dllConnected).toBe(false);
+  const next = netHolder.nextSocket = new FakeSocket();
+  manager.rebind(5101);
+  next.emit('connect');
+  await markDllConnected(true);
+  expect(getSpy.mock.contexts.at(-1)).toMatchObject({ baseUrl: 'http://127.0.0.1:5101' });
+  expect(next.destroyed).toBe(false);
+  expect(manager.dllConnected).toBe(true);
+});
+
 afterEach(async () => {
   await manager.shutdown();
   vi.clearAllTimers();

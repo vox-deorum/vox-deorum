@@ -164,6 +164,18 @@ describe('live newspaper publisher', () => {
   afterEach(() => publisher.stop());
 
   describe('rounds', () => {
+    it.each([true, false])('restores the same newspaper game when DLL readiness precedes reconnect: %s', async early => {
+      await notify('GameSwitched', { gameID: 'campaign' });
+      const before = mcp.calls('get-players').length;
+      mcp.emitConnectionLost();
+      mcp.respondWith('get-report-context', early ? structuredResult({ GameID: 'campaign' }) : errorResult('NO_PICTURE'));
+      mcp.emitReconnected();
+      if (!early) await notify('DLLConnected');
+      await vi.waitFor(() => expect(mcp.calls('get-players')).toHaveLength(before + 1));
+      await notify('DLLConnected');
+      expect(mcp.calls('get-players')).toHaveLength(before + 1);
+    });
+
     it('waits for the first recorded roster without advancing publication schedules', async () => {
       mcp.respondWith('get-players', errorResult('NO_PICTURE: no recorded summaries'));
       await notify('GameSwitched', { gameID: 'fresh' });

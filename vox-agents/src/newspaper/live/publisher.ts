@@ -1,6 +1,7 @@
 import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { MaxMajorCivs } from '../../../../mcp-server/dist/knowledge/schema/base.js';
 import { mcpClient, type GameEventNotification } from '../../agents/mcp/mcp-client.js';
+import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
 import { resolveGameSpeedMultiplier } from '../../knowledge/game-speed.js';
 import { errorMessage } from '../../utils/errors.js';
 import { createLogger } from '../../utils/logger.js';
@@ -76,10 +77,34 @@ export class LiveNewspaperPublisher {
   /** Subscribe before connecting, and let web startup finish even when MCP is unavailable. */
   start(): void {
     if (this.unsubscribe) return;
-    this.unsubscribe = mcpClient.onNotification(notification => this.handleNotification(notification));
+    const detach = mcpClient.onNotification(notification => this.handleNotification(notification));
+    const lost = () => {
+      this.reconnectGameId ??= this.game?.gameId;
+      this.game = undefined;
+      void this.checks.close().catch(error => logger.warn('Could not stop live checks', error));
+    };
+    const stopWatching = mcpClient.onConnectionChange({ lost, reconnected: () => void this.restoreGame() });
+    this.unsubscribe = () => {
+      detach();
+      stopWatching();
+    };
     void this.connect();
     this.reconnectTimer = setInterval(() => void this.connect(), reconnectIntervalMs);
     this.reconnectTimer.unref();
+  }
+
+  /** DLLConnected can precede the replacement SDK subscription. Ask for the verified game. */
+  private async restoreGame(): Promise<void> {
+    const expected = this.reconnectGameId;
+    if (!expected) return;
+    try {
+      const result = await mcpClient.callTool('get-report-context', {}, { retry: false, emitToolError: false });
+      if (this.reconnectGameId !== expected || unwrapMcpResponse(result, 'get-report-context').GameID !== expected) return;
+      this.reconnectGameId = undefined;
+      await this.bindGame(expected);
+    } catch (error) {
+      logger.debug('Waiting for DLLConnected to restore live newspapers', error);
+    }
   }
 
   /** Drop pending work and release this subscription without disconnecting other MCP consumers. */

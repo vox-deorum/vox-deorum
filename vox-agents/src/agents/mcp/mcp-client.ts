@@ -19,7 +19,7 @@ import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { EventEmitter } from 'node:events';
 
-import { ensureServices } from '../runtime/services.js';
+import { ensureServices, serviceEvents, serviceStatus } from '../runtime/services.js';
 
 const logger = createLogger('MCPClient');
 const connectTimeoutMs = 3_600_000;
@@ -105,9 +105,38 @@ export class MCPClient extends EventEmitter {
   private connectionPool: Pool | undefined;
   private healthUrl: URL | undefined;
 
+  private connecting?: AbortController;
+  private restore = false;
+
   constructor() {
     super();
     if (!process.env.VD_LAUNCH_MODE) this.initializeClient();
+    else {
+      serviceEvents.on('lost', () => {
+        this.restore ||= this.isConnected || !!this.connectPromise || !!this.disconnectPromise;
+        this.emit('connectionLost');
+        this.cachedTools = undefined;
+        this.connecting?.abort();
+        // A surviving MCP still needs DELETE to release the retiring session.
+        if (!serviceStatus().mcp) void this.connectionPool?.destroy();
+        void this.disconnect().catch(error => logger.warn('Closing retired transport', error));
+      });
+      serviceEvents.on('ready', () => {
+        if (this.restore) void this.restoreConnection();
+      });
+    }
+  }
+
+  /** Replace the SDK session and event stream after an owned service restart. */
+  private async restoreConnection() {
+    await this.connectPromise?.catch(() => {});
+    try {
+      await this.connect();
+      this.restore = false;
+      this.emit('reconnected');
+    } catch (error) {
+      logger.error('Could not restore MCP session', error);
+    }
   }
 
   /**
@@ -181,10 +210,17 @@ export class MCPClient extends EventEmitter {
       // Global pooling for HTTP requests
       const mcpUrl = new URL(transportConfig.endpoint!);
       this.healthUrl = new URL('/health', mcpUrl);
+      const { generation, mcpGeneration } = serviceStatus();
+      const pool = this.connectionPool;
+      const reader = this.dispatcher;
       this.transport = new StreamableHTTPClientTransport(mcpUrl, {
         fetch: (url, init) => {
           const method = (init?.method ?? 'GET').toUpperCase();
-          const dispatcher = method === 'POST' || method === 'DELETE' ? this.connectionPool : this.dispatcher;
+          const live = serviceStatus();
+          if (mcpGeneration !== live.mcpGeneration || (method !== 'DELETE' && generation !== live.generation)) {
+            throw new Error('Retired MCP transport');
+          }
+          const dispatcher = method === 'POST' || method === 'DELETE' ? pool : reader;
           // A retiring session must not wait for server readiness or the long tool timeout.
           const signal = method === 'DELETE'
             ? AbortSignal.any([AbortSignal.timeout(sessionTerminationTimeoutMs), ...(init?.signal ? [init.signal] : [])])
@@ -233,11 +269,13 @@ export class MCPClient extends EventEmitter {
       if (!this.isConnected || this.transport !== transport) return;
       const msg = error.message ?? String(error);
       logger.warn(`MCP transport error, reconnecting: ${msg}`);
+      if (process.env.VD_LAUNCH_MODE) this.restore = true;
       // Listeners cancel work bound to the old connection before any call can reach a new one.
       this.emit('connectionLost');
       try {
         await this.disconnect();
         await this.connect();
+        this.restore = false;
         this.emit('reconnected');
       } catch (err) {
         // Swallow — rethrowing makes this an unhandledRejection, which is
@@ -256,7 +294,10 @@ export class MCPClient extends EventEmitter {
    */
   private setupNotificationHandlers(): void {
     // Handle vox-deorum/game-event notifications from the server
+    const generation = serviceStatus().generation;
+    const source = this.client;
     this.client.setNotificationHandler(GameEventNotificationSchema, async (notification) => {
+      if (this.client !== source || generation !== serviceStatus().generation) return;
       if (notification.method != "vox-deorum/game-event") return;
       logger.debug('Received game event notification', notification);
 
@@ -301,7 +342,7 @@ export class MCPClient extends EventEmitter {
   private async _doConnect(): Promise<void> {
     const endpoint = await ensureServices();
     if (endpoint) this.initializeClient(endpoint);
-    const abortController = new AbortController();
+    const abortController = this.connecting = new AbortController();
     const timeout = globalThis.setTimeout(() => abortController.abort(), connectTimeoutMs);
 
     try {
@@ -320,6 +361,7 @@ export class MCPClient extends EventEmitter {
       await this.client.connect(this.transport, {
         timeout: remainingTimeout
       });
+      abortController.signal.throwIfAborted();
       this.isConnected = true;
       logger.info('Successfully connected to MCP server');
     } catch (error) {
@@ -329,6 +371,7 @@ export class MCPClient extends EventEmitter {
       logger.error('Failed to connect to MCP server:', error);
       throw error;
     } finally {
+      this.connecting = undefined;
       globalThis.clearTimeout(timeout);
     }
   }
@@ -496,6 +539,8 @@ export class MCPClient extends EventEmitter {
       throw new Error('Not connected to MCP server');
     }
 
+    const client = this.client;
+    const generation = serviceStatus().generation;
     for (let I = 0; I <= 3; I++) {
       try {
         // Leave time for the bridge to report a ten-minute DLL timeout.
@@ -504,8 +549,15 @@ export class MCPClient extends EventEmitter {
           resetTimeoutOnProgress: true,
           signal: options.signal,
         });
+        if (generation !== serviceStatus().generation || client !== this.client) throw new Error('Retired MCP result');
         return result;
       } catch (error) {
+        // The SDK can reject on socket loss before the owner's child exit callback.
+        // Never replay a retired request or count a dead transport as a hung game.
+        const cause = error instanceof Error ? error.cause as NodeJS.ErrnoException | undefined : undefined;
+        if (process.env.VD_LAUNCH_MODE && (!this.isConnected || this.restore ||
+            generation !== serviceStatus().generation || client !== this.client ||
+            ['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'UND_ERR_SOCKET'].includes(cause?.code ?? ''))) throw error;
         options.signal?.throwIfAborted();
         if (error instanceof Error && error.message?.indexOf("Invalid arguments") !== -1) {
           throw error;

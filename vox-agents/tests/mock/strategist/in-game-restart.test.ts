@@ -100,6 +100,7 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
     async setStrategistMark() {}
     setReportTimeline() {}
     handleConnectionLost() { shared.events.push(`lost:${this.gameID}`); }
+    restoreQueuedTurn() {}
     releases = 0;
     async releaseOwedResume() { this.releases++; }
     clearStartupAcknowledgement() {}
@@ -175,6 +176,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -235,6 +237,51 @@ const pendingDeadline = (s: StrategistSession) => (s as any).reconnectTimer;
 const useClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 describe('reconnect deadline', () => {
+  it('starts normal desktop recovery when the game stays unavailable after service repair', async () => {
+    const { s, started } = await startBound();
+    vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    mcp.emitConnectionLost();
+    mcp.onTool('get-report-context', () => {
+      vi.setSystemTime(Date.now() + deadlineMs + 1);
+      throw new Error('Game unavailable');
+    });
+    mcp.emitReconnected();
+    await vi.waitFor(() => expect(voxCivilization.killGame).toHaveBeenCalledOnce());
+    await s.shutdown();
+    await started;
+  });
+
+  it('refuses another game after managed transport loss without touching the desktop', async () => {
+    const { s, started } = await startBound();
+    vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
+    mcp.emitConnectionLost();
+    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'G2', Timeline: 'new' }));
+    mcp.emitReconnected();
+    await flush();
+    expect(s.getStatus().state).toBe('error');
+    expect(shared.events).not.toContain('turn:G1:7');
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+
+  it('releases only a live held turn after checking the replacement service', async () => {
+    const { s, started } = await startBound();
+    vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
+    mcp.emitConnectionLost();
+    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    expect(shared.events).not.toContain('turn:G1:7');
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'G1', Timeline: 'G1-0' }));
+    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: { turn: 7, paused: false, alive: { 0: true } } }));
+    mcp.emitReconnected();
+    await flush();
+    expect(shared.events.filter(event => event === 'turn:G1:7')).toHaveLength(1);
+    await s.shutdown();
+    await started;
+  });
+
   it('should keep the reported slow restart that reports the new game first and is ready just before three minutes', async () => {
     const { s, started } = await startBound();
     seedGame('G2', 42);
