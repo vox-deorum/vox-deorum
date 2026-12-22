@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerVictory event
  * Triggered when a player achieves victory.
  */
 export const PlayerVictory = z.object({

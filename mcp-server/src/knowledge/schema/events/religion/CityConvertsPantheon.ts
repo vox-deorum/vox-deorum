@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityConvertsPantheon event.
  * Triggered when a city converts to following a pantheon belief system.
  */
 export const CityConvertsPantheon = z.object({

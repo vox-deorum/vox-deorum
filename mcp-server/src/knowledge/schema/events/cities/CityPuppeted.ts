@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityPuppeted event.
  * Triggered when a city is converted into a puppet state, typically after capture.
  */
 export const CityPuppeted = z.object({

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the GoodyHutTechResearched event
  * Triggered when a player discovers a technology through a goody hut exploration
  */
 export const GoodyHutTechResearched = z.object({

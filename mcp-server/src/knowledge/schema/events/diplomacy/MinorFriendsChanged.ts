@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the MinorFriendsChanged event.
  * Triggered when a city-state's friendship relationship with a major civilization changes.
  */
 export const MinorFriendsChanged = z.object({

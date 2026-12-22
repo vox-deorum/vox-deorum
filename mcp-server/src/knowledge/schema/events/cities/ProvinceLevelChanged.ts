@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the ProvinceLevelChanged event
  * Triggered when a city's province level changes in the Community Balance Patch system
  */
 export const ProvinceLevelChanged = z.object({

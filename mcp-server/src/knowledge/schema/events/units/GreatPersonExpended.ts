@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the GreatPersonExpended event.
  * Triggered when a Great Person unit is consumed or expended to provide a benefit to the player.
  */
 export const GreatPersonExpended = z.object({

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the ChangeGoldenAgeProgressMeter event.
  * Triggered when a player's progress towards their next Golden Age is modified.
  */
 export const ChangeGoldenAgeProgressMeter = z.object({

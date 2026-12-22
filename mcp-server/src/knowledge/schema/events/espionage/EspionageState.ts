@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the EspionageState event
  * Triggered when a spy's operational state changes during espionage activities
  */
 export const EspionageState = z.object({

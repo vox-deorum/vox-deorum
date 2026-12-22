@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the IdeologyAdopted event
  * Triggered whenever a policy branch is unlocked or locked, despite the name. Vox Deorum drops the
  * locked case and stores the rest as PlayerAdoptPolicyBranch.
  */

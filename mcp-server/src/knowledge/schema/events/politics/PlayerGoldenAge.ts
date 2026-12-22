@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerGoldenAge event.
  * Triggered when a player's Golden Age status changes (starting or ending).
  */
 export const PlayerGoldenAge = z.object({

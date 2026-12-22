@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerAdoptsCurrency event
  * Triggered when a player changes their active currency system
  */
 export const PlayerAdoptsCurrency = z.object({

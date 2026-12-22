@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the ElectionResultFailure event
  * Triggered when a spy's attempt to rig elections in a minor civilization fails
  */
 export const ElectionResultFailure = z.object({

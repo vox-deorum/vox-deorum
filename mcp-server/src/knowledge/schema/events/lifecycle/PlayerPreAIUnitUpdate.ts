@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 /**
- * Schema for the PlayerPreAIUnitUpdate event
  * Triggered just before the AI player performs unit updates during their turn
  */
 export const PlayerPreAIUnitUpdate = z.object({

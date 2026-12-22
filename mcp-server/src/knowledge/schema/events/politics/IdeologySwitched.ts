@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the IdeologySwitched event
  * Triggered when a player switches from one ideology to another through an ideological revolution
  */
 export const IdeologySwitched = z.object({

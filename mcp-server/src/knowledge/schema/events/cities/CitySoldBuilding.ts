@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CitySoldBuilding event
  * Triggered when a player sells a building in one of their cities
  */
 export const CitySoldBuilding = z.object({

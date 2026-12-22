@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the GoodyHutReceivedBonus event
  * Triggered when a player's unit receives a bonus from exploring a goody hut
  */
 export const GoodyHutReceivedBonus = z.object({

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerAdoptPolicy event
  * Triggered when a player adopts a new policy through the social policy system
  */
 export const PlayerAdoptPolicy = z.object({

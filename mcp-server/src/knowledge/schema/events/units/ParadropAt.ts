@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the ParadropAt event
  * Triggered when a military unit successfully executes a paradrop operation
  */
 export const ParadropAt = z.object({

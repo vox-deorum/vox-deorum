@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the UnitPromoted event
  * Triggered when a unit receives a promotion, gaining new abilities or bonuses
  */
 export const UnitPromoted = z.object({

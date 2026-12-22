@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityPrepared event.
  * Triggered during end-of-turn processing when a city's specialists generate Great Person Points.
  */
 export const CityPrepared = z.object({

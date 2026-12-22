@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CapitalChanged event
  * Fired whenever a civilization's capital city is changed or established
  */
 export const CapitalChanged = z.object({

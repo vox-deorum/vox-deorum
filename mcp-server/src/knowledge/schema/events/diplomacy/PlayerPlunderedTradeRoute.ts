@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerPlunderedTradeRoute event
  * Triggered when a unit successfully plunders (pillages) a trade route
  */
 export const PlayerPlunderedTradeRoute = z.object({

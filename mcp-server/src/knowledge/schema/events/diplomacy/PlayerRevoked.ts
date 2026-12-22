@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerRevoked event.
  * Triggered when a major civilization revokes their pledge of protection from a minor civilization.
  */
 export const PlayerRevoked = z.object({

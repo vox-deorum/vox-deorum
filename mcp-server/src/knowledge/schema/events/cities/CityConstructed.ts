@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityConstructed event
  * Triggered when a city completes construction of a building through production, gold purchase, or faith purchase
  */
 export const CityConstructed = z.object({

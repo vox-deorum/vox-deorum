@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityEndsWLTKD event.
  * Triggered when a city's "We Love The King Day" celebration period comes to an end.
  */
 export const CityEndsWLTKD = z.object({

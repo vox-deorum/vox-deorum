@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the NuclearDetonation event.
  * Triggered when a nuclear weapon is detonated in the game.
  */
 export const NuclearDetonation = z.object({

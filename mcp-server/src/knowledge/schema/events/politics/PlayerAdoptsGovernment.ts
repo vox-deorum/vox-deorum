@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerAdoptsGovernment event
  * Triggered when a player adopts a new government type or changes their current governmental system
  */
 export const PlayerAdoptsGovernment = z.object({

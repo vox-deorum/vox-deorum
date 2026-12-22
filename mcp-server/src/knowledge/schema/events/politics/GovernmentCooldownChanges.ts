@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the GovernmentCooldownChanges event.
  * Triggered whenever a player's government adoption cooldown period is modified.
  */
 export const GovernmentCooldownChanges = z.object({

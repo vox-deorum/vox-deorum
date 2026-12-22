@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityCaptureComplete event.
  * Triggered when a city has been successfully transferred from one player to another.
  */
 export const CityCaptureComplete = z.object({

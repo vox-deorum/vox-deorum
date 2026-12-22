@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the MinorGift event
  * Triggered when a city-state gives a first contact gift to a major civilization
  */
 export const MinorGift = z.object({

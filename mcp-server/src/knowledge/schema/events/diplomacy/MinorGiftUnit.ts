@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the MinorGiftUnit event
  * Triggered when a militaristic city-state spawns and gifts a unit to a major civilization
  */
 export const MinorGiftUnit = z.object({

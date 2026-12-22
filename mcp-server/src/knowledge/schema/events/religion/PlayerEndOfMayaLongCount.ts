@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerEndOfMayaLongCount event.
  * Triggered when a Maya civilization completes a baktun cycle in the Maya Long Count calendar system.
  */
 export const PlayerEndOfMayaLongCount = z.object({

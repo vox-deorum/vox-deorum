@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityTrained event
  * Triggered when a city completes training, purchases, or recruits a unit
  */
 export const CityTrained = z.object({

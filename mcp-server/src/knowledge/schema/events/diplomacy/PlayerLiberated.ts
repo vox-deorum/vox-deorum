@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerLiberated event.
  * Triggered when a player liberates a city that belongs to a previously conquered civilization.
  */
 export const PlayerLiberated = z.object({

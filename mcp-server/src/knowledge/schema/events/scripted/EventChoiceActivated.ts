@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the EventChoiceActivated event
  * Triggered when a player is presented with choices for a player-level event
  */
 export const EventChoiceActivated = z.object({

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the DealMade event.
  * Triggered when a diplomatic deal is successfully concluded between two players.
  */
 export const DealMade = z.object({

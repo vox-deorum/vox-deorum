@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the BuildFinished event
  * Triggered when a unit completes any build action on a plot
  */
 export const BuildFinished = z.object({

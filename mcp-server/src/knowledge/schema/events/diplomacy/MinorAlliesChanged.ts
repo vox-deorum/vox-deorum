@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the MinorAlliesChanged event.
  * Triggered when a city-state's ally relationship with a major civilization changes.
  */
 export const MinorAlliesChanged = z.object({

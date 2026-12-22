@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the GatherPerTurnReplayStats event
  * Triggered during per-turn statistics gathering for replay functionality
  */
 export const GatherPerTurnReplayStats = z.object({

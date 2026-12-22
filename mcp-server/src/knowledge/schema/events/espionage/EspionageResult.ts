@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the EspionageResult event
  * Triggered when an espionage operation concludes and produces a result
  */
 export const EspionageResult = z.object({

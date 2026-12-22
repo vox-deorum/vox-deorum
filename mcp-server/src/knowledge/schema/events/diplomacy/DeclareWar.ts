@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the DeclareWar event.
  * Triggered when one team formally declares war on another team in Civilization V.
  */
 export const DeclareWar = z.object({

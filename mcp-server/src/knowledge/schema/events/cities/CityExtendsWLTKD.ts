@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 /**
- * Schema for the CityExtendsWLTKD event.
  * Triggered when a city's "We Love The King Day" (WLTKD) celebration is extended while already active.
  */
 export const CityExtendsWLTKD = z.object({

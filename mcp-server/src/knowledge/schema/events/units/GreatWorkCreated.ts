@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the GreatWorkCreated event
  * Triggered when a Great Person successfully creates a Great Work
  */
 export const GreatWorkCreated = z.object({

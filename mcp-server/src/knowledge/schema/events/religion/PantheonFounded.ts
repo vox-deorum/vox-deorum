@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PantheonFounded event
  * Triggered when a player successfully founds a pantheon by accumulating enough Faith points
  */
 export const PantheonFounded = z.object({

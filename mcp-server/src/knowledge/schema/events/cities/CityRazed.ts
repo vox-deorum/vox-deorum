@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityRazed event
  * Triggered when a city is completely destroyed (disbanded) in Civilization V
  */
 export const CityRazed = z.object({

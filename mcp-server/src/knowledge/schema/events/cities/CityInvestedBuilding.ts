@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityInvestedBuilding event.
  * Triggered when a city invests in a specific building type to reduce its production cost.
  */
 export const CityInvestedBuilding = z.object({

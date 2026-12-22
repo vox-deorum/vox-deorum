@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the BarbariansCampCleared event.
  * Triggered when a barbarian camp is successfully cleared by a player unit.
  */
 export const BarbariansCampCleared = z.object({

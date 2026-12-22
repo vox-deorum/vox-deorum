@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityConvertsReligion event
  * Triggered when a city undergoes religious changes
  */
 export const CityConvertsReligion = z.object({

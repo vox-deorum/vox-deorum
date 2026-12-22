@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PlayerBullied event.
  * Triggered when a major civilization successfully bullies a city-state into providing tribute or resources.
  */
 export const PlayerBullied = z.object({

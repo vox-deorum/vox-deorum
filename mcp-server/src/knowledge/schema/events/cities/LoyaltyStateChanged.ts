@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the LoyaltyStateChanged event
  * Triggered when a city's loyalty state changes in the Community Balance Patch's loyalty system
  */
 export const LoyaltyStateChanged = z.object({

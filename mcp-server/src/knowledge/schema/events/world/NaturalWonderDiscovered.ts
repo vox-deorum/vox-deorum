@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the NaturalWonderDiscovered event
  * Triggered when a team discovers a natural wonder for the first time
  */
 export const NaturalWonderDiscovered = z.object({

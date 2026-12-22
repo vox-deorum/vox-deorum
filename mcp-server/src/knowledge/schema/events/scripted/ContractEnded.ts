@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the ContractEnded event
  * Triggered when an active contract reaches its conclusion and is terminated
  */
 export const ContractEnded = z.object({

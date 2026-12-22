@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 /**
- * Schema for the CityBoughtPlot event
  * Triggered when a city acquires a new plot of land through various acquisition methods
  */
 export const CityBoughtPlot = z.object({
