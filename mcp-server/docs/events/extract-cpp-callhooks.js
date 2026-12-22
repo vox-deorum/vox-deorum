@@ -106,118 +106,72 @@ function findFilesRecursively(dir, extensions = ['.cpp', '.c', '.cc', '.cxx']) {
     return files;
 }
 
+/** Parse top-level hook arguments from the macro call starting at startIdx. */
+function parseHookArgs(line, startIdx) {
+    const openParenIdx = line.indexOf('(', startIdx);
+    if (openParenIdx === -1) return [];
+    let depth = 0;
+    let closeParenIdx = -1;
+    for (let i = openParenIdx; i < line.length; i++) {
+        if (line[i] === '(') depth++;
+        else if (line[i] === ')' && --depth === 0) {
+            closeParenIdx = i;
+            break;
+        }
+    }
+    if (closeParenIdx === -1) return [];
+    const argsOnly = line.substring(openParenIdx + 1, closeParenIdx)
+        .match(/GAMEEVENT_[A-Za-z]+\s*(?:,\s*(.+))?$/)?.[1];
+    if (!argsOnly) return [];
+    const args = [];
+    let currentArg = '';
+    depth = 0;
+    for (const char of argsOnly) {
+        if (char === '(' || char === '[' || char === '{') depth++;
+        else if (char === ')' || char === ']' || char === '}') depth--;
+        if (char === ',' && depth === 0) {
+            if (currentArg.trim()) args.push(currentArg.trim());
+            currentArg = '';
+        } else {
+            currentArg += char;
+        }
+    }
+    if (currentArg.trim()) args.push(currentArg.trim());
+    return args;
+}
+
+/** Find GAMEEVENTINVOKE_HOOK lines and extract their names and arguments. */
 function searchFileForGameEventHooks(filePath) {
     const references = [];
-    
     try {
-        const content = readFileSync(filePath, 'utf8');
-        const lines = content.split('\n');
-        
+        const lines = readFileSync(filePath, 'utf8').split('\n');
         lines.forEach((line, index) => {
-            if (line.includes('GAMEEVENTINVOKE_HOOK')) {
-                // Extract the event name from the GAMEEVENTINVOKE_HOOK call
-                // Format: GAMEEVENTINVOKE_HOOK(GAMEEVENT_Name, ...)
-                const eventNameMatch = line.match(/GAMEEVENTINVOKE_HOOK\(\s*GAMEEVENT_([A-Za-z]+)/);
-                const eventName = eventNameMatch ? eventNameMatch[1] : null;
-                
-                // Extract arguments from the macro call
-                // Find the opening parenthesis and extract everything until the matching closing one
-                let args = [];
-                const startIdx = line.indexOf('GAMEEVENTINVOKE_HOOK');
-                
-                if (startIdx !== -1) {
-                    // Find the opening parenthesis after GAMEEVENTINVOKE_HOOK
-                    const openParenIdx = line.indexOf('(', startIdx);
-                    
-                    if (openParenIdx !== -1) {
-                        // Find the matching closing parenthesis by counting depth
-                        let depth = 0;
-                        let closeParenIdx = -1;
-                        
-                        for (let i = openParenIdx; i < line.length; i++) {
-                            if (line[i] === '(') {
-                                depth++;
-                            } else if (line[i] === ')') {
-                                depth--;
-                                if (depth === 0) {
-                                    closeParenIdx = i;
-                                    break;
-                                }
-                            }
-                        }
-                        
-                        if (closeParenIdx !== -1) {
-                            // Extract the content between parentheses
-                            const argsString = line.substring(openParenIdx + 1, closeParenIdx);
-                            
-                            // Remove the GAMEEVENT_Name part to get just the arguments
-                            const argsOnlyMatch = argsString.match(/GAMEEVENT_[A-Za-z]+\s*(?:,\s*(.+))?$/);
-                            
-                            if (argsOnlyMatch && argsOnlyMatch[1]) {
-                                // Split by comma but handle nested parentheses/brackets
-                                const argsList = [];
-                                let currentArg = '';
-                                let depth = 0;
-                                
-                                for (let i = 0; i < argsOnlyMatch[1].length; i++) {
-                                    const char = argsOnlyMatch[1][i];
-                                    
-                                    if (char === '(' || char === '[' || char === '{') {
-                                        depth++;
-                                    } else if (char === ')' || char === ']' || char === '}') {
-                                        depth--;
-                                    }
-                                    
-                                    if (char === ',' && depth === 0) {
-                                        // Found a top-level comma, push the current argument
-                                        if (currentArg.trim()) {
-                                            argsList.push(currentArg.trim());
-                                        }
-                                        currentArg = '';
-                                    } else {
-                                        currentArg += char;
-                                    }
-                                }
-                                
-                                // Don't forget the last argument
-                                if (currentArg.trim()) {
-                                    argsList.push(currentArg.trim());
-                                }
-                                
-                                args = argsList;
-                            }
-                        }
-                    }
-                }
-                
-                references.push({
-                    file: filePath.replace(/\\/g, '/').replace(/^.*civ5-dll\//, ''),
-                    line: index + 1,
-                    content: line.trim(),
-                    eventName: eventName,
-                    args: args
-                });
-            }
+            const startIdx = line.indexOf('GAMEEVENTINVOKE_HOOK');
+            if (startIdx === -1) return;
+            references.push({
+                file: filePath.replace(/\\/g, '/').replace(/^.*civ5-dll\//, ''),
+                line: index + 1,
+                content: line.trim(),
+                eventName: line.match(/GAMEEVENTINVOKE_HOOK\(\s*GAMEEVENT_([A-Za-z]+)/)?.[1] ?? null,
+                args: parseHookArgs(line, startIdx),
+            });
         });
     } catch (error) {
         console.warn(`Warning: Cannot read file ${filePath}: ${error.message}`);
     }
-    
     return references;
 }
 
 function extractGameEventHookReferences() {
     console.log('Extracting GAMEEVENTINVOKE_HOOK references...');
     
-    const civ5DllDir = GAMECORE_DIR;
-    
-    if (!existsSync(civ5DllDir)) {
-        console.error(`Error: Directory not found: ${civ5DllDir}`);
+    if (!existsSync(GAMECORE_DIR)) {
+        console.error(`Error: Directory not found: ${GAMECORE_DIR}`);
         return [];
     }
     
-    console.log(`Searching for C++ files in: ${civ5DllDir}`);
-    const cppFiles = findFilesRecursively(civ5DllDir);
+    console.log(`Searching for C++ files in: ${GAMECORE_DIR}`);
+    const cppFiles = findFilesRecursively(GAMECORE_DIR);
     console.log(`Found ${cppFiles.length} C++ files to search`);
     
     const references = [];
@@ -227,27 +181,11 @@ function extractGameEventHookReferences() {
             console.log(`Processing file ${index + 1}/${cppFiles.length}...`);
         }
         
-        const fileReferences = searchFileForGameEventHooks(filePath);
-        references.push(...fileReferences);
+        references.push(...searchFileForGameEventHooks(filePath));
     });
     
     console.log(`Found ${references.length} GAMEEVENTINVOKE_HOOK references in ${cppFiles.length} files`);
     return references;
-}
-
-function groupReferencesByEvent(references) {
-    const eventMap = new Map();
-    
-    references.forEach(ref => {
-        if (ref.eventName) {
-            if (!eventMap.has(ref.eventName)) {
-                eventMap.set(ref.eventName, []);
-            }
-            eventMap.get(ref.eventName).push(ref);
-        }
-    });
-    
-    return eventMap;
 }
 
 /** Preserve the detailed per-event macro references for documentation work. */
@@ -285,7 +223,7 @@ function main() {
         return;
     }
     
-    const eventMap = groupReferencesByEvent(references);
+    const eventMap = Map.groupBy(references.filter(ref => ref.eventName), ref => ref.eventName);
     saveResults(eventMap);
     
     console.log('\n=== EXTRACTION COMPLETE ===');
