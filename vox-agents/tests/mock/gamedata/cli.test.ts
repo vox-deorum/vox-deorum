@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { main } from '../../../src/gamedata/cli.js';
 import { buildGameData, resolveGameDataInputs } from '../../../src/gamedata/build.js';
@@ -58,9 +58,6 @@ function run(...args: string[]) {
 
 describe('game data fingerprint CLI', () => {
   it('prints only the SHA-256 fingerprint of the default install and creates no output', async () => {
-    mkdirSync(join(root, 'release'), { recursive: true });
-    renameSync(folders.binDir, join(root, 'release', 'bin'));
-    folders.binDir = join(root, 'release', 'bin');
     vi.stubEnv('VD_BUILD_DIR', root);
     vi.mocked(getStandaloneFolders).mockResolvedValue({ gameDir: folders.gameDir, userDir: folders.userDir });
     const expected = (await resolveGameDataInputs(folders)).fingerprint;

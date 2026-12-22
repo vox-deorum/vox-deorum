@@ -97,7 +97,7 @@ export function mockDatabaseServer(result: 'success' | 'usage' | 'no-marker' | '
  * the server binaries, and CP v2 and v3, VP and VD mods with CP v2 activated.
  */
 export function createGameDataInstall(root: string): GameDataFolders {
-  const folders = { gameDir: join(root, 'game'), userDir: join(root, 'user'), binDir: join(root, 'bin') };
+  const folders = { gameDir: join(root, 'game'), userDir: join(root, 'user'), binDir: join(root, 'release', 'bin') };
   const game = folders.gameDir;
   mkdirSync(game, { recursive: true });
   writeFileSync(join(game, 'CivilizationV.exe'), Buffer.from('FileVersion\0\u00001, 0, 3, 279, (403694) (11/19/2014)\0', 'utf16le'));
@@ -141,8 +141,12 @@ export function createGameDataInstall(root: string): GameDataFolders {
   for (const file of Object.values(serverFiles)) writeFixture(join(folders.binDir, file), 'binary');
   mkdirSync(join(folders.userDir, 'cache'), { recursive: true });
   const db = new Database(join(folders.userDir, 'cache/Civ5ModsDatabase.db'));
-  db.exec('CREATE TABLE Mods(RowID INTEGER PRIMARY KEY, ModID TEXT, Version TEXT, Activated INTEGER); CREATE TABLE ModProperties(ModID,Version,Name,Value)');
-  [2, 1, 0].forEach(i => db.prepare('INSERT INTO Mods(ModID,Version,Activated) VALUES (?, ?, 1)').run(requiredModIds[i], i === 0 ? '2' : '1'));
+  db.exec(`BEGIN;
+    CREATE TABLE Mods(RowID INTEGER PRIMARY KEY, ModID TEXT, Version TEXT, Activated INTEGER);
+    CREATE TABLE ModProperties(ModID,Version,Name,Value);`);
+  const activate = db.prepare('INSERT INTO Mods(ModID,Version,Activated) VALUES (?, ?, 1)');
+  for (const i of [2, 1, 0]) activate.run(requiredModIds[i], i === 0 ? '2' : '1');
+  db.exec('COMMIT');
   db.close();
   installMod(folders, 'CP v2', requiredModIds[0], 2, undefined, "INSERT INTO ValuesTable VALUES ('cp2')");
   installMod(folders, 'CP v3', requiredModIds[0], 3, undefined, "INSERT INTO ValuesTable VALUES ('cp3')");

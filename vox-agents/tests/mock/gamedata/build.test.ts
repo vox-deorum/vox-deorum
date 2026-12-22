@@ -306,6 +306,7 @@ describe('database comparison', () => {
       expect.objectContaining({ table: 'Other', accepted: false }),
       expect.objectContaining({ table: 'ScannedFiles', accepted: false }),
     ]);
+    expect(differences.find(diff => diff.table === 'MapScripts')?.reason).toMatch(/\b1 build-only\b.*\b2 desktop-only\b/);
     expect(differences.every(diff => diff.reason.length > 0)).toBe(true);
     expect(compareDatabases(a, b, 'localization')).toContainEqual(
       expect.objectContaining({ table: 'ScannedFiles', accepted: true }));
