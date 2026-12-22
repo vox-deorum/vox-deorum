@@ -61,7 +61,7 @@ const logger = createLogger("diplomacy:deal");
 
 /** One untradeable trade item, structured so programmatic consumers (the negotiator's Give/Receive
  *  reframe) never have to parse the human-readable reason strings. */
-export interface IllegalTradeItemTerm {
+interface IllegalTradeItemTerm {
   kind: "item";
   itemType: string;
   fromPlayerID: number;
@@ -72,7 +72,7 @@ export interface IllegalTradeItemTerm {
 }
 
 /** One impossible promise commitment, in the same structured shape as an illegal trade item. */
-export interface IllegalPromiseTerm {
+interface IllegalPromiseTerm {
   kind: "promise";
   promiseType: string;
   /** The endpoint that would be bound by the commitment (its "giver"). */
@@ -89,7 +89,7 @@ export interface IllegalPromiseTerm {
  * commitment from an untradeable item, and it must do so from structured data rather than by parsing
  * the display strings assembled for the UI toast.
  */
-export type IllegalDealTerm = IllegalTradeItemTerm | IllegalPromiseTerm;
+type IllegalDealTerm = IllegalTradeItemTerm | IllegalPromiseTerm;
 
 /**
  * Thrown when a deal carries a term the game reports as impossible — an untradeable trade item or a
@@ -127,7 +127,7 @@ export class ProposalConflictError extends Error {
 }
 
 /** Deal message types that carry proposed terms in Payload.Deal. */
-export type DealProposalType = "deal-proposal" | "deal-counter";
+type DealProposalType = "deal-proposal" | "deal-counter";
 
 /** The full `inspect-deal` result for a pair + (optional) proposed deal. Owned by the mcp-server
  *  `inspect-deal` tool; aliased here under the agent-facing name so all deal code shares one
@@ -384,7 +384,24 @@ export async function appendDealProposal(
 
   const payload = { Deal: storedDeal, Value1: value1, Value2: value2 };
 
-  const stored = await appendRaw(thread, speakerID, messageType, content, payload);
+  const result = await mcpClient.callTool("append-message", {
+    PlayerAID: thread.player1ID,
+    PlayerBID: thread.player2ID,
+    PlayerARole: thread.player1Role,
+    PlayerBRole: thread.player2Role,
+    SpeakerID: speakerID,
+    MessageType: messageType,
+    Content: content,
+    Payload: payload,
+  });
+  const echoed = unwrap<Partial<AppendedRow>>(result, "append-message");
+  // A successful append-message echoes the full canonical row; a missing/non-numeric ID or Turn is a
+  // store-contract violation, not a value to paper over (the UI references the proposal by ID, and the
+  // authoritative row built from this carries the server-stamped Turn).
+  if (typeof echoed?.ID !== "number" || typeof echoed?.Turn !== "number") {
+    throw new Error(`append-message did not return a numeric ID/Turn for ${messageType}`);
+  }
+  const stored = echoed as AppendedRow;
   // Assemble the authoritative committed row from the store's echoed canonical fields (ordered IDs +
   // roles + the server-stamped Turn) plus the payload we just computed. CreatedAt approximates the
   // store's unixepoch (the exact value loads on the next full re-hydrate); display-only.
@@ -410,7 +427,7 @@ export async function appendDealProposal(
 }
 
 /** The outcome of a `deal-reject`, as decided by the transactional `reject-agent-deal` action. */
-export interface DealRejectResult {
+interface DealRejectResult {
   /** Append ID of the rejection row (new, or the existing one on the idempotent path). */
   id: number;
   /** The turn the rejection row carries. */
@@ -455,8 +472,6 @@ export async function appendDealReject(
   });
   const outcome = unwrap<{
     Result?: "rejected" | "already-rejected" | "conflict";
-    ProposalMessageID?: number;
-    AlreadyRejected?: boolean;
     Row?: DealTranscriptMessage;
     ConflictReason?: string;
     ConflictMessage?: string;
@@ -488,37 +503,8 @@ interface AppendedRow {
   Player1Role: string;
   Player2Role: string;
   SpeakerID: number;
-  MessageType: string;
   Content: string;
   Turn: number;
-}
-
-/** Shared archival write: one `append-message` row with a Payload, returning the store's echoed row. */
-async function appendRaw(
-  thread: EnvoyThread,
-  speakerID: number,
-  messageType: string,
-  content: string,
-  payload: Record<string, unknown>
-): Promise<AppendedRow> {
-  const result = await mcpClient.callTool("append-message", {
-    PlayerAID: thread.player1ID,
-    PlayerBID: thread.player2ID,
-    PlayerARole: thread.player1Role,
-    PlayerBRole: thread.player2Role,
-    SpeakerID: speakerID,
-    MessageType: messageType,
-    Content: content,
-    Payload: payload,
-  });
-  const row = unwrap<Partial<AppendedRow>>(result, "append-message");
-  // A successful append-message echoes the full canonical row; a missing/non-numeric ID or Turn is a
-  // store-contract violation, not a value to paper over (the UI references the proposal by ID, and the
-  // authoritative row built from this carries the server-stamped Turn).
-  if (typeof row?.ID !== "number" || typeof row?.Turn !== "number") {
-    throw new Error(`append-message did not return a numeric ID/Turn for ${messageType}`);
-  }
-  return row as AppendedRow;
 }
 
 /**
@@ -578,7 +564,7 @@ export async function closeConversation(
 }
 
 /** A validated open proposal plus its canonical stored deal terms. */
-export interface OpenProposal {
+interface OpenProposal {
   message: TranscriptMessage;
   deal: DealPayload;
 }

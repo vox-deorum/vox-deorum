@@ -3,19 +3,8 @@
  *
  * The transport-neutral answers to a standing offer: accept and reject/retract.
  *
- * These used to live inside the Express handlers in `web/chat/deal.ts`, tangled with request parsing
- * and status mapping. That was fine while the Web was the only client; it stopped being fine once the
- * in-game panel became a second one, because the interesting part is not the HTTP plumbing — it is
- * the diplomacy-thread guard, the live-turn/closed-this-turn gate, the per-thread lock, the
- * authoritative backend call, and the live-cache hydration. Forking that for the bridge would have
- * meant two subtly different definitions of "may this player accept this deal right now?".
- *
- * So the actions live here, take an already-opened `EnvoyThread`, and throw typed errors. Thread
- * *lookup* stays transport-specific: Express resolves a `chatId`, the in-game bridge opens the pair
- * with `openDiplomacyChat`. Each transport maps the same error types to its own vocabulary
- * (HTTP status classes for the Web, `Status{error}` for the game).
- *
- * This module deliberately lives under `diplomacy/` so both the game bridge and web handlers can call it.
+ * Shared deal actions take an opened `EnvoyThread` and throw typed errors; thread lookup and error
+ * mapping stay transport-specific (HTTP status classes for the Web, `Status{error}` for the game).
  */
 
 import type { EnvoyThread } from "../../types/index.js";
@@ -29,7 +18,7 @@ import { closedThisTurnDealMessage, requireOpenConversationTurn } from "../turn/
 import { audienceID, insertDurableRows, type TranscriptPushMessage } from "../transcript/transcript-utils.js";
 
 /** Outward line recorded with a rejection when the caller supplies none. */
-export const defaultRejectContent = "The deal was rejected.";
+const defaultRejectContent = "The deal was rejected.";
 
 /**
  * Thrown when a deal action targets a conversation that is not a diplomacy thread. A caller mistake
@@ -37,14 +26,14 @@ export const defaultRejectContent = "The deal was rejected.";
  * map it to their invalid-request class.
  */
 export class NotDiplomacyThreadError extends Error {
-  constructor(message = "Only diplomacy conversations support deal actions") {
-    super(message);
+  constructor() {
+    super("Only diplomacy conversations support deal actions");
     this.name = "NotDiplomacyThreadError";
   }
 }
 
 /** The durable outcome of one direct deal action. */
-export interface DealActionResult {
+interface DealActionResult {
   /**
    * The durable rows carrying the result, in append order. For accept that is the `deal-accept` plus
    * `deal-enacted` pair (or, when the deal was already enacted, the existing `deal-enacted`); for

@@ -24,7 +24,7 @@ import type { TranscriptMessage } from "../transcript/transcript-utils.js";
 import type { DealPayload } from "../../../../mcp-server/dist/diplomacy/deals/deal-schema.js";
 
 /** Lifecycle status of the latest active proposal, derived from the messages answering it. */
-export type DealStatus = "none" | "open" | "rejected" | "accepted" | "enacted";
+type DealStatus = "none" | "open" | "rejected" | "accepted" | "enacted";
 
 export interface DealReduction<M extends TranscriptMessage = TranscriptMessage> {
   /** The latest proposal/counter on the table, or null if none has been presented. */
@@ -60,14 +60,12 @@ export function deriveActiveProposal<M extends TranscriptMessage>(messages: M[])
   // `enacted` is terminal. Acceptance is sticky: once the recipient has accepted the active
   // proposal, a later `deal-reject` referencing the same proposal cannot demote it (the
   // `status === "open"` guard): the next move against an accepted deal is a fresh
-  // counter/proposal, which supersedes it by becoming the new `active`. We track `enacted`
-  // separately from `status` so an enacted deal keeps reporting its terminal state.
+  // counter/proposal, which supersedes it by becoming the new `active`.
   let status: DealStatus = "open";
-  let enacted = false;
   for (const m of messages) {
     if (answeredProposalID(m) !== active.ID) continue;
     if (m.MessageType === "deal-enacted") {
-      enacted = true;
+      return { active, status: "enacted", proposals };
     } else if (m.MessageType === "deal-accept") {
       status = "accepted";
     } else if (m.MessageType === "deal-reject" && status === "open") {
@@ -75,7 +73,7 @@ export function deriveActiveProposal<M extends TranscriptMessage>(messages: M[])
     }
   }
 
-  return { active, status: enacted ? "enacted" : status, proposals };
+  return { active, status, proposals };
 }
 
 /** One proposal's resolved lifecycle, for rendering. */
