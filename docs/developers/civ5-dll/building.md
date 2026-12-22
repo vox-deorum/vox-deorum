@@ -22,12 +22,28 @@ Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase
 
 ## Optional tactical scorer
 
-The gamecore builds without ONNX. To test [tactical inference](unit-ai/commands/reference.md#settings), supply a separate `inference/` folder beside the loaded x64 gamecore. Put `vox_scorer.dll`, the DirectML build of `onnxruntime.dll` and its matching dependencies there. Put the complete model export (manifest and graphs) in `inference/model/`. Automatic staging is still pending.
+The gamecore builds without ONNX. First [build the Windows x64 scorer and export a checkpoint](../../../../vox-deorum-rl/docs/clients/inference.md#stage-for-vp64) in the sibling VDRL checkout. Close the server or game. From `civ5-dll`, choose one command after setting these paths:
+
+```powershell
+$scorer = '../../vox-deorum-rl/build/llvm-mingw/simulator/vox_scorer.dll'
+$runtime = 'C:/vp64-runtime/onnxruntime/capi'
+$model = 'C:/models/policy-a'
+# Standalone Release (omit --release for Debug)
+.\build_vd.cmd --release --inference $scorer $runtime $model
+# Live only, after checking the deployment prerequisites below
+.\build_vd.cmd --release --dll --deploy --inference $scorer $runtime $model
+```
+
+Omit `--dll` from the live command to stage both. Only `--deploy` writes to the installation. Each selected target gets a fresh `inference/` beside its gamecore, containing `vox_scorer.dll`, every DLL from the runtime directory (including `onnxruntime.dll` and `DirectML.dll`) and the complete export under `model/`. Keep inputs outside the output folders. To swap compatible weights, set `$model = 'C:/models/policy-b'` and repeat the chosen command with the same scorer and runtime. This replaces the old graphs without recompiling the scorer.
 
 | Gamecore | Example manifest |
 | --- | --- |
 | Standalone Release | `temp/vp64/release/bin/inference/model/manifest.json` |
 | Live | `(1) Community Patch/VP64/inference/model/manifest.json` |
+
+Staging leaves [tactical inference](unit-ai/commands/reference.md#settings) off by default. If installed gameplay files lack the settings or need updating, add `--assets` to the live command before editing them. This overwrites local XML edits. Model changes alone need no asset refresh.
+
+In `(1) Community Patch/Database Changes/NewCustomModOptions.xml` used to build the game database, set `VOX_TACTICAL_INFERENCE` to 1 for major AI civilizations or 2 to include city-states (0 disables it). Also tick Vox Deorum Tactical Search or set `VOX_TACTICAL_OPERATIONAL_LOOP` to 1. Rebuild any reused standalone database after changing settings.
 
 When enabled, VP64 starts loading in the background at game start or reload. Engagements use native search while loading. Check `TacticalInference.log` for the selected adapter and fallback reasons. Start the standalone server with `--dll-logs` to save this log.
 
