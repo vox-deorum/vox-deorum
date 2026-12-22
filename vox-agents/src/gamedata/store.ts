@@ -48,24 +48,18 @@ export class GameDataError extends Error {
 export { snapshotGameAssets } from './assets.js';
 
 /** Store options for tests: another store folder and fixture installation folders. */
-export interface GameDataStoreOptions {
+interface GameDataStoreOptions {
   store?: string;
   folders?: GameDataFolders;
   /** Also copy build.log into the destination, as the Linux export needs it. */
   includeBuildLog?: boolean;
 }
 
-export const manifestFile = gameDataManifestFile;
 /** The files a snapshot holds; the build log stays in the store. */
-export const snapshotFiles = [gameplayFile, localizationFile, manifestFile] as const;
+export const snapshotFiles = [gameplayFile, localizationFile, gameDataManifestFile] as const;
 
 const lockFile = 'lock.db';
 const lockRetryMs = 250;
-
-/** The default store under the repository's temp folder. */
-export function gameDataStore(root = packageRoot): string {
-  return join(root, 'temp', 'gamedata');
-}
 
 /** Run `work` while this process holds the store lock. A waiter retries without blocking the event loop. */
 async function withStoreLock<T>(store: string, work: () => Promise<T>): Promise<T> {
@@ -96,7 +90,7 @@ async function withStoreLock<T>(store: string, work: () => Promise<T>): Promise<
 async function publishedBuild(folder: string, fingerprint: string): Promise<GameDataManifest | undefined> {
   let manifest: GameDataManifest;
   try {
-    manifest = JSON.parse(await readFile(join(folder, manifestFile), 'utf8')) as GameDataManifest;
+    manifest = JSON.parse(await readFile(join(folder, gameDataManifestFile), 'utf8')) as GameDataManifest;
   } catch (error) {
     if ((error as { code?: string }).code === 'ENOENT') return undefined;
     logger.warn(`Game data: ignoring an unreadable build in ${folder}`, error);
@@ -131,7 +125,7 @@ async function publishBuild(store: string, inputs: GameDataInputs, folder: strin
   await rename(temporary, folder);
   const seconds = ((Date.now() - start) / 1000).toFixed(1);
   logger.info(`Game data: built in ${seconds} s, ${errors} database file errors (log: ${join(folder, 'build.log')})`);
-  return JSON.parse(await readFile(join(folder, manifestFile), 'utf8')) as GameDataManifest;
+  return JSON.parse(await readFile(join(folder, gameDataManifestFile), 'utf8')) as GameDataManifest;
 }
 
 /** Replace the pointer to the newest build in one rename, so a reader never sees a partial file. */
@@ -168,7 +162,7 @@ async function copySnapshot(folder: string, destination: string, includeBuildLog
  * in place; it is never used for changed inputs.
  */
 export async function ensureGameData(destination: string, options: GameDataStoreOptions = {}): Promise<GameDataSnapshot> {
-  const store = options.store ?? gameDataStore();
+  const store = options.store ?? join(packageRoot, 'temp', 'gamedata');
   try {
     return await withStoreLock(store, async () => {
       const inputs = await resolveGameDataInputs(options.folders);
