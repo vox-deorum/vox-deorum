@@ -16,9 +16,7 @@ export async function snapshotGameAssets(manifest: GameDataInputs, destination: 
   await writeFile(join(overlay, 'VD.Civ5Pkg'), '<Priority>9999</Priority>');
   for (const mod of manifest.mods.filter(mod => scriptModIds.includes(mod.id))) {
     const scripts = mod.files.filter(file => /\.lua$/i.test(file.path));
-    if (scripts.length === 0) continue;
     const folder = join(overlay, basename(mod.directory));
-    await mkdir(folder, { recursive: true });
     for (const file of scripts) await copy(file, join(folder, relative(mod.directory, file.path)));
   }
 }
