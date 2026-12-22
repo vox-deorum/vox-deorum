@@ -111,7 +111,7 @@ const toolChunkTypes = new Set([
 const deltaIntervalMs = 1_000;
 
 /** Live session lookups that keep this bridge independent from StrategistSession internals. */
-export interface IngameBridgeDependencies {
+interface IngameBridgeDependencies {
   getCounterpartContext: (playerID: number) => VoxContext<StrategistParameters> | undefined;
   getAssignments: () => Record<number, PlayerAssignment>;
 }
@@ -129,7 +129,7 @@ interface DiplomacyEvent {
 }
 
 /** Caller details resolved exactly once at the notification boundary. */
-export interface ResolvedCaller {
+interface ResolvedCaller {
   callerID: number;
   callerRole: string;
   callerIdentity?: { name: string; leader: string };
@@ -202,9 +202,9 @@ function parseEvent(
   data: Record<string, unknown> | undefined,
 ): DiplomacyEvent | undefined {
   if (!data) return undefined;
-  const playerID = data?.PlayerID;
-  const counterpartID = data?.CounterpartID;
-  const beforeID = data?.BeforeID;
+  const playerID = data.PlayerID;
+  const counterpartID = data.CounterpartID;
+  const beforeID = data.BeforeID;
   if (typeof playerID !== "number" || typeof counterpartID !== "number") return undefined;
   if (!Number.isInteger(playerID) || !Number.isInteger(counterpartID)) return undefined;
   if (data.AsObserver !== undefined && data.AsObserver !== true) return undefined;
@@ -496,7 +496,6 @@ export class IngameBridge {
   private readonly actionQueue = new Map<string, Promise<void>>();
   private readonly pushQueue = new Map<string, Promise<void>>();
   private readonly seenEvents = new Set<string>();
-  private readonly seenEventOrder: string[] = [];
   private generation = 0;
   private disposed = false;
   private activeGameID?: string;
@@ -528,7 +527,6 @@ export class IngameBridge {
       gameID: this.activeGameID,
     });
     this.seenEvents.clear();
-    this.seenEventOrder.length = 0;
   }
 
   /** Invalidate every task owned by a session that is shutting down. */
@@ -544,7 +542,6 @@ export class IngameBridge {
     this.actionQueue.clear();
     this.pushQueue.clear();
     this.seenEvents.clear();
-    this.seenEventOrder.length = 0;
   }
 
   /** Dispatch one notification after deduplicating pipe and SSE overlap by its stored event ID. */
@@ -648,10 +645,8 @@ export class IngameBridge {
       return true;
     }
     this.seenEvents.add(key);
-    this.seenEventOrder.push(key);
-    if (this.seenEventOrder.length > seenEventLimit) {
-      const oldest = this.seenEventOrder.shift();
-      if (oldest) this.seenEvents.delete(oldest);
+    if (this.seenEvents.size > seenEventLimit) {
+      this.seenEvents.delete(this.seenEvents.values().next().value!);
     }
     return false;
   }
@@ -758,8 +753,7 @@ export class IngameBridge {
       },
     ));
     if (page === staleTransport) return;
-    const batches = packMessageBatches(page.messages, "prepend");
-    const pushOrder = [...batches].reverse();
+    const pushOrder = packMessageBatches(page.messages, "prepend").reverse();
     for (const [index, originalBatch] of pushOrder.entries()) {
       const batch = index === pushOrder.length - 1
         ? { ...originalBatch, hasMore: page.hasMore }
