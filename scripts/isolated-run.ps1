@@ -179,11 +179,23 @@ function Test-Stop {
     return $false
 }
 
-# Test all already started wrappers using their retained process handles.
+# Test all already started wrappers using their retained process handles. Vox Agents exits 0 after a completed batch.
 function Assert-ServicesRunning {
     foreach ($service in $script:services) {
-        if ($service.Process.HasExited) { throw "$($service.Name) exited unexpectedly (code $($service.Process.ExitCode))" }
+        if (!$service.Process.HasExited) { continue }
+        if ($service.Name -eq 'vox-agents' -and $service.Process.ExitCode -eq 0) { continue }
+        throw "$($service.Name) exited unexpectedly (code $($service.Process.ExitCode))"
     }
+}
+
+# Report whether Vox Agents has finished its batch and exited with code 0.
+function Test-VoxAgentsCompleted {
+    foreach ($service in $script:services) {
+        if ($service.Name -eq 'vox-agents') {
+            return $service.Process.HasExited -and $service.Process.ExitCode -eq 0
+        }
+    }
+    return $false
 }
 
 # Check the exact loopback listener's owner against this job before using its URL.
@@ -229,6 +241,7 @@ function Start-ServiceChild($name, $command, $file, $seconds) {
     $dir = $env:VD_ISOLATED_RUN_DIR
     $child = Start-Process -FilePath $env:ComSpec -ArgumentList "/d /c npm run $command" -WorkingDirectory (Join-Path $root $name) `
         -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $dir "$name.out.log") -RedirectStandardError (Join-Path $dir "$name.err.log")
+    $null = $child.Handle # Keep the handle so the exit code stays readable.
     $service = @{ Name = $name; Process = $child; File = $file; Url = $null }
     $script:services += $service
     Write-Host "[INFO] Started $name (PID $($child.Id))"
@@ -236,6 +249,7 @@ function Start-ServiceChild($name, $command, $file, $seconds) {
     while ([DateTime]::UtcNow -lt $deadline) {
         if (Test-Stop) { return $null }
         Assert-ServicesRunning
+        if (Test-VoxAgentsCompleted) { return $null }
         $url = Read-ServiceUrl $service
         if ($url) { return $url }
         Start-Sleep -Milliseconds 200
@@ -288,7 +302,7 @@ function Invoke-ContainedLauncher {
         $command = $env:VOX_MODE
         if ($env:ADDITIONAL_ARGS) { $command += " -- $env:ADDITIONAL_ARGS" }
         $vox = Start-ServiceChild 'vox-agents' $command $env:VOX_SHUTDOWN_URL_FILE 90
-        if (!$vox) { return 0 }
+        if (!$vox -or (Test-VoxAgentsCompleted)) { return 0 }
         Assert-ServicesRunning
         Publish-Endpoints @{
             bridge = $env:BRIDGE_SERVICE_URL
@@ -301,6 +315,10 @@ function Invoke-ContainedLauncher {
         Write-Host "[INFO] Isolated endpoints published in $env:VD_ISOLATED_RUN_DIR. Press Q or create the stop file to stop."
         while (!(Test-Stop)) {
             Assert-ServicesRunning
+            if (Test-VoxAgentsCompleted) {
+                Write-Host '[INFO] Vox Agents finished its batch; stopping the remaining services.'
+                return 0
+            }
             Start-Sleep -Milliseconds 250
         }
         return 0

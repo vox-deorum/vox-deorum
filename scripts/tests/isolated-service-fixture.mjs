@@ -42,6 +42,7 @@ function serviceMain() {
 
   if (service === 'bridge-service') {
     if (scenario === 'exit') process.exit(17);
+    if (scenario === 'clean-exit') process.exit(0);
     if (scenario === 'malformed') {
       writeFileSync(file, 'http://localhost:5000/shutdown');
       setInterval(() => {}, 1000);
@@ -51,6 +52,8 @@ function serviceMain() {
     } else if (scenario === 'missing') {
       setInterval(() => {}, 1000);
     } else start();
+  } else if (service === 'vox-agents' && scenario === 'vox-early') {
+    process.exit(0);
   } else start();
 }
 
@@ -133,5 +136,13 @@ function start() {
         closeSync(fd);
       }, 1000);
     } else writeFileSync(file, url);
+    if (service === 'vox-agents' && (scenario === 'vox-complete' || scenario === 'vox-fail')) {
+      // Finish after the launcher publishes endpoints, as a completed headless batch does.
+      const timer = setInterval(() => {
+        if (!existsSync(join(dir, 'endpoints.json'))) return;
+        clearInterval(timer);
+        process.exit(scenario === 'vox-complete' ? 0 : 21);
+      }, 50);
+    }
   });
 }

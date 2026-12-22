@@ -115,7 +115,7 @@ Remove-Item Env:VD_ISOLATED_RUN_DIR
 
 To stop the isolated stack, press **Q** in the launcher or create an empty `stop` file in the run directory from another terminal. A Windows Job Object limits shutdown to the launcher's own processes. The directory keeps diagnostics and private saves. Isolated launches reject `--keep-open` and `--wait`.
 
-**At victory**, both the fresh and resumed games finish their single repetition. Vox Agents exits normally with code 0, but the isolated launcher treats any service exit as a failure. It prints `[ERROR] Isolated run failed: vox-agents exited unexpectedly (code 0)` and exits with code 1.
+**At victory**, both the fresh and resumed games finish their single repetition. Vox Agents exits normally with code 0, and the isolated launcher stops the MCP Server and Bridge Service and exits with code 0. Any other service exit, or a Vox Agents exit with a nonzero code, prints `[ERROR] Isolated run failed: ...` and exits with code 1.
 
 Only one isolated launch can run per checkout. A second launch, including a [real-tier test run](../testing.md#real-tier-tests-with-a-private-headless-game), stops with a busy error. Desktop games, edits to installed mod inputs and shared experiment outputs still require exclusive access.
 

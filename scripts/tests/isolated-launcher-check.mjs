@@ -282,13 +282,34 @@ try {
   assert.notEqual(a.pauseMutex, b.pauseMutex);
   assert.notEqual(a.eventPipe, b.eventPipe);
   await finish(launch('first'), 1);
-  for (const scenario of ['malformed', 'foreign', 'exit']) {
+  for (const scenario of ['malformed', 'foreign', 'exit', 'clean-exit']) {
     const run = launch(scenario, scenario);
     const env = JSON.parse(await waitFile(run, 'bridge-service.env.json'));
     await finish(run, 1);
     await gone([env.pid]);
     await assert.rejects(access(join(run.dir, 'mcp-server.env.json')));
   }
+  // A clean Vox Agents exit after its batch completes stops the remaining services and exits 0.
+  const completed = launch('vox-complete', 'vox-complete');
+  await waitFile(completed, 'endpoints.json');
+  const completedPids = await Promise.all(services.map(async name => JSON.parse(await waitFile(completed, name + '.env.json')).pid));
+  await finish(completed, 0);
+  for (const name of ['bridge-service', 'mcp-server']) await access(join(completed.dir, name + '.stopped'));
+  await gone(completedPids);
+  // A clean Vox Agents exit during startup stops the services already started and exits 0.
+  const early = launch('vox-early', 'vox-early');
+  const earlyPids = await Promise.all(['bridge-service', 'mcp-server'].map(async name => JSON.parse(await waitFile(early, name + '.env.json')).pid));
+  await finish(early, 0);
+  for (const name of ['bridge-service', 'mcp-server']) await access(join(early.dir, name + '.stopped'));
+  await gone(earlyPids);
+  // A failing Vox Agents exit still fails the run with its code and stops the remaining services.
+  const failed = launch('vox-fail', 'vox-fail');
+  await waitFile(failed, 'endpoints.json');
+  const failedPids = await Promise.all(services.map(async name => JSON.parse(await waitFile(failed, name + '.env.json')).pid));
+  await finish(failed, 1);
+  assert.match(failed.output, /vox-agents exited unexpectedly \(code 21\)/);
+  for (const name of ['bridge-service', 'mcp-server']) await access(join(failed.dir, name + '.stopped'));
+  await gone(failedPids);
   const cancel = launch('cancel', 'missing');
   const env = JSON.parse(await waitFile(cancel, 'bridge-service.env.json'));
   await writeFile(join(cancel.dir, 'stop'), '');
@@ -379,8 +400,8 @@ try {
   assert.deepEqual(defaultOwners(), defaults.original);
   assert.equal(defaults.requests, 0);
   passed = true;
-  console.log('PASS: private discovery, staged --load save, startup failure, stop and job kill, real-tier test mode, '
-    + 'store cleanup and checkout lock; default listeners unchanged.');
+  console.log('PASS: private discovery, staged --load save, startup failure, Vox Agents completion, stop and job kill, '
+    + 'real-tier test mode, store cleanup and checkout lock; default listeners unchanged.');
 } finally {
   // A failing assertion must still stop this test's runs.
   for (const run of runs) {
