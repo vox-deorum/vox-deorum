@@ -26,7 +26,7 @@ export interface InputFile {
 
 interface Activation { id: string; version: string; name: string }
 
-export interface InstalledMod {
+interface InstalledMod {
   id: string;
   version: string;
   name: string;
@@ -42,7 +42,7 @@ export interface InstalledMod {
 
 interface PackageText { language: string; name: string; description: string }
 
-export interface InstalledPackage {
+interface InstalledPackage {
   id: string;
   version: number;
   priority: number;
@@ -58,7 +58,7 @@ export interface InstalledPackage {
   mapFolders: string[];
 }
 
-export interface CoreFile {
+interface CoreFile {
   logical: string;
   file?: InputFile;
   unscanned?: boolean;
@@ -121,7 +121,8 @@ const expectedSelection = 'Expected comma-separated mod IDs from the mods\' .mod
  * Read the ordered mod IDs of `VD_GAMEDATA_MODS`, lowercased and trimmed. Unset or blank returns
  * null, which selects the mods enabled in Civ V's Mods menu.
  */
-export function readModSelection(text = process.env[modSelectionSetting]): string[] | null {
+function readModSelection(): string[] | null {
+  const text = process.env[modSelectionSetting];
   if (!text?.trim()) return null;
   const ids = text.split(',').map(entry => entry.trim().toLowerCase());
   ids.forEach((id, index) => {
@@ -203,11 +204,10 @@ export function readInput(inputs: Pick<GameDataInputs, 'folders'>, file: InputFi
 /** Read Civ V's activated IDs and versions, in its mod database order. */
 function activations(userDir: string): Activation[] {
   const path = join(userDir, 'cache', 'Civ5ModsDatabase.db');
-  let rows: Activation[];
   try {
     const db = new Database(path, { readonly: true, fileMustExist: true });
     try {
-      rows = db.prepare(`SELECT lower(m.ModID) AS id, CAST(m.Version AS TEXT) AS version,
+      return db.prepare(`SELECT lower(m.ModID) AS id, CAST(m.Version AS TEXT) AS version,
         coalesce(n.Value, m.ModID) AS name FROM Mods m
         LEFT JOIN ModProperties n ON m.ModID = n.ModID AND m.Version = n.Version AND n.Name = 'Name'
         WHERE m.Activated ORDER BY m.RowID`).all() as Activation[];
@@ -215,7 +215,6 @@ function activations(userDir: string): Activation[] {
   } catch (error) {
     throw new Error(`Cannot read ${path}. Start Civ V, enable the mods and exit.`, { cause: error });
   }
-  return rows;
 }
 
 /**
@@ -267,7 +266,7 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
     return { id, version: best.version, name: modName(best.manifest) || id };
   });
   if (selection) requireMods(activated, true);
-  const selected = activated.map(active => {
+  const remaining = activated.map(active => {
     const matches = installed(active.id);
     const chosen = matches.find(item => item.version === active.version) ?? matches[0];
     if (!chosen) throw new Error(`Enabled mod ${active.name} is missing from ${modRoot}. Reinstall the mod or disable it in Civ V.`);
@@ -322,10 +321,8 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
     };
   });
   const mods: InstalledMod[] = [];
-  const remaining = [...selected];
   while (remaining.length) {
-    // Among eligible mods, use the Mods menu's RowID order or the explicit list order. The standard
-    // desktop CP/VP/EUI/VD comparison verifies the dependency chain, not independent ties.
+    // Among eligible mods, use the Mods menu's RowID order or the explicit list order.
     const index = remaining.findIndex(mod => !mod.after.some(id => remaining.some(other => other.id === id)));
     if (index < 0) {
       if (!selection) throw new Error('Selected mods have a circular dependency or reference');
@@ -349,15 +346,14 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
     const entry = archives.get(basename(name).toLowerCase());
     return entry && record('gameDir', entry.path, true, entry.member);
   }
-  const packagePaths = gameFiles.filter(path => /\.civ5pkg$/i.test(path));
-  const packageRoots = packagePaths.map(path => {
+  const packageRoots = gameFiles.filter(path => /\.civ5pkg$/i.test(path)).map(path => {
     const manifest = record('gameDir', path);
     const xml = readXml(readInput({ folders }, manifest).toString('utf8'));
     const id = value(xml, 'GUID').replace(/[{}-]/g, '').toUpperCase();
     const version = Number(value(xml, 'Version') || 1);
     const active = id !== inactivePackageId &&
       !mods.some(mod => mod.blockedDlc.some(block => block.id === id && version >= block.min && version <= block.max));
-    return { path, xml, manifest, id, version, active, directory: dirname(path), priority: Number(value(xml, 'Priority') || 0) };
+    return { xml, manifest, id, version, active, directory: dirname(path), priority: Number(value(xml, 'Priority') || 0) };
   });
   const overlays = packageRoots.filter(pkg => pkg.active).sort((a, b) => b.priority - a.priority);
   const packages: InstalledPackage[] = packageRoots.map(({ xml, manifest, id, version, active, directory, priority }) => {
@@ -407,8 +403,7 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
   const packageSchema = record('gameDir', join(game, 'Assets/SQL/Civ5DlcLocalizationDatabaseSchema.sql'));
   /** Find the effective core source by logical path, with expansion overrides. */
   function coreSource(logical: string, optional = false): CoreFile {
-    const overlays = packages.filter(pkg => pkg.active).sort((a, b) => b.priority - a.priority);
-    const paths = [...overlays.map(pkg => join(game, dirname(pkg.manifest.path), logical.replace(/^Assets\//, ''))), join(game, logical)];
+    const paths = [...overlays.map(pkg => join(pkg.directory, logical.replace(/^Assets\//, ''))), join(game, logical)];
     const path = paths.find(path => existsSync(path));
     const file = path ? record('gameDir', path, true) : packedFile(logical);
     if (!file && !optional) throw new Error(`Missing ${logical}. Verify the game files in Steam.`);
@@ -447,8 +442,7 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
   const versionDb = new Database(':memory:');
   const sqliteVersion = versionDb.prepare('SELECT sqlite_version()').pluck().get() as string;
   versionDb.close();
-  // Only an explicit build records its list. JSON drops an undefined field, so desktop
-  // descriptions and their fingerprints stay as they were before explicit selection existed.
+  // Undefined omits the selection from desktop descriptions and fingerprints.
   const description = {
     builderVersion: 2, parserVersion, sqliteVersion, selection: selection ?? undefined, activated, mods, packages, saveMods,
     inventory: [...inventory.values()], coreSchema, applicationVersion, localizationSchema, packageSchema, core, baseText, userText,
