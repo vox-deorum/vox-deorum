@@ -21,9 +21,7 @@ async function makeCheckout() {
   const checkout = await realpath(await mkdtemp(join(tmpdir(), 'vd-launcher-')));
   console.log('Launcher fixture (retained on failure):', checkout);
   await mkdir(join(checkout, 'scripts', 'tests'), { recursive: true });
-  for (const name of ['vox-deorum.cmd', 'tests/isolated-service-fixture.mjs']) {
-    await cp(join(root, 'scripts', name), join(checkout, 'scripts', name.split('/').at(-1)));
-  }
+  await cp(join(root, 'scripts', 'vox-deorum.cmd'), join(checkout, 'scripts', 'vox-deorum.cmd'));
   await cp(join(root, 'scripts', 'tests', 'real-tier.mjs'), join(checkout, 'scripts', 'tests', 'real-tier.mjs'));
   await mkdir(join(checkout, 'node_modules', 'vitest'), { recursive: true });
   await cp(join(root, 'scripts', 'tests', 'isolated-service-fixture.mjs'), join(checkout, 'node_modules', 'vitest', 'vitest.mjs'));
@@ -41,7 +39,7 @@ async function makeCheckout() {
   }
   for (const name of ['bridge-service', 'mcp-server']) {
     await mkdir(join(checkout, name, 'dist'));
-    await cp(join(checkout, 'scripts/isolated-service-fixture.mjs'), join(checkout, name, 'dist/index.js'));
+    await cp(join(root, 'scripts', 'tests', 'isolated-service-fixture.mjs'), join(checkout, name, 'dist/index.js'));
   }
   const agents = join(checkout, 'vox-agents');
   await mkdir(join(agents, 'dist/utils'));
@@ -112,9 +110,19 @@ try {
   } finally {
     await writeFile(join(fixture, 'vox-finish'), '');
   }
+  // Inherited settings from every category the real-tier runner clears, plus its preserved game-data selector.
+  // The game and event pipes are reassigned by the headless launcher, so they are checked for replacement.
+  const inherited = {
+    VD_LOAD_SAVE: 'inherited-save', VD_AUTOPLAY_DIR: 'shared', FIXTURE_REPORT_STORE: 'shared',
+    VOX_RL_CAPTURE_PLAYERS: '0', TEST_PAUSE_MUTEX_NAME: 'inherited-mutex',
+    BRIDGE_SHUTDOWN_URL_FILE: 'inherited-bridge-url', MCP_SHUTDOWN_URL_FILE: 'inherited-mcp-url',
+    DB_LANGUAGE: 'inherited-language', gamepipe_ID: 'inherited-gamepipe', EVENTPIPE_NAME: 'inherited-eventpipe',
+    PORT: '5011', MCP_PORT: '4011', HOST: '192.0.2.1', WEBUI_PORT: '5998', NODE_ENV: 'production',
+    VD_GAMEDATA_MODS: 'VP',
+  };
   for (const transport of ['http', 'stdio']) {
-    await run(process.execPath, ['scripts/tests/real-tier.mjs', 'mcp-server', transport, '-t', 'with spaces'],
-      { VD_AUTOPLAY_DIR: 'shared', FIXTURE_REPORT_STORE: 'shared' }).finish(transport === 'http' ? 0 : 17);
+    await run(process.execPath, ['scripts/tests/real-tier.mjs', 'mcp-server', transport, '-t', 'with spaces'], inherited)
+      .finish(transport === 'http' ? 0 : 17);
   }
   assert.deepEqual(defaultOwners(), defaults.original);
   assert.equal(defaults.requests, 0);

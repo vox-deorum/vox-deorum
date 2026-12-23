@@ -7,11 +7,20 @@ import { basename, join } from 'node:path';
 const env = process.env;
 if (basename(process.argv[1]) === 'vitest.mjs') {
   const endpoints = JSON.parse(env.VD_REAL_ENDPOINTS);
-  assert.equal(endpoints.bridge, env.BRIDGE_SERVICE_URL);
-  assert.equal(Boolean(endpoints.mcp), env.TEST_TRANSPORT === 'http');
+  const bridge = new URL(endpoints.bridge);
+  assert.equal(env.BRIDGE_SERVICE_URL, endpoints.bridge);
+  assert.equal(env.BRIDGE_SERVICE_HOST, bridge.hostname);
+  assert.equal(env.BRIDGE_SERVICE_PORT, bridge.port);
+  assert.equal(env.TEST_TRANSPORT, endpoints.mcp ? 'http' : 'stdio');
   assert.equal(env.MCP_ENDPOINT, endpoints.mcp);
-  assert.equal(env.VD_AUTOPLAY_DIR, undefined);
-  assert.equal(env.FIXTURE_REPORT_STORE, undefined);
+  for (const key of ['VD_LOAD_SAVE', 'VD_AUTOPLAY_DIR', 'FIXTURE_REPORT_STORE', 'VOX_RL_CAPTURE_PLAYERS',
+    'TEST_PAUSE_MUTEX_NAME', 'BRIDGE_SHUTDOWN_URL_FILE', 'MCP_SHUTDOWN_URL_FILE', 'DB_LANGUAGE',
+    'PORT', 'MCP_PORT', 'HOST', 'WEBUI_PORT', 'NODE_ENV']) {
+    assert.equal(env[key], undefined, key + ' inherited setting must be cleared');
+  }
+  assert.notEqual(env.gamepipe_ID, 'inherited-gamepipe', 'inherited gamepipe must be replaced');
+  assert.notEqual(env.EVENTPIPE_NAME, 'inherited-eventpipe', 'inherited event pipe must be replaced');
+  assert.equal(env.VD_GAMEDATA_MODS, 'VP');
   assert.deepEqual(process.argv.slice(2), ['run', '-t', 'with spaces']);
   process.exitCode = endpoints.mcp ? 0 : 17;
 } else {
