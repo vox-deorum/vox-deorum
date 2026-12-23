@@ -14,14 +14,14 @@ import type { EpisodeWriter } from './writer.js';
 const logger = createLogger('Selector');
 
 /** Min/median/max of nearest-neighbor similarities collected during greedy selection. */
-export interface DistanceStats {
+interface DistanceStats {
   min: number;   // lowest nearest-neighbor sim (most diverse addition)
   median: number;
   max: number;   // highest nearest-neighbor sim (least diverse addition)
 }
 
 /** Per-player landmark selection summary. */
-export interface PlayerLandmarkStats {
+interface PlayerLandmarkStats {
   playerId: number;
   episodes: number;
   landmarks: number;
@@ -29,7 +29,7 @@ export interface PlayerLandmarkStats {
 }
 
 /** Aggregate landmark stats for a game. */
-export interface LandmarkStats {
+interface LandmarkStats {
   totalLandmarks: number;
   totalEpisodes: number;
   players: PlayerLandmarkStats[];

@@ -15,6 +15,16 @@ export interface WorkerStats {
   gamesProcessed: number;
 }
 
+/** Closest turn in the set within tolerance: exact, then earlier before later. */
+function closestTurn(turns: Set<number>, ideal: number): number | undefined {
+  if (turns.has(ideal)) return ideal;
+  for (let d = 1; d <= horizonTolerance; d++) {
+    if (turns.has(ideal - d)) return ideal - d;
+    if (turns.has(ideal + d)) return ideal + d;
+  }
+  return undefined;
+}
+
 /**
  * Compute the set of turns that need summaries: landmark turns plus their
  * consequence turns (at +5/+10/+20/+30 horizons used by the reader's outcome pipeline).
@@ -32,28 +42,12 @@ export function computeTargetTurns(
     for (const h of horizons) {
       const ideal = lt + h;
 
-      // Already covered by an existing target at the exact turn
-      if (targetSet.has(ideal)) continue;
+      // Skip if already covered by a nearby target
+      if (closestTurn(targetSet, ideal) !== undefined) continue;
 
-      // Check if a nearby turn (within tolerance) is already covered
-      let covered = false;
-      for (let d = 1; d <= horizonTolerance; d++) {
-        if (targetSet.has(ideal - d) || targetSet.has(ideal + d)) {
-          covered = true;
-          break;
-        }
-      }
-      if (covered) continue;
-
-      // Find the closest game turn within the tolerance window
-      if (allTurns.has(ideal)) {
-        targetSet.add(ideal);
-      } else {
-        for (let d = 1; d <= horizonTolerance; d++) {
-          if (allTurns.has(ideal - d)) { targetSet.add(ideal - d); break; }
-          if (allTurns.has(ideal + d)) { targetSet.add(ideal + d); break; }
-        }
-      }
+      // Add the closest game turn within the tolerance window
+      const closest = closestTurn(allTurns, ideal);
+      if (closest !== undefined) targetSet.add(closest);
     }
   }
 

@@ -74,27 +74,17 @@ export async function scanArchive(
     const telepathistDbMap = new Map<string, Map<number, string>>(); // gameId -> (playerId -> dbPath)
 
     for (const file of files) {
-      // Check telepathist DB first (to exclude from telemetry regex)
+      // Check telepathist DB first, then telemetry DB
       const telepathistMatch = TELEPATHIST_DB_REGEX.exec(file);
-      if (telepathistMatch) {
-        const [, gameId, playerIdStr] = telepathistMatch;
+      const match = telepathistMatch ?? TELEMETRY_DB_REGEX.exec(file);
+      if (match) {
+        const dbMap = telepathistMatch ? telepathistDbMap : telemetryDbMap;
+        const [, gameId, playerIdStr] = match;
         const playerId = parseInt(playerIdStr, 10);
-        if (!telepathistDbMap.has(gameId)) {
-          telepathistDbMap.set(gameId, new Map());
+        if (!dbMap.has(gameId)) {
+          dbMap.set(gameId, new Map());
         }
-        telepathistDbMap.get(gameId)!.set(playerId, path.join(experimentPath, file));
-        continue;
-      }
-
-      // Check telemetry DB (must not end with .telepathist.db, already handled above)
-      const telemetryMatch = TELEMETRY_DB_REGEX.exec(file);
-      if (telemetryMatch && !file.endsWith('.telepathist.db')) {
-        const [, gameId, playerIdStr] = telemetryMatch;
-        const playerId = parseInt(playerIdStr, 10);
-        if (!telemetryDbMap.has(gameId)) {
-          telemetryDbMap.set(gameId, new Map());
-        }
-        telemetryDbMap.get(gameId)!.set(playerId, path.join(experimentPath, file));
+        dbMap.get(gameId)!.set(playerId, path.join(experimentPath, file));
         continue;
       }
 

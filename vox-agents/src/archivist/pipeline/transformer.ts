@@ -17,6 +17,7 @@ import {
 } from '../utils/math.js';
 import {
   countPolicies,
+  countMinorAllies,
   detectIdeology,
   computeReligionPercentage,
 } from '../utils/game-data.js';
@@ -46,15 +47,12 @@ export function transformEpisode(raw: RawEpisode, turnContext: TurnContext): Epi
     playerId: number;
     cities: number | null;
     population: number | null;
-    culture: number | null;
     tourism: number | null;
-    gold: number | null;
     military: number | null;
     technologies: number | null;
     policies: number | null;
     votes: number | null;
     minorAllies: number | null;
-    score: number | null;
     policyBranches: Record<string, string[]> | null;
   }> = [];
 
@@ -66,35 +64,18 @@ export function transformEpisode(raw: RawEpisode, turnContext: TurnContext): Epi
       playerId: pid,
       cities: summary.Cities as number | null,
       population: summary.Population as number | null,
-      culture: summary.CulturePerTurn as number | null,
       tourism: summary.TourismPerTurn as number | null,
-      gold: summary.GoldPerTurn as number | null,
       military: summary.MilitaryStrength as number | null,
       technologies: summary.Technologies as number | null,
       policies: countPolicies(summary.PolicyBranches as Record<string, string[]> | null),
       votes: summary.Votes as number | null,
-      minorAllies: null, // computed separately below
-      score: summary.Score as number | null,
+      minorAllies: countMinorAllies(turnContext, info.Civilization),
       policyBranches: summary.PolicyBranches as Record<string, string[]> | null,
     });
   }
 
-  // Compute minor allies for all majors (needed for share)
-  for (const p of majorPlayerData) {
-    const info = turnContext.playerInfos.get(p.playerId);
-    if (!info) continue;
-    let count = 0;
-    for (const [sid, summary] of turnContext.playerSummaries) {
-      const sInfo = turnContext.playerInfos.get(sid);
-      if (!sInfo || sInfo.IsMajor === 1) continue;
-      if ((summary.MajorAlly as string) === info.Civilization) count++;
-    }
-    p.minorAllies = count;
-  }
-
   // Regularize shares to relative-to-fair-share (1.0 = average player)
-  const knownMajors = majorPlayerData.length;
-  const shareScale = knownMajors;
+  const shareScale = majorPlayerData.length;
 
   // City-adjusted shares
   const tourismShare = scaleShare(computeCityAdjustedShare(raw.tourismPerTurn, raw.cities,
