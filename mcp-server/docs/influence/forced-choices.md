@@ -26,6 +26,8 @@ Send an option labeled `First Tenet of Ideology` to `set-policy`. When ideology 
 
 While the bridge has paused a player, the AI defers that player's initial ideology choice. At the end of the player's turn, before `PlayerDoneTurn`, the AI retries any choice the pause held. It uses the latest eligible first tenet or applies the usual one-turn wait and fallback. The retry leaves the normal policy queue alone.
 
+Adopting the first free tenet during the retry intentionally clears any pending wait for a normal policy. The policy remains available. If the strategist still has no usable pick queued next turn, the AI waits again, giving the strategist one more turn to choose.
+
 ## Visibility
 
 Neither tool changes flavors or diplomatic opinions or fires a game event when it queues a choice. Other civilizations see the results through normal game visibility once research starts or a policy is adopted.
