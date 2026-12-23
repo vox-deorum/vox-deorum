@@ -3,12 +3,6 @@
  *
  * Shared helpers for opening, discovering, and querying Civilization V
  * "knowledge" SQLite databases produced by the game/MCP pipeline.
- *
- * - `openReadonlyGameDb` — open a knowledge DB read-only via Kysely.
- * - `findKnowledgeDb` / `resolveKnowledgePath` — locate a DB by gameID under
- *   `mcp-server/archive/`.
- * - `getGameMetadataValue` / `getWinner` / `getPlayerStrategistMetadata` —
- *   thin wrappers around the `GameMetadata` key/value table.
  */
 
 import fs from 'node:fs';
@@ -66,12 +60,11 @@ export function findKnowledgeDb(gameID: string): string | null {
 
       for (const file of files) {
         const match = GAME_DB_REGEX.exec(file);
-        if (match && match[1] === gameID) {
-          const timestamp = parseInt(match[2], 10);
-          if (timestamp > bestTimestamp) {
-            bestTimestamp = timestamp;
-            bestPath = path.join(expDir, file);
-          }
+        if (!match || match[1] !== gameID) continue;
+        const timestamp = parseInt(match[2], 10);
+        if (timestamp > bestTimestamp) {
+          bestTimestamp = timestamp;
+          bestPath = path.join(expDir, file);
         }
       }
     }
@@ -112,10 +105,6 @@ export function resolveKnowledgePath(
 
   return resolved;
 }
-
-// ---------------------------------------------------------------------------
-// GameMetadata helpers
-// ---------------------------------------------------------------------------
 
 /** Single-row lookup against the `GameMetadata` key/value table. */
 export async function getGameMetadataValue(
