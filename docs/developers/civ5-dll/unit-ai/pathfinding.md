@@ -29,7 +29,9 @@ A **reachable-plots query** runs pathfinding without a destination. It returns e
 
 When a simulated kill frees a plot, subsequent queries can ignore that dead unit's zone of control.
 
-Tactical scoring also needs the number of steps from each plot to the target. `UpdatePlotDistanceToTarget` builds separate land and sea maps with `GetPlotsInReachSimple`. It visits plots in breadth-first order because each step has the same cost and eligibility depends only on the plot. Individual unit movement still uses the general pathfinder.
+Tactical scoring also needs the number of steps from each plot to the target. `UpdatePlotDistanceToTarget` calls `FillSimplePlotDistances` to write land and sea distances directly into separate columns of the same table. The search visits plots in breadth-first order because each step has the same cost and eligibility depends only on the plot.
+
+Move scoring needs exact distances across the whole reachable area. After a successful combat simulation, `PositionUnitsAroundTarget` rebuilds the table on the updated map only through step four, the limit for shuffling remaining units. Individual unit movement still uses the general pathfinder.
 
 ### Danger in path cost
 
