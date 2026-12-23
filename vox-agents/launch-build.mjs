@@ -9,7 +9,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = resolve(import.meta.dirname, '..');
 const cache = join(root, 'temp', 'launch-build');
 const stamp = join(cache, 'success');
-const backup = join(cache, 'previous');
 const services = ['bridge-service', 'mcp-server', 'vox-agents'];
 const ui = 'vox-agents/ui';
 const outputs = [...services.map(name => name + '/dist'), 'vox-agents/dist-ui', 'vox-agents/dist-newspaper'];
@@ -116,38 +115,22 @@ async function acquire() {
   }
 }
 
-/** Restore moved directories after a failed or interrupted promotion. */
-function recover() {
-  if (!existsSync(backup)) return;
-  if (!existsSync(stamp)) {
-    for (const dir of outputs) {
-      const saved = join(backup, dir);
-      if (!existsSync(saved) && !existsSync(saved + '.absent')) continue;
-      rmSync(join(root, dir), { recursive: true, force: true });
-      if (existsSync(saved)) renameSync(saved, join(root, dir));
-    }
-  }
-  rmSync(backup, { recursive: true });
-}
-
-/** Keep the old directories until the new set has its success record. */
+/** Windows editors can hold output directories open. Replace only individual files. */
 function publish(stage, digest) {
-  const next = join(stage, 'success');
-  writeFileSync(next, digest + inventory(stage));
-  rmSync(stamp, { force: true });
-  try {
-    for (const dir of outputs) {
-      const live = join(root, dir);
-      const saved = join(backup, dir);
-      mkdirSync(dirname(saved), { recursive: true });
-      if (existsSync(live)) renameSync(live, saved);
-      else writeFileSync(saved + '.absent', '');
-      renameSync(join(stage, dir), live);
+  writeFileSync(stamp, 'incomplete');
+  for (const dir of outputs) {
+    if (existsSync(join(root, dir))) {
+      for (const path of files(root, dir)) {
+        if (!existsSync(join(stage, path))) rmSync(join(root, path));
+      }
     }
-    renameSync(next, stamp);
-  } finally {
-    recover();
+    for (const path of files(stage, dir)) {
+      const target = join(root, path);
+      mkdirSync(dirname(target), { recursive: true });
+      renameSync(join(stage, path), target);
+    }
   }
+  writeFileSync(stamp, digest + inventory(root));
 }
 
 /** Run the existing workspace builds in dependency order, stopping on the first failure. */
@@ -185,7 +168,8 @@ export async function prepareBuild(entry, rebuild, skip) {
   }
   const lock = await acquire();
   try {
-    recover();
+    const previous = existsSync(stamp) ? readFileSync(stamp, 'utf8') : null;
+    if (skip && previous === 'incomplete') throw new Error('Interrupted build publication. Launch without --no-build.');
     if (!skip) {
       for (const tool of ['node_modules/typescript/bin/tsc', ui + '/node_modules/vue-tsc/bin/vue-tsc.js']) {
         if (!existsSync(join(root, tool))) {
@@ -194,7 +178,7 @@ export async function prepareBuild(entry, rebuild, skip) {
       }
       const paths = inputs();
       const digest = fingerprint(paths);
-      if (rebuild || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== digest + inventory(root)) {
+      if (rebuild || previous !== digest + inventory(root)) {
         mkdirSync(cache, { recursive: true });
         for (const name of readdirSync(cache)) {
           if (/^stage-[a-zA-Z0-9]{6}$/.test(name)) rmSync(join(cache, name), { recursive: true, force: true });
