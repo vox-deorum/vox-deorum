@@ -1,7 +1,9 @@
 /** Helpers shared by the isolated launcher checks: default-port listeners, process identity and player launches. */
 import assert from 'node:assert/strict';
 import { execFileSync, fork } from 'node:child_process';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { createServer as createPipe } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -24,27 +26,52 @@ export function defaultOwners() {
 }
 
 /**
+ * Only the launcher, headless and real-tier checks and the Duel coordinate default-port use.
+ * Direct real-tier.mjs runs can still release a listener while a check is running.
+ */
+export async function lockDefaultPorts() {
+  // Windows releases the pipe on process exit. Allow a full Duel and its teardown.
+  const deadline = Date.now() + 65 * 60_000;
+  for (let attempt = 0; ; attempt++) {
+    const lock = createPipe(socket => socket.destroy());
+    try {
+      lock.listen('\\\\.\\pipe\\vox-deorum-test-default-ports');
+      await once(lock, 'listening');
+      return lock;
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE' || Date.now() >= deadline) throw error;
+      if (attempt === 0) console.log('Waiting for another check or Duel to release the lock for ports 4000 and 5000.');
+      await delay(500);
+    }
+  }
+}
+
+/**
  * Hold each default port that is free with a local listener, so a run that falls back to a default port fails.
  * A port someone else already holds is only observed, never connected to. `requests` counts what the check's own
  * listeners received, and `original` holds the listener identities to compare after the runs.
  */
 export async function occupyDefaults() {
+  const lock = await lockDefaultPorts();
   const servers = [];
-  const defaults = { requests: 0, original: [], close: () => servers.forEach(server => server.close()) };
-  for (const port of [4000, 5000]) {
-    if (owners(port).length) continue;
-    const server = createServer((req, res) => {
-      defaults.requests++;
-      res.end('default fixture');
-    });
-    await new Promise((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(port, '127.0.0.1', resolve);
-    });
-    servers.push(server);
+  const defaults = { requests: 0, original: [], close: () => [...servers, lock].forEach(server => server.close()) };
+  try {
+    for (const port of [4000, 5000]) {
+      if (owners(port).length) continue;
+      const server = createServer((req, res) => {
+        defaults.requests++;
+        res.end('default fixture');
+      });
+      server.listen(port, '127.0.0.1');
+      await once(server, 'listening');
+      servers.push(server);
+    }
+    defaults.original = defaultOwners();
+    return defaults;
+  } catch (error) {
+    defaults.close();
+    throw error;
   }
-  defaults.original = defaultOwners();
-  return defaults;
 }
 
 /** List all processes with their creation time in milliseconds. */

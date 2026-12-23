@@ -5,7 +5,7 @@ import { closeSync, openSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { launchOwner, stopOwner } from './isolated-check-helpers.mjs';
+import { launchOwner, lockDefaultPorts, stopOwner } from './isolated-check-helpers.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const id = randomUUID();
@@ -54,11 +54,17 @@ async function check() {
   const gamecore = await fingerprint('CvGameCore_Expansion2.dll');
   await mkdir(checks, { recursive: true });
   await mkdir(configDir, { recursive: true });
-  await writeFile(configFile, JSON.stringify(config), { flag: 'wx' });
+  // The Duel launcher uses the default ports whenever they are free.
+  const lock = await lockDefaultPorts();
   try {
-    await play();
+    await writeFile(configFile, JSON.stringify(config), { flag: 'wx' });
+    try {
+      await play();
+    } finally {
+      await rm(configFile, { force: true });
+    }
   } finally {
-    await rm(configFile, { force: true });
+    lock.close();
   }
   const files = (await readdir(archive)).filter(file => file.endsWith('.json'));
   assert.equal(files.length, 1, 'Expected one completed game');
