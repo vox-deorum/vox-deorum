@@ -293,7 +293,7 @@ export class VoxCivilization {
     const lua = (value: unknown): string => {
       if (Array.isArray(value)) return `{ ${value.map(lua).join(', ')} }`;
       if (value && typeof value === 'object') {
-        return `{ ${Object.entries(value).map(([key, item]) => `${key} = ${lua(item)}`).join(', ')} }`;
+        return `{ ${Object.entries(value).filter(([, item]) => item !== undefined).map(([key, item]) => `${key} = ${lua(item)}`).join(', ')} }`;
       }
       return JSON.stringify(value);
     };
@@ -548,8 +548,8 @@ export class VoxCivilization {
     this.attached = await this.bindToExistingProcess() || this.isGameRunning();
     if (this.attached) {
       if (dllLogging || settings?.tacticalInference !== undefined || settings?.tacticalInferencePlayers ||
-          settings?.tacticalDecoder || settings?.tacticalSearchDifficulty) {
-        throw new Error('Close the running game before launching with tactical overrides or DLL logging.');
+          settings?.playerDifficultyOverrides || settings?.tacticalDecoder || settings?.tacticalSearchDifficulty) {
+        throw new Error('Close the running game before launching with player difficulty, tactical overrides or DLL logging.');
       }
       logger.info('Game instance already exists, monitoring it...');
       return true;
@@ -565,10 +565,11 @@ export class VoxCivilization {
         if (!settings) throw new Error('A new game requires resolved game settings');
         failureMarker = `VoxDeorumLaunchFailure ${randomUUID()}:`;
         // Civilization picks need Lua.log even without an explicit logging request.
-        await this.applyLaunchSettings(randomSeeds, settings.mapScript, dllLogging || settings.civilizations.length > 0);
+        const watch = settings.civilizations.length > 0 || settings.seatDifficulties?.some(row => row.overrideAI);
+        await this.applyLaunchSettings(randomSeeds, settings.mapScript, dllLogging || watch);
         await this.generateStartGameLua(settings, failureMarker);
         actualLuaName = 'StartGame.temp.lua';
-        if (settings.civilizations.length === 0) failureMarker = undefined;
+        if (!watch) failureMarker = undefined;
       } else if (luaName === 'LoadGame.lua') {
         await this.generateFromTemplate('LoadGame.template.lua', 'LoadGame.temp.lua', {
           REQUIRED_MODS: this.buildRequiredModsLua(),

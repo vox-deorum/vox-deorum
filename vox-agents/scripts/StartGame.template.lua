@@ -100,6 +100,11 @@ local function resolveSettings(GameInfo)
     end
     ids.civilizations[pick.seat] = civ.ID
   end
+  for i, pick in ipairs(gameSettings.seatDifficulties or {}) do
+    if pick.overrideAI and not GameInfo.HandicapInfos[pick.difficulty] then
+      return nil, "Missing AI difficulty at seat " .. (i-1) .. ": " .. pick.difficulty
+    end
+  end
   return ids
 end
 
@@ -114,6 +119,10 @@ local function applyPreGame(PreGame, GameInfo, ids)
   -- Match standalone's active game-data default, independently of inference.
   local tactical = GameInfo.GameOptions["GAMEOPTION_VOX_TACTICAL_SEARCH"]
   PreGame.SetGameOption("GAMEOPTION_VOX_TACTICAL_SEARCH", tactical ~= nil and isTrue(tactical.Default))
+  if gameSettings.desktopAutoPlayStart then PreGame.SetGameOption("VD_AI_AUTOPLAY_START", true) end
+  for i, pick in ipairs(gameSettings.seatDifficulties or {}) do
+    if pick.overrideAI then PreGame.SetGameOption("VD_AI_" .. (i-1) .. "_" .. pick.difficulty, true) end
+  end
   if ids.difficulty then PreGame.SetHandicap(0, ids.difficulty) end
   if ids.speed then PreGame.SetGameSpeed(ids.speed) end
   if ids.victories then

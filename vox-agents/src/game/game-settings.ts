@@ -22,6 +22,9 @@ export function tacticalInferenceProblem(
     if (Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined)) {
       return 'Player tacticalInference requires a new game so seating is known before launch.';
     }
+    if (Object.values(config.llmPlayers).some(p => p.difficulty !== undefined || p.searchDifficulty !== undefined)) {
+      return 'Player difficulty and searchDifficulty require a new game.';
+    }
     return loggingProblem(config.game?.dllLogging);
   }
   try {
@@ -54,6 +57,10 @@ export interface ResolvedGameSettings {
   dllLogging?: boolean;
   /** Actual major IDs after seating. An empty list selects native search for everyone. */
   tacticalInferencePlayers?: number[];
+  /** Effective handicap keys indexed by physical major ID. An omitted key uses the desktop default. */
+  seatDifficulties?: { difficulty?: string; searchDifficulty?: string; overrideAI?: boolean }[];
+  playerDifficultyOverrides?: boolean;
+  desktopAutoPlayStart?: boolean;
   difficulty?: string;
   speed?: string;
   era: string;
@@ -166,7 +173,7 @@ export function missingTypeProblem(field: string, type: string): string {
 function resolveName(field: NamedGameSetting, value: unknown, label: string = field): string {
   const names: Record<string, string> = namedGameSettings[field].names;
   if (typeof value === 'string' && Object.hasOwn(names, value)) return names[value];
-  throw new Error(`game.${label} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
+  throw new Error(`${label.startsWith('llmPlayers[') ? label : `game.${label}`} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
 }
 
 /** The automatic size for a player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. */
@@ -203,8 +210,9 @@ function mapScriptOf(field: string, value: unknown): string | undefined {
  * Civilizations stay on their original seats. Without a map, slot IDs are player IDs.
  */
 export function resolveGameSettings(
-  config: Pick<StrategistSessionConfig, 'llmPlayers' | 'mapScript' | 'game'>,
+  config: Pick<StrategistSessionConfig, 'llmPlayers' | 'mapScript' | 'game'> & { autoPlay?: boolean },
   seatingMap?: Record<string, number>,
+  headless = false,
 ): ResolvedGameSettings {
   const block: unknown = config.game;
   if (block !== undefined && (block === null || typeof block !== 'object' || Array.isArray(block))) {
@@ -247,7 +255,29 @@ export function resolveGameSettings(
   }
   if (game.speed !== undefined) settings.speed = resolveName('speed', game.speed);
 
+  const world = settings.difficulty ?? (headless ? headlessDefaults.difficulty : undefined);
+  if (Object.values(config.llmPlayers).some(p => p.difficulty !== undefined || p.searchDifficulty !== undefined)) {
+    settings.playerDifficultyOverrides = true;
+    if (!headless && config.autoPlay) settings.desktopAutoPlayStart = true;
+  }
+  if (headless || settings.playerDifficultyOverrides || world || settings.tacticalSearchDifficulty) {
+    settings.seatDifficulties = Array.from({ length: majors }, () => ({
+      difficulty: world, searchDifficulty: settings.tacticalSearchDifficulty ?? world,
+    }));
+  }
   for (const [slot, player] of Object.entries(config.llmPlayers)) {
+    const seat = seatingMap?.[slot] ?? Number(slot);
+    if (player.difficulty !== undefined || player.searchDifficulty !== undefined) {
+      const row = settings.seatDifficulties?.[seat];
+      if (!row) throw new Error(`Invalid difficulty seat for llmPlayers[${slot}]`);
+      if (player.difficulty !== undefined) {
+        row.difficulty = resolveName('difficulty', player.difficulty, `llmPlayers[${slot}].difficulty`);
+        row.overrideAI = true;
+      }
+      row.searchDifficulty = player.searchDifficulty !== undefined
+        ? resolveName('difficulty', player.searchDifficulty, `llmPlayers[${slot}].searchDifficulty`)
+        : settings.tacticalSearchDifficulty ?? row.difficulty;
+    }
     if (player.tacticalInference === undefined) continue;
     if (typeof player.tacticalInference !== 'boolean') {
       throw new Error(`llmPlayers[${slot}].tacticalInference must be a boolean`);
@@ -256,7 +286,7 @@ export function resolveGameSettings(
       throw new Error('Choose either game.tacticalInference or llmPlayers tacticalInference settings.');
     }
     settings.tacticalInferencePlayers ??= [];
-    if (player.tacticalInference) settings.tacticalInferencePlayers.push(seatingMap?.[slot] ?? Number(slot));
+    if (player.tacticalInference) settings.tacticalInferencePlayers.push(seat);
   }
 
   if (game.tacticalDecoder !== undefined) {
@@ -328,6 +358,10 @@ export function resolveGameSettings(
       settings.civilizations.push({ seat, type });
     }
     settings.civilizations.sort((a, b) => a.seat - b.seat);
+  }
+  // Interactive desktop seat 0 belongs to the person, even after a seating swap.
+  if (!headless && config.autoPlay === false && settings.seatDifficulties) {
+    settings.seatDifficulties[0] = { difficulty: world, searchDifficulty: settings.tacticalSearchDifficulty ?? world };
   }
   return settings;
 }

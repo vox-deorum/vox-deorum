@@ -747,6 +747,31 @@ describe('VoxCivilization new-game settings (mock tier)', () => {
     expect(lua).toContain('civilizations = { { seat = 1, type = "CIVILIZATION_ROME" } }');
   });
 
+  it('places AI difficulty on the rotated desktop seat without changing the saved world difficulty', async () => {
+    const settings = resolveGameSettings({ llmPlayers: {
+      0: { strategist: 'none-strategist', difficulty: 'Deity' },
+      1: { strategist: 'none-strategist' },
+    } }, { 0: 1, 1: 0 });
+    await civ.startGame('StartGame.lua', false, undefined, settings);
+    const lua = generatedLua();
+    expect(lua).toMatch(/seatDifficulties = \{ \{\s*\}, \{ difficulty = "HANDICAP_DEITY".*overrideAI = true/);
+    expect(lua).not.toMatch(/^\s+difficulty = /m);
+    expect(configText).toMatch(/LoggingEnabled\s*=\s*1/);
+  });
+
+  it.each([true, false])('grants rotated seat zero AI bonuses only for desktop autoplay=%s', async autoPlay => {
+    const settings = resolveGameSettings({ autoPlay, game: { difficulty: 'Prince' }, llmPlayers: {
+      0: { strategist: 'none-strategist' },
+      1: { strategist: 'none-strategist', difficulty: 'Deity' },
+    } }, { 0: 1, 1: 0 });
+    await civ.startGame('StartGame.lua', false, undefined, settings);
+    const lua = generatedLua();
+    expect(lua.includes('desktopAutoPlayStart = true')).toBe(autoPlay);
+    expect(lua).toContain('PreGame.SetGameOption("VD_AI_AUTOPLAY_START", true)');
+    expect(settings.seatDifficulties?.[0].difficulty).toBe(autoPlay ? 'HANDICAP_DEITY' : 'HANDICAP_PRINCE');
+    expect(lua.includes('overrideAI = true')).toBe(autoPlay);
+  });
+
   it('restores opt-in logging on a load without changing the saved seeds', async () => {
     configText = '[CONFIG]\nSyncRandSeed = 321\n';
     await civ.startGame('LoadGame.lua', false, undefined, undefined, true);

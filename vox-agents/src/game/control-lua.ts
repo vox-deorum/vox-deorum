@@ -20,18 +20,24 @@ export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, 
   const mode = players ? (players.length ? 3 : 0) : settings.tacticalInference;
   const decoder = settings.tacticalDecoder;
   const difficulty = settings.tacticalSearchDifficulty;
-  if (mode === undefined && !decoder && !difficulty) return;
+  const rows = settings.playerDifficultyOverrides ? settings.seatDifficulties : undefined;
+  if (mode === undefined && !decoder && !difficulty && !rows) return;
   const mask = players?.reduce((bits, id) => bits | (1 << id), 0) ?? 0;
   const args = [
     mode ?? -1, mask, decoder ? { greedy: 1, outcome: 2, 'outcome-ranked': 3, sampled: 4 }[decoder] : 0,
     settings.tacticalCandidates ?? 0, settings.tacticalTemperature ?? 0,
     difficulty ? JSON.stringify(difficulty) : 'nil', players !== undefined,
   ];
+  if (rows) {
+    const seats = rows.map(row =>
+      `{${JSON.stringify(row.difficulty) ?? 'nil'}, ${JSON.stringify(row.searchDifficulty) ?? 'nil'}}`);
+    args.push(`{${seats.join(', ')}}`);
+  }
   return `${prefix ? 'if VoxDeorumHost ~= ' + JSON.stringify(prefix) + ' then return false end' : ''}
 for row in Modding.OpenSaveData().Query("SELECT Value FROM Deorum WHERE Key='GameID'") do
   if row.Value ~= ${JSON.stringify(gameID)} then return false end
   if not Game.SetStrategistTactics then error("Update the Vox Deorum gamecore for tactical settings") end
-  return Game.SetStrategistTactics(${args.join(', ')})
+  return Game.SetStrategistTactics(${args.join(', ')})${rows ? ' == ' + rows.length : ''}
 end
 return false`;
 }

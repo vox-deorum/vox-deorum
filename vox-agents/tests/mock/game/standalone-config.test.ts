@@ -268,6 +268,15 @@ it('writes the same lines for a top-level mapScript as for the same game.mapScri
   expect(await newGameLines(eightSeats({ mapScript: 'Assets/Maps/Continents.lua' }))).toEqual(top);
 });
 
+it('sends only explicit AI difficulty picks to the seated pregame options', async () => {
+  const settings = resolveGameSettings({ llmPlayers: {
+    0: { strategist: 'none-strategist', difficulty: 'Deity', searchDifficulty: 'Prince' },
+    1: { strategist: 'none-strategist' },
+  } }, { 0: 1, 1: 0 }, true);
+  expect((await newGameLines(settings)).filter(line => line.startsWith('gameoption_VD_AI_')))
+    .toEqual(['gameoption_VD_AI_1_HANDICAP_DEITY=1']);
+});
+
 it('writes every configured setting as the game database ID, and a civilization only for configured seats', async () => {
   const lines = await newGameLines(eightSeats({
     mapSize: 'Large', cityStates: 3, difficulty: 'Immortal', speed: 'Quick', era: 'Classical', climate: 'Tropical',

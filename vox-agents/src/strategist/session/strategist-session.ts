@@ -275,7 +275,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       // Check the new-game settings first, so a bad config never starts a game. A loaded save keeps its own.
       if (luaScript === 'StartGame.lua') {
-        this.gameSettings = resolveGameSettings(this.config, this.seatingClaim?.seatingMap);
+        this.gameSettings = resolveGameSettings(this.config, this.seatingClaim?.seatingMap, !!this.standalone);
         logger.info(`Resolved game settings for ${this.gameSettings.majors} players`, this.gameSettings);
       } else {
         const problem = tacticalInferenceProblem(this.config);

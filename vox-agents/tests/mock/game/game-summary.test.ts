@@ -51,7 +51,10 @@ function gameDatabase(overrides: Record<string, string> = {}): string {
 function comparisonDatabase(gameID: string, seatingMap: Record<string, number>, tacticalInferencePlayers: number[]): string {
   const metadata = {
     gameId: gameID, mapRandSeed: '11', syncRandSeed: '22', vpVersion: '5.0.1', vpDllVersion: 'vd-x64-abc',
-    requestedGameSettings: JSON.stringify({ host: 'headless', majors: 2, tacticalInferencePlayers }),
+    requestedGameSettings: JSON.stringify({ host: 'headless', majors: 2, tacticalInferencePlayers,
+      seatDifficulties: [0, 1].map(id => ({
+        difficulty: id === seatingMap[0] ? 'HANDICAP_IMMORTAL' : 'HANDICAP_DEITY', searchDifficulty: 'HANDICAP_DEITY',
+      })) }),
     observedGameSetup: JSON.stringify({ turn: 0, startTurn: 0, climate: 'CLIMATE_TEMPERATE', seaLevel: 'SEALEVEL_MEDIUM', cityStates: 0, civilizations: {} }),
     gameSpeed: 'Quick', experiment: 'tactical-comparison', seatingMap: JSON.stringify(seatingMap),
   };
@@ -119,14 +122,14 @@ it('summarizes the outcome, players, seats, usage and timings from the final sna
     tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 0.75, tacticalSearchDifficulty: 'HANDICAP_DEITY' });
   expect(summary.settings.observed).toMatchObject({ startTurn: 0, cityStates: 16 });
   expect(summary.players).toEqual([
-    { id: 0, configSlot: null, civilization: 'Rome', leader: 'Augustus', strategist: null, model: null, tacticalInference: false,
+    { id: 0, configSlot: null, civilization: 'Rome', leader: 'Augustus', strategist: null, model: null, tacticalInference: false, difficulty: null, searchDifficulty: null,
       lastTurn: 300, score: 400, era: 'Modern Era', cities: 9, population: 80, usage: [] },
     { id: 3, configSlot: 0, civilization: 'Egypt', leader: 'Ramesses', strategist: 'simple-strategist', model: 'openai/gpt-5-mini',
-      tacticalInference: true, lastTurn: 301, score: 900, era: 'Information Era', cities: 14, population: 150, usage: [
+      tacticalInference: true, difficulty: null, searchDifficulty: null, lastTurn: 301, score: 900, era: 'Information Era', cities: 14, population: 150, usage: [
         { model: 'openai/gpt-5-mini', inputTokens: 300, cachedInputTokens: 40, reasoningTokens: 5, outputTokens: 30 },
         { model: 'typesafe/jev', inputTokens: 30, cachedInputTokens: 0, reasoningTokens: 0, outputTokens: 3 },
       ] },
-    { id: 7, configSlot: 1, civilization: 'China', leader: 'Wu', strategist: 'none-strategist', model: null, tacticalInference: false,
+    { id: 7, configSlot: 1, civilization: 'China', leader: 'Wu', strategist: 'none-strategist', model: null, tacticalInference: false, difficulty: null, searchDifficulty: null,
       lastTurn: 120, score: 60, era: 'Medieval Era', cities: 0, population: 0, usage: [] },
   ]);
   expect(JSON.stringify(summary)).not.toMatch(/secret|seatingMap|experiment/);
@@ -158,6 +161,7 @@ it('shows the logical config slot and tactical inference per player through a se
   ]);
 
   const second = await summary('SWAP2', { '0': 1, '1': 0 }, [1]);
+  expect(second.players[1]).toMatchObject({ configSlot: 0, difficulty: 'HANDICAP_IMMORTAL', searchDifficulty: 'HANDICAP_DEITY' });
   expect(second.settings.requested).toEqual({ host: 'headless', majors: 2, tacticalInferencePlayers: [1] });
   expect(second.players.map(({ id, civilization, configSlot, tacticalInference }) => ({ id, civilization, configSlot, tacticalInference }))).toEqual([
     { id: 0, civilization: 'Rome', configSlot: 1, tacticalInference: false },

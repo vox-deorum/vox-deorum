@@ -97,7 +97,7 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `mapScript` | A script path as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). The top-level `mapScript` means the same. An empty value counts as unset. If both are set they must be equal. |
 | `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
 | `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
-| `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to game difficulty. |
+| `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
 | `dllLogging` | Set to `true` to request detailed DLL logs on launch and recovery. False or omitted leaves normal logging and retention choices alone. |
 | `tacticalInference` | Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. |
 | `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-ranked"` for all players using inference, or omit to use the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed, equivalent to outcome-ranked with one candidate. This choice survives checkpoint recovery and never enables inference by itself. |
@@ -120,6 +120,26 @@ The player count is the highest `llmPlayers` seat plus one, rounded up to even, 
 The automatic size follows the player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. A size only suggests a player count, so any size accepts up to 22 players. For example, 14 players work on an automatic or explicit Huge map.
 
 Civilizations stay on their seats when `randomizeSeating` rotates the strategists, so each strategist tries the same starts. If the strategist from config slot 1 rotates to seat 2, Rome stays at seat 1 for whoever plays it.
+
+### Split AI bonuses and native search
+
+On desktop, Observe and Human control give seat 0 its AI starting bonuses before autoplay begins. In Interactive mode the person plays seat 0, so that seat ignores both player overrides.
+
+For new desktop and headless games, use the same eight difficulty names on a logical player. For example, give the policy player Immortal bonuses while both sides have Deity native search:
+
+```json
+{
+  "game": { "difficulty": "Deity" },
+  "llmPlayers": {
+    "0": { "strategist": "none-strategist", "difficulty": "Immortal", "searchDifficulty": "Deity", "tacticalInference": true },
+    "1": { "strategist": "none-strategist", "tacticalInference": false }
+  }
+}
+```
+
+Player `difficulty` changes AI bonuses from startup and AI decisions. It defaults to game difficulty. World rules, city-states and barbarians keep the game difficulty. Native combat and support, including fallback, use the first available value: player `searchDifficulty`, game `tacticalSearchDifficulty`, then the player's effective difficulty. Neither field selects a decoder or enables inference.
+
+Both fields rotate with the player and survive automatic recovery. Start a new game to set them. The summary lists effective `difficulty` and `searchDifficulty` type keys next to each player's `configSlot` (null where unknown). With `retention.rlRecording`, recordings store only world `gameHandicap`. Offline replay uses world AI bonuses and cannot reproduce the split from the recording alone.
 
 ### Compare tactical search in one game
 

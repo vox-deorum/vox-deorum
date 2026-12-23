@@ -154,6 +154,11 @@ export function newGameSettings(dbPath: string, settings: ResolvedGameSettings):
       seats[`slot${seat}_civ`] = row!.ID;
     }
 
+    settings.seatDifficulties?.forEach(({ overrideAI, difficulty }, seat) => {
+      if (!overrideAI || !difficulty) return;
+      id('difficulty', difficulty);
+      seats[`gameoption_VD_AI_${seat}_${difficulty}`] = 1;
+    });
     const worldSize = id('mapSize', settings.mapSize);
     return {
       // A VFS-relative name, never converted at the Wine boundary.

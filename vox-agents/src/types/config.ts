@@ -259,6 +259,10 @@ export type ResolvedFilesConfig = Required<FilesConfig>;
  * Player-specific configuration for LLM control
  */
 export interface PlayerConfig {
+  /** VP AI bonuses and decisions for this logical player. */
+  difficulty?: string;
+  /** Native combat and support budget, including fallback. */
+  searchDifficulty?: string;
   /** VP64: rotate learned tactical search with this player. */
   tacticalInference?: boolean;
   /** Strategist type to use for this player */

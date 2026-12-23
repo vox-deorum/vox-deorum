@@ -43,6 +43,29 @@ it('distinguishes native comparisons, global off, decoder-only and no overrides'
   expect(() => resolve(JSON.parse('{"dllLogging":1}'))).toThrow(/dllLogging/);
 });
 
+it('rotates AI bonuses independently of native search and inference', () => {
+  const config = {
+    llmPlayers: {
+      0: { strategist: 'none-strategist', difficulty: 'Immortal' },
+      1: { strategist: 'none-strategist', searchDifficulty: 'King' },
+    },
+  };
+  const map = { 0: 1, 1: 0 };
+  const settings = resolveGameSettings(config, map, true);
+  expect(settings.seatDifficulties).toEqual([
+    { difficulty: 'HANDICAP_PRINCE', searchDifficulty: 'HANDICAP_KING' },
+    { difficulty: 'HANDICAP_IMMORTAL', searchDifficulty: 'HANDICAP_IMMORTAL', overrideAI: true },
+  ]);
+  const global = resolveGameSettings({ ...config, game: { tacticalSearchDifficulty: 'Deity' } }, map);
+  expect(global.seatDifficulties?.map(row => row.searchDifficulty)).toEqual(['HANDICAP_KING', 'HANDICAP_DEITY']);
+  expect(buildTacticsLua(global, 'G')).toContain('{nil, "HANDICAP_KING"}, {"HANDICAP_IMMORTAL", "HANDICAP_DEITY"}');
+  expect(tacticalInferenceProblem({ ...config, gameMode: 'wait' })).toBeDefined();
+  for (const key of ['difficulty', 'searchDifficulty']) {
+    expect(tacticalInferenceProblem({ llmPlayers: { 0: { strategist: 'none-strategist', [key]: 'Hard' } } }))
+      .toContain(`llmPlayers[0].${key}`);
+  }
+});
+
 describe('resolveGameSettings', () => {
   it('resolves a config without a game block to the automatic size and host defaults', () => {
     expect(resolve()).toEqual({

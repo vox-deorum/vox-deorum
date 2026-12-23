@@ -208,7 +208,7 @@ async function verifyArchive(run, prefix, slot) {
 }
 
 /** Compare the native helper's selection with the active mod data. */
-async function expectedTactics(run, key) {
+async function expectedTactics(run, key, seat) {
   const limits = await tool(run, 'lua-executor', { Target: 'client', Script: `
     local row = GameInfo.HandicapInfos[${JSON.stringify(key)}]
     return { difficulty = GameInfo.HandicapInfos[Game.GetHandicapType()].Type,
@@ -216,6 +216,10 @@ async function expectedTactics(run, key) {
       completed = row.TacticalSimMaxCompletedPositions }
   ` });
   assert.equal(limits.difficulty, 'HANDICAP_PRINCE');
+  if (seat !== undefined) {
+    const ai = seat === 0 ? 'HANDICAP_DEITY' : 'HANDICAP_PRINCE';
+    return `seat=${seat} difficulty=${ai} search=${key} branches=${limits.branches} choices=${limits.choices} completed=${limits.completed}`;
+  }
   return `game=HANDICAP_PRINCE search=${key} branches=${limits.branches} choices=${limits.choices} completed=${limits.completed} mode=3 mask=2`;
 }
 
@@ -237,7 +241,10 @@ try {
   const config = {
     name: checkId, type: 'strategist', autoPlay: true, repetition: 1,
     retention: { rlRecording: true },
-    llmPlayers: { 1: { strategist: 'none-strategist', tacticalInference: true } },
+    llmPlayers: {
+      0: { strategist: 'none-strategist', difficulty: 'Deity', searchDifficulty: 'Prince' },
+      1: { strategist: 'none-strategist', tacticalInference: true },
+    },
     randomSeeds: { map: 12345, sync: 67890 },
     game: { difficulty: 'Prince', tacticalSearchDifficulty: 'Deity', tacticalDecoder: 'outcome', dllLogging: true,
       mapSize: 'Duel', mapScript: 'Assets\\Maps\\Continents.lua', cityStates: 0, speed: 'Quick' },
@@ -247,6 +254,22 @@ try {
   await waitFor(desktop, 'desktop stand-in', 240_000, () => desktop.endpoints);
   run = launchOwner(['--config', configName]);
   const switched = await connect(run);
+  // Compare real starting combat XP with both active handicap rows.
+  const initial = await tool(run, 'lua-executor', { Target: 'client', Script: `
+    local player = Players[0]
+    for unit in player:Units() do
+      if unit:IsCombatUnit() and unit:GetGameTurnCreated() == Game.GetStartTurn() then
+        local base = GameInfo.HandicapInfos[player:GetHandicapType()].FreeXP
+        -- Non-combat XP scales with speed. The result here is in hundredths.
+        local scale = GameInfo.GameSpeeds[Game.GetGameSpeedType()].ExperiencePercent
+        return { xp = unit:GetExperienceTimes100(),
+          expected = scale * (base + GameInfo.HandicapInfos.HANDICAP_DEITY.AIFreeXP) }
+      end
+    end
+  ` });
+  assert.ok(initial?.expected > 0, 'Expected a starting combat unit with Deity bonus XP');
+  assert.equal(initial.xp, initial.expected);
+  console.log('Seat 0 starting XP (hundredths):', initial);
   const settings = await tool(run, 'get-game-settings', {});
   assert.equal(settings.MapType, 'Continents');
   console.log('Settings:', settings);
@@ -290,13 +313,18 @@ try {
   await waitFor(run, 'play after recovery', 120_000, () => run.events.some(event =>
     event.event === 'PlayerDoneTurn' && event.turn > recovered.turn));
   console.log('Recovered same game:', recovered);
+  const seat0 = await expectedTactics(run, 'HANDICAP_PRINCE', 0);
+  const seat1 = await expectedTactics(run, 'HANDICAP_DEITY', 1);
   const seed = await checkpoint(run, first.prefix);
   const normalDir = run.dir;
   await stop(run);
   run = undefined;
   await checkTactics(join(normalDir, 'tmp'), deity, 2);
+  await checkTactics(join(normalDir, 'tmp'), seat0, 2);
+  await checkTactics(join(normalDir, 'tmp'), seat1, 2);
   assert.deepEqual(defaultOwners(), defaults.original);
 
+  delete config.llmPlayers[0];
   delete config.game.tacticalSearchDifficulty;
   // A loaded game has already assigned seats. Only a new game can override a seat's tactics.
   delete config.llmPlayers[1].tacticalInference;

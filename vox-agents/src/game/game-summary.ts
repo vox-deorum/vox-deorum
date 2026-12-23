@@ -38,6 +38,9 @@ export interface PlayerResult {
   model: string | null;
   /** The configured learned tactical search choice for the player, or null when the game data default applies. */
   tacticalInference: boolean | null;
+  /** Effective AI and native search handicap keys recorded at launch. */
+  difficulty: string | null;
+  searchDifficulty: string | null;
   /** The turn of the player's latest recorded summary; earlier than the final turn once eliminated. */
   lastTurn: number | null;
   score: number | null;
@@ -264,10 +267,13 @@ export async function buildGameSummary(input: SummaryInput): Promise<GameSummary
   const players: PlayerResult[] = informations.map(({ Key: id, Civilization, Leader }) => {
     const seat = input.seats[id];
     const latest = summaries.get(id);
+    const row = Array.isArray(requested?.seatDifficulties) ? requested.seatDifficulties[id] : null;
     return {
       id, configSlot: configSlots.get(id) ?? null, civilization: Civilization, leader: Leader,
       strategist: seat?.strategist ?? null, model: seat?.model ?? null,
       tacticalInference: tacticalInferenceFor(id, requested),
+      difficulty: typeof row?.difficulty === 'string' ? row.difficulty : null,
+      searchDifficulty: typeof row?.searchDifficulty === 'string' ? row.searchDifficulty : null,
       lastTurn: latest?.Turn ?? null, score: latest?.Score ?? null, era: latest?.Era ?? null,
       cities: latest?.Cities ?? null, population: latest?.Population ?? null,
       usage: seat ? readModelUsage(seat.telemetry) : [],
