@@ -11,10 +11,6 @@ import type { CityInformation, VictoryProgress } from '../../../../mcp-server/di
 import type { TurnContext } from '../types.js';
 import { hasDefensivePact, hasPeaceTreaty, isAtWar, isFriend, isMasterOf, isVassalOf } from '../../../../mcp-server/dist/diplomacy/relationships.js';
 
-// ---------------------------------------------------------------------------
-// Policies
-// ---------------------------------------------------------------------------
-
 /**
  * Count total individual policies from a PolicyBranches JSON object.
  * Handles both string[] arrays (individual policies) and numeric counts.
@@ -32,15 +28,11 @@ export function countPolicies(policyBranches: Record<string, string[] | number> 
   return total;
 }
 
-// ---------------------------------------------------------------------------
-// Diplomatics
-// ---------------------------------------------------------------------------
-
 /** War weariness extraction regex */
-export const WAR_WEARINESS_REGEX = /Our War Weariness: (\d+)%/;
+const WAR_WEARINESS_REGEX = /Our War Weariness: (\d+)%/;
 
 /** Diplomatic count result */
-export interface DiplomaticCounts {
+interface DiplomaticCounts {
   isVassal: number;
   activeWars: number;
   truces: number;
@@ -106,10 +98,6 @@ export function parseDiplomatics(
   return result;
 }
 
-// ---------------------------------------------------------------------------
-// City yields
-// ---------------------------------------------------------------------------
-
 /** Sum production and food per turn from cities owned by this player's civilization. */
 export function aggregateCityYields(
   cityInformations: Selectable<CityInformation>[],
@@ -133,10 +121,6 @@ export function aggregateCityYields(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Minor allies
-// ---------------------------------------------------------------------------
-
 /** Count minor civs allied to this player (where MajorAlly matches civilization name). */
 export function countMinorAllies(ctx: TurnContext, civilization: string): number | null {
   let count = 0;
@@ -149,10 +133,6 @@ export function countMinorAllies(ctx: TurnContext, civilization: string): number
   }
   return count;
 }
-
-// ---------------------------------------------------------------------------
-// Grand strategy
-// ---------------------------------------------------------------------------
 
 /**
  * Find the latest grand strategy at or before the given turn.
@@ -170,12 +150,8 @@ export function findLatestStrategy(
   return result;
 }
 
-// ---------------------------------------------------------------------------
-// Victory progress
-// ---------------------------------------------------------------------------
-
 /** Victory progress extraction result */
-export interface VictoryProgressResult {
+interface VictoryProgressResult {
   dominationProgress: number | null;
   scienceProgress: number | null;
   cultureProgress: number | null;
@@ -282,10 +258,6 @@ export function extractVictoryProgress(
   return { progress, leaderProgress };
 }
 
-// ---------------------------------------------------------------------------
-// Ideology
-// ---------------------------------------------------------------------------
-
 const ideologyBranches = new Set(['Freedom', 'Order', 'Autocracy']);
 
 /** Detect ideology from PolicyBranches keys. Returns branch name or null. */
@@ -296,10 +268,6 @@ export function detectIdeology(policyBranches: Record<string, string[]> | null):
   }
   return null;
 }
-
-// ---------------------------------------------------------------------------
-// Religion
-// ---------------------------------------------------------------------------
 
 /** Compute religion percentage: cities with matching FoundedReligion / total cities. */
 export function computeReligionPercentage(

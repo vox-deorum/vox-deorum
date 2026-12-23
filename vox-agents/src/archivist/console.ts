@@ -22,6 +22,7 @@
 import path from 'node:path';
 import readline from 'node:readline';
 import { parseArgs } from 'node:util';
+import type { DuckDBConnection } from '@duckdb/node-api';
 import { config } from '../agents/config/load.js';
 import { getEpisodeDbInstance } from './episode-db.js';
 import { createLogger } from '../utils/logger.js';
@@ -70,6 +71,14 @@ const { values } = parseArgs({
 let shuttingdownAfter = false;
 let rl: readline.Interface | null = null;
 type ArchivistStats = WorkerStats & { storySamplesSaved: number };
+
+/** Restore terminal raw mode and close readline. */
+function resetTerminal(): void {
+  if (process.stdin.isTTY && process.stdin.setRawMode) {
+    process.stdin.setRawMode(false);
+  }
+  if (rl) rl.close();
+}
 
 /**
  * Ensure episodes and landmarks exist, then enrich them or mine story pitches.
@@ -406,10 +415,7 @@ async function main() {
 
   // Register shutdown hooks with processManager
   processManager.register('terminal', async () => {
-    if (process.stdin.isTTY && process.stdin.setRawMode) {
-      process.stdin.setRawMode(false);
-    }
-    if (rl) rl.close();
+    resetTerminal();
   });
   processManager.register('duckdb-ui', async () => {
     if (uiConn) {
@@ -442,7 +448,7 @@ async function main() {
   await startWebServer();
 
   // DuckDB UI for live inspection during processing
-  let uiConn: Awaited<ReturnType<Awaited<ReturnType<typeof getEpisodeDbInstance>>['connect']>> | null = null;
+  let uiConn: DuckDBConnection | null = null;
   if (!noUi) {
     logger.info('Starting DuckDB UI...');
     const uiInstance = await getEpisodeDbInstance(outputPath);
@@ -465,8 +471,8 @@ async function main() {
   const workerPromises: Promise<ArchivistStats>[] = [];
 
   for (let i = 0; i < workerCount; i++) {
-    const modelOverride = models.length > 0 ? models[i] : undefined;
-    const label = models.length > 0 ? models[i] : 'default';
+    const modelOverride = models[i];
+    const label = modelOverride ?? 'default';
     workerPromises.push(
       workerLoop(queue, writer, modelOverride, forceEpisodes, skipTelepathist, skipEmbeddings, limit, dispatched, label, mineStories)
     );
@@ -476,11 +482,7 @@ async function main() {
 
   const results = await Promise.all(workerPromises);
 
-  // Restore terminal
-  if (process.stdin.isTTY && process.stdin.setRawMode) {
-    process.stdin.setRawMode(false);
-  }
-  if (rl) rl.close();
+  resetTerminal();
 
   // Merge stats
   const totals = results.reduce(

@@ -21,10 +21,6 @@ import { buildSimilaritySql, diversitySelect, type CandidateRow } from '../utils
 
 const logger = createLogger('Archivist:Reader');
 
-// ---------------------------------------------------------------------------
-// Singleton connection
-// ---------------------------------------------------------------------------
-
 let connection: DuckDBConnection | null = null;
 
 /** Get or create the singleton DuckDB connection using the configured episode DB path. */
@@ -36,10 +32,6 @@ async function getConnection(): Promise<DuckDBConnection> {
   logger.info(`Connected to episode database: ${dbPath}`);
   return connection;
 }
-
-// ---------------------------------------------------------------------------
-// Stage 1: Two-Pass Composite Score
-// ---------------------------------------------------------------------------
 
 async function fetchCandidates(
   conn: DuckDBConnection,
@@ -106,10 +98,6 @@ async function fetchCandidates(
   const result = await conn.run(sql);
   return await rowsToObjects(result) as CandidateRow[];
 }
-
-// ---------------------------------------------------------------------------
-// Stage 2: Fetch Outcomes
-// ---------------------------------------------------------------------------
 
 interface FetchedEpisode {
   turn: number;
@@ -229,10 +217,6 @@ async function fetchOutcomes(
   return outcomeMap;
 }
 
-// ---------------------------------------------------------------------------
-// Build EpisodeResult
-// ---------------------------------------------------------------------------
-
 function buildResult(
   candidate: CandidateRow,
   outcomes: OutcomeSnapshot[]
@@ -273,10 +257,6 @@ function buildResult(
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
 
 /**
  * Find episodes similar to the given query using a three-stage pipeline:

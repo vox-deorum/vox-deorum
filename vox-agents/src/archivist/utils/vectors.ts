@@ -47,7 +47,7 @@ export function parseStance(statuses: string[]): number {
   return stance;
 }
 
-export interface NeighborFeatures {
+interface NeighborFeatures {
   distanceRank: number;
   strengthRatio: number;
   stanceNorm: number;
@@ -70,14 +70,10 @@ export function buildNeighborVector(
   playerMilitary: number | null
 ): number[] {
   const relationships = playerSummary.Relationships as Record<string, string | string[]> | null;
-  if (!relationships) {
-    return Array(32).fill(0).map((_, i) => NEUTRAL_PAD[i % 4]);
-  }
-
   const safeMilitary = (playerMilitary != null && playerMilitary > 0) ? playerMilitary : 1;
   const neighbors: NeighborFeatures[] = [];
 
-  for (const [civName, statuses] of Object.entries(relationships)) {
+  for (const [civName, statuses] of Object.entries(relationships || {})) {
     const statusArray = Array.isArray(statuses) ? statuses : [statuses];
 
     // Only major civs

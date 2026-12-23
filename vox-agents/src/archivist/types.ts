@@ -196,10 +196,6 @@ export interface TurnContext {
   totalMajors?: number;
 }
 
-// ---------------------------------------------------------------------------
-// Shared constants
-// ---------------------------------------------------------------------------
-
 /** Maps era display strings to ordinal values (0-7) for vector normalization */
 export const eraMap: Record<string, number> = {
   'Ancient Era': 0,
