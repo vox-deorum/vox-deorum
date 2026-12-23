@@ -620,7 +620,7 @@ export function getDecisionTurnContext(parameters: StrategistParameters, fileMod
   }
 
   const waiting = parameters.gameStates[parameters.turn]?.waiting;
-  const waitContext = waiting?.length ? ` The game is waiting on these choices this turn: ${waiting.join(", ")}.` : "";
+  const waitContext = waiting?.length ? ` You need to make these choices this turn: ${waiting.join(", ")}.` : "";
   return `You, ${parameters.metadata?.YouAre!.Leader} (leader of ${parameters.metadata?.YouAre!.Name}, Player ${parameters.playerID ?? 0}), are making strategic decisions after turn ${parameters.turn}${lastDecisionClause}.${waitContext}`;
 }
 
