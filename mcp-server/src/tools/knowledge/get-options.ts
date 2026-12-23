@@ -13,7 +13,6 @@ import { stripMutableKnowledgeMetadata, stripTimedKnowledgeMetadata } from "../.
 import type { DirectiveContext, PersonaChange, PlayerOptions, StrategyChange } from "../../knowledge/schema/timed.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
-import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
 import { projectStrategies } from "../databases/ai-strategy-tool.js";
 import { loadEconomicStrategies, loadMilitaryStrategies, loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
@@ -204,6 +203,9 @@ class GetOptionsTool extends ToolBase {
     if (!optionsAt) throw noPicture(`No options of player ${PlayerID} are recorded at or before event ${bound.asOf}`);
     const byPlayer = { column: "PlayerID", value: PlayerID };
     const byKey = { column: "Key", value: PlayerID };
+
+    // The registry builds decision reports from our schemas, so load it only after initialization.
+    const { getTool } = await import("../index.js");
 
     const [
       optionRows,
