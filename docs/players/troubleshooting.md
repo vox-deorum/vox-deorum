@@ -24,7 +24,7 @@ Install Civilization V through Steam before running the Vox Deorum installer. Th
 
 ## The dashboard doesn't open
 
-Give it a few seconds, then open the address shown in this launch?s console. If that fails, exit only this launch with Q and start it again. Leave other games and headless runs open. Keep the new console window open while you play. See [First launch](getting-started.md#first-launch) for the normal startup steps.
+Give it a few seconds, then open the address shown in this launch's console. If that fails, exit only this launch with Q and start it again. Leave other games and headless runs open. Keep the new console window open while you play. See [First launch](getting-started.md#first-launch) for the normal startup steps.
 
 ## Startup reports a package export error
 
