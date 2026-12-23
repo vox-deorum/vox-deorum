@@ -42,6 +42,8 @@ The tiers describe general-purpose storage. `RenderEvents` is a separate present
 
 Mutable rows keep their history. When a game starts or resumes, writable setup indexes each mutable table by `(Key, IsLatest)`. Each observation can then find the current row for its key and compare the supplied fields without scanning earlier versions. The comparison skips metadata fields and any fields the caller names as ignored, and treats `null` and `undefined` alike. A first observation inserts version 1. A later unchanged observation makes no new version, except from a [turn checkpoint](#checkpoint-provenance). A changed observation marks the old row `IsLatest = 0` and inserts the next version with a `Changes` list naming the changed fields, so the latest row is the current state and earlier rows show how it changed. Timed rows have no version chain; each row stands alone at its turn.
 
+Writable setup also indexes timed rows for three common reads: events by type and turn, relationship changes by player, target and turn, and the last directives for a player before a checkpoint. The `PlayerOptions` index covers only rows with non-null `Directives`.
+
 ### Checkpoint provenance
 
 The nine tables a [turn checkpoint](events.md#turn-checkpoints) writes (`PlayerOpinions`, `StrategyChanges`, `PersonaChanges`, `TacticalZones`, `MilitaryUnits`, `PlayerSummaries`, `CityInformations`, `PlayerOptions` and `VictoryProgress`) have a nullable `CheckpointEventID` column. A row written by a checkpoint holds the ID of its `PlayerDoneTurn` event, that event's turn and the visibility of that capture. For example, player 3's opinions at the end of their turn 81 are the `PlayerOpinions` row with player 3's key and the ID of player 3's turn 81 `PlayerDoneTurn`.

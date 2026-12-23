@@ -471,6 +471,7 @@ describe('checkpoint links in storage', () => {
     const sqlite = new Database(file);
     const db = new Kysely<KnowledgeDatabase>({ dialect: new SqliteDialect({ database: sqlite }), plugins: [new ParseJSONResultsPlugin()] });
     await setupKnowledgeDatabase(db);
+    sqlite.exec('DROP INDEX idx_playeroptions_directives; ALTER TABLE PlayerOptions DROP COLUMN Directives');
     for (const table of checkpointTables) {
       sqlite.exec(`DROP INDEX idx_${table.toLowerCase()}_checkpoint; ALTER TABLE ${table} DROP COLUMN CheckpointEventID`);
     }

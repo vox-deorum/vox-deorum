@@ -105,6 +105,12 @@ export async function setupKnowledgeDatabase(
     .on('GameEvents')
     .column('Turn')
     .execute();
+  await db.schema
+    .createIndex('idx_gameevents_type_turn')
+    .ifNotExists()
+    .on('GameEvents')
+    .columns(['Type', 'Turn'])
+    .execute();
 
   // Create StrategyChanges table (MutableKnowledge implementation)
   await createMutableKnowledgeTable(db, 'StrategyChanges')
@@ -155,6 +161,13 @@ export async function setupKnowledgeDatabase(
     .on('RelationshipChanges')
     .columns(['TargetID', 'Turn'])
     .ifNotExists()
+    .execute();
+  // Find the latest relationship change for each target of one player.
+  await db.schema
+    .createIndex('idx_relationshipchanges_player_target_turn')
+    .ifNotExists()
+    .on('RelationshipChanges')
+    .columns(['PlayerID', 'TargetID', 'Turn'])
     .execute();
 
   // Create PlayerOptions table (TimedKnowledge implementation)
@@ -451,6 +464,14 @@ export async function setupKnowledgeDatabase(
     .execute();
 
   await ensureCheckpointColumns(db);
+  // Older saves need both Directives and CheckpointEventID before we can index their snapshots.
+  await db.schema
+    .createIndex('idx_playeroptions_directives')
+    .ifNotExists()
+    .on('PlayerOptions')
+    .columns(['PlayerID', 'CheckpointEventID'])
+    .where(sql.ref('Directives'), 'is not', null)
+    .execute();
   await ensureCheckpointRecords(db);
 
   return db;
