@@ -25,6 +25,8 @@ The [catalog](../strategies/flavors.json) has 39 **canonical keys**, the names u
 2. Send a flat map of changed values to [set-flavors][Set]. For example, `"Flavors": {"Attackers": 70, "NavalGrowth": 80}` sets `Offense` to 70 and both coastal priorities to 80. Replace old `Offense` and `Defense` inputs with `Attackers` and `Defenders`: the tool ignores unadvertised names.
 3. The [Lua setter][Lua] keeps omitted values, starting at 50 for a new override. The [flavor manager][Manager] removes the last adjustment before applying the new one to the player and cities. [Keeping the current settings](../../src/tools/actions/keep-status-quo.ts) also reapplies hidden rules and refreshes the timer. [Clearing flavors](../../src/tools/actions/unset-flavors.ts) or reaching the [expiry check][Player] ten turns after the last refresh removes the custom adjustment.
 
+Flavor expiry is intentional. If the strategist takes no action, the timer keeps running. To keep the same priorities, call `keep-status-quo` in Flavor mode. When pacing skips a decision, the scheduler makes that call automatically.
+
 ### Reading a value
 
 The same input has different meanings depending on the reader. In particular, 50 adds zero to production weights but can replace a leader's natural preference. The tool's “forbid” label at zero means the strongest discouragement available. Some actions, including [nuclear strikes](#nuclear-strikes), remain possible.

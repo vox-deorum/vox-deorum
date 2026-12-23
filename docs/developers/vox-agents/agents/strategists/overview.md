@@ -10,6 +10,8 @@ StrategistSession (one game)
       └── each turn: refresh game state ──► pacing: decide this turn? ──► strategist agent ──► action tools
 ```
 
+Strategists bear the consequences of inaction. When a strategist has a chance to act and does nothing, any resulting disadvantage is intentional. Research or policy adoption can be delayed, the game AI can make the choice, and custom flavors can expire. A strategist that wants to keep its current priorities can call `keep-status-quo`.
+
 ## Pages in this folder
 
 | Page | Covers |
