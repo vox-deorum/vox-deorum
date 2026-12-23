@@ -53,8 +53,15 @@ class ProcessManager {
 
   /** Keep launcher exit keys alongside the strategist's own raw keyboard controls. */
   listenForExit(mode: string) {
-    if (process.stdin.isTTY && ['webui', 'start', 'strategist', 'headless'].includes(mode)) {
-      logger.info('Q: exit Vox Deorum. K: also close the connected desktop game.');
+    if (process.stdin.isTTY && !process.env.CI && !process.env.VD_ISOLATED_RUN_DIR) {
+      const headless = mode === 'headless';
+      const desktop = ['webui', 'start', 'strategist'].includes(mode);
+      logger.info(headless ? 'Q: exit Vox Deorum and close this headless game.'
+        : desktop ? 'Q: exit Vox Deorum and leave Civilization V running. K: also close the controlled game.'
+        : 'Q: exit Vox Deorum.');
+      if (headless || mode === 'strategist') logger.info('Ctrl+P: pause/resume. Ctrl+A: stop after this session or cancel that stop.');
+      if (mode === 'archivist') logger.info('Ctrl+A: stop after current games or cancel that stop.');
+      if (mode === 'oracle') logger.info('Ctrl+A: stop after current work or cancel that stop.');
       process.stdin.setRawMode(true);
       let pending: string | undefined;
       process.stdin.on('data', data => {
@@ -65,10 +72,12 @@ class ProcessManager {
           pending = undefined;
         } else if (key === 'R') {
           void import('./services.js').then(runtime => runtime.retryService());
-        } else if (key === 'Q' || key === 'K') {
+        } else if (key === 'Q' || (key === 'K' && desktop)) {
           pending = key;
-          logger.info(key === 'K' ? 'Exit and close the game? [Y/N]' : 'Exit Vox Deorum? [Y/N]');
-        } else if (key === '\x03' && ['webui', 'start'].includes(mode)) {
+          logger.info(headless ? 'Exit and close this headless game? [Y/N]'
+            : key === 'K' ? 'Exit and request that Civilization V close? [Y/N]'
+            : desktop ? 'Exit and leave Civilization V running? [Y/N]' : 'Exit Vox Deorum? [Y/N]');
+        } else if (key === '\x03' && ['webui', 'start', 'telepathist'].includes(mode)) {
           void this.shutdown('SIGINT');
         }
       });
@@ -76,11 +85,17 @@ class ProcessManager {
     }
   }
 
+  /** Give a command failure the same cleanup and terminal diagnostics as a runtime failure. */
+  async fail() {
+    process.exitCode = 1;
+    await this.shutdown('command-failed');
+  }
+
   /**
    * Execute all registered hooks in order, then exit.
    * SIGINT or SIGBREAK during shutdown skips the remaining hooks and exits at once.
    */
-  async shutdown(signal: string): Promise<void> {
+  async shutdown(signal: string, closeDesktop?: () => Promise<void>): Promise<void> {
     if (this.shuttingDown) {
       if (signal !== 'SIGINT' && signal !== 'SIGBREAK') return;
       // Registering a SIGINT listener suppresses Node's default terminate-on-Ctrl+C, so this
@@ -99,9 +114,9 @@ class ProcessManager {
     const closeFailed = (error: unknown) => {
       logger.error(`Could not close Civilization V. Check the game window. ${String(error)}`);
       process.exitCode = 1;
+      return undefined;
     };
-    let closeDesktop;
-    if (signal === 'K' && process.env.VD_LAUNCH_MODE && process.env.VD_LAUNCH_MODE !== 'headless') {
+    if (!closeDesktop && signal === 'K' && process.env.VD_LAUNCH_MODE && process.env.VD_LAUNCH_MODE !== 'headless') {
       const { desktopCloser } = await import('./services.js');
       const { voxCivilization } = await import('../../game/vox-civilization.js');
       closeDesktop = await desktopCloser(voxCivilization.getProcessId()).catch(closeFailed);
@@ -121,14 +136,15 @@ class ProcessManager {
     }
 
     if (process.env.VD_LAUNCH_MODE) {
-      const { stopServices } = await import('./services.js');
+      const { stopServices, reportFailure } = await import('./services.js');
       if (closeDesktop) await closeDesktop().catch(closeFailed);
+      if (process.exitCode) reportFailure();
       await stopServices();
       const { finishStoppedInstance } = await import('../../game/instance.js');
       try { finishStoppedInstance(process.env.VD_INSTANCE_DIR!); }
       catch (error) { logger.warn('Could not clean launch files', error); }
-      if (process.exitCode && process.stdin.isTTY && !process.env.CI &&
-          ['webui', 'start', 'strategist'].includes(process.env.VD_LAUNCH_MODE)) {
+      if (process.exitCode && process.stdin.isTTY && !process.env.CI && !process.env.VD_ISOLATED_RUN_DIR &&
+          process.env.VD_LAUNCH_MODE !== 'headless') {
         const { createInterface } = await import('node:readline/promises');
         const terminal = createInterface({ input: process.stdin, output: process.stderr });
         await terminal.question('Press Enter to close.');

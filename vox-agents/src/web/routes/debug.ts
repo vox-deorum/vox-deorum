@@ -6,6 +6,11 @@
  */
 
 import { Router, Request, Response } from 'express';
+import { randomUUID } from 'node:crypto';
+import { processManager } from '../../agents/runtime/process-manager.js';
+import { desktopCloser, launchServices, retryService } from '../../agents/runtime/services.js';
+import { sessionRegistry } from '../../agents/runtime/session-registry.js';
+import { voxCivilization } from '../../game/vox-civilization.js';
 import fs from 'fs/promises';
 import path from 'path';
 import { createLogger } from '../../utils/logger.js';
@@ -27,6 +32,8 @@ import type {
   DebugLogFile,
   DebugLogFileResponse,
   DebugLogSource,
+  DebugExitRequest,
+  DebugLaunch,
   DebugStatusResponse,
   ErrorResponse,
   SetCivLoggingRequest,
@@ -34,6 +41,21 @@ import type {
 } from '../../types/index.js';
 
 const logger = createLogger('debug', 'webui');
+const launchId = randomUUID();
+
+/** Keep the lightweight live snapshot separate from filesystem scans and Civ 5 settings. */
+function readLaunch(): DebugLaunch {
+  const session = sessionRegistry.getActive()?.getStatus();
+  const { controlsDesktop, desktopPending, ...services } = launchServices(!!voxCivilization.getProcessId());
+  const game = controlsDesktop ? 'desktop' : process.env.VD_LAUNCH_MODE === 'headless' ? 'headless'
+    : session || desktopPending ? 'session' : 'none';
+  return {
+    ...services, game, exiting: processManager.isShuttingDown,
+    target: JSON.stringify([launchId, game, session?.id, session?.gameID]),
+    name: session?.config.name || session?.gameID, turn: session?.turn,
+    paused: session?.paused, verifyingGame: session?.verifyingGame,
+  };
+}
 
 /** Largest slice of one log file sent to the browser. */
 export const maxLogTailBytes = 512 * 1024;
@@ -71,6 +93,41 @@ export function createDebugRoutes(resolvePaths: () => Promise<DebugPaths> = reso
   const router = Router();
   let pathsPromise: Promise<DebugPaths> | undefined;
   const getPaths = () => (pathsPromise ??= resolvePaths());
+
+  router.get('/launch', (_req, res: Response<DebugLaunch>) => {
+    res.set('Cache-Control', 'no-store').json(readLaunch());
+  });
+
+  router.post('/retry', (req, res) => {
+    const launch = readLaunch();
+    if (!launch.retry || launch.exiting || req.body?.target !== launch.target || req.body.service !== launch.retry) {
+      return sendError(res, 409, 'This service is no longer waiting for retry.');
+    }
+    retryService();
+    res.json(readLaunch());
+  });
+
+  router.post('/exit', async (req: Request<object, object, DebugExitRequest>, res) => {
+    const launch = readLaunch();
+    if (launch.exiting || req.body?.target !== launch.target ||
+        (launch.game !== 'none' && req.body.confirmed !== true) ||
+        typeof req.body.closeDesktop !== 'boolean' || (req.body.closeDesktop && launch.game !== 'desktop')) {
+      return sendError(res, 409, 'Review the current game before exiting.');
+    }
+    let close;
+    if (req.body.closeDesktop) {
+      try {
+        close = await desktopCloser(voxCivilization.getProcessId());
+      } catch {
+        return sendError(res, 409, 'Cannot verify Civilization V. Clear the checkbox to leave it running.');
+      }
+      if (processManager.isShuttingDown || readLaunch().target !== launch.target) {
+        return sendError(res, 409, 'The game changed. Review the current game before exiting.');
+      }
+    }
+    res.status(202).json({ exiting: true });
+    void processManager.shutdown(close ? 'K' : 'Q', close);
+  });
 
   router.get('/status', async (_req: Request, res: Response<DebugStatusResponse | ErrorResponse>) => {
     try {

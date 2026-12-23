@@ -22,7 +22,76 @@ class Child extends EventEmitter {
   }
 }
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.doUnmock('node:net');
+  vi.doUnmock('node:fs/promises');
+  forks.mockReset();
+  vi.resetModules();
+});
+
+it('directs a contender to the controlling dashboard until the claim and game disappear', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+  vi.stubEnv('gamepipe_ID', 'fixture');
+  const pipes = ['tmp-app.fixture', 'vox-deorum-desktop-controller'];
+  const owner = 'http://127.0.0.1:5556';
+  vi.doMock('node:fs/promises', async importOriginal => ({
+    ...await importOriginal<typeof import('node:fs/promises')>(), readdir: async () => pipes,
+  }));
+  vi.doMock('node:net', async importOriginal => ({
+    ...await importOriginal<typeof import('node:net')>(),
+    createServer: () => {
+      const server = new EventEmitter();
+      return Object.assign(server, { listen: () => server.emit('error', new Error('occupied')) });
+    },
+    connect: () => {
+      const socket = new EventEmitter();
+      queueMicrotask(() => socket.emit('data', Buffer.from(owner)));
+      return Object.assign(socket, { setTimeout: vi.fn(), destroy: vi.fn() });
+    },
+  }));
+  const runtime = await import('../../../../src/agents/runtime/services.js');
+  expect(await runtime.publisherAwake()).toBe(true);
+  await expect(runtime.ensureDesktop()).rejects.toBeInstanceOf(runtime.DesktopControlledError);
+  expect(await runtime.publisherAwake()).toBe(false);
+  const contender = runtime.launchServices(false);
+  expect(contender.ownerUrl).toBe(owner);
+  expect(contender.failure).toBeUndefined();
+  expect(forks).not.toHaveBeenCalled();
+  pipes.length = 0;
+  expect(await runtime.publisherAwake()).toBe(false);
+  const idle = runtime.launchServices(false);
+  expect(idle.ownerUrl).toBeUndefined();
+  expect(idle.failure).toBeUndefined();
+  expect(idle).toMatchObject({ bridge: 'On demand', mcp: 'On demand' });
+  pipes.push('tmp-app.fixture');
+  expect(await runtime.publisherAwake()).toBe(true);
+});
+
+it('keeps a failed MCP start visible after unwind and excludes error details from the issue link', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'headless');
+  vi.stubEnv('gamepipe_ID', '');
+  vi.stubEnv('gamepipe_TCP_PORT', '');
+  vi.stubEnv('VOX_DEORUM_PAUSE_MUTEX_NAME', '');
+  const bridge = new Child();
+  forks.mockImplementationOnce(() => {
+    queueMicrotask(() => bridge.emit('message', { ready: 5000 }));
+    return bridge;
+  }).mockImplementationOnce(() => { throw new Error('key=secret /private/config'); });
+  const runtime = await import('../../../../src/agents/runtime/services.js');
+  runtime.dashboardBound('http://127.0.0.1:5556', vi.fn(), '0.15.0 (123abcd)');
+  await expect(runtime.ensureServices()).rejects.toThrow('secret');
+  const status = runtime.launchServices(false);
+  expect(bridge.exitCode).toBe(0);
+  expect(status).toMatchObject({ bridge: 'Stopped', mcp: 'Startup failed' });
+  expect(status.failure?.remedy).toBeTruthy();
+  const issue = new URL(status.failure!.issue);
+  expect(issue.pathname).toBe('/CIVITAS-John/vox-deorum/issues/new');
+  expect(issue.searchParams.get('title')).toContain('MCP');
+  expect(issue.searchParams.get('body')).toContain('0.15.0');
+  expect(issue.searchParams.get('body')).toContain(process.platform);
+  expect(decodeURIComponent(issue.search)).not.toMatch(/secret|private|config/);
+});
 
 it('rebinds surviving MCP, exhausts Bridge alone and stops only the selected launch', async () => {
   vi.stubEnv('VD_LAUNCH_MODE', 'headless');
@@ -52,6 +121,7 @@ it('rebinds surviving MCP, exhausts Bridge alone and stops only the selected lau
       await vi.waitFor(() => expect(runtime.serviceStatus().repairing).toBe(false));
     }
     expect(failure).toHaveBeenCalledOnce();
+    expect(runtime.launchServices(false)).toMatchObject({ retry: 'Bridge', bridge: 'Stopped', mcp: 8102 });
     expect(children).toHaveLength(5);
     expect(survivor.exitCode).toBeNull();
     runtime.retryService();

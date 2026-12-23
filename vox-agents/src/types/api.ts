@@ -499,6 +499,8 @@ export interface SessionStatus {
    * runs start and the game stalls, but nothing is aborted.
    */
   paused?: boolean;
+  /** Decisions are held until the reconnected game has been verified. */
+  verifyingGame?: boolean;
 }
 
 /**
@@ -664,6 +666,32 @@ export interface DebugStatusResponse {
   civLogging: boolean;
   /** Log files per source, newest first. A missing folder gives an empty list. */
   sources: Record<DebugLogSource, DebugLogFile[]>;
+}
+
+/** GET /api/debug/launch. No session configuration or log contents. */
+export interface DebugLaunch {
+  target: string;
+  dashboard: string;
+  ownerUrl?: string;
+  game: 'desktop' | 'headless' | 'session' | 'none';
+  name?: string;
+  turn?: number;
+  paused?: boolean;
+  verifyingGame?: boolean;
+  bridge: DebugService;
+  mcp: DebugService;
+  failure?: { reason: string; remedy: string; issue: string };
+  retry?: 'Bridge' | 'MCP';
+  exiting: boolean;
+}
+
+export type DebugService = number | 'On demand' | 'External' | 'Starting' | 'Restarting' | 'Stopped' | 'Startup failed';
+
+/** Bind a confirmation to the launch and game the player saw. */
+export interface DebugExitRequest {
+  target: string;
+  confirmed: boolean;
+  closeDesktop: boolean;
 }
 
 /**

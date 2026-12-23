@@ -61,6 +61,8 @@ import type {
   DebugLogFileResponse,
   DebugLogSource,
   DebugStatusResponse,
+  DebugLaunch,
+  DebugExitRequest,
   SetCivLoggingRequest,
   SetCivLoggingResponse,
   ShowNewspaperResponse,
@@ -722,6 +724,26 @@ class ApiClient {
   }
 
   // ============= Debug API Methods =============
+
+  /** Read service progress without scanning log directories. */
+  getLaunch(): Promise<DebugLaunch> {
+    return this.fetchJson('/api/debug/launch');
+  }
+
+  /** Retry the failed service for the displayed launch. */
+  retryService(launch: DebugLaunch): Promise<DebugLaunch> {
+    return this.fetchJson('/api/debug/retry', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: launch.target, service: launch.retry }),
+    });
+  }
+
+  /** Request explicit shutdown. Navigation never calls this. */
+  exitLaunch(request: DebugExitRequest): Promise<{ exiting: boolean }> {
+    return this.fetchJson('/api/debug/exit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+    });
+  }
 
   /** List log files per source and read whether Civ 5 logging is on. */
   async getDebugStatus(): Promise<DebugStatusResponse> {

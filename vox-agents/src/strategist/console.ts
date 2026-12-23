@@ -96,7 +96,6 @@ const isLoadMode = values.load as boolean;
 const isWaitMode = values.wait as boolean;
 const headless = values.headless === true;
 
-
 // Default configuration (interactive mode)
 const defaultConfig: StrategistSessionConfig = {
   name: 'default',
@@ -159,7 +158,7 @@ if (values.seed !== undefined) {
     seedOverride = parseSeedArgument(values.seed as string);
   } catch (error) {
     logger.error(`Invalid --seed argument: ${errorMessage(error)}`);
-    process.exit(1);
+    await processManager.fail();
   }
 }
 
@@ -191,13 +190,13 @@ const sessionConfig: StrategistSessionConfig = {
 
 if (headless && (isWaitMode || !sessionConfig.autoPlay || isHumanControl(sessionConfig) || isVisualMode(sessionConfig.production))) {
   logger.error('--headless requires autoplay with AI seats and no visual production. Use a new game or --load instead of --wait.');
-  process.exit(1);
+  await processManager.fail();
 }
 
 const hostError = retentionProblem(sessionConfig, headless) ?? tacticalInferenceProblem(sessionConfig);
 if (hostError) {
   logger.error(hostError);
-  process.exit(1);
+  await processManager.fail();
 }
 
 try {
@@ -222,7 +221,7 @@ try {
   }
 } catch (error) {
   logger.error(`Invalid random seed configuration: ${errorMessage(error)}`);
-  process.exit(1);
+  await processManager.fail();
 }
 
 // Ensure the config has a name (use filename without extension if not set)

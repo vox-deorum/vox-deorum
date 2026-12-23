@@ -16,6 +16,8 @@ import { Readable } from 'stream';
 
 import { createDebugRoutes, type DebugPaths } from '../../../../src/web/routes/debug.js';
 import { createLogBundle } from '../../../../src/utils/debug/log-bundle.js';
+import * as runtime from '../../../../src/agents/runtime/services.js';
+import { processManager } from '../../../../src/agents/runtime/process-manager.js';
 
 let root: string;
 let paths: DebugPaths;
@@ -86,6 +88,28 @@ afterEach(async () => {
 });
 
 describe('debug routes', () => {
+  it('requires confirmation and verifies the desktop before accepting a close request', async () => {
+    const app = makeApp();
+    const shutdown = vi.spyOn(processManager, 'shutdown').mockResolvedValue();
+    const closer = vi.fn();
+    vi.spyOn(runtime, 'desktopCloser').mockRejectedValueOnce(new Error('ambiguous')).mockResolvedValue(closer);
+    const status = vi.spyOn(runtime, 'launchServices');
+    const initial = runtime.launchServices(false);
+    status.mockReturnValue({ ...initial, controlsDesktop: true });
+    const { target } = (await request(app).get('/api/debug/launch')).body;
+    const exit = { target, confirmed: true, closeDesktop: true };
+    await request(app).post('/api/debug/exit').send({ ...exit, confirmed: false }).expect(409);
+    await request(app).post('/api/debug/exit').send(exit).expect(409);
+    expect(shutdown).not.toHaveBeenCalled();
+    await request(app).post('/api/debug/exit').send(exit).expect(202);
+    expect(shutdown).toHaveBeenCalledWith('K', closer);
+    await request(app).post('/api/debug/exit').send({ ...exit, closeDesktop: false }).expect(202);
+    expect(shutdown).toHaveBeenCalledWith('Q', undefined);
+    status.mockReturnValue(initial);
+    await request(app).post('/api/debug/exit').send(exit).expect(409);
+    expect(shutdown).toHaveBeenCalledTimes(2);
+  });
+
   describe('GET /api/debug/status', () => {
     it('lists .log files per source and gives empty lists for missing folders', async () => {
       const res = await request(makeApp()).get('/api/debug/status');

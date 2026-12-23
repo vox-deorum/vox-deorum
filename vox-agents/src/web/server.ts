@@ -237,7 +237,7 @@ function tryListen(port: number): Promise<number | null> {
         webLogger.error(reason);
         process.exitCode = 1;
         if (!processManager.isShuttingDown) void processManager.shutdown('service-exit');
-      });
+      }, config.versionInfo?.version);
       if (process.env.VD_LAUNCH_MODE) {
         processManager.register('dashboard-session', async () => {
           const { sessionRegistry } = await import('../agents/runtime/session-registry.js');

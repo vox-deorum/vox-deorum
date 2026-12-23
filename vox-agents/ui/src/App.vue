@@ -100,7 +100,7 @@ const menuItems = [
       {
         label: 'Report Issues',
         icon: 'pi pi-exclamation-triangle',
-        command: () => window.open('https://github.com/vox-deorum/vox-deorum/issues', '_blank')
+        command: () => window.open('https://github.com/CIVITAS-John/vox-deorum/issues/new', '_blank')
       },
       {
         label: 'Replay Viewer',

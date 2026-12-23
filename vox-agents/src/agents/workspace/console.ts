@@ -64,7 +64,7 @@ async function main(): Promise<void> {
     runMaterialize(args);
   } catch (error) {
     logger.error(`Workspace command failed: ${errorMessage(error)}`);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     await processManager.shutdown('main-complete');
   }

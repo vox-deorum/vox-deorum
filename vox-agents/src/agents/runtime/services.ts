@@ -1,6 +1,7 @@
 /** Windows bootstrap only. Direct entries keep their externally supplied transports. */
 import { EventEmitter } from 'node:events';
 import { createLogger } from '../../utils/logger.js';
+import type { DebugLaunch, DebugService } from '../../types/api.js';
 import { fork, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -14,7 +15,9 @@ const claimName = 'vox-deorum-desktop-controller';
 const claimPipe = '\\\\.\\pipe\\' + claimName;
 const mode = process.env.VD_LAUNCH_MODE;
 const host = '127.0.0.1';
+const logsRoot = process.env.VD_INSTANCE_DIR || resolve(process.cwd(), '..');
 let dashboard: string;
+let version = 'unknown';
 const eventPipe = 'events_' + randomUUID();
 let failed: ((reason: string) => void) | undefined;
 let reservation: Server | undefined;
@@ -35,8 +38,57 @@ export function serviceStatus() {
   return { generation, mcpGeneration, repairing, exhausted, bridge: bridge.port, mcp: mcp.port };
 }
 let schemaOnly = false;
-let waitingForOwner = false;
 let failedOnPipe = false;
+type ServiceName = 'Bridge' | 'MCP';
+let launching: ServiceName | undefined;
+let startupFailure: ServiceName | 'Game connection' | undefined;
+let ownerUrl: string | undefined;
+
+/** A different controller is an expected outcome when opening a second dashboard. */
+export class DesktopControlledError extends Error {}
+
+/** Only the release, platform and fixed failure category go to GitHub. */
+function failureDetails(): NonNullable<DebugLaunch['failure']> {
+  const service = bridge.port ? 'MCP' : 'Bridge';
+  const reason = exhausted ? `${service} stopped after three automatic restarts in five minutes.`
+    : startupFailure ? `${startupFailure} failed to start.` : 'Vox Deorum stopped with an error.';
+  const remedy = exhausted ? `Check the ${service} log. Retry or exit.`
+    : `Check the ${startupFailure && startupFailure !== 'Game connection' ? startupFailure : 'Agents'} log, correct the reported error and ` +
+      (startupFailure && (mode === 'webui' || mode === 'start') ? 'start the game again from Play.' : 'run the command again.');
+  const params = new URLSearchParams({ title: reason, body: `Vox Deorum: ${version}\nPlatform: ${process.platform}` });
+  return { reason, remedy, issue: 'https://github.com/CIVITAS-John/vox-deorum/issues/new?' + params };
+}
+
+/** Give terminal failures a route to the files even after the dashboard shuts down. */
+export function reportFailure(keepDashboard = false) {
+  if (ownerUrl) return;
+  const { reason, remedy, issue } = failureDetails();
+  const source = exhausted ? (bridge.port ? 'mcp-server' : 'bridge-service')
+    : startupFailure === 'Bridge' ? 'bridge-service' : startupFailure === 'MCP' ? 'mcp-server' : 'vox-agents';
+  const advice = exhausted && !keepDashboard ? 'Check the logs below before relaunching.' : remedy;
+  logger.error(`${reason} ${advice}\nLogs: ${resolve(logsRoot, source, 'logs')}` +
+    (keepDashboard ? `\nDiagnostics: ${dashboard}/debug > Download all` : '') +
+    `\nReport on GitHub: ${issue}`);
+}
+
+/** Report only initialized ports. Keep a failed start visible after unwinding its siblings. */
+export function launchServices(boundDesktop: boolean) {
+  const retry: ServiceName | undefined = exhausted ? (bridge.port ? 'MCP' : 'Bridge') : undefined;
+  const state = (name: ServiceName, port?: number): DebugService => {
+    if (!mode) return 'External';
+    if (port) return port;
+    if (startupFailure === name) return 'Startup failed';
+    if (repairing && (bridge.port ? name === 'MCP' : name === 'Bridge')) return 'Restarting';
+    if (exhausted || startupFailure || repairing) return 'Stopped';
+    return launching === name ? 'Starting' : 'On demand';
+  };
+  return {
+    dashboard, ownerUrl, bridge: state('Bridge', bridge.port), mcp: state('MCP', mcp.port), retry,
+    failure: exhausted || startupFailure ? failureDetails() : undefined,
+    controlsDesktop: !!claim && (boundDesktop || bridge.connected),
+    desktopPending: !!claim && (exhausted || repairing),
+  };
+}
 
 /** Schema lookup during Oracle replay must never dial a desktop game. */
 export async function ensureSchemas() {
@@ -61,14 +113,17 @@ async function claimDesktop() {
     });
     claim = server;
   } catch {
-    waitingForOwner = true;
     const owner = await new Promise<string>((accept, reject) => {
       const socket = connect(claimPipe);
       socket.setTimeout(2000, () => socket.destroy(new Error('Desktop controller did not answer')));
       socket.once('error', reject);
       socket.once('data', data => { socket.destroy(); accept(data.toString()); });
     });
-    throw new Error('Civilization V already has a controller. Use ' + owner);
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(owner)) throw new Error('Invalid desktop dashboard address.');
+    ownerUrl = owner;
+    const message = 'Another dashboard controls Civilization V. Use ' + owner;
+    logger.info(message);
+    throw new DesktopControlledError(message);
   }
 }
 
@@ -89,8 +144,8 @@ export async function publisherAwake() {
   // A failed start needs a fresh game signal or an explicit action. A contender
   // can take over as soon as the first dashboard releases its claim.
   if (!present) failedOnPipe = false;
-  if (waitingForOwner && !pipes.includes(claimName)) waitingForOwner = false;
-  return present && !waitingForOwner && !failedOnPipe;
+  if (!pipes.includes(claimName)) ownerUrl = undefined;
+  return present && !ownerUrl && !failedOnPipe;
 }
 
 /** Allocate an ephemeral VP64 port. Bridge validates the random identity and mutex on every dial. */
@@ -217,8 +272,10 @@ async function repair() {
       if (service.attempts.length >= 3) {
         exhausted = true;
         const reason = 'Could not restore ' + (service === bridge ? 'Bridge' : 'MCP');
-        if (process.stdin.isTTY && !process.env.CI && ['webui', 'start', 'strategist'].includes(mode!)) {
-          logger.error(reason + '. R: retry. Q: exit.');
+        if (process.stdin.isTTY && !process.env.CI &&
+            ['webui', 'start', 'strategist'].includes(mode!)) {
+          reportFailure(true);
+          logger.error('R: retry. Q: exit.');
         } else if (failed) failed(reason);
         else {
           logger.error(reason);
@@ -229,6 +286,7 @@ async function repair() {
         return;
       }
       service.attempts.push(Date.now());
+      logger.warn(`Restarting ${service === bridge ? 'Bridge' : 'MCP'} (${service.attempts.length}/3). AI decisions are on hold.`);
       try {
         const port = await service.restart();
         if (service === bridge) mcp.rebind(port);
@@ -268,10 +326,11 @@ async function unwind() {
 
 /** Start dependencies in order and pass only the newly bound address downstream. */
 async function launch(bridgeOnly = false) {
+  startupFailure = undefined;
+  ownerUrl = undefined;
   try {
     const desktop = mode !== 'headless' && !schemaOnly;
     if (desktop) {
-      waitingForOwner = false;
       await claimDesktop();
     } else await privateTransport();
     const env: NodeJS.ProcessEnv = {
@@ -284,20 +343,31 @@ async function launch(bridgeOnly = false) {
       delete env.gamepipe_TCP_PORT;
       delete env.VOX_DEORUM_PAUSE_MUTEX_NAME;
     }
+    launching = 'Bridge';
+    logger.info('Starting Bridge...');
     const port = await bridge.start(env);
     if (bridgeOnly) return;
+    launching = 'MCP';
+    logger.info(`Bridge ready on port ${port}. Starting MCP...`);
     const mcpPort = await mcp.start({
       ...env, BRIDGE_SERVICE_HOST: host, BRIDGE_SERVICE_PORT: String(port),
       BRIDGE_SERVICE_URL: 'http://' + host + ':' + port,
     });
+    logger.info(`MCP ready on port ${mcpPort}.`);
     active = true;
     if (!bridge.port) void repair();
     return 'http://' + host + ':' + mcpPort + '/mcp';
   } catch (error) {
+    if (!draining && !ownerUrl) {
+      startupFailure = launching ?? 'Game connection';
+      if (mode === 'webui' || mode === 'start') reportFailure(true);
+    }
     failedOnPipe = !!claim;
     await unwind();
     starting = undefined;
     throw error;
+  } finally {
+    launching = undefined;
   }
 }
 
@@ -329,9 +399,11 @@ export async function ensureServices() {
 }
 
 /** Publish the bound dashboard before a command or publisher can claim desktop control. */
-export function dashboardBound(url: string, onFailure: (reason: string) => void) {
+export function dashboardBound(url: string, onFailure: (reason: string) => void, release?: string) {
   failed = onFailure;
   dashboard = url;
+  version = release?.match(/^\d+\.\d+\.\d+\b/)?.[0] ?? 'unknown';
+  if (mode === 'webui' || mode === 'start') logger.info('Bridge and MCP will start when needed.');
 }
 
 /** Capture K's target before the session forgets its binding. Keep the claim through termination. */

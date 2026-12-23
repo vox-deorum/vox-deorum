@@ -19,7 +19,9 @@ If the installer cannot find your game, see [Troubleshooting](troubleshooting.md
 
 ## First launch
 
-Start **Vox Deorum** from the Start menu. It opens a console window and the dashboard in your browser. Keep the console open while you play, and use its prompt to stop Vox Deorum when you finish. If the dashboard doesn't open, open the dashboard address shown in the console.
+Start **Vox Deorum** from the Start menu. Keep its console window open while you play. If the dashboard doesn't open in your browser, use the address printed in that window. Closing a tab leaves Vox Deorum running.
+
+To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is active. For a controlled desktop game, **Also close Civilization V** starts checked. Save before closing, or clear the box to keep playing. In the console, **Q** leaves the game open and **K** requests that it close. Check the game window after requesting closure. A headless game always closes with its launch. Other launches keep running.
 
 To play against Vox Populi AI alone, choose **Play without agentic AI** on the first Setup screen. To add language-model opponents, connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game.
 

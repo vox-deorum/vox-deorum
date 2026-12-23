@@ -521,5 +521,5 @@ async function main() {
 
 main().catch((error) => {
   logger.error(error);
-  process.exit(1);
+  void processManager.fail();
 });

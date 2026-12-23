@@ -37,7 +37,9 @@ Opening a `strategist.turn.N` span in Telemetry shows a summary of that turn ins
 
 ### Debug page
 
-The Debug page gathers logs into one card and can send the sample issue to the game:
+The Debug page polls this launch's status every two seconds while open. It shows initialized ports, game verification, service failures and retry. **Exit Vox Deorum** asks for confirmation during play. After exit the tab reports the request and points to the console for the final result. See [First launch](../../players/getting-started.md#first-launch).
+
+The log card also offers the sample newspaper:
 
 - **Tabs.** Live Winston logs from the process, filterable by level and source, plus file tabs for Vox Agents, the bridge, the MCP server, and Civ 5. Service tabs open the newest log whose name does not start with `error`, or the newest log when every file does; the Civ 5 tab opens `Lua.log` first when it exists. A file you already picked stays selected across refreshes. Each tab has a file picker, search, a level filter for structured logs, and Refresh. Large files show only their last 512 KB.
 - **Download all.** Zips the latest logs for bug reports: the newest file of each rotated log family per service, such as `combined*.log` and `error*.log` (older rotations are left out and counted in `setup.txt`), every Civ 5 log (the game rewrites them each launch), and a `setup.txt` manifest with the Vox Deorum version, platform, Civ 5 logging state, installed mod folder names, and which files were included or skipped. A file over 10 MB contributes only its newest 10 MB. Never API keys, `.env`, config JSON, or telemetry databases.

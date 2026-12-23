@@ -24,7 +24,13 @@ Install Civilization V through Steam before running the Vox Deorum installer. Th
 
 ## The dashboard doesn't open
 
-Give it a few seconds, then open the address shown in this launch's console. If that fails, exit only this launch with Q and start it again. Leave other games and headless runs open. Keep the new console window open while you play. See [First launch](getting-started.md#first-launch) for the normal startup steps.
+Give it a few seconds, then open the address shown in this launch's console. Ports can differ between launches. See [First launch](getting-started.md#first-launch) for startup and exit.
+
+If startup stops, follow the remedy in the console. For example, repair the installation if a bundled file is missing. Look in the logs folder printed there. If startup stopped before logs began, copy the message before pressing Enter.
+
+If the dashboard opens but Bridge or MCP fails to start, open **Debug** and check that service's log and **Agents**. Correct the reported problem and start the session again from **Play**. **On demand** means the service hasn't been needed yet.
+
+If you open Vox Deorum twice, **Debug** links to the dashboard that controls Civilization V. Use that dashboard to manage the game. You can still browse telemetry in the second dashboard.
 
 ## Startup reports a package export error
 
@@ -75,6 +81,8 @@ Translations come from the installed game and mods. Missing translations fall ba
 
 After a brief disconnect, Vox Deorum reconnects and retries on its own. After a crash, it tries up to three times to restart Civilization V with the most recent save. Step in if those attempts fail or the game is set up to wait for you.
 
+For a Bridge or MCP failure, **Debug** shows which service is restarting. AI decisions wait for Vox Deorum to verify the game and turn. After three automatic restarts in five minutes, use **Retry** on that page or press **R** in the interactive console. You can also [exit this launch](getting-started.md#first-launch). Unattended runs stop with an error instead of waiting for input.
+
 ## Chatting with a spokesperson doesn't respond
 
 Replies stream from the model, so expect a short delay. Confirm your API key is valid or the ChatGPT sign-in completed, make sure the game is running and not paused, and check the console window for provider errors such as an exhausted quota or an unreachable endpoint.
@@ -91,6 +99,6 @@ The dashboard's **Debug** page collects the logs that help us diagnose a problem
 2. Turn on the **Civ 5 logging** switch, then restart Civ 5. The game reads this setting only when it starts.
 3. Reproduce the problem in the game.
 4. Click **Download all** to save a zip containing the latest Vox Deorum and Civ 5 log files plus a short setup summary.
-5. Attach the zip to a [GitHub issue](https://github.com/CIVITAS-John/vox-deorum/issues).
+5. Review the files before sharing them. Use **Report on GitHub**, the console link or [open an issue](https://github.com/CIVITAS-John/vox-deorum/issues/new). The draft can include the Vox Deorum version, platform and failure category. Add what you did and attach the zip if appropriate. Only you submit the report.
 
 The zip collects logs and setup details. It doesn't collect your API keys or configuration files.

@@ -524,6 +524,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       error: this.errorMessage,
       succeeded: this.succeeded,
       paused: this.isPaused(),
+      verifyingGame: this.serviceHold,
     };
   }
 
@@ -930,7 +931,10 @@ end`,
         this.recoveryPending = false;
         // A failed transition can already have changed the game. Never retry its writes.
         await this.recoverGame().catch(error => { if (current()) this.failSession(error); });
-        if (current()) this.releaseHeldTurns();
+        if (current()) {
+          logger.info(`Game verified at turn ${state.turn}. ${this.isPaused() ? 'Session remains paused.' : 'Resuming decisions.'}`);
+          this.releaseHeldTurns();
+        }
         return;
       } catch (error) {
         if (!current()) return;

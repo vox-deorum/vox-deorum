@@ -53,4 +53,6 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 
 ### Debug routes
 
+`GET /api/debug/launch` reports the bound dashboard, game, service states and recovery options without scanning log folders. Send its `target` back with `POST /api/debug/retry` (and the offered `service`) or `POST /api/debug/exit` (with `confirmed` and `closeDesktop`). Active games require confirmation. Only a verified desktop can receive a close request. HTTP 202 acknowledges the exit request before shutdown drains the web server.
+
 The routes under `/api/debug` in `src/web/routes/debug.ts` report the log files of each source and whether Civ 5 logging is on, turn Civ 5 logging on or off in its `config.ini`, return the last 512 KB of one log file, and stream the log bundle as a zip. A log file request accepts only filenames from the folder listing. Discovery and zip creation live in `src/utils/debug/log-sources.ts` and `log-bundle.ts`, and the `config.ini` updates in `src/game/civ5-ini.ts`.

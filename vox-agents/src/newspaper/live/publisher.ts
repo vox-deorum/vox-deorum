@@ -2,6 +2,7 @@ import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../.
 import { MaxMajorCivs } from '../../../../mcp-server/dist/knowledge/schema/base.js';
 import { mcpClient, type GameEventNotification } from '../../agents/mcp/mcp-client.js';
 import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
+import { DesktopControlledError, publisherAwake } from '../../agents/runtime/services.js';
 import { resolveGameSpeedMultiplier } from '../../knowledge/game-speed.js';
 import { errorMessage } from '../../utils/errors.js';
 import { createLogger } from '../../utils/logger.js';
@@ -123,12 +124,13 @@ export class LiveNewspaperPublisher {
     this.connecting = true;
     try {
       if (process.env.VD_LAUNCH_MODE) {
-        const { publisherAwake } = await import('../../agents/runtime/services.js');
         if (!await publisherAwake() || !this.unsubscribe) return;
       }
       await mcpClient.connect();
     } catch (error) {
-      if (this.unsubscribe) logger.warn('Could not connect the live newspaper to MCP', { error: errorMessage(error) });
+      if (this.unsubscribe && !(error instanceof DesktopControlledError)) {
+        logger.warn('Could not connect the live newspaper to MCP', { error: errorMessage(error) });
+      }
     } finally {
       this.connecting = false;
     }

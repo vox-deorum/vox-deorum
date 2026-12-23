@@ -43,12 +43,10 @@ const configFile = values.config as string | undefined;
 const workspaceOverride = values.workspace as string | undefined;
 
 if (!stage) {
-  logger.error('Missing required --stage argument (assemble|select|script|voice|video)');
-  process.exit(1);
+  throw new Error('Missing required --stage argument (assemble|select|script|voice|video)');
 }
 if (!configFile) {
-  logger.error('Missing required --config argument');
-  process.exit(1);
+  throw new Error('Missing required --config argument');
 }
 
 // ---------------------------------------------------------------------------
@@ -86,8 +84,7 @@ const sessionConfig = loadConfigFromFile<NarratorStageConfig>(
 );
 
 if (!sessionConfig.workspace) {
-  logger.error('Config is missing required "workspace" field (and no --workspace override given)');
-  process.exit(1);
+  throw new Error('Config is missing required "workspace" field (and no --workspace override given)');
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +137,7 @@ async function main() {
     logger.info(`Narrator stage '${stage}' completed`);
   } catch (error) {
     logger.error(`Narrator stage '${stage}' failed:`, error);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     await processManager.shutdown('main-complete');
   }

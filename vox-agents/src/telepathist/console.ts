@@ -67,7 +67,7 @@ const prepareOnly = values.prepare as boolean;
 
 if (!rawDatabasePath) {
   logger.error('Database path is required. Usage: telepathist -d <database-path> [-a <agent>] [-p]');
-  process.exit(1);
+  await processManager.fail();
 }
 
 // Fail fast on a diplomacy-only agent (e.g. the diplomat): the telepathist console always builds a
@@ -77,7 +77,7 @@ if (!rawDatabasePath) {
 const agentDef = agentRegistry.get(agentName);
 if (agentDef?.diplomacyOnly) {
   logger.error(`Agent '${agentName}' only runs in diplomacy mode and cannot be voiced in a telepathist console session. Choose an observer/telepathist agent (e.g. talkative-telepathist).`);
-  process.exit(1);
+  await processManager.fail();
 }
 
 const selected = process.env.VD_INSTANCE_DIR
@@ -185,5 +185,5 @@ main().catch((error) => {
   // Preflight now runs before the web server, so a bad model reference must report
   // itself here rather than surfacing as an unhandled rejection with no dashboard.
   logger.error('Telepathist failed to start:', error);
-  process.exit(1);
+  void processManager.fail();
 });
