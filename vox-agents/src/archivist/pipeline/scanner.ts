@@ -69,7 +69,7 @@ export async function scanArchive(
     }
 
     // Classify files by type
-    const gameDbMap = new Map<string, string>(); // gameId -> dbPath
+    const gameDbMap = new Map<string, { dbPath: string; timestamp: number }>(); // gameId -> latest dbPath and timestamp
     const telemetryDbMap = new Map<string, Map<number, string>>(); // gameId -> (playerId -> dbPath)
     const telepathistDbMap = new Map<string, Map<number, string>>(); // gameId -> (playerId -> dbPath)
 
@@ -101,14 +101,18 @@ export async function scanArchive(
       // Check game DB
       const gameMatch = GAME_DB_REGEX.exec(file);
       if (gameMatch) {
-        const [, gameId] = gameMatch;
+        const [, gameId, timestampStr] = gameMatch;
+        const timestamp = parseInt(timestampStr, 10);
         // Keep the latest timestamp if multiple game DBs exist for the same gameId
-        gameDbMap.set(gameId, path.join(experimentPath, file));
+        const existing = gameDbMap.get(gameId);
+        if (!existing || timestamp > existing.timestamp) {
+          gameDbMap.set(gameId, { dbPath: path.join(experimentPath, file), timestamp });
+        }
       }
     }
 
     // Process each game that has a game DB
-    for (const [gameId, gameDbPath] of gameDbMap) {
+    for (const [gameId, { dbPath: gameDbPath }] of gameDbMap) {
       const db = openReadonlyGameDb(gameDbPath);
       if (!db) {
         continue;
