@@ -100,9 +100,9 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
 | `dllLogging` | Set to `true` to request detailed DLL logs on launch and recovery. False or omitted leaves normal logging and retention choices alone. |
 | `tacticalInference` | Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. |
-| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-ranked"` for all players using inference, or omit to use the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed, equivalent to outcome-ranked with one candidate. This choice survives checkpoint recovery and never enables inference by itself. |
-| `tacticalCandidates` | Positive integer draw count for `tacticalDecoder` `"outcome-ranked"`. Defaults to `4` for an explicit ranked override. Rejected without that decoder. |
-| `tacticalTemperature` | Positive finite number, default `1.0`. Adjusts the sampling distribution for `"sampled"` and `"outcome-ranked"`, or the plausible actions for `"outcome"`. Greedy and manifest defaults reject this field. |
+| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"`, `"outcome-ranked"` or `"outcome-beam"` for all players using inference, or omit to use the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed, equivalent to outcome-ranked with one candidate. This choice survives checkpoint recovery and never enables inference by itself. |
+| `tacticalCandidates` | Positive integer draw count for `"outcome-ranked"` or width for `"outcome-beam"`. Defaults to `4` for either override. Other choices reject this field. |
+| `tacticalTemperature` | Positive finite number, default `1.0`. Adjusts the sampling distribution for `"sampled"` and `"outcome-ranked"`, or the plausible actions for `"outcome"` or `"outcome-beam"`. Greedy and manifest defaults reject this field. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -170,6 +170,8 @@ For a new desktop or headless VP64 game, [stage the scorer](../../../civ5-dll/bu
 Prince still sets bonuses and rules. Both sides use Deity limits for native combat and support searches. To keep a summary and detailed logs on headless, add `"retention": { "logs": true }`. Check for `settings.requested.tacticalSearchDifficulty` equal to `"HANDICAP_DEITY"` and `settings.requested.tacticalDecoder` equal to `"outcome"` in the summary and `decoder=row-outcome temperature=1` in the scorer ready line in `TacticalInference.log`.
 
 At each step, `"outcome"` considers the most likely actions covering 90% of the adjusted probability and chooses the best predicted outcome. Add `"tacticalTemperature": 1.3` to let it consider more actions, or use a value below 1 to narrow the choice. It still picks deterministically and walks one plan.
+
+To play an exported beam selection, enable tactical inference and omit all three decoder fields. Leave the mod decoder option unset too. To override the package instead, set `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 8` in the game block. Beam keeps up to eight promising partial plans at each step and compares completed plans separately. Width 1 follows outcome. The summary and checkpoint keep explicit settings; for either route, check `TacticalInference.log` for `decoder=outcome-beam candidates=8 temperature=1 batchAPI=1` and a [successful batch](../../../civ5-dll/building.md#optional-tactical-scorer).
 
 For outcome-ranked decoding, replace the game block with:
 

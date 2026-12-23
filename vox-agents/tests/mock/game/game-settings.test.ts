@@ -134,6 +134,13 @@ describe('resolveGameSettings', () => {
       });
     });
 
+    it('passes beam width and cutoff defaults without enabling inference', () => {
+      expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam' }), 'G'))
+        .toContain('(-1, 0, 5, 4, 1, nil, false)');
+      expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam', tacticalCandidates: 8 }), 'G'))
+        .toContain('(-1, 0, 5, 8, 1, nil, false)');
+    });
+
     it('keeps a fractional temperature and explicit candidates', () => {
       expect(resolve({ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2, tacticalTemperature: 0.7 })).toMatchObject({
         tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2, tacticalTemperature: 0.7,
