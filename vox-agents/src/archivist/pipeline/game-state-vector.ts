@@ -32,8 +32,7 @@ import { transformEpisode } from './transformer.js';
 export function reportsToTurnContext(
   players: PlayersReport,
   cities?: CitiesReport,
-  victory?: VictoryProgressReport,
-  totalMajors?: number
+  victory?: VictoryProgressReport
 ): TurnContext {
   const playerSummaries = new Map<number, Selectable<PlayerSummary>>();
   const playerInfos = new Map<number, Selectable<PlayerInformation>>();
@@ -134,7 +133,6 @@ export function reportsToTurnContext(
     cityInformations,
     victoryProgress,
     playerInfos,
-    totalMajors,
   };
 }
 
@@ -274,19 +272,13 @@ export function buildLiveGameStateVector(
   options?: {
     grandStrategy?: string | null;
     isWinner?: boolean;
-    totalMajors?: number;
   }
 ): { gameStateVector: number[]; neighborVector: number[] } | undefined {
   // 1. Players report is required
   if (!state.players) return undefined;
 
   // 2. Build TurnContext
-  const turnContext = reportsToTurnContext(
-    state.players,
-    state.cities,
-    state.victory,
-    options?.totalMajors
-  );
+  const turnContext = reportsToTurnContext(state.players, state.cities, state.victory);
 
   // 3. Build RawEpisode
   const rawEpisode = reportsToRawEpisode(

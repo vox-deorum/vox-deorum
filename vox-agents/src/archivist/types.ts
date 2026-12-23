@@ -192,8 +192,6 @@ export interface TurnContext {
   victoryProgress: Selectable<VictoryProgress> | null;
   /** Player information (immutable) keyed by player ID */
   playerInfos: Map<number, Selectable<PlayerInformation>>;
-  /** Total number of major players in the game (for share scaling when only partial players are known) */
-  totalMajors?: number;
 }
 
 /** Maps era display strings to ordinal values (0-7) for vector normalization */

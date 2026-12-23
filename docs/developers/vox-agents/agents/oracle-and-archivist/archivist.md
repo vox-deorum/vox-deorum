@@ -41,6 +41,8 @@ Two consumers sit on top:
 - the learned strategist's `find-episodes` tool, which injects retrieved cases into the next decision's context;
 - the telepathist family's `episode-retriever` agent, which lets a human browse the same results interactively from the turn's recorded players, cities and victory progress, expanding trimmed decision report spans from the game archive.
 
+Live and recorded lookups scale shares by the number of major civilizations with player summaries. For example, if the report covers four of six majors, the scale is four.
+
 ## Story mining
 
 Add `--stories` to mine newspaper pitches in place of Phase C. The archivist preserves existing episodes and landmarks, and selects landmarks when it extracts new episodes. A later normal run can add summaries and embeddings to the same database.

@@ -82,7 +82,6 @@ function baseConfig(csvPath: string, outputDir: string, overrides: Partial<Oracl
     experimentName: 'exp',
     outputDir,
     telemetryDir: path.join(outputDir, 'telemetry'),
-    agentType: 'strategist',
     modifyPrompt: () => ({}),
     concurrency: 1,
     ...overrides,
@@ -107,7 +106,6 @@ describe('oracle runRetrieve', () => {
       expect(rows[0]).toMatchObject({
         originalModel: 'test/model@low',
         agentName: 'simple-strategist',
-        agentType: 'strategist',
         system: ['system prompt'],
         activeTools: ['set-flavors'],
       });

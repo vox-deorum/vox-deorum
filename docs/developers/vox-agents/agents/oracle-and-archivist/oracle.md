@@ -50,7 +50,7 @@ An experiment is an ES module exporting an `OracleConfig`, defined in `src/oracl
 | --- | --- |
 | `modifyPrompt` | Receives original system prompts, messages, tools, model, CSV row, and recorded framing. Returns the fields to override; omitted fields keep their originals. |
 | `modelOverride` | Chooses a model or array of models. Every row runs once per entry. Its third argument exposes the original `{ framing }` for use in `options.framing`. |
-| `rewriteToolSchemas` | Rewrites the tool descriptions and schemas the model sees, useful for terminology experiments. |
+| `rewriteToolSchemas` | Rewrites the tool descriptions and schemas the model sees. Inspect the result in this callback when debugging. Oracle omits converted schemas from the log. |
 | `toolChoice` | `auto` (default), `required`, or `none`. Required steps get a closing reminder; `required` becomes `auto` on the wire for Anthropic and Codex. Reminders already in recorded messages remain under any setting. |
 | `completionTools` | Calls that end a strategist replay and supply decision rationales. Provider instructions and continuation reminders name them. Defaults to `set-strategy`, `set-flavors`, and `keep-status-quo`. |
 | `filter` | Narrows which CSV rows run. |
@@ -80,6 +80,8 @@ The [tool-rescue middleware](../../models/middleware.md#prompt-mode-tool-calling
 Retrieve surfaces the recorded framing on every row as `framing`. It is **informational**, because replay framing derives solely from the replay model. To reproduce an action view deliberately, either return a model with `options.framing` set from `modelOverride`, or apply the exported `reframeToolWording` helper to the system prompt inside `modifyPrompt`. Claude Code calls tools natively and cannot replay in prompt mode, so `action` framing is available only to prompt-mode replay models. `framing` is `undefined` for turns that predate the telemetry, ran a native tool path, had no tools, or failed before recording.
 
 ### Workspace fields
+
+Use `--targetAgent` to select the recorded agent span. Retrieved rows store the recorded `agentName`.
 
 Retrieve carries workspace metadata from the agent span onto each row:
 

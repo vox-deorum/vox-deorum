@@ -504,7 +504,6 @@ async function replaySingleRow(
     toolsOverridden: modifications.activeTools !== undefined,
     stepTools: retrieved.stepTools ?? [],
     resolvedModel,
-    agentType: retrieved.agentType,
     cachePrompt,
     capturedSteps: [],
   };

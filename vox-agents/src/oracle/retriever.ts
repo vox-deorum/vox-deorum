@@ -23,7 +23,7 @@ const logger = createLogger('OracleRetriever');
 /**
  * Retrieve phase: read CSV, extract raw prompts from telemetry, optionally save as JSON files.
  *
- * @param config - Experiment configuration (uses csvPath, telemetryDir, outputDir, targetAgent, agentType, concurrency)
+ * @param config - Experiment configuration (uses csvPath, telemetryDir, outputDir, targetAgent, concurrency)
  * @param save - If true, write each RetrievedRow to {experimentDir}/retrieved/{gameId}-p{playerId}-t{turn}.json
  * @param shouldStop - Optional predicate that stops admitting queued rows
  * @returns Compact, source-ordered array of settled RetrievedRows
@@ -115,7 +115,6 @@ async function retrieveRow(
     row,
     originalModel: '',
     agentName: '',
-    agentType: config.agentType,
     system: [],
     messages: [],
     activeTools: [],
@@ -163,7 +162,6 @@ async function retrieveRow(
         row,
         originalModel: extracted.modelString,
         agentName: extracted.agentName,
-        agentType: config.agentType,
         system: extracted.system,
         messages: extracted.messages,
         activeTools: extracted.activeTools,

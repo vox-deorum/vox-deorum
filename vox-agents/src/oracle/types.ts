@@ -109,8 +109,6 @@ export interface OracleConfig {
   telemetryDir?: string;
   /** Target agent name. Default: auto-detect strategist */
   targetAgent?: string;
-  /** The type of agent being replayed (e.g. 'strategist', 'spokesperson'). Determines stop behavior. */
-  agentType?: string;
   /**
    * Wire-level tool choice for the replay ('auto' | 'required' | 'none'). Default: 'auto'.
    * 'required' forces a tool call and adds the requirement to each step's closing reminder; on
@@ -157,8 +155,6 @@ export interface OracleParameters extends AgentParameters {
   stepTools: string[][];
   /** Model to use (original or overridden) */
   resolvedModel: Model;
-  /** Agent type being replayed -- controls stop behavior */
-  agentType?: string;
   /** Mark the end of the prompt for prompt caching, set when the same prompt is replayed several times */
   cachePrompt?: boolean;
   /** Set by stopCheck, read by getOutput to collect all steps */
@@ -256,8 +252,6 @@ export interface RetrievedRow extends RecordedRunContext {
   originalModel: string;
   /** Agent name from telemetry (e.g. 'simple-strategist') */
   agentName: string;
-  /** Agent type from OracleConfig */
-  agentType?: string;
   /** Raw system prompt parts from telemetry (unmodified) */
   system: string[];
   /** Raw non-system messages from telemetry (unmodified) */

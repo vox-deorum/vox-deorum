@@ -9,10 +9,7 @@ import { dynamicTool, jsonSchema } from 'ai';
 import type { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
 import type { VoxContext } from '../../agents/runtime/vox-context.js';
 import type { OracleParameters } from '../types.js';
-import { createLogger } from '../../utils/logger.js';
 import { filterAutoCompleteSchema } from '../../agents/tools/mcp-schema.js';
-
-const logger = createLogger('OracleSchemaTools');
 
 /**
  * Compute the final description and inputSchema for a tool after
@@ -50,11 +47,9 @@ export function replaceToolsWithSchemaOnly(
   rewriter?: (json: string) => string
 ): void {
   const schemaTools: Record<string, any> = {};
-  const convertedSchemas: Record<string, { description: string; inputSchema: any }> = {};
 
   for (const [name, mcpTool] of voxContext.mcpToolMap) {
     const finalSchema = computeFinalSchema(name, mcpTool, rewriter);
-    convertedSchemas[name] = finalSchema;
     schemaTools[name] = dynamicTool({
       description: finalSchema.description,
       inputSchema: jsonSchema(finalSchema.inputSchema as any),
@@ -63,5 +58,4 @@ export function replaceToolsWithSchemaOnly(
   }
 
   voxContext.tools = schemaTools;
-  logger.info('Converted tool schemas:\n' + JSON.stringify(convertedSchemas, null, 2));
 }

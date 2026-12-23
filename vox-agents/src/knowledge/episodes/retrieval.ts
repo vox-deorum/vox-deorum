@@ -71,19 +71,7 @@ export async function requestEpisodes(
   situationAbstract?: string
 ): Promise<EpisodeResult[]> {
   try {
-    // Build game-state and neighbor vectors from live state
-    // Count total major civs from the players report
-    let totalMajors: number | undefined;
-    if (state.players) {
-      totalMajors = 0;
-      for (const entry of Object.values(state.players)) {
-        if (typeof entry !== 'string' && entry.IsMajor) totalMajors++;
-      }
-    }
-
-    const vectors = buildLiveGameStateVector(state, parameters.playerID, parameters.gameID, {
-      totalMajors,
-    });
+    const vectors = buildLiveGameStateVector(state, parameters.playerID, parameters.gameID);
 
     if (!vectors) return [];
 

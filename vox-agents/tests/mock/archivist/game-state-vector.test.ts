@@ -80,7 +80,7 @@ describe('reportsToTurnContext', () => {
       '3': 'defeated',
     });
 
-    const ctx = reportsToTurnContext(players, undefined, undefined, 6);
+    const ctx = reportsToTurnContext(players);
 
     // Only the two non-string entries are mapped.
     expect(ctx.playerSummaries.size).toBe(2);
@@ -88,8 +88,6 @@ describe('reportsToTurnContext', () => {
     expect(ctx.playerSummaries.has(0)).toBe(true);
     expect(ctx.playerSummaries.has(2)).toBe(false);
     expect(ctx.playerSummaries.has(3)).toBe(false);
-    // totalMajors passthrough.
-    expect(ctx.totalMajors).toBe(6);
     // PlayerInformation mapping: IsMajor boolean -> 1/0.
     expect(ctx.playerInfos.get(0)!.IsMajor).toBe(1);
     expect(ctx.playerInfos.get(0)!.Civilization).toBe('Rome');

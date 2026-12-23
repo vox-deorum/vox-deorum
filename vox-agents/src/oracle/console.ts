@@ -27,7 +27,6 @@ const { values } = parseArgs({
     outputDir: { type: 'string', short: 'o' },
     telemetryDir: { type: 'string', short: 't' },
     targetAgent: { type: 'string' },
-    agentType: { type: 'string' },
     retrievalName: { type: 'string' },
     retrieve: { type: 'boolean' },
     replay: { type: 'boolean' },
@@ -59,7 +58,6 @@ function printUsage(): void {
     '  --outputDir, -o     Override output directory',
     '  --telemetryDir, -t  Override telemetry directory',
     '  --targetAgent       Override target agent name',
-    '  --agentType         Override agent type',
     '  --retrievalName     Override retrieval directory name (share retrieved data across experiments)',
     '  --retrieve          Retrieve only (extract raw prompts from telemetry, no LLM)',
     '  --replay            Replay only (load retrieved JSONs, apply modifyPrompt, run LLM)',
@@ -100,7 +98,7 @@ async function loadOracleConfig(): Promise<OracleConfig> {
   }
 
   const cliOverrides = Object.fromEntries(
-    (['outputDir', 'telemetryDir', 'targetAgent', 'agentType', 'retrievalName'] as const)
+    (['outputDir', 'telemetryDir', 'targetAgent', 'retrievalName'] as const)
       .filter(key => values[key] !== undefined)
       .map(key => [key, values[key]]),
   ) as Partial<OracleConfig>;
