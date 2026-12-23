@@ -139,8 +139,6 @@ export class BatchDb {
    * @param batchId - OpenAI batch ID
    */
   async markSubmitted(hashes: string[], batchId: string): Promise<void> {
-    if (hashes.length === 0) return;
-
     await this.db
       .updateTable('requests')
       .set({ status: 'submitted', batchId })

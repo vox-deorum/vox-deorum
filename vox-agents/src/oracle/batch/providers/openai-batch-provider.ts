@@ -164,17 +164,16 @@ function convertToOpenAIRequest(
 
   if (tools.length > 0) {
     request.tools = tools;
-  }
-
-  // Convert tool_choice
-  if (params.toolChoice && tools.length > 0) {
-    if (typeof params.toolChoice === 'string') {
-      request.tool_choice = params.toolChoice as any;
-    } else if (params.toolChoice?.type === 'tool') {
-      request.tool_choice = {
-        type: 'function',
-        function: { name: params.toolChoice.toolName },
-      };
+    // Convert tool_choice
+    if (params.toolChoice) {
+      if (typeof params.toolChoice === 'string') {
+        request.tool_choice = params.toolChoice as any;
+      } else if (params.toolChoice?.type === 'tool') {
+        request.tool_choice = {
+          type: 'function',
+          function: { name: params.toolChoice.toolName },
+        };
+      }
     }
   }
 
@@ -278,7 +277,7 @@ function convertTools(
   tools: ToolSet | undefined,
   activeTools: string[] | undefined
 ): ChatCompletionTool[] {
-  if (!tools || !activeTools || activeTools.length === 0) return [];
+  if (!tools || !activeTools?.length) return [];
 
   const result: ChatCompletionTool[] = [];
 

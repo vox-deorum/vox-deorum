@@ -52,8 +52,6 @@ export interface QueuedRequest {
   provider: string;
   /** Normalized base URL identifying which BatchProvider to use */
   endpointKey: string;
-  /** Timestamp when this request was enqueued */
-  timestamp: number;
 }
 
 // ── Batch Status Helpers ──

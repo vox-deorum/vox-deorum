@@ -35,11 +35,10 @@ export function toInlinedRequest(
   const tools = convertTools(params.tools, params.activeTools);
   if (tools.length > 0) {
     config.tools = [{ functionDeclarations: tools }];
-  }
-
-  // Convert tool_choice
-  if (params.toolChoice && tools.length > 0) {
-    config.toolConfig = convertToolChoice(params.toolChoice);
+    // Convert tool_choice
+    if (params.toolChoice) {
+      config.toolConfig = convertToolChoice(params.toolChoice);
+    }
   }
 
   // Map generation parameters
@@ -176,7 +175,7 @@ function convertTools(
   tools: ToolSet | undefined,
   activeTools: string[] | undefined
 ): Array<{ name: string; description: string; parameters?: Record<string, unknown> }> {
-  if (!tools || !activeTools || activeTools.length === 0) return [];
+  if (!tools || !activeTools?.length) return [];
 
   const result: Array<{ name: string; description: string; parameters?: Record<string, unknown> }> = [];
 

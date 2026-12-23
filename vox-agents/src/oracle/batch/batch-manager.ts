@@ -28,11 +28,9 @@ import { exponentialRetry } from '../../utils/retry.js';
 import { BatchDb } from './batch-db.js';
 import { getBatchEndpoint } from './batch-endpoints.js';
 import { isTerminalBatchStatus } from './types.js';
-import {
-  BatchProvider,
-  OpenAiBatchProvider,
-  GoogleBatchProvider,
-} from './providers/index.js';
+import { BatchProvider } from './providers/batch-provider.js';
+import { OpenAiBatchProvider } from './providers/openai-batch-provider.js';
+import { GoogleBatchProvider } from './providers/google-batch-provider.js';
 import type {
   BatchManagerOptions,
   ChatCompletion,
@@ -308,7 +306,6 @@ class BatchManager {
         reject,
         provider: endpoint.provider,
         endpointKey,
-        timestamp: Date.now(),
       });
     });
   }
@@ -340,8 +337,6 @@ class BatchManager {
    * each group as a separate batch.
    */
   private async flush(): Promise<void> {
-    if (this.queue.length === 0) return;
-
     // Drain the entire queue
     const all = this.queue.splice(0);
     logger.info(`Flushing ${all.length} request(s) to batch API`);
@@ -420,12 +415,7 @@ class BatchManager {
       }
       this.inFlightPromises.set(batchId, promiseMap);
 
-      // Start polling in the background (tracked for shutdown)
-      const pollPromise = this.pollBatch(batchId, provider);
-      this.pollPromises.push(pollPromise);
-      pollPromise.finally(() => {
-        this.pollPromises = this.pollPromises.filter(p => p !== pollPromise);
-      });
+      this.trackPoll(batchId, provider);
 
       logger.info(`Batch ${batchId} submitted with ${batch.length} request(s)`);
     } catch (error) {
@@ -441,6 +431,15 @@ class BatchManager {
   }
 
   // ── Internal: Polling ──
+
+  /** Start a background poll loop, tracked so shutdown can await it. */
+  private trackPoll(batchId: string, provider: BatchProvider): void {
+    const pollPromise = this.pollBatch(batchId, provider);
+    this.pollPromises.push(pollPromise);
+    pollPromise.finally(() => {
+      this.pollPromises = this.pollPromises.filter(p => p !== pollPromise);
+    });
+  }
 
   /**
    * Poll a batch until it reaches a terminal status.
@@ -552,12 +551,7 @@ class BatchManager {
       // Create an empty promise map — callers will attach when they re-enqueue
       this.inFlightPromises.set(batch.batchId, new Map());
 
-      // Start polling in the background
-      const pollPromise = this.pollBatch(batch.batchId, provider);
-      this.pollPromises.push(pollPromise);
-      pollPromise.finally(() => {
-        this.pollPromises = this.pollPromises.filter(p => p !== pollPromise);
-      });
+      this.trackPoll(batch.batchId, provider);
     }
   }
 

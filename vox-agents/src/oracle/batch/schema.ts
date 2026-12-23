@@ -18,7 +18,7 @@ import type { ChatCompletionRequest, ChatCompletion } from './types.js';
  * Primary key is a content hash that includes the model ID, enabling
  * deduplication across process restarts and preventing cross-model collisions.
  */
-export interface BatchRequestRecord {
+interface BatchRequestRecord {
   /** SHA-256(modelId + '\0' + JSON.stringify(requestBody)) */
   hash: string;
   /** Model identifier, e.g. "gpt-4o" — included in hash to prevent cross-model collisions */
@@ -47,7 +47,7 @@ export interface BatchRequestRecord {
  * An OpenAI Batch API batch object.
  * Tracks the batch through upload → creation → polling → completion.
  */
-export interface BatchRecord {
+interface BatchRecord {
   /** OpenAI batch ID (e.g. "batch_abc123") */
   batchId: string;
   /** Provider name used for this batch (needed to reconstruct endpoint on resume) */

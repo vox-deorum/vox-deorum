@@ -42,7 +42,7 @@ export async function convertToStepResult(response: ChatCompletion, refineToolIn
 }> {
   const choice = response.choices[0];
   if (!choice) {
-    return { steps: [createEmptyStep(response)] };
+    return { steps: [buildStep(response)] };
   }
 
   const message = choice.message;
@@ -111,36 +111,16 @@ export async function convertToStepResult(response: ChatCompletion, refineToolIn
   contentParts.push(...toolErrors);
 
   // Build the StepResult-like object
-  const step = {
-    text,
-    reasoning: [],
-    reasoningText: undefined,
-    files: [],
-    sources: [],
-    content: contentParts,
-    toolCalls,
-    staticToolCalls: [],
-    dynamicToolCalls: [],
-    toolResults: [],
-    staticToolResults: [],
-    dynamicToolResults: [],
-    finishReason: mapFinishReason(choice.finish_reason),
-    usage: {
-      inputTokens: response.usage?.prompt_tokens ?? 0,
-      outputTokens: response.usage?.completion_tokens ?? 0,
-      outputTokenDetails: {
-        reasoningTokens: response.usage?.completion_tokens_details?.reasoning_tokens ?? 0,
-      },
-    },
-    warnings: undefined,
-    request: {},
-    response: {
-      messages: responseMessages,
-    },
-    providerMetadata: undefined,
+  return {
+    steps: [buildStep(response, {
+      text,
+      content: contentParts,
+      toolCalls,
+      finishReason: mapFinishReason(choice.finish_reason),
+      reasoningTokens: response.usage?.completion_tokens_details?.reasoning_tokens ?? 0,
+      responseMessages,
+    })],
   };
-
-  return { steps: [step] };
 }
 
 /**
@@ -165,34 +145,42 @@ function toToolCallMessagePart(call: any): any {
 }
 
 /**
- * Create an empty step result for responses with no choices.
+ * Build a StepResult-like object from the shared field layout.
  *
  * @param response - The original response (for usage data)
- * @returns A minimal StepResult-like object
+ * @param fields - Step-specific fields; omitted values use the empty-step defaults
+ * @returns A StepResult-like object
  */
-function createEmptyStep(response: ChatCompletion): any {
+function buildStep(response: ChatCompletion, fields: {
+  text?: string;
+  content?: any[];
+  toolCalls?: any[];
+  finishReason?: string;
+  reasoningTokens?: number;
+  responseMessages?: ModelMessage[];
+} = {}): any {
   return {
-    text: '',
+    text: fields.text ?? '',
     reasoning: [],
     reasoningText: undefined,
     files: [],
     sources: [],
-    content: [],
-    toolCalls: [],
+    content: fields.content ?? [],
+    toolCalls: fields.toolCalls ?? [],
     staticToolCalls: [],
     dynamicToolCalls: [],
     toolResults: [],
     staticToolResults: [],
     dynamicToolResults: [],
-    finishReason: 'unknown',
+    finishReason: fields.finishReason ?? 'unknown',
     usage: {
       inputTokens: response.usage?.prompt_tokens ?? 0,
       outputTokens: response.usage?.completion_tokens ?? 0,
-      outputTokenDetails: { reasoningTokens: 0 },
+      outputTokenDetails: { reasoningTokens: fields.reasoningTokens ?? 0 },
     },
     warnings: undefined,
     request: {},
-    response: { messages: [] },
+    response: { messages: fields.responseMessages ?? [] },
     providerMetadata: undefined,
   };
 }
