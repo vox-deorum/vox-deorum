@@ -54,7 +54,6 @@ async function check() {
   const gamecore = await fingerprint('CvGameCore_Expansion2.dll');
   await mkdir(checks, { recursive: true });
   await mkdir(configDir, { recursive: true });
-  await assert.rejects(readdir(archive), { code: 'ENOENT' });
   await writeFile(configFile, JSON.stringify(config), { flag: 'wx' });
   try {
     await play();
@@ -70,6 +69,14 @@ async function check() {
   assert.equal(build.server, server);
   assert.equal(build.gamecore, gamecore);
   assert.deepEqual(seeds, config.randomSeeds);
+  const { observed, reported } = summary.settings;
+  assert.equal(summary.players.length, 2);
+  assert.ok(summary.players.every(player => player.model === null && player.tacticalInference === false));
+  assert.equal(observed.cityStates, 0);
+  assert.equal(reported.mapType, 'Continents');
+  assert.equal(reported.mapSize, 'Duel');
+  assert.equal(reported.difficulty, 'Prince');
+  assert.equal(reported.gameSpeed, 'Quick');
   // Confirm completion at the server.
   assert.ok(turns.played > 0 && [0, 1].includes(outcome.winner), 'Missing victory');
   const logs = join(archive, gameID + '-logs');

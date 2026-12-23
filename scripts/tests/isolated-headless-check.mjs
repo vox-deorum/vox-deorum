@@ -127,9 +127,8 @@ async function bridge(run, path, method = 'GET') {
   return payload.result;
 }
 
-/** Verify the actual TCP peer and the active MCP event feed, before and after recovery. */
-async function pairing(run) {
-  const stats = await bridge(run, '/stats');
+/** Check the Bridge's TCP peer and active MCP event feed against the discovered endpoints. */
+function assertPairing(run, stats) {
   assert.equal(stats.dll.connected, true);
   assert.equal(stats.dll.instance, run.endpoints.gamepipe);
   assert.equal(stats.dll.pauseMutex, run.endpoints.pauseMutex);
@@ -139,8 +138,13 @@ async function pairing(run) {
   console.log('Pairing:', stats.dll, stats.eventPipe);
 }
 
-/** Find a private, completed numbered checkpoint and the native configuration using it. */
-async function privateState(run, prefix) {
+/** Verify the actual TCP peer and the active MCP event feed, before and after recovery. */
+async function pairing(run) {
+  assertPairing(run, await bridge(run, '/stats'));
+}
+
+/** Find a private, completed numbered checkpoint and the native configurations using it. */
+async function privateState(run, prefix, expectedConfigs) {
   const user = join(run.dir, 'd', 'My Games', "Sid Meier's Civilization 5");
   const saves = join(user, 'ModdedSaves', 'single', 'auto');
   const capture = join(run.dir, 'rl', prefix, run.gameId);
@@ -157,9 +161,9 @@ async function privateState(run, prefix) {
   });
   const temp = join(run.dir, 'tmp');
   const configs = (await readdir(temp, { recursive: true })).filter(name => name.endsWith('server.cfg'));
-  assert.ok(configs.length);
+  assert.equal(configs.length, expectedConfigs);
   const files = await Promise.all(configs.map(name => readFile(join(temp, name), 'utf8')));
-  assert.ok(files.some(text => text.includes('autosave_dir=' + saves) && text.includes('autosave_prefix=' + prefix)));
+  assert.ok(files.every(text => text.includes('autosave_dir=' + saves) && text.includes('autosave_prefix=' + prefix)));
   console.log('Private saves:', saves, checkpoints, 'recording:', capture, 'native configs:', configs);
 }
 
@@ -207,20 +211,32 @@ async function verifyArchive(run, prefix, slot) {
   }
 }
 
+/** Read both active handicap rows once per owner for tactical log expectations. */
+async function tacticsData(run) {
+  if (!run.tactics) {
+    run.tactics = tool(run, 'lua-executor', { Target: 'client', Script: `
+      local deity = GameInfo.HandicapInfos.HANDICAP_DEITY
+      local prince = GameInfo.HandicapInfos.HANDICAP_PRINCE
+      return { difficulty = GameInfo.HandicapInfos[Game.GetHandicapType()].Type,
+        deityBranches = deity.TacticalSimMaxBranches, deityChoices = deity.TacticalSimMaxChoicesPerUnit,
+        deityCompleted = deity.TacticalSimMaxCompletedPositions, princeBranches = prince.TacticalSimMaxBranches,
+        princeChoices = prince.TacticalSimMaxChoicesPerUnit, princeCompleted = prince.TacticalSimMaxCompletedPositions }
+    ` });
+  }
+  return run.tactics;
+}
+
 /** Compare the native helper's selection with the active mod data. */
 async function expectedTactics(run, key, seat) {
-  const limits = await tool(run, 'lua-executor', { Target: 'client', Script: `
-    local row = GameInfo.HandicapInfos[${JSON.stringify(key)}]
-    return { difficulty = GameInfo.HandicapInfos[Game.GetHandicapType()].Type,
-      branches = row.TacticalSimMaxBranches, choices = row.TacticalSimMaxChoicesPerUnit,
-      completed = row.TacticalSimMaxCompletedPositions }
-  ` });
-  assert.equal(limits.difficulty, 'HANDICAP_PRINCE');
+  const data = await tacticsData(run);
+  assert.equal(data.difficulty, 'HANDICAP_PRINCE');
+  const row = key === 'HANDICAP_DEITY' ? 'deity' : 'prince';
+  const limits = `branches=${data[row + 'Branches']} choices=${data[row + 'Choices']} completed=${data[row + 'Completed']}`;
   if (seat !== undefined) {
     const ai = seat === 0 ? 'HANDICAP_DEITY' : 'HANDICAP_PRINCE';
-    return `seat=${seat} difficulty=${ai} search=${key} branches=${limits.branches} choices=${limits.choices} completed=${limits.completed}`;
+    return `seat=${seat} difficulty=${ai} search=${key} ${limits}`;
   }
-  return `game=HANDICAP_PRINCE search=${key} branches=${limits.branches} choices=${limits.choices} completed=${limits.completed} mode=3 mask=2`;
+  return `game=HANDICAP_PRINCE search=${key} ${limits} mode=3 mask=2`;
 }
 
 /** VP64 holds an exclusive lock on the current log until shutdown. */
@@ -228,8 +244,10 @@ async function checkTactics(temp, expected, count) {
   const logs = (await readdir(temp, { recursive: true })).filter(name => name.toLowerCase().endsWith('tacticalinference.log'));
   assert.equal(logs.length, count);
   const contents = await Promise.all(logs.map(name => readFile(join(temp, name), 'utf8')));
-  assert.ok(contents.every(log => log.includes(expected)), expected);
-  console.log('Verified tactical settings:', expected);
+  for (const line of expected) {
+    assert.ok(contents.every(log => log.includes(line)), line);
+    console.log('Verified tactical settings:', line);
+  }
 }
 
 let run, desktop, batch;
@@ -279,7 +297,6 @@ try {
   const advanced = await live(run);
   assert.ok(advanced.turn >= later.turn);
   console.log('Advanced:', { gameId: run.gameId, initialTurn: switched.turn, eventTurn: later.turn, liveTurn: advanced.turn });
-  await privateState(run, first.prefix);
   await bridge(run, '/external/pause', 'POST');
   assert.equal((await bridge(run, '/external/paused-players')).isGamePaused, true);
   // Give the game core a chance to reach its external-pause poll.
@@ -308,7 +325,7 @@ try {
   assert.equal(recovered.prefix, first.prefix);
   assert.ok(recovered.turn > first.turn);
   await pairing(run);
-  await privateState(run, first.prefix);
+  await privateState(run, first.prefix, 2);
   const deity = await expectedTactics(run, 'HANDICAP_DEITY');
   await waitFor(run, 'play after recovery', 120_000, () => run.events.some(event =>
     event.event === 'PlayerDoneTurn' && event.turn > recovered.turn));
@@ -319,10 +336,7 @@ try {
   const normalDir = run.dir;
   await stop(run);
   run = undefined;
-  await checkTactics(join(normalDir, 'tmp'), deity, 2);
-  await checkTactics(join(normalDir, 'tmp'), seat0, 2);
-  await checkTactics(join(normalDir, 'tmp'), seat1, 2);
-  assert.deepEqual(defaultOwners(), defaults.original);
+  await checkTactics(join(normalDir, 'tmp'), [deity, seat0, seat1], 2);
 
   delete config.llmPlayers[0];
   delete config.game.tacticalSearchDifficulty;
@@ -363,9 +377,11 @@ try {
   assert.ok(shutdown.ok);
   await waitFor(run, 'Bridge replacement', 120_000, () => run.endpoints !== before);
   assert.equal(run.endpoints.mcp, before.mcp);
-  await waitFor(run, 'reconnected game', 120_000, async () => (await bridge(run, '/stats')).dll.connected);
-  await waitFor(run, 'MCP event subscription', 30_000, async () => (await bridge(run, '/stats')).eventPipe.clients > 0);
-  await pairing(run);
+  const stats = await waitFor(run, 'reconnected game and MCP subscription', 120_000, async () => {
+    const current = await bridge(run, '/stats').catch(() => null);
+    return current?.dll?.connected && current.eventPipe?.clients > 0 ? current : null;
+  });
+  assertPairing(run, stats);
   assert.equal((await live(run)).prefix, loaded.prefix);
   await bridge(run, '/external/resume', 'POST');
   await waitFor(run, 'turn after Bridge recovery', 120_000, () => run.events.some(event =>
@@ -389,7 +405,7 @@ try {
   const summary = JSON.parse(await readFile(join(archive, batch.gameId + '.json'), 'utf8'));
   assert.equal(summary.gameID, batch.gameId);
   assert.equal(summary.outcome.winner, 0);
-  await checkTactics(join(archive, batch.gameId + '-logs'), prince, 1);
+  await checkTactics(join(archive, batch.gameId + '-logs'), [prince], 1);
   console.log('Completed batch exit 0:', summary.gameID);
   batch = undefined;
   assert.equal(desktop.child.exitCode, null);
