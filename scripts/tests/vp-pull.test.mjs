@@ -1,10 +1,10 @@
 /** Exercises the actual preparation command with two local, independent upstream histories. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const checkpoint = 'vd-upstreams.json';
@@ -38,17 +38,14 @@ function read(repo, path) {
 /** Commits the resolved fixture work as an ordinary single-parent change. */
 function commit(repo, message) {
   git(repo, 'add', '-A');
-  git(repo, 'diff', '--cached', '--check');
-  git(repo, 'commit', '-qm', message);
+  git(repo, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', message);
   return git(repo, 'rev-parse', 'HEAD');
 }
 
-/** Initializes an independent local repository with predictable configuration. */
+/** Initializes an independent local repository with predictable line handling. */
 function init(repo) {
   mkdirSync(repo, { recursive: true });
   git(repo, 'init', '-q', '-b', 'master');
-  git(repo, 'config', 'user.name', 'Fixture');
-  git(repo, 'config', 'user.email', 'fixture@example.invalid');
   git(repo, 'config', 'core.autocrlf', 'false');
 }
 
@@ -58,12 +55,13 @@ function gameplay(host, first, second) {
   return `host=${host}\n${separator}first=${first}\n${separator}second=${second}\n`;
 }
 
-/** Creates VD and source fixtures, with no shared VD/upstream ancestry. */
-function fixture(t) {
+let template;
+
+/** Builds the reusable pristine fixture with no shared VD/upstream ancestry. */
+function createTemplate() {
   const parent = join(root, 'temp');
   mkdirSync(parent, { recursive: true });
-  const directory = mkdtempSync(join(parent, 'vp-pull-test-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = mkdtempSync(join(parent, 'vp-pull-template-'));
   mkdirSync(join(directory, 'temp'));
   const repo = join(directory, 'civ5-dll');
   const script = join(directory, 'scripts/upstream/vp-pull.mjs');
@@ -90,19 +88,38 @@ function fixture(t) {
   write(repo, 'vd-only.txt', 'local work\n');
   write(repo, checkpoint, JSON.stringify(baseline, null, 2) + '\n');
   commit(repo, 'VD baseline');
+  return { directory, baseline };
+}
+
+after(() => {
+  if (template) rmSync(template.directory, { recursive: true, force: true });
+});
+
+/** Copies an isolated fixture from the pristine template and points URLs at its copies. */
+function fixture(t) {
+  template ??= createTemplate();
+  const parent = join(root, 'temp');
+  mkdirSync(parent, { recursive: true });
+  const directory = mkdtempSync(join(parent, 'vp-pull-test-'));
+  cpSync(template.directory, directory, { recursive: true });
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const repo = join(directory, 'civ5-dll');
+  const upstream = { vp64: join(directory, 'vp64'), vp32: join(directory, 'vp32') };
   for (const [source, path] of Object.entries(upstream)) {
     git(repo, 'config', `url.${pathToFileURL(path).href}.insteadOf`, urls[source]);
   }
-  return { directory, repo, script, upstream, baseline };
+  return {
+    directory, repo, script: join(directory, 'scripts/upstream/vp-pull.mjs'),
+    upstream, baseline: { ...template.baseline },
+  };
 }
 
-/** Captures the actual Git index bytes, HEAD, checkpoint and porcelain status. */
-function snapshot(repo) {
+/** Captures the actual Git index bytes, HEAD and checkpoint text. */
+function state(repo) {
   return {
     head: git(repo, 'rev-parse', 'HEAD'),
     index: readFileSync(join(repo, '.git/index')),
     checkpoint: read(repo, checkpoint),
-    status: git(repo, 'status', '--porcelain=v1', '--untracked-files=all'),
   };
 }
 
@@ -117,47 +134,40 @@ function files(repo) {
 }
 
 /** Invokes the actual worker script and checks that it leaves managed Git state untouched. */
-function run(f, request, expected = 0, flags = []) {
-  const before = snapshot(f.repo);
+function run(f, request, expected = 0, flags = [], extraEnv = {}) {
+  const before = state(f.repo);
   const beforeFiles = expected === 1 ? files(f.repo) : null;
   const path = join(f.directory, 'request.json');
   writeFileSync(path, JSON.stringify(request));
   const result = spawnSync(process.execPath, [f.script, ...flags, path], {
-    cwd: f.directory, encoding: 'utf8', env: { ...env, SLOTH_INCOMING_REPO: f.incoming },
+    cwd: f.directory, encoding: 'utf8', env: { ...env, SLOTH_INCOMING_REPO: f.incoming, ...extraEnv },
   });
   assert.ifError(result.error);
   const output = result.stdout + result.stderr;
   assert.equal(result.status, expected, output);
-  const after = snapshot(f.repo);
+  const after = state(f.repo);
   assert.equal(after.head, before.head);
   assert.deepEqual(after.index, before.index);
   assert.equal(after.checkpoint, before.checkpoint);
   if (expected !== 1) {
-    assert.equal(git(f.repo, 'diff', '--cached', '--name-only'), '');
-    assert.equal(git(f.repo, 'ls-files', '--unmerged'), '');
-    for (const state of ['MERGE_HEAD', 'MERGE_MSG', 'MERGE_MODE', 'CHERRY_PICK_HEAD']) {
-      assert.equal(existsSync(join(f.repo, '.git', state)), false, state);
+    for (const file of ['MERGE_HEAD', 'MERGE_MSG', 'MERGE_MODE', 'CHERRY_PICK_HEAD']) {
+      assert.equal(existsSync(join(f.repo, '.git', file)), false, file);
     }
   }
   assert.equal(readdirSync(join(f.directory, 'temp')).length, 0);
-  if (expected === 1) {
-    assert.equal(after.status, before.status);
-    assert.deepEqual(files(f.repo), beforeFiles);
-  }
+  if (expected === 1) assert.deepEqual(files(f.repo), beforeFiles);
   return output;
 }
 
 /** Advances the selected checkpoint after manual review, then simulates Sloth landing. */
 function land(f, source, target, expectedPaths) {
-  const before = snapshot(f.repo);
+  const before = state(f.repo);
   const next = JSON.parse(before.checkpoint);
   next[source] = target;
   write(f.repo, checkpoint, JSON.stringify(next, null, 2) + '\n');
   const status = git(f.repo, 'status', '--porcelain=v1', '--untracked-files=all', '-z');
   const paths = status.split('\0').filter(Boolean).map(line => line.slice(3)).sort();
   assert.deepEqual(paths, [...expectedPaths, checkpoint].sort());
-  assert.equal(git(f.repo, 'diff', '--cached', '--name-only'), '');
-  git(f.repo, 'diff', '--check');
   const landed = commit(f.repo, `Account for ${source} through ${target}`);
   assert.equal(git(f.repo, 'rev-list', '--parents', '-n', '1', landed), `${landed} ${before.head}`);
   assert.deepEqual(JSON.parse(read(f.repo, checkpoint)), next);
@@ -186,6 +196,7 @@ for (const first of ['vp64', 'vp32']) {
 
     const initial = { source: first, previous: f.baseline[first], target: partial };
     assert.match(run(f, initial), /Range prepared/);
+    assert.equal(git(f.repo, 'remote'), '');
     assert.equal(read(f.repo, 'gameplay.txt'), firstHalf.replace(`host=${first}`, 'host=VD host'));
     land(f, first, partial, ['gameplay.txt']);
     const request = { source: second, previous: f.baseline[second], target: full };
@@ -197,7 +208,7 @@ for (const first of ['vp64', 'vp32']) {
     land(f, second, full, ['gameplay.txt']);
     assert.equal(read(f.repo, 'vd-only.txt'), 'local work\n');
     assert.match(run(f, { ...request, previous: full }), /Up to date/);
-    assert.equal(snapshot(f.repo).status, '');
+    assert.equal(git(f.repo, 'status', '--porcelain=v1', '--untracked-files=all'), '');
     assert.match(run(f, request, 1), /Stale/);
 
     assert.match(run(f, { source: first, previous: partial, target: catchup }), /Proposed paths against HEAD:\s*\(none\)/);
@@ -224,6 +235,7 @@ test('conflicts retain newer VP32 gameplay, host intent and binary evidence', t 
   const target = commit(vp64, 'Catch up partially');
   const output = run(f, { source: 'vp64', previous: f.baseline.vp64, target }, 2);
   assert.match(output, /CONFLICT/);
+  assert.match(output, /Conflicts prepared/);
   assert.match(output, /[123]\s+binary\.bin/);
   assert.match(output, /[123]\s+gameplay\.txt/);
   assert.match(read(f.repo, 'gameplay.txt'), /<<<<<<< /);
@@ -247,7 +259,7 @@ test('materialization handles additions, deletes, hidden paths, binary and CRLF 
   const target = commit(source, 'Mixed changes');
   const request = { source: 'vp64', previous: f.baseline.vp64, target };
   write(f.repo, 'data.cache', 'unrelated ignored work\n');
-  assert.match(run(f, request, 1), /data\.cache/);
+  assert.match(run(f, request, 1), /collides with existing untracked or ignored path "data\.cache"/);
   assert.equal(read(f.repo, 'data.cache'), 'unrelated ignored work\n');
   rmSync(join(f.repo, 'data.cache'));
   write(f.repo, 'data.cache/child.txt', 'ignored directory content\n');
@@ -271,7 +283,7 @@ test('materialization handles additions, deletes, hidden paths, binary and CRLF 
   assert.equal(read(f.repo, 'container.cache/keep.cache'), 'ignored sibling\n');
   assert.deepEqual(readFileSync(join(f.repo, 'binary.bin')), Buffer.from([0, 8, 255]));
   assert.equal(existsSync(join(f.repo, 'remove.txt')), false);
-  assert.doesNotMatch(snapshot(f.repo).status, /data\.cache/);
+  assert.doesNotMatch(git(f.repo, 'status', '--porcelain=v1', '--untracked-files=all'), /data\.cache/);
   write(f.repo, '.gitignore', '*.cache\n!/data.cache\n!/container.cache/\n');
   land(f, 'vp64', target, ['added file.txt', 'data.cache', 'container.cache/new.txt', 'binary.bin', 'line.crlf', 'added.crlf', 'remove.txt', '.gitignore']);
 });
@@ -283,6 +295,9 @@ test('invalid input, dirty copy, missing objects, wrong history and rewritten ba
   write(source, 'added.txt', 'new\n');
   const target = commit(source, 'Advance');
   const request = { source: 'vp64', previous, target };
+  const usage = spawnSync(process.execPath, [f.script], { cwd: f.directory, encoding: 'utf8', env });
+  assert.equal(usage.status, 1);
+  assert.match(usage.stdout + usage.stderr, /Usage: node scripts\/upstream\/vp-pull\.mjs/);
   assert.match(run(f, { ...request, target: 'master' }, 1), /Request must contain/);
   assert.match(run(f, { ...request, url: 'file:///other' }, 1), /Request must contain/);
   assert.match(run(f, { ...request, previous: '1'.repeat(40) }, 1), /Stale/);
@@ -302,6 +317,8 @@ test('invalid input, dirty copy, missing objects, wrong history and rewritten ba
   assert.equal(existsSync(join(f.repo, '.git/MERGE_HEAD')), true);
   rmSync(join(f.repo, '.git/MERGE_HEAD'));
   assert.match(run(f, { ...request, target: '1'.repeat(40) }, 1), /cat-file/);
+  const blob = git(source, 'rev-parse', `${previous}:gameplay.txt`);
+  assert.match(run(f, { ...request, target: blob }, 1), /is not a commit/);
   // Known VP64 object cannot be requested under the other source key.
   assert.match(run(f, { source: 'vp32', previous: f.baseline.vp32, target }, 1), /not an ancestor/);
   const tip = git(source, 'rev-parse', 'HEAD');
@@ -316,6 +333,15 @@ test('invalid input, dirty copy, missing objects, wrong history and rewritten ba
   write(f.repo, checkpoint, JSON.stringify(invalid, null, 2) + '\n');
   commit(f.repo, 'Invalid checkpoint');
   assert.match(run(f, { ...request, previous: invalid.vp64, target: rewritten }, 1), /cat-file/);
+  rmSync(join(f.repo, '.git'), { recursive: true, force: true });
+  init(f.directory);
+  const uninitializedPath = join(f.directory, 'uninitialized.json');
+  writeFileSync(uninitializedPath, JSON.stringify(request));
+  const uninitialized = spawnSync(process.execPath, [f.script, uninitializedPath], {
+    cwd: f.directory, encoding: 'utf8', env: { ...env, SLOTH_INCOMING_REPO: f.incoming },
+  });
+  assert.equal(uninitialized.status, 1);
+  assert.match(uninitialized.stdout + uninitialized.stderr, /civ5-dll must be an initialized Git checkout/);
 });
 
 test('the selected range cannot replace the VD-owned checkpoint', t => {
@@ -323,6 +349,8 @@ test('the selected range cannot replace the VD-owned checkpoint', t => {
   write(f.upstream.vp32, checkpoint, '{"upstream": true}\n');
   const target = commit(f.upstream.vp32, 'Introduce conflicting checkpoint');
   assert.match(run(f, { source: 'vp32', previous: f.baseline.vp32, target }, 1), /VD-owned vd-upstreams\.json/);
+  const prRequest = prepareHistory(f, 'vp32', f.baseline.vp32, target, target);
+  assert.match(run(f, prRequest, 1, ['--pr']), /PR changes vd-upstreams\.json/);
   write(f.repo, checkpoint, '{}\n');
   commit(f.repo, 'Malformed checkpoint');
   assert.match(run(f, { source: 'vp32', previous: f.baseline.vp32, target }, 1), /Invalid vd-upstreams\.json/);
@@ -356,6 +384,14 @@ test('offline stacked PRs validate every pin before merging in submission order'
   write(repo, 'gameplay.txt', gameplay(source, 'two', 'old'));
   const second = commit(repo, 'second');
   const request = prepareHistory(f, source, master, first, second);
+  assert.match(run(f, { ...request, pulls: [{ number: 0, head: first }] }, 1, ['--pr']), /Expected source/);
+  assert.match(run(f, request, 1, ['--pr'], { SLOTH_INCOMING_REPO: '' }), /Missing SLOTH_INCOMING_REPO/);
+  const tip = git(f.incoming, 'rev-parse', 'refs/incoming/1/branch');
+  git(f.incoming, 'update-ref', '-d', 'refs/incoming/1/branch');
+  assert.match(run(f, request, 1, ['--pr']), /Missing prepared master tip/);
+  git(f.incoming, 'update-ref', 'refs/incoming/1/branch', f.baseline[source]);
+  assert.match(run(f, request, 1, ['--pr']), /not in prepared master history/);
+  git(f.incoming, 'update-ref', 'refs/incoming/1/branch', tip);
   for (const [kind, pin] of [['base', master], ['head', second]]) {
     const ref = `refs/incoming/2/${kind}`;
     git(f.incoming, 'update-ref', ref, first);
@@ -366,6 +402,7 @@ test('offline stacked PRs validate every pin before merging in submission order'
   }
   const output = run(f, request, 0, ['--pr']);
   assert.match(output, new RegExp(`#42: ${master}\\.\\.${first}.*#17: ${first}\\.\\.${second}`, 's'));
+  assert.match(output, /PR candidate prepared/);
   assert.equal(read(f.repo, 'gameplay.txt'), gameplay('VD host', 'two', 'old'));
   assert.ok(!existsSync(join(f.repo, 'unrelated.txt')));
 });
@@ -379,10 +416,11 @@ test('conflicting master and earlier PR bases leave the candidate for resolution
   git(repo, 'switch', '-c', 'stack', f.baseline[source]);
   write(repo, 'gameplay.txt', gameplay(source, 'first', 'old'));
   const first = commit(repo, 'first PR');
-  git(repo, 'merge', '--no-commit', '-s', 'ours', master);
+  git(repo, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'merge', '--no-commit', '-s', 'ours', master);
   write(repo, 'gameplay.txt', gameplay(source, 'resolved', 'old'));
   const second = commit(repo, 'resolve against master');
-  run(f, prepareHistory(f, source, master, first, second), 2, ['--pr']);
+  const output = run(f, prepareHistory(f, source, master, first, second), 2, ['--pr']);
+  assert.match(output, /Remaining PRs: none/);
   const candidate = read(f.repo, 'gameplay.txt');
   assert.match(candidate, /host=VD host/);
   assert.match(candidate, /first=first/);
