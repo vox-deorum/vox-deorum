@@ -26,7 +26,7 @@ Prose stays in the files. `getSystem` passes only data and flags:
 
 | Template | Data passed |
 | --- | --- |
-| Simple, briefed, staffed, and learned strategists | `flavor` (Flavor or Strategy mode, read by `shared/decision`), plus `episodes` for the learned strategist |
+| Simple, briefed, staffed, and learned strategists | `flavor` (Flavor or Strategy mode, read by `shared/decision`), plus `fileMode` for the simple strategist and `episodes` for the learned strategist |
 | Diplomat and spokesperson | `user`, and a `teammate` section |
 | Negotiator | `leader`, `civilization`, a `teammate` section, and `coopWarLabel` (the joint-war term name from the deal schema) |
 | Diplomatic analyst and summarizer | `leader` and `civilization` |

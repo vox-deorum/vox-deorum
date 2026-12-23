@@ -40,7 +40,7 @@ export class SimpleStrategist extends SimpleStrategistBase {
    * Gets the system prompt for the strategist
    */
   public async getSystem(parameters: StrategistParameters, _input: unknown, context: VoxContext<StrategistParameters>): Promise<string> {
-    return renderSystemPrompt(context, 'simple-strategist', { flavor: parameters.mode === "Flavor" });
+    return renderSystemPrompt(context, 'simple-strategist', { flavor: parameters.mode === "Flavor", fileMode: fileMode(context) });
   }
   
   /**
