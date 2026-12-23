@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { apiProxy } from './vite-proxy.js'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -28,11 +29,6 @@ export default defineConfig({
       'Pragma': 'no-cache',
       'Expires': '0'
     },
-    proxy: {
-      '/api': {
-        target: `http://127.0.0.1:${parseInt(process.env.WEBUI_PORT || '5555')}`,
-        changeOrigin: true,
-      },
-    },
+    proxy: apiProxy(),
   },
 })
