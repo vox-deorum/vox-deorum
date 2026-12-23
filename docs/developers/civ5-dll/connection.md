@@ -275,7 +275,7 @@ Two controls pace the game for the bridge. Both are per-connection and reset whe
 
 | Control | Messages | Effect | Reset on disconnect |
 | --- | --- | --- | --- |
-| Paused players | `pause_player`, `unpause_player`, `clear_paused_players` | Holds a player's turn while an external agent decides for that player, so the built-in AI does not act. `CvGame::update` skips turn advancement and automoves for a paused active player, while the rest of the update keeps the UI and pumps running. | The paused set is cleared. |
+| Paused players | `pause_player`, `unpause_player`, `clear_paused_players` | The game skips turn advancement and automoves for a paused active player. The AI also skips that player's initial ideology choice, including a queued first tenet, while the pause is in effect. If the choice is still open at turn end, the AI checks again before `PlayerDoneTurn`. The UI and bridge keep running. | The paused set is cleared. |
 | Production mode | `set_production_mode` | Throttles AI turns with a 5 s cooldown (`AI_TURN_COOLDOWN_MS`) so the agents' visual capture pipeline can keep up. | Production mode turns off and an active cooldown is cancelled. |
 
 ## Where this connects next

@@ -24,6 +24,8 @@ Before adoption, `get-options` lists level 1 tenets when ideology is due, when t
 
 Send an option labeled `First Tenet of Ideology` to `set-policy`. When ideology unlocks, the game adopts the tenet's branch and spends the first free tenet on that pick. The normal policy stays queued. Choose another first tenet to replace the pick. If the player has already adopted an ideology, `set-policy` rejects a submission carrying the first-tenet label.
 
+While the bridge has paused a player, the AI defers that player's initial ideology choice. At the end of the player's turn, before `PlayerDoneTurn`, the AI retries any choice the pause held. It uses the latest eligible first tenet or applies the usual one-turn wait and fallback. The retry leaves the normal policy queue alone.
+
 ## Visibility
 
 Neither tool changes flavors or diplomatic opinions or fires a game event when it queues a choice. Other civilizations see the results through normal game visibility once research starts or a policy is adopted.
