@@ -53,7 +53,7 @@ class ProcessManager {
 
   /** Keep launcher exit keys alongside the strategist's own raw keyboard controls. */
   listenForExit(mode: string) {
-    if (process.stdin.isTTY && !process.env.CI && !process.env.VD_ISOLATED_RUN_DIR) {
+    if (process.stdin.isTTY && !process.env.CI) {
       const headless = mode === 'headless';
       const desktop = ['webui', 'start', 'strategist'].includes(mode);
       logger.info(headless ? 'Q: exit Vox Deorum and close this headless game.'
@@ -143,8 +143,7 @@ class ProcessManager {
       const { finishStoppedInstance } = await import('../../game/instance.js');
       try { finishStoppedInstance(process.env.VD_INSTANCE_DIR!); }
       catch (error) { logger.warn('Could not clean launch files', error); }
-      if (process.exitCode && process.stdin.isTTY && !process.env.CI && !process.env.VD_ISOLATED_RUN_DIR &&
-          process.env.VD_LAUNCH_MODE !== 'headless') {
+      if (process.exitCode && process.stdin.isTTY && !process.env.CI && process.env.VD_LAUNCH_MODE !== 'headless') {
         const { createInterface } = await import('node:readline/promises');
         const terminal = createInterface({ input: process.stdin, output: process.stderr });
         await terminal.question('Press Enter to close.');

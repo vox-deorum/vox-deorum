@@ -23,6 +23,7 @@ class Child extends EventEmitter {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.doUnmock('node:net');
   vi.doUnmock('node:fs/promises');
@@ -93,9 +94,11 @@ it('keeps a failed MCP start visible after unwind and excludes error details fro
   expect(decodeURIComponent(issue.search)).not.toMatch(/secret|private|config/);
 });
 
-it('rebinds surviving MCP, exhausts Bridge alone and stops only the selected launch', async () => {
+it.each(['interactive', 'unattended'])('rebinds MCP and handles Bridge exhaustion in an %s headless launch', async kind => {
   vi.stubEnv('VD_LAUNCH_MODE', 'headless');
-  vi.stubEnv('CI', 'true');
+  vi.stubEnv('CI', kind === 'unattended' ? 'true' : undefined);
+  const terminal = Object.create(process.stdin, { isTTY: { value: true } });
+  vi.spyOn(process, 'stdin', 'get').mockReturnValue(terminal);
   vi.stubEnv('gamepipe_ID', '');
   vi.stubEnv('gamepipe_TCP_PORT', '');
   vi.stubEnv('VOX_DEORUM_PAUSE_MUTEX_NAME', '');
@@ -120,12 +123,14 @@ it('rebinds surviving MCP, exhausts Bridge alone and stops only the selected lau
       children[index].disconnect();
       await vi.waitFor(() => expect(runtime.serviceStatus().repairing).toBe(false));
     }
-    expect(failure).toHaveBeenCalledOnce();
+    expect(failure).toHaveBeenCalledTimes(kind === 'unattended' ? 1 : 0);
     expect(runtime.launchServices(false)).toMatchObject({ retry: 'Bridge', bridge: 'Stopped', mcp: 8102 });
     expect(children).toHaveLength(5);
     expect(survivor.exitCode).toBeNull();
-    runtime.retryService();
-    await vi.waitFor(() => expect(runtime.serviceStatus().bridge).toBe(8106));
+    if (kind === 'interactive') {
+      runtime.retryService();
+      await vi.waitFor(() => expect(runtime.serviceStatus().bridge).toBe(8106));
+    }
   } finally {
     await runtime.stopServices();
   }

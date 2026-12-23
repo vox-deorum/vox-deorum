@@ -273,7 +273,7 @@ async function repair() {
         exhausted = true;
         const reason = 'Could not restore ' + (service === bridge ? 'Bridge' : 'MCP');
         if (process.stdin.isTTY && !process.env.CI &&
-            ['webui', 'start', 'strategist'].includes(mode!)) {
+            ['webui', 'start', 'strategist', 'headless'].includes(mode!)) {
           reportFailure(true);
           logger.error('R: retry. Q: exit.');
         } else if (failed) failed(reason);

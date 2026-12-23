@@ -97,7 +97,7 @@ Vox Agents binds the dashboard first. Use the address in the console. The dashbo
 - A game command starts Bridge and MCP immediately. The main dashboard waits for a live action or the desktop DLL pipe. A second desktop controller reports the first dashboard's address.
 - Each headless command has private game transport and keeps logs, saves and working data under its own `temp\instances\<id>` folder. Use `--load` for the latest eligible save or `--load "C:\Games\Example.Civ5Save"` for a specific one.
 
-In the dashboard or strategist console press Q to exit or K to also force-close the controlled desktop game. Confirm with Y. K checks the game process before closing it and reports when it cannot verify or close the game. Either choice stops this launch's headless game. A completed batch stops MCP and Bridge and returns 0 without prompting.
+In the dashboard or strategist console, press Q to exit and leave the desktop game running, or K to exit and ask Civilization V to close. Confirm with Y. Vox Agents verifies the game process before sending the request and reports if it cannot identify the game or the game stays open. Either choice stops this launch's headless game. A completed batch stops MCP and Bridge and returns 0 without prompting.
 
 The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the first launch builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the dashboard under `temp/launch-build/`. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder. The lock ends before services start.
 
@@ -110,6 +110,8 @@ Finish the matching Release build in a separate checkout before starting a [game
 ```powershell
 .\scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1
 ```
+
+For an unattended batch, set `$env:CI = '1'` in PowerShell or redirect standard input so the launch exits with an error instead of waiting for a retry if Bridge or MCP runs out of restarts.
 
 Each launch owns its services, endpoints and `temp/instances/<id>` files. Add `--load "F:\saves\game.Civ5Save"` to copy a specific unfinished game privately. Use an explicit file for checks because bare `--load` also considers desktop saves. If the path is too long, shorten the checkout or file name. Press Q to stop this session. A completed batch stops its services and exits with code 0. Check the instance logs after a failure.
 

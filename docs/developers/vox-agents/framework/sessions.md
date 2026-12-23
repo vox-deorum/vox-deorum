@@ -51,7 +51,7 @@ Three registries connect the parts of the process:
 
 ## Service recovery on Windows
 
-Vox Agents keeps one restart history per child. For example, when Bridge exits it tries the previous port first, gives MCP the new address over IPC and replaces the MCP client session and event stream. MCP stays up. After three automatic starts within five minutes, press R in an interactive desktop console to retry or Q to exit. An unattended run shuts down and reports failure.
+Vox Agents keeps one restart history per child. For example, when Bridge exits it tries the previous port first, gives MCP the new address over IPC and replaces the MCP client session and event stream. MCP stays up. After three automatic restarts within five minutes, press R in an interactive desktop or headless game console to retry or Q to exit. For unattended runs, redirect standard input or set `CI=1` so the launch shuts down and reports failure instead of waiting for a choice.
 
 During recovery, strategist seats cancel their old work. Before releasing held turns the session compares the verified game ID and timeline with the live game, checks the headless host when applicable and reads the turn, pause and seat state. A different game stops the session. A game that remains unavailable can enter normal crash recovery.
 
