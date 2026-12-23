@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStandaloneFolders, prepareStandalone, readSaveMods } from '../../../src/game/standalone-config.js';
-import { StandaloneHost } from '../../../src/game/standalone-host.js';
+import { copyInitialSave, StandaloneHost } from '../../../src/game/standalone-host.js';
 import { createInstance, finishInstance, reclaimInstances } from '../../../src/game/instance.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
 import { retentionDefaults } from '../../../src/game/retention.js';
@@ -122,6 +122,7 @@ describe('StandaloneHost', () => {
   it.each([true, false])('copies the selected input once and recovers only A with a newer B (explicit=%s)', async explicit => {
     const { root, env } = createInstance(userDir, true);
     for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+    const privateSaveDir = join(env.DB_DOCUMENTS_PATH!, 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single');
     const source = await save('A.Civ5Save', 1);
     if (explicit) {
       vi.stubEnv('VD_LOAD_SAVE', source);
@@ -134,7 +135,7 @@ describe('StandaloneHost', () => {
     }
     await host.startGame('LoadGame.lua');
     const first = vi.mocked(prepareStandalone).mock.lastCall![0];
-    expect(first.loadSave).toBe(join(first.autosaveDir, '..', 'A.Civ5Save'));
+    expect(first.loadSave).toBe(join(privateSaveDir, basename(source)));
     expect(first.gameData.dir).toBe(join(root, 'runs', host.prefix));
     child.emit('close', 1);
     await writeFile(source, 'changed');
@@ -328,6 +329,41 @@ describe('StandaloneHost', () => {
     expect(spawn).not.toHaveBeenCalled();
   });
 
+  it('refuses an invalid initial save and copies a valid one into the private save folder', async () => {
+    const { root: instanceRoot } = createInstance(userDir, true);
+    const saveDir = join(userDir, 'private', 'ModdedSaves', 'single');
+    await mkdir(saveDir, { recursive: true });
+    vi.stubEnv('VD_INSTANCE_DIR', instanceRoot);
+    const missing = await copyInitialSave(instanceRoot, saveDir).catch((error: Error) => error.message);
+    expect(missing).toMatch(/checkpoint/i);
+    expect(missing).toContain('--load');
+    const victory = await save('VD-finished-Victory.Civ5Save', 1);
+    const invalid = await copyInitialSave(instanceRoot, saveDir, victory).catch((error: Error) => error.message);
+    expect(invalid).toContain(victory);
+    expect(invalid).toMatch(/empty/i);
+    const valid = await save('AutoSave.Civ5Save', 2);
+    expect(await copyInitialSave(instanceRoot, saveDir, valid)).toBe(join(saveDir, 'AutoSave.Civ5Save'));
+    expect(await readFile(join(saveDir, 'AutoSave.Civ5Save'), 'utf8')).toBe('CIV5');
+    const longName = 'a'.repeat(80) + '.Civ5Save';
+    const longSource = join(userDir, longName);
+    await writeFile(longSource, 'CIV5');
+    const longDir = join(userDir, 'p'.repeat(160));
+    const tooLong = await copyInitialSave(instanceRoot, longDir, longSource).catch((error: Error) => error.message);
+    expect(tooLong).toContain(join(longDir, longName));
+    expect(tooLong).toMatch(/save name/i);
+  });
+
+  it('returns false while a game is running or the host is closing', async () => {
+    await host.startGame('StartGame.lua');
+    expect(await host.startGame('StartGame.lua')).toBe(false);
+    expect(prepareStandalone).toHaveBeenCalledOnce();
+    expect(spawn).toHaveBeenCalledOnce();
+    await host.close(async () => child.emit('close', 0));
+    expect(await host.startGame('StartGame.lua')).toBe(false);
+    expect(prepareStandalone).toHaveBeenCalledOnce();
+    expect(spawn).toHaveBeenCalledOnce();
+  });
+
   it('never falls back to another game after a fresh start', async () => {
     await host.startGame('StartGame.lua');
     child.emit('close', 1);
@@ -444,11 +480,13 @@ describe('StandaloneHost', () => {
   });
 
   it('starts no game and keeps no snapshot when the game data cannot be prepared', async () => {
+    const error = new GameDataError('Game data: test preparation failure');
     vi.mocked(ensureGameData).mockImplementationOnce(async destination => {
       await mkdir(destination, { recursive: true });
-      throw new GameDataError('Game data: Vox Deorum is not enabled in Civ V\'s Mods menu.');
+      throw error;
     });
-    await expect(host.startGame('StartGame.lua')).rejects.toBeInstanceOf(GameDataError);
+    const failure = host.startGame('StartGame.lua');
+    await expect(failure).rejects.toBe(error);
     expect(spawn).not.toHaveBeenCalled();
     expect(prepareStandalone).not.toHaveBeenCalled();
     expect(existsSync(join(portableLayout().runs, host.prefix))).toBe(false);

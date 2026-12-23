@@ -136,13 +136,13 @@ describe('StandaloneHost under Wine', () => {
     await host.startGame('StartGame.lua');
     const options = vi.mocked(prepareStandalone).mock.lastCall![0];
     const snapshot = join(portable.runs, host.prefix);
-    expect(options.preparedGame).toBeUndefined();
     expect(options.gameData).toEqual({ dir: snapshot, saveMods });
-    expect((await readdir(snapshot)).sort()).toEqual([gameplayFile, localizationFile, 'manifest.json', 'game'].sort());
-    expect(JSON.parse(await readFile(join(snapshot, 'manifest.json'), 'utf8')).fingerprint).toBe(fingerprint);
+    expect(await options.toGamePaths!(['/a b/c'])).toEqual(['Z:\\a b\\c']);
+    expect((await readdir(snapshot)).sort())
+      .toEqual([gameplayFile, localizationFile, gameDataManifestFile, 'game'].sort());
+    expect(JSON.parse(await readFile(join(snapshot, gameDataManifestFile), 'utf8')).fingerprint).toBe(fingerprint);
     expect(await readFile(join(snapshot, 'game', 'Assets', 'DLC', 'VoxDeorum', 'VD.Civ5Pkg'), 'utf8'))
       .toBe('<Priority>9999</Priority>');
-    expect(await options.toGamePaths!(['/a b/c'])).toEqual(['Z:\\a b\\c']);
     const [command, args, spawnOptions] = vi.mocked(spawn).mock.lastCall!;
     expect(command).toBe('wine');
     expect(args).toEqual(['Z:\\vd root\\VP64Server.exe', '--config', 'Z:\\run dir\\server.cfg']);
@@ -159,23 +159,34 @@ describe('StandaloneHost under Wine', () => {
     const first = vi.mocked(prepareStandalone).mock.lastCall![0];
     const snapshot = join(portable.runs, host.prefix);
     expect(first.gameData).toEqual({ dir: snapshot, saveMods });
-    expect(await readFile(join(snapshot, gameplayFile))).toBeDefined();
 
     // The shipped folder changing or disappearing must not affect a recovery.
     await rm(join(testRoot, 'temp', 'gamedata'), { recursive: true, force: true });
     const exited = new Promise(done => host.onGameExit(() => done(undefined)));
     child.emit('close', 1);
     await exited;
-    expect(await host.startGame('StartGame.lua')).toBe(true);
+    const autosave = join(userDir, 'ModdedSaves', 'single', 'auto');
+    await mkdir(autosave, { recursive: true });
+    const checkpoint = join(autosave, `${host.prefix}-1.Civ5Save`);
+    await writeFile(checkpoint, saveWithMods([
+      { id: 'd1b6328c-ff44-4b0d-aad7-c657f83610cd', version: 152, name: '(1) Community Patch' },
+    ]));
+    expect(await host.startGame('LoadGame.lua')).toBe(true);
     const second = vi.mocked(prepareStandalone).mock.lastCall![0];
+    expect(second.loadSave).toBe(checkpoint);
     expect(second.gameData).toEqual({ dir: snapshot, saveMods });
-    expect(second.gameData).toBe(first.gameData);
     expect(spawn).toHaveBeenCalledTimes(2);
     expect(await readFile(join(snapshot, 'game', 'Assets', 'DLC', 'VoxDeorum', 'VD.Civ5Pkg'), 'utf8'))
       .toBe('<Priority>9999</Priority>');
+    const db = new Database(join(snapshot, gameplayFile), { readonly: true });
+    try {
+      expect(db.prepare("SELECT Value FROM CustomModOptions WHERE Name = 'IPC_CHANNEL'").pluck().get()).toBe(1);
+    } finally {
+      db.close();
+    }
   });
 
-  it('refuses to start and asks for a re-export when the shipped build is missing or damaged', async () => {
+  it('refuses to start and asks for a re-export when the shipped game data build is missing', async () => {
     await rm(join(testRoot, 'temp', 'gamedata'), { recursive: true, force: true });
     const failure = host.startGame('StartGame.lua');
     await expect(failure).rejects.toBeInstanceOf(GameDataError);
