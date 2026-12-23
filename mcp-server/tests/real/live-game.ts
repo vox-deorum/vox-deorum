@@ -30,23 +30,48 @@ export async function pausedTurn(): Promise<number> {
  * Let a live turn pass before recording a synthetic report. The store's first ordinary event
  * after a connection lifts its resync read cap. A later turn also avoids reusing synthetic IDs
  * when the stdio server is restarted between files.
+ *
+ * Pausing can land on a turn before any player has finished it, leaving the paused live turn
+ * ahead of the event stream. Resume and retry within one deadline until the paused live turn
+ * matches a recorded PlayerDoneTurn.
  */
 export async function advanceToRecordedTurn(): Promise<number> {
   const start = await liveGame(mcpClient);
   expect(start.pausePlayer).not.toBe(-1);
   const from = gameEvents.length;
+  const timeoutMs = 120_000;
+  const deadline = Date.now() + timeoutMs;
+  /** The PlayerDoneTurn events received since this call started, in arrival order. */
+  const completions = () => gameEvents.slice(from)
+    .filter(event => event.event === 'PlayerDoneTurn');
+  let targetTurn = start.turn + 1;
+  let turn = start.turn;
+  let failure: unknown;
   try {
-    await lua(mcpClient, 'Game.SetPausePlayer(-1)', 'client');
-    await waitFor('a recorded later turn', 120_000, () => gameEvents.slice(from)
-      .find(event => event.event === 'PlayerDoneTurn' && event.turn > start.turn));
+    for (;;) {
+      await lua(mcpClient, 'Game.SetPausePlayer(-1)', 'client');
+      await waitFor('a recorded later turn', Math.max(0, deadline - Date.now()), () =>
+        completions().find(event => event.turn >= targetTurn));
+      await lua(mcpClient, `Game.SetPausePlayer(${start.pausePlayer})`, 'client');
+      turn = await pausedTurn();
+      if (turn > start.turn && completions().some(event => event.turn === turn)) break;
+      targetTurn = turn;
+    }
+  } catch (error) {
+    failure = error;
   } finally {
     await lua(mcpClient, `Game.SetPausePlayer(${start.pausePlayer})`, 'client');
   }
-  const turn = await pausedTurn();
+  if (failure !== undefined) {
+    const live = await liveGame(mcpClient);
+    const lastRecorded = completions().at(-1)?.turn;
+    throw new Error(
+      `${failure instanceof Error ? failure.message : String(failure)}; ` +
+      `paused live turn ${live.turn}, last recorded turn ${lastRecorded ?? 'none'}`,
+      { cause: failure },
+    );
+  }
   expect(turn).toBeGreaterThan(start.turn);
-  // Let the event queue catch up to the game before writing a report at its current turn.
-  await waitFor('the paused turn in the event stream', 60_000, () => gameEvents.slice(from)
-    .find(event => event.event === 'PlayerDoneTurn' && event.turn === turn));
   expect(await pausedTurn()).toBe(turn);
   return turn;
 }
