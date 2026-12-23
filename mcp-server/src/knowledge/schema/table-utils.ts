@@ -80,13 +80,19 @@ export async function createTimedKnowledgeIndexes(
 }
 
 /**
- * Creates standard indexes for MutableKnowledge tables
- * Includes one composite index per major civ over ID, Turn, Key, IsLatest and the player column
+ * Index the current version lookup for each write and the visibility queries for each major civ.
  */
 export async function createMutableKnowledgeIndexes(
   db: Kysely<KnowledgeDatabase>,
   tableName: string
 ): Promise<void> {
+  await db.schema
+    .createIndex(`idx_${tableName.toLowerCase()}_key_latest`)
+    .on(tableName)
+    .columns(['Key', 'IsLatest'])
+    .ifNotExists()
+    .execute();
+
   // Create index for owner queries
   for (let i = 0; i < MaxMajorCivs; i++) {
     await db.schema
