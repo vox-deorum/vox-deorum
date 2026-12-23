@@ -105,37 +105,13 @@ Use `scripts\vox-deorum.cmd --rebuild` to force a fresh build, for example after
 
 ### Isolated Windows headless checks
 
-Use a separate checkout to run a private game while another stack holds ports 4000 and 5000. Build the matching [Release DLL and standalone server](../civ5-dll/building.md) there. Do not deploy the test build.
-
-- For built-in AI without model keys, use [`scripts/linux/self-play.json`](../../../scripts/linux/self-play.json). If `vox-agents/configs/self-play.json` is missing, create the folder if needed and copy the starter there. Keep any existing local config. The starter requests 1,000 games, so both checks override it with `--repetition 1`.
-- Choose an unused directory under the checkout's `temp\checks`. Use an absolute local drive path with no junctions or other reparse points from `temp` through the parent directory. The launcher creates the directory and refuses an existing one. Keep the path within 108 characters: recording paths can add 151 more before reaching the game's 259-character limit.
-
-From the checkout root in PowerShell:
+Finish the matching Release build in a separate checkout before starting a [game check](../testing.md#isolated-windows-headless-checks). Leave installed mods and shared experiment outputs unchanged. Use the same command as a player:
 
 ```powershell
-$env:VD_ISOLATED_RUN_DIR = "$PWD\temp\checks\check1"
-scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1
-Remove-Item Env:VD_ISOLATED_RUN_DIR
+.\scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1
 ```
 
-To stop the isolated stack, press **Q** in the launcher or create an empty `stop` file in the run directory from another terminal. A Windows Job Object limits shutdown to the launcher's own processes. The directory keeps diagnostics and private saves. Isolated launches reject `--keep-open` and `--wait`.
-
-**At victory**, both the fresh and resumed games finish their single repetition. Vox Agents exits normally with code 0, and the isolated launcher stops the MCP Server and Bridge Service and exits with code 0. Any other service exit, or a Vox Agents exit with a nonzero code, prints `[ERROR] Isolated run failed: ...` and exits with code 1.
-
-Only one isolated launch can run per checkout. A second launch, including a [real-tier test run](../testing.md#real-tier-tests-with-a-private-headless-game), stops with a busy error. Desktop games, edits to installed mod inputs and shared experiment outputs still require exclusive access.
-
-**Resume a checkpoint.** Replace the example filename with an existing numbered save from `check1` (slots 1 through 5). Before starting services, the launcher copies the file into the new run's private `ModdedSaves\single` folder, leaving the original untouched. Only that copy is available at startup. Crash recovery can use later checkpoints.
-
-```powershell
-$env:VD_ISOLATED_RUN_DIR = "$PWD\temp\checks\resume1"
-$env:VD_ISOLATED_LOAD_SAVE = "$PWD\temp\checks\check1\Documents\My Games\Sid Meier's Civilization 5\ModdedSaves\single\auto\VD-2bc16883-43dc-4f33-933a-669d3759bec4-1.Civ5Save"
-scripts\vox-deorum.cmd strategist --config self-play.json --headless --load --repetition 1
-Remove-Item Env:VD_ISOLATED_RUN_DIR, Env:VD_ISOLATED_LOAD_SAVE
-```
-
-Use `--load` and `VD_ISOLATED_LOAD_SAVE` together. Before creating the run directory, the launcher rejects either one alone, a path other than an absolute local drive path, a missing or empty file, an extension other than `.Civ5Save`, a victory copy (`-Victory.Civ5Save`) or a private copy path longer than 259 characters.
-
-The launcher publishes its private endpoints in `endpoints.json`. See the [check procedure](../testing.md#isolated-windows-headless-checks) for MCP discovery, game readiness and scripted shutdown.
+Each launch owns its services, endpoints and `temp/instances/<id>` files. Add `--load "F:\saves\game.Civ5Save"` to copy a specific unfinished game privately. Use an explicit file for checks because bare `--load` also considers desktop saves. If the path is too long, shorten the checkout or file name. Press Q to stop this session. A completed batch stops its services and exits with code 0. Check the instance logs after a failure.
 
 To run a single service by hand during development, use its own scripts in `bridge-service/`, `mcp-server/`, or `vox-agents/`:
 

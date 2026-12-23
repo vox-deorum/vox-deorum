@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 // - mock-bridge (TEST_TIER=mock-bridge): tests/mock-bridge/** boots the source MCP server against a separate
 //   Bridge Service on a mock DLL (tests/mock-bridge/global-setup.ts) with a controlled database and knowledge.
 // - real (USE_MOCK=false, through scripts/tests/real-tier.mjs): tests/real/** runs against a private headless
-//   game that scripts/tests/real-tier-game.ts starts beside the isolated launcher's Bridge Service.
+//   game that scripts/tests/real-tier-game.ts starts beside the Windows service owner's Bridge Service.
 const tier = process.env.USE_MOCK === 'false' ? 'real' : process.env.TEST_TIER === 'mock-bridge' ? 'mock-bridge' : 'mock'
 const tierSettings = {
   mock: {

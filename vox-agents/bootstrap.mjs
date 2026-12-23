@@ -12,12 +12,12 @@ const entries = new Map([
   ['workspace', 'agents/workspace/console.js'], ['narrator', 'narrators/console.js'],
 ]);
 
-/** Prepare the Windows launch, or just its outputs while CMD still owns the services. */
-export async function bootstrap(args, prepareOnly = false) {
+/** Prepare the Windows launch. */
+export async function bootstrap(args) {
   const rebuild = args.includes('--rebuild');
   const skip = args.includes('--no-build');
   if (skip && rebuild) throw new Error('Choose either --no-build or --rebuild.');
-  const rest = args.filter(arg => arg !== '--rebuild' && arg !== '--no-build' && arg !== '--keep-open');
+  const rest = args.filter(arg => arg !== '--rebuild' && arg !== '--no-build');
   const mode = rest.shift()?.replace(/^--/, '') || 'webui';
   const entry = entries.get(mode);
   if (!entry) throw new Error('Unknown mode. Choose ' + [...entries.keys()].join(', ') + '.');
@@ -25,7 +25,6 @@ export async function bootstrap(args, prepareOnly = false) {
     throw new Error('Missing node_modules. Run npm install at the repository root or repair the installation.');
   }
   await prepareBuild(entry, rebuild, skip);
-  if (prepareOnly) return;
 
   process.chdir(import.meta.dirname);
   const install = join(import.meta.dirname, '..');
@@ -46,9 +45,8 @@ export async function bootstrap(args, prepareOnly = false) {
 }
 
 if (import.meta.main) {
-  const prepareOnly = process.argv[2] === '--prepare-only';
   try {
-    await bootstrap(process.argv.slice(prepareOnly ? 3 : 2), prepareOnly);
+    await bootstrap(process.argv.slice(2));
   } catch (error) {
     process.stderr.write('Vox Deorum startup failed. Check dependencies, folder permissions and locked files, then retry.\n' +
       (error.stack ?? error) + '\n');
@@ -57,7 +55,7 @@ if (import.meta.main) {
       const { stopServices } = await import('./dist/agents/runtime/services.js');
       await stopServices();
     }
-    if (process.stdin.isTTY && !process.argv.includes('--headless') && !process.env.VD_ISOLATED_RUN_DIR && !process.env.CI) {
+    if (process.stdin.isTTY && !process.argv.includes('--headless') && !process.env.CI) {
       const terminal = createInterface({ input: process.stdin, output: process.stderr });
       await terminal.question('Press Enter to close.');
       terminal.close();

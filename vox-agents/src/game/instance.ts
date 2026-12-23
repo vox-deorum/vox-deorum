@@ -10,10 +10,11 @@ export const copiedRunFiles = /^(game|cache|Civ5DebugDatabase\.db.*|Localization
 export function createInstance(install: string, headless: boolean) {
   const parent = resolve(install, 'temp', 'instances');
   mkdirSync(parent, { recursive: true });
-  const prefix = join(parent, 'i');
-  // Reserve the isolated launcher's 151 characters for host, campaign and RL baseline filenames.
+  const prefix = join(parent, '/');
+  // Reserve 151 characters for host, campaign and RL baseline filenames.
   if (headless && prefix.length + 6 + 151 > 259) throw new Error(`Shorten the installation path for VP64 saves and captures: ${install}`);
   const root = mkdtempSync(prefix);
+  if (process.env.VD_TEST_RUN === '1') writeFileSync(join(root, 'test-run'), '');
   const tmp = join(root, 'tmp');
   const env: NodeJS.ProcessEnv = { VD_INSTANCE_DIR: root, TEMP: tmp, TMP: tmp };
   const folders = ['tmp', 'data', 'telemetry', 'vox-agents/logs', 'bridge-service/logs', 'mcp-server/logs'];

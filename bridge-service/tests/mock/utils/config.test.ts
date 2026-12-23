@@ -75,8 +75,7 @@ describe('game TCP port', () => {
   it('ignores the local config file during a private real-tier run', () => {
     writeConfig('{ "id": "shared", "tcpPort": "invalid" }');
     vi.stubEnv('VD_REAL_TEST_SUITE', 'bridge-service');
-    vi.stubEnv('VD_ISOLATED_JOB', 'private-job');
-    vi.stubEnv('VD_ISOLATED_RUN_DIR', folder);
+    vi.stubEnv('VD_INSTANCE_DIR', folder);
     vi.stubEnv('gamepipe_TCP_PORT', '7803');
     vi.stubEnv('gamepipe_ID', 'private-game');
     const readFile = vi.spyOn(fs, 'readFileSync');

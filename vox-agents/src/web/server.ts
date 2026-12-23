@@ -285,9 +285,6 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
   reloadRootPrompts();
   const result = await tryListen(PORT);
   const fallback = process.env.VD_LAUNCH_MODE ? 0 : PORT + 1;
-  if (result === null && process.env.VD_ISOLATED_RUN_DIR) {
-    throw new Error(`Could not bind isolated Web UI port ${PORT}`);
-  }
   if (result === null) webLogger.warn(`Port ${PORT} is already in use. Trying ${fallback}.`);
   const port = result ?? await tryListen(fallback);
   if (port !== null) {

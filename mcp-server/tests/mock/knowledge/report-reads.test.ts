@@ -207,7 +207,7 @@ it('reads archived reports without starting MCP logging or requiring live databa
       import Database from 'better-sqlite3';
       import { Kysely, ParseJSONResultsPlugin, SqliteDialect } from 'kysely';
       const entry = import.meta.resolve('./src/tools/index.ts');
-      process.chdir(process.env.VD_ISOLATED_RUN_DIR);
+      process.chdir(process.env.VD_TEST_CWD);
       delete process.env.DB_DOCUMENTS_PATH;
       delete process.env.DB_GAME_DATA_PATH;
       const handlers = () => [process.listeners('uncaughtException'), process.listeners('unhandledRejection')];
@@ -227,7 +227,7 @@ it('reads archived reports without starting MCP logging or requiring live databa
         await db.destroy();
       }
       assert.deepEqual(handlers(), before);
-    `, archive], { env: { ...process.env, VD_ISOLATED_RUN_DIR: cwd } });
+    `, archive], { env: { ...process.env, VD_TEST_CWD: cwd } });
     expect(await fs.readdir(cwd)).toEqual([]);
   } finally {
     await fs.rm(dir, { recursive: true, force: true });

@@ -223,7 +223,7 @@ export function defaultTelemetryRoot(): string {
 
 /** The standalone host uses a private Documents folder for isolated runs, or the installer-selected folder on ordinary Windows launches. */
 async function standaloneUserFolder(): Promise<string> {
-  if (process.env.VD_ISOLATED_RUN_DIR || process.env.VD_INSTANCE_DIR) return civ5UserFolder();
+  if (process.env.VD_INSTANCE_DIR) return civ5UserFolder();
   if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
     const settings = path.join(process.env.LOCALAPPDATA, 'Vox Populi 64-bit patch', 'installer-folders.txt');
     try {

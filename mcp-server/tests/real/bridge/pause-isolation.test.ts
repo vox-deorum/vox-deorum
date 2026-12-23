@@ -9,7 +9,7 @@ import { bridgeRequest, liveGame, lua, waitFor } from '../../../../scripts/tests
 import { gameEvents, mcpClient, run } from '../../setup.js';
 
 it('should hold and release the live game with the private pause mutex', async () => {
-  expect(run.pauseMutex).toMatch(/^TurnByTurn_vd-[a-f0-9]{32}$/);
+  expect(run.pauseMutex).toMatch(/^pause_vd_[a-f0-9]{32}$/);
   expect((await bridgeRequest(run, '/stats')).dll.pauseMutex).toBe(run.pauseMutex);
   const { isActive }: typeof import('windows-mutex-prebuilt') = createRequire(import.meta.url)('windows-mutex-prebuilt');
   expect(isActive(run.pauseMutex)).toBe(false);

@@ -1,19 +1,16 @@
 /** Play one complete built-in AI Duel with the current checkout's Release pair. */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { once } from 'node:events';
 import { closeSync, openSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { terminateOwner } from './isolated-check-helpers.mjs';
+import { launchOwner, stopOwner } from './isolated-check-helpers.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const id = randomUUID();
 const name = 'duel-' + id;
 const checks = join(root, 'temp', 'checks');
-const dir = join(checks, 'd' + id.slice(0, 7));
 const configDir = join(root, 'vox-agents', 'configs');
 const configFile = join(configDir, name + '.json');
 const archive = join(root, 'mcp-server', 'archive', name);
@@ -36,30 +33,19 @@ async function fingerprint(file) {
 
 /** Bound play and shut down only this launcher on timeout. */
 async function play() {
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) {
-    if (/^(VD_|VOX_|FIXTURE_|BRIDGE_SERVICE_|MCP_|TEST_)/i.test(key)) delete env[key];
-  }
-  env.VD_ISOLATED_RUN_DIR = dir;
   const fd = openSync(log, 'wx');
   let child;
   try {
-    child = spawn(process.env.ComSpec, ['/d', '/c', 'scripts\\vox-deorum.cmd', 'strategist',
-      '--config', name + '.json', '--headless'], { cwd: root, env, windowsHide: true, stdio: ['ignore', fd, fd] });
+    child = launchOwner(['--config', name + '.json'], fd);
   } finally {
     closeSync(fd);
   }
-  const exit = once(child, 'close');
-  const result = await Promise.race([exit, delay(60 * 60_000, null, { ref: false })]);
-  if (!result) {
-    await writeFile(join(dir, 'stop'), '');
-    if (!await Promise.race([exit, delay(210_000, null, { ref: false })])) {
-      terminateOwner(dir);
-      await exit;
-    }
+  const result = await Promise.race([child.exited, delay(60 * 60_000, 'timeout', { ref: false })]);
+  if (result === 'timeout') {
+    await stopOwner(child);
     throw new Error('Duel exceeded one hour');
   }
-  assert.equal(result[0], 0, 'Launcher failed: ' + result);
+  assert.equal(result, 0, 'Launcher failed: ' + result);
 }
 
 /** Require a published victory from a single server launch, including no recovery. */
@@ -96,7 +82,7 @@ async function check() {
   process.stdout.write('PASS ' + JSON.stringify({ gameID, server, gamecore, seeds, turns, outcome }) + '\n');
 }
 
-process.stdout.write('Launcher log: ' + log + '\nService logs: ' + dir + '\nSummary and server logs: ' + archive + '\n');
+process.stdout.write('Launcher log: ' + log + '\nSummary and server logs: ' + archive + '\n');
 check().catch(error => {
   process.stderr.write('FAIL: ' + error.message + '\n');
   process.exitCode = 1;

@@ -118,7 +118,7 @@ No module owns the paths below. Leave them alone:
 
 - **Docs:** [Linux distribution](distribution/linux.md), the isolated Windows headless checks in [setup](distribution/setup.md#isolated-windows-headless-checks) and [testing](testing.md#isolated-windows-headless-checks), and [Headless self-play](vox-agents/agents/strategists/game-session.md#headless-self-play) except Game data.
 - **Tests and fixtures:** `vox-agents/tests/mock/portable/`, `vox-agents/tests/helpers/export-*.ts`, `vox-agents/tests/mock/game/standalone-*.test.ts`, and `scripts/tests/` except the probes, Lua scripts and fixtures assigned to other areas.
-- **Code and configuration:** `vox-agents/src/portable/`, `vox-agents/src/game/standalone-*.ts`, `scripts/linux/`, `scripts/vox-deorum.sh`, `scripts/isolated-job.cs`, `scripts/isolated-run.ps1`.
+- **Code and configuration:** `vox-agents/src/portable/`, `vox-agents/src/game/standalone-*.ts`, `scripts/linux/`, `scripts/vox-deorum.sh`, `vox-agents/src/agents/runtime/services.ts`, `scripts/tests/check-owner.mjs`.
 
 ## distribution and release
 

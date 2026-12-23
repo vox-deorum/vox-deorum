@@ -87,7 +87,8 @@ export async function copyInitialSave(root: string, saveDir: string, requested?:
     for (const entry of await readdir(dirname(root), { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
       const sibling = join(dirname(root), entry.name);
-      if ((await readdir(sibling)).includes('inactive')) {
+      const files = await readdir(sibling);
+      if (files.includes('inactive') && !files.includes('test-run')) {
         directories.push(join(sibling, 'd', 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single', 'auto'));
       }
     }
@@ -282,7 +283,7 @@ export class StandaloneHost {
   private async launch(luaName: string, release: () => void,
     seeds?: RandomSeedsConfig, settings?: ResolvedGameSettings, dllLogging?: boolean): Promise<boolean> {
     let userDir: string;
-    if (!this.portable && (process.env.VD_ISOLATED_RUN_DIR || process.env.VD_INSTANCE_DIR)) {
+    if (!this.portable && process.env.VD_INSTANCE_DIR) {
       const documents = process.env.DB_DOCUMENTS_PATH;
       if (!documents || !isAbsolute(documents)) throw new Error('Isolated headless game requires a private DB_DOCUMENTS_PATH');
       userDir = join(documents, 'My Games', "Sid Meier's Civilization 5");

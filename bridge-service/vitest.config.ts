@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 
 // Unified convention: tests/mock/** is the default (in-process mock DLL). npm run test:real runs
 // tests/real/** through scripts/tests/real-tier.mjs, which sets USE_MOCK=false and starts the
-// isolated launcher's private Bridge Service; scripts/tests/real-tier-game.ts then starts the headless game.
+// Windows service owner's private Bridge Service; scripts/tests/real-tier-game.ts then starts the headless game.
 const useMock = process.env.USE_MOCK !== 'false'
 
 export default defineConfig({

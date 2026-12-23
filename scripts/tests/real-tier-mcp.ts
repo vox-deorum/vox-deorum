@@ -2,7 +2,6 @@
  * Shared real-tier helpers: this run's private endpoints, MCP clients over HTTP or stdio that wait for
  * the game, and identity checks against the live game and the Bridge Service.
  */
-import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -13,7 +12,7 @@ import * as z from 'zod';
 const root = resolve(import.meta.dirname, '../..');
 const loopback = /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/;
 
-/** The endpoints the isolated launcher published for this run, checked against the environment it gave Vitest. */
+/** The endpoints the Windows service owner published for this run, checked against the environment it gave Vitest. */
 export interface RealTierRun {
   dir: string;
   transport: 'http' | 'stdio';
@@ -48,13 +47,13 @@ const gameEventNotification = z.object({
  * or default ports.
  */
 export function realTierRun(): RealTierRun {
-  const dir = process.env.VD_ISOLATED_RUN_DIR;
+  const dir = process.env.VD_INSTANCE_DIR;
   const transport = process.env.VD_REAL_TEST_TRANSPORT;
-  if (!dir || !process.env.VD_ISOLATED_JOB || (transport !== 'http' && transport !== 'stdio')) {
+  if (!dir || !process.env.VD_REAL_ENDPOINTS || (transport !== 'http' && transport !== 'stdio')) {
     throw new Error('Real-tier tests run only through their npm scripts, such as npm run test:real -w mcp-server, ' +
       'which start a private headless game. They never connect to configured or default ports.');
   }
-  const endpoints = JSON.parse(readFileSync(join(dir, 'endpoints.json'), 'utf8'));
+  const endpoints = JSON.parse(process.env.VD_REAL_ENDPOINTS);
   const problems: string[] = [];
   /** Record a mismatch between discovery and this run's environment. */
   const check = (ok: boolean, what: string) => { if (!ok) problems.push(what); };
@@ -65,11 +64,11 @@ export function realTierRun(): RealTierRun {
   } else {
     check(endpoints.mcp === undefined, 'mcp (the stdio suite has no MCP HTTP service)');
   }
-  check(/^vd-[a-f0-9]{32}$/.test(endpoints.gamepipe) && endpoints.gamepipe === process.env.gamepipe_ID, 'gamepipe');
+  check(/^vd_[a-f0-9]{32}$/.test(endpoints.gamepipe) && endpoints.gamepipe === process.env.gamepipe_ID, 'gamepipe');
   check(Number.isInteger(endpoints.gameTcpPort) && String(endpoints.gameTcpPort) === process.env.gamepipe_TCP_PORT, 'gameTcpPort');
-  check(endpoints.pauseMutex === `TurnByTurn_${endpoints.gamepipe}` &&
+  check(endpoints.pauseMutex === `pause_${endpoints.gamepipe}` &&
     endpoints.pauseMutex === process.env.VOX_DEORUM_PAUSE_MUTEX_NAME, 'pauseMutex');
-  check(endpoints.eventPipe === `events_${endpoints.gamepipe}` && endpoints.eventPipe === process.env.EVENTPIPE_NAME, 'eventPipe');
+  check(/^events_[a-f0-9-]{36}$/.test(endpoints.eventPipe) && endpoints.eventPipe === process.env.EVENTPIPE_NAME, 'eventPipe');
   if (problems.length) throw new Error(`Invalid real-tier discovery in ${dir}: ${problems.join(', ')}`);
   return { dir, transport, ...endpoints };
 }

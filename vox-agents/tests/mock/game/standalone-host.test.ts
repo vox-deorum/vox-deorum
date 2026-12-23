@@ -10,7 +10,7 @@ import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStandaloneFolders, prepareStandalone, readSaveMods } from '../../../src/game/standalone-config.js';
 import { StandaloneHost } from '../../../src/game/standalone-host.js';
-import { createInstance, reclaimInstances } from '../../../src/game/instance.js';
+import { createInstance, finishInstance, reclaimInstances } from '../../../src/game/instance.js';
 import { resolveGameSettings } from '../../../src/game/game-settings.js';
 import { retentionDefaults } from '../../../src/game/retention.js';
 import { ensureGameData, GameDataError, type GameDataSnapshot } from '../../../src/gamedata/store.js';
@@ -126,6 +126,11 @@ describe('StandaloneHost', () => {
     if (explicit) {
       vi.stubEnv('VD_LOAD_SAVE', source);
       await save('B.Civ5Save', 2);
+    } else {
+      vi.stubEnv('VD_TEST_RUN', '1');
+      const test = createInstance(userDir, true);
+      await writeFile(join(test.root, 'd', 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single', 'auto', 'Test-1.Civ5Save'), 'CIV5');
+      finishInstance(test.root);
     }
     await host.startGame('LoadGame.lua');
     const first = vi.mocked(prepareStandalone).mock.lastCall![0];
@@ -282,7 +287,8 @@ describe('StandaloneHost', () => {
     autosave = join(privateUser, 'ModdedSaves', 'single', 'auto');
     await mkdir(autosave, { recursive: true });
     const privateInput = await save('AutoSave.Civ5Save', 1);
-    vi.stubEnv('VD_ISOLATED_RUN_DIR', run);
+    vi.stubEnv('VD_INSTANCE_DIR', run);
+    vi.stubEnv('VD_LOAD_SAVE', privateInput);
     vi.stubEnv('DB_DOCUMENTS_PATH', documents);
     vi.stubEnv('VOX_RL_CAPTURE_ROOT', join(privateUser, 'VoxDeorumRL'));
     vi.stubEnv('gamepipe_ID', 'vd-private');
@@ -290,18 +296,21 @@ describe('StandaloneHost', () => {
     vi.stubEnv('VOX_DEORUM_PAUSE_MUTEX_NAME', 'TurnByTurn_vd-private');
     host = new StandaloneHost({ ...retentionDefaults, rlRecording: true });
     await host.startGame('LoadGame.lua');
-    expect(vi.mocked(prepareStandalone).mock.lastCall![0]).toMatchObject({ loadSave: privateInput, autosaveDir: autosave });
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0]).toMatchObject({ loadSave: join(privateUser, "ModdedSaves", "single", basename(privateInput)), autosaveDir: autosave });
     const env = {
       VOX_DEORUM_PIPE_NAME: 'vd-private', VOX_DEORUM_TCP_PORT: '4123',
       VOX_DEORUM_PAUSE_MUTEX_NAME: 'TurnByTurn_vd-private',
-      VOX_RL_CAPTURE_ROOT: join(privateUser, 'VoxDeorumRL'), VOX_RL_CAPTURE: '1',
+      VOX_RL_CAPTURE_ROOT: join(privateUser, 'VoxDeorumRL', host.prefix), VOX_RL_CAPTURE: '1',
     };
     expect(vi.mocked(spawn).mock.lastCall![2]?.env).toMatchObject(env);
     const checkpoint = await save(host.prefix + '-1.Civ5Save', 2);
     await writeFile(join(installedAutosave, host.prefix + '-2.Civ5Save'), 'unrelated');
     child.emit('close', 1);
     await host.startGame('LoadGame.lua');
-    expect(vi.mocked(prepareStandalone).mock.lastCall![0]).toMatchObject({ loadSave: checkpoint, autosaveDir: autosave, gameData: snapshot() });
+    expect(vi.mocked(prepareStandalone).mock.lastCall![0]).toMatchObject({
+      loadSave: checkpoint, autosaveDir: autosave,
+      gameData: { ...snapshot(), dir: join(run, 'runs', host.prefix) },
+    });
     expect(vi.mocked(spawn).mock.lastCall![2]?.env).toMatchObject(env);
     await save(host.prefix + '-Victory.Civ5Save', 3);
     await host.close(async () => child.emit('close', 0));
@@ -312,7 +321,7 @@ describe('StandaloneHost', () => {
   });
 
   it('does not fall back to installed saves if the isolated Documents path is missing', async () => {
-    vi.stubEnv('VD_ISOLATED_RUN_DIR', userDir);
+    vi.stubEnv('VD_INSTANCE_DIR', userDir);
     vi.stubEnv('DB_DOCUMENTS_PATH', undefined);
     await save('AutoSave.Civ5Save', 100);
     await expect(host.startGame('LoadGame.lua')).rejects.toThrow(/DB_DOCUMENTS_PATH/);

@@ -4,15 +4,14 @@
  * Run from the repository root: node scripts/tests/isolated-headless-check.mjs
  */
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
-import { access, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { stat, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import * as z from 'zod';
-import { defaultOwners, occupyDefaults, processesGone, processTree, terminateOwner } from './isolated-check-helpers.mjs';
+import { defaultOwners, occupyDefaults, processesGone, processTree, launchOwner, stopOwner } from './isolated-check-helpers.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const checkId = 'headless-check-' + randomUUID();
@@ -41,22 +40,6 @@ async function installedTextHashes() {
   })));
 }
 
-/**
- * Keep the actual launcher process and the fresh directory associated with it. The name stays
- * short because the launcher limits the run directory to 108 characters for the game's paths.
- */
-function launch(suffix) {
-  const dir = join(root, 'temp', 'checks', 'hc' + randomUUID().slice(0, 6));
-  console.log('Launch ' + suffix + ':', dir);
-  const child = spawn(process.env.ComSpec, ['/d', '/c', 'scripts\\vox-deorum.cmd', 'strategist', '--config', configName, '--headless'], {
-    cwd: root,
-    env: { ...process.env, VD_ISOLATED_RUN_DIR: dir, VOX_RL_CAPTURE_PLAYERS: '0,1' },
-    stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
-  });
-  console.log('Wrapper PID:', child.pid);
-  return { child, dir, exited: new Promise(resolve => child.once('close', resolve)), disconnected: false, events: [] };
-}
-
 /** Wait with a deadline and fail on an early exit or client disconnect. */
 async function waitFor(run, label, timeout, predicate) {
   const deadline = Date.now() + timeout;
@@ -70,22 +53,18 @@ async function waitFor(run, label, timeout, predicate) {
   throw new Error('Timeout waiting for ' + label + '; see ' + run.dir);
 }
 
-/** Read only this launch's discovery file, validating all required fields before connecting. */
+/** Accept addresses from the owner handle alone. */
 async function discover(run) {
-  const text = await waitFor(run, 'endpoint discovery', 240_000, async () => {
-    try { return await readFile(join(run.dir, 'endpoints.json'), 'utf8'); }
-    catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-  });
-  const endpoints = JSON.parse(text);
+  const endpoints = await waitFor(run, 'service startup', 240_000, () => run.endpoints);
   for (const [url, suffix] of [[endpoints.bridge, ''], [endpoints.mcp, '/mcp']]) {
     assert.ok(new RegExp('^http://127\\.0\\.0\\.1:[1-9][0-9]{0,4}' + suffix + '$').test(url));
     const port = Number(new URL(url).port);
     assert.ok(port > 0 && port <= 65535 && port !== 4000 && port !== 5000);
   }
-  assert.match(endpoints.gamepipe, /^vd-[a-f0-9]{32}$/);
+  assert.match(endpoints.gamepipe, /^vd_[a-f0-9]{32}$/);
   assert.ok(Number.isInteger(endpoints.gameTcpPort) && endpoints.gameTcpPort > 0 && endpoints.gameTcpPort <= 65535);
-  assert.equal(endpoints.pauseMutex, 'TurnByTurn_' + endpoints.gamepipe);
-  assert.equal(endpoints.eventPipe, 'events_' + endpoints.gamepipe);
+  assert.equal(endpoints.pauseMutex, 'pause_' + endpoints.gamepipe);
+  assert.match(endpoints.eventPipe, /^events_[a-f0-9-]{36}$/);
   assert.equal(run.child.exitCode, null);
   run.endpoints = endpoints;
   console.log('Discovery:', endpoints);
@@ -162,9 +141,9 @@ async function pairing(run) {
 
 /** Find a private, completed numbered checkpoint and the native configuration using it. */
 async function privateState(run, prefix) {
-  const user = join(run.dir, 'Documents', 'My Games', "Sid Meier's Civilization 5");
+  const user = join(run.dir, 'd', 'My Games', "Sid Meier's Civilization 5");
   const saves = join(user, 'ModdedSaves', 'single', 'auto');
-  const capture = join(user, 'VoxDeorumRL', run.gameId);
+  const capture = join(run.dir, 'rl', prefix, run.gameId);
   const checkpoints = await waitFor(run, 'private checkpoint', 120_000, async () => {
     const files = (await readdir(saves)).filter(name => name.startsWith(prefix) && /-\d+\.Civ5Save$/.test(name));
     return files.length ? files : null;
@@ -184,49 +163,47 @@ async function privateState(run, prefix) {
   console.log('Private saves:', saves, checkpoints, 'recording:', capture, 'native configs:', configs);
 }
 
-/** End the actual owner only after comparing its recorded start time to the live process. */
-async function endOwner(run) {
-  const owner = JSON.parse(await readFile(join(run.dir, 'owner.json'), 'utf8'));
-  terminateOwner(run.dir);
-  console.log('Terminated owned helper:', owner);
-}
-
-/**
- * Stop the run and prove its observed descendants have ended. A launcher that already exited on its
- * own keeps its exit code; the check reports the failure that ended it.
- */
+/** Check the observed process tree after normal or abrupt owner exit. */
 async function stop(run, abrupt = false) {
   await run.client?.close().catch(() => {});
   const observed = processTree(run.child.pid);
-  const requested = run.child.exitCode === null;
-  if (requested) {
-    if (abrupt) await endOwner(run);
-    else {
-      await waitFor({ ...run, disconnected: false }, 'run directory for stop', 30_000,
-        async () => access(run.dir).then(() => true, () => false));
-      await writeFile(join(run.dir, 'stop'), '');
-      const timeout = await Promise.race([run.exited.then(() => false), delay(210_000, true, { ref: false })]);
-      if (timeout) {
-        await endOwner(run);
-        await run.exited;
-        throw new Error('Graceful shutdown exceeded its bound');
-      }
-    }
-  }
-  const code = await Promise.race([run.exited, delay(15_000, null, { ref: false })]);
-  assert.notEqual(code, null, 'Launcher did not exit');
-  // Match PID and creation time, so a PID reused after exit does not count as a survivor.
+  if (abrupt) run.child.kill();
+  const code = abrupt ? await run.exited : await stopOwner(run);
   await processesGone(observed);
+  if (!abrupt) assert.equal(code, 0);
   console.log('Exited:', code, 'confirmed gone:', observed);
-  if (!abrupt) {
-    if (requested) assert.equal(code, 0);
-    await assert.rejects(access(join(run.dir, 'endpoints.json')));
-  } else {
-    assert.notEqual(code, 0);
-    // The owner cannot remove its transient files after a forced kill. Do so only after teardown.
-    for (const name of ['endpoints.json', 'endpoints.tmp', 'bridge-service.url', 'mcp-server.url', 'vox-agents.url', 'stop', 'owner.json']) {
-      await rm(join(run.dir, name), { force: true });
-    }
+}
+
+/** Return the latest completed slot from a particular game. */
+async function checkpoint(run, prefix) {
+  const dir = join(run.dir, 'd', 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves/single/auto');
+  const names = (await readdir(dir)).filter(name => name.startsWith(prefix) && /-\d+\.Civ5Save$/.test(name));
+  const files = await Promise.all(names.map(async name => {
+    const path = join(dir, name);
+    return { path, time: (await stat(path)).mtimeMs };
+  }));
+  return files.sort((a, b) => b.time - a.time)[0];
+}
+
+/** Exercise MCP's actual archive copier with the loaded game's private folders. */
+async function verifyArchive(run, prefix, slot) {
+  const previous = process.cwd();
+  process.chdir(run.dir);
+  Object.assign(process.env, {
+    VD_INSTANCE_DIR: run.dir, DB_DOCUMENTS_PATH: join(run.dir, 'd'), VOX_RL_CAPTURE_ROOT: join(run.dir, 'rl'),
+  });
+  try {
+    const { archiveGameData } = await import('../../mcp-server/dist/knowledge/helpers/archive.js');
+    const result = await archiveGameData({
+      gameId: run.gameId, experiment: 'check', hostPrefix: prefix,
+      databasePath: join(run.dir, 'data', run.gameId + '.db'), telemetryRoot: join(run.dir, 'telemetry'),
+      isLiveGame: async () => (await live(run)).prefix === prefix,
+    });
+    assert.ok(result);
+    assert.ok((await readFile(slot.path)).equals(await readFile(result.savePath)), 'Archived a foreign save');
+    console.log('Archive matched', slot.path, result.savePath);
+  } finally {
+    process.chdir(previous);
   }
 }
 
@@ -243,8 +220,7 @@ async function expectedTactics(run, key) {
 }
 
 /** VP64 holds an exclusive lock on the current log until shutdown. */
-async function checkTactics(dir, expected, count) {
-  const temp = join(dir, 'tmp');
+async function checkTactics(temp, expected, count) {
   const logs = (await readdir(temp, { recursive: true })).filter(name => name.toLowerCase().endsWith('tacticalinference.log'));
   assert.equal(logs.length, count);
   const contents = await Promise.all(logs.map(name => readFile(join(temp, name), 'utf8')));
@@ -252,7 +228,7 @@ async function checkTactics(dir, expected, count) {
   console.log('Verified tactical settings:', expected);
 }
 
-let run;
+let run, desktop, batch;
 try {
   defaults = await occupyDefaults();
   console.log('Default listener identities:', defaults.original);
@@ -267,7 +243,9 @@ try {
       mapSize: 'Duel', mapScript: 'Assets\\Maps\\Continents.lua', cityStates: 0, speed: 'Quick' },
   };
   await writeFile(configFile, JSON.stringify(config, null, 2), { flag: 'wx' });
-  run = launch('normal');
+  desktop = launchOwner(['desktop']);
+  await waitFor(desktop, 'desktop stand-in', 240_000, () => desktop.endpoints);
+  run = launchOwner(['--config', configName]);
   const switched = await connect(run);
   const settings = await tool(run, 'get-game-settings', {});
   assert.equal(settings.MapType, 'Continents');
@@ -312,25 +290,86 @@ try {
   await waitFor(run, 'play after recovery', 120_000, () => run.events.some(event =>
     event.event === 'PlayerDoneTurn' && event.turn > recovered.turn));
   console.log('Recovered same game:', recovered);
+  const seed = await checkpoint(run, first.prefix);
   const normalDir = run.dir;
   await stop(run);
   run = undefined;
-  await checkTactics(normalDir, deity, 2);
+  await checkTactics(join(normalDir, 'tmp'), deity, 2);
   assert.deepEqual(defaultOwners(), defaults.original);
 
   delete config.game.tacticalSearchDifficulty;
-  await writeFile(configFile, JSON.stringify(config, null, 2));
-  // A forced kill discards buffered DLL logs, so finish this comparison normally.
-  run = launch('prince');
+  // A loaded game has already assigned seats. Only a new game can override a seat's tactics.
+  delete config.llmPlayers[1].tacticalInference;
+  config.retention = { logs: true };
+  await writeFile(configFile, JSON.stringify(config));
+  run = launchOwner(['--config', configName, '--load', seed.path]);
   await connect(run);
   await pairing(run);
-  const prince = await expectedTactics(run, 'HANDICAP_PRINCE');
-  const princeDir = run.dir;
+  assert.equal(run.gameId, gameId);
+  const loaded = await live(run);
+  const privateCopy = join(run.dir, 'd', 'My Games', "Sid Meier's Civilization 5", 'ModdedSaves/single', seed.path.split(/[\\/]/).at(-1));
+  assert.ok((await readFile(privateCopy)).equals(await readFile(seed.path)));
+  await waitFor(run, 'loaded checkpoint', 120_000, () => checkpoint(run, loaded.prefix));
+  await bridge(run, '/external/pause', 'POST');
+  await delay(2000);
+  const interrupted = await live(run);
+  const slot = await checkpoint(run, loaded.prefix);
+  config.llmPlayers[1].tacticalInference = true;
+  await writeFile(configFile, JSON.stringify(config));
+  batch = launchOwner(['--config', configName]);
+  await connect(batch);
+  await pairing(batch);
+  const other = await live(batch);
+  assert.notEqual(batch.gameId, gameId);
+  for (const field of ['dashboard', 'bridge', 'mcp', 'eventPipe', 'gamepipe']) {
+    assert.equal(new Set([desktop, run, batch].map(item => item.endpoints[field])).size, 3, field);
+  }
+  const newer = await waitFor(batch, 'newer competing save', 120_000, async () => {
+    const candidate = await checkpoint(batch, other.prefix);
+    return candidate?.time > slot.time && candidate;
+  });
+  console.log('Loaded', privateCopy, 'competing save', newer);
+  await verifyArchive(run, loaded.prefix, slot);
+  const before = run.endpoints;
+  const shutdown = await fetch(before.bridge + '/shutdown', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000) });
+  assert.ok(shutdown.ok);
+  await waitFor(run, 'Bridge replacement', 120_000, () => run.endpoints !== before);
+  assert.equal(run.endpoints.mcp, before.mcp);
+  await waitFor(run, 'reconnected game', 120_000, async () => (await bridge(run, '/stats')).dll.connected);
+  await waitFor(run, 'MCP event subscription', 30_000, async () => (await bridge(run, '/stats')).eventPipe.clients > 0);
+  await pairing(run);
+  assert.equal((await live(run)).prefix, loaded.prefix);
+  await bridge(run, '/external/resume', 'POST');
+  await waitFor(run, 'turn after Bridge recovery', 120_000, () => run.events.some(event =>
+    event.event === 'PlayerDoneTurn' && event.turn > interrupted.turn));
+  console.log('After Bridge replacement:', interrupted, await live(run));
   await stop(run);
   run = undefined;
-  await checkTactics(princeDir, prince, 1);
+  assert.equal((await live(batch)).prefix, other.prefix);
+  const prince = await expectedTactics(batch, 'HANDICAP_PRINCE');
+  // Trigger victory in B without waiting for a full Duel. The normal batch must publish and exit.
+  const observed = processTree(batch.child.pid);
+  await tool(batch, 'lua-executor', { Target: 'client', Script: `
+    assert(VoxDeorumHost == "${other.prefix}")
+    Game.SetWinner(Players[0]:GetTeam(), GameInfoTypes.VICTORY_DOMINATION)
+    return true
+  ` });
+  await batch.client.close();
+  assert.equal(await Promise.race([batch.exited, delay(600_000, 'timeout', { ref: false })]), 0);
+  await processesGone(observed);
+  const archive = join(root, 'mcp-server', 'archive', checkId);
+  const summary = JSON.parse(await readFile(join(archive, batch.gameId + '.json'), 'utf8'));
+  assert.equal(summary.gameID, batch.gameId);
+  assert.equal(summary.outcome.winner, 0);
+  await checkTactics(join(archive, batch.gameId + '-logs'), prince, 1);
+  console.log('Completed batch exit 0:', summary.gameID);
+  batch = undefined;
+  assert.equal(desktop.child.exitCode, null);
+  await bridge(desktop, '/stats');
+  await stop(desktop);
+  desktop = undefined;
 
-  run = launch('abrupt');
+  run = launchOwner(['--config', configName]);
   await connect(run);
   await pairing(run);
   await stop(run, true);
@@ -340,7 +379,7 @@ try {
   assert.equal(defaults.requests, 0);
   console.log('PASS: isolated live game, recovery and cleanup; defaults and installed text unchanged.');
 } finally {
-  if (run) await stop(run).catch(error => { console.error('Cleanup:', error); process.exitCode = 1; });
+  for (const owner of [run, batch, desktop]) if (owner) await stop(owner).catch(error => { console.error('Cleanup:', error); process.exitCode = 1; });
   await rm(configFile, { force: true });
   defaults?.close();
 }

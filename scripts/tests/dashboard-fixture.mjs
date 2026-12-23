@@ -4,11 +4,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-if (process.argv[2] !== '--prepare-only') {
-  process.chdir(import.meta.dirname);
-  process.env.VD_LAUNCH_MODE = process.argv[2];
+{
+  process.env.VD_LAUNCH_MODE = 'webui';
   const dir = process.env.VD_TEST_RUN_DIR;
-  const services = await import('./dist/agents/runtime/services.js');
+  const services = await import('../runtime/services.js');
   services.dashboardBound('http://127.0.0.1:5555');
   // Simulate tasklist and taskkill only. No test ever invokes a desktop command.
   let running = true;
@@ -33,25 +32,21 @@ if (process.argv[2] !== '--prepare-only') {
     assert.notEqual(mcp, '4000');
     assert.equal(first, 'http://127.0.0.1:' + mcp + '/mcp');
     assert.equal(JSON.parse(readFileSync(join(dir, 'mcp-server.env.json'))).BRIDGE_SERVICE_URL, 'http://127.0.0.1:' + bridge);
-    if (process.env.VD_TEST_SCENARIO === 'idle') {
-      const ambiguous = async () => ({ stdout: '"CivilizationV.exe","5678"\n"CivilizationV_DX11.exe","1234"' });
-      await assert.rejects(services.desktopCloser(null, ambiguous));
-      const stuck = await services.desktopCloser(1234, ambiguous);
-      await assert.rejects(stuck());
-      const close = await services.desktopCloser(null, run);
-      await close();
-      assert.equal(running, false);
-      assert.equal(commands[2], 'taskkill /F /PID 1234 /FI "IMAGENAME eq CivilizationV_DX11.exe"');
-    } else {
-      await assert.rejects(services.desktopCloser(null, run));
-      await assert.rejects(services.desktopCloser(5678, run));
-      const close = await services.desktopCloser(1234, run);
-      await close();
-      assert.equal(running, false);
-    }
+    const ambiguous = async () => ({ stdout: '"CivilizationV.exe","5678"\n"CivilizationV_DX11.exe","1234"' });
+    await assert.rejects(services.desktopCloser(null, ambiguous));
+    const stuck = await services.desktopCloser(1234, ambiguous);
+    await assert.rejects(stuck());
+    const close = await services.desktopCloser(null, run);
+    await close();
+    assert.equal(running, false);
+    assert.equal(commands[2], 'taskkill /PID 1234 /FI "IMAGENAME eq CivilizationV_DX11.exe"');
+    const restored = new Promise(resolve => services.serviceEvents.once('ready', resolve));
+    await fetch('http://127.0.0.1:' + bridge + '/exit').catch(() => {});
+    await restored;
+    assert.equal(await services.ensureServices(), first);
     console.log('ready dashboard');
     while (!existsSync(join(dir, 'vox-finish'))) await delay(50);
-    if (process.env.VD_TEST_SCENARIO === 'vox-fail') process.exitCode = 21;
+
   } finally {
     await services.stopServices();
   }

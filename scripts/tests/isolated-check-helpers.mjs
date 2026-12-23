@@ -1,6 +1,6 @@
-/** Helpers shared by the isolated launcher checks: default-port listeners, process identity and owner termination. */
+/** Helpers shared by the isolated launcher checks: default-port listeners, process identity and player launches. */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, fork } from 'node:child_process';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -85,12 +85,34 @@ export async function processesGone(observed, ms = 10_000) {
   }
 }
 
-/** End only the launcher's own PowerShell owner, after checking the PID and start time it recorded in owner.json. */
-export function terminateOwner(dir) {
-  execFileSync('powershell.exe', ['-NoProfile', '-Command',
-    '$o = Get-Content -LiteralPath $env:VD_TEST_OWNER -Raw | ConvertFrom-Json; ' +
-    '$p = Get-Process -Id $o.pid -ErrorAction Stop; ' +
-    'if ($p.StartTime.ToUniversalTime().ToString(\'o\') -ne $o.startTime) { throw \'Owner PID was reused\' }; ' +
-    'Stop-Process -InputObject $p -Force'],
-  { env: { ...process.env, VD_TEST_OWNER: join(dir, 'owner.json') }, encoding: 'utf8' });
+/** Retain the actual owner handle. Never discover or kill a launcher by PID. */
+export function launchOwner(args, output = 'inherit') {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (/^(VD_(?!GAMEDATA_MODS$)|VOX_|FIXTURE_|BRIDGE_|MCP_|TEST_|DB_|gamepipe_|EVENTPIPE_|PORT$|HOST$|WEBUI_PORT$|USE_MOCK$)/i.test(key)) delete env[key];
+  }
+  env.CI = '1';
+  env.VD_TEST_RUN = '1';
+  env.gamepipe_ID = 'fixture_' + process.pid;
+  env.VOX_RL_CAPTURE_PLAYERS = '0,1';
+  const child = fork(join(import.meta.dirname, 'check-owner.mjs'), args, {
+    env, windowsHide: true, stdio: ['ignore', output, output, 'ipc'],
+  });
+  const run = { child, exited: new Promise(resolve => child.once('exit', resolve)), disconnected: false, events: [] };
+  child.on('message', message => {
+    Object.assign(run, message);
+    console.log('Owner', child.pid, message);
+  });
+  return run;
+}
+
+/** Give normal session teardown its deadline, then stop this handle alone. */
+export async function stopOwner(run) {
+  if (run.child.connected) run.child.send('stop');
+  if (await Promise.race([run.exited.then(() => false), delay(210_000, true, { ref: false })])) {
+    run.child.kill();
+    await run.exited;
+    throw new Error('Graceful shutdown exceeded its bound');
+  }
+  return run.exited;
 }

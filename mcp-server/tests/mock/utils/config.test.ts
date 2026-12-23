@@ -61,16 +61,12 @@ describe('loadConfig', () => {
       expect(loadConfig().transport.port).toBe(0);
     });
 
-    it('uses the isolated origins, feed and database paths over a conflicting config', () => {
-      useConfigFile({
-        transport: { type: 'stdio', port: 4000 },
-        bridge: { url: 'http://127.0.0.1:5000' },
-        bridgeService: { endpoint: { host: 'localhost', port: 5000 }, eventPipe: { enabled: true, name: 'shared' } },
-        database: { documentsPath: 'shared', gameDataPath: 'shared' },
-      });
+    it('uses private real-tier origins, feed and database paths', () => {
+      useConfigFile({});
       const documents = path.join(tempDirs[0], 'Documents');
       const gameData = path.join(tempDirs[0], 'runs');
-      vi.stubEnv('VD_ISOLATED_RUN_DIR', tempDirs[0]);
+      vi.stubEnv('VD_REAL_TEST_SUITE', 'mcp-server');
+      vi.stubEnv('VD_INSTANCE_DIR', tempDirs[0]);
       vi.stubEnv('DB_DOCUMENTS_PATH', documents);
       vi.stubEnv('DB_GAME_DATA_PATH', gameData);
       vi.stubEnv('MCP_TRANSPORT', 'http');
@@ -95,8 +91,7 @@ describe('loadConfig', () => {
       useConfigFile({ database: { language: 'ko_KR' }, transport: { port: 4000 } });
       const dir = tempDirs[0];
       vi.stubEnv('VD_REAL_TEST_SUITE', 'mcp-server');
-      vi.stubEnv('VD_ISOLATED_JOB', 'private-job');
-      vi.stubEnv('VD_ISOLATED_RUN_DIR', dir);
+      vi.stubEnv('VD_INSTANCE_DIR', dir);
       vi.stubEnv('DB_DOCUMENTS_PATH', path.join(dir, 'Documents'));
       vi.stubEnv('DB_GAME_DATA_PATH', path.join(dir, 'runs'));
       vi.stubEnv('DB_LANGUAGE', undefined);

@@ -164,7 +164,7 @@ export function loadConfig(configPath: string = path.join(process.cwd(), 'config
     : process.env.EVENTPIPE_ENABLED === 'true';
 
   // The real-tier launcher supplies private settings; do not read a developer's local config.
-  const realTest = process.env.VD_REAL_TEST_SUITE && process.env.VD_ISOLATED_JOB && process.env.VD_ISOLATED_RUN_DIR;
+  const realTest = process.env.VD_REAL_TEST_SUITE && process.env.VD_INSTANCE_DIR;
   if (!realTest && fs.existsSync(configPath)) {
     try {
       const configContent = fs.readFileSync(configPath, 'utf-8');

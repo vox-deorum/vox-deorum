@@ -15,10 +15,11 @@ const claimPipe = '\\\\.\\pipe\\' + claimName;
 const mode = process.env.VD_LAUNCH_MODE;
 const host = '127.0.0.1';
 let dashboard: string;
+const eventPipe = 'events_' + randomUUID();
 let failed: ((reason: string) => void) | undefined;
 let reservation: Server | undefined;
 let claim: Server | undefined;
-let starting: Promise<string> | undefined;
+let starting: Promise<string | undefined> | undefined;
 let stopping = false;
 let draining = false;
 const logger = createLogger('Services');
@@ -266,7 +267,7 @@ async function unwind() {
 }
 
 /** Start dependencies in order and pass only the newly bound address downstream. */
-async function launch() {
+async function launch(bridgeOnly = false) {
   try {
     const desktop = mode !== 'headless' && !schemaOnly;
     if (desktop) {
@@ -275,7 +276,7 @@ async function launch() {
     } else await privateTransport();
     const env: NodeJS.ProcessEnv = {
       ...process.env, VD_OWNED_SERVICE: '1', HOST: host, MCP_HOST: host, MCP_TRANSPORT: 'http',
-      EVENTPIPE_ENABLED: 'true', EVENTPIPE_NAME: 'events_' + randomUUID(),
+      EVENTPIPE_ENABLED: 'true', EVENTPIPE_NAME: eventPipe,
       BRIDGE_SHUTDOWN_URL_FILE: '', MCP_SHUTDOWN_URL_FILE: '',
     };
     if (desktop) {
@@ -284,6 +285,7 @@ async function launch() {
       delete env.VOX_DEORUM_PAUSE_MUTEX_NAME;
     }
     const port = await bridge.start(env);
+    if (bridgeOnly) return;
     const mcpPort = await mcp.start({
       ...env, BRIDGE_SERVICE_HOST: host, BRIDGE_SERVICE_PORT: String(port),
       BRIDGE_SERVICE_URL: 'http://' + host + ':' + port,
@@ -297,6 +299,24 @@ async function launch() {
     starting = undefined;
     throw error;
   }
+}
+
+/** Return only endpoints initialized by this owner, including after a replacement. */
+export function launchEndpoints() {
+  return {
+    dashboard, eventPipe,
+    bridge: bridge.port && 'http://' + host + ':' + bridge.port,
+    mcp: mcp.port && 'http://' + host + ':' + mcp.port + '/mcp',
+    gamepipe: process.env.gamepipe_ID,
+    gameTcpPort: Number(process.env.gamepipe_TCP_PORT),
+    pauseMutex: process.env.VOX_DEORUM_PAUSE_MUTEX_NAME,
+  };
+}
+
+/** A stdio client supplies its own MCP process. Start only its private Bridge. */
+export async function startStdioBridge() {
+  if (mode !== 'headless' || starting) throw new Error('Expected a fresh headless launch');
+  await (starting = launch(true));
 }
 
 /** Share both the pending launch and the initialized endpoint. */

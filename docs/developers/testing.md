@@ -85,16 +85,16 @@ npm.cmd run test:stdio -w mcp-server -- mcp-server/tests/real/client.test.ts
 
 A run goes through these steps:
 
-1. `scripts/tests/real-tier.mjs` checks for the Release server, chooses a fresh `temp/checks/rt<hex>` run directory and starts the [isolated launcher](#isolated-windows-headless-checks) in test mode. It drops inherited endpoint, mutex, save, fixture and capture settings, so a shell set up for the desktop stack cannot redirect the run.
-2. The launcher starts the Bridge Service and, except for the stdio suite, the MCP HTTP server on private ports. Both services use the private run settings and skip their local `config.json` files. It publishes `endpoints.json`, then runs Vitest in the workspace inside its Windows job.
+1. `scripts/tests/real-tier.mjs` checks for the Release server, clears inherited endpoint, mutex, save, fixture and capture settings and prepares the player build and a private instance.
+2. The Vox Agents service owner starts Bridge and, except for the stdio suite, MCP HTTP. They skip local configuration files. The runner passes their initialized addresses to Vitest through its environment. Each stdio client starts its own MCP.
 3. Vitest's global setup, `scripts/tests/real-tier-game.ts`, starts one fresh game through `StandaloneHost`: four major civilizations on a Tiny Continents map, no city-states, Quick speed and fixed seeds. It waits for `GameSwitched` and checks the game ID and host prefix against the live game, and the Bridge Service's `/stats` against the run's pipe, game port, pause mutex and event pipe. The game stays paused at its start. A test that needs a turn to pass resumes it and pauses it again.
-4. After the tests, global teardown closes the game and the launcher stops the services. Once the job is empty, it removes the transient discovery files. The command exits with Vitest's code. A service that exits, an early game exit, a process still running after the tests pass, cancellation (Ctrl+C, or a `stop` file in the run directory) and a 40-minute deadline also fail the run.
+4. After the tests, global teardown closes the game and the launcher stops the services. The command exits with Vitest's code. A service that exits, an early game exit, a process still running after the tests pass, cancellation (Ctrl+C, or a `stop` file in the run directory) and a 40-minute deadline also fail the run.
 
 The first run after the game inputs change builds the game data. In the December 2026 verification, this added 42 seconds; later runs reused the data and took 15 to 46 seconds for a selected file, including service builds and teardown.
 
-After a passing run, the runner removes the test game's knowledge store, `mcp-server/data/<gameId>.db` and its SQLite sidecar files, unless they existed before the run. A failing run keeps them and prints the path. The run directory keeps the service logs, private saves and native diagnostics either way.
+A passing run removes only its own `temp/instances/<id>/data` folder. A failing run keeps the store and prints the instance path. Both keep logs, private saves and native diagnostics.
 
-Only one isolated launch runs in a checkout at a time. A second real-tier run or isolated launcher in the same checkout stops at once with a busy error, before it creates a run directory. Separate checkouts run in parallel. Plain Vitest with `USE_MOCK=false` refuses to start without a run's discovery, so it never connects to configured or default ports.
+Plain Vitest with `USE_MOCK=false` refuses to start without the private launch environment, so it never connects to configured or default ports.
 
 `scripts/tests/real-tier-mcp.ts` holds the shared helpers: `realTierRun()` returns the run's validated endpoints, `connectMcp()` connects a client over the run's transport and waits for the game, and `lua()` runs Lua through the `lua-executor` tool. MCP tests use the `mcpClient` from `tests/setup.ts`, which is already connected to the test game.
 
@@ -113,7 +113,7 @@ In Sloth, use the cleared patterns for these commands. A file slot takes a path 
 
 For example, `sloth run mcp-real-file --slot file=mcp-server/tests/real/client.test.ts`.
 
-`node scripts/tests/real-tier-check.mjs` verifies the real tiers end to end. It holds ports 4000 and 5000 with its own listeners, or records their existing owners without connecting. It runs all three suites and one selected file for each, a deliberately failing run and a second launch in the same checkout while one is running. It then checks that each selected file ran, each failure was reported, no run process or game survived, the stores were removed or kept as expected and the default listeners are unchanged and received no requests.
+`node scripts/tests/real-tier-check.mjs` verifies the real tiers end to end. It holds ports 4000 and 5000 with its own listeners, or records their existing owners without connecting. It runs all three suites, one selected file for each and a deliberately failing run. It then checks file selection, failure reporting, process exit, private store cleanup and preservation of the default listeners.
 
 ### Vox agents: six tiers
 
@@ -144,43 +144,20 @@ The command prints the launcher log and archive paths. Success requires a zero l
 
 ### Isolated Windows headless checks
 
-Use the [isolated Windows launcher](distribution/setup.md#isolated-windows-headless-checks) when checking a real headless game while another stack holds ports 4000 and 5000. From the repository root, run the repeatable checks:
+Use the [Windows player launcher](distribution/setup.md#isolated-windows-headless-checks) when checking a real headless game while another stack holds ports 4000 and 5000. From the repository root, run the repeatable checks:
 
 ```powershell
 node scripts/tests/isolated-launcher-check.mjs
 node scripts/tests/isolated-headless-check.mjs
 ```
 
-The launcher check needs Windows and Node but no game, Release server or installed inputs. It runs the real launchers against fake services and default-port listeners, covering refusal, cancellation, a clean Vox Agents completion in the regular and isolated launchers, service failures, descendant cleanup, shutdown-URL discovery retries, and the real-tier runner's test mode with a stand-in for Vitest (exit codes, store cleanup and the checkout lock). See [`isolated-launcher-check.mjs`](../../scripts/tests/isolated-launcher-check.mjs) for individual cases. If a default port is already held, it observes the original listener PID without connecting to or stopping it. In Sloth run `sloth run vd-isolated-launcher`.
+Run `sloth run vd-isolated-launcher` on Windows with Node and project dependencies. Fake services exercise busy ports, an idle dashboard waking, Bridge replacement, shutdown, startup guidance and real-tier argument and exit forwarding without a game.
 
-The game check needs Windows, the matching [Release gamecore and server](civ5-dll/building.md) built in a separate checkout, and readable activated mod inputs: Civ V with the mods that the [game data builder](vox-agents/agents/strategists/game-session.md#game-data) reads installed and enabled, including readable installed `VoxDeorum_Text.xml` files. No deployment or model keys are needed. It creates its own config and runs a two-seat built-in AI game through settings, turn advance, pause and recovery, checking the Deity tactical search override in the initial and recovered games, then a clean Prince fallback run and a forced teardown, with default listeners and installed texts unchanged. See [`isolated-headless-check.mjs`](../../scripts/tests/isolated-headless-check.mjs) for its assertions. In Sloth run `sloth run vd-build-release`, then `sloth run vd-isolated-headless`.
+The game check needs Windows, the matching [Release gamecore and server](civ5-dll/building.md) built in a separate checkout, and readable activated mod inputs: Civ V with the mods that the [game data builder](vox-agents/agents/strategists/game-session.md#game-data) reads installed and enabled, including readable installed `VoxDeorum_Text.xml` files. No deployment or model keys are needed. It creates its own config and runs a two-seat built-in AI game through settings, turn advance, pause and recovery, checking the Deity tactical search override in the initial and recovered games, then loads a checkpoint alongside a second Duel and a desktop stand-in. It checks archive ownership against a newer save, interrupts Bridge, exits the loaded session and checks that the second batch completes with code 0. It also checks forced teardown, with default listeners and installed texts unchanged. See [`isolated-headless-check.mjs`](../../scripts/tests/isolated-headless-check.mjs) for its assertions. In Sloth run `sloth run vd-build-release`, then `sloth run vd-isolated-headless`.
 
-The custom procedure needs the [Release gamecore and server](civ5-dll/building.md) built in a separate checkout, no deployment, and a local built-in AI config: copy the tracked [`scripts/linux/self-play.json`](../../scripts/linux/self-play.json) to `vox-agents/configs/self-play.json`, creating the folder if needed and keeping an existing local file. Only the Linux export supplies that filename, and `--config self-play.json` resolves under `vox-agents/configs`. Then follow these steps:
+For a scripted check use `launchOwner` in `scripts/tests/isolated-check-helpers.mjs`. Wait for addresses over the retained child channel, then subscribe to MCP before connecting. Wait for `GameSwitched` and verify the live game and Bridge pairing before issuing commands. Close your client and call `stopOwner` in cleanup. It allows 210 seconds before terminating that owner.
 
-1. Choose an absolute, unused `temp/checks/<name>` directory in the checkout, with a short name so the whole path stays within 108 characters. Set `VD_ISOLATED_RUN_DIR` in the child environment and start `scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1` for one game instead of the config's 1,000. Keep the launcher process and the chosen path. The launcher creates the directory exclusively. To resume a save instead, also set `VD_ISOLATED_LOAD_SAVE` to its absolute path and add `--load`; the launcher [validates and copies that save](distribution/setup.md#isolated-windows-headless-checks) into the run's private saves before any service starts.
-
-   If the game reaches victory before scripted shutdown, Vox Agents exits normally with code 0. The isolated launcher stops the MCP Server and Bridge Service and exits with code 0. A nonzero Vox Agents exit fails the run.
-
-2. Wait up to four minutes for its `endpoints.json` file, while checking that the launcher still runs. The file appears atomically, after all three HTTP services have listened. For example:
-
-   ```json
-   {
-     "bridge": "http://127.0.0.1:52114",
-     "mcp": "http://127.0.0.1:52115/mcp",
-     "gamepipe": "vd-2bc1688343dc4f33933a669d3759bec4",
-     "gameTcpPort": 52116,
-     "pauseMutex": "TurnByTurn_vd-2bc1688343dc4f33933a669d3759bec4",
-     "eventPipe": "events_vd-2bc1688343dc4f33933a669d3759bec4"
-   }
-   ```
-
-3. Validate all fields. Connect an MCP HTTP client to `mcp` and install a handler for `vox-deorum/game-event` before connecting. Wait for `GameSwitched` and keep `data.gameID` for assertions. A newly connected client receives this notification even if the game's mappings were already ready. Give this step its own deadline (the real check allows 15 minutes for a first game data build), separate from the service discovery deadline. HTTP health alone is insufficient for game queries.
-4. Call game tools such as `get-game-settings` and observe subsequent `PlayerDoneTurn` events. For connection checks, compare the discovery identity with `GET /stats` at `bridge`: `dll.instance`, `dll.remotePort`, `dll.pauseMutex`, and `eventPipe.pipeName`. Recovery keeps these identities and the private save prefix. Fail on invalid discovery, an early exit, disconnect before a query, or timeout. Never substitute default ports or reuse an earlier run's discovery.
-5. In a finally block, close the MCP client and write an empty `stop` file to the same directory. Allow up to 210 seconds for the launcher to finish (Vox Agents first, then MCP and Bridge, with forced job cleanup if needed). If the launcher hangs, terminate its own PowerShell owner after checking the PID and start time recorded in `owner.json`. Closing its job handle stops only its descendants. Confirm exit before cleaning transient files; keep the private results and diagnostics. Never search for an image name to kill.
-
-Private saves and recordings live under the run's `Documents` folder; native run directories and diagnostics live under the run's `tmp` folder. Knowledge, telemetry, archive and game-data snapshots stay in the checkout. Installed game inputs are read by the [game data builder](vox-agents/agents/strategists/game-session.md#game-data).
-
-Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. The launcher holds `temp/checks/launch.lock` open for its whole run, so a second isolated launch in the same checkout stops with a busy error.
+Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. Keep Sloth jobs sequential in one copy. The combined check owns its concurrent launches.
 
 ### Game data comparison
 
