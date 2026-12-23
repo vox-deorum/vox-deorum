@@ -46,35 +46,29 @@ export class AssembleSession extends VoxSession<AssembleConfig> {
     let db: Kysely<KnowledgeDatabase> | undefined;
 
     try {
-      // 1. Prepare workspace
       this.workspace.ensureDir();
 
-      // 2. Validate recording directory
       const segmentsPath = path.join(this.config.recordingDir, 'segments.jsonl');
       if (!fs.existsSync(segmentsPath)) {
         throw new Error(`segments.jsonl not found at ${segmentsPath}`);
       }
 
-      // 3. Resolve knowledge DB path
       const knowledgePath = resolveKnowledgePath(
         this.config.knowledgePath,
         this.config.gameID,
       );
 
-      // 4. Write workspace context for later stages
       this.workspace.writeContext({
         gameID: this.config.gameID,
         knowledgePath,
         recordingDir: path.resolve(this.config.recordingDir),
       });
 
-      // 5. Open knowledge DB
       db = openReadonlyGameDb(knowledgePath) ?? undefined;
       if (!db) {
         throw new Error(`Failed to open knowledge DB at ${knowledgePath}`);
       }
 
-      // 6. Query PlayerInformations
       const playerInfoRows = await db
         .selectFrom('PlayerInformations')
         .selectAll()
@@ -89,7 +83,6 @@ export class AssembleSession extends VoxSession<AssembleConfig> {
         }
       }
 
-      // 7. Parse segments.jsonl into episodes
       const segmentsContent = fs.readFileSync(segmentsPath, 'utf-8');
       const episodes = parseAndDecompose(segmentsContent, minorCivIDs);
       logger.info(`Parsed ${episodes.length} episodes from segments.jsonl`);
@@ -98,21 +91,16 @@ export class AssembleSession extends VoxSession<AssembleConfig> {
         logger.warn('No valid episodes found in segments.jsonl');
       }
 
-      // 8. Batch-query GameEvents and populate eventCounts
       await this.populateEventCounts(db, episodes);
 
-      // 9. Query game metadata (winner)
       const winner = await getWinner(db);
 
-      // 10. Extract player types
       const playerTypes = await this.extractPlayerTypes(db, playerInfoMap);
 
-      // 11. Compute totalTurns
       const totalTurns = episodes.length > 0
         ? Math.max(...episodes.map((e) => e.turn))
         : 0;
 
-      // 12. Assemble and write output
       const output: Episodes = {
         gameID: this.config.gameID,
         totalTurns,
@@ -151,8 +139,6 @@ export class AssembleSession extends VoxSession<AssembleConfig> {
       error: this.errorMessage,
     };
   }
-
-  // ── Private helpers ──────────────────────────────────────────────────
 
   /**
    * Batch-query all GameEvents for relevant turns and populate episode eventCounts.

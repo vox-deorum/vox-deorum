@@ -8,7 +8,7 @@
  */
 
 /** Known per-civ field names from VictoryProgress.DiplomaticVictory */
-export const DIPLOMATIC_NON_CIV_KEYS = new Set([
+const DIPLOMATIC_NON_CIV_KEYS = new Set([
   'Status',
   'VotesNeeded',
   'ActiveResolutions',
@@ -67,21 +67,17 @@ export function formatWorldCongress(
       lines.push(`Contender: ${dipl.Contender}`);
     }
 
-    // Active resolutions: keys are human-readable names
-    const active = dipl.ActiveResolutions;
-    if (active && typeof active === 'object') {
-      const names = Object.keys(active as Record<string, unknown>);
-      if (names.length > 0) {
-        lines.push(`Active: ${names.join(', ')}`);
-      }
-    }
-
-    // Proposals: keys are human-readable names
-    const proposals = dipl.Proposals;
-    if (proposals && typeof proposals === 'object') {
-      const names = Object.keys(proposals as Record<string, unknown>);
-      if (names.length > 0) {
-        lines.push(`Proposals: ${names.join(', ')}`);
+    // Active resolutions and proposals: keys are human-readable names
+    for (const [key, label] of [
+      ['ActiveResolutions', 'Active'],
+      ['Proposals', 'Proposals'],
+    ] as const) {
+      const value = dipl[key];
+      if (value && typeof value === 'object') {
+        const names = Object.keys(value as Record<string, unknown>);
+        if (names.length > 0) {
+          lines.push(`${label}: ${names.join(', ')}`);
+        }
       }
     }
   }

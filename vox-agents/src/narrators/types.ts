@@ -9,10 +9,6 @@ import type { Selectable } from 'kysely';
 import type { SessionConfig, SessionType } from '../types/config.js';
 import type { PlayerInformation } from '../../../mcp-server/dist/knowledge/schema/index.js';
 
-// ---------------------------------------------------------------------------
-// Config types
-// ---------------------------------------------------------------------------
-
 /** Narrator-specific session types */
 export type NarratorStageType = Exclude<SessionType, 'strategist'>;
 
@@ -73,10 +69,6 @@ export interface Segment {
   /** OBS output filename (stop.file) */
   sourceFile: string;
 }
-
-// ---------------------------------------------------------------------------
-// Stage 1 output types (episodes.json)
-// ---------------------------------------------------------------------------
 
 /** Top-level episode manifest — output of Stage 1 */
 export interface Episodes {

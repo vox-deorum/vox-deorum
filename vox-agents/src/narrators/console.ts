@@ -24,10 +24,6 @@ import type { AssembleConfig, NarratorStageConfig } from "./types.js";
 
 const logger = createLogger('Narrator');
 
-// ---------------------------------------------------------------------------
-// CLI parsing
-// ---------------------------------------------------------------------------
-
 const { values } = parseArgs({
   options: {
     stage: { type: 'string', short: 's' },
@@ -48,10 +44,6 @@ if (!stage) {
 if (!configFile) {
   throw new Error('Missing required --config argument');
 }
-
-// ---------------------------------------------------------------------------
-// Config loading
-// ---------------------------------------------------------------------------
 
 // Resolve config path: absolute paths used as-is, relative paths join configsDir.
 const resolvedConfigPath = path.isAbsolute(configFile)
@@ -87,31 +79,6 @@ if (!sessionConfig.workspace) {
   throw new Error('Config is missing required "workspace" field (and no --workspace override given)');
 }
 
-// ---------------------------------------------------------------------------
-// Stage routing
-// ---------------------------------------------------------------------------
-
-/**
- * Map a short stage name to its session class.
- * Add new cases here as Stages 2–5 are implemented.
- */
-function createStageSession(stageName: string, config: NarratorStageConfig): VoxSession {
-  switch (stageName) {
-    case 'assemble':
-      return new AssembleSession(config as AssembleConfig);
-    // case 'select':  return new SelectSession(config as SelectConfig);
-    // case 'script':  return new ScriptSession(config as ScriptConfig);
-    // case 'voice':   return new VoiceSession(config as VoiceConfig);
-    // case 'video':   return new VideoSession(config as VideoConfig);
-    default:
-      throw new Error(`Unknown narrator stage: ${stageName}`);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Shutdown hooks
-// ---------------------------------------------------------------------------
-
 let session: VoxSession | null = null;
 
 processManager.register('session', async () => {
@@ -122,17 +89,16 @@ processManager.register('telemetry', async () => {
   await setTimeout(1000);
 });
 
-// ---------------------------------------------------------------------------
-// Main
-// ---------------------------------------------------------------------------
-
 async function main() {
   logger.info(`Narrator stage '${stage}' starting`, {
     config: resolvedConfigPath,
     workspace: sessionConfig.workspace,
   });
   try {
-    session = createStageSession(stage!, sessionConfig);
+    if (stage !== 'assemble') {
+      throw new Error(`Unknown narrator stage: ${stage}`);
+    }
+    session = new AssembleSession(sessionConfig as AssembleConfig);
     await session.start();
     logger.info(`Narrator stage '${stage}' completed`);
   } catch (error) {

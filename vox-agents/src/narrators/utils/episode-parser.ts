@@ -23,7 +23,6 @@ export function parseSegments(content: string): Segment[] {
   const lines = content.split('\n');
   const segments: Segment[] = [];
 
-  let accumulating = false;
   let currentEntries: SegmentEntry[] = [];
 
   for (let i = 0; i < lines.length; i++) {
@@ -44,25 +43,20 @@ export function parseSegments(content: string): Segment[] {
     }
 
     if (entry.event === 'start') {
-      if (accumulating) {
+      if (currentEntries.length > 0) {
         logger.warn(
           `Discarding incomplete segment (${currentEntries.length} entries) — new start at line ${i + 1}`
         );
       }
-      accumulating = true;
       currentEntries = [entry];
-    } else if (entry.event === 'switch') {
-      if (!accumulating) {
-        logger.warn(`Ignoring orphaned switch at line ${i + 1}`);
+    } else if (entry.event === 'switch' || entry.event === 'stop') {
+      if (currentEntries.length === 0) {
+        logger.warn(`Ignoring orphaned ${entry.event} at line ${i + 1}`);
         continue;
       }
       currentEntries.push(entry);
-    } else if (entry.event === 'stop') {
-      if (!accumulating) {
-        logger.warn(`Ignoring orphaned stop at line ${i + 1}`);
-        continue;
-      }
-      currentEntries.push(entry);
+
+      if (entry.event === 'switch') continue;
 
       if (!entry.file) {
         logger.warn(
@@ -78,12 +72,11 @@ export function parseSegments(content: string): Segment[] {
         });
       }
 
-      accumulating = false;
       currentEntries = [];
     }
   }
 
-  if (accumulating) {
+  if (currentEntries.length > 0) {
     logger.warn(
       `Discarding trailing segment (${currentEntries.length} entries) — no stop before EOF`
     );

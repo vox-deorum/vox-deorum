@@ -32,8 +32,6 @@ export class NarratorWorkspace {
     return path.join(this.workspacePath, filename);
   }
 
-  // ── Context management ───────────────────────────────────────────────
-
   /** Write the shared game context (called by Stage 1) */
   writeContext(ctx: NarratorContext): void {
     const filePath = this.getPath(CONTEXT_FILE);
@@ -52,8 +50,6 @@ export class NarratorWorkspace {
     return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as NarratorContext;
   }
 
-  // ── DB access ────────────────────────────────────────────────────────
-
   /** Open the game knowledge DB from the stored context path */
   openGameDb(): Kysely<KnowledgeDatabase> {
     const ctx = this.getContext();
@@ -63,8 +59,6 @@ export class NarratorWorkspace {
     }
     return db;
   }
-
-  // ── Stage I/O ────────────────────────────────────────────────────────
 
   /** Write episodes.json (Stage 1 output) */
   writeEpisodes(episodes: Episodes): void {
