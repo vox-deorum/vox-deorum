@@ -1,6 +1,6 @@
 /** Windows bootstrap only. Direct entries keep their externally supplied transports. */
 import { EventEmitter } from 'node:events';
-import { createLogger } from '../../utils/logger.js';
+import { createLogger, logsDir } from '../../utils/logger.js';
 import type { DebugLaunch, DebugService } from '../../types/api.js';
 import { fork, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -15,7 +15,6 @@ const claimName = 'vox-deorum-desktop-controller';
 const claimPipe = '\\\\.\\pipe\\' + claimName;
 const mode = process.env.VD_LAUNCH_MODE;
 const host = '127.0.0.1';
-const logsRoot = process.env.VD_INSTANCE_DIR || resolve(process.cwd(), '..');
 let dashboard: string;
 let version = 'unknown';
 const eventPipe = 'events_' + randomUUID();
@@ -66,7 +65,7 @@ export function reportFailure(keepDashboard = false) {
   const source = exhausted ? (bridge.port ? 'mcp-server' : 'bridge-service')
     : startupFailure === 'Bridge' ? 'bridge-service' : startupFailure === 'MCP' ? 'mcp-server' : 'vox-agents';
   const advice = exhausted && !keepDashboard ? 'Check the logs below before relaunching.' : remedy;
-  logger.error(`${reason} ${advice}\nLogs: ${resolve(logsRoot, source, 'logs')}` +
+  logger.error(`${reason} ${advice}\nLogs: ${resolve(logsDir, '../..', source, 'logs')}` +
     (keepDashboard ? `\nDiagnostics: ${dashboard}/debug > Download all` : '') +
     `\nReport on GitHub: ${issue}`);
 }

@@ -45,7 +45,11 @@ async function makeCheckout() {
   }
   const agents = join(checkout, 'vox-agents');
   await mkdir(join(agents, 'dist/utils'));
-  await writeFile(join(agents, 'dist/utils/logger.js'), 'export const createLogger = () => console;');
+  await writeFile(join(agents, 'dist/utils/logger.js'), [
+    'import { join } from "node:path";',
+    'export const createLogger = () => console;',
+    'export const logsDir = join(process.cwd(), "logs");',
+  ].join('\n'));
   await mkdir(join(agents, 'dist/agents/workspace'));
   await cp(join(root, 'scripts/tests/dashboard-fixture.mjs'), join(agents, 'dist/agents/workspace/console.js'));
   await cp(join(root, 'vox-agents/bootstrap.mjs'), join(agents, 'bootstrap.mjs'));
