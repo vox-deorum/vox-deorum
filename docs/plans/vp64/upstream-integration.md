@@ -43,7 +43,7 @@ A **checkpoint** is the last upstream commit whose changes have been accounted f
 
 ## Try an incoming pull request
 
-In a clean isolated copy, save the request as `.tmp/request.json` and run `sloth run vd-prepare-pr --slot request=.tmp/request.json`. Pin the source's master tip at selection time and each open PR's head. Replace the placeholders with full lowercase commit SHAs:
+In the clean isolated Evaluate PR copy, save the request as `.tmp/request.json` and run `sloth run vd-prepare-pr --slot request=.tmp/request.json`. Use the master and PR head pins from selection time. Replace the placeholders with full lowercase commit SHAs:
 
 ```json
 {
@@ -56,7 +56,9 @@ In a clean isolated copy, save the request as `.tmp/request.json` and run `sloth
 }
 ```
 
-Use `vp32` or `vp64` and one entry unless explicitly testing a group. Put dependencies first. The helper verifies the master pin is still on master and each head still matches its PR. It applies only changes since the merge base with the pinned master and any earlier heads. It leaves HEAD, the index and both checkpoints alone. Exit 2 leaves conflicts for manual resolution and lists any remaining PRs. Exit 1 means preparation failed. Inspect the checkout before retrying in a clean copy.
+Use `vp32` or `vp64` and keep the submitted order, dependencies first. Sloth supplies a local bare repository in `SLOTH_INCOMING_REPO`. The helper checks each numbered `refs/incoming/<n>/base` and `head` against the pins, starting at 1. The prepared master tip (`refs/incoming/1/branch`) may have advanced but must still contain the pinned master. Missing or mismatched history stops preparation without a GitHub fetch.
+
+The helper applies only changes since the merge base with the pinned master and any earlier heads. It leaves HEAD, the index and both checkpoints alone. Exit 2 leaves conflicts for manual resolution and lists any remaining PRs. Exit 1 means preparation failed. Inspect the checkout before retrying in a clean copy.
 
 After resolving a conflict, apply the remaining PRs manually in order. For each, run `git merge-base --all <head> <master> <earlier heads...>` with the pinned SHAs and apply only the diff from that base to the PR head. If Git lists several bases, combine their trees first with `git merge-tree --write-tree`, using the first output line as the tree even on conflicts.
 
@@ -119,7 +121,7 @@ The fixtures use local histories and URL rewrites, without contacting upstream. 
 
 ### Sloth rule and activation inputs
 
-The installed `vd-prepare-upstream` and `vd-prepare-pr` patterns in VD's `rules/resource-patterns.yaml` are the named routes to `node scripts/upstream/vp-pull.mjs`. Sloth bars direct `node scripts/upstream/` commands, and `--command` stays refused even with these patterns in place. Both patterns have one file slot, `request`, run directly with a 30 minute limit, and `reviewed_candidate: true` allows them only in a clean landed copy or a reviewed candidate. Each gives the job the server user's access for fetching history and writing Git objects and `FETCH_HEAD`, while the script's fixed source URLs and validated input limit what it fetches.
+The installed `vd-prepare-upstream` and `vd-prepare-pr` patterns in VD's `rules/resource-patterns.yaml` are the named routes to `node scripts/upstream/vp-pull.mjs`. Sloth bars direct `node scripts/upstream/` commands, and `--command` stays refused even with these patterns in place. Both patterns have one file slot, `request`, run directly with a 30 minute limit, and `reviewed_candidate: true` allows them only in a clean landed copy or a reviewed candidate. Both use the server user's access to write Git objects and `FETCH_HEAD`. Only checkpoint requests fetch from the fixed upstream URLs.
 
 The `vd-prepare-upstream` pattern prepares only a checkpoint request and takes no `--pr` option:
 

@@ -116,6 +116,31 @@ function temporaryCommit(tree, parents = []) {
     ...parents.flatMap(parent => ['-p', parent]), '-m', 'Temporary PR preparation']).stdout.trim();
 }
 
+/** Verify the whole selection before importing the exact commits from Sloth's local history. */
+function importPRs(master, pulls) {
+  if (!process.env.SLOTH_INCOMING_REPO) throw new Error('Missing SLOTH_INCOMING_REPO. Run through Evaluate PR.');
+  const incoming = realpathSync(process.env.SLOTH_INCOMING_REPO);
+  const listing = git(['--git-dir', incoming, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/incoming/']);
+  const refs = new Map(listing.stdout.trim().split('\n').map(line => line.trim().split(' ')));
+  const tip = refs.get('refs/incoming/1/branch');
+  if (!tip) throw new Error('Missing prepared master tip refs/incoming/1/branch.');
+  for (const [index, pull] of pulls.entries()) {
+    for (const [kind, pin] of [['base', master], ['head', pull.head]]) {
+      const ref = `refs/incoming/${index + 1}/${kind}`;
+      const actual = refs.get(ref);
+      if (actual !== pin) throw new Error(`PR #${pull.number}: expected ${ref} at ${pin}, found ${actual ?? 'no ref'}.`);
+    }
+  }
+  git(['fetch', '--no-tags', '--no-recurse-submodules', '--no-auto-maintenance', incoming,
+    tip, ...pulls.map(pull => pull.head)]);
+  requireCommit(tip);
+  requireCommit(master);
+  if (git(['merge-base', '--is-ancestor', master, tip], [0, 1]).status) {
+    throw new Error(`Pinned base ${master} is not in prepared master history (${tip}).`);
+  }
+  for (const pull of pulls) requireCommit(pull.head);
+}
+
 /** Prepare pinned PRs in order. Earlier heads count as integrated alongside the pinned master. */
 function preparePRs(request) {
   const { source, master, pulls } = request;
@@ -126,17 +151,7 @@ function preparePRs(request) {
   }
   requireCleanCheckout();
   const head = git(['rev-parse', '--verify', 'HEAD']).stdout.trim();
-  const fetch = ref => {
-    git(['fetch', '--no-tags', '--no-recurse-submodules', '--no-auto-maintenance', sources.get(source), ref]);
-    return git(['rev-parse', '--verify', 'FETCH_HEAD']).stdout.trim();
-  };
-  const tip = fetch('refs/heads/master');
-  requireCommit(master);
-  git(['merge-base', '--is-ancestor', master, tip]);
-  for (const pull of pulls) {
-    if (fetch(`refs/pull/${pull.number}/head`) !== pull.head) throw new Error(`Stale PR #${pull.number} head.`);
-    requireCommit(pull.head);
-  }
+  importPRs(master, pulls);
 
   let ours = head;
   const covered = [master];
