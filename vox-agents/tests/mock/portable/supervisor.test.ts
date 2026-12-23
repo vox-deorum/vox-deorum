@@ -1,13 +1,15 @@
 import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
+import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import winston from 'winston';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  acquireLock, findPackageProcesses, lockAddress, parseLaunchArgs, scriptCommand, serviceEnvironment, Supervisor, timeouts,
-  type PackageProcess, type SupervisorDeps,
+  acquireLock, findPackageProcesses, freeLoopbackPort, lockAddress, parseLaunchArgs, scriptCommand, serviceEnvironment,
+  Supervisor, timeouts, type PackageProcess, type SupervisorDeps,
 } from '../../../src/portable/supervisor.js';
 
 /** How a fake service reacts to its launch and to signals. */
@@ -37,8 +39,9 @@ function fakeSpawn(command: string, args: string[], options: SpawnOptions): Chil
   const name = basename(options.cwd as string);
   events.push(`start ${name}`);
   const behavior = behaviors[name] ?? {};
+  const input = name === 'vox-agents' ? { writable: true, write: vi.fn() } : null;
   const child = Object.assign(new EventEmitter(), {
-    pid: undefined, exitCode: null, signalCode: null, stdin: null, command, args, options,
+    pid: undefined, exitCode: null, signalCode: null, stdin: input, command, args, options,
     kill: vi.fn((signal: NodeJS.Signals) => {
       events.push(`${signal} ${name}`);
       if ((behavior.exitOn ?? ['SIGTERM', 'SIGKILL']).includes(signal)) queueMicrotask(() => exit(name, 0));
@@ -50,15 +53,15 @@ function fakeSpawn(command: string, args: string[], options: SpawnOptions): Chil
   const urlFile = env.BRIDGE_SHUTDOWN_URL_FILE ?? env.MCP_SHUTDOWN_URL_FILE;
   if (name !== 'vox-agents' && urlFile && behavior.ready !== false) {
     const port = name === 'bridge-service' ? 32101 : 32102;
-    void writeFile(urlFile, `http://127.0.0.1:${port}/shutdown\n`);
+    writeFileSync(urlFile, `http://127.0.0.1:${port}/shutdown\n`);
   }
   return child;
 }
 
 /** Make a launcher for the fixture folder. */
-function supervisor(argv = ['strategist', '--config', 'self-play.json', '--headless'], deps: Partial<SupervisorDeps> = clean): Supervisor {
+function supervisor(argv = ['strategist', '--config', 'self-play.json', '--headless'], deps: Partial<SupervisorDeps> = {}): Supervisor {
   const logger = winston.createLogger({ silent: true });
-  return new Supervisor(parseLaunchArgs(argv), { spawn: fakeSpawn, stopPrefix, logger, ...deps }, root);
+  return new Supervisor(parseLaunchArgs(argv), { spawn: fakeSpawn, stopPrefix, logger, ...clean, ...deps }, root);
 }
 
 /** Make a launcher whose view of leftover processes is empty. */
@@ -87,11 +90,12 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-describe('launcher arguments', () => {
+describe('launcher arguments and environment', () => {
   it('reads the mode and passes the rest through, as the Windows launcher does', () => {
     expect(parseLaunchArgs(['strategist', '--config', 'self-play.json', '--headless', '--repetition', '2']))
       .toEqual({ script: 'strategist:dist', args: ['--config', 'self-play.json', '--headless', '--repetition', '2'] });
     expect(parseLaunchArgs([])).toEqual({ script: 'start:dist', args: [] });
+    expect(parseLaunchArgs(['--webui', '--keep-open'])).toEqual({ script: 'start:dist', args: [] });
     expect(parseLaunchArgs(['--keep-open', '--strategist', '-v'])).toEqual({ script: 'strategist:dist', args: ['-v'] });
   });
 
@@ -112,17 +116,15 @@ describe('launcher arguments', () => {
       VOX_DEORUM_LAUNCHER: '1', VOX_DEORUM_PACKAGE: resolve(root),
     });
   });
-});
 
-it('routes each client to its own service when a batch requests dynamic ports', async () => {
-  vi.stubEnv('PORT', '0');
-  vi.stubEnv('MCP_PORT', '0');
-  const running = supervisor().run();
-  await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
-  exit('vox-agents', 0);
-  expect(await running).toBe(0);
-  expect(children.get('mcp-server')).toMatchObject({ options: { env: { BRIDGE_SERVICE_PORT: '32101' } } });
-  expect(children.get('vox-agents')).toMatchObject({ options: { env: { MCP_ENDPOINT: 'http://127.0.0.1:32102/mcp' } } });
+  it('offers a free loopback port for the game link', async () => {
+    const port = await freeLoopbackPort();
+    expect(port).toBeGreaterThan(0);
+    expect(port).toBeLessThan(65536);
+    const server = createServer();
+    await new Promise<void>((done, fail) => server.once('error', fail).listen(port, '127.0.0.1', () => done()));
+    await new Promise<void>(done => server.close(() => done()));
+  });
 });
 
 describe('launcher lock', () => {
@@ -190,62 +192,39 @@ describe('processes left by a launcher that died', () => {
     await expect(findPackageProcesses(root, join(root, 'missing'))).rejects.toThrow();
   });
 
-  it('stops Vox Agents first, then the rest, before reaping the prefix and starting new services', async () => {
+  it('stops Vox Agents first, escalates stubborn services, then reaps the prefix and starts new services', async () => {
+    timeouts.service = 50;
+    const stubborn = (pid: number, sig: NodeJS.Signals) => {
+      const service = table.find(entry => entry.pid === pid)?.service ?? 'unknown';
+      signals.push(`${sig} ${service}`);
+      if (sig === 'SIGKILL' || service !== 'bridge-service') table = table.filter(entry => entry.pid !== pid);
+    };
     stopPrefix.mockImplementation(async () => {
       // Nothing that could restart the old game is left when the prefix is reaped.
       expect(table).toEqual([]);
       events.push('stop prefix');
     });
-    const run = supervisor(undefined, { processes, signal: signal(true) }).run();
+    const run = supervisor(undefined, { processes, signal: stubborn }).run();
     await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
-    expect(signals).toEqual(['SIGKILL vox-agents', 'SIGKILL vox-agents', 'SIGTERM bridge-service', 'SIGTERM mcp-server']);
+    expect(signals).toEqual(['SIGKILL vox-agents', 'SIGKILL vox-agents', 'SIGTERM bridge-service',
+      'SIGTERM mcp-server', 'SIGKILL bridge-service']);
     expect(events.slice(0, 2)).toEqual(['stop prefix', 'start bridge-service']);
     exit('vox-agents', 0);
     expect(await run).toBe(0);
   });
 
-  it('refuses to launch and leaves the prefix alone while an old Vox Agents will not stop', async () => {
-    timeouts.service = 50;
+  it('refuses to launch without touching the prefix when leftovers cannot be checked or stopped', async () => {
     timeouts.kill = 50;
+    const unreadable = async () => { throw new Error('ENOENT /proc'); };
+    expect(await supervisor(undefined, { processes: unreadable, signal: signal(true) }).run()).toBe(1);
+    expect(signals).toEqual([]);
+    expect(events).toEqual([]);
     expect(await supervisor(undefined, { processes, signal: signal(false) }).run()).toBe(1);
     expect(signals).toEqual(['SIGKILL vox-agents', 'SIGKILL vox-agents']);
     expect(events).toEqual([]);
     // The lock is free again for the next attempt.
     const release = await acquireLock(lockAddress(root));
     await release();
-  });
-
-  it('refuses to launch when the process table cannot be read', async () => {
-    const unreadable = async () => { throw new Error('ENOENT /proc'); };
-    expect(await supervisor(undefined, { processes: unreadable, signal: signal(true) }).run()).toBe(1);
-    expect(signals).toEqual([]);
-    expect(events).toEqual([]);
-  });
-
-  it('marks every service with the package and its workspace so a later launch can find it', async () => {
-    const run = supervisor().run();
-    await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
-    for (const [name, child] of children) {
-      const env = (child as unknown as { options: SpawnOptions }).options.env!;
-      expect(env, name).toMatchObject({
-        VOX_DEORUM_PACKAGE: resolve(root), VOX_DEORUM_SERVICE: name,
-        DB_DOCUMENTS_PATH: join(root, 'Documents'), DB_GAME_DATA_PATH: resolve(join(root, 'temp', 'runs')),
-      });
-    }
-    exit('vox-agents', 0);
-    expect(await run).toBe(0);
-  });
-
-  it('does not reap the prefix during shutdown while Vox Agents could still restart the game', async () => {
-    timeouts.agents = 50;
-    timeouts.kill = 50;
-    behaviors['vox-agents'] = { exitOn: [] };
-    const launcher = supervisor();
-    const run = launcher.run();
-    await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
-    launcher.interrupt();
-    expect(await run).toBe(1);
-    expect(events.slice(4)).toEqual(['SIGTERM vox-agents', 'SIGKILL vox-agents', 'SIGTERM mcp-server', 'SIGTERM bridge-service']);
   });
 });
 
@@ -256,26 +235,34 @@ describe('Supervisor', () => {
     expect(events).toEqual([]);
   });
 
-  it('creates the Civ V user tree when the export omitted empty Documents folders', async () => {
+  it('prepares the folder, starts services in order with routed ports, and stops in reverse with Vox Agents\' exit code', async () => {
+    vi.stubEnv('PORT', '0');
+    vi.stubEnv('MCP_PORT', '0');
     const run = supervisor().run();
     await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
     const user = join(root, 'Documents', 'My Games', "Sid Meier's Civilization 5");
     for (const folder of [user, join(user, 'ModdedSaves', 'single', 'auto'), join(user, 'VoxDeorumRL')]) {
       await expect(access(folder), folder).resolves.toBeUndefined();
     }
-    exit('vox-agents', 0);
-    expect(await run).toBe(0);
-  });
-
-  it('reaps stale games, starts in order, and stops in reverse once Vox Agents finishes', async () => {
-    const run = supervisor().run();
-    await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
     const agents = children.get('vox-agents')! as unknown as { args: string[]; options: SpawnOptions };
     expect(agents.args).toEqual(['--import', './dist/instrumentation.js', 'dist/strategist/console.js',
       '--config', 'self-play.json', '--headless']);
     expect(agents.options.detached).toBe(true);
-    exit('vox-agents', 0);
-    expect(await run).toBe(0);
+    const serviceEnvs = new Map([...children].map(([name, child]) =>
+      [name, (child as unknown as { options: SpawnOptions }).options.env!] as const));
+    for (const [name, env] of serviceEnvs) {
+      expect(env, name).toMatchObject({ VOX_DEORUM_PACKAGE: resolve(root), VOX_DEORUM_SERVICE: name });
+      expect(env.gamepipe_TCP_PORT, name).toBe(serviceEnvs.get('bridge-service')!.gamepipe_TCP_PORT);
+      expect(env.gamepipe_ID, name).toBe(serviceEnvs.get('bridge-service')!.gamepipe_ID);
+    }
+    const gamePort = Number(serviceEnvs.get('bridge-service')!.gamepipe_TCP_PORT);
+    expect(gamePort).toBeGreaterThan(0);
+    expect(gamePort).toBeLessThan(65536);
+    expect(serviceEnvs.get('bridge-service')!.gamepipe_ID).toMatch(/^vd-[0-9a-f]{8}$/);
+    expect(serviceEnvs.get('mcp-server')!.BRIDGE_SERVICE_PORT).toBe('32101');
+    expect(serviceEnvs.get('vox-agents')!.MCP_ENDPOINT).toBe('http://127.0.0.1:32102/mcp');
+    exit('vox-agents', 3);
+    expect(await run).toBe(3);
     expect(events).toEqual(['stop prefix', 'start bridge-service', 'start mcp-server', 'start vox-agents',
       'stop prefix', 'SIGTERM mcp-server', 'SIGTERM bridge-service']);
   });
@@ -289,6 +276,28 @@ describe('Supervisor', () => {
     expect(events.slice(4)).toEqual(['SIGTERM vox-agents', 'stop prefix', 'SIGTERM mcp-server', 'SIGTERM bridge-service']);
   });
 
+  it('forwards keys to Vox Agents, turns Ctrl+C into an ordered stop, and force-stops on a second Ctrl+C', async () => {
+    behaviors['vox-agents'] = { exitOn: ['SIGKILL'] };
+    const tty = Object.assign(new EventEmitter(), {
+      isTTY: true, setRawMode: vi.fn(), resume: vi.fn(), pause: vi.fn(),
+    });
+    const launcher = supervisor(undefined, { stdin: tty as unknown as NodeJS.ReadStream });
+    const run = launcher.run();
+    await vi.waitFor(() => expect(tty.listenerCount('data')).toBe(1));
+    const input = children.get('vox-agents')!.stdin as unknown as { write: ReturnType<typeof vi.fn> };
+    tty.emit('data', Buffer.from([1, 16, 3, 120]));
+    await vi.waitFor(() => expect(events).toContain('SIGTERM vox-agents'));
+    tty.emit('data', Buffer.from([3]));
+    expect(await run).toBe(0);
+    expect(input.write.mock.calls.map(([buffer]) => (buffer as Buffer)[0])).toEqual([1, 16, 120]);
+    expect(tty.setRawMode).toHaveBeenNthCalledWith(1, true);
+    expect(tty.setRawMode).toHaveBeenNthCalledWith(2, false);
+    expect(tty.resume).toHaveBeenCalledTimes(1);
+    expect(tty.pause).toHaveBeenCalledTimes(1);
+    expect(events.slice(4)).toEqual(['SIGTERM vox-agents', 'SIGKILL vox-agents', 'stop prefix',
+      'SIGTERM mcp-server', 'SIGTERM bridge-service']);
+  });
+
   it('kills a hung Vox Agents and still empties the prefix before stopping the rest', async () => {
     timeouts.agents = 50;
     behaviors['vox-agents'] = { exitOn: ['SIGKILL'] };
@@ -299,6 +308,28 @@ describe('Supervisor', () => {
     expect(await run).toBe(0);
     expect(events.slice(4)).toEqual(['SIGTERM vox-agents', 'SIGKILL vox-agents', 'stop prefix',
       'SIGTERM mcp-server', 'SIGTERM bridge-service']);
+  });
+
+  it('does not reap the prefix during shutdown while Vox Agents could still restart the game', async () => {
+    timeouts.agents = 50;
+    timeouts.kill = 50;
+    behaviors['vox-agents'] = { exitOn: [] };
+    const launcher = supervisor();
+    const run = launcher.run();
+    await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
+    launcher.interrupt();
+    expect(await run).toBe(1);
+    expect(events.slice(4)).toEqual(['SIGTERM vox-agents', 'SIGKILL vox-agents', 'SIGTERM mcp-server', 'SIGTERM bridge-service']);
+  });
+
+  it('kills a hung service and continues stopping the rest', async () => {
+    timeouts.service = 50;
+    behaviors['mcp-server'] = { exitOn: ['SIGKILL'] };
+    const run = supervisor().run();
+    await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
+    exit('vox-agents', 0);
+    expect(await run).toBe(0);
+    expect(events.slice(4)).toEqual(['stop prefix', 'SIGTERM mcp-server', 'SIGKILL mcp-server', 'SIGTERM bridge-service']);
   });
 
   it('stops everything and fails when a service dies during play', async () => {
