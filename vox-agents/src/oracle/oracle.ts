@@ -4,7 +4,7 @@
  * Public API for Oracle experiments.
  * Two composable phases: retrieve (raw telemetry extraction) and replay (LLM execution).
  *
- * See docs/oracle.md for full documentation.
+ * See docs/developers/vox-agents/agents/oracle-and-archivist/oracle.md for full documentation.
  */
 
 export { runRetrieve } from './retriever.js';
