@@ -1,8 +1,9 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DuckDBInstance } from '@duckdb/node-api';
 import Database from 'better-sqlite3';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   gameDataLogFile, gameDataManifestFile, gameDataPointerFile, gameplayFile, localizationFile, portableLayout,
   shippedBuildFiles,
@@ -69,13 +70,15 @@ describe('shipped game data validation', () => {
     ]);
 
     const folder = join(layout.gamedata, fingerprint);
+    await writeShippedBuild();
     for (const file of shippedBuildFiles) {
-      await writeShippedBuild();
-      await rm(join(folder, file));
+      const path = join(folder, file);
+      await rename(path, `${path}.saved`);
       const { build, problems } = await loadShippedBuild(root);
       expect(build, file).toBeUndefined();
-      expect(problems.map(entry => entry.problem).join('\n'), file).toContain(`Missing ${join(folder, file)}`);
+      expect(problems.map(entry => entry.problem).join('\n'), file).toContain(`Missing ${path}`);
       expect(problems.every(entry => entry.fix === shippedBuildFix), file).toBe(true);
+      await rename(`${path}.saved`, path);
     }
   });
 
@@ -92,7 +95,7 @@ describe('shipped game data validation', () => {
     expect(build).toBeUndefined();
     expect(problems).toHaveLength(1);
     expect(problems[0].fix).toBe(shippedBuildFix);
-    expect(problems[0].problem).toMatch(new RegExp(gameDataPointerFile.replace('.', '\\.')));
+    expect(problems[0].problem).toContain(gameDataPointerFile);
   });
 
   it('rejects a manifest for another build or without a valid save list', async () => {
@@ -124,7 +127,7 @@ describe('shipped game data validation', () => {
     await writeFile(manifestPath, '{');
     const invalid = await loadShippedBuild(root);
     expect(invalid.build).toBeUndefined();
-    expect(invalid.problems[0].problem).toMatch(new RegExp(manifestPath.replaceAll('\\', '\\\\')));
+    expect(invalid.problems[0].problem).toContain(manifestPath);
     expect(invalid.problems[0].fix).toBe(shippedBuildFix);
 
     await writeFile(manifestPath, manifest);
@@ -147,17 +150,23 @@ describe('folder validation', () => {
   it('tells the owner to re-export when the copied folder is incomplete', async () => {
     const problems = await validatePackage(root);
     expect(problems.length).toBeGreaterThan(5);
-    expect(problems.map(entry => entry.problem).join('\n')).toMatch(/VP64Server\.exe[\s\S]*Communitu_79a\.lua/);
-    expect(new Set(problems.map(entry => entry.fix))).toEqual(new Set([expect.stringMatching(/Export the folder again on Windows with npm run package:linux/)]));
-  });
-
-  it('reports a missing shipped build in an otherwise complete setup', async () => {
-    const problems = await validatePackage(root);
     const text = problems.map(entry => entry.problem).join('\n');
+    expect(text).toMatch(/VP64Server\.exe[\s\S]*Communitu_79a\.lua/);
     expect(text).toContain(`Missing ${join(portableLayout(root).gamedata, gameDataPointerFile)}`);
+    expect(new Set(problems.map(entry => entry.fix))).toEqual(new Set([
+      'Export the folder again on Windows with npm run package:linux and copy it over.',
+    ]));
   });
 });
 
 it('loads the native and patched modules that setup installs', async () => {
   expect(await validateRuntime()).toEqual([]);
+});
+
+it('asks to run setup again when a runtime module cannot load', async () => {
+  vi.spyOn(DuckDBInstance, 'create').mockRejectedValueOnce(new Error('DuckDB runtime is missing'));
+  expect(await validateRuntime()).toEqual([{
+    problem: 'DuckDB runtime is missing',
+    fix: 'Run bash setup.sh again with a working internet connection.',
+  }]);
 });

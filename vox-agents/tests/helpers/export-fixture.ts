@@ -6,8 +6,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { cp, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative } from 'node:path';
 import Database from 'better-sqlite3';
 import type { ExportSources } from '../../src/portable/export.js';
 import { serverFiles, strategyFiles } from '../../src/portable/layout.js';
@@ -30,15 +31,27 @@ export async function database(path: string, sql: string): Promise<void> {
   db.close();
 }
 
+/** List every file below a folder with forward slashes, sorted. */
+export async function files(folder: string): Promise<string[]> {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+  return entries.filter(entry => entry.isFile())
+    .map(entry => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/')).sort();
+}
+
 /** Committed files as Git would return them; local edits in the checkout never ship. */
 export const readTracked = (_repo: string, path: string) => path.endsWith('.json')
   ? JSON.stringify({ tracked: path }) : `tracked ${path}\n`;
 
-/** Build a complete checkout, game and user folder under `base`, with decoys that must not ship. */
-export async function prepareExportFixture(base: string): Promise<ExportSources> {
+/** Paths of one fixture base, in the same layout as the real checkout and install. */
+function sources(base: string): ExportSources {
+  const install = join(base, 'install');
+  return { repo: join(base, 'repo'), gameDir: join(install, 'game'), userDir: join(install, 'user') };
+}
+
+/** Write the fixture tree under `base` and return its package paths. */
+export async function buildFixture(base: string): Promise<ExportSources> {
   const install = createGameDataInstall(join(base, 'install'));
-  const sources: ExportSources = { repo: join(base, 'repo'), gameDir: install.gameDir, userDir: install.userDir };
-  const { repo, gameDir, userDir } = sources;
+  const { repo, gameDir, userDir } = sources(base);
   const bin = join(repo, 'temp', 'vp64', 'release', 'bin');
   await mkdir(bin, { recursive: true });
   for (const name of Object.values(serverFiles)) await copyFile(join(install.binDir, name), join(bin, name));
@@ -99,5 +112,32 @@ export async function prepareExportFixture(base: string): Promise<ExportSources>
   await database(join(cache, 'Civ5DebugDatabase.db'), "CREATE TABLE CustomModOptions AS SELECT 'IPC_CHANNEL' Name, 1 Value");
   await database(join(cache, 'Localization-Merged.db'), "CREATE TABLE Language_en_US AS SELECT 'TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF' Tag");
   await put(join(cache, 'Other.db'));
-  return sources;
+  return sources(base);
+}
+
+let template: Promise<string> | undefined;
+let templateRoot: string | undefined;
+
+/** Build the shared immutable fixture once per test file. */
+function fixtureTemplate(): Promise<string> {
+  template ??= (async () => {
+    const root = templateRoot = await mkdtemp(join(tmpdir(), 'vd-export-template-'));
+    await buildFixture(root);
+    return root;
+  })();
+  return template;
+}
+
+/** Copy the shared immutable package inputs into a test's private base, including its output tree. */
+export async function prepareExportFixture(base: string): Promise<ExportSources> {
+  const root = await fixtureTemplate();
+  await cp(root, base, { recursive: true });
+  return sources(base);
+}
+
+/** Remove the shared fixture template after the test file using it finishes. */
+export async function cleanupExportFixtureTemplate(): Promise<void> {
+  template = undefined;
+  if (templateRoot) await rm(templateRoot, { recursive: true, force: true });
+  templateRoot = undefined;
 }

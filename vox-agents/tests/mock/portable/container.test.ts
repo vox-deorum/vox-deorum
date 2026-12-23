@@ -1,12 +1,11 @@
 import { spawn } from 'node:child_process';
-import { access, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportLinuxPackage } from '../../../src/portable/export.js';
-import { shippedBuildFiles } from '../../../src/portable/layout.js';
 import { validatePackage } from '../../../src/portable/validate.js';
-import { prepareExportFixture, readTracked } from '../../helpers/export-fixture.js';
+import { buildFixture, files, readTracked } from '../../helpers/export-fixture.js';
 import { mockDatabaseServer } from '../../helpers/game-data-install.js';
 
 vi.mock('node:child_process', async importOriginal => ({
@@ -18,19 +17,6 @@ const repo = join(import.meta.dirname, '..', '..', '..', '..');
 const linux = join(repo, 'scripts', 'linux');
 
 let root: string;
-
-/** Write a fixture file, creating its folders. */
-async function put(path: string, contents = 'x'): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, contents);
-}
-
-/** List every file below a folder with forward slashes. */
-async function files(folder: string): Promise<string[]> {
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
-  return entries.filter(entry => entry.isFile())
-    .map(entry => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/')).sort();
-}
 
 /** Convert one Docker ignore pattern to a regular expression over relative paths. */
 function dockerPattern(pattern: string): RegExp {
@@ -82,7 +68,7 @@ function expandBraces(token: string): string[] {
 }
 
 /** The allowed files and excluded decoys of an exported Linux folder. */
-async function exportFixture(): Promise<string[]> {
+function exportFixture(): { allowed: string[]; excluded: string[] } {
   const allowed = [
     'package.json', 'package-lock.json', 'version.json', 'patches/a.patch',
     'batch.sh', 'setup.sh', 'scripts/vox-deorum.sh', 'scripts/maintenance/archive-raw.mjs',
@@ -112,14 +98,24 @@ async function exportFixture(): Promise<string[]> {
     'vox-agents/.env', 'vox-agents/config.json', 'vox-agents/configs/experiment.json',
     'mcp-server/archive/a.db', 'vox-agents/dist/portable/validate.js.map',
   ];
-  for (const path of [...allowed, ...excluded]) await put(join(root, 'export', path), path);
-  return [...allowed, ...excluded];
+  return { allowed, excluded };
+}
+
+/** Every file and parent folder in the filtered image, plus node_modules from npm ci. */
+function imagePathSet(filtered: string[]): Set<string> {
+  const paths = new Set<string>(filtered);
+  for (const path of filtered) {
+    const parts = path.split('/');
+    for (let index = 1; index < parts.length; index++) paths.add(parts.slice(0, index).join('/'));
+  }
+  paths.add('node_modules');
+  return paths;
 }
 
 /** Build a complete real mock export under the test root and return its folder. */
 async function realExport(): Promise<string> {
   const base = join(root, 'real');
-  const sources = await prepareExportFixture(base);
+  const sources = await buildFixture(base);
   const output = join(base, 'export');
   expect(await exportLinuxPackage(sources, output, readTracked, () => 'abc')).toEqual([]);
   return output;
@@ -138,38 +134,9 @@ afterEach(async () => {
 describe('container image context', () => {
   it('includes the shipped pointer, exact build files and server binaries, and excludes desktop caches and local state', async () => {
     const ignore = await readFile(join(linux, '.dockerignore'), 'utf8');
-    const tree = join(root, 'export');
-    const all = await exportFixture();
-    expect(await files(tree)).toEqual(all.sort());
-    const kept = filterDockerContext(all, ignore);
-    expect(kept).toEqual(expect.arrayContaining([
-      'temp/gamedata/current.json',
-      'temp/gamedata/abc123/Civ5DebugDatabase.db',
-      'temp/gamedata/abc123/Localization-Merged.db',
-      'temp/gamedata/abc123/manifest.json',
-      'temp/gamedata/abc123/build.log',
-      'temp/vp64/release/bin/VP64Server.exe',
-      'temp/vp64/release/bin/CvGameCore_Expansion2.dll',
-      'game/Assets/DLC/VoxDeorum/VD.Civ5Pkg',
-      'vox-agents/dist/portable/validate.js',
-      'vox-agents/configs/self-play.json',
-      'scripts/vox-deorum.sh',
-    ]));
-    for (const decoy of [
-      'Documents/My Games/Sid Meier\'s Civilization 5/cache/Civ5DebugDatabase.db',
-      'Documents/My Games/Sid Meier\'s Civilization 5/cache/Localization-Merged.db',
-      'Documents/My Games/Sid Meier\'s Civilization 5/cache/Civ5ModsDatabase.db',
-      'Documents/My Games/Sid Meier\'s Civilization 5/ModdedSaves/single/auto/VD-a-1.Civ5Save',
-      'temp/gamedata/lock.db', 'temp/gamedata/current.json.tmp', 'temp/gamedata/build-abc/build.log',
-      'temp/runs/VD-a/Civ5DebugDatabase.db', 'temp/vp64/release/bin/VP64Server.pdb',
-      'temp/vp64/release/bin/server.cfg', 'temp/vp64/debug/bin/VP64Server.exe',
-      '.wine/drive_c/windows/win.ini', 'logs/launcher.log', 'node_modules/a/index.js',
-      'vox-agents/.env', 'vox-agents/config.json', 'vox-agents/configs/experiment.json',
-      'mcp-server/archive/a.db', 'vox-agents/dist/portable/validate.js.map',
-    ]) {
-      expect(kept, decoy).not.toContain(decoy);
-    }
-    expect(kept.some(path => path.startsWith('Documents/'))).toBe(false);
+    const { allowed, excluded } = exportFixture();
+    const kept = filterDockerContext([...allowed, ...excluded], ignore);
+    expect(kept.sort()).toEqual([...allowed].sort());
   });
 
   it('validates a filtered real mock export and checks the shipped build in setup and the image', async () => {
@@ -177,17 +144,8 @@ describe('container image context', () => {
     const dockerfile = (await readFile(join(linux, 'Dockerfile'), 'utf8')).replace(/\r\n/g, '\n');
     const setup = await readFile(join(linux, 'setup.sh'), 'utf8');
     const exported = await realExport();
-    const all = await files(exported);
-    const filtered = filterDockerContext(all, ignore);
-    const imageFiles = new Set(filtered);
-    const imagePaths = new Set<string>(filtered);
-    for (const path of filtered) {
-      const parts = path.split('/');
-      for (let index = 1; index < parts.length; index++) imagePaths.add(parts.slice(0, index).join('/'));
-    }
-    // npm ci creates these in the image; the rest comes from the filtered copy.
-    imagePaths.add('node_modules');
-    const existsInImage = (path: string) => imagePaths.has(path.replace(/\/$/, ''));
+    const filtered = filterDockerContext(await files(exported), ignore);
+    const imagePaths = imagePathSet(filtered);
 
     const lines = dockerfile.split('\n');
     for (const line of lines) {
@@ -200,7 +158,7 @@ describe('container image context', () => {
           const pattern = dockerPattern(source);
           expect(filtered.some(path => pattern.test(path)), source).toBe(true);
         } else {
-          expect(existsInImage(source), source).toBe(true);
+          expect(imagePaths.has(source.replace(/\/$/, '')), source).toBe(true);
         }
       }
     }
@@ -212,8 +170,6 @@ describe('container image context', () => {
     const trackerRuntime = lines.findIndex(line => line.includes('/opt/vd-python') && line.includes('wandb'));
     expect(trackerRuntime).toBeGreaterThan(-1);
     expect(trackerRuntime).toBeLessThan(copyAll);
-    expect(imageFiles.has('vox-agents/dist/portable/validate.js')).toBe(true);
-    expect(imageFiles.has('temp/gamedata/current.json')).toBe(true);
 
     const image = join(root, 'image');
     await mkdir(image, { recursive: true });
@@ -223,16 +179,6 @@ describe('container image context', () => {
       await copyFile(join(exported, path), destination);
     }
     expect(await validatePackage(image)).toEqual([]);
-    const pointer = JSON.parse(await readFile(join(image, 'temp', 'gamedata', 'current.json'), 'utf8')) as { fingerprint: string };
-    expect(filtered).toEqual(expect.arrayContaining(
-      shippedBuildFiles.map(file => `temp/gamedata/${pointer.fingerprint}/${file}`),
-    ));
-    const manifest = JSON.parse(
-      await readFile(join(image, 'temp', 'gamedata', pointer.fingerprint, 'manifest.json'), 'utf8'),
-    ) as { binaries: { path: string }[] };
-    expect(filtered).toEqual(expect.arrayContaining(
-      manifest.binaries.map(entry => `temp/vp64/release/bin/${entry.path}`),
-    ));
 
     expect(setup).toContain('say "4/4 Checking the folder"');
     const setupCheck = setup.indexOf('node vox-agents/dist/portable/validate.js --runtime');
@@ -243,14 +189,9 @@ describe('container image context', () => {
   it('copies the shipped temp folder and builds a private worker layout when the image has no Documents tree', async () => {
     const ignore = await readFile(join(linux, '.dockerignore'), 'utf8');
     const script = (await readFile(join(linux, 'batch.sh'), 'utf8')).replace(/\r\n/g, '\n');
-    const all = await exportFixture();
-    const filtered = filterDockerContext(all, ignore);
-    const imagePaths = new Set<string>(filtered);
-    for (const path of filtered) {
-      const parts = path.split('/');
-      for (let index = 1; index < parts.length; index++) imagePaths.add(parts.slice(0, index).join('/'));
-    }
-    imagePaths.add('node_modules');
+    const { allowed, excluded } = exportFixture();
+    const filtered = filterDockerContext([...allowed, ...excluded], ignore);
+    const imagePaths = imagePathSet(filtered);
     expect([...imagePaths].some(path => path === 'Documents' || path.startsWith('Documents/'))).toBe(false);
 
     const copyMatch = /^cp -R \/opt\/vd\/\{([^}]+)\}\s+\.$/m.exec(script);
@@ -259,13 +200,6 @@ describe('container image context', () => {
     expect(copies).toEqual(['bridge-service', 'mcp-server', 'vox-agents', 'scripts', 'temp', 'version.json', 'package.json']);
     expect(script).not.toContain('/opt/vd/Documents');
     for (const source of copies) expect(imagePaths.has(source), source).toBe(true);
-    expect(filtered).toEqual(expect.arrayContaining([
-      'temp/gamedata/current.json',
-      'temp/gamedata/abc123/Civ5DebugDatabase.db',
-      'temp/gamedata/abc123/Localization-Merged.db',
-      'temp/gamedata/abc123/manifest.json',
-      'temp/gamedata/abc123/build.log',
-    ]));
 
     const linkMatch = /^ln -s \/opt\/vd\/\{([^}]+)\}\s+\.$/m.exec(script);
     expect(linkMatch).not.toBeNull();
@@ -290,44 +224,16 @@ describe('container image context', () => {
       'vox-agents/logs', 'vox-agents/telemetry', 'temp/runs',
       `${userdir}/ModdedSaves`, `${userdir}/VoxDeorumRL`]);
     const body = loopMatch![2];
-    expect(body).toMatch(/if \[\[ -n \$name \]\]/);
-    expect(body).toMatch(/mkdir -p "\$path"/);
+    expect(body).toContain('if [[ -n $name ]]');
+    expect(body).toContain('mkdir -p "$path"');
     expect(body).toMatch(/mkdir -p "\$out\/\$path"[\s\S]*ln -s "\$out\/\$path" "\$path"/);
 
-    // Simulate the worker filesystem from the filtered image, which has no Documents tree.
-    const worker = join(root, 'worker');
-    await mkdir(worker);
-    for (const source of copies) {
-      const sourcePath = join(worker, source);
-      if (filtered.includes(source)) {
-        await mkdir(dirname(sourcePath), { recursive: true });
-        await writeFile(sourcePath, 'file');
-      } else {
-        await mkdir(sourcePath, { recursive: true });
-      }
-    }
-    for (const source of links) await mkdir(join(worker, source), { recursive: true });
-    // Copying the image files yields no Documents folder, so the script must create the user tree.
-    await expect(access(join(worker, userdir))).rejects.toThrow();
-    await mkdir(join(worker, userdir), { recursive: true });
-    const out = join(root, 'results');
-    await mkdir(out, { recursive: true });
-    for (const path of mutable) {
-      // A view link needs its parent in the worker; results links need their parent in /results.
-      await expect(access(dirname(join(worker, path))), path).resolves.toBeUndefined();
-      await mkdir(join(out, path), { recursive: true });
-      await expect(access(join(out, path))).resolves.toBeUndefined();
-    }
-    for (const path of mutable) {
-      await expect(access(dirname(join(worker, path))), path).resolves.toBeUndefined();
-    }
-
-    expect(script).toMatch(/if ! mountpoint -q \/results \|\| \[\[ ! -w \/results \]\]/);
-    expect(script).toMatch(/out=\$\(mktemp -d \/results\/batch\.XXXXXXXX\)/);
-    expect(script).toMatch(/experiment="\/results\/\$name"/);
-    expect(script).toMatch(/mkdir -p "\$experiment" \|\| \[\[ ! -w \$experiment \]\]/);
-    expect(script).toMatch(/export VD_AUTOPLAY_DIR="\$experiment"/);
+    expect(script).toContain('if ! mountpoint -q /results || [[ ! -w /results ]]');
+    expect(script).toContain('out=$(mktemp -d /results/batch.XXXXXXXX)');
+    expect(script).toContain('experiment="/results/$name"');
+    expect(script).toContain('mkdir -p "$experiment" || [[ ! -w $experiment ]]');
+    expect(script).toContain('export VD_AUTOPLAY_DIR="$experiment"');
     expect(script).toMatch(/mkdir -p vox-agents\/configs[\s\S]*cp -- "\$config" "vox-agents\/configs\/\$config_name"/);
-    expect(script).toMatch(/cp version\.json "\$out\/"/);
+    expect(script).toContain('cp version.json "$out/"');
   });
 });

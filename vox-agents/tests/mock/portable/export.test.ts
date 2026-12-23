@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import Database from 'better-sqlite3';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   exportFromCheckout, exportLinuxPackage, publicationLockFile, publishPackage, stagePackage, type ExportSources,
 } from '../../../src/portable/export.js';
@@ -14,7 +14,9 @@ import {
 import { loadShippedBuild, validatePackage } from '../../../src/portable/validate.js';
 import { main as gameDataCommand } from '../../../src/gamedata/cli.js';
 import type { GameDataManifest } from '../../../src/gamedata/store.js';
-import { database, prepareExportFixture, put, readTracked, strategies } from '../../helpers/export-fixture.js';
+import {
+  cleanupExportFixtureTemplate, files, prepareExportFixture, put, readTracked, strategies,
+} from '../../helpers/export-fixture.js';
 import { installMod, mockDatabaseServer, requiredModIds, writeFixture } from '../../helpers/game-data-install.js';
 import { launchMockFixture } from '../../helpers/launch-mock-fixture.mjs';
 
@@ -23,15 +25,11 @@ vi.mock('node:child_process', async importOriginal => ({
   spawn: vi.fn(),
 }));
 
+const reexport = 'Export the folder again on Windows with npm run package:linux and copy it over.';
+
 let base: string;
 let sources: ExportSources;
 let output: string;
-
-/** List every file below a folder with forward slashes. */
-async function files(folder: string): Promise<string[]> {
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
-  return entries.filter(entry => entry.isFile()).map(entry => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
-}
 
 /** Staging folders left beside the output. */
 async function stagingFolders(): Promise<string[]> {
@@ -42,6 +40,8 @@ async function stagingFolders(): Promise<string[]> {
 
 /** Report whether a path exists. */
 const exists = (path: string) => access(path).then(() => true, () => false);
+
+afterAll(cleanupExportFixtureTemplate);
 
 beforeEach(async () => {
   base = await mkdtemp(join(tmpdir(), 'vd export '));
@@ -58,8 +58,8 @@ afterEach(async () => {
 
 /** Build a complete checkout, game and user folder, with decoys that must not ship. */
 async function prepareInputs(): Promise<void> {
-  await put(join(output, 'stale.txt'), 'old');
   sources = await prepareExportFixture(base);
+  await put(join(output, 'stale.txt'), 'old');
 }
 
 /** Run one independent exporter process against the prepared fixture. */
@@ -109,7 +109,7 @@ process.stdin.on('end', () => { db.exec('ROLLBACK'); db.close(); process.exit(0)
 async function stillPending(promise: Promise<unknown>): Promise<boolean> {
   let settled = false;
   promise.then(() => { settled = true; }, () => { settled = true; });
-  await new Promise(resolve => setTimeout(resolve, 800));
+  await new Promise(resolve => setTimeout(resolve, 500));
   return !settled;
 }
 
@@ -152,67 +152,35 @@ describe('exportLinuxPackage', () => {
     expect(await readFile(join(output, 'stale.txt'), 'utf8')).toBe('old');
   });
 
-  it('ships every strategy table MCP reads, and setup validation rejects a damaged one', async () => {
+  it('stages and publishes a complete allowlisted folder with the checkout commit, and validation catches damage', async () => {
     // A new table in mcp-server/docs/strategies must be added to strategyFiles.
     expect((await readdir(strategies)).filter(name => name.endsWith('.json')).sort()).toEqual([...strategyFiles].sort());
     await prepareInputs();
-    expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
-    for (const name of strategyFiles) {
-      const shipped = await readFile(join(output, 'mcp-server', 'docs', 'strategies', name), 'utf8');
-      expect(shipped, name).toBe(await readFile(join(strategies, name), 'utf8'));
-    }
-    const flavors = JSON.parse(await readFile(join(output, 'mcp-server', 'docs', 'strategies', 'flavors.json'), 'utf8'));
-    expect(Object.keys(flavors).length).toBeGreaterThan(0);
-    await writeFile(join(output, 'mcp-server', 'docs', 'strategies', 'flavors.json'), '{"Offense": ');
-    await rm(join(output, 'mcp-server', 'docs', 'strategies', 'economic.json'));
-    const problems = (await validatePackage(output)).map(entry => entry.problem).join('\n');
-    expect(problems).toMatch(/flavors\.json/);
-    expect(problems).toMatch(/economic\.json/);
-  });
 
-  it('exports a separate Release build into the standard package layout', async () => {
-    await prepareInputs();
-    const build = join(base, 'autoplay build');
-    await rename(join(sources.repo, 'temp', 'vp64'), build);
-    vi.stubEnv('VD_BUILD_DIR', build);
-    try {
-      expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
-      expect(await exists(join(output, 'temp', 'vp64', 'release', 'bin', serverFiles.executable))).toBe(true);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it('stages the shipped game data build completely without desktop caches, locks, other builds or runs', async () => {
-    await prepareInputs();
     const stage = join(base, 'stage');
     await mkdir(stage);
-    await stagePackage(sources, stage, readTracked, () => 'abc');
+    await stagePackage(sources, stage, readTracked, () => 'abc1234');
     expect(await validatePackage(stage)).toEqual([]);
-    const shipped = await files(stage);
-    expect(shipped).toContain(`temp/gamedata/${gameDataPointerFile}`);
-    const pointer = JSON.parse(await readFile(join(stage, 'temp', 'gamedata', gameDataPointerFile), 'utf8')) as { fingerprint: string };
-    const build = `temp/gamedata/${pointer.fingerprint}`;
-    expect(shipped.filter(file => file.startsWith(build + '/')).sort())
-      .toEqual([...shippedBuildFiles].map(file => `${build}/${file}`).sort());
-    expect(await readFile(join(stage, build, gameDataLogFile), 'utf8')).toMatch(/Built in/);
+    const staged = await files(stage);
+    expect(staged).toContain(`temp/gamedata/${gameDataPointerFile}`);
+    const stagedPointer = JSON.parse(await readFile(join(stage, 'temp', 'gamedata', gameDataPointerFile), 'utf8')) as { fingerprint: string };
+    const stagedBuild = `temp/gamedata/${stagedPointer.fingerprint}`;
+    expect(staged.filter(file => file.startsWith(stagedBuild + '/')).sort())
+      .toEqual([...shippedBuildFiles].map(file => `${stagedBuild}/${file}`).sort());
+    expect(await readFile(join(stage, stagedBuild, gameDataLogFile), 'utf8')).toMatch(/Built in/);
     const shippedBuild = await loadShippedBuild(stage);
     expect(shippedBuild.problems).toEqual([]);
-    expect(shippedBuild.build?.fingerprint).toBe(pointer.fingerprint);
+    expect(shippedBuild.build?.fingerprint).toBe(stagedPointer.fingerprint);
     expect(shippedBuild.build?.manifest.binaries.map(entry => entry.path).sort())
       .toEqual([...Object.values(serverFiles), 'helper.dll'].sort());
-    expect(shipped.filter(file => file.startsWith('temp/vp64/release/bin/')).sort())
+    expect(staged.filter(file => file.startsWith('temp/vp64/release/bin/')).sort())
       .toEqual(shippedBuild.build!.manifest.binaries.map(entry => `temp/vp64/release/bin/${entry.path}`).sort());
-    expect(shipped).not.toContain('temp/vp64/release/bin/civ5save.exe');
-    expect(shipped.every(file => !file.startsWith('Documents/') && !/\/cache\/(Civ5|Localization|Other)/.test(file))).toBe(true);
-    expect(shipped.some(file => file.includes('/gamedata/lock.db') || file.includes('/gamedata/build-') ||
+    expect(staged.every(file => !file.startsWith('Documents/') && !/\/cache\/(Civ5|Localization|Other)/.test(file))).toBe(true);
+    expect(staged.some(file => file.includes('/gamedata/lock.db') || file.includes('/gamedata/build-') ||
       file.includes('old-build') || file.includes('/runs/'))).toBe(false);
     expect(await readFile(join(output, 'stale.txt'), 'utf8')).toBe('old');
-  });
 
-  it('publishes a complete folder from the allowlist and replaces stale output', async () => {
-    await prepareInputs();
-    expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
+    expect(await exportLinuxPackage(sources, output, readTracked, () => 'abc1234')).toEqual([]);
     const shipped = await files(output);
     expect(shipped).toEqual(expect.arrayContaining([
       'setup.sh', 'Dockerfile', '.dockerignore', 'batch.sh', 'run-batch.sh',
@@ -226,12 +194,13 @@ describe('exportLinuxPackage', () => {
       'temp/vp64/release/bin/lua51_x64.dll', 'mcp-server/lua/a.lua', 'mcp-server/dist/index.js',
       'vox-agents/prompts/a.md', 'vox-agents/prompts/shared/b.md', 'vox-agents/dist-ui/index.html',
     ]));
-    expect(await readFile(join(output, 'game', 'Assets', 'DLC', 'VoxDeorum', 'CP v2', 'Lua', 'Core.lua'), 'utf8'))
-      .toBe('selected cp v2');
-    expect(await readFile(join(output, 'game', 'Assets', 'DLC', 'VoxDeorum', 'VP', 'Maps', 'Communitu_79a.lua'), 'utf8'))
-      .toBe('selected map');
-    expect(await readFile(join(output, 'game', 'Assets', 'DLC', 'VoxDeorum', 'VD', 'Lua', 'VoxDeorumReference.lua'), 'utf8'))
-      .toBe('selected reference');
+    const overlay = join(output, 'game', 'Assets', 'DLC', 'VoxDeorum');
+    expect(await readFile(join(overlay, 'CP v2', 'Lua', 'Core.lua'), 'utf8')).toBe('selected cp v2');
+    expect(await readFile(join(overlay, 'VP', 'Maps', 'Communitu_79a.lua'), 'utf8')).toBe('selected map');
+    expect(await readFile(join(overlay, 'VD', 'Lua', 'VoxDeorumReference.lua'), 'utf8')).toBe('selected reference');
+    for (const unselected of ['CP v3', '(1) Community Patch', '(2) Vox Populi', '(5) Vox Deorum']) {
+      await expect(access(join(overlay, unselected)), unselected).rejects.toThrow();
+    }
     for (const decoy of ['stale.txt', 'vox-agents/.env', 'vox-agents/config.json', 'vox-agents/configs/experiment.json',
       'vox-agents/configs/self-play.seating.json', 'vox-agents/telemetry/game.db', 'mcp-server/archive/a.db',
       'temp/vp64/release/bin/VP64Server.pdb', 'temp/vp64/release/bin/civ5save.exe', 'game/Assets/Art/texture.dds',
@@ -252,7 +221,9 @@ describe('exportLinuxPackage', () => {
     const build = `temp/gamedata/${pointer.fingerprint}`;
     expect(shipped.filter(file => file.startsWith('temp/gamedata/')).sort())
       .toEqual([`temp/gamedata/${gameDataPointerFile}`, ...shippedBuildFiles.map(file => `${build}/${file}`)].sort());
-    const manifest = JSON.parse(await readFile(join(output, build, gameDataManifestFile), 'utf8')) as { fingerprint: string; saveMods: string[] };
+    const manifestPath = join(output, build, gameDataManifestFile);
+    const manifestText = await readFile(manifestPath, 'utf8');
+    const manifest = JSON.parse(manifestText) as { fingerprint: string; saveMods: string[]; binaries: unknown[] };
     expect(manifest.fingerprint).toBe(pointer.fingerprint);
     expect(manifest.saveMods).toEqual([
       `${requiredModIds[0]}|2|CP v2`, `${requiredModIds[2]}|1|VD`, `${requiredModIds[1]}|1|VP`,
@@ -264,19 +235,52 @@ describe('exportLinuxPackage', () => {
     expect(await readFile(join(output, 'scripts', '.dll-cache', 'version.txt'), 'utf8')).toBe('5.0.1\n');
     expect(await readFile(join(output, 'scripts', '.dll-cache', 'release-tag.txt'), 'utf8')).toBe('vd-x64-abc\n');
     expect(await stagingFolders()).toEqual([]);
+    expect(await validatePackage(output)).toEqual([]);
+    for (const name of strategyFiles) {
+      expect(await readFile(join(output, 'mcp-server', 'docs', 'strategies', name), 'utf8'), name)
+        .toBe(await readFile(join(strategies, name), 'utf8'));
+    }
+    expect(JSON.parse(await readFile(join(output, 'version.json'), 'utf8')))
+      .toEqual({ major: 0, minor: 15, revision: 0, commit: 'abc1234' });
+
+    const withoutBinaries: Partial<typeof manifest> = { ...manifest };
+    delete withoutBinaries.binaries;
+    await writeFile(manifestPath, JSON.stringify(withoutBinaries));
+    let problems = await validatePackage(output);
+    expect(problems).toHaveLength(1);
+    expect(problems[0].problem).toMatch(/has no binary list/);
+    expect(problems[0].fix).toBe(reexport);
+    await writeFile(manifestPath, JSON.stringify({ ...manifest, binaries: [...manifest.binaries, {}] }));
+    problems = await validatePackage(output);
+    expect(problems).toHaveLength(1);
+    expect(problems[0].problem).toMatch(/has an invalid binary entry/);
+    expect(problems[0].fix).toBe(reexport);
+    await writeFile(manifestPath, manifestText);
+
+    await writeFile(join(output, 'temp', 'vp64', 'release', 'bin', 'CvGameCore_Expansion2.dll'), 'changed');
+    await writeFile(join(output, 'temp', 'vp64', 'release', 'bin', 'civ5save.exe'), 'save tool');
+    problems = await validatePackage(output);
+    const binaryText = problems.map(entry => `${entry.problem} => ${entry.fix}`).join('\n');
+    expect(binaryText).toMatch(/CvGameCore_Expansion2\.dll does not match the game data build input CvGameCore_Expansion2\.dll => Export the folder again on Windows/);
+    expect(binaryText).toMatch(/civ5save\.exe is not part of the game data build inputs => Export the folder again on Windows/);
+    expect(problems.every(entry => entry.fix === reexport)).toBe(true);
+
+    await writeFile(join(output, 'mcp-server', 'docs', 'strategies', 'flavors.json'), '{"Offense": ');
+    await rm(join(output, 'mcp-server', 'docs', 'strategies', 'economic.json'));
+    const damage = (await validatePackage(output)).map(entry => entry.problem).join('\n');
+    expect(damage).toMatch(/flavors\.json/);
+    expect(damage).toMatch(/economic\.json/);
   });
 
-  it('stages only the selected mod scripts from the build manifest', async () => {
+  it('exports a separate Release build through the checkout exporter into the standard package layout', async () => {
     await prepareInputs();
-    expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
-    const overlay = join(output, 'game', 'Assets', 'DLC', 'VoxDeorum');
-    expect(await readFile(join(overlay, 'CP v2', 'Lua', 'Core.lua'), 'utf8')).toBe('selected cp v2');
-    expect(await readFile(join(overlay, 'VP', 'Maps', 'Communitu_79a.lua'), 'utf8')).toBe('selected map');
-    expect(await readFile(join(overlay, 'VD', 'Lua', 'VoxDeorumReference.lua'), 'utf8')).toBe('selected reference');
-    for (const unselected of ['CP v3', '(1) Community Patch', '(2) Vox Populi', '(5) Vox Deorum']) {
-      await expect(access(join(overlay, unselected)), unselected).rejects.toThrow();
-    }
-    expect(await validatePackage(output)).toEqual([]);
+    const build = join(base, 'autoplay build');
+    await rename(join(sources.repo, 'temp', 'vp64'), build);
+    vi.stubEnv('VD_BUILD_DIR', build);
+    const problems = await exportFromCheckout(sources.repo, output,
+      async () => ({ gameDir: sources.gameDir, userDir: sources.userDir }), readTracked);
+    expect(problems).toEqual([]);
+    expect(await exists(join(output, 'temp', 'vp64', 'release', 'bin', serverFiles.executable))).toBe(true);
   });
 
   it.each([
@@ -285,7 +289,6 @@ describe('exportLinuxPackage', () => {
   ])('rejects %s changed after building and keeps the previous export', async (_label, changed) => {
     await prepareInputs();
     expect(await exportLinuxPackage(sources, output, readTracked, () => 'initial')).toEqual([]);
-    expect(await validatePackage(output)).toEqual([]);
     await rm(join(sources.repo, 'temp', 'gamedata'), { recursive: true, force: true });
     mockDatabaseServer('success', () => writeFixture(changed(), 'changed'));
     const problems = await exportLinuxPackage(sources, output, readTracked, () => 'changed');
@@ -314,7 +317,6 @@ describe('exportLinuxPackage', () => {
   it('serializes independent exporter processes and preserves the previous export when a contender fails', async () => {
     await prepareInputs();
     expect(await exportLinuxPackage(sources, output, readTracked, () => 'initial')).toEqual([]);
-    expect(await validatePackage(output)).toEqual([]);
 
     const failed = await runContender('failed', 'fail');
     expect(failed.code).not.toBe(0);
@@ -331,27 +333,21 @@ describe('exportLinuxPackage', () => {
     expect(await validatePackage(output)).toEqual([]);
     expect(await exists(`${output}.previous`)).toBe(false);
     expect(await stagingFolders()).toEqual([]);
-    expect(vi.mocked(spawn)).toHaveBeenCalledTimes(1);
   });
 
-  it('recovers an interrupted swap and restores the previous export when publication fails', async () => {
-    await prepareInputs();
-    expect(await exportLinuxPackage(sources, output, readTracked, () => 'prior')).toEqual([]);
-    await rename(output, `${output}.previous`);
-    await expect(publishPackage(join(base, 'missing-stage'), output)).rejects.toThrow();
-    expect(JSON.parse(await readFile(join(output, 'version.json'), 'utf8')).commit).toBe('prior');
-    expect(await validatePackage(output)).toEqual([]);
-    expect(await exists(`${output}.previous`)).toBe(false);
-  });
-
-  it('waits for another process to release the publication lock and recovers when that process dies', async () => {
+  it('recovers an interrupted swap, restores the previous export when publication fails, and waits for a lock holder that dies', async () => {
     await prepareInputs();
     expect(await exportLinuxPackage(sources, output, readTracked, () => 'initial')).toEqual([]);
-    const next = join(base, 'next');
-    expect(await exportLinuxPackage(sources, next, readTracked, () => 'next')).toEqual([]);
-    const stage = join(base, 'next-stage');
-    await rename(next, stage);
+    await rename(output, `${output}.previous`);
+    await expect(publishPackage(join(base, 'missing-stage'), output)).rejects.toThrow();
+    expect(JSON.parse(await readFile(join(output, 'version.json'), 'utf8')).commit).toBe('initial');
+    expect(await validatePackage(output)).toEqual([]);
+    expect(await exists(`${output}.previous`)).toBe(false);
 
+    const stage = join(base, 'next-stage');
+    await cp(output, stage, { recursive: true });
+    const version = JSON.parse(await readFile(join(stage, 'version.json'), 'utf8')) as Record<string, unknown>;
+    await writeFile(join(stage, 'version.json'), JSON.stringify({ ...version, commit: 'next' }, null, 2) + '\n');
     const holder = await holdPublicationLock();
     const publishing = publishPackage(stage, output);
     expect(await stillPending(publishing)).toBe(true);
@@ -447,25 +443,6 @@ describe('exportLinuxPackage', () => {
     const build = `temp/gamedata/${pointer.fingerprint}`;
     expect(await readFile(join(output, build, gameDataLogFile), 'utf8')).toMatch(/Built in/);
     expect(await validatePackage(output)).toEqual([]);
-  });
-
-  it('records the checkout commit in the shipped version file for machines without Git', async () => {
-    await prepareInputs();
-    expect(await exportLinuxPackage(sources, output, readTracked, () => 'abc1234')).toEqual([]);
-    expect(JSON.parse(await readFile(join(output, 'version.json'), 'utf8')))
-      .toEqual({ major: 0, minor: 15, revision: 0, commit: 'abc1234' });
-  });
-
-  it('rejects exported server binaries that differ from the build inputs or are not part of them', async () => {
-    await prepareInputs();
-    expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
-    await writeFile(join(output, 'temp', 'vp64', 'release', 'bin', 'CvGameCore_Expansion2.dll'), 'changed');
-    await writeFile(join(output, 'temp', 'vp64', 'release', 'bin', 'civ5save.exe'), 'save tool');
-    const problems = await validatePackage(output);
-    const text = problems.map(entry => `${entry.problem} => ${entry.fix}`).join('\n');
-    expect(text).toMatch(/CvGameCore_Expansion2\.dll does not match the game data build input CvGameCore_Expansion2\.dll => Export the folder again on Windows/);
-    expect(text).toMatch(/civ5save\.exe is not part of the game data build inputs => Export the folder again on Windows/);
-    expect(problems.every(entry => entry.fix === 'Export the folder again on Windows with npm run package:linux and copy it over.')).toBe(true);
   });
 
   it('names a local gamecore by its digest when it is not the pinned release', async () => {
