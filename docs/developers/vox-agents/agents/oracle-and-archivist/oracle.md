@@ -125,7 +125,7 @@ Portability: to replay file-enabled rows on another machine, copy the seat's tel
 
 ## Where things land
 
-Outputs default under `temp/oracle/`: the per-experiment results CSV next to a directory of retrieved JSONs and replay trails. Replay telemetry goes under the app's telemetry root, in `oracle/` (`telemetry/oracle/` by default), and can be inspected in the telemetry browser.
+Move any existing `temp/oracle/` directory to `out/oracle/` before resuming an older experiment. Outputs default under `out/oracle/`: the per-experiment results CSV next to a directory of retrieved JSONs and replay trails. Replay telemetry goes under the app's telemetry root, in `oracle/` (`telemetry/oracle/` by default), and can be inspected in the telemetry browser.
 
 CLI flags override the output directory, retrieval source directory (`--telemetryDir`), and target agent. Bare experiment filenames resolve to `experiments/`.
 

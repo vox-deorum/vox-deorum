@@ -143,10 +143,10 @@ From the repository root, use these commands to count stock prose and prepare br
 
 ```sh
 npm run newspaper:audit-variants -- --min-variants 5
-npm run newspaper:export-variant-briefs -- .tmp/variant-briefs-review --min-variants 5
+npm run newspaper:export-variant-briefs -- temp/variant-briefs-review --min-variants 5
 ```
 
-Both count authored ordinary and merge pools separately and omit the empty ordinary pool of a merge-only template. Counts include companion files, conditional and unsettled variants, and default styles for untagged variants. The audit defaults to 3 and reports pools below the floor plus counts and shares by style tag; `--json` gives raw counts for all pools and tags. Export defaults to 5 and `.tmp/newspaper-variant-briefs`. It writes one brief per base file with a thin pool, listing saved variants, placeholders, and a planning table, plus `style-tags.md` with counts and guidance. See the [repository's variant drafting skill](../../../../../.agents/skills/add-newspaper-variants/SKILL.md) for the workflow, and use replay to check whether a variant can print for a given story.
+Both count authored ordinary and merge pools separately and omit the empty ordinary pool of a merge-only template. Counts include companion files, conditional and unsettled variants, and default styles for untagged variants. The audit defaults to 3 and reports pools below the floor plus counts and shares by style tag; `--json` gives raw counts for all pools and tags. Export defaults to 5 and `temp/newspaper-variant-briefs`. It writes one brief per base file with a thin pool, listing saved variants, placeholders, and a planning table, plus `style-tags.md` with counts and guidance. See the [repository's variant drafting skill](../../../../../.agents/skills/add-newspaper-variants/SKILL.md) for the workflow, and use replay to check whether a variant can print for a given story.
 
 ### Pages and designs
 

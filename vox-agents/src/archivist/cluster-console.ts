@@ -22,17 +22,17 @@ import {
 const logger = createLogger('Archivist:Cluster');
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const defaultClustersPath = path.join(repositoryRoot, '.tmp', 'newspaper-mining', 'clusters.md');
+const defaultClustersPath = path.join(repositoryRoot, 'temp', 'newspaper-mining', 'clusters.md');
 
 const usage = `Usage: npm run archivist:cluster -- -i <episodes.duckdb> [-o <clusters.md>] [--threshold <0-1>]
 
 Reads every saved story pitch from an episode database and writes a Markdown
 report grouped by embedding similarity. The default output is
-.tmp/newspaper-mining/clusters.md at the repository root.
+temp/newspaper-mining/clusters.md at the repository root.
 
 Options:
   -i, --input      Episode database containing story_pitches (required)
-  -o, --output     Report path (default: .tmp/newspaper-mining/clusters.md)
+  -o, --output     Report path (default: temp/newspaper-mining/clusters.md)
       --threshold  Cosine similarity needed to join a cluster (default: 0.8)
   -h, --help       Show this message`;
 

@@ -9,7 +9,7 @@ import { errorMessage } from '../../../src/utils/errors.js';
 import { createLogger } from '../../../src/utils/logger.js';
 
 const configFile = fileURLToPath(new URL('../../vite.config.ts', import.meta.url));
-const defaultOutput = fileURLToPath(new URL('../../../../.tmp/newspaper-screenshots/', import.meta.url));
+const defaultOutput = fileURLToPath(new URL('../../../../temp/newspaper-screenshots/', import.meta.url));
 const logger = createLogger('Newspaper Screenshots');
 
 /** Capture the full sample front page for each selected layout in the source catalogue. */

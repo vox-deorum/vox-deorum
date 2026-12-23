@@ -11,7 +11,7 @@ import type { AuthoredVariant, EditorialConfig, EditorialTemplate } from '../../
 import { resolveVariantStyle } from '../../vox-agents/src/newspaper/editorial/config/styles.js';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
-const defaultOutputDirectory = path.join(repositoryRoot, '.tmp', 'newspaper-variant-briefs');
+const defaultOutputDirectory = path.join(repositoryRoot, 'temp', 'newspaper-variant-briefs');
 
 type VariantPool = {
   template: EditorialTemplate;

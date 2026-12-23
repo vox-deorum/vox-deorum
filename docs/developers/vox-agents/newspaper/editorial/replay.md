@@ -7,7 +7,7 @@ Use replay to find a missing story or check the evidence behind a saved issue. A
 From the repository root, substitute your recording, receiving player ID, and turns. Use a new or empty output directory. Paths resolve from the directory where you invoked npm.
 
 ```sh
-npm run newspaper:audit-replay -- --database recordings/game.db --player 7 --from 24 --to 99 --output .tmp/newspaper-examples
+npm run newspaper:audit-replay -- --database recordings/game.db --player 7 --from 24 --to 99 --output temp/newspaper-examples
 ```
 
 `--from` defaults to 0; `--to` sets the inclusive final cutoff, even if the next interval would overshoot. Set both to the same turn for one authored publication check with no earlier publication history. `--every` sets the publication preference in Standard pace turns (default: 5), which replay converts to the recording's pace. `--comparison` stays in recorded turns (default: 10; 0 omits comparison snapshots). See `--help` for all options.

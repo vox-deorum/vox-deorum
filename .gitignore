@@ -4,6 +4,7 @@ node_modules
 dist
 /node
 /temp
+/out/
 /logs
 /.cache/
 .tmp/

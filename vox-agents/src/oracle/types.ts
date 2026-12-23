@@ -103,7 +103,7 @@ export interface OracleConfig {
   ) => string | Model | (string | Model)[] | undefined;
   /** Rewrite MCP tool JSON schemas before replay. Receives JSON-stringified { description, inputSchema }, returns modified JSON. */
   rewriteToolSchemas?: (toolJson: string) => string;
-  /** Output directory. Default: '../temp/oracle' (relative or absolute) */
+  /** Output directory. Default: '../out/oracle' (relative or absolute) */
   outputDir?: string;
   /** Telemetry directory. Default: 'telemetry' (relative or absolute) */
   telemetryDir?: string;

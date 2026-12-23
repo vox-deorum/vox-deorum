@@ -34,7 +34,7 @@ Review a fresh screenshot during design. Leave builds, automated tests, and prog
 npm run newspaper:screenshots -- --design steam-press-broadsheet --layout broadsheet --width 360
 ```
 
-The command renders the sample front page of each matching design and layout in the export layout, with vote icons shown in their slots. Without `--design` or `--layout` it captures every stock layout. `--width` defaults to 1000 pixels. Each capture is saved as `<design id>/<layout id>.png` under `.tmp/newspaper-screenshots/` at the repository root unless `--output` names another folder. These are browser captures, not Civ V screenshots; for a recorded issue, use a [replay PNG](../editorial/replay.md#generate-examples-from-the-command-line).
+The command renders the sample front page of each matching design and layout in the export layout, with vote icons shown in their slots. Without `--design` or `--layout` it captures every stock layout. `--width` defaults to 1000 pixels. Each capture is saved as `<design id>/<layout id>.png` under `temp/newspaper-screenshots/` at the repository root unless `--output` names another folder. These are browser captures, not Civ V screenshots; for a recorded issue, use a [replay PNG](../editorial/replay.md#generate-examples-from-the-command-line).
 
 ## Design guidelines
 

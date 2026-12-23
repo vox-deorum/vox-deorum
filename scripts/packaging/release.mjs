@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const bumpTypes = ['patch', 'minor', 'major', 'none'];
-const defaultNotesPath = '.tmp/release-notes.md';
+const defaultNotesPath = 'out/release-notes.md';
 const usage = 'Usage: npm run release -- <patch|minor|major|none> [--dry-run] [--notes <path>] [--yes]';
 
 /** Reads the bump type and flags from the command line. */

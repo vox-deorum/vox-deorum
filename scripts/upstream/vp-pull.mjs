@@ -93,7 +93,7 @@ function requireNoCollisions(changes) {
 
 /** Materializes a merge tree using Git checkout conversions and its normal preflight checks. */
 function materialize(head, tree) {
-  const parent = join(root, '.tmp');
+  const parent = join(root, 'temp');
   mkdirSync(parent, { recursive: true });
   const directory = mkdtempSync(join(parent, 'vp-pull-'));
   const index = join(directory, 'index');

@@ -19,7 +19,7 @@ Both primaries stay in `war.json`. The ordinary sibling goes to `war-variants.js
 
 Generated candidates return after a restart from `telemetry/newspaper/newspaper-desk-drafts.json`. The desk keeps the newest 30 per variant. Settling or reopening a variant drops its candidates. Unsaved row edits survive switching rows or variants and last only for the current visit.
 
-Export one Markdown report per template source with saved candidates, such as `espionage.md` for `espionage.json`. Each report shows headlines, any subheadline as `Byline:`, any author credit as `Credit:`, and warnings after the body. The saved JSON stays unchanged. Run this from the repository root to write to `.tmp/newspaper-drafts/`, or pass another output folder after `--`:
+Export one Markdown report per template source with saved candidates, such as `espionage.md` for `espionage.json`. Each report shows headlines, any subheadline as `Byline:`, any author credit as `Credit:`, and warnings after the body. The saved JSON stays unchanged. Run this from the repository root to write to `temp/newspaper-drafts/`, or pass another output folder after `--`:
 
 ```sh
 npm run newspaper:export-drafts

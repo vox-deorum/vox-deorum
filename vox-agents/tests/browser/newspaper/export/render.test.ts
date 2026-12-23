@@ -355,7 +355,7 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
     const bundle = await renderIssue(worker, host.url, issue, profile, directory, { assetsHash }).finally(() => worker.close());
     expect(bundle.pages.some(page => page.strips.length > 1)).toBe(true);
     const durationMs = performance.now() - started;
-    const artifactDirectory = path.resolve('../.tmp/newspaper-responsive');
+    const artifactDirectory = path.resolve('../temp/newspaper-responsive');
     await mkdir(artifactDirectory, { recursive: true });
     const page = await browser.newPage({ viewport: { width: profile.viewportWidth, height: profile.viewportHeight }, deviceScaleFactor: profile.rasterScale });
     const cdp = await page.context().newCDPSession(page);

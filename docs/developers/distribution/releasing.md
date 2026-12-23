@@ -64,7 +64,7 @@ Per-release changelogs live in [`docs/versions/`](../../versions/), one Markdown
 
 Every release, themed or not, goes through the same three steps:
 
-1. **Draft.** Ask a coding agent to draft the release notes. Following the root `AGENTS.md`, it reads the last tag from `release.txt`, surveys `git log` and `git diff --stat` since that tag, and writes short grouped bullets to `.tmp/release-notes.md`. That folder is gitignored, so nothing half-finished lands in the repo.
+1. **Draft.** Ask a coding agent to draft the release notes. Following the root `AGENTS.md`, it reads the last tag from `release.txt`, surveys `git log` and `git diff --stat` since that tag, and writes short grouped bullets to `out/release-notes.md`. That folder is gitignored, so nothing half-finished lands in the repo.
 2. **Edit.** Revise the file by hand. Leave out a top-level title, since the release is already named after its version.
 3. **Publish.** Run `npm run release -- <patch|minor|major|none>` from the repository root, adding `--dry-run` to test first. The command is `scripts/packaging/release.mjs`. It requires that you are on `main` and that local `main` matches `origin/main`, because the workflow builds from the remote. It warns about uncommitted changes, shows the next version and the notes, asks for confirmation (`--yes` skips this), and dispatches the workflow through GitHub CLI with the file as `release_notes`. Use `--notes <path>` to send a different file. Follow the run with `gh run watch`.
 
@@ -91,7 +91,7 @@ Separate from release packaging, each TypeScript service publishes a generated T
 ## Checklist for a release
 
 1. Get `main` into the state you want to ship, and confirm the [pre-submit checks](../testing.md#before-you-submit) pass. Nothing in CI runs the tests for you.
-2. Have the notes drafted into `.tmp/release-notes.md` and edit them. For a themed release, also commit them as `docs/versions/<version>.md` and push.
+2. Have the notes drafted into `out/release-notes.md` and edit them. For a themed release, also commit them as `docs/versions/<version>.md` and push.
 3. Run `npm run release -- <type> --dry-run`. Confirm that the installer builds and verifies, and that the summary shows your notes.
 4. Run `npm run release -- <type>`. The workflow bumps the version files, commits, tags, builds, and publishes.
 5. Check the published release: the installer is attached, and the body carries your notes.

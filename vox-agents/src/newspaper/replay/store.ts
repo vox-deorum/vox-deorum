@@ -18,7 +18,7 @@ export type ReplayCheckpoint = z.infer<typeof checkpointSchema>;
 /** Refuse source aliases, symlinks and existing hardlinks before creating an output file. */
 export function resolveReplayOutput(sourcePath: string, outputPath?: string): string {
   const source = realpathSync(sourcePath);
-  const output = path.resolve(outputPath ?? path.join(process.cwd(), '.tmp', 'newspaper', `replays-v${newspaperReplaySchemaVersion}.sqlite`));
+  const output = path.resolve(outputPath ?? path.join(process.cwd(), 'temp', 'newspaper', `replays-v${newspaperReplaySchemaVersion}.sqlite`));
   const sourceStat = statSync(source);
   if (existsSync(output)) {
     const outputStat = statSync(output);

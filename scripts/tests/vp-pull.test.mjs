@@ -60,11 +60,11 @@ function gameplay(host, first, second) {
 
 /** Creates VD and source fixtures, with no shared VD/upstream ancestry. */
 function fixture(t) {
-  const parent = join(root, '.tmp');
+  const parent = join(root, 'temp');
   mkdirSync(parent, { recursive: true });
   const directory = mkdtempSync(join(parent, 'vp-pull-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  mkdirSync(join(directory, '.tmp'));
+  mkdirSync(join(directory, 'temp'));
   const repo = join(directory, 'civ5-dll');
   const script = join(directory, 'scripts/upstream/vp-pull.mjs');
   mkdirSync(dirname(script), { recursive: true });
@@ -137,7 +137,7 @@ function run(f, request, expected = 0, flags = []) {
       assert.equal(existsSync(join(f.repo, '.git', state)), false, state);
     }
   }
-  assert.equal(readdirSync(join(f.directory, '.tmp')).length, 0);
+  assert.equal(readdirSync(join(f.directory, 'temp')).length, 0);
   if (expected === 1) {
     assert.equal(after.status, before.status);
     assert.deepEqual(files(f.repo), beforeFiles);

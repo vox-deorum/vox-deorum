@@ -33,7 +33,7 @@ export async function runRetrieve(
   save = false,
   shouldStop?: () => boolean
 ): Promise<RetrievedRow[]> {
-  const outputDir = resolvePath(config.outputDir || '../temp/oracle');
+  const outputDir = resolvePath(config.outputDir || '../out/oracle');
   const telemetryDir = resolvePath(config.telemetryDir || 'telemetry');
   const csvPath = resolvePath(config.csvPath);
   const retrieveBaseName = config.retrievalName ?? config.experimentName;

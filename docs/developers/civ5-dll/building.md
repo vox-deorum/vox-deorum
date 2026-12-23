@@ -21,6 +21,12 @@ Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `..
 
 Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both configurations and uploads only Release binaries and symbols on pushes and manual runs.
 
+## Local cleanup
+
+In a Windows source checkout, stop the server, builds and game sessions before clearing `temp/`. Finish any recovery first and keep any instance logs or captures you need. Removing `temp/vp64/` requires a rebuild and staging the inference package again. Clearing the sibling RL checkout's `temp/vp64/` only removes its exported graphs.
+
+Keep `out/`, game archives and telemetry. Older checkouts stored Oracle experiments in `temp/oracle/`. Move those results to `out/oracle/` before cleanup. Packaged Linux installs include required game data in `temp/`.
+
 ## Optional tactical scorer
 
 The gamecore builds without ONNX. First [build the Windows x64 scorer and export a checkpoint](../../../../vox-deorum-rl/docs/clients/inference.md#stage-for-vp64) in the sibling VDRL checkout. Close the server or game. From `civ5-dll`, choose one command after setting these paths:

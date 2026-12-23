@@ -75,7 +75,7 @@ function printUsage(): void {
     '  npm run oracle -- -c nuke-real-world.js',
     '  npm run oracle -- -c nuke-real-world.js --retrieve',
     '  npm run oracle -- -c nuke-real-world.js --replay',
-    '  npm run oracle -- -c nuke-real-world.js -o temp/oracle-v2 -t telemetry/custom',
+    '  npm run oracle -- -c nuke-real-world.js -o ../out/oracle-v2 -t telemetry/custom',
     '',
     'Press Ctrl+A to stop once admitted work drains, or press it again to cancel that stop.',
     'See docs/oracle.md for full documentation.',

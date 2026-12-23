@@ -7,7 +7,7 @@ import { templateDesks } from '../../vox-agents/src/newspaper/editorial/config/l
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 const draftsFile = path.join(repositoryRoot, 'vox-agents', defaultDeskDraftsFile);
-const defaultOutputDirectory = path.join(repositoryRoot, '.tmp', 'newspaper-drafts');
+const defaultOutputDirectory = path.join(repositoryRoot, 'temp', 'newspaper-drafts');
 
 type DraftVariant = ReturnType<typeof parseDeskDrafts>['variants'][number];
 type DraftCandidate = DraftVariant['candidates'][number];

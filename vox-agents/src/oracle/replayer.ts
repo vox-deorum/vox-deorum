@@ -188,7 +188,7 @@ export async function runReplay(
   rows?: RetrievedRow[],
   shouldStop?: () => boolean
 ): Promise<ReplayResult[]> {
-  const outputDir = resolvePath(config.outputDir || '../temp/oracle');
+  const outputDir = resolvePath(config.outputDir || '../out/oracle');
   const experimentDir = path.join(outputDir, config.experimentName);
   const retrieveBaseName = config.retrievalName ?? config.experimentName;
   const retrieveDir = path.join(outputDir, retrieveBaseName, 'retrieved');
