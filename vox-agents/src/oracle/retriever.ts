@@ -14,7 +14,7 @@ import { errorMessage } from '../utils/errors.js';
 import { discoverDbPath, openReadonlyDb } from './utils/db-resolver.js';
 import { runOracleTasks } from './run-control.js';
 import { extractPrompt, findTurnByRationale } from './utils/prompt-extractor.js';
-import { resolvePath } from './utils/output.js';
+import { getTrailBase, resolvePath } from './utils/output.js';
 import { unrecordedRunContext } from './types.js';
 import type { OracleConfig, OracleRow, RetrievedRow } from './types.js';
 
@@ -73,10 +73,8 @@ export async function runRetrieve(
         if (retrieved.error) {
           logger.error(`Row ${i + 1} failed: ${retrieved.error}`);
         } else if (save) {
-          // Normalize the turn the same way getTrailBase does (parseInt), so a padded
-          // CSV turn like "030" writes t30.json instead of t030.json. Otherwise replay,
-          // which looks up via getTrailBase, would miss the retrieved file.
-          const trailBase = `${row.game_id}-p${row.player_id}-t${parseInt(row.turn, 10)}`;
+          // Name the file with getTrailBase so replay finds it (a padded turn like "030" becomes t30).
+          const trailBase = getTrailBase(row, '');
           fs.writeFileSync(
             path.join(retrieveDir, `${trailBase}.json`),
             JSON.stringify(retrieved, null, 2)

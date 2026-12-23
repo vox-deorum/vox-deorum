@@ -8,13 +8,13 @@
 export type OracleTaskFactory<T> = () => Promise<T>;
 
 /** A task factory tagged with the source index of the result it produces. */
-export interface IndexedOracleTask<T> {
+interface IndexedOracleTask<T> {
   index: number;
   run: OracleTaskFactory<T>;
 }
 
 /** Outcome of one chain scheduler run. */
-export interface OracleChainRun<T> {
+interface OracleChainRun<T> {
   /** Results in completion order, each tagged with its source index. */
   results: Array<{ index: number; result: T }>;
   /** True when any chain still has factories unfinished after active work drained. */
@@ -22,7 +22,7 @@ export interface OracleChainRun<T> {
 }
 
 /** Outcome of one bounded scheduler run. */
-export interface OracleTaskRun<T> {
+interface OracleTaskRun<T> {
   /** Results of the admitted tasks, in source order. */
   results: T[];
   /** True only when the stop predicate left queued work unadmitted. */

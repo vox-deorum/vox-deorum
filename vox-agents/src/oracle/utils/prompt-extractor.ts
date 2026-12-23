@@ -19,9 +19,10 @@ import type { ExtractedPrompt } from '../types.js';
 const logger = createLogger('OraclePromptExtractor');
 
 const turnRootPattern = /^strategist\.turn\.\d+$/;
+const agentPattern = /^agent\.([a-z][-a-z]*)$/;
 
 /** Outcome of matching a CSV rationale against one turn; `discarded` means a reload dropped that turn. */
-export type RationaleMatch = 'match' | 'mismatch' | 'discarded';
+type RationaleMatch = 'match' | 'mismatch' | 'discarded';
 
 /**
  * Find the root span of the last attempt at a turn.
@@ -82,7 +83,6 @@ export async function extractPrompt(
   }
 
   // Find agent spans within this trace
-  const agentPattern = /^agent\.([a-z][-a-z]*)$/;
   const traceSpans = await db
     .selectFrom('spans')
     .selectAll()
@@ -102,36 +102,20 @@ export async function extractPrompt(
     }
   }
 
-  // Select the target agent
-  let agentName: string;
-  let selectedAgentSpans: Span[];
-
-  if (targetAgent) {
-    if (!agentSpans.has(targetAgent)) {
+  // Select the target agent: an explicit name, else the first strategist, else the first key
+  const agentName = targetAgent
+    ? (agentSpans.has(targetAgent) ? targetAgent : undefined)
+    : Array.from(agentSpans.keys()).find(name => name.includes('strategist')) ?? agentSpans.keys().next().value;
+  if (!agentName) {
+    if (targetAgent) {
       const available = Array.from(agentSpans.keys()).join(', ');
       logger.warn(`Agent "${targetAgent}" not found for turn ${turn}. Available: ${available}`);
-      return null;
-    }
-    agentName = targetAgent;
-    selectedAgentSpans = agentSpans.get(targetAgent)!;
-  } else {
-    // Auto-detect: prefer strategist agents
-    const strategistKey = Array.from(agentSpans.keys()).find(name =>
-      name.includes('strategist')
-    );
-    if (strategistKey) {
-      agentName = strategistKey;
-      selectedAgentSpans = agentSpans.get(strategistKey)!;
-    } else if (agentSpans.size > 0) {
-      // Fall back to first agent
-      const [firstKey, firstSpans] = agentSpans.entries().next().value!;
-      agentName = firstKey;
-      selectedAgentSpans = firstSpans;
     } else {
       logger.warn(`No agent spans found for turn ${turn}`);
-      return null;
     }
+    return null;
   }
+  const selectedAgentSpans = agentSpans.get(agentName)!;
 
   // Find step spans (children of agent spans)
   const agentSpanIds = selectedAgentSpans.map(s => s.spanId);
@@ -248,7 +232,6 @@ export async function findTurnByRationale(
     .execute();
 
   // Collect agent span IDs
-  const agentPattern = /^agent\.([a-z][-a-z]*)$/;
   const agentSpanIds = traceSpans
     .filter(s => agentPattern.test(s.name))
     .map(s => s.spanId);

@@ -117,11 +117,7 @@ export class OracleAgent extends VoxAgent<OracleParameters, OracleInput, ReplayR
     return config;
   }
 
-  /**
-   * Stop check that adapts to the agent type being replayed.
-   * - Strategist: stop when a decision tool call is found (multi-step, up to 5 steps)
-   * - Other: stop after one step
-   */
+  /** Capture each step for the replay result, then delegate the stop check. */
   public override stopCheck(
     parameters: OracleParameters,
     _input: OracleInput,

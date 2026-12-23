@@ -162,10 +162,7 @@ async function openReplayWorkspace(retrieved: RetrievedRow, files: ResolvedFiles
  * @param retrieveDir - The directory holding one JSON file per retrieved row
  */
 export function loadRetrievedRows(retrieveDir: string): RetrievedRow[] {
-  if (!fs.existsSync(retrieveDir)) {
-    throw new Error(`No retrieved rows found at ${retrieveDir}. Run --retrieve first.`);
-  }
-  const files = fs.readdirSync(retrieveDir).filter(f => f.endsWith('.json'));
+  const files = (fs.existsSync(retrieveDir) ? fs.readdirSync(retrieveDir) : []).filter(f => f.endsWith('.json'));
   if (files.length === 0) {
     throw new Error(`No retrieved rows found at ${retrieveDir}. Run --retrieve first.`);
   }
@@ -377,8 +374,7 @@ export async function runReplay(
     const chains = chainIndexes
       .map(chain => chain
         .filter(index => !cachedResults.has(index))
-        .map(index => ({ index, run: replayTask(index) })))
-      .filter(chain => chain.length > 0);
+        .map(index => ({ index, run: replayTask(index) })));
 
     const { results: settled, stopped } = await runOracleTaskChains(
       chains,

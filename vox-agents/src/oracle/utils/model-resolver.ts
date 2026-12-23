@@ -39,36 +39,17 @@ export function resolveModel(input: string | Model): Model {
 
   // Try direct lookup in config.llms
   const llmEntry = config.llms[parsed.fullKey];
-
-  if (llmEntry) {
-    if (typeof llmEntry === 'string') {
-      // It's an alias -- resolve through getModelConfig
-      return getModelConfig(llmEntry, parsed.reasoningEffort);
-    }
-
-    // Apply reasoning effort if present
-    if (parsed.reasoningEffort) {
-      return {
-        ...llmEntry,
-        options: { ...llmEntry.options, reasoningEffort: parsed.reasoningEffort },
-      };
-    }
-    return llmEntry;
-  }
-
-  const runtimeModel = getRuntimeModel(parsed.fullKey);
-  if (runtimeModel) {
-    return parsed.reasoningEffort
-      ? { ...runtimeModel, options: { ...runtimeModel.options, reasoningEffort: parsed.reasoningEffort } }
-      : runtimeModel;
+  if (typeof llmEntry === 'string') {
+    // It's an alias -- resolve through getModelConfig
+    return getModelConfig(llmEntry, parsed.reasoningEffort);
   }
 
   // Preserve the same provider rules as normal model resolution for replayed models.
-  const synthesized = synthesizeModelConfig(parsed.fullKey);
-  if (synthesized) {
+  const model = llmEntry ?? getRuntimeModel(parsed.fullKey) ?? synthesizeModelConfig(parsed.fullKey);
+  if (model) {
     return parsed.reasoningEffort
-      ? { ...synthesized, options: { ...synthesized.options, reasoningEffort: parsed.reasoningEffort } }
-      : synthesized;
+      ? { ...model, options: { ...model.options, reasoningEffort: parsed.reasoningEffort } }
+      : model;
   }
 
   // Unknown providers retain telemetry's verbatim provider/name construction.

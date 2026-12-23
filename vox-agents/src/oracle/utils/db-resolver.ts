@@ -31,9 +31,8 @@ const dbPathCache = new Map<string, string>();
 export function discoverDbPath(gameId: string, playerId: string, telemetryDir: string): string | null {
   const cacheKey = `${telemetryDir}:${gameId}-${playerId}`;
 
-  if (dbPathCache.has(cacheKey)) {
-    return dbPathCache.get(cacheKey)!;
-  }
+  const cached = dbPathCache.get(cacheKey);
+  if (cached !== undefined) return cached;
 
   const targetFilename = `${gameId}-player-${playerId}.db`;
 
