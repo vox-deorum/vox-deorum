@@ -61,6 +61,7 @@ export interface StrategistLoopOptions {
 export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<void> {
   const experiment = opts.headless && opts.config.gameMode === 'start' && opts.experimentDir ? {
     dir: resolve(opts.experimentDir),
+    flat: process.env.VD_AUTOPLAY_FLAT === '1',
     repetition: opts.config.repetition === 'auto' ? 'auto' as const : opts.maxRepetitions,
   } : undefined;
   const seatingManager = new SeatingStateManager({

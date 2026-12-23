@@ -55,10 +55,9 @@
  * generated exactly as the unnamed manager generates that cycle. Workers renew
  * their claims; a place left unrenewed for {@link claimExpiryMs} is
  * reclaimed and started fresh. A place completes only through
- * {@link SeatingStateManager.publishGame}, which renames the staged game folder
- * into `mcp-server/archive/<config name>/<gameID>/` under the lock. A published
- * folder is the proof of completion, so a worker lost between the rename and
- * the state write still counts.
+ * {@link SeatingStateManager.publishGame}, which moves the staged files under
+ * the lock. The summary or game database goes last and proves publication if
+ * a worker is lost before the final state write.
  *
  * # Code layout
  *
@@ -609,10 +608,7 @@ export class SeatingStateManager {
    * relaunched game's id.
    *
    * No-ops with a warning if the cell has been stolen since the claim
-   * (claimedAt mismatch) or if the state file has gone missing. In a named
-   * experiment it also records the game's final folder,
-   * `mcp-server/archive/<config name>/<gameID>`, so any later worker can tell
-   * whether the game was published.
+   * (claimedAt mismatch) or if the state file has gone missing.
    */
   async attachGameID(claim: SeatingClaim, gameID: string): Promise<void> {
     if (this.experiment) return this.attachPlace(claim, gameID);
@@ -745,7 +741,7 @@ export class SeatingStateManager {
   /**
    * The folder where this worker stages `claim`'s publication before
    * {@link publishGame}. It sits on the experiment's filesystem outside the
-   * archive tree, so the publishing rename is atomic, and it is named after the
+   * archive tree, so each file can be renamed, and it is named after the
    * place and worker, so a worker that reclaims an abandoned place can discard
    * the old copy. Staged files never count. The caller creates the folder and
    * removes it after publishing, whatever the result.
@@ -758,41 +754,43 @@ export class SeatingStateManager {
   }
 
   /**
-   * Publish `gameID` as `claim`'s place and mark it completed. Under the lock:
-   * check that this worker still holds the place with that game attached,
-   * rename {@link stagingDir} into the game's final folder without replacing
-   * an existing one, then record completion. Copy the files into the staging
-   * folder before calling; nothing is copied under the lock.
+   * Publish the staged files under the claim lock. Record the last filename
+   * before moving anything so release or expiry can recognize a finished game
+   * even if the worker stops before updating seating.json.
    *
-   * If the final folder already exists, the game was published earlier and
-   * the place is only recorded as completed. A rename or write error throws;
-   * releasing the claim afterwards still records the place as completed when
-   * the rename went through.
-   *
-   * @returns true when the place is completed with this game; false when this
-   *   worker no longer holds it or holds it for another game, in which case
-   *   nothing was moved.
+   * @returns false if the worker no longer owns this place and game.
    */
-  async publishGame(claim: SeatingClaim, gameID: string): Promise<boolean> {
+  async publishGame(claim: SeatingClaim, gameID: string, last: string): Promise<boolean> {
     const experiment = this.experiment;
     if (!experiment) throw new Error('publishGame needs a named experiment');
     return this.withExperimentLock(() => {
       const state = readExperimentUnlocked(this.statePath);
       const key = String(claim.place);
       const entry = state?.places[key];
-      if (!state || !ownsPlace(entry, this.workerId, claim) || entry.gameID !== gameID || !entry.gameFolder) {
+      if (!state || !ownsPlace(entry, this.workerId, claim) || entry.gameID !== gameID) {
         logger.warn(
           `Not publishing game ${gameID} as place ${claim.place} of "${this.label}": ` +
           `this worker no longer holds the place with that game`
         );
         return false;
       }
-      const finalDir = path.join(experiment.dir, entry.gameFolder);
-      if (this.isPublished(entry)) {
-        logger.warn(`Game ${gameID} is already published at ${finalDir}; recording place ${claim.place} as completed`);
-      } else {
-        fs.mkdirSync(path.dirname(finalDir), { recursive: true });
-        fs.renameSync(this.stagingDir(claim), finalDir);
+      if (!this.isPublished(entry)) {
+        const stage = this.stagingDir(claim);
+        const group = experiment.flat ? '.' : path.posix.join('mcp-server', 'archive', this.configName);
+        const destination = path.join(experiment.dir, group);
+        const files = fs.readdirSync(stage);
+        if (!files.includes(last)) throw new Error(`Missing staged file ${last}`);
+        fs.mkdirSync(destination, { recursive: true });
+        for (const name of files) {
+          const target = path.join(destination, name);
+          if (fs.existsSync(target)) throw new Error(`${target} already exists`);
+        }
+        entry.gameFile = path.posix.join(group, last);
+        writeStateUnlocked(this.statePath, state);
+        for (const name of files) {
+          if (name !== last) fs.renameSync(path.join(stage, name), path.join(destination, name));
+        }
+        fs.renameSync(path.join(stage, last), path.join(destination, last));
       }
       state.places[key] = this.completedEntry(entry, this.workerId);
       writeStateUnlocked(this.statePath, state);
@@ -916,10 +914,10 @@ export class SeatingStateManager {
         return;
       }
       checkDirectoryName(gameID);
-      const gameFolder = path.posix.join('mcp-server', 'archive', this.configName, gameID);
-      if (entry.gameID === gameID && entry.gameFolder === gameFolder) return;
+      if (entry.gameID === gameID) return;
       entry.gameID = gameID;
-      entry.gameFolder = gameFolder;
+      delete entry.gameFile;
+      delete entry.gameFolder;
       writeStateUnlocked(this.statePath, state);
       logger.info(`Attached gameID=${gameID} to place ${claim.place} of "${this.label}"`);
     });
@@ -959,16 +957,18 @@ export class SeatingStateManager {
     return {
       status: failureCount >= this.maxCellFailures ? 'failed' : 'pending',
       gameID: entry.gameID,
+      gameFile: entry.gameFile,
       gameFolder: entry.gameFolder,
       failureCount,
     };
   }
 
-  /** The completed form of a place whose game sits in its final folder. */
+  /** The completed form of a published place. */
   private completedEntry(entry: PlaceEntry, completedBy: string): PlaceEntry {
     return {
       status: 'completed',
       gameID: entry.gameID,
+      gameFile: entry.gameFile,
       gameFolder: entry.gameFolder,
       failureCount: entry.failureCount,
       archivedAt: new Date().toISOString(),
@@ -976,14 +976,12 @@ export class SeatingStateManager {
     };
   }
 
-  /** Whether a place's attached game already sits in its final folder. */
+  /** A shared archive directory can contain other games or a partial publication. */
   private isPublished(entry: PlaceEntry): boolean {
-    if (!entry.gameFolder) return false;
-    const folder = path.join(this.experiment!.dir, entry.gameFolder);
-    const stat = fs.statSync(folder, { throwIfNoEntry: false });
-    if (!stat) return false;
-    if (!stat.isDirectory()) throw new Error(`Expected a published game directory at ${folder}`);
-    return true;
+    const target = entry.gameFile ?? entry.gameFolder;
+    if (!target) return false;
+    const stat = fs.statSync(path.join(this.experiment!.dir, target), { throwIfNoEntry: false });
+    return entry.gameFile ? !!stat?.isFile() : !!stat?.isDirectory();
   }
 
   /** Staging folder of `workerId`'s attempt at `place`; see {@link stagingDir}. */

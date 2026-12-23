@@ -1113,9 +1113,9 @@ describe('SeatingStateManager — named experiments', () => {
     return folder;
   }
 
-  /** Path to the example game's shared final directory. */
+  /** Shared path of the game's summary. */
   function published(gameID: string) {
-    return path.join(dir, 'mcp-server', 'archive', 'self-play', gameID);
+    return path.join(dir, 'mcp-server', 'archive', 'self-play', `${gameID}.json`);
   }
 
   it('shares even identity places, retries a failure, and rejects a displaced worker', async () => {
@@ -1160,11 +1160,11 @@ describe('SeatingStateManager — named experiments', () => {
     const before = progress();
     expect(await a.renewClaim(retry)).toBe(false);
     await a.attachGameID(retry, 'fresh');
-    expect(await a.publishGame(retry, 'fresh')).toBe(false);
+    expect(await a.publishGame(retry, 'fresh', 'fresh.json')).toBe(false);
     await a.releaseCell(retry, false);
     expect(progress()).toEqual(before);
-    expect(await b.publishGame(reclaimed, 'lost')).toBe(false);
-    expect(await b.publishGame(reclaimed, 'fresh')).toBe(true);
+    expect(await b.publishGame(reclaimed, 'lost', 'lost.json')).toBe(false);
+    expect(await b.publishGame(reclaimed, 'fresh', 'fresh.json')).toBe(true);
     expect(await b.getCellStatusCounts()).toEqual({ completed: 1, failed: 0, pending: 0, inProgress: 1 });
     expect(await a.claimNextCell()).toBeNull();
   });
@@ -1174,12 +1174,16 @@ describe('SeatingStateManager — named experiments', () => {
     const b = worker(2);
     const first = await mustClaim(a);
     await stage(a, first, 'done');
-    expect(await a.publishGame(first, 'done')).toBe(true);
+    expect(await a.publishGame(first, 'done', 'done.json')).toBe(true);
     const interrupted = await mustClaim(b);
-    const staged = await stage(b, interrupted, 'renamed');
+    await stage(b, interrupted, 'renamed');
     // Staging by itself does not complete a place.
     expect(await a.getCellStatusCounts()).toEqual({ completed: 1, failed: 0, pending: 0, inProgress: 1 });
-    fs.renameSync(staged, published('renamed'));
+    const pending = progress();
+    expect(await b.publishGame(interrupted, 'renamed', 'renamed.json')).toBe(true);
+    // Simulate losing the last seating update after the summary reached the archive.
+    pending.places['1'].gameFile = progress().places['1'].gameFile;
+    fs.writeFileSync(path.join(dir, 'seating.json'), JSON.stringify(pending));
     expire(interrupted);
 
     // The same named experiment can be extended without a shape reset or
@@ -1189,20 +1193,38 @@ describe('SeatingStateManager — named experiments', () => {
     expect(extension.place).toBe(2);
     expect(progress().places['1']).toMatchObject({ status: 'completed', gameID: 'renamed', completedBy: b.workerId });
     expect(progress().places['1'].failureCount ?? 0).toBe(0);
-    expect(fs.readFileSync(path.join(published('done'), 'done.json'), 'utf8')).toBe('done');
-    expect(fs.readFileSync(path.join(published('renamed'), 'renamed.json'), 'utf8')).toBe('renamed');
+    expect(fs.readFileSync(published('done'), 'utf8')).toBe('done');
+    expect(fs.readFileSync(published('renamed'), 'utf8')).toBe('renamed');
     expect(await resumed.isCycleFinished()).toBe(false);
     expect(await resumed.getCellStatusCounts()).toEqual({ completed: 2, failed: 0, pending: 0, inProgress: 1 });
     expect(await resumed.claimNextCell()).toBeNull();
 
-    // A failure after rename can also be reconciled by the current owner on release.
+    // Older workers published a directory per game before recording completion.
     const newStage = await stage(resumed, extension, 'extension');
     const final = path.join(dir, 'mcp-server', 'archive', 'different', 'extension');
     fs.mkdirSync(path.dirname(final), { recursive: true });
+    const legacy = progress();
+    legacy.places['2'].gameFolder = 'mcp-server/archive/different/extension';
+    fs.writeFileSync(path.join(dir, 'seating.json'), JSON.stringify(legacy));
     fs.renameSync(newStage, final);
     await resumed.releaseCell(extension, false);
     expect(await resumed.isCycleComplete()).toBe(true);
     expect(progress().places['2']).toMatchObject({ status: 'completed', completedBy: resumed.workerId });
+  });
+
+  it('does not count a partial archive or replace a file from another game', async () => {
+    const a = worker(1);
+    const claim = await mustClaim(a);
+    const staged = await stage(a, claim, 'partial');
+    const archive = path.dirname(published('partial'));
+    fs.mkdirSync(archive, { recursive: true });
+    fs.writeFileSync(path.join(archive, 'partial_1.db'), 'original');
+    fs.writeFileSync(path.join(staged, 'partial_1.db'), 'replacement');
+    await expect(a.publishGame(claim, 'partial', 'partial.json')).rejects.toThrow(/already exists/);
+    expect(fs.readFileSync(path.join(archive, 'partial_1.db'), 'utf8')).toBe('original');
+    expect(fs.existsSync(published('partial'))).toBe(false);
+    await a.releaseCell(claim, false);
+    expect(progress().places['0'].status).toBe('pending');
   });
 
   it('persists the fifth failure, schedules the rest, and settles a last expired place', async () => {

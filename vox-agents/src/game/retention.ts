@@ -205,8 +205,8 @@ export async function publishRetainedGame(publication: Publication): Promise<voi
 
 /**
  * Stage only the selected publication using the manager's attempt-specific folder, then let
- * the manager check ownership and rename it under the shared lock. Never remove a final folder:
- * even if the state write fails after the rename, it is proof of completion on release/reclaim.
+ * the manager check ownership and move the files under the shared lock. The summary or
+ * game database goes last so a later worker can recognize a complete publication.
  */
 export async function publishClaimedGame(
   publication: GamePublication,
@@ -218,7 +218,9 @@ export async function publishClaimedGame(
   await mkdir(destination);
   try {
     await publishRetainedGame({ ...publication, destination });
-    return await manager.publishGame(claim, publication.archive.gameID);
+    const { gameID, database } = publication.archive;
+    const last = publication.summary === undefined ? basename(database) : `${gameID}.json`;
+    return await manager.publishGame(claim, gameID, last);
   } finally {
     await rm(destination, { recursive: true, force: true }).catch(error => {
       logger.warn(`Could not remove staging folder ${destination}: ${errorMessage(error)}`);

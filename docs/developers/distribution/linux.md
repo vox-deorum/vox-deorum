@@ -273,7 +273,7 @@ Omit `--repetition` for the config's `repetition` or use `auto` for one shared s
 
 ### Mounts and permissions
 
-Workers need write access to `./results` (mounted at `/results`), local scratch and closely synchronized clocks. Docker uses your UID and GID. Named runs require exclusive file creation and atomic directory rename on shared storage. The worker must be able to read the host config, mounted read-only at `/opt/vd-config.json` and copied into its private `vox-agents/configs/`.
+Workers need write access to `./results` (mounted at `/results`), local scratch and closely synchronized clocks. Docker uses your UID and GID. Named runs require exclusive file creation and atomic file rename on shared storage. The worker must be able to read the host config, mounted read-only at `/opt/vd-config.json` and copied into its private `vox-agents/configs/`.
 
 ### Provider settings and network
 
@@ -310,10 +310,10 @@ Use Ctrl+C or SIGTERM and wait for exit. Docker forwards the signal and waits. F
 
 ```text
 results/hard-ai/seating.json
-results/hard-ai/mcp-server/archive/self-play/<gameID>/
+results/hard-ai/mcp-server/archive/self-play/<gameID>_<timestamp>.db
 ```
 
-Follow progress in `results/hard-ai/seating.json` while workers run. Check entry and exit counts such as `Experiment "hard-ai": 600/1000 completed, 32 in play, 0 given up` and watch for failures. A published game folder counts even if the worker dies before updating `seating.json`. Temporary copies in `staging/` do not count. Without `retention`, expect the game database, final seat snapshots and victory save. See [Named headless workers](../vox-agents/agents/strategists/game-session.md#named-headless-workers) for publication and [Keep selected files per game](../vox-agents/agents/strategists/game-session.md#keep-selected-files-per-game) for summaries and file selection.
+Follow progress in `results/hard-ai/seating.json` while workers run. Check entry and exit counts such as `Experiment "hard-ai": 600/1000 completed, 32 in play, 0 given up` and watch for failures. A game counts once the file named by `gameFile` appears, even if the worker dies before marking the place complete. Temporary copies in `staging/` do not count. Without `retention`, expect the game database, final seat snapshots and victory save. See [Named headless workers](../vox-agents/agents/strategists/game-session.md#named-headless-workers) for publication and [Keep selected files per game](../vox-agents/agents/strategists/game-session.md#keep-selected-files-per-game) for summaries and file selection.
 
 Named container workers discard private scratch on normal exit, including failed-game files, logs, turn times and unpublished recordings. To continue, reuse the same name and config with any worker count. Config changes are not checked. Increase `--repetition` to extend the total; completed games still count.
 

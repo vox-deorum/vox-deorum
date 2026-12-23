@@ -62,11 +62,9 @@ export interface CellEntry {
 export interface PlaceEntry extends CellEntry {
   /** ISO timestamp of the holder's last renewal. Present only for `in-progress`. */
   renewedAt?: string;
-  /**
-   * Final folder of the attached game relative to the experiment directory,
-   * e.g. `mcp-server/archive/self-play/<gameID>`. A published game is this
-   * folder existing.
-   */
+  /** Last file published, relative to the experiment: the summary or, without retention, the game DB. */
+  gameFile?: string;
+  /** Earlier workers published a directory per game instead. */
   gameFolder?: string;
 }
 
@@ -80,6 +78,8 @@ export interface ExperimentState {
 export interface ExperimentOptions {
   /** The experiment's shared directory, e.g. `/results/hard-ai`. */
   dir: string;
+  /** Put game files beside seating.json when the experiment already names the archive group. */
+  flat?: boolean;
   /** Total game count, or `auto` for one seating × seed cycle. */
   repetition: number | 'auto';
 }

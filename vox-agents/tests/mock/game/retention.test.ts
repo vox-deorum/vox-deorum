@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -153,11 +154,11 @@ describe('publishRetainedGame', () => {
 
 describe('named experiment publication', () => {
   /** Both workers use the same shared results directory, independently of the local archive. */
-  function worker() {
+  function worker(flat = false) {
     return new SeatingStateManager({
       configName: 'self-play', configSlots: [7], totalSeats: 8,
       seedCount: 1, seedSets: [{ sync: 12, map: 34 }],
-      experiment: { dir: join(root, 'results', 'hard-ai'), repetition: 1 },
+      experiment: { dir: join(root, 'results', 'hard-ai'), repetition: 1, flat },
     });
   }
 
@@ -171,21 +172,45 @@ describe('named experiment publication', () => {
     const manager = worker();
     const claim = (await manager.claimNextCell())!;
     await manager.attachGameID(claim, 'G1');
-    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
+    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play');
     expect(await publishClaimedGame(selection(fullArchiveRetention()), manager, claim)).toBe(true);
     expect(await published()).toEqual(['G1-player-7.db', 'G1_1.db', 'G1_2.Civ5Save']);
+    const state = JSON.parse(await readFile(join(root, 'results', 'hard-ai', 'seating.json'), 'utf8'));
+    expect(state.places[0].gameFile).toBe('mcp-server/archive/self-play/G1_1.db');
     expect(await worker().getCellStatusCounts()).toMatchObject({ completed: 1, inProgress: 0 });
     expect(await readdir(join(root, 'results', 'hard-ai', 'staging'))).toEqual([]);
   });
 
-  it('publishes only the retention selection and summary under the game ID', async () => {
+  it('publishes the retention selection and summary beside other games', async () => {
     const manager = worker();
     const claim = (await manager.claimNextCell())!;
     await manager.attachGameID(claim, 'G1');
-    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
+    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play');
     expect(await publishClaimedGame(selection(retentionDefaults, { gameID: 'G1' }), manager, claim)).toBe(true);
     expect(await published()).toEqual(['G1.json', 'G1_2.Civ5Save']);
     expect(await manager.claimNextCell()).toBeNull();
+  });
+
+  it.each([true, false])('retries after interruption before the last file (flat=%s)', async flat => {
+    const manager = worker(flat);
+    const claim = (await manager.claimNextCell())!;
+    await manager.attachGameID(claim, 'G1');
+    const experiment = join(root, 'results', 'hard-ai');
+    destination = flat ? experiment : join(experiment, 'mcp-server', 'archive', 'self-play');
+    const rename = fs.renameSync;
+    // Fail only the final move, leaving a real save beside the missing summary.
+    const interrupted = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      if (to === join(destination, 'G1.json')) throw new Error('interrupted');
+      rename(from, to);
+    });
+    try {
+      await expect(publishClaimedGame(selection(retentionDefaults, {}), manager, claim)).rejects.toThrow('interrupted');
+    } finally {
+      interrupted.mockRestore();
+    }
+    expect(await readFile(join(destination, 'G1_2.Civ5Save'), 'utf8')).toBe('G1_2.Civ5Save');
+    await manager.releaseCell(claim, false);
+    expect(await worker(flat).claimNextCell()).toMatchObject({ place: 0, attempt: 1 });
   });
 
   it('removes failed staging copies but leaves the private archive and any earlier publication alone', async () => {
@@ -205,7 +230,7 @@ describe('named experiment publication', () => {
     await peer.attachGameID(retry, 'G1');
     expect(await publishClaimedGame(selection(retentionDefaults, { gameID: 'G1' }), peer, retry)).toBe(true);
     expect(await publishClaimedGame(selection(fullArchiveRetention()), manager, claim)).toBe(false);
-    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play', 'G1');
+    destination = join(root, 'results', 'hard-ai', 'mcp-server', 'archive', 'self-play');
     expect(await published()).toEqual(['G1.json', 'G1_2.Civ5Save']);
     expect(await readdir(join(root, 'results', 'hard-ai', 'staging'))).toEqual([]);
   });

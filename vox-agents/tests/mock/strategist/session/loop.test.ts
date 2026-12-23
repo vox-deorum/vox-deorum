@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SeatingClaim } from '../../../../src/game/seating/types.js';
@@ -18,6 +18,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -45,7 +46,9 @@ vi.mock('../../../../src/strategist/session/strategist-session.js', () => ({
         const gameID = `G${this.claim.place}-${this.claim.attempt}`;
         await this.manager.attachGameID(this.claim, gameID);
         await mkdir(this.manager.stagingDir(this.claim), { recursive: true });
-        this.succeeded = await this.manager.publishGame(this.claim, gameID);
+        const summary = `${gameID}.json`;
+        await writeFile(join(this.manager.stagingDir(this.claim), summary), gameID);
+        this.succeeded = await this.manager.publishGame(this.claim, gameID, summary);
       } else {
         await this.manager.releaseCell(this.claim, false);
         if (this.outcome === 'unsafe') throw new Error('child not stopped');
@@ -107,6 +110,13 @@ it('retries a failed place with a fresh session until the shared numeric count i
   expect(state.places).toMatchObject({ 0: { status: 'completed', failureCount: 1 }, 1: { status: 'completed' } });
   await runStrategistLoop(named(2, 2));
   expect(events).toHaveLength(6);
+});
+
+it('can publish every game beside the experiment state', async () => {
+  vi.stubEnv('VD_AUTOPLAY_FLAT', '1');
+  await runStrategistLoop(named(2, 2));
+  expect(await readFile(join(root, 'G0-0.json'), 'utf8')).toBe('G0-0');
+  expect(await readFile(join(root, 'G1-0.json'), 'utf8')).toBe('G1-0');
 });
 
 it('uses one seating by seed cycle for auto repetition', async () => {
