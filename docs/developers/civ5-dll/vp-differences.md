@@ -15,7 +15,11 @@ Add a row whenever a change makes the game behave differently from VP for the sa
 
 ## Fixes waiting for upstream
 
-These are bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix. None are waiting at the moment.
+These are bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix.
+
+| Area | Vox Populi 5.5.1 | Vox Deorum | Source |
+| --- | --- | --- | --- |
+| Great General, Great Admiral and siege tower bonuses in tactical AI attack forecasts | Every matching attack gets a flat 10% or 20% damage adjustment when such a unit is in the search, however far away, and a general already covering an attack from outside the search is missed. | The forecast counts auras already covering the attack, plus our support that can still get into range, at the game's own strength. See [support in attack forecasts](unit-ai/simulation/scoring.md#support-in-attack-forecasts). | `SCombatNeighborhood` in `CvUnit.cpp`, `TacticalAIHelpers::BuildCombatNeighborhood` in `CvTacticalAI.cpp` |
 
 ## Unit AI
 

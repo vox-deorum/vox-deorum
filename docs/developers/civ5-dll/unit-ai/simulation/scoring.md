@@ -29,7 +29,7 @@ The assignment score compares a proposed action with the unit's previous assignm
 
 | Term | What it measures |
 | --- | --- |
-| Damage delta | Damage dealt minus damage received, plus credited healing. `ScoreAttackDamage` caps unit damage at remaining HP and allows limited city overkill. Combat strength uses the planned board for flanking, adjacency and auras; general support, splash and repeat attacks are approximated. |
+| Damage delta | Damage dealt minus damage received, plus credited healing. `ScoreAttackDamage` caps unit damage at remaining HP and allows limited city overkill. Combat strength uses the planned board for flanking, adjacency, auras and [support units](#support-in-attack-forecasts); splash and repeat attacks are approximated. |
 | Bonus | Rewards for outcomes such as kills, captures and pillaging, or preferences such as focus fire. The [scale table](#scale-of-the-scoring-items) shows their size after the 10× weight. |
 | Plot score | `ScorePlotForCombatUnitMove` combines ten times plot desirability with danger and smaller preferences such as staying near a friendly city or saving moves. An assignment uses the change in plot score; the plan stores the new value. |
 | Score range | Components and the combined assignment score are clamped to the signed 16-bit range, so large penalties cannot wrap into rewards. |
@@ -66,6 +66,19 @@ Before scoring a melee blow, the search checks the defender's withdrawal chance 
 For example, suppose the defender has 20 HP and the melee exchange would deal 30 and cost 15. With every exit blocked, the search scores the kill and the 15 damage taken. With a certain escape, neither unit takes melee damage. Ranged support fire resolves first: an 8 HP hit leaves the escaping defender with 12 HP, while a 20 HP hit kills it before withdrawal. Only the shot and its actual collateral damage count toward damage on an escape.
 
 The attacker normally advances, pays movement and keeps its attack. The defender still counts for danger and grants no kill rewards. Support damage or a guaranteed advance counts as progress. In a Withdraw search the advance instead contributes to the usual placement comparison. Spending the defender's escape alone earns no bonus and neither the attack nor its restart counts as progress.
+
+### Support in attack forecasts
+
+An attack forecast counts Great Generals, Great Admirals and siege towers (units with a sapper modifier) at the strength the game would use. `SCombatNeighborhood` carries each combatant's leadership modifier and the attacker's sapper modifier against an attacked city, so range, domain, embarkation and units that get no general bonus follow the game's rules. Several auras of one kind give only the strongest.
+
+| Source | Counted when |
+| --- | --- |
+| Any great general, admiral or siege tower | Its aura covers the attack from its planned plot. A killed or captured provider stops counting. |
+| Our first general, admiral and siege tower in the search (`SSupportSlots`) | It can still reach a tile whose aura covers the attack this turn. These are the units [support placement](overview.md#support-placement) moves. |
+
+A general or admiral is measured to the tile the attack is made from, and a siege tower to the city, at half strength on the edge of its range. Enemy support is never assumed to move, and aircraft get no assumed support.
+
+Reach uses the freed plots at the time of the attack. Suppose an enemy unit blocks the only path from our general to the tile our swordsman will attack from. If the plan's archer kills that blocker first, the swordsman's forecast includes the general. If only the swordsman's own attack would clear the path, it does not. Reaching a tile is not a promise: one general that could reach either of two distant attacks counts for both, and placement can keep it off a dangerous tile.
 
 ### Why a hold has an interim score
 
