@@ -373,13 +373,6 @@ begin
     Result := '26577625';
 end;
 
-{ A known build the product may run the 64-bit path on: vp_exe_build.h VpExeBuildProductReady (and
-  tools/exebuild/builds.py PRODUCT_READY); the lead of epic 0590 flips a build there and here together. }
-function ProductReadyExeBuild(const Build: String): Boolean;
-begin
-  Result := (Build = '4390913') or (Build = '26577625');
-end;
-
 // Avoid replacing game files that Civ V or its live VP64 server is using.
 function RunningGame: Boolean;
 var
@@ -455,9 +448,12 @@ begin
     Result := 'Select the Civilization V folder containing CivilizationV.exe and Brave New World.'
   else if RunningGame then
     Result := 'Close Civilization V and its VP64 server before installing.'
+  // The bundled desktop server has an address table for one build only (build_vd.py DESKTOP_BUILD).
   else if not ExeHeader(AddBackslash(GameDir) + 'CivilizationV_DX11.exe', Stamp, Size) or
-          not ProductReadyExeBuild(KnownExeBuild(Stamp, Size)) then
-    Result := 'VP64 requires a supported Steam DirectX 11 build of Civilization V.'
+          (KnownExeBuild(Stamp, Size) <> '4390913') then
+    Result := 'Vox Deorum requires the DirectX 11 game from Steam build 4390913. ' +
+      'CivilizationV_DX11.exe is missing, unreadable or from another build, ' +
+      'such as Firaxis'' 2026-11-19 update (26577625).'
   else if not HasRuntime then
     Result := 'Install the Microsoft Visual C++ x64 runtime 14.44 or newer: https://aka.ms/vs/17/release/vc_redist.x64.exe'
   else if FileExists(UserFolder + '\config.ini') then

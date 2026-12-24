@@ -1,4 +1,4 @@
-/** Verify a published x64 gamecore before changing the installation pin. */
+/** Verify a published x64 gamecore and desktop server before changing the installation pin. */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -7,6 +7,8 @@ import { parseArgs } from 'node:util';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repo = 'CIVITAS-John/vox-populi';
+/** The pin field holding each published binary's SHA-256. */
+const binaries = { sha256: 'CvGameCore_Expansion2.dll', serverSha256: 'VP64Server.exe' };
 
 /** Run a read-only Git or GitHub CLI query without a shell. */
 function query(command, args) {
@@ -16,7 +18,7 @@ function query(command, args) {
   return result.stdout.trim();
 }
 
-/** Match the full source revision and GitHub's digest of its Release asset. */
+/** Match the full source revision and GitHub's digests of its Release assets. */
 export function updateDllPin(root, dryRun = false) {
   const source = join(root, 'civ5-dll');
   const top = query('git', ['-C', source, 'rev-parse', '--show-toplevel']);
@@ -32,23 +34,30 @@ export function updateDllPin(root, dryRun = false) {
     if (!error.message.includes('HTTP 404')) throw error;
     throw new Error(
       `GitHub could not find or access release ${repo}@${tag} (HTTP 404). ` +
-      'Check repository access and wait for the vox-deorum-vp64 push build to publish. ' +
-      'See docs/developers/distribution/releasing.md#the-pre-built-dll.'
+      'Check repository access and publish the desktop pair for this revision. ' +
+      'See docs/developers/distribution/releasing.md#the-pre-built-desktop-pair.'
     );
   }
-  const asset = release.assets.find(item => item.name === 'CvGameCore_Expansion2.dll');
   if (release.draft || release.prerelease || release.tag_name !== tag ||
-      release.target_commitish !== commit || !(asset?.size > 0) ||
-      !/^sha256:[a-f0-9]{64}$/.test(asset.digest)) {
-    throw new Error(`Expected a published x64 DLL for ${commit} with a SHA-256 digest.`);
+      release.target_commitish !== commit) {
+    throw new Error(`Expected a published, non-prerelease release ${tag} targeting ${commit}.`);
+  }
+  const pin = { commit };
+  for (const [field, name] of Object.entries(binaries)) {
+    const asset = release.assets.find(item => item.name === name);
+    if (!(asset?.size > 0) || !/^sha256:[a-f0-9]{64}$/.test(asset.digest)) {
+      throw new Error(`Expected ${name} in release ${tag} with a size and a SHA-256 digest.`);
+    }
+    pin[field] = asset.digest.slice(7);
   }
   const pinPath = join(root, 'scripts', 'dll-release-info.json');
-  const pin = { commit, sha256: asset.digest.slice(7) };
   const previous = JSON.parse(readFileSync(pinPath, 'utf8'));
-  if (previous.commit === commit && previous.sha256 !== pin.sha256) {
-    throw new Error('The published DLL changed for an already pinned commit.');
+  for (const [field, name] of Object.entries(binaries)) {
+    if (previous.commit === commit && previous[field] && previous[field] !== pin[field]) {
+      throw new Error(`The published ${name} changed for an already pinned commit.`);
+    }
   }
-  const changed = previous.commit !== commit;
+  const changed = Object.keys(pin).some(field => previous[field] !== pin[field]);
   if (changed && !dryRun) writeFileSync(pinPath, JSON.stringify(pin, null, 2) + '\n');
   return { tag, changed, ...pin };
 }
@@ -59,7 +68,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' } } });
     const result = updateDllPin(repositoryRoot, values['dry-run']);
     const action = !result.changed ? 'Already current' : values['dry-run'] ? 'Would update' : 'Updated';
-    process.stdout.write(`${action}: ${result.tag} (${result.sha256})\n`);
+    const digests = Object.entries(binaries).map(([field, name]) => `  ${result[field]}  ${name}\n`).join('');
+    process.stdout.write(`${action}: ${result.tag}\n${digests}`);
   } catch (error) {
     process.stderr.write(`update:dll: ${error.message}\n`);
     process.exitCode = 1;

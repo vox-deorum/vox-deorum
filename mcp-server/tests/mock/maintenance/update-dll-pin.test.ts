@@ -1,6 +1,6 @@
 /**
- * Tests for `npm run update:dll` (scripts/upstream/update-dll-pin.mjs): it pins the published DLL
- * build that matches the civ5-dll checkout, and leaves the pin unchanged when no verified build exists.
+ * Tests for `npm run update:dll` (scripts/upstream/update-dll-pin.mjs): it pins the published DLL and
+ * desktop server that match the civ5-dll checkout, and leaves the pin unchanged without a verified pair.
  * Git and GitHub CLI queries are faked; the repository files are real temporary files.
  */
 
@@ -16,8 +16,10 @@ vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }));
 const commit = '0123456789abcdef0123456789abcdef01234567';
 const tag = `vd-x64-${commit}`;
 const sha256 = 'a'.repeat(64);
+const serverSha256 = 'd'.repeat(64);
 const asset = { name: 'CvGameCore_Expansion2.dll', size: 100, digest: `sha256:${sha256}` };
-const release = { tag_name: tag, target_commitish: commit, assets: [asset] };
+const server = { name: 'VP64Server.exe', size: 200, digest: `sha256:${serverSha256}` };
+const release = { tag_name: tag, target_commitish: commit, assets: [asset, server] };
 const oldPin = JSON.stringify({ commit: '9'.repeat(40), sha256: 'b'.repeat(64) });
 let root: string;
 let pin: string;
@@ -44,36 +46,51 @@ afterEach(async () => {
 });
 
 describe('updateDllPin', () => {
-  it('pins the x64 release digest and detects an unchanged pin', async () => {
-    expect(updateDllPin(root)).toMatchObject({ tag, changed: true });
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256 });
+  it('pins both release digests and detects an unchanged pin', async () => {
+    expect(updateDllPin(root)).toMatchObject({ tag, changed: true, sha256, serverSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
     expect(updateDllPin(root).changed).toBe(false);
   });
+
+  it('adds the server digest to a matching pin that only has the DLL', async () => {
+    await writeFile(pin, JSON.stringify({ commit, sha256 }));
+    expect(updateDllPin(root).changed).toBe(true);
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
+  });
+
+  const binaries = [['DLL', asset, server], ['server', server, asset]] as const;
+  const invalidBinaries = binaries.flatMap(([label, broken, other]) => [
+    [`missing ${label}`, { ...release, assets: [other] }],
+    [`empty ${label}`, { ...release, assets: [{ ...broken, size: 0 }, other] }],
+    [`missing ${label} digest`, { ...release, assets: [{ ...broken, digest: null }, other] }],
+    [`invalid ${label} digest`, { ...release, assets: [{ ...broken, digest: 'sha256:abc' }, other] }],
+  ]) as [string, unknown][];
 
   it.each([
     ['draft', { ...release, draft: true }],
     ['prerelease', { ...release, prerelease: true }],
     ['wrong tag', { ...release, tag_name: 'another' }],
     ['wrong revision', { ...release, target_commitish: 'f'.repeat(40) }],
-    ['missing DLL', { ...release, assets: [] }],
-    ['empty DLL', { ...release, assets: [{ ...asset, size: 0 }] }],
-    ['missing digest', { ...release, assets: [{ ...asset, digest: null }] }],
+    ...invalidBinaries,
     ['failed query', null],
-  ])('preserves the pin for %s', async (_label, invalid) => {
+  ] as [string, unknown][])('preserves the pin for %s', async (_label, invalid) => {
     candidate = invalid;
     expect(() => updateDllPin(root)).toThrow();
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 
-  it('rejects a replacement binary under an existing tag', async () => {
+  it.each([
+    ['DLL', [{ ...asset, digest: `sha256:${'c'.repeat(64)}` }, server]],
+    ['server', [asset, { ...server, digest: `sha256:${'c'.repeat(64)}` }]],
+  ])('rejects a replacement %s under a pinned revision', async (_label, assets) => {
     updateDllPin(root);
-    candidate = { ...release, assets: [{ ...asset, digest: `sha256:${'c'.repeat(64)}` }] };
+    candidate = { ...release, assets };
     expect(() => updateDllPin(root)).toThrow();
-    expect(JSON.parse(await readFile(pin, 'utf8')).sha256).toBe(sha256);
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
   });
 
-  it('leaves the pin untouched on dry runs', async () => {
-    expect(updateDllPin(root, true).changed).toBe(true);
+  it('reports both digests and leaves the pin untouched on dry runs', async () => {
+    expect(updateDllPin(root, true)).toMatchObject({ changed: true, sha256, serverSha256 });
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 });

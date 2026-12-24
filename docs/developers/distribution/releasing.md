@@ -2,7 +2,7 @@
 
 Maintainers publish Vox Deorum as one Windows installer. From the repository root, use Git, Node.js with npm and an authenticated GitHub CLI (`gh`) with permission to run workflows. For a packaging check without GitHub Actions, see [Building the installer locally](#building-the-installer-locally).
 
-**Packaging blocker at `79119ee9`:** hold releases and local installer builds. The DLL pin differs from the submodule commit. Updating the pin alone won't fix staging: [VP64 preparation](../../../scripts/packaging/prepare-vp64.py) supplies a single DLL where [the desktop build helper](../../../civ5-dll/build_vd.py) expects a build folder with both the desktop server and gamecore. The source install script also uses outdated build and deployment arguments. For local development, use [native deployment](../civ5-dll/building.md).
+**Pending publication:** the committed pin still names the DLL-only release for `e26d6cbf`, so installer builds and Release source installs stop before writing anything. A maintainer needs to [publish and pin the desktop pair](#the-pre-built-desktop-pair) first.
 
 ## Checklist for a release
 
@@ -63,30 +63,118 @@ The workflow writes these formats together. Keep the installer and README patter
 | `scripts/installer.iss` | `#define MyAppVersion "MAJOR.MINOR.REVISION"` sets the wizard version and output filename |
 | `README.md` | `**Version MAJOR.MINOR.REVISION - Beta**` |
 
-### The pre-built DLL
+### The pre-built desktop pair
 
-After pushing a DLL change to `vox-deorum-vp64`, wait for **Build Vox Deorum x64** to publish `vd-x64-<full commit SHA>`. With `civ5-dll` at that commit, run these commands from the parent checkout:
+Installer builds and Release [source installs](operations.md#scriptsinstallcmd) use two binaries built from the same `civ5-dll` commit: the gamecore `CvGameCore_Expansion2.dll` and the desktop server `VP64Server.exe`. [The pin](../../../scripts/dll-release-info.json) holds that full commit SHA with both SHA-256 digests (`sha256` for the DLL, `serverSha256` for the server). They download from the `vd-x64-<full commit SHA>` release of `CIVITAS-John/vox-populi`.
 
-```sh
+A maintainer builds and publishes the pair by hand. The desktop server needs address tables generated from a local copy of the game, which hosted runners lack. The **Build Vox Deorum x64** workflow only checks the code, and its artifact holds a standalone server that cannot serve the desktop client.
+
+#### Publishing the desktop pair
+
+You need the [native Release toolchain](../civ5-dll/building.md), [Civilization V Steam build 4390913](../civ5-dll/building.md#live-deployment), an authenticated `gh` with release write access to `CIVITAS-John/vox-populi`, and a clean clone outside your working checkout. Run these PowerShell steps in one session.
+
+1. From the parent checkout, with `civ5-dll` checked out at the commit you are publishing, push that commit and wait for both **Build Vox Deorum x64** jobs (Debug and Release) to pass on its full SHA. The parent may still point at an older commit until you [pin the pair](#pinning-the-pair):
+
+   ```powershell
+   $sha = git -C civ5-dll rev-parse HEAD
+   git -C civ5-dll push origin "${sha}:refs/heads/vox-deorum-vp64"
+   gh run list --repo CIVITAS-John/vox-populi --workflow build_vd.yml --commit $sha
+   gh run watch <run-id> --repo CIVITAS-John/vox-populi --exit-status
+   ```
+
+2. Build that revision from a clean clone with a fresh build folder. This deploys nothing:
+
+   ```powershell
+   git clone https://github.com/CIVITAS-John/vox-populi.git C:\vd-publish\source
+   git -C C:\vd-publish\source checkout --detach $sha
+   $env:VD_BUILD_DIR = 'C:\vd-publish\build'
+   $env:CIV5_GAME_DIR = 'C:\path\to\Steam 4390913\Sid Meier''s Civilization V'
+   C:\vd-publish\source\build_vd.cmd --release --desktop
+   ```
+
+3. Check that all three files come from the same folder and are not empty, then record the two hashes. Keep the generated tables, headers and game files on your machine.
+
+   ```powershell
+   $bin = 'C:\vd-publish\build\release\desktop\bin'
+   $files = "$bin\CvGameCore_Expansion2.dll", "$bin\CvGameCore_Expansion2.pdb", "$bin\VP64Server.exe"
+   Get-Item $files | Select-Object Name, Length
+   Get-FileHash "$bin\CvGameCore_Expansion2.dll", "$bin\VP64Server.exe" | Format-List Path, Hash
+   ```
+
+4. Check that neither the tag nor the release exists. The first command must report `release not found` and the second must print nothing. Then publish exactly the three files:
+
+   ```powershell
+   $tag = "vd-x64-$sha"
+   gh release view $tag --repo CIVITAS-John/vox-populi
+   git ls-remote --tags https://github.com/CIVITAS-John/vox-populi.git $tag
+   gh release create $tag --repo CIVITAS-John/vox-populi --target $sha --latest=false --title $tag --notes "VD x64 desktop Release" $files
+   ```
+
+   Never change an existing tag or add files to a release that has only the DLL or only part of the pair. If either exists, publish a new checked commit instead. Earlier workflow runs published DLL-only releases, so older commits may already have one.
+
+#### Pinning the pair
+
+With `civ5-dll` checked out at the published commit, run from the parent checkout:
+
+```powershell
 npm run update:dll -- --dry-run
-npm run update:dll
 ```
 
-The [pin updater](../../../scripts/upstream/update-dll-pin.mjs) checks the published Release DLL asset and its SHA-256 digest. Commit [the pin](../../../scripts/dll-release-info.json) and submodule pointer together. Packaging and [source Release deployment](operations.md#scriptsinstallcmd) require a clean submodule matching the committed pointer and pin. They verify the binary even on cache hits. MCP reads the VP version and DLL tag from `scripts/.dll-cache/`.
+The [pin updater](../../../scripts/upstream/update-dll-pin.mjs) requires a published release targeting that commit with both binaries, and prints both digests. Compare them with the hashes from step 3. If they match, write the pin and commit it with the submodule pointer:
+
+```powershell
+npm run update:dll
+git add civ5-dll scripts/dll-release-info.json
+git commit -m "Pin the VD x64 desktop pair"
+```
+
+The updater refuses a changed binary under an already pinned commit.
+
+#### Verifying before the installer release
+
+From the committed checkout, with a clean `civ5-dll`:
+
+1. Stage the installer files. This needs no game:
+
+   ```powershell
+   python -B scripts\packaging\prepare-vp64.py
+   ```
+
+   It prints both hashes from the staged manifest. They must match the Release hashes from step 3 of [publishing](#publishing-the-desktop-pair).
+
+2. Deploy into a throwaway copy of an existing VP64 installation, so your own game stays untouched. Use a new PowerShell window and close it afterwards, so the folder overrides don't carry over. Copy these into the new folders: `MODS\(1) Community Patch` and `VP64\install\record.txt` from your Civilization 5 documents folder, and `CivilizationV_DX11.exe` from the game folder.
+
+   ```powershell
+   $env:CIV5_MY_GAMES = 'C:\vd-verify\home'
+   $env:CIV5_GAME_DIR = 'C:\vd-verify\game'
+   New-Item -ItemType Directory -Force "$env:CIV5_GAME_DIR\Assets\DLC\Expansion2\Sounds\XML"
+   python -B scripts\packaging\prepare-vp64.py --deploy
+   $pack = "$env:CIV5_MY_GAMES\MODS\(1) Community Patch\VP64"
+   $manifest = Get-Content "$pack\manifest.json" -Raw | ConvertFrom-Json
+   $manifest.x64_dll.sha256
+   $manifest.files.'VP64Server.exe'
+   Get-FileHash "$pack\$($manifest.x64_dll.file)", "$pack\VP64Server.exe" | Format-List Path, Hash
+   ```
+
+   All four values must match the Release hashes from step 3 of [publishing](#publishing-the-desktop-pair): the installed gamecore and `x64_dll.sha256` match the DLL, and the installed server and `files.VP64Server.exe` match the server. Letter case does not matter.
+
+3. Remove the pending-publication notices from this page, [Setup](setup.md#installing-into-your-game) and [Operations](operations.md#scriptsinstallcmd).
+
+These checks cover the files. Play a game from an installed build to verify it live.
 
 ## Building the installer locally
 
-Use a clean recursive Windows checkout with Python 3.11+ and Inno Setup 6.3+ in `%ProgramFiles(x86)%\Inno Setup 6` or `%ProgramFiles%\Inno Setup 6`. **The build can replace `node/` and prunes development dependencies.** Run the same [packaging script](../../../scripts/packaging/build-installer.cmd) as the workflow:
+Use a clean recursive Windows checkout with Git, Python 3.11+, the [published and pinned desktop pair](#the-pre-built-desktop-pair) and Inno Setup 6.3+ in `%ProgramFiles(x86)%\Inno Setup 6` or `%ProgramFiles%\Inno Setup 6`. **The build can replace `node/` and prunes development dependencies.** Run the same [packaging script](../../../scripts/packaging/build-installer.cmd) as the workflow:
 
 ```bat
 scripts\packaging\build-installer.cmd
 ```
 
-1. VP64 preparation must stage the desktop server, proxy, helper and x64 gamecore in `temp/installer-vp64/`. The standalone server cannot serve a live client. The desktop helper verifies the standard 22-civ x86 fallback and updates the manifest and purity hashes. Preparation checks live files against the manifest and includes the fallback, EUI, Modpack Maker and Vox Deorum.
+1. [VP64 preparation](../../../scripts/packaging/prepare-vp64.py) downloads the pinned pair, or reuses the copy under `scripts/.dll-cache/`, and verifies both SHA-256 digests. It stages the desktop server, proxy, helper and x64 gamecore in `temp/installer-vp64/`, checks them against the manifest and purity list, and includes the standard 22-civ x86 fallback, EUI, Modpack Maker and Vox Deorum. It needs no game and compiles nothing.
 2. The script fetches portable Node.js 22.23.3 if absent or different, installs workspace and dashboard dependencies separately including development tools, then acquires the pinned DDS converter.
 3. It runs `npm run build:all`, prunes to production dependencies, prepares `scripts/dist/` and compiles [the installer](../../../scripts/installer.iss) with Inno Setup.
 
-Look for `scripts/dist/VoxDeorum-<version>.exe` using the current `MyAppVersion`. A local build leaves the version unchanged. The installer bundles the compiled services and Node.js. Players still need a [supported Steam DirectX 11 game](../../players/getting-started.md).
+Look for `scripts/dist/VoxDeorum-<version>.exe` using the current `MyAppVersion`. A local build leaves the version unchanged. The installer bundles the compiled services and Node.js. Players still need the [supported Steam DirectX 11 build](../../players/getting-started.md), 4390913. Setup refuses other builds before it changes anything.
 
 VP64's `P64InstallCore` installs the proxy at the original DLL path, registers the fallback and records renderer settings. On update, the installer remembers whether VP64 was off and removes the old patch before reinstalling.
 

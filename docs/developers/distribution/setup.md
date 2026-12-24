@@ -12,8 +12,9 @@ The [stack](../architecture.md) has five components: a C++ game DLL, a Civ V mod
 | **Civilization V** with both expansions, standard 22-civ VP 5.5.1, VP64 0.1b9 and EUI | Required for live deployment and desktop play ([Operations](operations.md#getting-a-working-checkout)). |
 | **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. |
 | **Git** | Cloning the repository and its submodules. |
-| **Python 3.11+** | DLL builds and mod tools. |
-| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Required for [local desktop deployment and the standalone Release server](#building-the-dll). At `79119ee9` the [packaging blocker](releasing.md#releasing) prevents compiler-free deployment from source. |
+| **Python 3.11+** | Source installs, DLL builds and mod tools. |
+| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Only for [local builds](#building-the-dll): `install.cmd --debug`, native deployment and the standalone Release server. A Release [source install](#installing-into-your-game) needs no compiler. |
+| **Steam build 4390913** of Civilization V | Required to deploy the desktop game ([details](#installing-into-your-game)). |
 | **At least one configured LLM provider** | Only for games with LLM agents; built-in AI self-play needs none. API-backed providers need a key, `openai-compatible` local endpoints need a URL and only optionally a key, and Codex and Claude Code use their sign-ins. See [Configuring the services](#configuring-the-services). |
 
 ## Clone and install
@@ -32,11 +33,24 @@ Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install togeth
 
 ## Building the DLL
 
-**At `79119ee9`, use [native deployment](../civ5-dll/building.md#live-deployment).** The [packaging blocker](releasing.md#releasing) stops `scripts/install.cmd` in both Release and Debug modes before it installs dependencies.
-
-From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standalone server. The build leaves your installed game alone. Add `--release` to build the standalone Release server used by [headless games](../vox-agents/agents/strategists/game-session.md#headless-self-play) and the [Linux export](linux.md); it goes under `temp\vp64\release\bin`. The pinned desktop deployment does not build this server. See [Building and deploying](../civ5-dll/building.md) for tool paths, output folders, Release builds and debugging.
+From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standalone server. The build leaves your installed game alone. Add `--release` to build the standalone Release server used by [headless games](../vox-agents/agents/strategists/game-session.md#headless-self-play) and the [Linux export](linux.md); it goes under `temp\vp64\release\bin`. A source install does not build this server. See [Building and deploying](../civ5-dll/building.md) for tool paths, output folders, Release builds and debugging.
 
 **Warning:** close Civilization V before deploying. For the first live deployment of a local build, run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation; this installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`.
+
+## Installing into your game
+
+These commands write to an existing VP64 0.1b9 installation of standard 22-civ VP 5.5.1. Close Civilization V first.
+
+| Command | What it does | Needs, besides Git and Python 3.11+ |
+| --- | --- | --- |
+| `scripts\install.cmd` | Deploys the [pinned desktop pair](releasing.md#the-pre-built-desktop-pair) and refreshes gameplay, UI and Vox Deorum files, then installs Node dependencies. No compiler. | The game, a clean `civ5-dll` at the committed revision, and a published pinned pair |
+| `scripts\install.cmd --debug` | Builds the gamecore and desktop server in Debug, then does the same deployment. No pin. | The game and the [build toolchain](../civ5-dll/building.md) |
+
+**Pending publication:** the committed pin predates the desktop pair, so `scripts\install.cmd` stops until a maintainer [publishes and pins it](releasing.md#the-pre-built-desktop-pair). Use `--debug` or [native deployment](../civ5-dll/building.md#live-deployment) meanwhile.
+
+Both commands require **Steam build 4390913** of `CivilizationV_DX11.exe` and refuse other builds, including Firaxis' 2026-11-19 update (26577625), before writing to the game. They use the folders the VP64 installer recorded. To choose others, set `CIV5_MY_GAMES` (the folder containing `MODS`) and `CIV5_GAME_DIR` (the folder containing `Assets`). Your VP64 proxy setting and x86 fallback stay as they are, and the [installed EUI mod](../civ5-dll/building.md#live-deployment) selects the UI files.
+
+The [Windows installer](releasing.md#building-the-installer-locally) is the path for players and needs no checkout.
 
 ## Configuring the services
 
