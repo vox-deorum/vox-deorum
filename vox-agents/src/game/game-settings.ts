@@ -49,7 +49,7 @@ export interface ResolvedGameSettings {
   cityStates?: number;
   tacticalInference?: GameSettingsConfig['tacticalInference'];
   tacticalDecoder?: GameSettingsConfig['tacticalDecoder'];
-  /** Draw count for outcome-ranked or width for outcome-beam. */
+  /** Width for outcome-beam. */
   tacticalCandidates?: number;
   /** Effective temperature for all non-greedy overrides. */
   tacticalTemperature?: number;
@@ -290,15 +290,15 @@ export function resolveGameSettings(
   }
 
   if (game.tacticalDecoder !== undefined) {
-    if (!['greedy', 'sampled', 'outcome', 'outcome-ranked', 'outcome-beam'].includes(game.tacticalDecoder)) {
-      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be greedy, sampled, outcome, outcome-ranked or outcome-beam`);
+    if (!['greedy', 'sampled', 'outcome', 'outcome-beam'].includes(game.tacticalDecoder)) {
+      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be greedy, sampled, outcome or outcome-beam`);
     }
     settings.tacticalDecoder = game.tacticalDecoder;
   }
-  const usesCandidates = game.tacticalDecoder === 'outcome-ranked' || game.tacticalDecoder === 'outcome-beam';
+  const usesCandidates = game.tacticalDecoder === 'outcome-beam';
   if (game.tacticalCandidates !== undefined) {
     if (!usesCandidates) {
-      throw new Error('game.tacticalCandidates requires game.tacticalDecoder "outcome-ranked" or "outcome-beam"');
+      throw new Error('game.tacticalCandidates requires game.tacticalDecoder "outcome-beam"');
     }
     if (!Number.isInteger(game.tacticalCandidates) || game.tacticalCandidates <= 0) {
       throw new Error(`game.tacticalCandidates ${JSON.stringify(game.tacticalCandidates)} must be a positive integer`);
@@ -307,7 +307,7 @@ export function resolveGameSettings(
   }
   if (game.tacticalTemperature !== undefined) {
     if (!game.tacticalDecoder || game.tacticalDecoder === 'greedy') {
-      throw new Error('game.tacticalTemperature requires game.tacticalDecoder "sampled", "outcome", "outcome-ranked" or "outcome-beam"');
+      throw new Error('game.tacticalTemperature requires game.tacticalDecoder "sampled", "outcome" or "outcome-beam"');
     }
     if (typeof game.tacticalTemperature !== 'number' || !Number.isFinite(game.tacticalTemperature) || game.tacticalTemperature <= 0) {
       throw new Error(`game.tacticalTemperature ${JSON.stringify(game.tacticalTemperature)} must be a positive finite number`);

@@ -31,7 +31,7 @@ function gameDatabase(overrides: Record<string, string> = {}): string {
   const metadata = {
     gameId: 'G1', mapRandSeed: '11', syncRandSeed: '22', vpVersion: '5.0.1', vpDllVersion: 'vd-x64-abc',
     requestedGameSettings: JSON.stringify({ host: 'headless', majors: 8, speed: 'GAMESPEED_QUICK', tacticalInferencePlayers: [3],
-      tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 0.75, tacticalSearchDifficulty: 'HANDICAP_DEITY', apiKey: 'secret' }),
+      tacticalDecoder: 'outcome-beam', tacticalCandidates: 4, tacticalTemperature: 0.75, tacticalSearchDifficulty: 'HANDICAP_DEITY', apiKey: 'secret' }),
     observedGameSetup: JSON.stringify({ turn: 0, startTurn: 0, climate: 'CLIMATE_TEMPERATE', seaLevel: 'SEALEVEL_MEDIUM', cityStates: 16, civilizations: {} }),
     gameSpeed: 'Quick', experiment: 'self-play', seatingMap: '{"0":3,"1":7}',
     ...overrides,
@@ -119,7 +119,7 @@ it('summarizes the outcome, players, seats, usage and timings from the final sna
     settings: { reported: { gameSpeed: 'Quick' } },
   });
   expect(summary.settings.requested).toEqual({ host: 'headless', majors: 8, speed: 'GAMESPEED_QUICK', tacticalInferencePlayers: [3],
-    tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 0.75, tacticalSearchDifficulty: 'HANDICAP_DEITY' });
+    tacticalDecoder: 'outcome-beam', tacticalCandidates: 4, tacticalTemperature: 0.75, tacticalSearchDifficulty: 'HANDICAP_DEITY' });
   expect(summary.settings.observed).toMatchObject({ startTurn: 0, cityStates: 16 });
   expect(summary.players).toEqual([
     { id: 0, configSlot: null, civilization: 'Rome', leader: 'Augustus', strategist: null, model: null, tacticalInference: false, difficulty: null, searchDifficulty: null,

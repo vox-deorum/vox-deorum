@@ -36,8 +36,8 @@ it('distinguishes native comparisons, global off, decoder-only and no overrides'
   const native = resolveGameSettings({ llmPlayers: { 0: { strategist: 'none-strategist', tacticalInference: false } } });
   expect(buildTacticsLua(native, 'G')).toContain('(0, 0, 0, 0, 0, nil, true)');
   expect(buildTacticsLua(resolve({ tacticalInference: 0 }), 'G')).toContain('(0, 0, 0, 0, 0, nil, false)');
-  expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-ranked', tacticalTemperature: 0.75 }), 'G'))
-    .toContain('(-1, 0, 3, 4, 0.75, nil, false)');
+  expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam', tacticalTemperature: 0.75 }), 'G'))
+    .toContain('(-1, 0, 5, 4, 0.75, nil, false)');
   expect(buildTacticsLua(resolve(), 'G')).toBeUndefined();
   expect(() => resolve({ tacticalSearchDifficulty: 'Unknown' })).toThrow(/tacticalSearchDifficulty/);
   expect(() => resolve(JSON.parse('{"dllLogging":1}'))).toThrow(/dllLogging/);
@@ -128,10 +128,14 @@ describe('resolveGameSettings', () => {
   });
 
   describe('tactical decoder override', () => {
-    it('resolves an explicit outcome-ranked override with defaults', () => {
-      expect(resolve({ tacticalDecoder: 'outcome-ranked' })).toMatchObject({
-        tacticalDecoder: 'outcome-ranked', tacticalCandidates: 4, tacticalTemperature: 1.0,
+    it('resolves an explicit beam override with defaults', () => {
+      expect(resolve({ tacticalDecoder: 'outcome-beam' })).toMatchObject({
+        tacticalDecoder: 'outcome-beam', tacticalCandidates: 4, tacticalTemperature: 1.0,
       });
+    });
+
+    it('rejects the removed outcome-ranked decoder', () => {
+      expect(() => resolve(JSON.parse('{"tacticalDecoder": "outcome-ranked"}'))).toThrow(/game\.tacticalDecoder "outcome-ranked" must be/);
     });
 
     it('passes beam width and cutoff defaults without enabling inference', () => {
@@ -142,8 +146,8 @@ describe('resolveGameSettings', () => {
     });
 
     it('keeps a fractional temperature and explicit candidates', () => {
-      expect(resolve({ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2, tacticalTemperature: 0.7 })).toMatchObject({
-        tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2, tacticalTemperature: 0.7,
+      expect(resolve({ tacticalDecoder: 'outcome-beam', tacticalCandidates: 2, tacticalTemperature: 0.7 })).toMatchObject({
+        tacticalDecoder: 'outcome-beam', tacticalCandidates: 2, tacticalTemperature: 0.7,
       });
     });
 
@@ -156,10 +160,10 @@ describe('resolveGameSettings', () => {
     });
 
     it.each([
-      [{ tacticalDecoder: 'greedy', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
-      [{ tacticalDecoder: 'outcome', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalDecoder: 'greedy', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-beam"/],
+      [{ tacticalDecoder: 'outcome', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-beam"/],
       [{ tacticalDecoder: 'sampled', tacticalCandidates: 4 }, /game\.tacticalCandidates/],
-      [{ tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-ranked"/],
+      [{ tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-beam"/],
       [{ tacticalDecoder: 'greedy', tacticalTemperature: 1.0 }, /game\.tacticalTemperature/],
       [{ tacticalTemperature: 1.0 }, /game\.tacticalTemperature/],
     ])('rejects misplaced tuning %j', (game, message) => {
@@ -167,16 +171,16 @@ describe('resolveGameSettings', () => {
     });
 
     it.each([
-      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 0 }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: -1 }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: 2.5 }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalCandidates: '4' as unknown as number }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: 0 }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: -1 }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: Number.POSITIVE_INFINITY }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: Number.NaN }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-ranked', tacticalTemperature: '1' as unknown as number }, /game\.tacticalTemperature/],
-    ])('rejects invalid ranked tuning %j', (game, message) => {
+      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: 0 }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: -1 }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: 2.5 }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: '4' as unknown as number }, /game\.tacticalCandidates/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: 0 }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: -1 }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: Number.POSITIVE_INFINITY }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: Number.NaN }, /game\.tacticalTemperature/],
+      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: '1' as unknown as number }, /game\.tacticalTemperature/],
+    ])('rejects invalid beam tuning %j', (game, message) => {
       expect(() => resolve(game as GameSettingsConfig)).toThrow(message);
     });
   });

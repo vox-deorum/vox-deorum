@@ -100,9 +100,9 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
 | `dllLogging` | Set to `true` to request detailed DLL logs on launch and recovery. False or omitted leaves normal logging and retention choices alone. |
 | `tacticalInference` | Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. |
-| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"`, `"outcome-ranked"` or `"outcome-beam"` for all players using inference, or omit to use the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed, equivalent to outcome-ranked with one candidate. This choice survives checkpoint recovery and never enables inference by itself. |
-| `tacticalCandidates` | Positive integer draw count for `"outcome-ranked"` or width for `"outcome-beam"`. Defaults to `4` for either override. Other choices reject this field. |
-| `tacticalTemperature` | Positive finite number, default `1.0`. Adjusts the sampling distribution for `"sampled"` and `"outcome-ranked"`, or the plausible actions for `"outcome"` or `"outcome-beam"`. Greedy and manifest defaults reject this field. |
+| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-beam"` for all players using inference, or omit to use the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed. This choice survives checkpoint recovery and never enables inference by itself. |
+| `tacticalCandidates` | Positive integer width for `"outcome-beam"`. Defaults to `4` for that override. Other choices reject this field. |
+| `tacticalTemperature` | Positive finite number, default `1.0`. Adjusts the sampling distribution for `"sampled"`, or the plausible actions for `"outcome"` or `"outcome-beam"`. Greedy and manifest defaults reject this field. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -172,19 +172,6 @@ Prince still sets bonuses and rules. Both sides use Deity limits for native comb
 At each step, `"outcome"` considers the most likely actions covering 90% of the adjusted probability and chooses the best predicted outcome. Add `"tacticalTemperature": 1.3` to let it consider more actions, or use a value below 1 to narrow the choice. It still picks deterministically and walks one plan.
 
 To play an exported beam selection, enable tactical inference and omit all three decoder fields. Leave the mod decoder option unset too. To override the package instead, set `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 8` in the game block. Beam keeps up to eight promising partial plans at each step and compares completed plans separately. Width 1 follows outcome. The summary and checkpoint keep explicit settings; for either route, check `TacticalInference.log` for `decoder=outcome-beam candidates=8 temperature=1 batchAPI=1` and a [successful batch](../../../civ5-dll/building.md#optional-tactical-scorer).
-
-For outcome-ranked decoding, replace the game block with:
-
-```json
-"game": {
-  "tacticalDecoder": "outcome-ranked",
-  "tacticalCandidates": 4,
-  "tacticalTemperature": 1.0,
-  "civilizations": { "0": "CIVILIZATION_ROME", "1": "CIVILIZATION_ZULU" }
-}
-```
-
-An explicit `"outcome-ranked"` override works with an unchanged greedy scorer manifest: the game makes `tacticalCandidates` seeded draws and plays the one with the best predicted outcome. Omit `tacticalCandidates` or `tacticalTemperature` to use the defaults `4` and `1.0`. The summary's `settings.requested` keeps the decoder and effective tuning, and checkpoint recovery reapplies them. Check for `decoder=outcome-ranked candidates=4 temperature=1` in the scorer ready line in `TacticalInference.log`.
 
 The two games keep Rome and the Zulu on the same starts. Each gets config slot 0 once. Everyone runs the operational loop. Only major AI players marked `true` try learned search. Players marked `false`, unmarked players and city-states use native search. With no player settings, the global rules below apply.
 
