@@ -15,11 +15,7 @@ Add a row whenever a change makes the game behave differently from VP for the sa
 
 ## Fixes waiting for upstream
 
-These are bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix.
-
-| Area | Vox Populi 5.5.1 | Vox Deorum | Reason | Source |
-| --- | --- | --- | --- | --- |
-| Sight when tactical search plans a move that changes embarkation | A planned move forecasts newly visible plots with the unit's current sight range. A unit with sight 2 on land and 1 embarked can be credited with revealing an unseen second-ring tile after embarking and miss it after landing. | The forecast uses the unit's sight range at the destination, after embarking or disembarking. | The search should find the same plots and newly visible enemies as the move does in the game. | `getPlotsWithChangedVisibility` in `CvTacticalAI.cpp`, `visibilityRange` in `CvUnit.cpp` |
+These are bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix. None are waiting at the moment.
 
 ## Unit AI
 
