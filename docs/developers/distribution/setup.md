@@ -1,8 +1,6 @@
 # Setup
 
-This page covers building Vox Deorum from source and running the whole stack end to end. It is for contributors who want to change the code.
-
-If you only want to _play_, the installer does all of this for you. See the players' [Getting Started](../../players/getting-started.md) guide instead.
+This page sets up a Windows source checkout for development: build the services, deploy the desktop game, and build the standalone Release server for headless games. It is for contributors who want to change the code. If you only want to _play_, the installer does all of this for you; see the players' [Getting Started](../../players/getting-started.md) guide. For portable headless play on Linux or WSL, see [Linux and WSL](linux.md).
 
 The stack is five components ([architecture.md](../architecture.md)): a C++ game DLL, a Civ V mod, and three Node.js/TypeScript services managed as npm workspaces. Most day-to-day work is in the TypeScript and the mod's Lua/SQL. You only rebuild the DLL when you change its C++.
 
@@ -10,98 +8,79 @@ The stack is five components ([architecture.md](../architecture.md)): a C++ game
 
 | Requirement | Why |
 | --- | --- |
-| **Windows 10 or 11** | The game, the named-pipe IPC, and the launch scripts are Windows-only. |
-| **Civilization V** with both expansions, standard 22-civ VP 5.5.1 and VP64 0.1b9 | Required for live deployment and play. |
-| **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. Older Node 22 releases break workspace file writes on Windows. |
+| **Windows 10 or 11** | Desktop play and live deployment in this guide. For portable headless play, see [Linux and WSL](linux.md). |
+| **Civilization V** with both expansions, standard 22-civ VP 5.5.1, VP64 0.1b9 and EUI | Required for live deployment and desktop play ([Operations](operations.md#getting-a-working-checkout)). |
+| **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. |
 | **Git** | Cloning the repository and its submodules. |
 | **Python 3.11+** | DLL builds and mod tools. |
-| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Only for local C++ builds. Run `scripts/install.cmd` to deploy the pinned Release DLL without a compiler. See [Building the DLL](#building-the-dll). |
-| **At least one LLM provider credential** | Use an API key for API-backed providers, a local endpoint, or ChatGPT device login for Codex. |
+| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Only for local C++ builds, including the [standalone Release server](#building-the-dll). For a compiler-free pinned desktop deploy, see [Operations](operations.md#scriptsinstallcmd); it does not build the standalone server. See [Building the DLL](#building-the-dll). |
+| **At least one configured LLM provider** | Only for games with LLM agents; built-in AI self-play needs none. API-backed providers need a key, `openai-compatible` local endpoints need a URL and only optionally a key, and Codex and Claude Code use their sign-ins. See [Configuring the services](#configuring-the-services). |
 
 ## Clone and install
 
-The repository uses git submodules (the DLL is one) and npm workspaces. Clone recursively and install once from the root:
+The repository uses git submodules (the DLL is one) and npm workspaces. Clone recursively and install from the root, including the separate dashboard package:
 
 ```bash
 git clone --recursive https://github.com/CIVITAS-John/vox-deorum.git
 cd vox-deorum
 npm install --include=dev
-```
-
-Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install together from the root through npm workspaces. Run installs and package additions from the root. The dashboard is a separate package outside those workspaces, so also run `npm install --prefix vox-agents/ui --include=dev` before building it.
-
-Build every workspace with:
-
-```bash
+npm install --prefix vox-agents/ui --include=dev
 npm run build:all
 ```
 
-The command builds every npm workspace, and the vox-agents build also builds the web UI. The UI's dependencies install separately, as shown above. The matching root scripts are `npm run test:all`, `npm run lint:all`, and `npm run clean:all`; the clean script runs only in workspaces that define one. Each service has its own `build`, `dev`, `test`, `lint`, and `type-check` scripts if you want to work on just one.
-
-### Lua 5.1 interpreter
-
-`scripts/tests/newspaper-reader.lua` runs under Lua 5.1 against the game's 32-bit Lua library. The repository provides the `lua51` interpreter through `scripts/setup.mjs`, which Sloth runs with `sloth setup check` or `sloth setup apply`. Without a Sloth server, set `SLOTH_TOOLS` to an absolute tools folder and run:
-
-```powershell
-$env:SLOTH_TOOLS = Join-Path $HOME 'tools'
-node scripts/setup.mjs apply
-```
-
-The compiler runs in a temporary folder, so a relative tools path does not work.
-
-Apply reuses an existing `Lua-5.1.5/lua.exe` in the tools folder. Otherwise it builds a 32-bit host from the tracked headers, import library and `scripts/release/lua51_Win32.dll` with the x86 Visual C++ build tools, then copies the DLL beside the interpreter. It prints a hand step when it cannot finish. After `lua51` is installed and its folder is on `PATH`, run the script from the repository root:
-
-```bash
-lua51 scripts/tests/newspaper-reader.lua
-```
+Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install together from the root through npm workspaces; run installs and package additions from the root. The dashboard, `vox-agents/ui`, is a separate package outside those workspaces. `npm run build:all` builds every workspace, and the `vox-agents` build also builds the web UI. The matching root scripts are `npm run test:all`, `npm run lint:all`, and `npm run clean:all`; the clean script runs only in workspaces that define one. Each service has its own `build`, `dev`, `test`, `lint`, and `type-check` scripts if you want to work on just one.
 
 ## Building the DLL
 
-From `civ5-dll`, run `.\build_vd.cmd` to build the x64 gamecore and standalone server. The build leaves your installed game alone.
+From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standalone server. The build leaves your installed game alone. Add `--release` to build the standalone Release server used by [headless games](../vox-agents/agents/strategists/game-session.md#headless-self-play) and the [Linux export](linux.md); it goes under `temp\vp64\release\bin`. The pinned `scripts/install.cmd` deploy does not build this server. See [Building and deploying](../civ5-dll/building.md) for tool paths, output folders, Release builds and debugging.
 
-For the first live deployment, close Civ V and run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation. This installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`. See [Building and deploying](../civ5-dll/building.md) for tool paths, Release builds and debugging.
+**Warning:** close Civilization V before deploying. For the first live deployment of a local build, run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation; this installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`. Without a compiler, `scripts/install.cmd` deploys the pinned Release DLL to the desktop installation ([Operations](operations.md#scriptsinstallcmd)).
 
 ## Configuring the services
 
-Agents need provider credentials and, optionally, a model and strategist configuration:
+Agents that use LLMs need a configured provider; built-in AI self-play needs none. Configure:
 
-1. **Provider credentials.** In `vox-agents/`, copy `.env.default` to `.env` and configure the provider you will use. API-backed providers need a key. Codex starts its pinned proxy on first use, opens ChatGPT device login in the browser, and prints the one-time code when no existing Codex session is available. Claude Code uses its local sign-in.
-2. **Models.** Pick models in the Setup wizard, or add entries under `llms` in `vox-agents/config.json`. A seat can set its own model in the session config, and an individual agent assignment can override that. `vox-agents/src/agents/config/defaults.ts` ships only the `default` and `embedder` aliases; explicit entries are used as written. For provider options and reasoning settings, see [model configuration](../vox-agents/models/configuration.md).
-3. **Players and strategist.** `vox-agents/configs/` holds a small set of curated starters. Copy one to control which civilizations the AI plays and how: `llmPlayers` (which player IDs the AI controls), `autoPlay`, and the chosen `strategist`. `vox-agents/configs/experiments/` holds research configurations, including model comparisons and recording runs. Start mode is supplied when launching: `--load` loads a save, `--wait` waits for manual start, and the default starts a new game. See [game session](../vox-agents/agents/strategists/game-session.md).
+1. **Provider configuration.** For LLM seats, in `vox-agents/` copy `.env.default` to `.env` and configure the provider you will use. API-backed providers need a key. For a local `openai-compatible` endpoint, set `OPENAI_COMPATIBLE_URL`; `OPENAI_COMPATIBLE_API_KEY` is optional and needed only when the endpoint requires authentication. Codex starts its pinned proxy on first use, opens ChatGPT device login in the browser, and prints the one-time code when no existing Codex session is available. Claude Code uses its local sign-in.
+2. **Models.** Pick models in the Setup wizard, or add entries under `llms` in `vox-agents/config.json`. A seat can set its own model in the session config, and an individual agent assignment can override that. The built-in `llms` registry in `vox-agents/src/agents/config/defaults.ts` defines explicit target models `openai-compatible/gpt-oss-120b` and `openai-compatible/embedder`, plus the aliases `default` and `embedder` that point to them. Explicit entries are used as written, and aliases are followed to their targets. For provider options and reasoning settings, see [model configuration](../vox-agents/models/configuration.md).
+3. **Players and strategist.** Session configs are JSON files in `vox-agents/configs/`; `vox-agents/.gitignore` ignores `configs/**/*.json`, so a fresh checkout has no session configs while other files in the folder can still be tracked. From the repository root, create the folder and copy the tracked starter without overwriting local settings:
 
-The bridge service and MCP server read their own settings from environment and config files; see [bridge-service/configuration.md](../bridge-service/configuration.md) and [mcp-server/overview.md](../mcp-server/overview.md). Both can start on a dynamically chosen port and publish their real shutdown URL to a temp file when given `BRIDGE_SHUTDOWN_URL_FILE` or `MCP_SHUTDOWN_URL_FILE`. External supervisors can use those files. The Windows launcher receives the actual ports from its children over Node IPC after initialization.
+   ```powershell
+   New-Item -ItemType Directory -Force -Path vox-agents\configs | Out-Null
+   if (-not (Test-Path -LiteralPath vox-agents\configs\self-play.json)) {
+     Copy-Item -LiteralPath scripts\linux\self-play.json -Destination vox-agents\configs\self-play.json
+   }
+   ```
+
+   If `self-play.json` is missing, the copy creates it; if it already exists, the guard leaves it unchanged. `self-play.json` runs built-in AI self-play with eight civilizations and needs no model keys. Copy it to another name to edit `llmPlayers` (which player IDs the AI controls), `autoPlay`, and the chosen `strategist`. The strategist resolves a relative `--config` filename under `vox-agents/configs/`; set `CONFIGS_DIR` to use another folder. `--headless` requires `autoPlay` with AI seats and no visual production, and cannot use `--wait`. Start mode is supplied when launching: `--load` loads a save, `--wait` waits for manual start, and the default starts a new game. The portable Linux export places this template at `vox-agents/configs/self-play.json` automatically. Optional research configurations, such as model comparisons and recording runs, live locally under `vox-agents/configs/experiments/`. See [game session](../vox-agents/agents/strategists/game-session.md).
+
+The Bridge Service and MCP server read their own settings from environment and config files; see [bridge configuration](../bridge-service/configuration.md) and [MCP overview](../mcp-server/overview.md). External supervisors can use the shutdown URL files written when `BRIDGE_SHUTDOWN_URL_FILE` or `MCP_SHUTDOWN_URL_FILE` is set. The Windows launcher receives its children's bound ports over Node IPC after initialization.
 
 ### How model references resolve
 
-- An explicit model definition under `llms` bypasses discovery. Aliases are followed to their destination; an unregistered destination still goes through discovery.
-- An unregistered `provider/model` reference is checked against that provider's model catalog before work starts. A match is configured in memory for the run, using the model family's recommended settings.
-- If discovery cannot run, Vox Agents warns and builds the configuration from its rules. A reachable catalog that confirms the model is absent is normally an error.
-- Claude Code accepts unlisted aliases and full model IDs, so those references warn and are synthesized instead of rejected.
-- An invalid alias, an unsupported provider, or a reference that names neither an alias nor a provider fails immediately with an error.
+Before agent work starts, every model a session will use is checked. An **explicit** name under `llms` in `config.json` is used as written; aliases are followed to their destination and an unregistered destination is checked as a discovered reference. A **discovered** `provider/model` reference is checked against that provider's model catalog: a match is configured in memory for the run with the model family's recommended settings. If discovery cannot run, Vox Agents warns and builds the configuration from its rules; a reachable catalog that confirms the model is absent is normally an error, while Claude Code accepts unlisted aliases and full model IDs, so those warn and are synthesized. An invalid alias, an unsupported provider, or a reference that names neither an alias nor a provider fails immediately. See [Model configuration](../vox-agents/models/configuration.md#how-a-model-reference-is-checked) for details.
 
 ## Running the stack
 
-For a full session you need the game, with the mod enabled, plus all three services.
-
-Run the Windows launcher from the installation or checkout:
+For desktop play, you need Civilization V with the mod enabled and deployed as above; the launcher starts all three services. Headless commands use the [standalone Release server](#building-the-dll), need no desktop game, and keep private logs, saves and working data under `temp\instances\<id>`. Run the Windows launcher from the installation or checkout:
 
 ```bat
 scripts\vox-deorum.cmd
 scripts\vox-deorum.cmd strategist
-scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 1
 ```
 
-Vox Agents binds the dashboard first. Use the address in the console. The dashboard, Bridge and MCP prefer ports 5555, 5000 and 4000 respectively. If a port is busy Windows assigns a free loopback port for this launch. Saved settings stay unchanged.
+The launcher defaults to the dashboard. `--config <name>.json` selects a session config from `vox-agents\configs\` (or `CONFIGS_DIR`). For a headless batch, see [Isolated Windows headless checks](#isolated-windows-headless-checks).
 
-- Browsing telemetry, retrieving Oracle records and replaying with cached schemas need no services. A schema miss starts services without contacting the desktop game.
-- A game command starts Bridge and MCP immediately. The main dashboard waits for a live action or the desktop DLL pipe. A second desktop controller reports the first dashboard's address.
-- Each headless command has private game transport and keeps logs, saves and working data under its own `temp\instances\<id>` folder. Use `--load` for the latest eligible save or `--load "C:\Games\Example.Civ5Save"` for a specific one.
+Vox Agents binds the dashboard first; use the address in the console. The dashboard, Bridge and MCP prefer ports 5555, 5000 and 4000 respectively. If a port is busy, Windows assigns a free loopback port for this launch, and saved settings stay unchanged. Browsing telemetry, retrieving Oracle records and replaying with cached schemas need no services; a schema miss starts services without contacting the desktop game. A game command starts Bridge and MCP immediately, the main dashboard waits for a live action or the desktop DLL pipe, and a second desktop controller reports the first dashboard's address.
 
-In the dashboard or strategist console, press Q to exit and leave the desktop game running, or K to exit and ask Civilization V to close. Confirm with Y. Vox Agents verifies the game process before sending the request and reports if it cannot identify the game or the game stays open. Either choice stops this launch's headless game. A completed batch stops MCP and Bridge and returns 0 without prompting.
+In the dashboard or strategist console, press Q to exit and leave the desktop game running, or K to exit and ask Civilization V to close. Press Y to confirm. In a headless session, only Q is accepted; press Q, then Y to confirm, to exit and close that launch's game. Vox Agents verifies the game process before sending a close request and reports if it cannot identify the game or the game stays open. A completed batch stops MCP and Bridge and returns 0 without prompting.
 
-The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the first launch builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the dashboard under `temp/launch-build/`. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder. The lock ends before services start.
+The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the launcher builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the dashboard in a temporary stage under `temp/launch-build/`, then publishes the files into the workspace outputs. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder; the lock ends before services start.
 
-Use `scripts\vox-deorum.cmd --rebuild` to force a fresh build, for example after changing dependencies locally. If compilation fails, fix the reported step or use `scripts\vox-deorum.cmd --no-build` to run the previous build. A missing output requires a rebuild. The launcher replaces individual files and removes stale files so editors can keep output directories open. If publishing stops partway through, close any program locking the reported file and launch normally to rebuild. Later imports in a running game can see newly published code. Direct npm build commands still write to the workspace outputs, so run them separately from launcher builds.
+Use `scripts\vox-deorum.cmd --rebuild` to force a fresh build, for example after changing dependencies locally. If compilation fails, fix the reported step or use `scripts\vox-deorum.cmd --no-build` to run the previous build; a missing output requires a rebuild. The launcher replaces individual files and removes stale files so editors can keep output directories open. If publishing stops partway through, it marks the build incomplete and `--no-build` refuses to use it; close any program locking the reported file and launch normally to rebuild. Later imports in a running game can see newly published code. Explicit `npm run build:all` writes to the same workspace outputs, so run it separately from launcher builds.
+
+### Running one service
+
+To run a single service by hand during development, use the scripts in `bridge-service/`, `mcp-server/`, or `vox-agents/`: `npm run dev` watches source files and restarts the service on changes, and `npm run start` builds then runs it. The `vox-agents` package also exposes purpose-built entry points: `npm run strategist`, `npm run telepathist`, `npm run oracle`, `npm run archivist`, `npm run narrator`, and `npm run workspace`. Agents need a running MCP server and Bridge Service for live game connections.
 
 ### Isolated Windows headless checks
 
@@ -115,14 +94,20 @@ For an unattended batch, set `$env:CI = '1'` in PowerShell or redirect standard 
 
 Each launch owns its services, endpoints and `temp/instances/<id>` files. Add `--load "F:\saves\game.Civ5Save"` to copy a specific unfinished game privately. Use an explicit file for checks because bare `--load` also considers desktop saves. If the path is too long, shorten the checkout or file name. Press Q to stop this session. A completed batch stops its services and exits with code 0. Check the instance logs after a failure.
 
-To run a single service by hand during development, use its own scripts in `bridge-service/`, `mcp-server/`, or `vox-agents/`:
+## Lua 5.1 interpreter
 
-- `npm run dev` for watch mode with hot reload.
-- `npm run start` to build then run.
+`scripts/tests/newspaper-reader.lua` runs under Lua 5.1 against the game's 32-bit Lua library. The repository provides the `lua51` interpreter through `scripts/setup.mjs`, which Sloth runs with `sloth setup check` or `sloth setup apply`. Without a Sloth server, set `SLOTH_TOOLS` to an absolute tools folder and run:
 
-The vox-agents module also exposes purpose-built entry points: `npm run strategist`, `npm run telepathist`, `npm run oracle`, `npm run archivist`, and `npm run narrator`. A running MCP server and bridge service are prerequisites for the agents to connect.
+```powershell
+$env:SLOTH_TOOLS = Join-Path $HOME 'tools'
+node scripts/setup.mjs apply
+```
 
-For logs, cleanup and Node debugging, see [Operations](operations.md). Use [the VP64 build command](#building-the-dll) for local deployment.
+Apply reuses a working `lua51.exe` in the tools folder first, then a working `Lua-5.1.5/lua.exe` (copied to `lua51.exe`). Otherwise it builds a 32-bit host in a temporary folder from the tracked headers, import library and `scripts/release/lua51_Win32.dll` with the x86 Visual C++ build tools, then copies the DLL beside the interpreter. When the x86 build tools are missing, it prints a hand step to install them or place a working `lua51.exe` in the tools folder. When the built interpreter fails to run, it points to the Microsoft Visual C++ 2008 SP1 Redistributable (x86). If `LUA_INIT` is set, check and apply report a hand step to clear it. After `lua51` is installed and its folder is on `PATH`, run the script from the repository root:
+
+```bash
+lua51 scripts/tests/newspaper-reader.lua
+```
 
 ## Next steps
 
@@ -130,4 +115,4 @@ For logs, cleanup and Node debugging, see [Operations](operations.md). Use [the 
 - [Protocol](../protocol.md) explains what's actually flowing once the stack is up, and [Diplomacy](../diplomacy.md) follows one interactive round trip through it.
 - [Operations](operations.md) covers the maintenance scripts, logs, and debugging.
 - [Releasing](releasing.md) covers packaging a build into the installer.
-- Each component folder under [developers/](..) goes deeper on the part you're changing. Four of the five components (`bridge-service`, `mcp-server`, `vox-agents`, `civ5-mod`) also keep an `AGENTS.md` with the working conventions for that directory. The `civ5-dll` submodule is the exception: it follows upstream practice, with `DEVELOPMENT.md` and its own `docs/` instead.
+- Each component folder under [developers/](..) goes deeper on the part you're changing.
