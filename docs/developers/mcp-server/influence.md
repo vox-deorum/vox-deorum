@@ -79,7 +79,7 @@ These tools change a leader's personality or its attitude toward one other civil
 
 | Tool | What it sets | What shifts | When it lands |
 | --- | --- | --- | --- |
-| `set-persona` | Personality fields on the caller, each clamped 1 to 10. The 26 fields include `DiplomaticBalance`, which the setter currently ignores. | Approach selection, war and peace tendencies, friendship, denouncement, deal pricing, victory-pursuit scoring | Next diplomacy reevaluation; values persist until overwritten |
+| `set-persona` | Personality fields on the caller, each clamped 1 to 10. The 26 fields include `DiplomaticBalance`, which maps to the DLL's `DiploBalance` field. | Approach selection, war and peace tendencies, friendship, denouncement, deal pricing, victory-pursuit scoring | Next diplomacy reevaluation; values persist until overwritten |
 | `set-relationship` | Public and private modifiers toward one target | Peace scoring, approach scores, and cooperative-war desire first, then the opinion cascade into deals, voting, trade, settlement, and tactical decisions | Direct readers on their next calculation; opinion bands on the next `DoUpdateOpinions` |
 
 ### Forced choices

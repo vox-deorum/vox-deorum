@@ -10,7 +10,7 @@ For tool schemas and arguments, see [tools.md](../../../docs/developers/mcp-serv
 
 ### What it writes
 
-`set-persona` exposes 26 optional personality fields and forwards the supplied values to `CvLuaPlayer::lSetPersona`. The tool clamps them to 1-10; the Lua setter replaces the recognized fields directly on the caller's `CvDiplomacyAI`. Values persist until overwritten. The balance-field naming mismatch below prevents that field from being set through the current tool.
+`set-persona` exposes 26 optional personality fields and forwards the supplied values to `CvLuaPlayer::lSetPersona`. The tool clamps them to 1-10; the Lua setter replaces the recognized fields directly on the caller's `CvDiplomacyAI`. Values persist until overwritten.
 
 **Core competitiveness:**
 
@@ -50,8 +50,7 @@ For tool schemas and arguments, see [tools.md](../../../docs/developers/mcp-serv
 ### Naming notes
 
 - `Friendliness` is the MCP/Lua-facing label for the DLL field `DoFWillingness` (`m_iDoFWillingness`, `GetDoFWillingness`).
-- The balance-of-power field in the DLL is `DiploBalance` (`m_iDiploBalance`, `GetDiploBalance`).
-- `GetPersona()` and the action schema use `DiplomaticBalance`; `SetPersona()` reads `DiploBalance`. As a result, the current MCP field is ignored by the setter.
+- The balance-of-power field in the DLL is `DiploBalance` (`m_iDiploBalance`, `GetDiploBalance`). `GetPersona()`, `SetPersona()`, and the action schema all use `DiplomaticBalance`; the Lua accessors map it to `m_iDiploBalance`.
 
 ### AI subsystems and decisions
 

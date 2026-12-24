@@ -113,7 +113,7 @@ Lua-backed steering tools and `post-notification` return `Success`, optional `Re
 | [`post-notification`](#post-notification) | Post a native notification | Recipient, headline, body, optional counterpart |
 | [`present-decision`](#present-decision) | Deliver options to the human-control panel | Player, optional turn |
 
-`Public` and `Private` default to zero. Their documented range is -100 to 100; the tool accepts numbers without enforcing that range. See [diplomatic influence](../../../mcp-server/docs/influence/diplomacy.md) for persona fields and the current `DiplomaticBalance` setter mismatch.
+`Public` and `Private` default to zero. Their documented range is -100 to 100; the tool accepts numbers without enforcing that range. See [diplomatic influence](../../../mcp-server/docs/influence/diplomacy.md) for persona fields and their DLL fields.
 
 The five combat flavors (`Risk`, `Occupation`, `Attrition`, `HoldCity`, `HoldGround`) use the same 0-100 scale. When either the Vox Deorum Tactical Search game option or the `VOX_TACTICAL_FLAVORS` row enables them, `get-flavors` and Flavor mode `get-options` list them and `set-flavors` accepts them.
 
