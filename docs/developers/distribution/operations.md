@@ -12,21 +12,27 @@ Install Python 3.11+ and standard 22-civ VP 5.5.1 with VP64 0.1b9 and EUI first.
 
 #### `scripts/bootstrap.cmd`
 
+Bootstrap runs the selected tag's installer. For a source checkout at `79119ee9`, skip the [blocked source install](#scriptsinstallcmd) and use [Setup](setup.md#clone-and-install) instead.
+
 **Warning:** reusing an existing sibling `vox-deorum` Git checkout is destructive. The script fetches the selected tag into that checkout, rejects releases that use Git LFS, hard-resets the checkout to the tag and force-updates submodules. Use a fresh location or preserve work first.
 
 The script installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules and runs `install.cmd`. Pass an optional VP64-based release tag followed by `--debug` if needed. The default tag is the latest release from `release.txt` on `main`.
 
 #### `scripts/install.cmd`
 
-From a source checkout, this deploys to an existing VP64 installation and installs Node dependencies. Release mode requires the pinned, clean `civ5-dll` submodule at its committed revision, downloads the [pinned x64 DLL](releasing.md#the-pre-built-dll), verifies its SHA-256 and refreshes live code and assets; it reuses a verified DLL cached under `scripts/.dll-cache/`. Use `--debug` for a local Debug build with the [native toolchain](../civ5-dll/building.md). See [deployment](../civ5-dll/building.md) for folder overrides. It then checks whether Node is on `PATH` (including `node/`) and installs it only when missing, without checking its version. It installs workspace and dashboard dependencies, builds MCP and creates `vox-agents/.env` if needed.
+**Blocked at `79119ee9`:** the [packaging blocker](releasing.md#releasing) stops preparation before Node dependencies install. Release rejects the DLL pin and `--debug` passes outdated build arguments. Follow [Setup](setup.md#clone-and-install) for dependencies and [native deployment](../civ5-dll/building.md#live-deployment) for desktop play and folder overrides.
+
+The script is designed to refresh live code and assets in an existing VP64 installation. Release mode requires a clean `civ5-dll` at the committed revision, downloads the [pinned x64 DLL](releasing.md#the-pre-built-dll) or reuses the copy under `scripts/.dll-cache/`, and verifies its SHA-256. The `--debug` option requests a local Debug build instead.
+
+Only after deployment succeeds does the script check whether Node is on `PATH` (including `node/`) and install it if missing, without checking its version. It then installs workspace and dashboard dependencies, builds MCP and creates `vox-agents/.env` if needed.
 
 ### Updating an existing checkout
 
 #### `scripts/manual-update.cmd`
 
-**Warning:** this script deletes raw DLL captures and service logs before it switches to `main` and pulls with fast-forward only. Save local changes before updating, because a failed switch or pull stops the update after cleanup has already run.
+**Warning:** avoid manual update at `79119ee9`. Cleanup can delete raw DLL captures and service logs before checkout, pull or the [blocked install step](#scriptsinstallcmd) fails. Save local changes and back up captures and logs first. Use [native deployment](../civ5-dll/building.md#live-deployment) for this revision.
 
-Run it from the `scripts/` directory so it can find its cleanup commands. It accepts `--debug` for the installer and `--clear-cache` for optional AI cache cleanup.
+On revisions with a working installer, run it from the `scripts/` directory so it can find its cleanup commands. It accepts `--debug` for the installer and `--clear-cache` for optional AI cache cleanup.
 
 Stop Vox Agents, any standalone Codex proxies, and Claude Code before using `--clear-cache`. The option runs first and calls `scripts/maintenance/clear-ai-cache.ps1`, which clears data across all projects:
 

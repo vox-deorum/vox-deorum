@@ -2,7 +2,7 @@
 
 This page sets up a Windows source checkout for development: build the services, deploy the desktop game, and build the standalone Release server for headless games. It is for contributors who want to change the code. If you only want to _play_, the installer does all of this for you; see the players' [Getting Started](../../players/getting-started.md) guide. For portable headless play on Linux or WSL, see [Linux and WSL](linux.md).
 
-The stack is five components ([architecture.md](../architecture.md)): a C++ game DLL, a Civ V mod, and three Node.js/TypeScript services managed as npm workspaces. Most day-to-day work is in the TypeScript and the mod's Lua/SQL. You only rebuild the DLL when you change its C++.
+The [stack](../architecture.md) has five components: a C++ game DLL, a Civ V mod, and three Node.js/TypeScript services managed as npm workspaces. Most day-to-day work is in the TypeScript and the mod's Lua/SQL.
 
 ## Prerequisites
 
@@ -13,7 +13,7 @@ The stack is five components ([architecture.md](../architecture.md)): a C++ game
 | **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. |
 | **Git** | Cloning the repository and its submodules. |
 | **Python 3.11+** | DLL builds and mod tools. |
-| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Only for local C++ builds, including the [standalone Release server](#building-the-dll). For a compiler-free pinned desktop deploy, see [Operations](operations.md#scriptsinstallcmd); it does not build the standalone server. See [Building the DLL](#building-the-dll). |
+| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Required for [local desktop deployment and the standalone Release server](#building-the-dll). At `79119ee9` the [packaging blocker](releasing.md#releasing) prevents compiler-free deployment from source. |
 | **At least one configured LLM provider** | Only for games with LLM agents; built-in AI self-play needs none. API-backed providers need a key, `openai-compatible` local endpoints need a URL and only optionally a key, and Codex and Claude Code use their sign-ins. See [Configuring the services](#configuring-the-services). |
 
 ## Clone and install
@@ -32,9 +32,11 @@ Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install togeth
 
 ## Building the DLL
 
-From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standalone server. The build leaves your installed game alone. Add `--release` to build the standalone Release server used by [headless games](../vox-agents/agents/strategists/game-session.md#headless-self-play) and the [Linux export](linux.md); it goes under `temp\vp64\release\bin`. The pinned `scripts/install.cmd` deploy does not build this server. See [Building and deploying](../civ5-dll/building.md) for tool paths, output folders, Release builds and debugging.
+**At `79119ee9`, use [native deployment](../civ5-dll/building.md#live-deployment).** The [packaging blocker](releasing.md#releasing) stops `scripts/install.cmd` in both Release and Debug modes before it installs dependencies.
 
-**Warning:** close Civilization V before deploying. For the first live deployment of a local build, run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation; this installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`. Without a compiler, `scripts/install.cmd` deploys the pinned Release DLL to the desktop installation ([Operations](operations.md#scriptsinstallcmd)).
+From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standalone server. The build leaves your installed game alone. Add `--release` to build the standalone Release server used by [headless games](../vox-agents/agents/strategists/game-session.md#headless-self-play) and the [Linux export](linux.md); it goes under `temp\vp64\release\bin`. The pinned desktop deployment does not build this server. See [Building and deploying](../civ5-dll/building.md) for tool paths, output folders, Release builds and debugging.
+
+**Warning:** close Civilization V before deploying. For the first live deployment of a local build, run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation; this installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`.
 
 ## Configuring the services
 
