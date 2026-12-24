@@ -55,6 +55,7 @@ An attack that deals 30 damage, takes 10, earns a kill, improves the plot score 
 | Hold in place (`A_FINISH_TEMP`) | Current tile, with provisional danger and any frontline fortification credit. | Expected damage from an adjacent enemy citadel, if any. | A third of the fortification ability's damage per adjacent enemy, with full moves. |
 | Release the unit (`A_BLOCKED`) | Keeps the provisional value until the plan is complete. | Adds none. | Adds none. Remaining moves stay available for later tasks. |
 
+- The healing a unit would get takes its medic bonus from where the position has the search's units. A unit the plan has moved counts from its new tile and a unit it has killed gives nothing. Every other unit, including support units placed after the plan, counts from its current tile. The score keeps the value it had when the hold or heal was offered. The final safety check works it out again with the final positions.
 - A ranged unit gets a hold or heal offer only when no shot qualifies in the local search.
 - A Withdraw search adds the hold or heal even when a shot qualifies, so staying still competes with a parting shot.
 - The starting assignment (`A_INITIAL`) records the starting plot score as the reference for later candidates. The starting value cancels when the plan is complete.

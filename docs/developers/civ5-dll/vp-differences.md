@@ -20,6 +20,7 @@ These are bugs in VP that VD fixes. They are meant to go upstream, and each row 
 | Area | Vox Populi 5.5.1 | Vox Deorum | Source |
 | --- | --- | --- | --- |
 | Great General, Great Admiral and siege tower bonuses in tactical AI attack forecasts | Every matching attack gets a flat 10% or 20% damage adjustment when such a unit is in the search, however far away, and a general already covering an attack from outside the search is missed. | The forecast counts auras already covering the attack, plus our support that can still get into range, at the game's own strength. See [support in attack forecasts](unit-ai/simulation/scoring.md#support-in-attack-forecasts). | `SCombatNeighborhood` in `CvUnit.cpp`, `TacticalAIHelpers::BuildCombatNeighborhood` in `CvTacticalAI.cpp` |
+| Medic bonus in tactical AI healing estimates | A unit staying to heal is credited with the medics on the board as it stands, so a medic the plan has moved away still counts and one it has moved in does not. | The estimate takes medics from where the plan has them. See [what each action scores](unit-ai/simulation/scoring.md#what-each-action-scores). | `CvUnit::healRate` in `CvUnit.cpp`, `CvTacticalPosition::getRelocatedUnits` in `CvTacticalAI.cpp` |
 
 ## Unit AI
 
