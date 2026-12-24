@@ -59,6 +59,14 @@ An attack that deals 30 damage, takes 10, earns a kill, improves the plot score 
 - A Withdraw search adds the hold or heal even when a shot qualifies, so staying still competes with a parting shot.
 - The starting assignment (`A_INITIAL`) records the starting plot score as the reference for later candidates. The starting value cancels when the plan is complete.
 
+### Defender withdrawal
+
+Before scoring a melee blow, the search checks the defender's withdrawal chance and the three directions away from the planned attack origin. A prior move can block or free the last exit. The chance must beat the maximum roll of 90, and the defender and any required escorts must have a legal destination together. In Vox Populi a defender that already withdrew this turn cannot escape again.
+
+For example, suppose the defender has 20 HP and the melee exchange would deal 30 and cost 15. With every exit blocked, the search scores the kill and the 15 damage taken. With a certain escape, neither unit takes melee damage. Ranged support fire resolves first: an 8 HP hit leaves the escaping defender with 12 HP, while a 20 HP hit kills it before withdrawal. Only the shot and its actual collateral damage count toward damage on an escape.
+
+The attacker normally advances, pays movement and keeps its attack. The defender still counts for danger and grants no kill rewards. Support damage or a guaranteed advance counts as progress. In a Withdraw search the advance instead contributes to the usual placement comparison. Spending the defender's escape alone earns no bonus and neither the attack nor its restart counts as progress.
+
 ### Why a hold has an interim score
 
 `A_FINISH_TEMP` means the search has proposed that **this unit** stay where it is. Other units can still kill a threat or move next to it.
