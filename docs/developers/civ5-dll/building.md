@@ -4,7 +4,7 @@ Run `.\build_vd.cmd` from `civ5-dll` to build the Debug x64 gamecore and standal
 
 Use Windows x64, Python 3.11+, Visual Studio 2022 Community with Desktop development with C++, CMake and Ninja, and LLVM 20.1.8 at the [VP64 build paths](../../../civ5-dll/64bit/BUILDING.md). The standalone build skips the Win32 proxy and live EXE address tables.
 
-The VP64 gamecore adds the C++14 command walk and tactical actor encoder under `VoxDeorumRL/inference/` to the common source list. Edit the originals in the sibling `vox-deorum-rl` checkout and run `python simulator/scripts/deploy.py` there before rebuilding. Win32 skips these files and always uses native search.
+The VP64 gamecore adds the C++14 command walk and tactical actor encoder under `VoxDeorumRL/inference/` to the common source list. Edit the originals in the sibling `vox-deorum-rl` checkout. Before committing a DLL or simulator change, run [`python simulator/scripts/check_downstream.py`](../../../../vox-deorum-rl/docs/commands.md#check_downstreampy) there: it updates the affected copies and builds the DLL where the change needs it. Win32 skips these files and always uses native search.
 
 | Command | Result |
 | --- | --- |
