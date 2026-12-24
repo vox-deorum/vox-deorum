@@ -62,7 +62,13 @@ The helper applies only changes since the merge base with the pinned master and 
 
 After resolving a conflict, apply the remaining PRs manually in order. For each, run `git merge-base --all <head> <master> <earlier heads...>` with the pinned SHAs and apply only the diff from that base to the PR head. If Git lists several bases, combine their trees first with `git merge-tree --write-tree`, using the first output line as the tree even on conflicts.
 
-Review the path inventory for inputs the [complete Duel](../../developers/testing.md#complete-candidate-duel) cannot exercise. Report those gaps even when play succeeds.
+Verify a changed candidate in this order. A change VD already has in full needs none of these.
+
+1. Run `sloth run vd-downstream` after reconciliation and wait for the result. The [downstream check](../../../../vox-deorum-rl/docs/commands.md#check_downstreampy) updates the generated simulator copies and runs the matching checks. Build and test any other simulator edit yourself.
+2. Build the candidate with `sloth run vd-build-release`.
+3. Play the [complete Duel](../../developers/testing.md#complete-candidate-duel).
+
+Submission runs the downstream check again on the proposal. Review the path inventory for inputs the Duel cannot exercise. Report those gaps even when play succeeds.
 
 ## Integrate once
 
@@ -145,9 +151,12 @@ Update only the selected checkpoint in the same proposed DLL change as the integ
 | --- | --- |
 | Documentation or checkpoint only | Inspect the diff and evidence for the range. |
 | Native gameplay | [Build the DLL](../../developers/civ5-dll/building.md). |
-| Extracted tactical logic | Also build affected simulator targets and run relevant tests. |
+| Extracted tactical logic | Inspect the affected rules and inputs. The [downstream check](../../../../vox-deorum-rl/docs/commands.md#check_downstreampy) runs at submission, and its result and job note are the simulator evidence at review. |
+| Simulator edits the downstream check does not cover | Build the affected targets and run their tests. |
 | Server or connection | Build and run the [isolated headless check](../../developers/testing.md#isolated-windows-headless-checks). |
 | Desktop integration | Run relevant builds and automated checks. List any remaining manual checks. |
+
+Record the manual checks you ran. For a pull, run `sloth run vd-downstream` yourself only when you need evidence or updated generated copies before testing.
 
 Apply the DLL approval exception only to these preflight-created workflows after result review and resolution of owner questions. Preserve other protected paths and explicit approval holds. If concurrent work invalidates the result, refresh the integration and repeat affected checks and review. Failed or abandoned work leaves the landed checkpoint intact.
 
