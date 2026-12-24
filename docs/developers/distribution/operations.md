@@ -1,10 +1,10 @@
 # Operations
 
-This page is for a checkout that already builds and runs ([Setup](setup.md) covers getting there). It documents the maintenance scripts under `scripts/`, where each service's logs land, and how to attach a debugger. Read the cleanup options before running a manual update.
+This page is for a checkout that already builds and runs ([Setup](setup.md) covers getting there). For routine updates, run `git pull` and `npm install` from the repository root on your current branch. If dependencies, dashboard UI dependencies or submodules change, follow [Setup](setup.md) instead. The rest of this page covers the maintenance scripts, log locations and debugger attachment; read the cleanup options before running a manual update.
 
 ## Maintenance scripts
 
-All paths are relative to the repository root.
+Script paths are relative to the repository root.
 
 ### Getting a working checkout
 
@@ -12,40 +12,40 @@ Install Python 3.11+ and standard 22-civ VP 5.5.1 with VP64 0.1b9 and EUI first.
 
 #### `scripts/bootstrap.cmd`
 
-Installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules and runs `install.cmd`. Pass an optional VP64-based release tag followed by `--debug` if needed. The default is the latest release tag.
+**Warning:** reusing an existing sibling `vox-deorum` Git checkout is destructive. The script fetches the selected tag into that checkout, rejects releases that use Git LFS, hard-resets the checkout to the tag and force-updates submodules. Use a fresh location or preserve work first.
+
+The script installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules and runs `install.cmd`. Pass an optional VP64-based release tag followed by `--debug` if needed. The default tag is the latest release from `release.txt` on `main`.
 
 #### `scripts/install.cmd`
 
-From a source checkout, downloads the [pinned x64 DLL](releasing.md#the-pre-built-dll), verifies its SHA-256 and refreshes live code and assets. Use `--debug` for a local Debug build with the [native toolchain](../civ5-dll/building.md). See [deployment](../civ5-dll/building.md) for folder overrides. It then installs Node if missing, installs workspace and dashboard dependencies, builds MCP and creates `vox-agents/.env` if needed.
+From a source checkout, this deploys to an existing VP64 installation and installs Node dependencies. Release mode requires the pinned, clean `civ5-dll` submodule at its committed revision, downloads the [pinned x64 DLL](releasing.md#the-pre-built-dll), verifies its SHA-256 and refreshes live code and assets; it reuses a verified DLL cached under `scripts/.dll-cache/`. Use `--debug` for a local Debug build with the [native toolchain](../civ5-dll/building.md). See [deployment](../civ5-dll/building.md) for folder overrides. It then checks whether Node is on `PATH` (including `node/`) and installs it only when missing, without checking its version. It installs workspace and dashboard dependencies, builds MCP and creates `vox-agents/.env` if needed.
 
 ### Updating an existing checkout
 
 #### `scripts/manual-update.cmd`
 
-**Warning:** this script deletes raw DLL captures and service logs, switches to `main` and pulls with fast-forward only. Save local changes before updating.
+**Warning:** this script deletes raw DLL captures and service logs before it switches to `main` and pulls with fast-forward only. Save local changes before updating, because a failed switch or pull stops the update after cleanup has already run.
 
 Run it from the `scripts/` directory so it can find its cleanup commands. It accepts `--debug` for the installer and `--clear-cache` for optional AI cache cleanup.
 
-Stop Vox Agents, any standalone Codex proxies, and Claude Code before using `--clear-cache`. The option runs `scripts/maintenance/clear-ai-cache.ps1`, which clears data across all projects:
+Stop Vox Agents, any standalone Codex proxies, and Claude Code before using `--clear-cache`. The option runs first and calls `scripts/maintenance/clear-ai-cache.ps1`, which clears data across all projects:
 
 | Tool | What is cleared |
 | --- | --- |
-| Codex proxy | Continuation state, session transcripts, logs, shell snapshots, and model caches in each proxy instance under `%USERPROFILE%\.codex-openai-proxy`: the per-root folders (`<16 hex digits>`) and their per-port folders (`ipv4-<port>` or `ipv6-<port>`). The `state` and `codex-home` folders directly under `.codex-openai-proxy`, left by older proxy versions, are not cleared; delete them by hand if present. |
+| Codex proxy | Continuation state, session transcripts, logs, shell snapshots, and model caches in each proxy instance under `%USERPROFILE%\.codex-openai-proxy`: the per-root folders (`<16 hex digits>`) and their per-port folders (`ipv4-<port>` or `ipv6-<port>`). Legacy `state` and `codex-home` folders directly under `.codex-openai-proxy` are untouched. To clear them by hand, remove only `state` and, inside `codex-home`, `sessions`, `archived_sessions`, `logs`, `shell_snapshots` and `models_cache.json`; `codex-home` may hold more than caches. |
 | Claude Code | Caches, pasted text and images saved with prompt history, and debug logs under `%USERPROFILE%\.claude` (or `CLAUDE_CONFIG_DIR`), plus `%USERPROFILE%\.cache\claude` (or `XDG_CACHE_HOME\claude`) and `%LOCALAPPDATA%\claude-cli-nodejs\Cache`. |
 
-Credentials, configuration, and memory are kept. Proxy state or Codex homes stored elsewhere need separate cleanup. If a link (junction or symbolic link) sits inside one of these folders, the script stops and asks you to clear that path manually. A cleanup error stops the update.
+Credentials, configuration, and memory are kept. Proxy state or Codex homes stored elsewhere need separate cleanup. If a link (junction or symbolic link) sits on or inside one of these cleanup paths, the script stops and asks you to clear that path manually. An AI cache cleanup error stops the update; the data and log cleanup commands do not check for failure.
 
 After optional cache cleanup, it runs these steps in order:
 
-1. `cleanup-data` deletes raw DLL captures from the Civilization V user folder in Documents.
-2. `cleanup-logs` deletes standalone service logs.
-3. `git checkout main --force` resets the checkout onto `main`.
-4. `git pull` updates `main`.
+1. `cleanup-data` deletes raw DLL captures (see below).
+2. `cleanup-logs` targets standalone service logs (see below).
+3. `git checkout main` switches the checkout to `main`.
+4. `git pull --ff-only` fast-forwards `main`.
 5. `git submodule update` updates the submodules.
-
-It then reads the Node.js minimum from the updated root `package.json`, preferring the portable copy under `node/`. If Node is missing or outdated, the script downloads a compatible portable copy there without requiring administrator rights. A failed runtime update stops the script. Finally, it calls `install.cmd` with the selected build mode.
-
-For routine updates, run `git pull` and `npm install` on your current branch.
+6. It reads the Node.js minimum from the updated root `package.json`, preferring the portable copy under `node/` on `PATH`. If Node is missing or outdated, it downloads and verifies a portable copy into `node/` without administrator rights; a failed runtime update stops the script.
+7. It calls `install.cmd` with the selected build mode.
 
 #### `scripts/cleanup-data.cmd`
 
@@ -55,17 +55,15 @@ When the external `recycle` command-line tool is on your `PATH`, the files go to
 
 #### `scripts/cleanup-logs.cmd`
 
-Deletes every file directly under `bridge-service/logs`, `mcp-server/logs`, and `vox-agents/logs` with `del`. These are permanently removed. The script leaves Windows launcher logs under `temp\instances\<id>\` untouched.
+Attempts to delete every file directly under `bridge-service/logs`, `mcp-server/logs`, and `vox-agents/logs` with `del`. These files are permanently removed. Errors are suppressed, so files that cannot be deleted, such as logs still held open, may remain. The script leaves logs in per-run `temp\instances\<id>\` folders untouched.
 
 #### `scripts/uninstall-mods.cmd`
 
-Older installer logs may call this script, so it now directs players to Windows Settings. Use the Vox Deorum uninstaller there to restore VP64 settings before removing the mods.
-
-Other scripts in `scripts/` are covered elsewhere: `vox-deorum.cmd` and building the three services in [Setup](setup.md), and `packaging/build-installer.cmd` and `maintenance/generate-docs.cmd` in [Releasing](releasing.md).
+Older installer uninstall logs can still call this script. It directs players to the Vox Deorum uninstaller in Windows Settings, which restores VP64 settings before removing the mods.
 
 ## Logs
 
-Every Windows launcher run, desktop or headless, writes the paths below relative to its own `temp\instances\<id>\` folder. Standalone starts use the installation root instead.
+Only a started service writes logs. With `VD_INSTANCE_DIR` set, each service writes to `<VD_INSTANCE_DIR>/<service>/logs/`; the Windows launcher sets it to the run's `temp\instances\<id>` folder for desktop and headless runs, so the table below is relative to that folder. Without `VD_INSTANCE_DIR`, a service writes to `logs/` in its process working directory; starting a standalone service from its own folder puts logs under that folder in the installation root.
 
 | Service        | Log directory          |
 | -------------- | ---------------------- |
@@ -73,9 +71,9 @@ Every Windows launcher run, desktop or headless, writes the paths below relative
 | MCP Server     | `mcp-server/logs/`     |
 | Vox Agents     | `vox-agents/logs/`     |
 
-Each service writes `error.log` (errors only) and `combined.log` alongside its console output. Both rotate at 10 MB per file; `error.log` keeps up to 5 files and `combined.log` up to 10, including the active file.
+Each service writes `error.log` (errors only) and `combined.log` alongside its console output. Both rotate at 10 MiB (10485760 bytes) per file; `error.log` keeps up to 5 files and `combined.log` up to 10, including the active file.
 
-`LOG_LEVEL` sets console verbosity for a service and defaults to `info`. The `combined.log` file transport is fixed at `debug`, so it records debug output regardless of `LOG_LEVEL`. These logging settings live in the service's `src/utils/logger.ts`; the Bridge Service also reads `logging.level` from its `config.json`, which `LOG_LEVEL` overrides ([bridge configuration](../bridge-service/configuration.md)).
+`LOG_LEVEL` sets console verbosity for each service and defaults to `info`. Each service defines its file transports in `src/utils/logger.ts`; `combined.log` is fixed at `debug`, so it records debug output regardless of `LOG_LEVEL`. The Bridge Service also reads `logging.level` from its `config.json`, which sets its shared logger level and is overridden by `LOG_LEVEL` ([bridge configuration](../bridge-service/configuration.md)).
 
 Vox Agents also streams logs to its web dashboard over SSE. For tracing and the live log view, see [observability](../vox-agents/framework/observability.md).
 
@@ -83,11 +81,11 @@ Vox Agents also streams logs to its web dashboard over SSE. For tracing and the 
 
 When Codex login or startup misbehaves, run the managed proxy by hand in a terminal so you can watch its structured stderr directly.
 
-```text
+```bat
 npx --yes codex-openai-proxy@0.1.0-rc.38 serve --root C:\absolute\temporary\codex-root --port 8787 --log-level info --login device-code --request-timeout 300000ms --shutdown-timeout 10000ms
 ```
 
-This mirrors the invocation Vox Agents builds. `--login device-code` forces device-code sign-in. For redacted app-server diagnostics and readiness-probe request logs, change the command's flag to `--log-level debug`. When Vox Agents manages the proxy, it selects this flag from `LOG_LEVEL`. The adapter supplies a `local` placeholder as the API key; authentication uses the ChatGPT sign-in. `npm run update:codex-proxy` updates the version pin. See [vox-agents/models/codex.md](../vox-agents/models/codex.md) for the pin-update workflow.
+This mirrors the invocation Vox Agents builds. The `--root` path and `--port` number above are examples; replace them with your own. `--login device-code` forces device-code sign-in. For redacted app-server diagnostics and readiness-probe request logs, change the command's flag to `--log-level debug`. When Vox Agents manages the proxy, it selects this flag from `LOG_LEVEL`. The adapter supplies a `local` placeholder as the API key; authentication uses the ChatGPT sign-in. See [updating the Codex proxy pin](../vox-agents/models/codex.md#updating-the-pin) for the pin-update workflow.
 
 ## Attaching a debugger
 
