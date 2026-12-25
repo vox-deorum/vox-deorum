@@ -48,10 +48,9 @@ export interface ResolvedGameSettings {
   mapSize: string;
   cityStates?: number;
   tacticalInference?: GameSettingsConfig['tacticalInference'];
-  tacticalDecoder?: GameSettingsConfig['tacticalDecoder'];
-  /** Width for outcome-beam. */
+  /** The decoder override exactly as written. The game checks it at paused setup. */
+  tacticalDecoder?: string;
   tacticalCandidates?: number;
-  /** Effective temperature for all non-greedy overrides. */
   tacticalTemperature?: number;
   tacticalSearchDifficulty?: string;
   dllLogging?: boolean;
@@ -69,6 +68,12 @@ export interface ResolvedGameSettings {
   victories?: string[];
   /** Civilization type key per seat, in seat order. */
   civilizations: { seat: number; type: string }[];
+}
+
+/** Whether a launch overrides the decoder. Any one field counts, so the game can check all three. */
+export function hasDecoderOverride(settings: ResolvedGameSettings): boolean {
+  return settings.tacticalDecoder !== undefined || settings.tacticalCandidates !== undefined ||
+    settings.tacticalTemperature !== undefined;
 }
 
 /** Settings written as one short name, and the game table each name's type key lives in. */
@@ -289,34 +294,20 @@ export function resolveGameSettings(
     if (player.tacticalInference) settings.tacticalInferencePlayers.push(seat);
   }
 
+  // Only types are checked here. The game owns the names, ranges and defaults, so nothing is filled in.
   if (game.tacticalDecoder !== undefined) {
-    if (!['greedy', 'sampled', 'outcome', 'outcome-beam'].includes(game.tacticalDecoder)) {
-      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be greedy, sampled, outcome or outcome-beam`);
+    if (typeof game.tacticalDecoder !== 'string') {
+      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be a string`);
     }
     settings.tacticalDecoder = game.tacticalDecoder;
   }
-  const usesCandidates = game.tacticalDecoder === 'outcome-beam';
-  if (game.tacticalCandidates !== undefined) {
-    if (!usesCandidates) {
-      throw new Error('game.tacticalCandidates requires game.tacticalDecoder "outcome-beam"');
+  for (const field of ['tacticalCandidates', 'tacticalTemperature'] as const) {
+    const value: unknown = game[field];
+    if (value === undefined) continue;
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error(`game.${field} ${typeof value === 'number' ? value : JSON.stringify(value)} must be a finite number`);
     }
-    if (!Number.isInteger(game.tacticalCandidates) || game.tacticalCandidates <= 0) {
-      throw new Error(`game.tacticalCandidates ${JSON.stringify(game.tacticalCandidates)} must be a positive integer`);
-    }
-    settings.tacticalCandidates = game.tacticalCandidates;
-  }
-  if (game.tacticalTemperature !== undefined) {
-    if (!game.tacticalDecoder || game.tacticalDecoder === 'greedy') {
-      throw new Error('game.tacticalTemperature requires game.tacticalDecoder "sampled", "outcome" or "outcome-beam"');
-    }
-    if (typeof game.tacticalTemperature !== 'number' || !Number.isFinite(game.tacticalTemperature) || game.tacticalTemperature <= 0) {
-      throw new Error(`game.tacticalTemperature ${JSON.stringify(game.tacticalTemperature)} must be a positive finite number`);
-    }
-    settings.tacticalTemperature = game.tacticalTemperature;
-  }
-  if (usesCandidates) settings.tacticalCandidates ??= 4;
-  if (game.tacticalDecoder && game.tacticalDecoder !== 'greedy') {
-    settings.tacticalTemperature ??= 1.0;
+    settings[field] = value;
   }
   if (game.tacticalInference !== undefined) {
     if (![0, 1, 2].includes(game.tacticalInference)) {

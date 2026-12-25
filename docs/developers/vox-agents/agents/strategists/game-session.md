@@ -100,9 +100,9 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
 | `dllLogging` | Set to `true` to request detailed DLL logs on launch and recovery. False or omitted leaves normal logging and retention choices alone. |
 | `tacticalInference` | Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. |
-| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-beam"` for all players using inference, or omit to use the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed. This choice survives checkpoint recovery and never enables inference by itself. |
-| `tacticalCandidates` | Positive integer width for `"outcome-beam"`. Defaults to `4` for that override. Other choices reject this field. |
-| `tacticalTemperature` | Positive finite number, default `1.0`. Adjusts the sampling distribution for `"sampled"`, or the plausible actions for `"outcome"` or `"outcome-beam"`. Greedy and manifest defaults reject this field. |
+| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-beam"` for all players using inference. When all three decoder fields are left out, [the mod database rows](../../../civ5-dll/building.md#optional-tactical-scorer) apply, then the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed. This choice survives checkpoint recovery and never enables inference by itself. [The game checks it](#decoder-override-checks). |
+| `tacticalCandidates` | Positive whole-number width for `"outcome-beam"`. The game uses `4` when it is left out. Other decoders refuse this field. |
+| `tacticalTemperature` | Positive number for `"sampled"`, `"outcome"` or `"outcome-beam"`. The game uses `1.0` when it is left out. Adjusts the sampling distribution for sampled, or the plausible actions for the outcome decoders. Greedy refuses this field. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -112,6 +112,21 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `civilizations` | Civilization type keys such as `"CIVILIZATION_ROME"`, keyed by the game's player index. A seat left out gets a random civilization. |
 
 The session checks the block before it launches anything. A `game` value that is not an object, a map script that is not a string, an unknown name, a city-state count out of range, an empty victory list, a seat outside the player count or a civilization picked twice stops the session with a message naming the field, for example `game.speed "Fast" is not one of Quick, Standard, Epic, Marathon`. Each host then checks every picked civilization against the game data it actually loaded: it must exist, be a playable major civilization the AI can play, and have a leader. A refused pick stops the session, for example `game.civilizations[1]: CIVILIZATION_RMOE is unknown`. It is never replaced by a random civilization.
+
+### Decoder override checks
+
+The three decoder fields are checked by the game instead. Before launch, Vox Deorum only requires the name to be text and the width and temperature to be finite numbers. Setting any one of the three sends them to the game as written. The game checks them together while it is still paused at the start, and a bad value stops the session before the first turn with an error naming the field:
+
+| Game block | Error includes |
+| --- | --- |
+| `"tacticalDecoder": "outcme"` | `tacticalDecoder unknown decoder 'outcme'` |
+| `"tacticalCandidates": 8` alone | `tacticalDecoder is required` |
+| `"tacticalDecoder": "greedy", "tacticalTemperature": 1` | `tacticalTemperature is unavailable for greedy` |
+| `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 2.5` | `tacticalCandidates must be a positive 32-bit unsigned integer` |
+
+A refused request saves none of the tactical settings. Only the VP64 gamecore accepts a decoder field. Update Vox Deorum and the gamecore together: a mismatched pair refuses the tactical settings and stops the session.
+
+The run summary and recovery keep only the fields you wrote. The values actually in play, including defaults, are on the `Tactical scorer ready:` line in `TacticalInference.log`, for example `decoder=outcome temperature=1`.
 
 ### Seats
 

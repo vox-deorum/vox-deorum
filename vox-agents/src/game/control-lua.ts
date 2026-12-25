@@ -12,7 +12,19 @@
  * client context.
  */
 
-import type { ResolvedGameSettings } from './game-settings.js';
+import { hasDecoderOverride, type ResolvedGameSettings } from './game-settings.js';
+
+/**
+ * Write any text as a Lua string literal. Everything outside a small plain set becomes a decimal byte
+ * escape, so a name can neither end the literal nor contain the bridge's message delimiter.
+ */
+function luaString(value: string): string {
+  const bytes = Array.from(Buffer.from(value, 'utf8'), byte => {
+    const plain = String.fromCharCode(byte);
+    return /[A-Za-z0-9 _.-]/.test(plain) ? plain : '\\' + String(byte).padStart(3, '0');
+  });
+  return `"${bytes.join('')}"`;
+}
 
 /** Apply one resolved comparison only to the verified game, before releasing its startup pause. */
 export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, prefix?: string): string | undefined {
@@ -21,11 +33,11 @@ export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, 
   const decoder = settings.tacticalDecoder;
   const difficulty = settings.tacticalSearchDifficulty;
   const rows = settings.playerDifficultyOverrides ? settings.seatDifficulties : undefined;
-  if (mode === undefined && !decoder && !difficulty && !rows) return;
+  if (mode === undefined && !hasDecoderOverride(settings) && !difficulty && !rows) return;
   const mask = players?.reduce((bits, id) => bits | (1 << id), 0) ?? 0;
   const args = [
-    mode ?? -1, mask, decoder ? { greedy: 1, outcome: 2, sampled: 4, 'outcome-beam': 5 }[decoder] : 0,
-    settings.tacticalCandidates ?? 0, settings.tacticalTemperature ?? 0,
+    mode ?? -1, mask, decoder === undefined ? 'nil' : luaString(decoder),
+    settings.tacticalCandidates ?? 'nil', settings.tacticalTemperature ?? 'nil',
     difficulty ? JSON.stringify(difficulty) : 'nil', players !== undefined,
   ];
   if (rows) {

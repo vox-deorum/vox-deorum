@@ -367,11 +367,14 @@ export interface GameSettingsConfig {
   cityStates?: number;
   /** VP64 tactical scorer: off, major AI civilizations, or majors and city-states. */
   tacticalInference?: 0 | 1 | 2;
-  /** VP64 decoder override for players already using inference. */
-  tacticalDecoder?: 'greedy' | 'sampled' | 'outcome' | 'outcome-beam';
-  /** Positive width for outcome-beam. Defaults to 4. */
+  /**
+   * VP64 decoder override for players already using inference. Setting any of these three fields
+   * sends all of them to the game, which checks them and fills in its own defaults.
+   */
+  tacticalDecoder?: string;
+  /** Beam width, for decoders that keep several partial plans. */
   tacticalCandidates?: number;
-  /** Temperature for sampling or the outcome decoder's plausible rows. Defaults to 1.0. */
+  /** Temperature, for decoders that take one. */
   tacticalTemperature?: number;
   /** Native tactical limits only. Omit to use game difficulty. */
   tacticalSearchDifficulty?: string;

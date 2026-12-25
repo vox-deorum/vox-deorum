@@ -204,6 +204,17 @@ describe('strategist session startup', () => {
     await s.shutdown();
   });
 
+  it('reports the named refusal and never resumes', async () => {
+    const { s, started } = await launch(false, { tacticalInference: 1 });
+    mcp.respondWith('lua-executor', structuredResult({ Success: false,
+      Error: { Code: 'LUA_EXECUTION_ERROR', Message: "tacticalDecoder unknown decoder 'outcme'" } }));
+    const rejected = expect(started).rejects.toThrow(/unknown decoder 'outcme'/);
+    await gameSwitched(s, 0);
+    await rejected;
+    expect(luaScripts().some(script => script.includes('SetPausePlayer(-1)'))).toBe(false);
+    await s.shutdown();
+  });
+
   it('reports failed standalone shutdown after archiving and still releases all resources', async () => {
     const { s, manager, started } = await launch();
     await gameSwitched(s, 0);

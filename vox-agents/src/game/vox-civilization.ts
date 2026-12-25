@@ -28,7 +28,7 @@ import {
   type CivConfigMapScript
 } from './civ5-ini.js';
 import { getCiv5UserFilePath } from './civ5-user-files.js';
-import { civilizationProblems, namedGameSettings, type ResolvedGameSettings } from './game-settings.js';
+import { civilizationProblems, hasDecoderOverride, namedGameSettings, type ResolvedGameSettings } from './game-settings.js';
 import {
   findProcessByImageName,
   isProcessRunning as isWindowsProcessRunning,
@@ -548,7 +548,7 @@ export class VoxCivilization {
     this.attached = await this.bindToExistingProcess() || this.isGameRunning();
     if (this.attached) {
       if (dllLogging || settings?.tacticalInference !== undefined || settings?.tacticalInferencePlayers ||
-          settings?.playerDifficultyOverrides || settings?.tacticalDecoder || settings?.tacticalSearchDifficulty) {
+          settings?.playerDifficultyOverrides || (settings && hasDecoderOverride(settings)) || settings?.tacticalSearchDifficulty) {
         throw new Error('Close the running game before launching with player difficulty, tactical overrides or DLL logging.');
       }
       logger.info('Game instance already exists, monitoring it...');

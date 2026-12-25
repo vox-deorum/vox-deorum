@@ -189,6 +189,46 @@ async function checkpoint(run, prefix) {
   return files.sort((a, b) => b.time - a.time)[0];
 }
 
+/** The game, not the launcher, checks decoder overrides. A refusal names the field and commits nothing. */
+async function checkOverrides(run) {
+  const result = await tool(run, 'lua-executor', { Target: 'client', Script: `
+    Game.SetPausePlayer(Game.GetActivePlayer())
+    local function try(...)
+      local ok, value = pcall(Game.SetStrategistTactics, 0, 0, ...)
+      return ok and "accepted" or tostring(value)
+    end
+    local result = {
+      try("outcome", nil, 2), try("row-outcome"), try("teacher"), try(""), try(nil, 8), try("greedy", nil, 1),
+      try("outcome-beam", 2.5), try("outcome-beam", 0), try("outcome", nil, 0), try(2), try("outcome-beam", "8"),
+    }
+    Game.SetPausePlayer(-1)
+    return result
+  ` });
+  const expected = [/^accepted$/, /tacticalDecoder unknown decoder 'row-outcome'/, /tacticalDecoder unsupported decoder 'teacher'/,
+    /tacticalDecoder unknown decoder ''/, /tacticalDecoder is required/, /tacticalTemperature is unavailable for greedy/,
+    /tacticalCandidates must be/, /tacticalCandidates must be/, /tacticalTemperature must be/,
+    /tacticalDecoder must be a string/, /tacticalCandidates must be a number/];
+  assert.equal(result.length, expected.length);
+  expected.forEach((pattern, index) => assert.match(result[index], pattern));
+  console.log('Decoder overrides:', result);
+}
+
+/** A typo stops the launcher during paused setup, before the game plays or takes any tactical setting. */
+async function checkRefusedLaunch(config) {
+  await writeFile(configFile, JSON.stringify({ ...config, game: { ...config.game, tacticalDecoder: 'outcme' } }));
+  const refused = launchOwner(['--config', configName], 'pipe');
+  let output = '';
+  for (const stream of [refused.child.stdout, refused.child.stderr]) stream.on('data', chunk => { output += chunk; });
+  const code = await Promise.race([refused.exited, delay(600_000, 'timeout', { ref: false })]);
+  if (code === 'timeout') await stop(refused);
+  assert.equal(code, 1, output.slice(-4000));
+  assert.match(output, /tacticalDecoder unknown decoder 'outcme'/);
+  const logs = (await readdir(join(refused.dir, 'tmp'), { recursive: true }))
+    .filter(name => name.toLowerCase().endsWith('tacticalinference.log'));
+  for (const name of logs) assert.doesNotMatch(await readFile(join(refused.dir, 'tmp', name), 'utf8'), / mode=\d/);
+  console.log('Refused before play:', output.match(/tacticalDecoder unknown decoder 'outcme'/)[0]);
+}
+
 /** Exercise MCP's actual archive copier with the loaded game's private folders. */
 async function verifyArchive(run, prefix, slot) {
   const previous = process.cwd();
@@ -416,8 +456,10 @@ try {
   run = launchOwner(['--config', configName]);
   await connect(run);
   await pairing(run);
+  await checkOverrides(run);
   await stop(run, true);
   run = undefined;
+  await checkRefusedLaunch(config);
   assert.deepEqual(defaultOwners(), defaults.original);
   assert.deepEqual(await installedTextHashes(), installed);
   assert.equal(defaults.requests, 0);

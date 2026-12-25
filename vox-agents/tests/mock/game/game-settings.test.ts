@@ -28,16 +28,16 @@ it.each([0, 1])('moves only the learned player to seat %i on both hosts', id => 
   expect(settings.tacticalInferencePlayers).toEqual([id]);
   for (const prefix of [undefined, 'vd-test']) {
     expect(buildTacticsLua(settings, 'G1', prefix)).toContain(
-      `SetStrategistTactics(3, ${1 << id}, 2, 0, 1, "HANDICAP_DEITY", true)`);
+      `SetStrategistTactics(3, ${1 << id}, "outcome", nil, nil, "HANDICAP_DEITY", true)`);
   }
 });
 
 it('distinguishes native comparisons, global off, decoder-only and no overrides', () => {
   const native = resolveGameSettings({ llmPlayers: { 0: { strategist: 'none-strategist', tacticalInference: false } } });
-  expect(buildTacticsLua(native, 'G')).toContain('(0, 0, 0, 0, 0, nil, true)');
-  expect(buildTacticsLua(resolve({ tacticalInference: 0 }), 'G')).toContain('(0, 0, 0, 0, 0, nil, false)');
+  expect(buildTacticsLua(native, 'G')).toContain('(0, 0, nil, nil, nil, nil, true)');
+  expect(buildTacticsLua(resolve({ tacticalInference: 0 }), 'G')).toContain('(0, 0, nil, nil, nil, nil, false)');
   expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam', tacticalTemperature: 0.75 }), 'G'))
-    .toContain('(-1, 0, 5, 4, 0.75, nil, false)');
+    .toContain('(-1, 0, "outcome-beam", nil, 0.75, nil, false)');
   expect(buildTacticsLua(resolve(), 'G')).toBeUndefined();
   expect(() => resolve({ tacticalSearchDifficulty: 'Unknown' })).toThrow(/tacticalSearchDifficulty/);
   expect(() => resolve(JSON.parse('{"dllLogging":1}'))).toThrow(/dllLogging/);
@@ -128,60 +128,53 @@ describe('resolveGameSettings', () => {
   });
 
   describe('tactical decoder override', () => {
-    it('resolves an explicit beam override with defaults', () => {
-      expect(resolve({ tacticalDecoder: 'outcome-beam' })).toMatchObject({
-        tacticalDecoder: 'outcome-beam', tacticalCandidates: 4, tacticalTemperature: 1.0,
-      });
-    });
+    /** The three decoder arguments the generated call sends. */
+    const sent = (game: unknown) =>
+      buildTacticsLua(resolve(game as GameSettingsConfig), 'G')!.match(/SetStrategistTactics\(-1, 0, (.*), nil, false\)/)![1];
 
-    it('rejects the removed outcome-ranked decoder', () => {
-      expect(() => resolve(JSON.parse('{"tacticalDecoder": "outcome-ranked"}'))).toThrow(/game\.tacticalDecoder "outcome-ranked" must be/);
-    });
-
-    it('passes beam width and cutoff defaults without enabling inference', () => {
-      expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam' }), 'G'))
-        .toContain('(-1, 0, 5, 4, 1, nil, false)');
-      expect(buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam', tacticalCandidates: 8 }), 'G'))
-        .toContain('(-1, 0, 5, 8, 1, nil, false)');
-    });
-
-    it('keeps a fractional temperature and explicit candidates', () => {
-      expect(resolve({ tacticalDecoder: 'outcome-beam', tacticalCandidates: 2, tacticalTemperature: 0.7 })).toMatchObject({
-        tacticalDecoder: 'outcome-beam', tacticalCandidates: 2, tacticalTemperature: 0.7,
-      });
-    });
-
-    it.each([['outcome', 2], ['sampled', 4]] as const)('passes %s temperature without a candidate count', (decoder, id) => {
-      const settings = resolve({ tacticalDecoder: decoder });
-      expect(settings.tacticalCandidates).toBeUndefined();
-      expect(settings.tacticalTemperature).toBe(1);
-      expect(buildTacticsLua(resolve({ tacticalDecoder: decoder, tacticalTemperature: 1.3 }), 'G'))
-        .toContain(`(-1, 0, ${id}, 0, 1.3, nil, false)`);
-    });
+    /** Read a generated Lua string literal back into its text. */
+    const unquote = (literal: string) => {
+      const body = literal.slice(1, -1);
+      const bytes = Array.from(body.matchAll(/\\(\d{3})|([^\\])/g), match => match[1] ? Number(match[1]) : match[2].charCodeAt(0));
+      return Buffer.from(bytes).toString('utf8');
+    };
 
     it.each([
-      [{ tacticalDecoder: 'greedy', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-beam"/],
-      [{ tacticalDecoder: 'outcome', tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-beam"/],
-      [{ tacticalDecoder: 'sampled', tacticalCandidates: 4 }, /game\.tacticalCandidates/],
-      [{ tacticalCandidates: 4 }, /game\.tacticalCandidates requires game\.tacticalDecoder "outcome-beam"/],
-      [{ tacticalDecoder: 'greedy', tacticalTemperature: 1.0 }, /game\.tacticalTemperature/],
-      [{ tacticalTemperature: 1.0 }, /game\.tacticalTemperature/],
-    ])('rejects misplaced tuning %j', (game, message) => {
-      expect(() => resolve(game as GameSettingsConfig)).toThrow(message);
+      [{ tacticalDecoder: 'outcome', tacticalTemperature: 2 }, '"outcome", nil, 2'],
+      [{ tacticalDecoder: 'outcome-beam' }, '"outcome-beam", nil, nil'],
+      [{ tacticalDecoder: 'greedy', tacticalTemperature: 1 }, '"greedy", nil, 1'],
+      [{ tacticalDecoder: 'outcme' }, '"outcme", nil, nil'],
+      [{ tacticalDecoder: '' }, '"", nil, nil'],
+      [{ tacticalCandidates: 8 }, 'nil, 8, nil'],
+      [{ tacticalCandidates: 0 }, 'nil, 0, nil'],
+      [{ tacticalTemperature: 0 }, 'nil, nil, 0'],
+      [{ tacticalCandidates: 2.5, tacticalTemperature: -1 }, 'nil, 2.5, -1'],
+      [{ tacticalCandidates: 4294967296, tacticalTemperature: Number.MAX_VALUE }, `nil, 4294967296, ${Number.MAX_VALUE}`],
+      [{ tacticalTemperature: Number.MIN_VALUE }, `nil, nil, ${Number.MIN_VALUE}`],
+    ])('sends %j to the game as written', (game, args) => {
+      const settings = resolve(game);
+      expect(sent(game)).toBe(args);
+      // Nothing is filled in, so summaries show only what the config says.
+      const { tacticalDecoder, tacticalCandidates, tacticalTemperature } = settings;
+      expect(JSON.parse(JSON.stringify({ tacticalDecoder, tacticalCandidates, tacticalTemperature }))).toEqual(game);
     });
 
+    it.each(['row-outcome', 'a"b\\c', 'line\nbreak]] --', 'head!@#$%^!tail', 'caf\u00e9 \u6c7a', '\u00001'])(
+      'quotes the name %j so Lua reads it back unchanged', name => {
+        const literal = sent({ tacticalDecoder: name }).replace(/, nil, nil$/, '');
+        expect(literal).toMatch(/^"(?:[A-Za-z0-9 _.-]|\\\d{3})*"$/);
+        expect(unquote(literal)).toBe(name);
+      });
+
     it.each([
-      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: 0 }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: -1 }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: 2.5 }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalCandidates: '4' as unknown as number }, /game\.tacticalCandidates/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: 0 }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: -1 }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: Number.POSITIVE_INFINITY }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: Number.NaN }, /game\.tacticalTemperature/],
-      [{ tacticalDecoder: 'outcome-beam', tacticalTemperature: '1' as unknown as number }, /game\.tacticalTemperature/],
-    ])('rejects invalid beam tuning %j', (game, message) => {
-      expect(() => resolve(game as GameSettingsConfig)).toThrow(message);
+      [{ tacticalDecoder: 4 }, /game\.tacticalDecoder 4 must be a string/],
+      [{ tacticalDecoder: null }, /game\.tacticalDecoder/],
+      [{ tacticalCandidates: '4' }, /game\.tacticalCandidates "4" must be a finite number/],
+      [{ tacticalCandidates: Number.NaN }, /game\.tacticalCandidates NaN/],
+      [{ tacticalTemperature: Number.POSITIVE_INFINITY }, /game\.tacticalTemperature Infinity/],
+      [{ tacticalTemperature: null }, /game\.tacticalTemperature/],
+    ])('rejects a value it cannot send %j', (game, message) => {
+      expect(() => resolve(game as unknown as GameSettingsConfig)).toThrow(message);
     });
   });
 
@@ -215,7 +208,7 @@ describe('resolveGameSettings', () => {
       ['{"mapScript": ["Assets/Maps/Continents.lua"]}', /^mapScript\b/],
       ['{"game": {"difficulty": null}}', /^game\.difficulty\b/],
       ['{"game": {"cityStates": "16"}}', /^game\.cityStates\b/],
-      ['{"game": {"tacticalDecoder": "ranked"}}', /^game\.tacticalDecoder\b/],
+      ['{"game": {"tacticalDecoder": ["outcome"]}}', /^game\.tacticalDecoder\b/],
       ['{"game": {"tacticalCandidates": "4"}}', /^game\.tacticalCandidates\b/],
       ['{"game": {"tacticalTemperature": null}}', /^game\.tacticalTemperature\b/],
       ['{"game": {"tacticalInference": "1"}}', /^game\.tacticalInference\b/],

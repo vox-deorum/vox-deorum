@@ -496,6 +496,15 @@ describe('VoxCivilization (mock tier)', () => {
       expect(mWriteFile).not.toHaveBeenCalledWith(CONFIG_PATH, expect.anything(), expect.anything());
     });
 
+    it.each([{ tacticalDecoder: '' }, { tacticalCandidates: 0 }, { tacticalTemperature: 0 }])(
+      'should refuse a running game when any decoder field is set: %j', async game => {
+        mFindProcess.mockReset().mockResolvedValue(9877);
+
+        await expect(civ.startGame('StartGame.lua', false, undefined, newGame(4, game))).rejects.toThrow(/running game/);
+
+        expect(mSpawn).not.toHaveBeenCalled();
+      });
+
     it('should leave a running game untouched when an override is supplied', async () => {
       mFindProcess.mockReset().mockResolvedValue(9876);
 
