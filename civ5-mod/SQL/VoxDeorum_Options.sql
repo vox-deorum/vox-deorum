@@ -15,4 +15,4 @@ VALUES
 	('FLAVOR_ATTRITION'),
 	('FLAVOR_HOLD_CITY'),
 	('FLAVOR_HOLD_GROUND');
--- A leader without FLAVOR_RISK takes it from its offense flavor in the DLL (see GetGeneralTacticalFlavors).
+-- RISK comes from the offense and defense flavors in the DLL (see MapPlayerMilitaryFlavors), so leaders and strategies need no FLAVOR_RISK rows.

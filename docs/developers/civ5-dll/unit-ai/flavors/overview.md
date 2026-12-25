@@ -4,7 +4,7 @@
 
 This page covers flavor resolution. [Scoring](scoring.md) covers weights, RISK thresholds, and worked examples; the [Unit AI guide](../overview.md) shows the surrounding systems.
 
-Every flavor is neutral at 50. A search with all five at 50 and RISK unset keeps stock scoring.
+Every flavor is neutral at 50. A search with all five at 50 keeps stock scoring.
 
 ## The five flavors
 
@@ -28,8 +28,9 @@ The diagram shows searches outside the [operational loop](#the-operational-loop)
 
 ```mermaid
 flowchart TD
-    L[Leader personality<br/>FLAVOR_RISK and the other four] --> G[General vector]
-    S[Strategy flavor rows] --> G
+    L[Leader, grand strategy and strategy rows<br/>of OFFENSE and DEFENSE] --> R[Mapped RISK]
+    R --> G[General vector]
+    S[Strategy rows of the other four] --> G
     C[Vox Deorum custom flavors] --> G
     G --> M[Add the modifiers in game scale]
     CM[Civ modifier<br/>against the counterpart] --> M
@@ -47,18 +48,31 @@ Both search callers, the coordinated engagement and the ranged opportunity attac
 
 | Part | RISK | The other four |
 | --- | --- | --- |
-| Default | 10 x the leader's `FLAVOR_RISK`, read with the grand strategy applied. A leader without `FLAVOR_RISK` uses its offense instead (see the note after this table). | 50 |
-| Strategy change | The active strategies' change to the flavor, applied in game scale | Same |
-| Custom flavors | While active, the custom value replaces both the default and the strategy change. A flavor that was not set is 50, so RISK stops following offense. | Same |
+| Default | The [mapped RISK](#how-risk-is-mapped), which already includes the active strategies | 50 |
+| Strategy change | None beyond the mapping. Rows on `FLAVOR_RISK` itself are not read. | The active strategies' change to the flavor, applied in game scale |
+| Custom flavors | While active, the custom value replaces the mapping. A flavor that was not set is 50. | While active, the custom value replaces both the default and the strategy change. A flavor that was not set is 50. |
 
-| RISK fallback detail | Rule |
-| --- | --- |
-| Shipped data | Vox Deorum's options SQL adds the five types but no leader `FLAVOR_RISK` rows. |
-| Missing type or leader row | Start from 10 x runtime offense, with grand strategy applied, preserving [stock thresholds](scoring.md#risk-thresholds). Strategy rows can still shift it. |
-| Why runtime offense | Personality randomizes at game start. An SQL copy would randomize independently and drift from the offense in use. |
-| Detecting a leader row | A nonzero base personality indicates a row; the game never randomizes a zero flavor. |
+A strategy or Vox Populi data row can name one of the other four flavors to move it, the same way strategies move any other flavor.
 
-A strategy or Vox Populi data row can name one of the five flavors to move it, the same way strategies move any other flavor.
+### How RISK is mapped
+
+RISK has one value with one meaning in every search and in the operational loop. `MapPlayerMilitaryFlavors` computes it from the RISK rows of `OPERATIONAL_VP_TERMS`: start at 50, add each reading's distance from 50 times its weight, then round and clamp to 0 to 100.
+
+| Reading, neutral at 50 | `FLAVOR_OFFENSE` | `FLAVOR_DEFENSE` |
+| --- | --- | --- |
+| Leader's own personality, 10 per point | +0.2 | -0.1 |
+| Grand strategy's change | +0.1 | -0.1 |
+| Active strategies' change, converted from game scale | +1.0 | -1.0 |
+
+The leader gives a mild lean and the situation does most of the work. The examples use leaders without a grand strategy. The at-war rows raise OFFENSE and DEFENSE equally, so war alone leaves RISK unchanged.
+
+| Leader (OFFENSE, DEFENSE) | At war | Also winning wars | Also Empire Defense Critical | Also losing wars |
+| --- | --- | --- | --- | --- |
+| 10, 5 | 60 | 65 | 55 | 48 |
+| 7, 7 | 52 | 57 | 47 | 40 |
+| 5, 8 | 47 | 52 | 42 | 35 |
+
+A player without personality flavors, such as the barbarians, reads 45.
 
 ### The game scale
 
@@ -103,21 +117,9 @@ Which modifiers a search picks up:
 
 Edit `TACTICAL_INTENT_FLAVOR_DEFAULTS` in `CvTacticalAI.cpp`, one row per intent and one column per flavor. Adding an intent without a row fails the build.
 
-### When RISK counts as set
+### What RISK controls
 
-RISK always sets the [loss allowance and minimum-HP thresholds](scoring.md#risk-thresholds). Its **set** flag controls the extra danger and safety scaling:
-
-```mermaid
-flowchart TD
-    S[Strategy changed general RISK,<br/>or custom flavors are active] --> Y[RISK is set]
-    M[Civ, operation, or zone modifier<br/>changes RISK] --> Y
-    I[Applied intent default<br/>changes RISK] --> Y
-    C[Caller pins RISK<br/>such as the simulator] --> Y
-    Y --> W[Also weight danger penalty<br/>and scale turn-end safety threshold]
-    N[Only the leader default] --> U[RISK is unset<br/>keep stock danger and safety scaling]
-```
-
-Without this rule, every leader whose offense isn't 5 would score danger differently from stock.
+While flavors are on, RISK sets the [loss allowance and minimum-HP thresholds](scoring.md#risk-thresholds), weights the danger penalty and scales the turn-end safety threshold. Captures still save a flag for whether RISK is set, because older recordings left it unset for a leader default and their replays keep stock danger scoring unless a modifier or intent default changes RISK.
 
 ## Cost
 
@@ -139,7 +141,7 @@ The operational loop, on by default through the game option, blends mapped VP fl
 
 ## The simulator
 
-The tactical simulator in `vox-deorum-rl` extracts this code from the DLL source instead of keeping copies: the conversion table and its helpers, the intent table, the resolution helpers, the RISK thresholds, and every scoring term. The capture records each search's final vector, whether RISK was set, the counterpart, and the modifiers in force, so simulated searches resolve the same way.
+The tactical simulator in `vox-deorum-rl` extracts this code from the DLL source instead of keeping copies: the conversion table and its helpers, the intent table, the resolution helpers, the RISK thresholds, and every scoring term. The capture records each search's final vector, the RISK set flag, the counterpart, and the modifiers in force, so simulated searches resolve the same way.
 
 ## Source map
 

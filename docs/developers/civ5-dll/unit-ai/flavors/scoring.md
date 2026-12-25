@@ -18,7 +18,7 @@ The search turns each flavor into a weight once, at the root position, and every
 | Weight at strength 2 | 0.25 | 0.5  | 1   | 2    | 4   |
 
 - **Strength** sets how far the extremes reach. Live play uses 1; the simulator can set it per slot.
-- **Neutral is exact.** A weight of exactly 1, including RISK while unset, returns every term untouched with no rounding.
+- **Neutral is exact.** A weight of exactly 1 returns every term untouched with no rounding.
 - **Rounding.** Weights are stored in thousandths, and scaled terms round half away from zero.
 - **Three ways a weight applies.** A term can be multiplied by the weight, divided by it (an inverse term), or get a **bonus** of (weight - 1) x a base value. A bonus is zero at 50 and negative below it.
 
@@ -36,8 +36,8 @@ flowchart TD
     B --> B2["Attacks on city threats: HOLD_CITY bonus"]
     P --> P1["Desirability<br/>outside friendly territory / w(HOLD_GROUND)"]
     P --> P2[End-of-turn score]
-    P2 --> E1["Danger penalty / w(RISK), when RISK is set"]
-    P2 -. separate safety gate .-> E4["Turn-end safety threshold / w(RISK), when RISK is set"]
+    P2 --> E1["Danger penalty / w(RISK)"]
+    P2 -. separate safety gate .-> E4["Turn-end safety threshold / w(RISK)"]
     P2 --> E2["Frontline bonus x city hold weight in a city<br/>or w(HOLD_GROUND) in a citadel"]
     P2 --> E3["Home ground: HOLD_GROUND bonus"]
 ```
@@ -91,8 +91,8 @@ HOLD_CITY rewards damage to enemies that can threaten friendly cities:
 | Part | Stock rule | Flavored rule |
 | --- | --- | --- |
 | Desirability with enemies present | Line-distance table, or a flat 12 in a friendly city or when HP is below the minimum HP | With HOLD_GROUND above 50, a land unit's positive desirability on a plot outside our territory is divided by w(HOLD_GROUND). The minimum HP comes from RISK. |
-| Danger penalty | Danger relative to HP, flattened, adjusted for experience, doubled when alone | Divided by w(RISK) when RISK is set |
-| Turn-end safety threshold | `ScoreCombatUnitTurnEnd` rejects an end-turn plot when HP squared is below k x danger, with k 42, 23 after a kill or when the unit has no safe plot to flee to, or 12 for a kill while one enemy is counted | When RISK is set, k becomes k x 1000 / w(RISK), so at strength 1 a RISK of 100 halves k and a RISK of 0 doubles it; unset RISK or a RISK of 50 keeps k exactly. The stock exemptions for a frontline city or citadel and BRAVEHEART aggression, and the other gates, are unchanged. `canProbablyEndTurnAfterAssignment` runs the same check, so the effect applies there too |
+| Danger penalty | Danger relative to HP, flattened, adjusted for experience, doubled when alone | Divided by w(RISK) |
+| Turn-end safety threshold | `ScoreCombatUnitTurnEnd` rejects an end-turn plot when HP squared is below k x danger, with k 42, 23 after a kill or when the unit has no safe plot to flee to, or 12 for a kill while one enemy is counted | k becomes k x 1000 / w(RISK), so at strength 1 a RISK of 100 halves k and a RISK of 0 doubles it; a RISK of 50 keeps k exactly. The stock exemptions for a frontline city or citadel and BRAVEHEART aggression, and the other gates, are unchanged. `canProbablyEndTurnAfterAssignment` runs the same check, so the effect applies there too |
 | Frontline bonus | Base +67 in a city or our own citadel within two plots of an enemy, or +33 in the weaker case; friendly-team cities also add garrison value below | In a friendly-team city, x w(HOLD_CITY) at 50 or above, and x HOLD_CITY / 50 below it, so the whole bonus fades linearly to nothing at 0. A city captured during the search keeps the stock bonus. In an own citadel, x w(HOLD_GROUND) |
 | Terrain defense | Defense modifier / 5 | Same, unscaled |
 | Home ground | None | A land unit ending on a plot our team owns gets a HOLD_GROUND bonus on 5 + defense / 5. Below 50 the base is just 5, so a low flavor never makes cover look worse. |
@@ -127,7 +127,7 @@ The [operational loop](../commands/overview.md) resolves two things from the sam
 | Loss allowance (more than six units) | 0   | 0   | 0   | 1   | 1   |
 | Minimum HP                           | 50  | 44  | 40  | 36  | 30  |
 
-With the default RISK of 10 x offense, these match stock Vox Populi: one loss when offense is above 6, and a minimum HP of 50 - 2 x offense. When the flavor switch is off, the search uses those offense rules directly.
+The default RISK is [mapped](overview.md#how-risk-is-mapped) and usually falls between 35 and 65, so allowing a loss normally takes a modifier or an aggressive posture or command. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6, and a minimum HP of 50 - 2 x offense.
 
 ## Values at the extremes
 
@@ -135,8 +135,8 @@ At strength 1. "Bonus" terms are zero at 50.
 
 | Flavor | Term | Stock value | At 0 | At 100 |
 | --- | --- | --- | --- | --- |
-| RISK (set) | Danger penalty | -60 for example | -120 | -30 |
-| RISK (set) | Turn-end rejection threshold | k 42 for example | k 84 | k 21 |
+| RISK | Danger penalty | -60 for example | -120 | -30 |
+| RISK | Turn-end rejection threshold | k 42 for example | k 84 | k 21 |
 | OCCUPATION | City damage | As forecast | Half | Double, change at most 500 |
 | OCCUPATION | City capture bonus | +100 | +50 | +200 |
 | ATTRITION | Unit damage | As forecast | Half | Double, change at most 500 |
@@ -163,7 +163,7 @@ An archer can shoot a city for 20 damage or an adjacent spearman for 25. Neither
 
 A unit could end its turn on a 25% hill in our territory with a danger penalty of 60, or retreat.
 
-|                 | HOLD_GROUND 0 | 50  | 100 | 100, with RISK 100 set |
+|                 | HOLD_GROUND 0 | 50  | 100 | 100, with RISK 100     |
 | --------------- | ------------- | --- | --- | ---------------------- |
 | Danger penalty  | -60           | -60 | -60 | -30                    |
 | Terrain defense | +5            | +5  | +5  | +5                     |

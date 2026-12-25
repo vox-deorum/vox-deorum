@@ -107,13 +107,13 @@ Vox Deorum adds five military tactical flavors. The Vox Deorum Tactical Search g
 
 | Slot | Flavor | Default before modifiers |
 | --- | --- | --- |
-| RISK | `FLAVOR_RISK` | 10 × the leader's `FLAVOR_RISK` (personality plus grand strategy), or its offense fallback |
+| RISK | `FLAVOR_RISK` | [Mapped](flavors/overview.md#how-risk-is-mapped) from the player's `FLAVOR_OFFENSE` and `FLAVOR_DEFENSE` |
 | OCCUPATION | `FLAVOR_OCCUPATION` | 50 |
 | ATTRITION | `FLAVOR_ATTRITION` | 50 |
 | HOLD_CITY | `FLAVOR_HOLD_CITY` | 50 |
 | HOLD_GROUND | `FLAVOR_HOLD_GROUND` | 50 |
 
-Tactical search builds a five-slot vector. It starts from each slot's default and applies active strategy changes, custom flavors, per-civ, per-operation, and per-zone modifiers, then the purpose's intent defaults. While custom flavors are active, all five slots come from them, and a slot that was not set is 50. The operational loop, also on by default, blends the vector across the zones a search covers and adds a command offset. [Military tactical flavors](flavors/overview.md) explains the resolution order and fallbacks.
+Tactical search builds a five-slot vector. It starts from each slot's default and applies active strategy changes (already part of RISK's mapping), custom flavors, per-civ, per-operation, and per-zone modifiers, then the purpose's intent defaults. While custom flavors are active, all five slots come from them, and a slot that was not set is 50. The operational loop, also on by default, blends the vector across the zones a search covers and adds a command offset. [Military tactical flavors](flavors/overview.md) explains the resolution order.
 
 Read the owning guide for a decision's specific flavor effect: [production weights](production/overview.md#candidate-sources-and-base-weights), [force sizing](production/military.md), [civilian demand](production/civilian.md), or [Tactical AI risk and scoring](flavors/scoring.md).
 

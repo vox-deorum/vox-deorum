@@ -230,9 +230,8 @@ The search resolves five [military flavors](../flavors/overview.md) (preferences
 
 | Reading | Rule |
 | --- | --- |
-| Custom flavors | Vox Deorum custom flavors enter these readings, allowing strategists to steer the mapped preferences. |
-| RISK fallback | `FLAVOR_OFFENSE` (native offense) when `FLAVOR_RISK` (dedicated risk) is missing, or its base personality value is 0 with no active custom risk. |
-| Active custom risk | Supplies the player's preference. |
+| Custom flavors | While Vox Deorum custom flavors are active, the five custom military values replace the mapping, and a slot that was not set is 50. |
+| RISK | Searches outside the loop read the same mapped value. See [how RISK is mapped](../flavors/overview.md#how-risk-is-mapped). |
 
 ### Geographic blend
 
@@ -257,7 +256,7 @@ The function also calculates **aggression RISK**, the separate score used to cho
 2. Average these scores by plot count, including None and Withdraw zones, and add the command offset's RISK before clamping and rounding once.
 3. With no valid zones, use 50 plus that offset.
 
-Player preferences steer search scoring and priority; this separate calculation chooses aggression. RISK always counts as set for danger scoring.
+Player preferences steer search scoring and priority; this separate calculation chooses aggression.
 
 **Aggression examples** use supplied geometry, neutral RISK 50 and no tactical modifiers; posture offsets come from the [posture table](reference.md#posture-rows-and-kind-rows) and risk offsets from the [command offset examples](#command-offset-examples).
 

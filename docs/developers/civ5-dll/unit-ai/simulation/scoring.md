@@ -284,4 +284,4 @@ The measurement comes from simulator rollouts of three late-game starts. The `vo
 
 [Military tactical flavor scoring](../flavors/scoring.md) can scale selected damage, bonus, and end-of-turn terms. It can reduce the pull into enemy territory, reward guarding cities and holding friendly ground, and change the danger penalty through RISK.
 
-At neutral values of 50, with RISK unset, these adjustments leave the rules unchanged.
+At neutral values of 50, these adjustments leave the rules unchanged.
