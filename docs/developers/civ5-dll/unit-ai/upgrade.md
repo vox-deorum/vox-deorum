@@ -14,7 +14,8 @@ The main code is in `civ5-dll/CvGameCoreDLL_Expansion2/CvHomelandAI.cpp`, `CvUni
 flowchart TD
     S[Scan player units] --> G[Homeland candidate gates]
     G --> R[Resolve target and rank survivors]
-    R --> A[Inspect next candidate]
+    R -->|none| X[[Cancel unit-upgrade savings request]]
+    R -->|some| A[Inspect next candidate]
     A --> C{Ready, safe, resourced, and supplied?}
     C -->|yes| U[Detach slot, upgrade, restore replacement]
     C -->|deferred| F[Remember first deferred candidate]
@@ -24,8 +25,8 @@ flowchart TD
     M -->|no| Q{Deferred candidate exists?}
     Q -->|yes| C2{Price above zero?}
     C2 -->|yes| W[[Replace unit-upgrade savings request]]
-    C2 -->|no| E
-    Q -->|no| E[[End pass; an existing request can remain]]
+    C2 -->|no| E[[End pass; an existing request remains]]
+    Q -->|no| X
 ```
 
 | Layer | Applied rules |
@@ -33,7 +34,7 @@ flowchart TD
 | Homeland candidate | AI-controlled, able to move, alive beyond this turn, on an owner-territory plot in its native domain, and unembarked. |
 | Upgrade target | `CvUnit::GetUpgradeUnitType` resolves the civilization-specific target. Homeland also requires its prerequisite technology. Events can veto the normal target; traits can supply a special target. |
 | Shared action | `CvUnit::CanUpgradeRightNow` and `CanUpgradeTo` validate readiness, target technology and project, a legal end-turn plot and territory, capacity, cargo compatibility, gold, strategic resources, and an air-unit city or carrier. Events can veto the action. |
-| Homeland safety and supply | Local danger must stay below current hit points. `HasResourceForNewUnit` repeats the replacement resource check. An out-of-supply unit cannot become supply-consuming while the player is at or above the [supply cap](concepts.md#supply). |
+| Homeland safety and supply | Local danger must stay below current hit points. `HasResourceForNewUnit` repeats the replacement resource check and also holds back aluminum still needed for the spaceship and core cities. A ready, safe unit that fails this repeat check is skipped and is not counted as deferred. An out-of-supply unit cannot become supply-consuming while the player is at or above the [supply cap](concepts.md#supply). |
 
 The shared territory rule also accepts applicable vassal or city-state territory. Homeland is narrower because its candidates begin on owner plots.
 
@@ -41,7 +42,7 @@ The shared territory rule also accepts applicable vassal or city-state territory
 
 Homeland ranks lower-power unit types first. Immediate readiness and safe danger give the largest boost; owner territory gives a smaller fallback boost. Air and sea units double their score before experience adds the final bonus. The stable descending order determines both upgrade order and the first deferred candidate.
 
-Every completed paid action spends gold before the next candidate is tested. When the first deferred candidate has a positive price, Homeland cancels the current `PURCHASE_TYPE_UNIT_UPGRADE` request and replaces it with that price. Its priority is 500 plus 100 per military-training flavor point, with that flavor counted fifty-fold at war. Any positive wartime flavor makes this the highest [savings request](acquisition.md#savings-and-investment); a zero flavor leaves it tied with the ordinary unit category. A deferred free upgrade leaves an existing request unchanged. When no candidate is deferred, the current source cancels only if no unit-upgrade request is recorded. An existing request can therefore remain.
+Every completed paid action spends gold before the next candidate is tested. When the first deferred candidate has a positive price, Homeland cancels the current `PURCHASE_TYPE_UNIT_UPGRADE` request and replaces it with that price. Its priority is 500 plus 100 per military-training flavor point, with that flavor counted fifty-fold at war. Any positive wartime flavor makes this the highest [savings request](acquisition.md#savings-and-investment); a zero flavor leaves it tied with the ordinary unit category. A deferred free upgrade leaves an existing request unchanged. When there is no candidate, or no candidate is deferred, Homeland cancels the request so other purchases can use the gold.
 
 ## Replacement state
 
