@@ -167,7 +167,7 @@ For a new desktop or headless VP64 game, [stage the scorer](../../../civ5-dll/bu
 }
 ```
 
-Prince still sets bonuses and rules. Both sides use Deity limits for native combat and support searches. To keep a summary and detailed logs on headless, add `"retention": { "logs": true }`. Check for `settings.requested.tacticalSearchDifficulty` equal to `"HANDICAP_DEITY"` and `settings.requested.tacticalDecoder` equal to `"outcome"` in the summary and `decoder=row-outcome temperature=1` in the scorer ready line in `TacticalInference.log`.
+Prince still sets bonuses and rules. Both sides use Deity limits for native combat and support searches. To keep a summary and detailed logs on headless, add `"retention": { "logs": true }`. Check for `settings.requested.tacticalSearchDifficulty` equal to `"HANDICAP_DEITY"` and `settings.requested.tacticalDecoder` equal to `"outcome"` in the summary and `decoder=outcome temperature=1` in the scorer ready line in `TacticalInference.log`.
 
 At each step, `"outcome"` considers the most likely actions covering 90% of the adjusted probability and chooses the best predicted outcome. Add `"tacticalTemperature": 1.3` to let it consider more actions, or use a value below 1 to narrow the choice. It still picks deterministically and walks one plan.
 
