@@ -75,7 +75,7 @@ An attack forecast counts Great Generals, Great Admirals and siege towers (units
 | Source | Counted when |
 | --- | --- |
 | Any great general, admiral or siege tower | Its aura covers the attack from its planned plot. A killed or captured provider stops counting. |
-| Our first general, admiral and siege tower in the search (`SSupportSlots`) | It can still reach a tile whose aura covers the attack this turn. These are the units [support placement](overview.md#support-placement) moves. |
+| The general, admiral and siege tower the search chose to move (`SSupportSlots`) | It can still reach a tile whose aura covers the attack this turn. See [support placement](overview.md#support-placement) for the choice. |
 
 A general or admiral is measured to the tile the attack is made from, and a siege tower to the city, at half strength on the edge of its range. Enemy support is never assumed to move, and aircraft get no assumed support.
 
