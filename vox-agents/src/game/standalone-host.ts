@@ -402,8 +402,9 @@ export class StandaloneHost {
       // Killing the Wine wrapper alone can leave the game running in the prefix.
       child.kill('SIGKILL');
       void stopWineGame(this.wine).catch(() => undefined);
-    } else if (!child.kill()) {
-      return false;
+    } else {
+      // Windows can refuse termination while the process is already exiting. Wait for close either way.
+      child.kill();
     }
     const bound = this.portable ? 3 * wineCommandTimeoutMs : 5000;
     await Promise.race([this.exited, delay(bound, undefined, { ref: false })]);
@@ -423,7 +424,9 @@ export class StandaloneHost {
       return;
     }
     void Promise.resolve().then(requestClose).catch(error => logger.debug('VP64 close request disconnected', error));
-    await Promise.race([this.exited, delay(10000, undefined, { ref: false })]);
+    // Native VP64 can spend more than ten seconds releasing game databases and GPU resources after victory.
+    const graceMs = this.portable ? 10000 : 60000;
+    await Promise.race([this.exited, delay(graceMs, undefined, { ref: false })]);
     if (this.child === child && !await this.killGame()) throw stopFailure ?? new Error('VP64 failed to exit');
     if (stopFailure) throw stopFailure;
     await this.discardSnapshot();

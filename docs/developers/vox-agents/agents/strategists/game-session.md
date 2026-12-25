@@ -407,7 +407,7 @@ A failed attempt releases its claim and keeps its local files for inspection. Na
 
 ## Crash recovery
 
-`VoxCivilization` checks the desktop Civ V process ID every three seconds. It reports an exit after three consecutive checks fail to find the process. A successful check resets the count. The standalone host listens for its child process to exit directly.
+`VoxCivilization` checks the desktop Civ V process ID every three seconds. It reports an exit after three consecutive checks fail to find the process. A successful check resets the count. The standalone host listens for its child process to exit directly. On Windows it allows up to 60 seconds for a graceful shutdown, then requests termination and waits up to five more seconds for confirmation. Without confirmation the game remains unpublished.
 
 When the DLL disconnects, the session gives the game three minutes (`reconnectTimeoutMs`) to come back. Only `DLLConnected` ends the deadline. A bridge reconnect or `GameSwitched` alone does not, since MCP still has setup to finish. A newer disconnect replaces the deadline, and a process exit or shutdown cancels it.
 

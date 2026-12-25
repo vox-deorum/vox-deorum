@@ -507,6 +507,40 @@ describe('StandaloneHost', () => {
     expect(existsSync(dir)).toBe(false);
   });
 
+  it('lets a slow native game exit after 15 seconds without forcing termination', async () => {
+    await host.startGame('StartGame.lua');
+    vi.mocked(delay).mockImplementation(async ms => {
+      if (ms! > 15000) child.emit('close', 0);
+    });
+    await host.close(async () => undefined);
+    expect(child.kill).not.toHaveBeenCalled();
+  });
+
+  it('waits for a retained game to close when Windows refuses termination', async () => {
+    host = new StandaloneHost(retentionDefaults);
+    await host.startGame('StartGame.lua');
+    vi.mocked(delay).mockResolvedValueOnce(undefined);
+    vi.mocked(child.kill).mockImplementationOnce(() => {
+      setImmediate(() => child.emit('close', 0));
+      return false;
+    });
+    try {
+      await host.close(async () => undefined);
+      expect(child.kill).toHaveBeenCalledOnce();
+      expect(existsSync(snapshot().dir)).toBe(false);
+    } finally {
+      await host.discardGameFiles();
+    }
+  });
+
+  it('keeps the snapshot when termination was refused and the game never closed', async () => {
+    await host.startGame('StartGame.lua');
+    vi.mocked(child.kill).mockReturnValueOnce(false);
+    vi.mocked(delay).mockResolvedValue(undefined);
+    await expect(host.close(async () => undefined)).rejects.toThrow(/failed to exit/);
+    expect(existsSync(snapshot().dir)).toBe(true);
+  });
+
   it('bounds an unresponsive close request by killing the child', async () => {
     await host.startGame('StartGame.lua');
     vi.mocked(delay).mockResolvedValue(undefined);
