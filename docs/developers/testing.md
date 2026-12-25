@@ -157,6 +157,14 @@ The game check needs Windows, the matching [Release gamecore and server](civ5-dl
 
 For a scripted check use `launchOwner` in `scripts/tests/isolated-check-helpers.mjs`. Wait for addresses over the retained child channel, then subscribe to MCP before connecting. Wait for `GameSwitched` and verify the live game and Bridge pairing before issuing commands. Close your client and call `stopOwner` in cleanup. It allows 210 seconds before terminating that owner.
 
+### VP64 inference startup
+
+After the same Release build, run **`sloth run vd-isolated-inference`** in a worker copy with no staged `temp/vp64/release/bin/inference` folder. Leave the mod decoder override unset. Keep both checkouts free of other builds and games during the check.
+
+The local Windows machine also needs a DirectML GPU, Git Bash, CMake, the sibling VDRL checkout with its [simulator toolchain and Python export dependencies](../../../vox-deorum-rl/docs/clients/inference.md#stage-for-vp64), and the shared headers, Python packages and DirectML DLLs under `F:/vox-deorum/vox-deorum-rl/build/vp64-runtime`.
+
+The check builds the scorer and runtime targets in the worker copy, exports a tiny synthetic policy and stages it beside the Release server. Each Duel stops at the first scorer ready line in `TacticalInference.log` (four-minute startup limit per launch). Expect width eight with `beamSelection=quality-diversity`, then `beamSelection=quality` with an explicit width-eight override. The check removes its temporary package and configs without deploying.
+
 Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. Keep Sloth jobs sequential in one copy. The combined check owns its concurrent launches.
 
 ### Game data comparison

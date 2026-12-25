@@ -13,7 +13,7 @@ const entries = new Map([
 ]);
 
 /** Prepare the Windows launch. */
-export async function bootstrap(args) {
+export async function bootstrap(args, onInstance) {
   const rebuild = args.includes('--rebuild');
   const skip = args.includes('--no-build');
   if (skip && rebuild) throw new Error('Choose either --no-build or --rebuild.');
@@ -33,6 +33,7 @@ export async function bootstrap(args) {
   reclaimInstances(install);
   const headless = mode === 'strategist' && rest.includes('--headless');
   Object.assign(process.env, createInstance(install, headless).env);
+  onInstance?.(process.env.VD_INSTANCE_DIR);
   delete process.env.VD_LOAD_SAVE;
   delete process.env.VOX_SHUTDOWN_URL_FILE;
   process.env.VD_LAUNCH_MODE = headless ? 'headless' : mode;

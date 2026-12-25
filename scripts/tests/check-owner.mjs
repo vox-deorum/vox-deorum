@@ -13,7 +13,8 @@ if (desktop) {
   const { startWebServer } = await import('../../vox-agents/dist/web/server.js');
   await startWebServer();
 } else {
-  await bootstrap(['strategist', '--headless', ...process.argv.slice(2)]);
+  // Give the parent ownership evidence even if a service fails before discovery.
+  await bootstrap(['strategist', '--headless', ...process.argv.slice(2)], dir => process.send({ dir }));
 }
 const services = await import('../../vox-agents/dist/agents/runtime/services.js');
 const { processManager } = await import('../../vox-agents/dist/agents/runtime/process-manager.js');
