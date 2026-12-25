@@ -190,7 +190,7 @@ At each step, `"outcome"` considers the most likely actions covering 90% of the 
 
 To play an exported beam selection, enable tactical inference and omit all three decoder fields. Leave the mod decoder option unset too. To override the package instead, set `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 8` in the game block. Beam keeps up to eight promising partial plans at each step and compares completed plans separately. Width 1 follows outcome. The summary and checkpoint keep explicit settings; for either route, check `TacticalInference.log` for `decoder=outcome-beam candidates=8 temperature=1 batchAPI=1` and a [successful batch](../../../civ5-dll/building.md#optional-tactical-scorer).
 
-The two routes differ for a package exported from a [quality-diversity winner](../../../../../../vox-deorum-rl/docs/clients/inference.md#exported-decoder). With no override it plays width 8 with quality-diversity, and the ready line ends with `beamSelection=quality-diversity`. With the override above, or the mod option, the same package plays width 8 with quality, and the line ends with `beamSelection=quality`.
+A [quality winner](../../../../../../vox-deorum-rl/docs/clients/inference.md#exported-decoder) plays with `beamSelection=quality` when left alone. A launch or mod override choosing `outcome-beam` uses `beamSelection=quality-diversity`.
 
 The two games keep Rome and the Zulu on the same starts. Each gets config slot 0 once. Everyone runs the operational loop. Only major AI players marked `true` try learned search. Players marked `false`, unmarked players and city-states use native search. With no player settings, the global rules below apply.
 

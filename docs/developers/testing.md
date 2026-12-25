@@ -163,7 +163,7 @@ After the same Release build, run **`sloth run vd-isolated-inference`** in a wor
 
 The local Windows machine also needs a DirectML GPU, Git Bash, CMake, the sibling VDRL checkout with its [simulator toolchain and Python export dependencies](../../../vox-deorum-rl/docs/clients/inference.md#stage-for-vp64), and the shared headers, Python packages and DirectML DLLs under `F:/vox-deorum/vox-deorum-rl/build/vp64-runtime`.
 
-The check builds the scorer and runtime targets in the worker copy, exports a tiny synthetic policy and stages it beside the Release server. Each Duel stops at the first scorer ready line in `TacticalInference.log` (four-minute startup limit per launch). Expect width eight with `beamSelection=quality-diversity`, then `beamSelection=quality` with an explicit width-eight override. The check removes its temporary package and configs without deploying.
+The check builds the scorer and runtime targets in the worker copy, exports a tiny synthetic policy and stages it beside the Release server. Each Duel stops at the first scorer ready line in `TacticalInference.log` (four-minute startup limit per launch). Expect width eight with `beamSelection=quality`, then `beamSelection=quality-diversity` with an explicit width-eight override. The check removes its temporary package and configs without deploying.
 
 Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. Keep Sloth jobs sequential in one copy. The combined check owns its concurrent launches.
 

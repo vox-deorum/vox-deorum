@@ -1,4 +1,4 @@
-"""Build the worker's scorer and stage a synthetic diversity package in a new scratch folder."""
+"""Build the worker's scorer and stage a synthetic quality beam package in a new scratch folder."""
 
 from pathlib import Path
 import subprocess
@@ -32,7 +32,7 @@ checkpoint = work / "model.pt"
 save(checkpoint, model, [], {})
 payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
 payload["outcome_selection"] = dict(arm="outcome-beam", candidates=8, temperature=1.0,
-                                    beamSelection="quality-diversity")
+                                    beamSelection="quality")
 torch.save(payload, checkpoint)
 export(checkpoint, work / "policy", [Capacity(128, 512, 4, 64, 128, 32, 8, 32)])
 stage_inference(work, inference_inputs(build_dir / "simulator/vox_scorer.dll",

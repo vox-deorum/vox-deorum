@@ -102,8 +102,8 @@ try {
     execFileSync('python', ['-B', join(import.meta.dirname, 'stage-inference.py'), work],
       { cwd: resolve(root, '../vox-deorum-rl'), stdio: 'inherit' });
     await cp(join(work, 'inference'), target, { recursive: true });
-    await play('quality-diversity', {});
-    await play('quality', { tacticalDecoder: 'outcome-beam', tacticalCandidates: 8 });
+    await play('quality', {});
+    await play('quality-diversity', { tacticalDecoder: 'outcome-beam', tacticalCandidates: 8 });
   } finally {
     await rm(work, cleanup);
   }
