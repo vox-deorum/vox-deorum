@@ -124,6 +124,8 @@ The three decoder fields are checked by the game instead. Before launch, Vox Deo
 | `"tacticalDecoder": "greedy", "tacticalTemperature": 1` | `tacticalTemperature is unavailable for greedy` |
 | `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 2.5` | `tacticalCandidates must be a positive 32-bit unsigned integer` |
 
+vox-deorum-rl owns the decoder names, limits and defaults, described in its [decoder guide](../../../../../../vox-deorum-rl/docs/execution/policy/decoders.md#decoders). The gamecore builds with an installed copy of those rules, and Vox Deorum keeps no decoder list of its own.
+
 A refused request saves none of the tactical settings. Only the VP64 gamecore accepts a decoder field. Update Vox Deorum and the gamecore together: a mismatched pair refuses the tactical settings and stops the session.
 
 The run summary and recovery keep only the fields you wrote. The values actually in play, including defaults, are on the `Tactical scorer ready:` line in `TacticalInference.log`, for example `decoder=outcome temperature=1`.
