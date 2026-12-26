@@ -23,10 +23,13 @@ const historyTurns = 30;
 /**
  * Drop events already listed for an earlier player, so an event shared by the source and a subject
  * appears once. Turns left without events are removed; `seen` carries the keys across players.
+ * Entries that are not event lists, such as the `_markdownConfig` rendering hint the MCP tool
+ * wrapper attaches to the result, are skipped.
  */
-function dropSeenEvents(events: Record<string, unknown[]>, seen: Set<string>): Record<string, unknown[]> {
+function dropSeenEvents(events: Record<string, unknown>, seen: Set<string>): Record<string, unknown[]> {
   const kept: Record<string, unknown[]> = {};
   for (const [turn, list] of Object.entries(events)) {
+    if (!Array.isArray(list)) continue;
     const fresh = list.filter(event => {
       const key = `${turn}:${JSON.stringify(event)}`;
       if (seen.has(key)) return false;
@@ -184,7 +187,7 @@ export class DiplomaticAnalyst extends Analyst {
       const events = results[index];
       return isFailedToolResult(events) || !events || typeof events !== "object"
         ? { PlayerID: playerID, status: "unavailable" }
-        : { PlayerID: playerID, status: "available", events: dropSeenEvents(events as Record<string, unknown[]>, seen) };
+        : { PlayerID: playerID, status: "available", events: dropSeenEvents(events as Record<string, unknown>, seen) };
     });
     const reportMessage = {
       role: "user" as const,

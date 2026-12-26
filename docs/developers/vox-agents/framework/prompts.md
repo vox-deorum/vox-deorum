@@ -83,7 +83,7 @@ Restrict tools before the first step through `getRunTools` when possible. For ex
 
 ## Reminders
 
-`appendReminder` in `src/agents/prompts/reminders.ts` adds a user message unless identical text is already last.
+`appendReminder` in `src/agents/prompts/reminders.ts` adds a user message unless identical text is already in place. The message goes last, except when the conversation closes with system messages, such as the hint a live envoy ends with. Then it goes right before them, because Anthropic rejects a request in which a user message follows a system message that comes after the first user message.
 
 | Reminder | Trigger | Builder |
 | --- | --- | --- |

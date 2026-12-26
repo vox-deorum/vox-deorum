@@ -137,6 +137,16 @@ describe('DiplomaticAnalyst evaluation', () => {
     ]);
   });
 
+  it('should skip the rendering hint the tool wrapper attaches to the event history', async () => {
+    const { context, parameters, callTool } = setup();
+    callTool.mockImplementation(async (name: string) => name === 'get-diplomatic-events'
+      ? { '4': ['recent event'], _markdownConfig: { configs: [{ format: 'Turn {key}' }] } }
+      : { Success: true });
+    const messages = await analyst.getInitialMessages(parameters, input, context);
+    expect(JSON.parse(messages.at(-1).content).diplomaticHistory[0])
+      .toEqual({ PlayerID: 1, status: 'available', events: { '4': ['recent event'] } });
+  });
+
   it('should preserve 4000 content characters and the full memo allowance without subject prefixes', async () => {
     const { context, parameters, callTool } = setup();
     await analyst.executeEvaluation(parameters, { ...input, Content: 'X'.repeat(4100), Memo: 'M'.repeat(600) }, context, { messages: [] }, {});
