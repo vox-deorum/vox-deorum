@@ -69,7 +69,7 @@ Each family supplies its successful completion rule and additional abort checks:
 | Merchant delegation | The merchant reaches any plot owned by the target city-state owner and issues a legal city-state purchase or trade mission. | It can move to an adjacent trade-valid plot and retry; no valid mission plot aborts. |
 | Diplomat delegation | The diplomat reaches any plot owned by the target city-state owner and issues a legal trade mission. | It can move to an adjacent trade-valid plot and retry; no valid mission plot aborts. |
 | Concert tour | The musician reaches any plot owned by the target owner and issues a legal one-shot tourism mission. | It can move to an adjacent tourism-valid plot and retry; no valid mission plot aborts. |
-| Nuclear | A recruited nuclear unit can move, can legally strike the target, and issues the nuclear mission. | It has no Gathering or Moving phase. If setup cannot fire, its next Tactical operation-movement pass has no air-army movement handler, so `DoTurn` returns false and cleanup records `AI_ABORT_KILLED`. |
+| Nuclear | A recruited nuclear unit can move, can legally strike the target, and issues the nuclear mission. | It has no Gathering or Moving phase. The air army's `Move` does nothing, and each operation pass retries firing until it can fire. It aborts when the target plot is no longer owned by the designated enemy, on the 42-turn timeout, or by cancellation; if setup assigns no unit, it aborts with `AI_ABORT_NO_UNITS`. |
 | Carrier group | Never through ordinary deployment. | It stays in Moving and retargets until the carrier is projected to die next turn, its carrier slot is lost, no deployment or fallback target remains, or another abort rule applies. It has no normal timeout. |
 
 Civilian missions require remaining movement. Arrival alone leaves the operation at At Target until it can perform its mission or an abort check ends it.
@@ -102,7 +102,7 @@ Move tags record work this turn. Persistent operations, Army IDs, directives, an
 
 ## Tactical-to-Homeland handoff
 
-Tactical AI retains a unit only while a later pass can use it. Routine Homeland recruitment accepts movable, unprocessed military units with no Army ID.
+Tactical AI retains a unit only while a later pass can use it. Routine Homeland recruitment accepts movable, unprocessed units with no Army ID, including civilians.
 
 | Unit kind | Owner this turn | Later handling |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ Tactical AI retains a unit only while a later pass can use it. Routine Homeland 
 | Independent combat, ranged, or combat-support unit | Tactical AI | Homeland AI receives it when Tactical leaves it unprocessed with movement. |
 | Explorer | Homeland AI | Tactical eligibility excludes land and sea explorer roles. |
 | Ordinary civilian | Homeland AI | A role action, safety response, or escorted civilian operation supplies its work. |
-| Combat-ready aircraft | Tactical AI | Homeland can rebase aircraft Tactical AI retains. |
+| Combat-ready aircraft | Tactical AI | Tactical keeps the aircraft unless `ShouldRebase` is true; only aircraft that should rebase go to Homeland AI. |
 | Carrier or nuclear operation member | Persistent operation | Specialized operation logic provides target and formation behavior. |
 | Automated human unit | Homeland automation | Normal AI operations and ordinary Tactical recruitment leave it to automation. |
 

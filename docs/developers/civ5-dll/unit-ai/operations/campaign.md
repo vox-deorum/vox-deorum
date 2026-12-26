@@ -15,17 +15,19 @@ Target and muster persist separately. [Organization](organization.md) owns membe
 
 ## Campaign families
 
-`CvMilitaryAI::UpdateOperations` reviews wars, threatened cities, attack candidates, and available forces before unit movement. Each operation family supplies its own creation test and initial destination.
+`CvMilitaryAI::UpdateOperations` runs for major civilizations only. It reviews wars, threatened cities, attack candidates, and available forces before unit movement. Each operation family supplies its own creation test and initial destination.
 
 | Family | Creation input | Initial target and muster |
 | --- | --- | --- |
 | City attack | Reachable, scored enemy city with a land, naval, or combined approach. | The chosen path sets the city target and muster city. Naval and combined approaches use adjacent water plots. |
 | Pillage enemy | Wartime offensive request with sufficient forces. | Best border-zone enemy city by worked luxury and strategic resources; compatible nearby friendly city for muster. |
-| Rapid response | Threatened land city or a nearby enemy land force during defense review. | Threatened city at war declaration, otherwise the selected enemy plot; the army seeks a blocking position. |
+| Rapid response | Threatened land city or a nearby enemy land force during defense review. | Threatened city at war declaration, otherwise the city owning the selected enemy plot; the army seeks a blocking position. |
 | City defense | Threatened land city in an enemy-dominated tactical zone. | The threatened city is target and initial destination. |
 | Naval superiority | Threatened coastal city with an adjacent reachable water plot. | Friendly coastal water for muster and water beside the threatened city for target. |
 | Nuclear attack | Available nuclear unit and a successful launch decision. | Best eligible enemy city in range; the selected unit's plot is muster. |
 | Carrier group | Unassigned carrier that does not need healing. | Suitable deployment zone, or its current plot or adjacent coastal water when it begins in a city. |
+
+During the strategic review, `CheckLandDefenses` creates rapid response and city defense, and `CheckSeaDefenses` creates naval superiority, only when the war state is troubled, defensive or nearly defeated; a city-state enemy is treated as offensive. At a war declaration, `SetupInstantDefenses` starts rapid response and naval superiority for the most threatened land and coastal cities regardless of war state.
 
 ### Attack targets
 
@@ -49,7 +51,7 @@ The lists feed these decisions:
 | --- | --- |
 | `RequestCityAttack` | Creating [city attack operations](#city-attacks-and-muster). |
 | `HavePreferredAttackTarget`, `IsPreferredAttackTarget` | Diplomacy AI war, peace, and war-bribe decisions; the offensive weight in [army sizing](../production/military.md#land-force-demand); [zone value](../tactics/targets-and-postures.md#zone-order) in tactics; and whether units pillage an enemy city's tiles. |
-| `IsExposedToEnemy` | Diplomacy AI war and peace decisions, Homeland AI patrol targets, and the defensive weight in army sizing. |
+| `IsExposedToEnemy` | Diplomacy AI war and peace decisions, Homeland AI patrol targets, the Tactical AI city garrison passes, and the defensive weight in army sizing. |
 
 ### City attacks and muster
 
@@ -57,15 +59,15 @@ Diplomacy can request a city attack while preparing for war, while war state gat
 
 City attacks therefore choose the muster city with the target. Every own city is tested as a path origin, so the muster city is the best launching point for that target, not necessarily the nearest city.
 
-Other families use the closest compatible friendly coastal city for naval work, the closest own city within target range for land work without a precomputed path, the target plot for rapid response, or the selected nuclear unit's plot. A naval city attack against a non-coastal target substitutes a compatible own-and-enemy coastal city pair. During recruitment and gathering, the muster point can move to the army's center of mass so late members head toward the assembled army. Only the city that owns the muster plot can accept the operation's production request. See [formation requests and commitments](../production/military.md#formation-requests-and-commitments).
+Other families use the closest compatible friendly coastal city for naval work, the closest own city within 23 plots that has access to the target's landmass for land work without a precomputed path (including rapid response), or the selected nuclear unit's plot. A naval city attack against a non-coastal target substitutes a compatible own-and-enemy coastal city pair. During recruitment and gathering, the muster point can move to the army's center of mass so late members head toward the assembled army. Only the city that owns the muster plot can accept the operation's production request. See [formation requests and commitments](../production/military.md#formation-requests-and-commitments).
 
 ## Nuclear campaigns
 
-Nuclear weapons use a specialized stockpile and launch decision. The `MILITARYAISTRATEGY_NEED_NUKE` [strategy flag](../concepts.md#strategy-flags) keeps nuclear production attractive while stock is below the player's nuclear flavor target, except in no-nukes games. The Nuclear Gandhi override keeps the strategy active.
+Nuclear weapons use a specialized stockpile and launch decision. The `MILITARYAISTRATEGY_NEED_NUKE` [strategy flag](../concepts.md#strategy-flags) keeps nuclear production attractive while nuclear unit stock is below a third of the player's `FLAVOR_NUKE` flavor (personality plus grand strategy). No-nukes games disable it; otherwise the Nuclear Gandhi override keeps the strategy active.
 
 `CvMilitaryAI::DoNuke` considers war enemies. It can launch immediately when the AI is losing badly, and major civilizations can respond to a nuclear exchange. Otherwise a diplomacy flavor-based roll is available only when the enemy is threatening enough, relations are hostile, or victory pressure is high. City-states use only the losing-badly path.
 
-A nuclear attack pairs owned nuclear units with enemy cities in range. It avoids cities about to fall and cities originally owned by the attacker, rewards enemy military and economic value, penalizes friendly and neutral collateral damage, and avoids repeat fallout. The best positive target becomes the operation target. The operation fires directly from recruiting: it clears movable friendly units from the blast radius, issues the nuclear mission, and completes. Nuclear units bypass Tactical recruitment and the [tactical simulation](../simulation/overview.md).
+A nuclear attack pairs owned nuclear units with enemy cities in range. It avoids cities about to fall and cities originally owned by the attacker, rewards enemy military and economic value, penalizes friendly and neutral collateral damage, and avoids repeat fallout. The best positive target becomes the operation target. The operation can fire during setup; if it cannot fire yet, it retries on each operation pass until it can fire and then completes (see [nuclear attack stages](stages.md#nuclear-attacks)). When it fires, it moves movable friendly units out of the blast radius when possible and issues the nuclear mission. Nuclear units bypass Tactical recruitment and the [tactical simulation](../simulation/overview.md).
 
 ## Target lifecycle
 
@@ -100,7 +102,7 @@ flowchart TD
 | Nuclear attack | Keeps the city while enemy-owned; otherwise aborts. |
 | Pillage | Replaces the target with the best valid border-city resource target, or aborts. |
 | Naval superiority | Uses the shortest valid water path among the three highest-ranked threatened coastal cities, or aborts. |
-| Rapid response | Replaces a target more than five plots from the strongest visible enemy land cluster near the homeland. |
+| Rapid response | Replaces a target more than five plots from the strongest visible enemy land cluster near the homeland; aborts with `AI_ABORT_NO_TARGET` when no visible enemy cluster is near the homeland. |
 | Carrier group | Ranks suitable zones on the carrier's landmass, then falls back to friendly coastal water or aborts. |
 
 Pillage and naval-superiority operations accept any valid replacement immediately. A carrier also aborts when it is projected to die next turn or loses its required formation slot.
@@ -115,7 +117,7 @@ An operation can abort for an invalid target, strategic or diplomatic cancellati
 | Member leaves after recruiting | Aborts when filled formation slots fall below half the formation's original required formation slots. |
 | No step path | Combat army movement records `AI_ABORT_LOST_PATH`. |
 | Dangerous waypoint | A prepared army's next waypoint fails `IsWaypointTooDangerous` while the army is moving, and the operation records `AI_ABORT_TOO_DANGEROUS`. |
-| Strategic review | Cancels for forced peace, an unattacked opponent, a vanished threatened-city list for a domain, or a defensive war-state pullback. |
+| Strategic review | Cancels all land and sea military operations for forced peace; cancels offensive operations against an opponent not at war and unable to declare war, or on a defensive war-state pullback; and cancels defensive operations when the threatened-city list for a domain is empty. |
 
 An improving tactical zone alone does not cancel a city-defense operation. It still uses the shared deployment completion rule. Released members and their temporary reserve exclusion are covered by [membership and release](organization.md#membership-and-release).
 

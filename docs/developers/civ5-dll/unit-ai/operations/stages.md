@@ -67,14 +67,18 @@ Nuclear attacks use a specialized setup path and skip Gathering, Moving, and At 
 ```mermaid
 flowchart LR
     S[Choose target and<br/>nuclear-unit muster plot] --> R[Specialized setup assignment<br/>unassigned nuclear unit on muster plot]
-    R -->|unit can move and strike| N[Fire nuclear mission]
+    R -->|unit assigned| C{Unit can move and<br/>strike target?}
+    R -->|no unit assigned| A[Aborted]
+    C -->|yes| N[Fire nuclear mission]
     N --> F[Finished]
-    R -->|launch unavailable during setup| A[End without firing<br/>on next operation pass]
+    C -->|no| W[Next operation pass<br/>retries firing]
+    W --> C
+    W -->|target lost, timeout,<br/>or cancellation| A
     F --> L[Release member]
     A --> L
 ```
 
-The normal path recruits and fires during setup. Nuclear armies have no ordinary movement phase, so an operation that cannot launch does not wait and retry through Gathering or Moving.
+Setup assigns a nuclear unit and tries to fire immediately. Nuclear armies have no ordinary movement phase: `Move` does nothing for an `ARMY_TYPE_AIR` army, and each operation pass retries `CheckTransitionToNextStage` until the unit can fire or the operation aborts. It finishes successfully by issuing the nuclear mission, or aborts when the target plot is no longer owned by the designated enemy, on the 42-turn timeout, or by cancellation. If setup assigns no unit, it aborts with `AI_ABORT_NO_UNITS`.
 
 ### Carrier groups
 
