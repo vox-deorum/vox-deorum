@@ -8,15 +8,15 @@ The pathfinder in `CvAStar.cpp` serves combat search and other AI movement. Call
 
 | Policy | Effect |
 | --- | --- |
-| Abort in danger | Rejects unsafe near-term stops and increases combat danger costs. Civilians use stricter limits. |
+| Abort in danger | Rejects unsafe near-term stops and increases combat danger costs. Civilians use stricter limits. A move under way is also cancelled before it steps onto a dangerous turn end short of the destination. |
 | Stop for a new enemy | Interrupts movement when an additional enemy becomes visible, allowing re-planning. |
-| Safe embarkation | Allows embarkation only onto a zero-danger plot. |
+| Safe embarkation | Rejects ending a turn embarked on a plot with any danger. |
 | Ignore danger | Removes danger costs from searches that are themselves computing danger. |
 | Approximate target | Accepts a plot near the target, optionally only in the unit's native domain. |
-| Avoid enemy territory | Refuses enemy-owned plots unless the unit already stands there. |
+| Avoid enemy territory | Refuses plots owned by players at war with the unit's owner. The flag is dropped for the whole search when the unit already stands in such a plot. |
 | Maximize exploration | Prefers steps that reveal unseen plots. |
 | Assume the map is revealed | Lets the AI recognize dead ends in unexplored terrain. |
-| Selective zone-of-control exception | Ignores control from enemies the simulation has already planned to kill. |
+| Selective zone-of-control exception | Ignores control from enemies the simulation has already planned to kill, and treats their plots as empty of enemies. |
 | Hypothetical reachability | Can ignore control, enemies, or stacking to answer questions such as where an enemy could reach. |
 
 Other flags cover no embarkation, no ocean, worker visibility, escorted-civilian stacking, and canal planning.
@@ -25,9 +25,7 @@ The open list orders nodes by total cost, then heuristic cost. `PrNodeIsBetter` 
 
 ### Reachable plots
 
-A **reachable-plots query** runs pathfinding without a destination. It returns every plot reachable within the caller's turn and remaining-movement limits, subject to the supplied policy. Combat search uses these plots as movement candidates; danger evaluation and army contact checks use the same mechanism with their own policies.
-
-When a simulated kill frees a plot, subsequent queries can ignore that dead unit's zone of control.
+A **reachable-plots query** runs pathfinding without a destination. It returns each plot where a move may finish within the caller's turn and remaining-movement limits, subject to the supplied policy. For a ready melee unit these include attack targets. Plots a unit can only pass through are left out. Combat search uses these plots as movement candidates; danger evaluation and army contact checks use the same mechanism with their own policies.
 
 Tactical scoring also needs the number of steps from each plot to the target. `UpdatePlotDistanceToTarget` calls `FillSimplePlotDistances` to write land and sea distances directly into separate columns of the same table. The search visits plots in breadth-first order because each step has the same cost and eligibility depends only on the plot.
 
@@ -35,7 +33,7 @@ Move scoring needs exact distances across the whole reachable area. After a succ
 
 ### Danger in path cost
 
-For AI units, end-of-turn path cost penalizes risky water, foreign or unowned territory, poor terrain, and unknown plots. Its main cost is projected danger relative to current health. High-danger stops in the near future cost more; later stops matter less because they will be re-planned. Civilians and embarked units receive stronger penalties and can be rejected outright by the abort-in-danger policy.
+For AI units, end-of-turn path cost penalizes risky water, foreign or unowned territory, poor terrain, and unknown plots. Its main cost is projected danger relative to current health. High-danger stops in the near future cost more; later stops matter less because they will be re-planned. Civilians, embarked units and explorers receive stronger penalties, and abort-in-danger rejects their stops at lower danger than it does for combat units. The requested destination adds none of these costs, although abort-in-danger and safe embarkation can still reject it.
 
 ### Recursion boundary
 

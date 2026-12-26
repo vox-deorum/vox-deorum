@@ -65,11 +65,11 @@ These units of an AI player are never recruited into the current-turn pool, so n
 | Delayed-death unit | It is about to be removed. |
 | Aircraft that should rebase | Homeland AI owns it this turn (see [air operations](air.md)). |
 
-These units are in the pool but are skipped by [striking-distance recruitment](#who-a-zone-attack-recruits), so zone attacks and city capture leave them out. Other searches can still include them:
+[Striking-distance recruitment](#who-a-zone-attack-recruits) skips these units, so zone attacks and city capture leave them out. Other searches can still include them:
 
 | Unit | Why zone attacks skip it | Searches it can still enter |
 | --- | --- | --- |
-| Operation army member | It moves with its army. | Army contact unless prepared for Army March, and army gathering. |
+| Operation army member | It moves with its army, outside the current-turn pool. | Army contact unless prepared for Army March, and army gathering. |
 | Garrison already processed by the [early garrison pass](#garrisons) | It has taken its opportunity attack and holds the city. | Army contact earlier in the turn, or its own opportunity search before being processed. |
 | Unit processed by an earlier pass | Healing, an earlier engagement, or another move already used its turn. | Only the ones that ran before. |
 | Unit with nothing in reach | No target-driven pass selects it. | Reinforcement positioning, ranged opportunity searches, and Homeland AI's opportunity attacks. |

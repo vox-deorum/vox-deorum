@@ -70,7 +70,11 @@ Tactical and Homeland AI rebuild separate `m_CurrentTurnUnits` lists. Army membe
 | --- | --- |
 | Multi-turn targets and stage transitions | [Campaign](operations/campaign.md), [stages](operations/stages.md) |
 | Local targets, posture, or army movement | [Targets and postures](tactics/targets-and-postures.md), [movement](tactics/movement.md), [engagements](tactics/engagements.md) |
-| Battlefield command scheduling, recruitment and priorities | [Commands](commands/overview.md), [value](commands/value.md), [reinforcement](commands/reinforcement.md), [withdrawal](commands/withdrawal.md) |
+| Battlefield command scheduling and priorities | [Commands](commands/overview.md), [value](commands/value.md), [reinforcement](commands/reinforcement.md), [withdrawal](commands/withdrawal.md) |
+| Which units a command recruits | [Recruitment](commands/recruitment.md) |
+| Readiness checks and order execution | [Execution](commands/execution.md) |
+| Prepared army movement toward an operation | [Army March](commands/march.md) |
+| Command settings, records and source files | [Settings and reference](commands/reference.md) |
 | Coordinated combat plans and ranking | [Simulation](simulation/overview.md), [scoring](simulation/scoring.md) |
 | Aircraft control and coordinated air attacks | [Conventional air operations](tactics/air.md), [air search](simulation/air.md) |
 | Tactical flavor resolution and score effects | [Flavors](flavors/overview.md), [flavor scoring](flavors/scoring.md) |

@@ -79,7 +79,7 @@ Reserve scans pass unassigned units to `CvArmyAI::AddUnit`. The method fills the
 | Unit destruction | Remove the dead unit from its formation slot. |
 | Operation or army teardown | Release every member when an operation finishes or aborts, an army is destroyed or reset, or its formation changes. |
 | Pre-move army maintenance | Releases a member of an offensive operation that needs healing. Also releases a member outside gathering tolerance when repeated checkpoint estimates show no progress. |
-| Tactical healing | Split a wounded member from a non-civilian army so it can heal independently, except while the army is waiting for reinforcements. |
+| Tactical healing | Releases a wounded member from a non-civilian army so it can heal independently, except while the army is waiting for reinforcements. The heal pass reads the current-turn Tactical pool, so it reaches only a member still in that pool, such as one that joined after the pool was built. |
 | Escort replacement | Temporarily detach a blocked escort and place a suitable nearby defender in its slot. |
 | Upgrade | The Homeland upgrade pass temporarily detaches an army member, upgrades it, then places the replacement in the same slot when successful. |
 
