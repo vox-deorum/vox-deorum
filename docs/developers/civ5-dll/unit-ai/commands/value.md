@@ -276,6 +276,13 @@ With forecast readiness enabled, a checked fight scores **realizable damage + �
 | `M`, `R_t` | Target's maximum and remaining HP. |
 | `D_t` (**local damage on a unit**) | Available city fire plus attacks from the [local damage filter](recruitment.md#battlefield-estimate), both at [our roll](#damage-rolls). Cities that can hit the target and have not fired this turn go first, as in [execution](execution.md#fight-execution). Each unit's hit starts from the target's current state. Air strikes follow the same sweep and interception rules as [city attacks](#city-allowance-and-fall-share). Native's unit worth test from the [readiness check](execution.md#readiness-checks) excludes attacks with too much risk. At most three melee hits count, largest first with ties by unit ID, both in the projection and among units that can reach the target. |
 
+**Certain withdrawal.** `D_t` applies the search's [defender withdrawal rule](../simulation/scoring.md#defender-withdrawal) to each melee attacker. A blow the defender is certain to escape counts only its support fire and takes no retaliation, so support fire can still kill.
+
+- An adjacent attacker strikes from its current plot. A farther one strikes from the plot just before the target on its path this turn, or from its current plot when it has no such path.
+- Vox Populi allows one withdrawal a turn, so only one attacker loses its blow. Attackers that can strike this turn are chosen first, then the one that loses the least damage, with ties by lowest unit ID. The loss is the ordinary blow (0 if the unit worth test rejects it) minus the support fire. Without Vox Populi, every certain escape removes its blow.
+
+For example, a defender with 20 HP faces one swordsman whose blow would deal 30. With a retreat open, `D_t` is 0, or 8 with 8 support fire, so no kill is counted. With the last exit blocked, or the withdrawal already used, `D_t` is 30. With two such swordsmen in Vox Populi, one blow still counts.
+
 **One target at each damage level.** Worth 700, `M = 100`, cityless zone, no other terms.
 
 | `R_t` | `D_t` | `k_t` | `K_t` | Term `K_t / Z_T` | Priority `θ × term` |
