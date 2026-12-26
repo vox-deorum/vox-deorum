@@ -22,6 +22,18 @@ function nestedValue(depth: number): unknown {
   return value;
 }
 
+/** A value wrapped in the given number of tables, every other one an object. */
+function mixedValue(depth: number): unknown {
+  let value: unknown = 1;
+  for (let level = 0; level < depth; level++) value = level % 2 ? [value] : { inner: value };
+  return value;
+}
+
+/** The numbers 1 to count, each a separate argument. */
+function numbers(count: number): unknown[] {
+  return Array.from({ length: count }, (_, index) => index + 1);
+}
+
 /** A failure answer whose message is the given length. */
 function failureAnswer(messageLength: number): object {
   return { success: false, error: { code: 'CALL_FAILED', message: 'x'.repeat(messageLength) } };
@@ -205,16 +217,154 @@ describe('Real Bridge Smoke', () => {
     });
   });
 
-  describe('external answers', () => {
+  describe('arguments and the Lua stack', () => {
+    /** The refusal of a call whose arguments do not fit the Lua stack. */
+    const noRoom = {
+      success: false,
+      error: { code: 'SERIALIZATION_ERROR', message: expect.stringMatching(/argument/i) }
+    };
+
+    /** Call the summarizing function with the given arguments. */
+    async function call(args: unknown[]): Promise<any> {
+      const response = await bridge.post('/lua/call').send({ function: 'realSmokeStack', args }).expect(200);
+      return response.body;
+    }
+
     beforeAll(async () => {
-      const registration = { name: 'realSmokeAnswer', url: callback.url, async: true, timeout: 5000 };
-      const registered = await bridge.post('/external/register').send(registration).expect(200);
-      expect(registered.body).toMatchObject({ success: true });
+      // The summary stays small, so these checks never depend on deep return conversion
+      await execute(`
+        Game.RegisterFunction("realSmokeStack", function(...)
+          realSmokeCalls = realSmokeCalls + 1
+          local values, count = {...}, select("#", ...)
+          local seen, ordered, depth, leaf = 0, 0, nil, nil
+          for index = 1, count do
+            local value = values[index]
+            if type(value) == "number" then
+              seen = seen + 1
+              if value == seen then ordered = ordered + 1 end
+            else
+              depth, leaf = 0, value
+              while type(leaf) == "table" do depth, leaf = depth + 1, leaf[1] or leaf.inner end
+            end
+          end
+          return { count = count, ordered = ordered, depth = depth, leaf = leaf }
+        end)
+      `);
+    });
+
+    beforeEach(async () => {
+      await execute('realSmokeCalls = 0');
+    });
+
+    it('runs a call with many arguments and a deeply nested one', async () => {
+      expect(await call([...numbers(200), mixedValue(30)])).toMatchObject({
+        success: true,
+        result: { count: 201, ordered: 200, depth: 30, leaf: 1 }
+      });
+      expect(await call(numbers(2))).toMatchObject({ success: true, result: { count: 2, ordered: 2 } });
+    });
+
+    it('refuses more arguments than Lua holds and runs nothing', async () => {
+      expect(await call(numbers(10_000))).toMatchObject(noRoom);
+      expect(await execute('return realSmokeCalls')).toBe(0);
+      expect(await call(numbers(2))).toMatchObject({ success: true, result: { count: 2, ordered: 2 } });
+    });
+
+    it('fails only the over-limit entry of a batch', async () => {
+      const calls = [numbers(2), numbers(10_000), numbers(3)]
+        .map((args) => ({ function: 'realSmokeStack', args }));
+      const response = await bridge.post('/lua/batch').send(calls).expect(200);
+
+      expect(response.body.result.results).toMatchObject([
+        { success: true, result: { count: 2 } },
+        noRoom,
+        { success: true, result: { count: 3 } }
+      ]);
+      expect(await execute('return realSmokeCalls')).toBe(2);
+    });
+
+    it('counts the space nesting needs after the arguments already pushed', async () => {
+      expect(await call([mixedValue(30), ...numbers(7950)])).toMatchObject({
+        success: true,
+        result: { count: 7951, ordered: 7950, depth: 30, leaf: 1 }
+      });
+      expect(await call([...numbers(7950), mixedValue(30)])).toMatchObject(noRoom);
+      expect(await execute('return realSmokeCalls')).toBe(1);
+      expect(await call(numbers(2))).toMatchObject({ success: true, result: { count: 2, ordered: 2 } });
+    });
+  });
+
+  describe('external answers', () => {
+    /** A second endpoint, slow enough for a queued callback to arrive while it is awaited. */
+    const slow = new MockExternalService();
+
+    beforeAll(async () => {
+      await slow.start();
+      for (const [name, url] of [['realSmokeAnswer', callback.url], ['realSmokeSlowAnswer', slow.url]]) {
+        const registration = { name, url, async: true, timeout: 5000 };
+        const registered = await bridge.post('/external/register').send(registration).expect(200);
+        expect(registered.body).toMatchObject({ success: true });
+      }
+      await execute(`
+        function realSmokeDescribe(result, message)
+          local depth = 0
+          while type(result) == "table" do depth, result = depth + 1, result[1] end
+          return { error = message, depth = depth, leaf = result }
+        end
+      `);
     });
 
     afterAll(async () => {
       callback.reset();
       await bridge.delete('/external/register/realSmokeAnswer').expect(200);
+      await bridge.delete('/external/register/realSmokeSlowAnswer').expect(200);
+      await slow.stop();
+    });
+
+    it('delivers a deeply nested result to a waiting call and a callback', async () => {
+      callback.setResponse({ success: true, result: nestedValue(30) });
+
+      expect(await execute('return realSmokeDescribe(Game.CallExternal("realSmokeAnswer"))'))
+        .toEqual({ depth: 30, leaf: 1 });
+
+      await execute(`
+        realSmokeReplies, realSmokeReply = 0, false
+        Game.CallExternal("realSmokeAnswer", function(result, message)
+          realSmokeReplies = realSmokeReplies + 1
+          realSmokeReply = realSmokeDescribe(result, message)
+        end)
+      `);
+      await expect.poll(() => execute('return { count = realSmokeReplies, reply = realSmokeReply }'), { timeout: 5000 })
+        .toEqual({ count: 1, reply: { depth: 30, leaf: 1 } });
+    });
+
+    it('refuses a deep result to a crowded waiting call and still delivers a queued callback', async () => {
+      const answer = { success: true, result: nestedValue(30) };
+      callback.setResponse(answer);
+      slow.setResponse(answer);
+      slow.setResponseDelay(300);
+
+      // The waiting call keeps its 7,950 arguments on the stack while it drains both answers
+      const outcome = await execute(`
+        realSmokeReplies, realSmokeReply = 0, false
+        Game.CallExternal("realSmokeAnswer", function(result, message)
+          realSmokeReplies = realSmokeReplies + 1
+          realSmokeReply = realSmokeDescribe(result, message)
+        end)
+        local values = {}
+        for index = 1, 7950 do values[index] = index end
+        local waited = realSmokeDescribe(Game.CallExternal("realSmokeSlowAnswer", unpack(values)))
+        return { waited = waited, count = realSmokeReplies, reply = realSmokeReply }
+      `);
+
+      expect(slow.getCallCount()).toBe(1);
+      expect(outcome).toEqual({
+        waited: { error: 'SERIALIZATION_ERROR', depth: 0 },
+        count: 1,
+        reply: { depth: 30, leaf: 1 }
+      });
+      expect(await execute('return realSmokeDescribe(Game.CallExternal("realSmokeAnswer"))'))
+        .toEqual({ depth: 30, leaf: 1 });
     });
 
     it.each(externalAnswers)('ends a waiting call and a callback for $name', async ({ answer, expected }) => {

@@ -254,6 +254,16 @@ A `lua_call` or `lua_execute` has the same limits as a result: its values and a 
 
 The reread stops at a payload nested more than 255 levels, keeping only the fields before it. The bridge therefore writes `id` and `type` first in each request it expects a reply to.
 
+### Lua stack room
+
+A message the DLL can read still has to fit the Lua stack, where values wait while they are handed to Lua. One Lua frame holds 8,000 slots, counting those already in use. An argument takes one slot, and each level of nonempty table takes two more while it is built. The length of a list or object adds nothing. The DLL reserves the slots before it pushes.
+
+- A `lua_call` whose arguments do not fit runs nothing and is answered with `SERIALIZATION_ERROR`. About 8,000 separate arguments reach the limit, or fewer when nested values follow them or a waiting script already fills part of the frame.
+- A synchronous `Game.CallExternal` keeps its arguments on the stack while it waits. When the result does not fit beside them, Lua gets `nil` and `SERIALIZATION_ERROR`.
+- A queued async callback runs in a frame of its own, so a result the DLL can read always fits.
+
+Lua reads a `lua_execute` script itself, so these slot rules do not apply to it.
+
 ## Game event construction
 
 Forwarded hooks and Lua broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.

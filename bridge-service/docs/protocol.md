@@ -30,7 +30,7 @@ sequenceDiagram
 - `args` is a positional array; `[{"playerId": 0}]` passes one table, and a bare object passes no arguments. A call the game never answers ends as `CALL_TIMEOUT` ([error-handling.md](../../docs/developers/bridge-service/error-handling.md)).
 - An unknown function answers `INVALID_FUNCTION`, and a Lua error answers `LUA_EXECUTION_ERROR`. Either one still sends HTTP 200 with `success: false` ([api-reference.md](api-reference.md#response-format)).
 - A request without `function` answers `INVALID_ARGUMENTS`.
-- A request the DLL cannot read, for example one too large, runs nothing and answers `SERIALIZATION_ERROR` ([size limits](api-reference.md#request-size-limits)).
+- A request the DLL cannot read, for example one too large, or whose arguments do not fit the Lua stack, runs nothing and answers `SERIALIZATION_ERROR` ([size limits](api-reference.md#request-size-limits)).
 - The request body is in [api-reference.md](api-reference.md#execute-single-function), and the `lua_call` message is in [message-types.md](message-types.md#lua-operations).
 
 #### Batch Function Calls
@@ -104,7 +104,7 @@ sequenceDiagram
     D-->>G: result and nil, or nil and error.code
 ```
 
-- Three shapes are involved. The callback's HTTP body is an envelope; the bridge copies its fields into `external_response`; the DLL then hands Lua only two values, `result` and `nil` on success or `nil` and `error.code` on failure. A body of `{"success": false, "error": {"code": "CALL_FAILED", "message": "Busy"}}` gives Lua `nil, "CALL_FAILED"`, and the message stays behind. A successful answer the DLL cannot read, for example one too large, gives `nil, "SERIALIZATION_ERROR"`. See the [call size limits](api-reference.md#callback-request).
+- Three shapes are involved. The callback's HTTP body is an envelope; the bridge copies its fields into `external_response`; the DLL then hands Lua only two values, `result` and `nil` on success or `nil` and `error.code` on failure. A body of `{"success": false, "error": {"code": "CALL_FAILED", "message": "Busy"}}` gives Lua `nil, "CALL_FAILED"`, and the message stays behind. A successful answer the DLL cannot read, for example one too large, gives `nil, "SERIALIZATION_ERROR"`. So does a nested answer to a waiting call that has no room for it on the Lua stack. See the [call size limits](api-reference.md#callback-request).
 - The DLL takes `external_call.async` from the Lua arguments, independent of the required registration flag. `Game.CallExternal("AnalyzeThreat", data)` sends `async: false` and waits at most 1 second before returning `CALL_TIMEOUT`, even when the registration allows a longer timeout. `Game.CallExternal("AnalyzeThreat", data, onThreat)` sends `async: true` when `onThreat` is a function. Lua continues and `onThreat` receives the two values when the answer arrives.
 - A non-2xx answer or an unreachable endpoint becomes `NETWORK_ERROR`, with no retry. The registration stays in place.
 - The callback request, including how Lua arguments become `args`, is in [api-reference.md](api-reference.md#callback-request), and the `external_response` message is in [message-types.md](message-types.md#external-function-response).

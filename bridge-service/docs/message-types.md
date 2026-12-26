@@ -88,7 +88,7 @@ Answers `lua_call` and `lua_execute`.
 
 The bridge gives each request 600 seconds for its reply and then settles it with `CALL_TIMEOUT`. The bridge always uses this wait, which is set in `bridge-service/src/services/dll-connector.ts`; there is no setting for it.
 
-The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON pool, at most 32 levels deep counting the message itself. A `lua_call` or `lua_execute` over either limit runs nothing and gets `SERIALIZATION_ERROR`. A message over about 10 MB can be discarded before it is read, so that request ends in `CALL_TIMEOUT`.
+The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON pool, at most 32 levels deep counting the message itself. A `lua_call` or `lua_execute` over either limit runs nothing and gets `SERIALIZATION_ERROR`. So does a `lua_call` whose arguments do not fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room), for example 10,000 separate numbers. A message over about 10 MB can be discarded before it is read, so that request ends in `CALL_TIMEOUT`.
 
 The bridge returns this message to the HTTP caller as it arrived, `type` and `id` included ([api-reference.md](api-reference.md#lua-responses)). Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
 
@@ -245,7 +245,7 @@ Answers `external_call`. The bridge copies the fields of the callback's 2xx body
 }
 ```
 
-The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. The DLL cannot read a message that does not fit its 512 KiB JSON pool or that nests more than 32 levels. Lua then gets `nil, "SERIALIZATION_ERROR"`, or `nil` and the `error.code` of a failure answer. A message over about 10 MB can be discarded before it is read, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
+The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. The DLL cannot read a message that does not fit its 512 KiB JSON pool or that nests more than 32 levels. Lua then gets `nil, "SERIALIZATION_ERROR"`, or `nil` and the `error.code` of a failure answer. A synchronous call also gets `nil, "SERIALIZATION_ERROR"` when the result does not fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room) beside the arguments it holds. A message over about 10 MB can be discarded before it is read, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
 
 ## Game Pause Control
 
