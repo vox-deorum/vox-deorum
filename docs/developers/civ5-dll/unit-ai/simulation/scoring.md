@@ -67,7 +67,11 @@ Before scoring a melee blow, the search checks the defender's withdrawal chance 
 
 For example, suppose the defender has 20 HP and the melee exchange would deal 30 and cost 15. With every exit blocked, the search scores the kill and the 15 damage taken. With a certain escape, neither unit takes melee damage. Ranged support fire resolves first: an 8 HP hit leaves the escaping defender with 12 HP, while a 20 HP hit kills it before withdrawal. Only the shot and its actual collateral damage count toward damage on an escape.
 
-The attacker normally advances, pays movement and keeps its attack. The defender still counts for danger and grants no kill rewards. Support damage or a guaranteed advance counts as progress. In a Withdraw search the advance instead contributes to the usual placement comparison. Spending the defender's escape alone earns no bonus and neither the attack nor its restart counts as progress.
+The search follows a sole legal exit or the exit with strictly fewer adjacent enemies of the defender than every alternative. It counts after support casualties and before the attacker advances. Unseen units that could change the winner force a restart. So does a tie, even if the game could settle it by counting friends. The search draws no random number.
+
+Both endpoints must be predictable and the search must be able to represent the move. For example, a retreat with an escort, a moving aura provider or a destination outside the tactical plots still calls for a restart. Otherwise a second unit can attack the same defender on its new tile in this plan. In the example above, an archer dealing 15 damage there earns the kill against the remaining 12 HP.
+
+The attacker normally advances, pays movement and keeps its attack. The defender still counts for danger and grants no kill rewards for escaping. Support damage or a guaranteed advance counts as progress. In a Withdraw search the advance instead contributes to the usual placement comparison. Spending the defender's escape alone earns no bonus and neither the attack nor its restart counts as progress.
 
 ### Support in attack forecasts
 
