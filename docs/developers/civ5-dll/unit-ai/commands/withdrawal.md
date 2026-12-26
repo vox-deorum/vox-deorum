@@ -1,6 +1,6 @@
 # Unit AI: Withdrawal Priorities
 
-The **Withdraw offer** pulls our combat units at an enemy battlefield back toward the closest friendly city. It competes with fights and Reinforce on the same priority scale, loses ties to both, and exists at enemy battlefields with at least one endangered recruit. Own-city battlefields have no Withdraw. A threatened member of a prepared army can retreat under the same rules as an independent unit.
+The **Withdraw offer** pulls our combat units at an enemy battlefield back toward the closest friendly city. It competes with fights and Reinforce on the same priority scale, loses ties to both, and exists at enemy battlefields with at least one endangered recruit. Own-city and camp battlefields have no Withdraw. A threatened member of a prepared army can retreat under the same rules as an independent unit.
 
 A fight and a Withdraw count different exposure pools. The fight counts its target's exposure at `s`, the share its own strength can protect. The Withdraw counts `X`, the exposure a retreat removes across all recruits, and scales it by `1 − s⁺`. Either offer can rank first.
 
@@ -21,7 +21,7 @@ flowchart TD
 | Stage | What it supplies | Reference |
 | --- | --- | --- |
 | Recruit | The target's victims, the local strength set, and eligible combat units sharing their tiles. Prepared army members qualify only as victims here. | [Withdraw recruits](recruitment.md#withdraw-recruits) |
-| Score | `X`, `s⁺` and priority. Rescored after every command and when a readiness check changes the Reinforce state or its realized score. | `EstimateWithdraw` in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.cpp`. |
+| Score | `X`, `s⁺` and priority. Rescored after every command and when a readiness check changes the Reinforce state, its realized score or its share with help. | `EstimateWithdraw` in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTacticalOperationalLoop.cpp`. |
 | Search | The retreat weights in the plot score, the search purpose and the path step. | [Withdraw search](#withdraw-search) |
 | Check and execute | Destinations, the march rule, admission and path moves. | [Readiness and execution](#readiness-and-execution) |
 
@@ -75,9 +75,9 @@ The examples use the [value page's running inputs](value.md#running-example-inpu
 
 | Gate | Rule |
 | --- | --- |
-| Own city | No offer. An own-city battlefield keeps an inactive Withdraw slot with estimate 0. |
+| Own city or camp | No offer. An own-city or camp battlefield keeps an inactive Withdraw slot with estimate 0. |
 | No endangered recruit | At least one endangered recruit is required. Healthy recruits can also add to removable exposure and take part in the retreat. |
-| No destination | A domain with recruits but no friendly city in reach gets −1; its recruits leave the estimate at [readiness](#readiness-and-execution). |
+| No destination | A domain with recruits but no friendly city in reach gets −1. In the [readiness comparison](#readiness-and-execution), its recruits stay as non-movers and save no exposure. |
 | Setting `withdraw.enabled` (1) | 0 turns every Withdraw offer off and keeps its slot inactive all turn. |
 
 ## Removable exposure
@@ -116,12 +116,8 @@ A recruit's value at risk is its contribution to `X` only when no staying victim
 | Full-health spearman 2 plots away that nothing reaches | Yes, it leaves with the others | 0 |
 | Crossbow 4 plots from the knight, within its own strike reach of it, that only an enemy catapult reaches | Yes | Its share of the catapult's capped exposure |
 | Spearman covering our worker | Yes; the worker stays | Its own exposure |
-| Archer that fired and has no movement left | No | 0 |
-| Swordsman inside our city | No: the city holds it | 0 |
-| Unit that already withdrew this turn | No | 0 |
 | Prepared army member the knight threatens | Yes, if it passes the same movement and safety filters as other recruits | Its own exposure |
 | Unthreatened member of the same army | No, even if it stands nearby | 0 |
-| Army member inside a friendly city | No: the city holds it | 0 |
 
 ## Destination
 
@@ -141,7 +137,7 @@ A recruit's value at risk is its contribution to `X` only when no staying victim
 
 Each destination gets one search with the purpose `Withdraw`. Land and sea recruits heading for the same port search together. The retreat objective sits in the plot score, the value that orders candidate moves and replaces each unit's provisional score in a completed plan. The search passes `bTargetDistanceRelevant = false` so the pull home becomes a scored term and units can step sideways. The constants are named `TACTICAL_WITHDRAW_*` in `CvTacticalAI.cpp`.
 
-The search covers plots within 5 steps of the destination, within 2 of enemies found there and within 1 of each unit. A candidate plot more than 6 path steps from the destination, or outside that set, is skipped, so a unit with no candidate left gets no search move and is left to the path step.
+The search covers plots by plot distance: within 5 of the destination, within 2 of enemies found there and within 1 of each unit. A candidate plot more than 6 path steps from the destination, or outside that set, is skipped, so a unit with no candidate left gets no search move and is left to the path step.
 
 ### Weights
 
@@ -154,13 +150,13 @@ Score points, with the tenfold weight on damage and bonuses applied.
 | Flat 120 below minimum HP and for explorers | Applies. | Off. | It removes any reason for a wounded unit to move away. |
 | Flat 120 inside a friendly city | Applies. | Applies while the position has visible enemies. Without enemies the native escort table scores the plot as in a fight search. | The city is the sanctuary. |
 | Skirmisher +30 at one plot, melee +50 beside a nearly dead city | Applies. | Off. | Both pull units back in. |
-| An attack that does not kill or capture | 10 per HP dealt, focus bonus up to 250. | `3/10` of the damage and of the focus bonus separately, each rounded down before the tenfold scale: 25 damage is 7, or 70 points; 25 damage plus a 25 focus bonus is 7 + 7, or 140 points. | A parting shot is worth less than two steps of retreat. |
+| An attack that does not kill or capture | 10 per HP dealt, plus a focus bonus of 10 per point of `min(max(30 − HP after attack, 0), total credited damage)`; 25 damage on a target at 30 HP gives a 250-point bonus. | `3/10` of the damage and of the focus bonus separately, each rounded down before the tenfold scale: 25 damage is 7, or 70 points; 25 damage plus a 25 focus bonus is 7 + 7, or 140 points. | A parting shot is worth less than two steps of retreat. |
 | An attack that kills or captures | Full. | Full. | A kill removes a threat. |
-| Damage taken | −10 per HP. | −10 per HP. | A melee trade now needs better than three to one. |
+| Damage taken | −10 per HP. | −10 per HP. | A melee trade needs more than `10/3` damage dealt per HP taken. |
 | Healing in place | 10 per HP. | 10 per HP on a plot with zero danger; on a plot with danger, half that, rounded down. | A unit that reached safety may stop and heal. A threatened unit gets too little to beat a real retreat. |
 | Aggression level | From RISK. | Capped at Low. | No risky melee. |
 | Progress test | Units reached their line distance. | A kill, a ranged or melee attack, a heal, or a positive sum of [positioning changes](../simulation/scoring.md#completed-plan-score). | Gains include danger, enemy distance and the pull home. A retreat can lose as much as it gains if it exposes a nearby friendly. |
-| Turn-end danger, isolation doubling, cover, adjacent friend, terrain, frontline city, home ground, moves left, trade, captures, camps, citadels, pillage | As today. | Unchanged. | Kept out to limit the change. |
+| Turn-end danger, isolation doubling, cover, adjacent friend, terrain, frontline city, home ground, moves left, trade, captures, camps, citadels, pillage | Applies. | Applies. | Both searches score these terms the same way. |
 
 In a Withdraw, a unit with a legal shot still gets the staying and healing candidates, so it may fire or stay and heal.
 
@@ -202,7 +198,7 @@ Units are not alone, mapped flavors are neutral, and enemies stand off our land.
 
 ### Path step after the search
 
-After a successful search, a recruit the search used stays where it is when its plot has no danger, which keeps a chosen safe heal. The path step marches the rest: recruits the search did not use, and used recruits still on a plot with danger. After a failed search it marches every eligible recruit, as before.
+After a successful search, a recruit the search used stays where it is when its plot has no danger, which keeps a chosen safe heal. The path step marches the rest: recruits the search did not use, and used recruits still on a plot with danger. After a failed search it marches every eligible recruit.
 
 ## Readiness and execution
 
@@ -226,7 +222,7 @@ A failed check adds one failure and makes the offer inactive, or skipped at `rea
 | --- | --- | --- |
 | 1 | Admit from the checked recruits. Temporarily clear any processed flag that would prevent a recruit from using its remaining movement. Restore the saved flags when the command ends. | A recruit without a legal first stop stays put. Processing gained during execution stays. |
 | 2 | No spotter move. | The destination is friendly territory. |
-| 3 | After the search, send every recruit that was not processed, or is still on its starting plot with movement left, but after a successful search leave a recruit the search used on a plot with no danger where it is. | The search now plans the retreat. The path step still moves recruits the search did not reach and rescues anyone it left exposed, and a chosen heal in safety stands. |
+| 3 | After the search, send every recruit that was not processed, or is still on its starting plot with movement left, but after a successful search leave a recruit the search used on a plot with no danger where it is. | The search plans the retreat. The path step moves recruits the search did not reach and rescues anyone it left exposed, and a chosen heal in safety stands. |
 | 4 | Order path moves by lowest health share first, civilians last. | Damaged units get the first chance to march. The search keeps its own order. |
 | 5 | Use the [march rule](#readiness-and-execution). | A retreat may accept a stop that native refuses while staying is worse. |
 
@@ -243,7 +239,7 @@ After a non-refused Withdraw, a recruit that changed plots or died goes into the
 | Reinforce executed and moved a unit | Its open Withdraw retires, unless the battlefield is our city or `withdraw.enabled` is 0. | Open Reinforce offers at the enemy battlefields counted in its strength estimate retire. Our cities' offers are exempt. |
 | Either offer refused | The other offers stay as they were. | Unchanged. |
 
-A Withdraw that moved or lost a unit retires only its own battlefield's fight and Reinforce. Fights at other targets, including the own-city fight of the same zone, are not retired directly and can still attack this enemy. This closure happens immediately after the command, before threats are rebuilt. The next re-estimation rebuilds threats and scores every open offer, so another fight drops when the Withdraw search killed its target, and any priority can still change.
+Fights at other targets, including the own-city fight of the same zone, are not retired directly and can still attack this enemy. This closure happens immediately after the command, before threats are rebuilt. The next re-estimation rebuilds threats and scores every open offer, so another fight drops when the Withdraw search killed its target, and any priority can still change.
 
 ## Native withdraw
 
@@ -303,7 +299,4 @@ The city's own priority is `0.68 (θ) × 1.3464 (realized stake) = 0.915552 ≈ 
 
 ## Ordering against fights
 
-- A Withdraw loses ties to every fight and to Reinforce.
-- A fight that can kill or capture keeps most of its rank; the split lowers only its exposure part. Example A's last row and example C's second row show this.
-- The fight counts its target's exposure at `s`, while the Withdraw counts `X` over all recruits and weights it by `1 − s⁺`. The pools can differ in either direction: a larger recruit group or a smaller covered share raises the Withdraw, while a kill, capture or a target the fight can protect raises the fight. Examples A and B show each offer winning.
-- Help that qualifies for credit makes retreat less urgent when it raises the projected strength share.
+A Withdraw loses ties to every fight and to Reinforce, and wins an exact tie with Army March.

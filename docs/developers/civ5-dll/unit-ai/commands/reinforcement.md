@@ -26,7 +26,7 @@ Strength uses the [strength tallies](recruitment.md#strength-tallies). The [valu
 | `S` | Selected units' full strength, including any role unit. | Strength. |
 | `j` (**join turns**) | `max(1, travel turns − 1)`, from the [distance estimate](recruitment.md#candidates-and-selection). | Whole turns, at least 1. |
 | `help` | Sum over selected units of strength / `j`: strength discounted by how long it takes to join. | 0 to `S`. |
-| `s` (**fight share**) | Our share of fighting power at the center now, `L² / (L² + T²)`. The fight counts its target's exposure at `s`, and a [Withdraw](withdrawal.md#withdraw-priority) keeps `s⁺` at or above this share. At a city battlefield it matches the theater's [pressure](value.md#theater-multiplier) at an enemy city and `1 − pressure` at ours. | 0 to 1; 0.5 at parity. |
+| `s` (**fight share**) | Our share of fighting power at the center now, `L² / (L² + T²)`. The fight counts its target's exposure at `s`, and a [Withdraw](withdrawal.md#withdraw-priority) keeps `s⁺` at or above this share. At a city battlefield it matches the theater's [pressure](value.md#theater-multiplier) at an enemy city and `1 − pressure` at ours. | 0 to 1; 0.5 at parity, 1 with no enemy strength. |
 | `s_h` (**projected share**) | `(L + help)² / ((L + help)² + T²)`: our share once the selected help joins from `s`. | 0 to 1. |
 | `swing` | `s_h − s`: the rise in our share as help joins. | 0 to `1 − s`. |
 | `k` (**swing scale**) | Setting `reinforce.swingScale` (2): multiplies the swing in the score, which caps `k × swing` at 1. | At least 0. |
@@ -48,6 +48,7 @@ Examples use these inputs unless they state their own. Results are rounded only 
 | Swing scale `k` | 2 | Setting `reinforce.swingScale`. |
 | Scaled swing | `min(1, 2 (k) × 0.332308 (swing)) = 0.664615` | Derived. |
 | City allowance `C`; city scale `Z_C` | 3; 40 | [Value page's running inputs](value.md#running-example-inputs). |
+| Our cities | Values 40, 15 and 35 | [Value page's running inputs](value.md#running-example-inputs). |
 | City maximum HP; expected heal `H` | 250 HP; 20 HP | Value page's running inputs; healing reduces non-capturing city progress. |
 | Unlisted exposure, ground, relief, garrison and camp terms | 0 | Supplied. |
 | Theater floor; room above it | 0.2; 0.8 | Setting `floor.theater`. |
@@ -61,8 +62,6 @@ Examples use these inputs unless they state their own. Results are rounded only 
 `priority = θ × (realized stake + φ × potential stake) × min(1, k × swing)`
 
 `φ = potential.weight × potential.turnDiscount^(a − 1)`
-
-**Swing** is the rise in our strength share as the selected help joins. At enemy targets selection stops once full strength covers need at parity, so help seldom takes the share past parity and the swing tops out near one half. At our cities the raised [city ratio](#own-city-fall-urgency) can select past parity, so a city in danger gets more help and a larger swing. The **swing scale** `k` (setting `reinforce.swingScale`, 2) doubles the swing, and the cap at 1 keeps the term within the fight's range: a rise from no strength to parity counts as 1. The recorded swing and the strength share that Withdraw reads keep their unscaled values.
 
 The **potential weight** `φ` starts at `potential.weight` (0.1) and is multiplied by `potential.turnDiscount` (0.5) for each turn to contact past the first, including fractional turns. Set `potential.weight` to 0 to score without potential stake.
 
@@ -83,26 +82,15 @@ At enemy targets, `S / help` is a harmonic mean of join turns weighted by unit s
 | **Short selection** | Partial help counts. | Priority 0 when full selected strength falls short of need: `L + S < r × T`. |
 | No selection | Priority 0. | Priority 0. |
 
-Reinforce can score at an enemy unit or city with no local units if its selection passes these gates. Enemy-city recruitment still checks `CanStrikeCity` and looks for a capturer if one is missing.
+Reinforce can score at an enemy unit or city with no local units if its selection passes these gates. Enemy-city incoming candidates still pass `CanStrikeCity`, and selection looks for a capturer if one is missing.
 
-**Camps.** At a visible guard, the camp contributes to total and realized stake as shown in the [term table](value.md#fight-priority). Before multiplying by scaled swing, `ScoreReinforce` uses the higher of `θ × (realized stake + φ × potential stake)` and `θ × camp value`. At a fogged camp the camp value is fully realized, with zero potential stake, turns to contact and potential weight. Enemy strength is at least that of a typical unit, the average combat strength of the player's reference military types. The usual posture, selection and reach checks still apply. Recruits march to safe stops short of a fogged camp without a combat search.
+**Camps.** At a visible guard, the camp contributes to total and realized stake as shown in the [term table](value.md#fight-priority). Before multiplying by scaled swing, `ScoreReinforce` uses the higher of `θ × (realized stake + φ × potential stake)` and `θ × camp value`. At a fogged camp the camp value is fully realized, with zero potential stake, turns to contact and potential weight. Enemy strength is at least that of a typical unit: the average base strength of the player's reference military types, using ranged strength when a type has one and melee strength otherwise. The usual posture, selection and reach checks still apply. Recruits march to safe stops short of a fogged camp without a combat search.
 
 A camp seen empty uses its single claimant's [travel priority](value.md#camp-value). For a later arrival, the claimant heads toward this turn's stopping point on the route to the camp. Danger can abort the move.
 
 ## Swing
 
-The **swing** is the rise in our strength share when help joins.
-
-`swing = s_h − s`, with `s = L² / (L² + T²)` and `s_h = (L + help)² / ((L + help)² + T²)`
-
-| Part | Reads as |
-| --- | --- |
-| `s` (**fight share**) | Our share of fighting power from `L`, squared per Lanchester's square law with the theater's exponent (`theater.steepness`, 2). 1 with no enemy strength. |
-| `L`, `T` | The battlefield's tallies. At a city they are the theater inputs; at a unit they are centered on the target. |
-| `s_h − s` | Each added unit is worth less once our side dominates, so no separate cap is needed. As help grows without limit the swing approaches `1 − s`. |
-| `min(1, k × swing)` | The swing the score uses. Doubling reaches 1 for a rise from no strength to parity, and the cap keeps larger rises at 1. |
-
-The fight's exposure and the Withdraw's `s⁺` read the fight's share `s`. They keep the unscaled share, so the swing scale changes only the Reinforce priority.
+At a city `L` and `T` are the theater inputs; at a unit target they are centered on the target.
 
 **Swing curve** at the running strengths, `s = 0.307692`.
 
@@ -114,6 +102,8 @@ The fight's exposure and the Withdraw's `s⁺` read the fight's share `s`. They 
 | Supplied large group | 400 | `500² / (500² + 150²) = 0.917431` | 0.609739 | 1; `2 × 0.609739 = 1.219478` capped |
 | Unlimited | | 1 | `1 − 0.307692 (s) = 0.692308`, the bound | 1; `2 × 0.692308 = 1.384615` capped |
 
+Each added unit is worth less once our side dominates, so as help grows without limit the swing approaches `1 − s` without a separate cap. At enemy targets selection stops once full strength covers need at parity, so help seldom takes the share past parity and the swing tops out near one half. At our cities the raised [city ratio](#own-city-fall-urgency) can select past parity, so a city in danger gets larger help and swing. The cap at 1 keeps the score term in the fight's range: a rise from no strength to parity counts as 1. The fight's exposure and Withdraw's `s⁺` read the fight's share `s` unscaled, so the swing scale changes only the Reinforce priority.
+
 ## Selection
 
 Native selection is described in full under [recruitment](recruitment.md#candidates-and-selection). After its reach check, it becomes the native admission proposal. An optional provider can retain it or admit a candidate subset before spotting or marching. Added candidates pass the same reach checks; failures stay excluded. The admitted group determines help, swing, turns to contact and any missing capture role. The command keeps its checked priority. See [participant admission](execution.md#participant-admission).
@@ -122,7 +112,7 @@ Path and competing-target rejections can clear when a nearby unit moves or dies.
 
 | Step | Rule |
 | --- | --- |
-| 1. Filter | Candidates beyond strike reach and within recruitment range. A unit within its strike reach of the target counts as local strength, spent or not, and never becomes a candidate. At an enemy city a candidate must also pass `CanStrikeCity`, so strength that cannot hurt the city is never counted. |
+| 1. Filter | Candidates beyond strike reach and within recruitment range. A unit within its strike reach of the target counts as local strength, spent or not, and never becomes a candidate. At an enemy city an incoming candidate must also pass `CanStrikeCity`; local units count toward `L` before any city-strike check. |
 | 2. Cover need | Sort by join turns, travel turns, then unit ID, and select until full strength `S` meets `need`. |
 | 3. Role unit | Enemy city only: if no local or selected unit can capture, the nearest remaining capturer joins, even when need is 0. Its strength counts in help. |
 
@@ -136,7 +126,7 @@ Path and competing-target rejections can clear when a nearby unit moves or dies.
 
 ## Own-city fall urgency
 
-At our cities, the desired ratio rises with the city's danger: `r_city = r × (1 + u × f_def)`. `r` is `reinforce.strengthRatio`, `u` is setting `reinforce.fallUrgency` (1), and `f_def` is the defense fall share the own-city Fight computes before Reinforce estimates: city danger over remaining HP, capped at 1. Need becomes `max(0, r_city × T − L)`. Enemy cities and other battlefields keep `r` and the parity gate, and setting `u` to 0 restores `r` at our cities.
+At our cities the defense fall share raises the desired ratio; enemy cities and other battlefields keep `r`.
 
 | `f_def` | `r_city = 1 (r) × (1 + 1 (u) × f_def)` | Need at `T = 100`, `L = 40` |
 | --- | --- | --- |
@@ -149,7 +139,7 @@ At our cities, the desired ratio rises with the city's danger: `r_city = r × (1
 
 | Selection | Need | Units | Help | Share `s_h` | Swing `s_h − s` | Scaled swing | Priority |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `r = 1` (old) | 60 | 2 | `2 × 30 / 2 = 30` | `(40 + 30)² / ((40 + 30)² + 100²) = 0.329` | 0.191 | 0.382 | `0.5 (θ) × 1.65 × 0.382 = 0.315` |
+| `r = 1` (fall urgency off) | 60 | 2 | `2 × 30 / 2 = 30` | `(40 + 30)² / ((40 + 30)² + 100²) = 0.329` | 0.191 | 0.382 | `0.5 (θ) × 1.65 × 0.382 = 0.315` |
 | `r_city = 1.5` | 110 | 4 | `4 × 30 / 2 = 60` | `(40 + 60)² / ((40 + 60)² + 100²) = 0.5` | 0.362 | 0.724 | `0.5 × 1.65 × 0.724 = 0.597` |
 
 With only two candidates, both ratios select the same two units and score the same, because our city counts partial help.
@@ -183,13 +173,11 @@ For a cityless camp worth 0.05 with a full-health guard worth 100 and no local d
 
 A [Withdraw](withdrawal.md) at the same battlefield competes with this offer for the turn; a Withdraw or Reinforce that moves a unit closes the other, with the own-city and disabled-switch exemptions in the [Withdraw closing rules](withdrawal.md#closing-the-battlefield).
 
-Withdraw counts its own removable exposure. It credits projected help only if the Reinforce would score above zero without potential stake. See [Withdraw priority](withdrawal.md#withdraw-priority) for how that help affects `s⁺`.
+Withdraw counts its own removable exposure. It credits projected help only when the Reinforce offer is ready or inactive, faces enemy strength, and would score above zero without potential stake. See [Withdraw priority](withdrawal.md#withdraw-priority) for how that help affects `s⁺`.
 
 ### Army March in the same slot
 
-A prepared combat army takes the same Reinforce slot and `eReinforce` state, but its [Army March](march.md#priority) is a separate offer with its own estimate:
-
-`priority = θ × R × w_goal × g`
+A prepared combat army takes the same Reinforce slot and `eReinforce` state, but its [Army March](march.md#priority) is a separate offer with its own estimate and priority.
 
 | Aspect | Reinforce | Army March |
 | --- | --- | --- |
@@ -202,6 +190,4 @@ The two offers never share a row. An army row supports only the Reinforce slot, 
 
 ## Reinforce against fights
 
-Fight uses `θ × realized stake`. At the capital with 25 HP, Fight scores 2.926 and Reinforce scores 1.945. At 200 HP, Fight scores 0.964 and Reinforce scores 0.737. That Reinforce outranks a sure kill of the cityless knight at 0.350. At the large enemy city at half HP, Fight scores 0.521 and Reinforce scores 0.456.
-
-If no local unit can hit the knight and there is no exposure, the Fight scores 0 while Reinforce can still score 0.023. As each command runs, the loop re-estimates open offers and their available recruits.
+Fight uses `θ × realized stake`. At the capital with 25 HP, Fight scores 2.926 and Reinforce scores 1.945. At 200 HP, Fight scores 0.964 and Reinforce scores 0.737. That Reinforce outranks a sure kill of the cityless knight at 0.350. At the large enemy city at half HP, Fight scores 0.521 and Reinforce scores 0.456. As each command runs, the loop re-estimates open offers and their available recruits.

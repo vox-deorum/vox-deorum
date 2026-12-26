@@ -6,28 +6,22 @@ The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/VoxTactical/CvTactic
 
 ```mermaid
 flowchart TD
-    C["Battlefield center<br/>our city, enemy city or enemy unit"] --> D["Domains<br/>land, sea or both"]
-    D --> L["Local set<br/>plain distance within strike reach"]
-    L --> S["Strength filter<br/>L and a local capturer"]
-    L --> M["Damage filter<br/>local damage and CanCapture"]
+    C["Battlefield center<br/>our city, enemy city, enemy unit or camp"] --> D["Domains<br/>land, sea or both"]
+    D --> L["Local set<br/>strength and damage filters"]
     D --> I["Incoming candidates<br/>beyond reach, within recruit range"]
-    I --> SEL["Selection<br/>soonest join first until need is met"]
-    S --> T["Tallies L and T<br/>theater and Reinforce"]
-    C --> H["Hostile forces<br/>enemy strength T"]
-    H --> T
-    M --> F["Fight stake<br/>local damage"]
+    L --> T["Tallies and fight stake<br/>L, T and local damage"]
+    I --> SEL["Selection<br/>join order until need is met"]
     SEL --> R["Reinforce<br/>help, swing and priority"]
-    L --> W["Withdraw recruits<br/>victims, local units and threatened army members that can leave"]
-    W --> WD["Withdraw<br/>removable exposure and priority"]
+    L --> WD["Withdraw<br/>recruits, removable exposure and priority"]
 ```
 
-| Stage | Function | Produces | Feeds |
-| --- | --- | --- | --- |
-| Scan | `GatherLocalSet` | A strength list, plus a damage list when a stake is needed. | Tallies and local damage. |
-| Tally | `LocalStrength`, `LocalCityStrength`, `EnemyCenterStrength`, `EnemyCityStrength` | Local friendly strength `L` and enemy strength `T`. | [Theater](value.md#theater-multiplier), Reinforce and Withdraw. |
-| Candidates | `GatherReinforceCandidates` | Incoming units with travel and join turns. | Selection. |
-| Selection | `SelectReinforcement` | `need`, the selection, help and the capture role. | [Reinforce priority](reinforcement.md#reinforce-priority). |
-| Withdraw recruits | `GatherWithdrawRecruits` | Our combat units at the battlefield that can leave, including individually threatened members of prepared armies. | [Withdraw priority](withdrawal.md#withdraw-priority). |
+| Stage | Function | Produces |
+| --- | --- | --- |
+| Scan | `GatherTargetLocalSet` | A strength list, plus a damage list when a stake is needed. |
+| Tally | `LocalStrength`, `LocalCityStrength`, `EnemyCenterStrength`, `EnemyCityStrength` | Local friendly strength `L` and enemy strength `T`. |
+| Candidates | `GatherReinforceCandidates` | Incoming units with travel and join turns. |
+| Selection | `SelectReinforcement` | `need`, the selection, help and the capture role. |
+| Withdraw recruits | `GatherWithdrawRecruits` | Our combat units at the battlefield that can leave, including individually threatened members of prepared armies. |
 
 ## Battlefield estimate
 
@@ -35,14 +29,14 @@ flowchart TD
 
 | Step | Rule |
 | --- | --- |
-| Scan | `GatherLocalSet` builds the local set for the center's domains. |
+| Scan | `GatherTargetLocalSet` picks the center's domains and calls `GatherLocalSet` to build the local set. |
 | Fight | `EstimateFight` computes the [stake](value.md#fight-priority). At an enemy city or unit it simulates local damage; at our city it reads the loop's copy of native city danger at the [enemy roll](value.md#damage-rolls). |
 | Reinforce | `EstimateReinforce` selects incoming units and scores the share of the fight priority they swing ([swing](reinforcement.md#swing)). |
 | Withdraw | `EstimateWithdraw` gathers recruits and scores the exposure the retreat removes at the share help leaves uncovered ([Withdraw priority](withdrawal.md#withdraw-priority)). |
 
 | Ordering rule | Why |
 | --- | --- |
-| City battlefields run before unit battlefields. | A unit fight reads its zone city's theater, which the city pass refreshes first. |
+| City battlefields run before unit battlefields. | A unit fight reads its zone city's [theater](value.md#theater-multiplier), which the city pass refreshes first. |
 | A city with every offer closed still refreshes its theater, with no stake. | Unit fights in its zone read that theater. |
 | An open Reinforce or Withdraw keeps the battlefield estimate running after the fight executed. | Reinforce selection needs the fight's current `L`, `T` and priority; Withdraw reads the refreshed theater, local set and strength share. |
 | Reinforce estimation stops when its offer is no longer open. | There is nothing left to score. A closed [gate](reinforcement.md#reinforce-priority) also skips the candidate scan. |
@@ -52,9 +46,9 @@ The **local set** holds our units near enough to count at the center. Define `R_
 | Filter | Keeps | Feeds |
 | --- | --- | --- |
 | **Strength filter** | Land and sea units in the center's domains within `R_s`. Spent units and army members count. Aircraft and ranged units of the other domain do not. A unit that passes `IsCapturer`, spent or not, sets the local capturer flag. | `L` in the [strength tallies](#strength-tallies). |
-| **Damage filter** | Units that can still attack: on the tactical roster, or a member of a prepared army the fight borrows when March is on. Each must be usable by the tactical AI and not out of attacks (`canUseForTacticalAI`, `!isOutOfAttacks`), not covering a friendly civilian and not an embarked ranged unit. Aircraft and ranged units of either domain qualify. Fighters (`UNITAI_DEFENSE_AIR`) must be on the sweep list and have air search enabled. At a city, `CanStrikeCity` drops units flagged `isNoCapture` and ranged units below native's minimum expected damage (`min(best defender HP / 20, 3)`, using 0 HP with no defender). | [Local damage](value.md#destroyed-value) at an enemy city or unit, and the city's local `CanCapture` test for the [attack fall share](value.md#city-allowance-and-fall-share). |
+| **Damage filter** | Units that can still attack: on the tactical roster, or a member of a prepared army the fight borrows when March is on. Each must be usable by the tactical AI and not out of attacks (`canUseForTacticalAI`, `!isOutOfAttacks`), not covering a friendly civilian and not an embarked ranged unit. Aircraft and ranged units of either domain qualify. Units whose type has default role `UNITAI_DEFENSE_AIR` (`GetDefaultUnitAIType`) must be aircraft able to sweep at the center, which adds them to the sweep list, and have air search enabled. At a city, `CanStrikeCity` drops units flagged `isNoCapture` and ranged units below native's minimum expected damage (`min(best defender HP / 20, 3)`, using 0 HP with no defender). | [Local damage](value.md#destroyed-value) at an enemy city or unit, and the city's local `CanCapture` test for the [attack fall share](value.md#city-allowance-and-fall-share). |
 
-The damage filter shares availability and city strike checks with [readiness recruitment](execution.md#readiness-checks). The separate sweep list includes available fighters that can sweep from their current plot, regardless of air search or city strike eligibility.
+The damage filter shares availability and city strike checks with [readiness recruitment](execution.md#readiness-checks). At a **camp** center, the scan builds only the strength list, with no damage filter; held garrisons are excluded from incoming candidates.
 
 **Domains.** The center sets them.
 
@@ -82,15 +76,6 @@ Native **striking distance**, the wider `m × 4` scan, prefilters offensive recr
 
 Local and incoming sets do not overlap; failed filters can leave a unit in neither.
 
-**Cross-domain and own city.** The same land archer (2 moves, range 2, full health, supplied) at these centers.
-
-| Center | `d` | `R_s` | Result |
-| --- | --- | --- | --- |
-| Enemy ship, sea domain | 4 | 4 | Local damage; no `L`; not incoming. |
-| Enemy ship, sea domain | 5 | 4 | Neither: out of reach and not a candidate in the sea domain. |
-| Our city | 4 | 4 | City defender in [city defense](execution.md#city-defense); not an incoming candidate. |
-| Our city | 5 | 4 | Incoming candidate: beyond reach, land domain. |
-
 ## Strength tallies
 
 **Strength** starts from native strength, which native methods return at 100 times the displayed scale and with their damage modifier applied, then multiplies by the remaining health share.
@@ -114,8 +99,8 @@ A wounded unit takes two reductions: native's damage modifier and the explicit h
 | Tally | Rule |
 | --- | --- |
 | `L` (**local strength**) | `LocalStrength`: the sum of `str(u)` over the [strength filter](#battlefield-estimate). At our city, `LocalCityStrength` adds `CityStrength`. |
-| `T` (**enemy strength**) at our city | `EnemyCityStrength`: approach-list units by `UnitStrengthAgainstCity`, plus visible units that native danger finds able to attack the city plot, each counted once. |
-| `T` at an enemy center | `EnemyCenterStrength`: visible hostile land or sea units within 4 plots in the center's domains, by `UnitStrength`, plus hostile cities within 4 plots. A city at 0 HP still contributes with 1 HP, and a revealed center city counts even when fogged. A city's strength already includes its garrison, which is excluded from the unit tally. |
+| `T` (**enemy strength**) at our city | `EnemyCityStrength`: approach-list units by `UnitStrengthAgainstCity`, plus visible units that native danger finds able to attack the city plot, each counted once; aircraft are left out. |
+| `T` at an enemy center | `EnemyCenterStrength`: visible hostile land or sea units within 4 plots in the center's domains, by `UnitStrength`, plus hostile cities within 4 plots. A city at 0 HP still contributes with 1 HP; a hostile city other than the center counts only while its plot is visible, and a revealed center city counts even when fogged. A city's strength already includes its garrison, which is excluded from the unit tally. |
 
 Counted enemies feed [Reinforce retirement](overview.md#overlapping-offers): an executed Reinforce that moved a unit retires another enemy battlefield when its target lies in the executed estimate's counted set. Our cities' own offers are exempt.
 
@@ -137,17 +122,17 @@ Counted enemies feed [Reinforce retirement](overview.md#overlapping-offers): an 
 | --- | --- |
 | Assignment | `GetClosestCityByPathLength` picks the nearest city by path steps. |
 | Hidden units | Invisible units such as undetected submarines are excluded. |
-| Path cache | Routes around impassable plots and may embark, but ignores movement costs and intervening units. A knight 2 plots away behind mountains can be excluded while a spearman with a longer real journey is included. |
+| Path cache | Runs the mixed step finder with no player, so every plot passes and terrain does not block. Step costs still prefer routes and water over rough ground and embarkation. Ownership and intervening units do not block. |
 | Minor civilizations | City-states have no path-length cache and use plain plot distance to their nearest city. |
 | Direct attackers | The list does not bound `T`: a visible unit that native danger finds able to attack the city also joins `T`, even when assigned to a nearer city. |
 
 ## City defense recruits
 
-`GatherCityEndangered` reads the turn's [endangered units](value.md#exposure) and adds units in a friendly city that face danger; `GatherCityDefenders` adds other eligible defenders. The [city-defense table](execution.md#city-defense) defines both groups, including garrisons, aircraft and carriers. Endangered recruits contribute [defensive exposure](value.md#own-city-stake) even when the city faces no damage.
+`GatherCityEndangered` and `GatherCityDefenders` collect the [city-defense table](execution.md#city-defense) groups. Endangered recruits also contribute [defensive exposure](value.md#own-city-stake) even when the city faces no damage.
 
 ## Withdraw recruits
 
-`GatherWithdrawRecruits` collects our units that can leave an enemy-unit or enemy-city battlefield. Own cities have no Withdraw recruits.
+`GatherWithdrawRecruits` collects our units that can leave an enemy-unit or enemy-city battlefield. Own cities and camps have no Withdraw recruits.
 
 | Rule | Detail |
 | --- | --- |
@@ -170,7 +155,7 @@ An endangered recruit starts the offer. Recruits need a legal first-turn stop to
 | Distance | Beyond `R_s` and within `R_r`, by plain plot distance. |
 | Held garrison | A garrison left unprocessed by the high-priority pass qualifies only within `min(R_r, 4)` plots (`TACTICAL_COMBAT_MAX_TARGET_DISTANCE` is 4). It joins the search but takes no path move, so [Reinforce readiness](execution.md#reinforce-readiness) must confirm the search can reach it. |
 | Carriers | Excluded; they have special moves. |
-| Enemy city | Must pass `CanStrikeCity`, which drops units flagged `isNoCapture` and ranged units below native's minimum expected damage. Our cities have no such filter. |
+| Enemy city | Must pass the `CanStrikeCity` filter from the [damage filter row](#battlefield-estimate). Our cities have no such filter. |
 | Enemy-dominated zone | Siege units are excluded. Our cities have no dominance gate. |
 | Healing | Units that should heal given the destination's territory are excluded. |
 | Donor zones | A unit from another zone stays if its zone is friendly or withdrawing, if it is embarked, or if it is a land unit in a safe city. Otherwise its zone keeps it. |
@@ -186,7 +171,7 @@ Travel time discounts incoming help. **Travel example** (2 base moves, distances
 
 Selection uses `need = max(0, r × T − L)`. `r` is the desired friendly/enemy ratio (setting `reinforce.strengthRatio`, 1). At our cities `r` rises with the city's danger; see [own-city fall urgency](reinforcement.md#own-city-fall-urgency). `S` is the full strength of the selected units, and `help = Σ str(u) / j` is their discounted strength.
 
-Selection sorts by `j`, then `τ`, then unit ID, and takes candidates until `S` meets `need`. Discounted help sets the [swing](reinforcement.md#swing). There is no two-unit minimum; native requires two friendly units in total.
+Selection sorts by `j`, then `τ`, then unit ID, and takes candidates until `S` meets `need`. Discounted help sets the [swing](reinforcement.md#swing). There is no two-unit minimum; native requires two friendly units in total, adding the zone's friendly unit count to the candidates it finds outside the zone.
 
 At an enemy city, selection fills the **capture role**: if neither a local strength-filter unit nor a selected unit can capture, the first remaining capturer in selection order joins, even when `need` is 0. Its discounted strength counts in help; no capturer records a missing role. `IsCapturer` means a living land melee combat unit outside armies with no capture prohibition, regardless of current moves or attacks.
 
