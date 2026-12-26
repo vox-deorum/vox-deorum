@@ -5,7 +5,7 @@ set -euo pipefail
 # Print launcher usage.
 usage() {
   echo "Usage: bash run-batch.sh docker|apptainer GAME_COUNT [SYNC_SEED:MAP_SEED]" >&2
-  echo "       bash run-batch.sh docker|apptainer --name EXPERIMENT --config FILE [--repetition COUNT|auto] [--seed SYNC_SEED:MAP_SEED] [--image IMAGE]" >&2
+  echo "       bash run-batch.sh docker|apptainer --name EXPERIMENT --config FILE [--repetition COUNT|auto] [--seed SYNC_SEED:MAP_SEED] [--image IMAGE] [--recordings DIR]" >&2
 }
 
 # Provider settings Vox Agents reads from its environment. Named workers receive the nonempty ones by name only,
@@ -27,6 +27,7 @@ seed=''
 config_path=''
 config_name=''
 image=''
+recordings=''
 providers=()
 args=()
 named=0
@@ -39,6 +40,7 @@ if [[ $1 == --* ]]; then
       --repetition) [[ $# -ge 2 ]] || { usage; exit 2; }; repetition=$2; shift 2 ;;
       --seed) [[ $# -ge 2 ]] || { usage; exit 2; }; seed=$2; shift 2 ;;
       --image) [[ $# -ge 2 ]] || { usage; exit 2; }; image=$2; shift 2 ;;
+      --recordings) [[ $# -ge 2 && -n $2 ]] || { usage; exit 2; }; recordings=$2; shift 2 ;;
       *) usage; exit 2 ;;
     esac
   done
@@ -63,6 +65,51 @@ else
   args=("$@")
 fi
 
+# Runs inside the image with the probe's file name: the image must know --recordings, see the host's folder and be
+# able to write it. Exit statuses 3, 4 and 5 name which of these failed.
+recordings_check='grep -qF -- "--recordings)" /opt/vd/batch.sh || exit 3
+[[ -f /recordings/$1 ]] || exit 4
+probe=$(mktemp /recordings/.vd-probe.XXXXXXXX) && rm -f -- "$probe" || exit 5'
+
+# Check the recordings folder from inside the image before any game, and exit naming the fix when it cannot be used.
+# It lives here because Sloth sends only this script and runs it with an image built earlier.
+check_recordings() {
+  local probe status=0 checked
+  if ! mkdir -p -- "$recordings" || ! probe=$(mktemp "$recordings/.vd-probe.XXXXXXXX"); then
+    echo "Cannot write the recordings folder $recordings. Fix the folder's permissions." >&2
+    exit 2
+  fi
+  recordings=$(realpath -- "$recordings")
+  if [[ $runtime == docker ]]; then
+    checked=${image:-vd-auto:local}
+    docker run --rm --network none --user "$(id -u):$(id -g)" -v "$recordings:/recordings" \
+      --entrypoint /bin/bash "$checked" -c "$recordings_check" vd-check "${probe##*/}" || status=$?
+  else
+    checked=${image:-vd-auto.sif}
+    apptainer exec --containall --cleanenv --bind "$recordings:/recordings" \
+      "$checked" /bin/bash -c "$recordings_check" vd-check "${probe##*/}" || status=$?
+  fi
+  rm -f -- "$probe"
+  case $status in
+    0) return ;;
+    3) echo "The image $checked was built before recording publication. Refresh the image: export, build it again and rerun." >&2 ;;
+    4) echo "The container does not see the files in $recordings. Use a recordings folder $runtime can see, or run with apptainer." >&2 ;;
+    5) echo "The container cannot write the recordings folder $recordings. Fix the folder's permissions." >&2 ;;
+    *) echo "Could not check the recordings folder $recordings with image $checked. See the $runtime error above." >&2 ;;
+  esac
+  exit 2
+}
+
+# Named workers publish recordings straight into this folder when the caller gives one.
+mounts=()
+binds=()
+if [[ -n $recordings ]]; then
+  check_recordings
+  mounts=(-v "$recordings:/recordings")
+  binds=(--bind "$recordings:/recordings")
+  args+=(--recordings /recordings)
+fi
+
 mkdir -p results
 if [[ $runtime == docker ]]; then
   if [[ $named == 1 ]]; then
@@ -75,7 +122,7 @@ if [[ $runtime == docker ]]; then
     done
     # Stay attached so a stop signal reaches the container and the launcher exits only after it does.
     exec docker run --rm --init "${network[@]}" --stop-timeout 60 \
-      --user "$(id -u):$(id -g)" -v "$PWD/results:/results" \
+      --user "$(id -u):$(id -g)" -v "$PWD/results:/results" "${mounts[@]}" \
       -v "$config_path:/opt/vd-config.json:ro" \
       -e "VD_CONFIG_NAME=$config_name" "${forward[@]}" \
       "${image:-vd-auto:local}" "${args[@]}"
@@ -99,7 +146,7 @@ if [[ $named == 1 ]]; then
   trap 'exit 143' TERM
   trap 'exit 130' INT
   apptainer run --containall --cleanenv --workdir "$scratch" \
-    --bind "$PWD/results:/results" \
+    --bind "$PWD/results:/results" "${binds[@]}" \
     --bind "$config_path:/opt/vd-config.json:ro" \
     --env "VD_CONFIG_NAME=$config_name" \
     "${image:-vd-auto.sif}" "${args[@]}"

@@ -6,7 +6,9 @@
  * the selected files with the game's summary into the config's archive folder.
  */
 
-import { cp, copyFile, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { cp, copyFile, mkdir, open, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative } from 'node:path';
 import type { RetentionConfig, StrategistSessionConfig } from '../types/config.js';
 import type { ArchivedDatabase } from '../agents/telemetry/archive-cleanup.js';
@@ -145,6 +147,8 @@ export interface GamePublication {
   runDirs: string[];
   /** The game's summary, written last as `<gameID>.json` when retention is configured. */
   summary?: unknown;
+  /** Where the recording goes instead of the destination, when the host has a recordings folder. */
+  recordingsDir?: string;
 }
 
 /** A file selection and its destination (a staging folder for named experiments). */
@@ -152,11 +156,61 @@ export interface Publication extends GamePublication {
   destination: string;
 }
 
+/** A recording that could not be installed in the recordings folder. */
+export class RecordingPublicationError extends Error {}
+
+/** The SHA-256 of a file, read in chunks. */
+async function fileHash(path: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+/**
+ * Install a game's recording as `<gameID>.zip` in the recordings folder. The bytes land under a
+ * `.partial` name, which readers of the folder ignore, and are renamed into place once flushed.
+ * Publishing the same recording again succeeds. A different file under that name stays as it is.
+ *
+ * @throws {@link RecordingPublicationError} naming the file and cause
+ */
+export async function publishRecording(source: string, folder: string, gameID: string): Promise<void> {
+  const target = join(folder, `${gameID}.zip`);
+  const partial = `${target}.partial`;
+  try {
+    const existing = await stat(target).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    if (existing) {
+      if (existing.size === (await stat(source)).size && await fileHash(target) === await fileHash(source)) return;
+      throw new Error('a different file already has that name');
+    }
+    try {
+      await copyFile(source, partial);
+      const handle = await open(partial, 'r+');
+      try {
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      // A game ID belongs to one launch on one worker, so nothing else claims the name meanwhile.
+      await rename(partial, target);
+    } catch (error) {
+      await rm(partial, { force: true }).catch(() => undefined);
+      throw error;
+    }
+  } catch (error) {
+    throw new RecordingPublicationError(`Could not publish the recording ${target}: ${errorMessage(error)}`);
+  }
+}
+
 /**
  * Copy the selected files into the destination, keeping their archive names, then write the
  * summary if present by renaming a temporary file. Logs go under `<gameID>-logs/<run folder>`.
+ * With a recordings folder, the recording goes there instead, just before the summary.
  * A target that already exists stops the publication before anything is written. On failure the
- * files copied so far are removed again and the error is thrown; the local copies stay where they are.
+ * files copied so far are removed again and the error is thrown; the local copies stay where they
+ * are. An installed recording is complete and stays.
  */
 export async function publishRetainedGame(publication: Publication): Promise<void> {
   const { archive, retention, destination } = publication;
@@ -164,7 +218,8 @@ export async function publishRetainedGame(publication: Publication): Promise<voi
   if (retention.gameDatabase) files.push(archive.database);
   if (retention.seatTelemetry) files.push(...publication.seats);
   if (retention.saves === 'final') files.push(archive.save!);
-  if (retention.rlRecording) files.push(archive.recording!);
+  const recordingsDir = retention.rlRecording ? publication.recordingsDir : undefined;
+  if (retention.rlRecording && !recordingsDir) files.push(archive.recording!);
 
   const summaryPath = join(destination, `${archive.gameID}.json`);
   const temporary = `${summaryPath}.tmp`;
@@ -192,6 +247,7 @@ export async function publishRetainedGame(publication: Publication): Promise<voi
         });
       }
     }
+    if (recordingsDir) await publishRecording(archive.recording!, recordingsDir, archive.gameID);
     if (publication.summary !== undefined) {
       published.push(temporary);
       await writeFile(temporary, JSON.stringify(publication.summary, null, 2) + '\n');

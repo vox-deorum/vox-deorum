@@ -17,7 +17,7 @@ import { StandaloneHost } from "../../game/standalone-host.js";
 import { GameDataError } from "../../gamedata/store.js";
 import {
   checkRetainedArchive, discardAttemptFolder, fullArchiveRetention, publishClaimedGame, publishRetainedGame, resolveRetention,
-  type ResolvedRetention, type RetainedArchive,
+  RecordingPublicationError, type ResolvedRetention, type RetainedArchive,
 } from "../../game/retention.js";
 import { buildGameSummary, type SeatInput } from "../../game/game-summary.js";
 import { packageRoot } from "../../portable/layout.js";
@@ -719,6 +719,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         });
         const publication = {
           archive, retention: this.retention!, seats: Object.values(seats).map(seat => seat.telemetry), runDirs, summary,
+          // Set by the Linux container launcher when the host keeps recordings in a folder of their own.
+          recordingsDir: process.env.VD_RECORDINGS_DIR || undefined,
         };
         if (this.namedClaim) {
           published = await publishClaimedGame(publication, this.seatingManager, this.seatingClaim!);
@@ -729,6 +731,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         }
       } catch (error) {
         logger.error(`Could not publish game ${archive.gameID}: ${errorMessage(error)}`);
+        // The worker plays on, then exits with a failure status so a lost recording is noticed.
+        if (error instanceof RecordingPublicationError) process.exitCode = 1;
       }
     }
     if (!published) {

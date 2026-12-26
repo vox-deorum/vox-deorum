@@ -5,7 +5,7 @@ set -euo pipefail
 # Print batch usage.
 usage() {
   echo "Usage: batch.sh GAME_COUNT [SYNC_SEED:MAP_SEED]" >&2
-  echo "       batch.sh --name EXPERIMENT --config FILE [--repetition COUNT|auto] [--seed SYNC_SEED:MAP_SEED]" >&2
+  echo "       batch.sh --name EXPERIMENT --config FILE [--repetition COUNT|auto] [--seed SYNC_SEED:MAP_SEED] [--recordings DIR]" >&2
 }
 
 if [[ $# -lt 1 ]]; then
@@ -17,6 +17,7 @@ config=''
 repetition=''
 seed=''
 config_name=''
+recordings=''
 if [[ $1 == --* ]]; then
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -24,6 +25,7 @@ if [[ $1 == --* ]]; then
       --config) [[ $# -ge 2 ]] || { usage; exit 2; }; config=$2; shift 2 ;;
       --repetition) [[ $# -ge 2 ]] || { usage; exit 2; }; repetition=$2; shift 2 ;;
       --seed) [[ $# -ge 2 ]] || { usage; exit 2; }; seed=$2; shift 2 ;;
+      --recordings) [[ $# -ge 2 ]] || { usage; exit 2; }; recordings=$2; shift 2 ;;
       *) usage; exit 2 ;;
     esac
   done
@@ -58,6 +60,16 @@ fi
 if ! mountpoint -q /results || [[ ! -w /results ]]; then
   echo "Bind a writable output directory to /results." >&2
   exit 2
+fi
+# With a recordings folder, Vox Agents publishes each recording there instead of into the experiment.
+if [[ -n $recordings ]]; then
+  if ! mountpoint -q "$recordings" || [[ ! -w $recordings ]]; then
+    echo "Bind a writable recordings directory to $recordings." >&2
+    exit 2
+  fi
+  export VD_RECORDINGS_DIR="$recordings"
+else
+  unset VD_RECORDINGS_DIR
 fi
 
 work=$(mktemp -d /tmp/vd.XXXXXXXX)

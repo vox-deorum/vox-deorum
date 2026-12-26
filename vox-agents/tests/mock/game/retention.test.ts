@@ -1,13 +1,19 @@
 import fs from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  checkRetainedArchive, discardAttemptFolder, fullArchiveRetention, publishClaimedGame, publishRetainedGame, resolveRetention, retentionDefaults, retentionProblem,
-  type ResolvedRetention, type RetainedArchive,
+  checkRetainedArchive, discardAttemptFolder, fullArchiveRetention, publishClaimedGame, publishRecording, publishRetainedGame,
+  RecordingPublicationError, resolveRetention, retentionDefaults, retentionProblem, type ResolvedRetention, type RetainedArchive,
 } from '../../../src/game/retention.js';
 import { SeatingStateManager } from '../../../src/game/seating/state.js';
+
+// Pass file opens through, so one test can fail the flush after the recording's bytes were written.
+vi.mock('node:fs/promises', async importOriginal => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...actual, open: vi.fn(actual.open) };
+});
 
 let root: string;
 let attempt: string;
@@ -149,6 +155,61 @@ describe('publishRetainedGame', () => {
     await expect(discardAttemptFolder({ ...archive(), folder: other })).rejects.toThrow();
     await discardAttemptFolder(archive());
     expect(await readdir(join(root, 'data'))).toEqual(['G2-archive-1']);
+  });
+});
+
+describe('recordings folder', () => {
+  let recordings: string;
+  const retention = { ...retentionDefaults, rlRecording: true };
+
+  beforeEach(async () => {
+    recordings = join(root, 'recordings');
+    await mkdir(recordings);
+  });
+
+  /** Publish game G1 into the archive folder with its recording going to the recordings folder. */
+  const publishApart = () => publishRetainedGame({
+    archive: archive(), retention, destination, seats: [], runDirs: [], summary: { gameID: 'G1' }, recordingsDir: recordings,
+  });
+
+  it.each([true, false])('keeps the ZIP out of a named experiment and its staging (flat=%s)', async flat => {
+    const experiment = join(root, 'results', 'hard-ai');
+    const manager = new SeatingStateManager({
+      configName: 'self-play', configSlots: [7], totalSeats: 8, seedCount: 1, seedSets: [{ sync: 12, map: 34 }],
+      experiment: { dir: experiment, repetition: 1, flat },
+    });
+    const claim = (await manager.claimNextCell())!;
+    await manager.attachGameID(claim, 'G1');
+    const selection = { archive: archive(), retention, seats: [], runDirs: [], summary: { gameID: 'G1' }, recordingsDir: recordings };
+    expect(await publishClaimedGame(selection, manager, claim)).toBe(true);
+    expect(await readdir(recordings)).toEqual(['G1.zip']);
+    expect(await readFile(join(recordings, 'G1.zip'), 'utf8')).toBe('G1.zip');
+    expect((await readdir(experiment, { recursive: true })).filter(file => file.includes('.zip'))).toEqual([]);
+  });
+
+  it('accepts the same recording again and never replaces a different one', async () => {
+    await publishRecording(join(attempt, 'G1.zip'), recordings, 'G1');
+    await publishRecording(join(attempt, 'G1.zip'), recordings, 'G1');
+    await writeFile(join(recordings, 'G1.zip'), 'other!');
+    await expect(publishApart()).rejects.toThrow(RecordingPublicationError);
+    expect(await readFile(join(recordings, 'G1.zip'), 'utf8')).toBe('other!');
+    expect(await readdir(recordings)).toEqual(['G1.zip']);
+    expect(await published()).toEqual([]);
+  });
+
+  it('leaves no recording, partial or summary when the copy cannot be completed', async () => {
+    vi.mocked(open).mockRejectedValueOnce(new Error('EIO: flush failed'));
+    await expect(publishApart()).rejects.toThrow(/G1\.zip.*flush failed/);
+    expect(await readdir(recordings)).toEqual([]);
+    expect(await published()).toEqual([]);
+  });
+
+  it('keeps a complete recording when the game fails after it was published', async () => {
+    // A folder where the summary's temporary file goes makes the step after the recording fail.
+    await mkdir(join(destination, 'G1.json.tmp'), { recursive: true });
+    await expect(publishApart()).rejects.toThrow();
+    expect(await readdir(recordings)).toEqual(['G1.zip']);
+    expect(await published()).toEqual([]);
   });
 });
 

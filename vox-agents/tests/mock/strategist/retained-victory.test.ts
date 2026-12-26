@@ -55,7 +55,7 @@ vi.mock('../../../src/agents/models/resolution.js', async (importOriginal) => ({
 }));
 
 import { StrategistSession } from '../../../src/strategist/session/strategist-session.js';
-import { discardAttemptFolder, publishClaimedGame, publishRetainedGame } from '../../../src/game/retention.js';
+import { discardAttemptFolder, publishClaimedGame, publishRetainedGame, RecordingPublicationError } from '../../../src/game/retention.js';
 import { buildGameSummary } from '../../../src/game/game-summary.js';
 import { packageRoot } from '../../../src/portable/layout.js';
 
@@ -197,6 +197,23 @@ describe('named headless victory', () => {
     expect(s.succeeded).toBe(false);
     expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(activeClaim, false);
     expect(discardAttemptFolder).not.toHaveBeenCalled();
+  });
+
+  it('fails the game and the worker exit status when its recording cannot be published', async () => {
+    vi.stubEnv('VD_RECORDINGS_DIR', '/recordings');
+    vi.mocked(publishClaimedGame).mockRejectedValueOnce(new RecordingPublicationError('Could not publish the recording'));
+    const { s, manager, activeClaim } = session({ rlRecording: true }, {}, undefined, true);
+    const before = process.exitCode;
+    try {
+      await win(s, complete({ recordingPath: '/data/G1-archive-1/G1.zip' }));
+      expect(publishClaimedGame).toHaveBeenCalledWith(expect.objectContaining({ recordingsDir: '/recordings' }), manager, activeClaim);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.exitCode = before;
+    }
+    expect(s.succeeded).toBe(false);
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(activeClaim, false);
+    expect(standalone.discardGameFiles).not.toHaveBeenCalled();
   });
 
   it('does not count a finished game when its shared claim is no longer owned', async () => {

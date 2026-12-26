@@ -17,6 +17,6 @@ COPY patches/ patches/
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 COPY . .
-RUN node vox-agents/dist/portable/validate.js --runtime && mkdir /results && touch /opt/vd-config.json
+RUN node vox-agents/dist/portable/validate.js --runtime && mkdir /results /recordings && touch /opt/vd-config.json
 USER ubuntu
 ENTRYPOINT ["/bin/bash", "/opt/vd/batch.sh"]

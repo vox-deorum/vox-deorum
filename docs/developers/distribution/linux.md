@@ -248,7 +248,7 @@ sbatch --array=0-3%2 --wrap='bash run-batch.sh apptainer 5'
 seq 4 | xargs -P 4 -I{} bash -c 'bash run-batch.sh docker 5 >worker-{}.log 2>&1'
 ```
 
-Omit the seed for varied games. To reproduce one starting position, pass `sync:map` after the count, for example `bash run-batch.sh docker 1 2711673248:3991659078`. For RL recordings, use a named experiment with `"retention": {"rlRecording": true}` in its config.
+Omit the seed for varied games. To reproduce one starting position, pass `sync:map` after the count, for example `bash run-batch.sh docker 1 2711673248:3991659078`. For RL recordings, use a named experiment with `"retention": {"rlRecording": true}` in its config. Add `--recordings DIR` to [publish them into their own folder](#publish-recordings-to-their-own-folder).
 
 ### Tracking runtime
 
@@ -271,9 +271,27 @@ seq 4 | xargs -P 4 -I{} bash -c 'bash run-batch.sh docker --name short-ai --conf
 
 Omit `--repetition` for the config's `repetition` or use `auto` for one shared seating and seed cycle. Override seeds with `--seed SYNC:MAP`. Override the default `vd-auto:local` or `vd-auto.sif` with `--image`, for example `--image /data/images/vd-auto.sif`.
 
+### Publish recordings to their own folder
+
+A published recording, `<gameID>.zip`, sits beside its game in the experiment. A named run can publish recordings into a folder of their own instead, for example the one training preparation reads:
+
+```bash
+bash run-batch.sh docker --name hard-ai --config ./play.json --recordings /data/recordings
+```
+
+The launcher creates the folder, mounts it at `/recordings` and checks it from inside the image before any game. Each completed recording then goes there, and the experiment holds no ZIP or link to it. The summary and other selected files stay in the experiment.
+
+| Launch check fails because | Fix |
+| --- | --- |
+| The folder cannot be written | Fix its permissions |
+| The image was built before recording publication | Export, build the image again and rerun |
+| The container does not see the folder's files | Use a folder the runtime can see, or run with Apptainer |
+
+Publication writes `<gameID>.zip.partial`, flushes it and renames it, so a reader that takes only `.zip` files never sees half a recording. Publishing the same recording again succeeds. A different file already under that name is left as it is. When publication fails, the game does not count, and the worker logs the file and cause, plays on and exits with a failure status. An installed recording stays, even if the worker stops before the game counts.
+
 ### Mounts and permissions
 
-Workers need write access to `./results` (mounted at `/results`), local scratch and closely synchronized clocks. Docker uses your UID and GID. Named runs require exclusive file creation and atomic file rename on shared storage. The worker must be able to read the host config, mounted read-only at `/opt/vd-config.json` and copied into its private `vox-agents/configs/`.
+Workers need write access to `./results` (mounted at `/results`), the `--recordings` folder when given (mounted at `/recordings`), local scratch and closely synchronized clocks. Docker uses your UID and GID. Named runs require exclusive file creation and atomic file rename on shared storage. The worker must be able to read the host config, mounted read-only at `/opt/vd-config.json` and copied into its private `vox-agents/configs/`.
 
 ### Provider settings and network
 
