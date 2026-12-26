@@ -248,6 +248,12 @@ A result can be as large as the message that carries it. The DLL cannot read an 
 
 The pipe thread can discard a message over about 10 MB before it is parsed ([shared client loop](#the-shared-client-loop)). For such an answer, a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
 
+### Unreadable requests
+
+A `lua_call` or `lua_execute` has the same limits as a result: its values and a copy of its text must fit the message buffer, and it nests at most 32 levels. When one cannot be read, the service rereads `type` and `id`, answers with `SERIALIZATION_ERROR` and the parser's reason, and runs nothing.
+
+The reread stops at a payload nested more than 255 levels, keeping only the fields before it. The bridge therefore writes `id` and `type` first in each request it expects a reply to.
+
 ## Game event construction
 
 Forwarded hooks and Lua broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.

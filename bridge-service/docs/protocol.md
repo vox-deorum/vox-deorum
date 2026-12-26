@@ -30,6 +30,7 @@ sequenceDiagram
 - `args` is a positional array; `[{"playerId": 0}]` passes one table, and a bare object passes no arguments. A call the game never answers ends as `CALL_TIMEOUT` ([error-handling.md](../../docs/developers/bridge-service/error-handling.md)).
 - An unknown function answers `INVALID_FUNCTION`, and a Lua error answers `LUA_EXECUTION_ERROR`. Either one still sends HTTP 200 with `success: false` ([api-reference.md](api-reference.md#response-format)).
 - A request without `function` answers `INVALID_ARGUMENTS`.
+- A request the DLL cannot read, for example one too large, runs nothing and answers `SERIALIZATION_ERROR` ([size limits](api-reference.md#request-size-limits)).
 - The request body is in [api-reference.md](api-reference.md#execute-single-function), and the `lua_call` message is in [message-types.md](message-types.md#lua-operations).
 
 #### Batch Function Calls

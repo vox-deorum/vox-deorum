@@ -425,10 +425,13 @@ export class DLLConnector extends EventEmitter {
       return messages.map(() => respondError(ErrorCode.DLL_DISCONNECTED));
     }
 
-    // Add IDs if not present and prepare batch data
-    const messagesWithIds = messages.map(message => ({
-      ...message,
-      id: String(message.id || uuidv4())
+    // Add IDs if not present and prepare batch data. `id` and `type` go first: for a message
+    // the DLL cannot read, its second read needs both to answer, and a payload nested deeply
+    // enough stops that read before any field that follows.
+    const messagesWithIds = messages.map(({ id, type, ...rest }) => ({
+      id: String(id || uuidv4()),
+      type,
+      ...rest
     }));
 
     // Create promises for all messages

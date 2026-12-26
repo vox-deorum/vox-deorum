@@ -112,6 +112,16 @@ describe('DLLConnector framing', () => {
     await expect(pending).resolves.toMatchObject({ success: true, result: true });
   });
 
+  // The DLL's second read of an unreadable request only finds what precedes the payload.
+  it('writes id and type before the payload', async () => {
+    const pending = connector.send({ function: 'RoutingFirst', args: [1], type: 'lua_call' } as any, 2000);
+    const request = await peer.waitForMessage((message) => message.function === 'RoutingFirst');
+
+    expect(Object.keys(request)).toEqual(['id', 'type', 'function', 'args']);
+    peer.sendFrames(JSON.stringify({ type: 'lua_response', id: request.id, success: true, result: true }));
+    await expect(pending).resolves.toMatchObject({ success: true });
+  });
+
   // C2, C3, C4: one write, out of order, with a bad frame and an unknown id.
   it('settles each request from its own reply in a coalesced write', async () => {
     const first = connector.send({ type: 'lua_call', function: 'BatchFirst', args: {} }, 2000);

@@ -21,6 +21,7 @@ The codes a caller actually has to reason about:
 | `DLL_DISCONNECTED` | The game pipe is down: the game is closed, restarting, or the mod is not loaded. Also returned when a pause or registration notification could not be delivered. | Yes, infinite reconnection with backoff. |
 | `CALL_TIMEOUT` | A call exceeded its timeout: 600 seconds for Lua, per-registration for outbound external calls, or 1 second for a synchronous external call, a cap the DLL applies whatever the registration says. | The request is abandoned and cleaned up; the connection stays up. |
 | `LUA_EXECUTION_ERROR` | The Lua function or script ran but failed inside the game. | No, it is a caller or script problem. |
+| `SERIALIZATION_ERROR` | The DLL could not read a Lua request, for example one too large or nested too deeply ([size limits](../../../bridge-service/docs/api-reference.md#request-size-limits)). Nothing ran. | No, send a smaller request. |
 | `INVALID_FUNCTION` | A call named a function that is not registered, in either direction, or `DELETE /external/register/:name` named an unknown function. | No. |
 | `INVALID_TARGET` | A `lua_execute` named a `target` other than `gameplay` or `client`, including an explicit null or a non-string value. The bridge rejects it before dispatch, and the DLL repeats the check. | No, fix the request. |
 | `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, a `/lua/call` without `function`, a `/lua/batch` body that is empty or not an array, invalid registration including a URL that is not HTTP or HTTPS, or a player id outside 0 to 63. | No, fix the request. |
@@ -29,7 +30,7 @@ The codes a caller actually has to reason about:
 | `INTERNAL_ERROR` | An unhandled exception in a route, a manual pause or resume that could not be performed, or an unexpected failure while calling an external endpoint. | Varies. |
 | `NOT_FOUND` | Unknown endpoint. | No. |
 
-The enum also declares `SERIALIZATION_ERROR`, which nothing in the bridge's `src/` constructs; a bridge-side parse failure is handled the way [Malformed messages](#malformed-messages) describes and never reaches an HTTP caller. The DLL does produce the same string on the Lua side. The calling Lua receives `nil` and `SERIALIZATION_ERROR` when its arguments do not fit the DLL's [512 KiB JSON pool](../civ5-dll/connection.md#external-call-size), so the call is not sent, or when the DLL cannot read an external function's successful answer, for example because it is too large or nested too deeply. Lua code that calls external functions should handle it; HTTP clients never see it.
+Nothing in the bridge's `src/` constructs `SERIALIZATION_ERROR`; a bridge-side parse failure is handled the way [Malformed messages](#malformed-messages) describes and never reaches an HTTP caller. The code comes from the DLL, which also gives it to Lua. The calling Lua receives `nil` and `SERIALIZATION_ERROR` when its arguments do not fit the DLL's [512 KiB JSON pool](../civ5-dll/connection.md#external-call-size), so the call is not sent, or when the DLL cannot read an external function's successful answer, for example because it is too large or nested too deeply. Lua code that calls external functions should handle it.
 
 ## Losing the game connection
 

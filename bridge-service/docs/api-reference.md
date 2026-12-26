@@ -150,6 +150,12 @@ curl -X POST http://127.0.0.1:5000/shutdown
 
 ## Lua Operations
 
+### Request Size Limits
+
+The DLL reads each request into a 512 KiB JSON pool, which holds its values and a copy of its text, and follows at most 32 levels of nesting, counting the message itself. A request over either limit, such as one with a 1 MB argument, runs nothing and is answered at once with `success: false` and `SERIALIZATION_ERROR`. This applies to all three routes below. In a batch, only that entry fails.
+
+A much larger request meets other limits first. The bridge refuses a body over 10 MB with HTTP 500 `INTERNAL_ERROR`. The DLL can discard a message over about 10 MB before reading it, so that request ends in `CALL_TIMEOUT`.
+
 ### Execute Single Function
 
 **POST** `/lua/call`
