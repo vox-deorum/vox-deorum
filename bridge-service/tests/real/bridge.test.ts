@@ -60,6 +60,20 @@ describe('Real Bridge Smoke', () => {
     });
   });
 
+  it('calls a registered Lua function with arguments over 256 KiB', async () => {
+    await bridge
+      .post('/lua/execute')
+      .send({ script: 'Game.RegisterFunction("realSmokeLength", function(text) return string.len(text) end)' })
+      .expect(200);
+
+    const response = await bridge
+      .post('/lua/call')
+      .send({ function: 'realSmokeLength', args: ['x'.repeat(300_000)] })
+      .expect(200);
+
+    expect(response.body).toMatchObject({ success: true, result: 300_000 });
+  });
+
   it('registers and calls an external function through the live bridge', async () => {
     const registration = {
       name: 'realSmokeExternal',

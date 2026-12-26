@@ -25,7 +25,7 @@ Because `POST /lua/execute` will run whatever it is given, anyone who can reach 
 
 The game decides which Lua functions are callable by name, and it tells the bridge as it goes. The Lua manager keeps a local registry of those names so that `GET /lua/functions` can answer "what can I call?" without a round trip to the game.
 
-It stays in sync by listening to the connector for the DLL's registry notifications: a function being registered with a description, or a function being unregistered. The current DLL always sends the description `Registered from Lua`. The manager also handles a clear notification, but the current DLL never sends one, and a pipe drop does not clear the registry, so names stay listed across a game restart until the game registers them again. The registry is purely a mirror of what the DLL reports, and the bridge never invents entries. `POST /lua/execute` does not consult it at all.
+It stays in sync by listening to the connector for the DLL's registry notifications: a function being registered, or a function being unregistered. The manager also handles a clear notification, but the current DLL never sends one, and a pipe drop does not clear the registry, so names stay listed across a game restart until the game registers them again. The registry is purely a mirror of what the DLL reports, and the bridge never invents entries. `POST /lua/execute` does not consult it at all.
 
 ## Calling out of the game
 

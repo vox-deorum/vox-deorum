@@ -27,14 +27,14 @@ JSON endpoints answer with the envelope defined in [src/types/api.ts](../src/typ
 {
   "success": false,
   "error": {
-    "code": string,      // Usually an ErrorCode value; see below
+    "code": string,      // An ErrorCode value
     "message": string,   // Human-readable message
     "details"?: string   // Optional additional details
   }
 }
 ```
 
-Most codes come from the `ErrorCode` enum. The Lua routes also pass through codes the DLL creates itself, such as `ARGS_ISOLATION_FAILED`, so a client should accept any string.
+Codes come from the `ErrorCode` enum, including the ones the DLL puts on a `lua_response`.
 
 ### Lua Responses
 

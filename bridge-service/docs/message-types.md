@@ -88,7 +88,7 @@ Answers `lua_call` and `lua_execute`.
 
 The bridge gives each request 600 seconds for its reply and then settles it with `CALL_TIMEOUT`. The bridge always uses this wait, which is set in `bridge-service/src/services/dll-connector.ts`; there is no setting for it.
 
-The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. A `lua_call` whose argument list cannot be copied also gets `ARGS_ISOLATION_FAILED`, and the bridge passes it through even though it is not in its `ErrorCode` enum.
+The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON document. It logs a message that does not fit and sends no reply, so the request ends in `CALL_TIMEOUT`.
 
 The bridge returns this message to the HTTP caller as it arrived, `type` and `id` included ([api-reference.md](api-reference.md#lua-responses)). Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
 
@@ -117,8 +117,7 @@ Sent when a Lua function becomes callable.
 ```typescript
 {
   "type": "lua_register",
-  "function": string,        // Function name
-  "description"?: string     // The current DLL always sends "Registered from Lua"
+  "function": string         // Function name
 }
 ```
 
@@ -127,8 +126,7 @@ Sent when a Lua function becomes callable.
 ```json
 {
   "type": "lua_register",
-  "function": "GetCity",
-  "description": "Registered from Lua"
+  "function": "GetCity"
 }
 ```
 
