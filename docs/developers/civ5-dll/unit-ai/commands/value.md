@@ -226,7 +226,7 @@ The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest u
 | --- | --- | --- |
 | `R` | City HP remaining, floored at 1. | HP |
 | `D_c` | Scored damage to the city, after garrison absorption. | HP |
-| `H` (**expected heal**) | City heal on its owner's next turn, from the loop's `ExpectedCityHeal`: 0 if blockaded by land and water; else base heal + building defense bonus + population (Vox Populi) + production scaled by the process's base `DefenseValue`. Native `CvCity::doTurn` scales production by `DefenseValue + GetDefenseProcessTurns() × DefenseValuePerTurn`, capped by `DefenseValueCap`. The undisturbed tripling is left out, since we damaged the city. Attack share only. | HP |
+| `H` (**expected heal**) | City heal on its owner's next turn, from the loop's `ExpectedCityHeal`: 0 if blockaded by land and water; else base heal + building defense bonus + population (Vox Populi) + production scaled by the defense process's value, as in native `CvCity::doTurn`: `DefenseValue + GetDefenseProcessTurns() × DefenseValuePerTurn`, limited by `DefenseValueCap` when the cap is above 0. The undisturbed tripling is left out, since we damaged the city. Attack share only. | HP |
 | **Available capturer** | A damage-filter unit passing `CanCapture`: melee, moves and an attack left, no capture prohibition. Same distance approximation as local damage; search confirms capture. Without one, useful damage stops at `R − 1`, since bombardment leaves 1 HP. | Yes or no |
 | City danger | The loop's copy of native city danger (`GetCityDangerByThreat`), from visible enemies before our next turn, at the [enemy roll](#damage-rolls). Defense share only. | HP |
 
