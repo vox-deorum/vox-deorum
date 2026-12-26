@@ -264,6 +264,10 @@ A message the DLL can read still has to fit the Lua stack, where values wait whi
 
 Lua reads a `lua_execute` script itself, so these slot rules do not apply to it.
 
+### Oversized results
+
+A `lua_response` is built in a second buffer of the same 512 KiB. ArduinoJson drops whatever does not fit without failing, so after converting the results the service checks whether the buffer overflowed. If it did, the partial reply is cleared and `RESULT_TOO_LARGE` is sent in its place. The Lua has run by then, so the error message warns that retrying may repeat its side effects. A Lua error keeps `LUA_EXECUTION_ERROR`.
+
 ## Game event construction
 
 Forwarded hooks and Lua broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.

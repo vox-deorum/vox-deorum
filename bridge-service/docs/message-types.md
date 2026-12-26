@@ -77,7 +77,7 @@ Answers `lua_call` and `lua_execute`.
   "type": "lua_response",
   "id": string,          // Matches the request ID
   "success": boolean,
-  "result"?: any,        // On success: the single return value, an array for several, null for none
+  "result"?: any,        // On success: the single return value, an array for several, absent for none
   "error"?: {            // Error details (on failure)
     "code": string,
     "message": string,
@@ -88,7 +88,7 @@ Answers `lua_call` and `lua_execute`.
 
 The bridge gives each request 600 seconds for its reply and then settles it with `CALL_TIMEOUT`. The bridge always uses this wait, which is set in `bridge-service/src/services/dll-connector.ts`; there is no setting for it.
 
-The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON pool, at most 32 levels deep counting the message itself. A `lua_call` or `lua_execute` over either limit runs nothing and gets `SERIALIZATION_ERROR`. So does a `lua_call` whose arguments do not fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room), for example 10,000 separate numbers. A message over about 10 MB can be discarded before it is read, so that request ends in `CALL_TIMEOUT`.
+The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON pool, at most 32 levels deep counting the message itself. A `lua_call` or `lua_execute` over either limit runs nothing and gets `SERIALIZATION_ERROR`. So does a `lua_call` whose arguments do not fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room), for example 10,000 separate numbers. A message over about 10 MB can be discarded before it is read, so that request ends in `CALL_TIMEOUT`. A call or script that runs but whose result does not fit the reply's own 512 KiB pool gets `RESULT_TOO_LARGE` with no `result` ([result size limit](api-reference.md#result-size-limit)).
 
 The bridge returns this message to the HTTP caller as it arrived, `type` and `id` included ([api-reference.md](api-reference.md#lua-responses)). Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
 

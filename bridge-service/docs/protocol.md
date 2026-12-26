@@ -31,6 +31,7 @@ sequenceDiagram
 - An unknown function answers `INVALID_FUNCTION`, and a Lua error answers `LUA_EXECUTION_ERROR`. Either one still sends HTTP 200 with `success: false` ([api-reference.md](api-reference.md#response-format)).
 - A request without `function` answers `INVALID_ARGUMENTS`.
 - A request the DLL cannot read, for example one too large, or whose arguments do not fit the Lua stack, runs nothing and answers `SERIALIZATION_ERROR` ([size limits](api-reference.md#request-size-limits)).
+- A result too large for the DLL to return answers `RESULT_TOO_LARGE`. The Lua has already run, so retrying may repeat its side effects ([result size limit](api-reference.md#result-size-limit)).
 - The request body is in [api-reference.md](api-reference.md#execute-single-function), and the `lua_call` message is in [message-types.md](message-types.md#lua-operations).
 
 #### Batch Function Calls

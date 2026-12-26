@@ -217,6 +217,77 @@ describe('Real Bridge Smoke', () => {
     });
   });
 
+  describe('oversized results', () => {
+    /** The answer for Lua that ran but whose result did not fit. */
+    const tooLarge = { success: false, error: { code: 'RESULT_TOO_LARGE', message: expect.any(String) } };
+
+    /** The same counted list, asked for through each route. */
+    const routes = [
+      { route: '/lua/execute', body: (length: number) => ({ script: `return realSmokeList(${length})` }) },
+      { route: '/lua/call', body: (length: number) => ({ function: 'realSmokeList', args: [length] }) }
+    ];
+
+    /** The whole numbers from 1 to the given length. */
+    function counting(length: number): number[] {
+      return Array.from({ length }, (_, index) => index + 1);
+    }
+
+    beforeAll(async () => {
+      await execute(`
+        function realSmokeList(length)
+          realSmokeListRuns = realSmokeListRuns + 1
+          local list = {}
+          for index = 1, length do list[index] = index end
+          return list
+        end
+        Game.RegisterFunction("realSmokeList", realSmokeList)
+      `);
+    });
+
+    beforeEach(async () => {
+      await execute('realSmokeListRuns = 0');
+    });
+
+    it.each(routes)('fails a result too large for $route instead of cutting it short', async ({ route, body }) => {
+      const before = await bridge.post(route).send(body(1_000)).expect(200);
+      const large = await bridge.post(route).send(body(30_000)).expect(200);
+      const after = await bridge.post(route).send(body(1_000)).expect(200);
+
+      expect(before.body).toMatchObject({ success: true });
+      expect(before.body.result).toEqual(counting(1_000));
+      expect(large.body).toMatchObject(tooLarge);
+      expect(large.body).not.toHaveProperty('result');
+      expect(after.body).toMatchObject({ success: true });
+      expect(after.body.result).toEqual(counting(1_000));
+      expect(await execute('return realSmokeListRuns')).toBe(3);
+    });
+
+    it('fails only the oversized entry of a batch', async () => {
+      const calls = [2, 30_000, 3].map((length) => ({ function: 'realSmokeList', args: [length] }));
+      const response = await bridge.post('/lua/batch').send(calls).expect(200);
+      const results = response.body.result.results;
+
+      expect(results).toMatchObject([
+        { success: true, result: counting(2) },
+        tooLarge,
+        { success: true, result: counting(3) }
+      ]);
+      expect(results[1]).not.toHaveProperty('result');
+      expect(await execute('return realSmokeListRuns')).toBe(3);
+    });
+
+    it('returns no values and several values after an overflow', async () => {
+      const large = await bridge.post('/lua/execute').send({ script: 'return realSmokeList(30000)' }).expect(200);
+      expect(large.body).toMatchObject(tooLarge);
+
+      const none = await bridge.post('/lua/execute').send({ script: 'return' }).expect(200);
+      expect(none.body).toMatchObject({ success: true });
+      expect(none.body).not.toHaveProperty('result');
+
+      expect(await execute('return 1, 2')).toEqual([1, 2]);
+    });
+  });
+
   describe('arguments and the Lua stack', () => {
     /** The refusal of a call whose arguments do not fit the Lua stack. */
     const noRoom = {
