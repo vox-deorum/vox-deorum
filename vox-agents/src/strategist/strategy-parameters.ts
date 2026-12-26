@@ -122,7 +122,7 @@ export function turnEventWindow(turn: number): { after: number; before: number }
  * @param result - The error result object
  * @returns A string description of the error
  */
-function extractErrorText(result: unknown): string {
+export function extractErrorText(result: unknown): string {
   if (result == null) return 'No result returned';
   if (isRecord(result)) {
     if (result.isError === true && Array.isArray(result.content)) {

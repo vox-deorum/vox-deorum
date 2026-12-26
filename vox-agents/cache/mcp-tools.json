@@ -2389,5 +2389,127 @@
       "$schema": "http://json-schema.org/draft-07/schema#"
     },
     "_meta": {}
+  },
+  {
+    "name": "get-map-area",
+    "description": "Text map of the tiles around a city or coordinates: terrain, features, rivers, owners, cities, and every unit you can see there with its health and strength. Only explored tiles and currently visible units are shown. Use it to judge a front, a city's surroundings or a landing site.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "ID of the player"
+        },
+        "Center": {
+          "type": "string",
+          "description": "A city name (yours or a known foreign city) or coordinates as \"X,Y\", the center of the map"
+        },
+        "Radius": {
+          "default": 5,
+          "description": "Radius in tiles",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      },
+      "required": [
+        "PlayerID",
+        "Center"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {
+      "autoComplete": [
+        "PlayerID"
+      ]
+    }
+  },
+  {
+    "name": "measure-distance",
+    "description": "Distance in tiles between two places, computed by the game, and whether explored land joins them. Leave From empty to get the distance from each of your cities to the target, nearest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "ID of the player"
+        },
+        "To": {
+          "type": "string",
+          "description": "A city name (yours or a known foreign city) or coordinates as \"X,Y\""
+        },
+        "From": {
+          "description": "A city name (yours or a known foreign city) or coordinates as \"X,Y\". Empty means from each of your cities",
+          "type": "string"
+        }
+      },
+      "required": [
+        "PlayerID",
+        "To"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {
+      "autoComplete": [
+        "PlayerID"
+      ]
+    }
+  },
+  {
+    "name": "get-front",
+    "description": "All known cities of one civilization or city-state, nearest to you first: population, defense, health, distance to your nearest city, whether explored land joins them, visible enemy military around each city, the game's military and economic comparison with you, and the warmonger penalty preview for capturing the nearest cities. Use it to choose a war target and the first city to take.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "ID of the player"
+        },
+        "Civilization": {
+          "type": "string",
+          "description": "Civilization name, leader name or city-state name"
+        }
+      },
+      "required": [
+        "PlayerID",
+        "Civilization"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {
+      "autoComplete": [
+        "PlayerID"
+      ]
+    }
+  },
+  {
+    "name": "compare-strength",
+    "description": "Every civilization you have met compared with you: war or peace, the game's own military and economic strength estimate, military size as a percent of yours, number of cities, score and score change over the last 10 and 30 turns. Use it to find the weak neighbor to attack and the leader to stop.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "ID of the player"
+        }
+      },
+      "required": [
+        "PlayerID"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {
+      "autoComplete": [
+        "PlayerID"
+      ]
+    }
   }
 ]

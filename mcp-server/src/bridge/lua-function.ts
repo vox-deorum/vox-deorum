@@ -36,23 +36,24 @@ export class LuaFunction {
   }
 
   /**
-   * Create a LuaFunction instance from a Lua file
-   * @param filepath Path to the Lua script file
-   * @param functionName Name for the function (defaults to filename without extension)
+   * Create a LuaFunction instance from a Lua file, or from several files joined into one script
+   * @param filepath Path to the Lua script file, or a list of paths in order
+   * @param functionName Name for the function (defaults to the last filename without extension)
    * @param args Array of argument names for the function
    * @param replacements Optional replacements to apply to the script (e.g., template variables)
    * @param target Lua context for registration (defaults to gameplay)
    * @returns New LuaFunction instance
    */
   public static fromFile(
-    filepath: string,
+    filepath: string | string[],
     functionName?: string,
     args: string[] = [],
     replacements?: Record<string, string>,
     target: LuaTarget = 'gameplay'
   ): LuaFunction {
-    // Read the Lua script from file
-    let script = readFileSync(`lua/${filepath}`, 'utf-8');
+    // Read the Lua script from its files
+    const files = Array.isArray(filepath) ? filepath : [filepath];
+    let script = files.map(file => readFileSync(`lua/${file}`, 'utf-8')).join('\n');
 
     // Apply replacements if provided
     if (replacements) {
@@ -63,7 +64,7 @@ export class LuaFunction {
     }
 
     // Use filename without extension as default function name
-    const name = functionName || basename(filepath, '.lua');
+    const name = functionName || basename(files[files.length - 1], '.lua');
 
     return new LuaFunction(name, args, script, target);
   }

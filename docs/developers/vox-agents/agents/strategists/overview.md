@@ -19,6 +19,7 @@ Strategists bear the consequences of inaction. When a strategist has a chance to
 | [Game session](game-session.md) | Starting a game, session configs, repeated games, crash recovery. |
 | [Player loop](player-loop.md) | What happens each turn for one seat: pacing, event windows, and saved state. |
 | [Human control](human-control.md) | Letting a person play a seat through the same controls the LLM uses. |
+| [Direct strategist](direct-strategist.md) | A strategist that looks at the map and at rivals as a human player does. |
 | [Evaluator strategist](evaluator-strategist.md) | A strategist that decides with one evaluation call instead of a chat. |
 | [Evaluator trimming](evaluator-trimming.md) | How that strategist's input is shortened to fit the model. |
 
@@ -36,6 +37,7 @@ A seat whose strategist declares that it does not control strategy uses `Strateg
 | `simple-strategist-briefed` | Adds a [briefer](support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |
 | `simple-strategist-staffed` | Uses the simple briefer for small event windows or turn 1 and earlier; otherwise combines three specialized briefings in parallel. See [Briefers](support-agents.md#briefers). |
 | `simple-strategist-learned` | The staffed strategist plus memory: `find-episodes` requests similar situations from the [archivist's](../oracle-and-archivist/archivist.md) database for the next decision's context. |
+| `direct-strategist` | The simple strategist plus [direct controls](../../../mcp-server/direct-control.md). See [Direct strategist](direct-strategist.md). |
 | `evaluator-strategist` | Decides with one evaluation call. Flavor mode only, and not offered in setup. See [Evaluator strategist](evaluator-strategist.md). |
 | `human-strategist` | Puts a person in the seat. See [Human control](human-control.md). |
 

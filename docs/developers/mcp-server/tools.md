@@ -12,6 +12,7 @@ The registry in `mcp-server/src/tools/index.ts` holds the MCP tool factories. Ea
 | **Database-query** | "what does this game thing do?" | the [game database](database/overview.md) |
 | **Knowledge-query** | "what is happening in _this_ game right now?" | the per-game [knowledge store](knowledge/overview.md) |
 | **Action** | changes the game rather than reads it | the AI, the knowledge store, or the game itself |
+| **Direct control** | shows what a human player sees | the game ([direct-control.md](direct-control.md)) |
 | **Newspaper publication** | stores and retrieves issues and checkpoints | the [newspaper archive](../vox-agents/newspaper/editorial/live.md#newspaper-publication-tools) |
 | **Game control** | paces the game | the bridge's pause controls ([bridge.md](bridge.md)) |
 
@@ -29,6 +30,8 @@ See [database queries](database/overview.md#database-query-tools) for the search
 - Two push content at a human watching the game: `post-notification` raises a native in-game notification, and `present-decision`, used by the [human-control mode](../vox-agents/agents/strategists/human-control.md), pushes the current option landscape into the in-game decision panel.
 
 **Game-control tools** (`pause-game`, `resume-game`, `set-production-mode`) do not change the game world at all. They change when it runs, which is how an agent buys itself time to think. `set-strategist` marks a player as run by a strategist. The mark is not saved with the game and counts only while the client that set it stays connected.
+
+**Direct-control tools** show what a player could see on screen. [direct-control.md](direct-control.md) lists them and their rules.
 
 ## Recorded reports
 
@@ -63,7 +66,7 @@ Tools without a shared shape extend `ToolBase` directly. Four abstract bases als
 | `DynamicEventTool` | injecting a synthetic event into the knowledge store |
 
 - **`DatabaseQueryTool`** backs the database-query tools. A subclass implements two methods: one returns a cached summary list of all items, the other fetches the full detail of a single item. The base class handles fuzzy matching over the summaries and automatically returns full detail when a search narrows to exactly one result. So the agent gets a list when browsing and a complete answer when specific. A `Detailed` input returns the full report for every result instead of summaries, and fails with an `Error` if any of them can't be fetched. Tools that name a tooltip kind (`get-unit`, `get-building`, `get-technology`, `get-project`) put the in-game tooltip in `Help` on full reports, fetched from the game through the bridge; see the [game database guide](database/overview.md). A `formatItem` hook lets a subclass clean an item after localization, and `get-policy` uses it with `formatPolicyHelp`.
-- **`LuaFunctionTool`** backs tools that run Lua in the game. The subclass points at an inline script or a `.lua` file in `mcp-server/lua/` and declares the arguments that script expects. The base class handles loading and executing it through the bridge. See [bridge.md](bridge.md).
+- **`LuaFunctionTool`** backs tools that run Lua in the game. The subclass points at an inline script, or at one or more `.lua` files in `mcp-server/lua/` that are joined, and declares the arguments that script expects. The base class handles loading and executing it through the bridge. See [bridge.md](bridge.md).
 - **`ActionTool`** extends `LuaFunctionTool` and is the shared base for the whole steering family: `set-strategy`, `set-persona`, `set-relationship`, `set-flavors`, `unset-flavors`, `set-research`, `set-policy`, and `keep-status-quo`. On top of the Lua plumbing it adds what every state change needs, including the recorded source turn. This is the base [influence.md](influence.md) is built around.
 - **`DynamicEventTool`** backs tools that write a synthetic event into the knowledge store. The subclass names the event type and builds its payload. The base class then computes visibility itself, in TypeScript, rather than asking the game: it grants full visibility to the tool's explicit `PlayerID` or `VisibleTo` argument and none to anyone else. That is not the same analysis real events get, and the difference matters; see [event processing](knowledge/events.md). `relay-message` is currently the only tool on this base.
 

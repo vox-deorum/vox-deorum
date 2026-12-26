@@ -22,9 +22,9 @@ export abstract class LuaFunctionTool<TResult = any> extends ToolBase {
   protected readonly script?: string;
 
   /**
-   * Path to the Lua script file relative to the lua/ directory (optional if script is provided)
+   * Path to the Lua script file relative to the lua/ directory, or a list of files to join (optional if script is provided)
    */
-  protected readonly scriptFile?: string;
+  protected readonly scriptFile?: string | string[];
 
   /**
    * The LuaFunction instance used to execute the script
