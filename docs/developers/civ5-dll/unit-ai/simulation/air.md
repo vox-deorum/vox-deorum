@@ -32,9 +32,9 @@ The search keeps two damage records:
 | Certain damage | Updates HP used for kill decisions. A planned kill requires enough damage and a strike with a sure landing. |
 | Uncertain damage | Stores expected damage from strikes an interceptor may stop. It affects later damage rewards without allowing the search to assume the target is dead. |
 
-`ScoreAttackDamage` caps damage at the HP expected to remain after earlier uncertain strikes, then weights it by the landing chance. Kill bonuses also account for landing chance and the chance the target is still alive, preventing repeated rewards for the same kill.
+`ScoreAttackDamage` credits unit damage up to the HP expected to remain after earlier uncertain strikes, then weights it by the landing chance. City damage is credited up to the expected city HP plus 2 for a ranged attacker or 10 for others, also weighted by the landing chance. A non-capturing strike clamps city damage to one below the city's previous HP, with a landing-weighted bonus of up to 3 for excess damage when the city had more than 1 HP. Kill bonuses also account for landing chance and the chance the target is still alive, preventing repeated rewards for the same kill.
 
-For example, a strike that would deal 40 damage to a unit with 30 HP, but has a 50% landing chance, receives credit for 15 expected damage. The search keeps the target alive so later actions cannot rely on that kill.
+For example, a strike that would deal 40 damage to a unit with 30 HP, but has a 50% landing chance, receives credit for 15 expected damage. The search keeps the target alive so later actions cannot rely on that kill. The focus-fire bonus reads the target's HP after credited damage, which can be negative for a city: 40 credited melee damage against a 30 HP city leaves −10 HP and earns the full 40 as focus bonus.
 
 Sinking a ship or capturing a city removes its aircraft from the interceptor state. A ship sunk inside a city that holds still takes its cargo down, as the game kills a transport's cargo wherever it dies. Sinking an enemy ship also scores its visible aircraft cargo.
 
@@ -48,17 +48,17 @@ A sweep earns a plan score for the damage it trades with its interceptor. Its ma
 
 `RankScore()` uses this bonus when pruning and ordering choices. The bonus never enters the final plan score, so the search must actually follow the sweep with useful actions to realize that value. `GetAirSweepPlots` offers one sweep per distinct interceptor covering an enemy plot in range, using the covered plot nearest the tactical target.
 
-A missile at a base likely to be lost gets a strike bonus under the same danger rule as `ShouldRebase`. This encourages firing it before it is destroyed. Reusable aircraft get no such bonus because they can rebase. Fired missiles and aircraft predicted to die leave the available-unit list.
+A missile at a base likely to be lost gets a strike bonus. The test checks only the two base-loss conditions from `ShouldRebase`, a city in danger of falling or a carrier projected to die next turn; it skips the other `ShouldRebase` triggers, such as moving a wounded aircraft that can heal. This encourages firing the missile before it is destroyed. Reusable aircraft get no such bonus because they can rebase. Fired missiles and aircraft predicted to die leave the available-unit list.
 
 ## Keeping the search bounded
 
 ### Aircraft groups and limits
 
-Aircraft with the same owner, type, base, promotions, HP, moves, and attacks made are interchangeable. Only the lowest-ID available member proposes actions. Standing that member down also stands down the rest of the group in ID order. The expansion loop adds each combo move through `addAssignmentsWithAirGroups`, which applies the one or two rows and then this group rule, so the rule lives in one place.
+Aircraft are interchangeable when they share owner, type, base, promotions, HP, moves, attacks made, and whether they need their carrier to move. Base means the carrying ship when aboard, otherwise the plot. Only the lowest-ID available member proposes actions. Standing that member down also stands down the rest of the group in ID order. The expansion loop adds each combo move through `addAssignmentsWithAirGroups`, which applies the one or two rows and then this group rule, so the rule lives in one place.
 
 | Limit | With air search enabled |
 | --- | --- |
-| Participants | 19 land units, sea units, and aircraft groups combined; each aircraft group counts once. A group that depends on carrier movement must fit together with its carrier. An idle group (below) counts like any other. |
+| Participants | 19 land units, sea units, and aircraft groups combined; each aircraft group counts once. A group that needs its carrier to move takes a second slot for its carrier unless the carrier is already kept, and is dropped if the carrier cannot be kept. An idle group (below) counts like any other. |
 | Positions | Up to 10,000 positions per search. |
 | Assignments | The shared pool has 3,000 rows per expansion. Each aircraft leader keeps at most the per-unit choice limit plus a stand-down action, regardless of how many targets it can reach. |
 
@@ -82,13 +82,14 @@ Equivalent-position pruning compares interceptor state and damage records as wel
 
 ### Air caches
 
-Ranking a sweep rescores other groups' strikes, so the search caches values for the lifetimes below.
+Ranking a sweep rescores other groups' strikes, so the search caches values for the lifetimes below. Expanding a root position or calling `ResetAirSearchCaches` clears the interception-damage, interceptor-value and air-option caches.
 
 | Cached value | Kept for | Notes |
 | --- | --- | --- |
 | Strike damage | One search | Stored in the attack cache that land ranged attacks use. Damage never depends on interceptors, so the landing chance is still computed on every call against the interceptors the position has left. |
-| Interception damage | One search tree | Keyed by interceptor, attacker, target plot and the damage the position assumes for each. Expanding a root position clears it. |
-| Interceptor value over a plot | One search tree | Keyed by interceptor, target plot, and the damage and interceptions the position assumes for the interceptor. Expanding a root position clears it. |
+| Interception damage | One search tree | Keyed by interceptor, attacker, target plot and the damage the position assumes for each. |
+| Interceptor value over a plot | One search tree | Keyed by interceptor, target plot, and the damage and interceptions the position assumes for the interceptor. |
+| Positive air options per state | One search tree | Unsorted positive options for all leaders scored in one air state. Each expansion starts with no selected slot. A key longer than 1,024 integers bypasses the cache; the 512 slots collide by hash and a key mismatch clears the selected slot, so collisions discard rows rather than mixing states. |
 | Strike value per aircraft and target | One expansion | Leaders fill these values as they score strikes. Every sweep compares against them. |
 | Best interceptor per attacking player and target | One position | Strikes and sweeps share the choice, including no interceptor. Concealed and stealth aircraft check visibility individually. Each hypothetical sweep uses a separate cache for follow-up strikes. |
 | Strike gain per aircraft and swept interceptor | One expansion | For a certain sweep that damages only the interceptor, other aircraft reuse their best gain for the same damage. Different damage also gives the same gain when the sweep spends the last interception and the interceptor cannot take direct or splash damage from a strike. The sweeper always uses its own remaining moves, attacks and HP. |
