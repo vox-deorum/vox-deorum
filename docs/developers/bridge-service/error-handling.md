@@ -6,7 +6,7 @@ The bridge sits between a game that can crash or close at any moment and externa
 - Fail individual requests cleanly rather than hanging.
 - Report failures back to callers in a consistent shape.
 
-This page explains the failure modes and how the bridge recovers from them. Most codes below are the `ErrorCode` enum in `bridge-service/src/types/api.ts`; the table also lists three codes that only the DLL produces. What follows is the behavior behind them.
+This page explains the failure modes and how the bridge recovers from them. Most codes below are the `ErrorCode` enum in `bridge-service/src/types/api.ts`; the table also lists `ARGS_ISOLATION_FAILED`, which only the DLL produces. What follows is the behavior behind them.
 
 ## The error envelope
 
@@ -22,7 +22,7 @@ The codes a caller actually has to reason about:
 | `CALL_TIMEOUT` | A call exceeded its timeout: 600 seconds for Lua, per-registration for outbound external calls, or 1 second for a synchronous external call, a cap the DLL applies whatever the registration says. | The request is abandoned and cleaned up; the connection stays up. |
 | `LUA_EXECUTION_ERROR` | The Lua function or script ran but failed inside the game. | No, it is a caller or script problem. |
 | `INVALID_FUNCTION` | A call named a function that is not registered, in either direction, or `DELETE /external/register/:name` named an unknown function. | No. |
-| `ARGS_SERIALIZATION_FAILED`, `ARGS_ISOLATION_FAILED` | The DLL could not serialize or isolate the arguments of a `lua_call`, so it answered with its own error before running the function. | No, fix the arguments or the request. |
+| `ARGS_ISOLATION_FAILED` | The DLL could not isolate the arguments of a `lua_call`, so it answered with its own error before running the function. | No, fix the arguments or the request. |
 | `INVALID_TARGET` | A `lua_execute` named a `target` other than `gameplay` or `client`, including an explicit null or a non-string value. The bridge rejects it before dispatch, and the DLL repeats the check. | No, fix the request. |
 | `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, a `/lua/call` without `function`, a `/lua/batch` body that is empty or not an array, invalid registration including a URL that is not HTTP or HTTPS, or a player id outside 0 to 63. | No, fix the request. |
 | `NETWORK_ERROR` | An outbound external call answered with a non-2xx status, such as 503, or could not be reached at all. Also covers a failed write to the game pipe. | No, the registration persists and the caller decides whether to retry. |

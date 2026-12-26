@@ -34,7 +34,7 @@ JSON endpoints answer with the envelope defined in [src/types/api.ts](../src/typ
 }
 ```
 
-Most codes come from the `ErrorCode` enum. The Lua routes also pass through codes the DLL creates itself, such as `ARGS_SERIALIZATION_FAILED` and `ARGS_ISOLATION_FAILED`, so a client should accept any string.
+Most codes come from the `ErrorCode` enum. The Lua routes also pass through codes the DLL creates itself, such as `ARGS_ISOLATION_FAILED`, so a client should accept any string.
 
 ### Lua Responses
 

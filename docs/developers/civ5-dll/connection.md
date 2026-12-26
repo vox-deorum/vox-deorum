@@ -184,7 +184,7 @@ Incoming, bridge to game:
 | --- | --- |
 | `lua_execute` | Runs a Lua script string inside the game. On [desktop VP64](../../plans/vp64/lua-architecture.md), gameplay runs locally in 64-bit Lua. Client scripts run in the 32-bit engine. Standalone and classic use one state for both targets. An optional `target` names the Lua context: `gameplay` when omitted, or `client`; any other value, including null, is answered with `INVALID_TARGET`. Answered with a `lua_response` carrying the caller's `id`. |
 | `lua_call` | Calls a game-registered Lua function by name with a JSON array of `args`. Answered with a `lua_response`. |
-| `external_register` / `external_unregister` | Adds or drops a name in the registry of functions the **bridge** implements. `external_register` carries an `async` flag that the DLL records for the function. |
+| `external_register` / `external_unregister` | Adds or drops a name in the registry of functions the **bridge** implements. The DLL ignores the `async` flag that `external_register` carries. |
 | `external_response` | The bridge's answer to an `external_call`, matched by `id`. |
 | `pause_player` / `unpause_player` | Adds or removes one `playerID` in the paused set. |
 | `clear_paused_players` | Empties the paused set. |
@@ -210,7 +210,7 @@ Traffic takes four shapes:
 | --- | --- | --- |
 | Request with a reply | `lua_execute`, `lua_call` | Each carries an `id`; the DLL answers with a `lua_response` carrying the same `id`, and the bridge settles its pending call. The DLL keeps no pending entry. |
 | Call into the bridge | `external_call` | Carries an `id` and an `async` flag. With `async` true the game passes a Lua callback and the reply runs it later; with `async` false the game waits up to 1 s for the reply. The DLL stores the pending call by `id` and applies the matching `external_response` by that `id`. |
-| Notification without a reply | `pause_player`, `unpause_player`, `clear_paused_players`, `set_production_mode`, `lua_register`, `lua_unregister`, `external_register`, `external_unregister`, `game_event` | Applied or forwarded on arrival; no reply is sent. `external_register` carries an `async` flag that the DLL records for the function. |
+| Notification without a reply | `pause_player`, `unpause_player`, `clear_paused_players`, `set_production_mode`, `lua_register`, `lua_unregister`, `external_register`, `external_unregister`, `game_event` | Applied or forwarded on arrival; no reply is sent. The DLL ignores the `async` flag that `external_register` carries. |
 | Unmatched type | Any other `type` | Answered with `echo_response`, which names the unmatched type in `original` and doubles as a connectivity check. |
 
 ### The two registries
@@ -231,7 +231,7 @@ Inside the game, the service keeps registered functions in a private Lua registr
 
 ## Game event construction
 
-Forwarded hooks, Lua broadcasts and C++ broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.
+Forwarded hooks and Lua broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.
 
 | Part | Starting pool | Maximum pool | Maximum escaped JSON |
 | --- | --- | --- | --- |
