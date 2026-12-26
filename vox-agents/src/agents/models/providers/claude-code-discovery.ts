@@ -6,6 +6,7 @@
  */
 
 import { query, type Query } from '@anthropic-ai/claude-agent-sdk';
+import { clearAgentSdkVersion } from './claude-code-env.js';
 
 /** The bounded wait for the Claude Code runtime to report its catalog. */
 const claudeCodeDiscoveryTimeoutMs = 10_000;
@@ -42,6 +43,7 @@ async function fetchClaudeCodeCatalogValues(): Promise<string[]> {
   let session: Query | undefined;
   try {
     session = query({ prompt: '', options: { settingSources: [] } });
+    clearAgentSdkVersion();
     const models = await withDeadline(session.supportedModels(), claudeCodeDiscoveryTimeoutMs);
     return models.map((entry) => entry.value);
   } catch (error) {

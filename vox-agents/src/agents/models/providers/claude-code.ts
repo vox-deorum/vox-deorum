@@ -16,6 +16,7 @@ import {
   guardClaudeCodeQueryUsageLimits,
   hideClaudeCodeStructuredOutputResults,
 } from './claude-code-response.js';
+import { clearAgentSdkVersion } from './claude-code-env.js';
 import { claudeCodeCacheMarkers, claudeCodeSystemMiddleware } from './claude-code-prompt.js';
 import { ClaudeCodeSession, type ClaudeCodeSessionPatch } from './claude-code-session.js';
 import { requiredToolChoiceMiddleware } from './required-tool-choice.js';
@@ -53,6 +54,7 @@ function buildBaseSettings(options: NonNullable<Model['options']>): { settings: 
     strictMcpConfig: true,
     mcpServers: {},
     onQueryCreated: (query) => {
+      clearAgentSdkVersion();
       hideClaudeCodeStructuredOutputResults(query);
       guardClaudeCodeQueryUsageLimits(query);
     },
@@ -107,6 +109,7 @@ export function mergeSessionPatch(
     permissionPrompts: 'none',
     persistSession: patch.persistSession,
     onQueryCreated: (query) => {
+      clearAgentSdkVersion();
       hideClaudeCodeStructuredOutputResults(query);
       guardClaudeCodeQueryUsageLimits(query, patch.preserveUsageLimitError);
       patch.onQuery(query);
