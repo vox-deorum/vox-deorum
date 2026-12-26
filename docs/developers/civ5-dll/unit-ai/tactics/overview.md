@@ -46,7 +46,7 @@ With the loop off, Hedgehog also reinforces during its posture work. See [zone r
 
 ## Independent units and priorities
 
-Routine Tactical recruitment accepts movable, unprocessed combat, ranged, air, and combat-support units with no Army ID. It excludes delayed-death units, explorers, carrier-role ships, and nuclear-role units. Tactical AI does not process human units; Homeland AI handles automated human units.
+Routine Tactical recruitment accepts movable, unprocessed combat, ranged, air, and combat-support units. Land and sea recruits need no Army ID; aircraft are recruited without that check only when `ShouldRebase` is false. It excludes delayed-death units, explorers, carrier-role ships, and nuclear-role units; Great Person combat-support units qualify only on field command. Tactical AI does not process human units; Homeland AI handles automated human units.
 
 | Priority | Main work |
 | --- | --- |
@@ -54,7 +54,7 @@ Routine Tactical recruitment accepts movable, unprocessed combat, ranged, air, a
 | Combat and positioning | Buy emergency units by zone, then run the [battlefield queue](../commands/overview.md#command-loop) and hold deferred garrisons. With the loop off, each zone runs its posture work after purchases, and [zone reinforcement](movement.md#tactical-reinforcement) follows deferred garrisons. |
 | Global middle | Air patrol, goody huts, civilian attacks, bastions, safety, healing, pillage, trade plunder, and blockade. The loop handles camps when it is on; otherwise this pass handles them. |
 | Global low | Guard improvements, escort embarked units, and move exposed remaining units. |
-| Review | Final safety move. Every city that has not fired yet shoots at a target it picks itself. Then eligible units pass to Homeland AI. |
+| Review | Final safety move; an unhurt unit moved to safety may also upgrade there when supply allows. Every city that has not fired yet shoots at a target it picks itself. Then eligible units pass to Homeland AI. |
 
 By default, combat searches plan [aircraft actions](../simulation/air.md) alongside ground and naval moves and score positions that can intercept or guard [trade routes](../simulation/scoring.md#trade-routes). Both options apply with either scheduler.
 
@@ -79,11 +79,9 @@ A camp defender stays assigned. Ranged defenders fire from camp; melee defenders
 
 | Move | Trigger and selection | Search |
 | --- | --- | --- |
-| **Amphibious landing** | After city capture, `ExecuteLandingOperation` assigns nearby embarked units to reachable coastal plots. It favors survival, target proximity, ranged hills, legal landmass access, positive attacks, and clustered landings. | Greedy assignment |
+| **Amphibious landing** | After any city-assault attempt with embarked combat units within 4 plots, captured or not, `ExecuteLandingOperation` assigns nearby embarked units to reachable coastal plots. It favors survival, target proximity, ranged hills, legal landmass access, positive attacks, and clustered landings. | Greedy assignment |
 | **Paradrop** | Immediate pillage tries in-range paratroopers before ground units against enemy citadels and improved resources. No other pass plans a drop. | Outside tactical simulation |
 | **Support move** | After a combat plan succeeds, Great Generals, Great Admirals, and siege towers can move before attacks to supply their aura. | Separate [support-placement search](../simulation/overview.md#support-placement) |
-
-For ground units, `PlotPillageMoves` uses the same health thresholds for citadels and improved resources whether or not AI logging is enabled.
 
 ## Implementation trace
 

@@ -16,7 +16,7 @@ A **tactical target** is a plot worth acting on this turn. `FindTacticalTargets`
 | Trade unit | A visible enemy trade unit. | 35 |
 | Blockade point | Enemy water within three plots of an enemy city, where no enemy can attack. Only the best ten are kept, plus any on improved plots. | Blockade score |
 | Friendly city | One of our cities with a positive land or sea border score. | Border score |
-| Bastion, improvement to defend | Strong or choke-point land on our border, and strategic resource improvements of our border cities. | Terrain defense (tripled at a choke point), or 1 |
+| Bastion, improvement to defend | Strong or choke-point land on our border with an unfriendly major, and strategic resource improvements of our cities bordering an unfriendly major. | Terrain defense (tripled at a choke point), or 1 |
 
 The list is then ordered:
 
@@ -30,7 +30,7 @@ Enemy unit targets score only a little above 50, so map order often decides whic
 
 Before a zone's posture routine runs, `ExtractTargetsForZone` keeps the targets valid for the zone's domain that lie in the zone or within five plots of its center, in list order. A target near a zone border can therefore belong to several zones. Global passes extract every target.
 
-Posture routines walk this list one target type at a time, so enemy units and cities never compete in one order: the posture decides which type goes first. Each attempt records an aggression level on the target, whether or not an attack happens, and the walk skips a target already tried at the requested level or higher. A unit attempt records the level it searched at, so a unit target shared by two zones is retried only at a higher level. A city attempt always records High, even when its search runs at Medium, so each city is tried once per turn.
+Posture routines walk this list one target type at a time, so enemy units and cities never compete in one order: the posture decides which type goes first. Each attempt records an aggression level on the target, whether or not an attack happens, and the walk skips a target already tried at the requested level or higher. A unit attempt records the level it searched at, so a unit target shared by two zones is retried only at a higher level. A city attempt always records High, even when its search runs at Medium, so each city is tried once per turn. The city capture path skips a city when each of its land and water zones is either missing, or enemy-dominated while the city is not in danger of falling, or when the recruits cannot bring it down within 13 turns of healing ([siege check](engagements.md#expected-damage)).
 
 ## Postures and local combat
 

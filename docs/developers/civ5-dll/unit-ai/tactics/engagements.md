@@ -9,8 +9,8 @@ This page covers shared searches and the zone attack and reinforcement routines 
 | Caller | When it runs | Participants | Aggression |
 | --- | --- | --- | --- |
 | Zone unit attack (`ExecuteDestroyEnemyUnits`) | A posture routine picks the next enemy unit from its [zone targets](targets-and-postures.md#zone-targets) that has not been tried at this aggression yet. Cities in range fire first, and a kill ends the attack. The search runs only if [striking-distance recruitment](#who-a-zone-attack-recruits) finds a unit and the recruits are expected to deal damage. | Striking-distance recruits. | From the [posture](targets-and-postures.md#postures-and-local-combat). |
-| City capture (`ExecuteCaptureCityMoves`) | A posture routine tries each enemy city target. It skips a city whose land and water zones are each missing or enemy-dominated, unless it is in danger of falling; a city the recruits cannot bring down within 13 turns of its healing; and a city down to its last hit point when no recruit is a melee unit to take it. | Striking-distance recruits for the city plot. | Medium with up to two non-ranged recruits, High with more. |
-| [Army contact](#army-contact) (`CheckForEnemiesNearArmy`) | Enemy units can attack an operation army moving in `PlotArmyMovesCombat`. | The contact group: army members and our units that can attack the threatening enemies. | Medium |
+| City capture (`ExecuteCaptureCityMoves`) | A posture routine tries each enemy city target. It skips a city when each of its land and water zones is either missing, or enemy-dominated while the city is not in danger of falling; when the recruits cannot bring it down within 13 turns of its healing; or when the city is down to its last hit point and no recruit is a melee unit to take it. | Striking-distance recruits for the city plot. | Medium with up to two non-ranged recruits, High with more. |
+| [Army contact](#army-contact) (`CheckForEnemiesNearArmy`) | Enemy units can attack an operation army on ordinary movement in `PlotArmyMovesCombat`. Prepared combat armies never reach it when the operational loop and `march.enabled` are on. | The contact group: army members and our units that can attack the threatening enemies. | Medium |
 | Positioning (`PositionUnitsAroundTarget`) | Army gathering, zone reinforcement, and barbarian camp clearing. Reinforcement runs only when the zone would hold at least two friendly units. | The caller's own unit list. | Low |
 | Barbarian attack | The [barbarian ladder](overview.md#barbarian-priorities) uses the zone unit attack and city capture paths. | Striking-distance recruits. | Braveheart for unit attacks. City capture keeps its melee-count rule. |
 | Ranged opportunity | Many passes, described in [ranged opportunity searches](#ranged-opportunity-searches). | One unit. | Low |
@@ -28,7 +28,7 @@ This page covers shared searches and the zone attack and reinforcement routines 
   - A civilian support unit, such as a Great General, can get within two plots this turn.
 - A melee or support unit within two plots of the target joins even when it cannot act, so the search can move it out of the way.
 
-The search keeps at most 13 of the recruits and blocks the rest. Blocked and unused units stay available to later passes.
+The search keeps at most 19 of the recruits with air search on (the default), counting each aircraft group once, or 13 with it off, and blocks the rest; see [participant limits](../simulation/overview.md#search-procedure). Blocked and unused units stay available to later passes.
 
 ### Expected damage
 
@@ -44,7 +44,7 @@ The search keeps at most 13 of the recruits and blocks the rest. Blocked and unu
 
 ## Army contact
 
-**Army contact** is the search `CheckForEnemiesNearArmy` runs for a land, naval, or combined operation army. Escort armies never run it. It runs during [operation army movement](movement.md#operation-army-movement), before garrisons and every zone, once per army per turn. Armies go in the order their operations were created. It does not use the [tactical target](targets-and-postures.md#tactical-targets) list.
+**Army contact** is the search `CheckForEnemiesNearArmy` runs for a land, naval, or combined operation army on ordinary movement. Escort armies never run it, and combat armies prepared for Army March do not reach it; with the operational loop and `march.enabled` at their defaults, eligible combat armies that have not already moved take the Army March path instead. It runs during [operation army movement](movement.md#operation-army-movement), before garrisons and every zone, once per army per turn. Armies go in the order their operations were created. It does not use the [tactical target](targets-and-postures.md#tactical-targets) list.
 
 1. **Contact group.** An army member joins when it can act, has at least half its hit points, and either has a target in range or can be attacked where it stands. Civilian members only need to meet the first two conditions. For each enemy unit that can attack a member, every unit of ours that can attack that enemy joins too, whether it belongs to a zone, a garrison, or another army.
 2. **Trigger and target.** Only enemy units that can attack the group count, so an army that could attack but faces no threat does not fight. The target is the threatening enemy plot nearest the group's center of mass.
@@ -69,7 +69,7 @@ These units are in the pool but are skipped by [striking-distance recruitment](#
 
 | Unit | Why zone attacks skip it | Searches it can still enter |
 | --- | --- | --- |
-| Operation army member | It moves with its army. | Army contact and army gathering. |
+| Operation army member | It moves with its army. | Army contact unless prepared for Army March, and army gathering. |
 | Garrison already processed by the [early garrison pass](#garrisons) | It has taken its opportunity attack and holds the city. | Army contact earlier in the turn, or its own opportunity search before being processed. |
 | Unit processed by an earlier pass | Healing, an earlier engagement, or another move already used its turn. | Only the ones that ran before. |
 | Unit with nothing in reach | No target-driven pass selects it. | Reinforcement positioning, ranged opportunity searches, and Homeland AI's opportunity attacks. |
@@ -87,7 +87,7 @@ Garrisons enter the current-turn pool like other independent units. `PlotGarriso
 
 ```mermaid
 flowchart TD
-    A[Army movement and contact<br/>can borrow nearby garrisons] --> G[Early garrison pass]
+    A[Army movement and ordinary-movement contact<br/>can borrow nearby garrisons] --> G[Early garrison pass]
     G --> T{Eligible land garrison<br/>faces 2 or more enemies,<br/>or city falls even with it?}
     T -->|yes| D[Leave available for zone searches]
     T -->|no| H[Opportunity attack, then hold<br/>mark processed]
@@ -105,6 +105,7 @@ The early pass handles border, blockaded, or exposed cities. Interior garrisons 
 | Work | Rule |
 | --- | --- |
 | City fire | Each friendly city target tries its best ranged shot first, as a safety net. |
+| City garrison upgrade | An unhurt city garrison that can upgrade does so before the threat count when supply allows; the new unit is marked processed. |
 | Threat count | Count enemies adjacent to the city, plus enemies two plots away that can reach it this turn. A city falls only when projected damage is lethal and a surviving enemy can capture it. |
 | Early opportunity attack | For a garrison not deferred to zone work, allow movement only with fewer than two threats and more than one owned city. With movement off, ranged units shoot or step out and back; melee units avoid a killing advance out of the city. Then issue a skip mission and mark processed. |
 | Replacement | When the city needs a stronger garrison, prefer ranged land units. Avoid replacement during siege when a garrison is already present. A deferred old garrison can move to a free plot while remaining unprocessed; the incoming garrison takes an opportunity attack and is processed. |

@@ -83,13 +83,13 @@ With air search off, a strike can select an enemy combat unit or city within thr
 | Collect | `FindUnitsWithinStrikingDistance` gathers attackers and sweep fighters from the current-turn pool. |
 | Spot | `ExecuteSpotterMove` must reveal the target. A failed spot aborts the attack. |
 | Sweep | `ExecuteAirSweep` sends reserved fighters before the strike. |
-| Strike | `ExecuteAirAttack` attacks through `FindAirTargetNearTarget`. |
+| Strike | `ExecuteAirAttack` uses only aircraft that still have moves and more than 30 HP, attacking through `FindAirTargetNearTarget`. |
 | Shortcut | If the original non-city target has no defender left, the attack ends. |
 | Simulate | Otherwise `FindAndExecuteBestUnitAssignments` plans the land and naval fight. |
 
 ### Operation contact
 
-An operation army's contact battle (`CheckForEnemiesNearArmy`) bypasses `ExecuteAttackWithUnits`. It sends gathered attackers and nearby allies straight to `FindAndExecuteBestUnitAssignments`, the combat search described in the [simulation overview](../simulation/overview.md).
+An operation army's contact battle (`CheckForEnemiesNearArmy`) runs only for an army on ordinary movement, not one prepared for Army March; with the operational loop and `march.enabled` at their defaults, eligible combat armies that have not already moved take the Army March path instead. It bypasses `ExecuteAttackWithUnits` and sends gathered attackers and nearby allies straight to `FindAndExecuteBestUnitAssignments`, the combat search described in the [simulation overview](../simulation/overview.md).
 
 With air search on, any eligible aircraft already in the contact group can join that search. This caller does not separately recruit aircraft from the army's carriers. With air search off, the search skips aircraft.
 
@@ -136,7 +136,7 @@ Interception protects a plot, while patrol puts fighters on duty where enemy air
 | Signal | What the code measures |
 | --- | --- |
 | Nearby enemy aircraft | `GetNumEnemyAirUnitsInRange` counts enemy aircraft without requiring visibility. The distance limit is `min(enemy aircraft range, 12) + floor(querying aircraft range / 2)`. Sweep-capable or air-defense aircraft count as fighters; other aircraft count as bombers. |
-| Eligible interceptor | `CvPlot::GetBestInterceptor` filters by war status, attacker stealth, neutral airspace, range, intercept capability, and remaining allowance. It ranks by attack strength with interception modifiers, times intercept chance and health (health counts twice for aircraft), then breaks ties by distance. Planning uses visible interceptors only; actual combat can select one that is not visible. |
+| Eligible interceptor | `CvPlot::GetBestInterceptor` filters by war status, attacker stealth, neutral airspace, range, intercept capability, and remaining allowance, and skips a land interceptor on a plot jammed by the attacker's team. It ranks by attack strength with interception modifiers, times intercept chance and health (health counts twice for aircraft), then breaks ties by distance. Planning uses visible interceptors only; actual combat can select one that is not visible. |
 | Air cover | `CvPlot::HasAirCover` is true when one of the player's interceptors is in range with remaining allowance. `CvTacticalPlot` captures that flag when the plot enters the simulation, so the bonus does not change as allowances are spent. The simulator adds three points to a land or naval combat unit's candidate plot score when the flag is set. |
 | Base patrol | In the mid-priority pass after the battlefield queue or zone combat, `PlotAirPatrolMoves` sets a patrol quota per base: `floor(bombers / 2) + floor(fighters / 4)`. A lone bomber counts as two, so a single bomber sets a quota of one. Both counts refer to nearby enemy aircraft; a quota of zero selects no patrol. |
 
@@ -196,10 +196,8 @@ Each aircraft chooses by its healing state:
 
 | Aircraft | Destination |
 | --- | --- |
-| Healing | Moves only when its current base scores above zero. Scans cities in ascending `ScoreAirBase` order and takes the first city it can rebase to, directly or by path, stopping at its current city. A score of -1 never qualifies. |
+| Healing | Moves only when its current base scores above zero. Scans cities in ascending `ScoreAirBase` order and takes the first city it can rebase to, directly or by path, stopping at its current city, so an aircraft already in a city moves only to an equal- or lower-scoring base that accepts it. A score of -1 never qualifies. A carrier-based aircraft never meets its own plot, since only cities are destinations. |
 | Combat-ready | The highest-scoring base above the current base that accepts the aircraft: `canRebase`, `canLoad`, and `IsGoodUnitMix` all pass. |
-
-The scan stops at the current city, so an aircraft already in a city moves only to a lower-scoring base that accepts it. A carrier-based aircraft never meets its own plot, since only cities are destinations.
 
 `IsGoodUnitMix` keeps a base's fighter and offensive counts at most three apart.
 

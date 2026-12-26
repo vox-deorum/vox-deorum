@@ -11,11 +11,12 @@ Operation state and the current turn target control army behavior; [zone posture
 | Army phase or condition | C++ routine | Behavior | Simulation and aggression |
 | --- | --- | --- | --- |
 | No reachable step path | `PlotArmyMovesCombat` | Record `AI_ABORT_LOST_PATH` for the operation. | None |
-| Enemy units can attack the army | `CheckForEnemiesNearArmy`, called by `PlotArmyMovesCombat` | Fight with the army and nearby friendly attackers, as described in [army contact](engagements.md#army-contact). A fight holds the army at its center of mass this turn; a vetoed fight lets the operation continue. | Medium |
+| Turn waypoint too dangerous while moving to destination | `PlotArmyMovesCombat` | Record `AI_ABORT_TOO_DANGEROUS` for the operation. | None |
+| Enemy units can attack an army on ordinary movement | `CheckForEnemiesNearArmy`, called by `PlotArmyMovesCombat` | Fight with the army and nearby friendly attackers, as described in [army contact](engagements.md#army-contact). A fight holds the army at its center of mass this turn; a vetoed fight lets the operation continue. Prepared combat armies never reach this routine when the operational loop and `march.enabled` are on. | Medium |
 | Gather, advance, or hold formation | `ExecuteGatherMoves` → `PositionUnitsAroundTarget` | Move formation members toward the muster point, operation target, or current turn target, subject to reachable-plot and danger checks. | Initial simulation: Low. Subsequent positioning does not simulate. |
 | Unprocessed army member still in danger | `PositionUnitsAroundTarget` | Try to move the member to a safe healing plot or, failing that, the safest reachable plot. Finish its turn. | No new combat simulation |
 | Pre-move army maintenance | `CvArmyAI::UpdateCheckpointTurnsAndRemoveBadUnits` | Release members that are unfit to continue before moving the army. | None |
-| Escort replacement | `SwitchEscort` | Temporarily swap a blocked escort for a suitable nearby defender. | None |
+| Escort replacement | `SwitchEscort` | Remove the blocked escort from the army and add a suitable unassigned defender from the plot to its slot; nothing restores the old escort. | None |
 
 `CvArmyAI::RemoveUnit` can return a surviving, movable member to the current-turn independent-unit pool. It receives posture work only if its zone has not already been processed. [Military organization](../operations/organization.md#membership-and-release) lists the removal triggers and operation effects.
 
@@ -46,10 +47,10 @@ flowchart TD
 | Recruitment rule | Effect |
 | --- | --- |
 | Scan | The city's mixed-army pathfinder scans within the `GetRecruitRange` limit, including units already in the destination zone. |
-| Visibility and territory | The scan permits unrevealed plots and foreign territory; individual movement paths are checked later. |
+| Visibility, territory and terrain | The scan sets no player, so it permits unrevealed plots, foreign territory, and any terrain; individual movement paths are checked later. |
 | Eligibility and domain | A recruit must pass the normal Tactical eligibility checks and match the zone's land or sea domain. |
 | Units in other contested zones | They generally stay there. Exceptions are withdrawing zones, embarked units, and land units in cities that are not in danger of falling. |
-| Excluded units | Units needing healing, Great Generals and Admirals, civilian sappers, siege units entering enemy-dominated zones, and units with attack targets more than four plots from the destination city. |
+| Excluded units | Units needing healing, carrier-role ships, Great Generals and Admirals, civilian sappers, siege units entering enemy-dominated zones, and units with attack targets more than four plots from the destination city. |
 | Friendly-civilian cover | A unit covering a friendly civilian stays and is processed. |
 | Minimum force | At least one eligible recruit is required, and existing units plus incoming recruits must total at least two. Count recruits already in the zone only once. |
 
@@ -60,7 +61,7 @@ This plot scan has no Army ID exclusion. An eligible army member left unprocesse
 `PositionUnitsAroundTarget` executes the reinforcement:
 
 1. Try to reveal the destination with a spotter, then run coordinated search at Low aggression with the Reinforce intent. Nearby combat can therefore occur during reinforcement.
-2. After a successful search, unprocessed units within four path steps of the destination stay available for later work; the rest count as distant. A unit three plots away in a straight line but ten steps around a lake is distant. The search clears its distance map before returning, so `UpdatePlotDistanceToTarget` rebuilds it for this check, and it is cleared again before any unit moves.
+2. After a successful search, unprocessed units within four path steps of the destination stay available for later work; the rest count as distant. A unit three plots away in a straight line but ten steps around a lake is distant.
 3. Move the distant units and, when the search failed, every unprocessed unit toward the city, aiming within two plots, with ordinary combat units before siege and civilian support. Approach moves check paths, embarkation safety, and danger at the first-turn path endpoint. Attack-capable units other than city-bombard units tolerate danger up to half their current hit points; other units require zero danger. Units sent through the approach move are marked processed, even when the move fails.
 4. Remaining army members receive safety handling and finish their turn.
 
