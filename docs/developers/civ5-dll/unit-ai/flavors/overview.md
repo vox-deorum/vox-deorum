@@ -97,7 +97,7 @@ Modifiers are signed game-scale changes, one per slot. The three scopes add up f
 | Operation | `CvAIOperation` | Saved for the operation's life | C++ producers only |
 | Zone | Issuing player's `CvMilitaryAI`, by city owner, city ID and land or sea domain | Survives zone rebuilds. Cleared on city capture, destruction, AI reset or game load. | C++: `SetCityTacticalFlavorModifier(city, domain, slot, value)`. Set a slot to zero to clear it. |
 
-Values are clamped to -1000 to 1000. Reading a player's general vector from Lua goes through `Player:GetCustomFlavors`.
+Values are clamped to -1000 to 1000. `Player:GetCustomFlavors` returns only custom flavors other than 50, and no Lua call returns the general vector.
 
 Which modifiers a search picks up:
 
@@ -133,11 +133,11 @@ Flavors are on the search's hot path, so the neutral case stays close to free:
 
 - **Hard gates.** Death-trap checks, edge-of-vision checks, the melee trade veto, and the final extreme-danger block remain, with their stock exceptions for frontline cities and citadels. A flavor can make a plot more attractive, but it can't make a forbidden plot legal.
 - **Aggression.** The caller's [aggression level](../simulation/overview.md#entry-points-and-aggression) still decides which attacks are allowed and how much provisional danger is tolerated.
-- **What the search explores.** Search bounds, the 13-unit limit, duplicate pruning, and replay don't change.
+- **What the search explores.** Search bounds, the participant limit (19 while air search is on, 13 when it is off), duplicate pruning, and replay don't change.
 
 ## The operational loop
 
-The operational loop, on by default through the game option, blends mapped VP flavors across the zones a search covers and adds a command offset from the local situation. While a player's custom flavors are active, it reads all five from them and uses 50 for a slot that was not set. It resolves aggression separately from a RISK blend. A fight that can capture a city this turn raises OCCUPATION, one that can kill units raises ATTRITION, a fight against units threatening our city raises HOLD_CITY, and an exposed group on our land trades RISK for HOLD_GROUND. Withdraw and Army March use a fixed kind row. **Withdraw** also names a zone posture. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. Priority weights and search flavor values resolve separately; the [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the posture and kind rows, and the [operational loop](../commands/execution.md#command-offset) explains the command offset.
+The operational loop is the default tactical scheduler while the Vox Deorum Tactical Search game option is ticked; the `VOX_TACTICAL_OPERATIONAL_LOOP` row defaults to 0. It builds its search flavors with [mapped flavors and the geographic blend](../commands/execution.md#geographic-blend) and adds a [command offset](../commands/execution.md#command-offset). Withdraw and Army March use fixed kind rows, and an enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. See the [commands overview](../commands/overview.md) and [posture and kind rows](../commands/reference.md#posture-rows-and-kind-rows).
 
 ## The simulator
 

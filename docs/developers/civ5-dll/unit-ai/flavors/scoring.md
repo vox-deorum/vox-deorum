@@ -105,7 +105,7 @@ A land unit in a friendly-team frontline city adds two terms before HOLD_CITY sc
 | Term | Value |
 | --- | --- |
 | City strength | `GetGarrisonStrengthScore` values the unit's added city strength relative to the city's strength without a garrison. |
-| Protection | The positive reduction in danger penalty compared with the unit's safest available plot outside cities, using the same danger curve. |
+| Protection | For a land unit that can also reach one of our cities, the positive reduction in danger penalty compared with the lowest danger on a reachable non-city plot where it can end its turn without embarking, using the same danger curve. A unit with no reachable own city or such plot gets no protection value. |
 
 A city projected to fall even with the unit inside loses the frontline bonus and its related safety exemptions. [Garrison timing](../tactics/engagements.md#garrisons) determines whether the unit joins a zone search.
 
@@ -127,7 +127,7 @@ The [operational loop](../commands/overview.md) resolves two things from the sam
 | Loss allowance (more than six units) | 0   | 0   | 0   | 1   | 1   |
 | Minimum HP                           | 50  | 44  | 40  | 36  | 30  |
 
-The default RISK is [mapped](overview.md#how-risk-is-mapped) and usually falls between 35 and 65, so allowing a loss normally takes a modifier or an aggressive posture or command. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6, and a minimum HP of 50 - 2 x offense.
+The default RISK is [mapped](overview.md#how-risk-is-mapped) and usually falls between 35 and 65, so allowing a loss normally takes a modifier or an aggressive posture or command. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6 and more than six units take part, and a minimum HP of 50 - 2 x offense.
 
 ## Values at the extremes
 
@@ -150,7 +150,7 @@ At strength 1. "Bonus" terms are zero at 50.
 
 ### Example: choosing a target
 
-An archer can shoot a city for 20 damage or an adjacent spearman for 25. Neither shot kills.
+An archer can shoot a city for 20 damage or an adjacent spearman for 25. Neither shot kills. Assume the archer takes no damage and faces no danger, so positive damage shifts apply in full.
 
 | Flavors        | City shot | Spearman shot | Choice                      |
 | -------------- | --------- | ------------- | --------------------------- |

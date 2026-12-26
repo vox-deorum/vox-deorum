@@ -113,7 +113,7 @@ Vox Deorum adds five military tactical flavors. The Vox Deorum Tactical Search g
 | HOLD_CITY | `FLAVOR_HOLD_CITY` | 50 |
 | HOLD_GROUND | `FLAVOR_HOLD_GROUND` | 50 |
 
-Tactical search builds a five-slot vector. It starts from each slot's default and applies active strategy changes (already part of RISK's mapping), custom flavors, per-civ, per-operation, and per-zone modifiers, then the purpose's intent defaults. While custom flavors are active, all five slots come from them, and a slot that was not set is 50. The operational loop, also on by default, blends the vector across the zones a search covers and adds a command offset. [Military tactical flavors](flavors/overview.md) explains the resolution order.
+Tactical flavors apply while the switch is on. Outside the operational loop, each search resolves the five slots from the player's general vector through the civ, operation, and zone modifiers and the search purpose's intent default. [Military tactical flavors](flavors/overview.md) explains custom flavors, the resolution order, and the operational loop.
 
 Read the owning guide for a decision's specific flavor effect: [production weights](production/overview.md#candidate-sources-and-base-weights), [force sizing](production/military.md), [civilian demand](production/civilian.md), or [Tactical AI risk and scoring](flavors/scoring.md).
 
@@ -177,10 +177,10 @@ The **hard supply cap** is the number of military units supported without penalt
 
 | Part | Rule |
 | --- | --- |
-| Composition | Handicap and start-era supply, city and population supply, and expended Great People, adjusted by era, city count, handicap, and war weariness |
+| Composition | Handicap and start-era supply, city and population supply, and expended Great People, adjusted by era, city count, handicap, and war weariness. Base supply drops one per era, and city and population supply are multiplied by 100 and divided by 100 plus team technology progress (0 to 100), so full progress halves them |
 | Counted units | Military-support units count; no-supply and contract units are free |
 | Over the cap | Food and production penalties, each capped at 70 percent |
-| Build block | A separate check refuses supply-consuming combat units for non-barbarian players at fourteen or more units over the cap (70 percent maximum penalty divided by 5 percent per unit) |
+| Build block | For non-barbarian players, cities not under human production control refuse supply-consuming combat units at or over the hard cap. A second check refuses those units for any non-barbarian city at fourteen or more units over the cap (70 percent maximum penalty divided by 5 percent per unit). Both checks cover builds and purchases |
 
 ### Soft cap
 
@@ -193,7 +193,7 @@ The cap starts at two units per city, or its base count when lower. It rises up 
 | Ancient era | 2 |
 | Classical through Medieval | 5 |
 | Renaissance onward | 10 |
-| At war or planning war against a met major | 1 |
+| At war (for AI, not a phony war) or planning war against a met major | 1 |
 | Losing every war | -5 (a deficit), with the hard cap counted three units higher |
 
 ### Force targets
