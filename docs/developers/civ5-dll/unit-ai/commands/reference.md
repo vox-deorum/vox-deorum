@@ -19,7 +19,7 @@ flowchart TD
 | Setting | Default | Source |
 | --- | --- | --- |
 | `VOX_TACTICAL_OPERATIONAL_LOOP` | 0 (on while the Vox Deorum Tactical Search game option is ticked) | `NewCustomModOptions.xml` |
-| `VOX_TACTICAL_INFERENCE` | 0 (native search). In VP64, 1 enables the [learned policy](../../building.md#optional-tactical-scorer) for major AI civilizations and 2 includes city-states. Requires the operational loop. | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_INFERENCE` | 0 (native search). In VP64, 1 enables the [learned policy](../../building.md#optional-tactical-scorer) for major AI civilizations, 2 includes city-states, and 3 limits major AI civilizations to players whose bit is set in `VOX_TACTICAL_INFERENCE_MASK` (or the mask passed to `Game.SetStrategistTactics`). Requires the operational loop. | `NewCustomModOptions.xml` |
 | `VOX_TACTICAL_AIR_SEARCH` | 0 (on while the game option is ticked; plans sweeps, strikes and carrier launches in combat search) | `NewCustomModOptions.xml` |
 | `VOX_TACTICAL_TRADE_SEARCH` | 0 (on while the game option is ticked; scores positions that intercept or guard trade routes) | `NewCustomModOptions.xml` |
 | `VOX_TACTICAL_FLAVORS` | 0 (on while the game option is ticked; combat flavors and purpose defaults) | `NewCustomModOptions.xml` |
@@ -165,11 +165,11 @@ The loop's `ClockNs` host seam reads the performance counter used by `cvStopWatc
 | Step | Estimate, readiness and execution time, including partial stages when an exception stops the pass. |
 | Estimates | Force-tally and danger-read counts and time. `dangerReads` and `dangerReadNs` count actual unit danger evaluations and city cache misses; city cache hits do not count. |
 | Readiness | Reinforce reach checks and Army March order and roster checks. The latter is timed by `armyMarchCheckNs`. |
-| Execution | Commands, provider admission/flavor time, city fire, spotting, separate air passes (air search off), marching and search time. Army March positioning is timed by `armyMarchMoveNs`. Nested subtotals belong to their parent stage. |
+| Execution | Commands, provider admission/flavor time, city fire, spotting, separate air passes (air search off), marching and search time. Provider command choice time is `choiceNs`, which belongs to `selectNs` rather than `executeNs`. Army March positioning is timed by `armyMarchMoveNs`. Nested subtotals belong to their parent stage. |
 | Engagement | Counted once even with retries. Host-specific attempts and search time are described below. |
 | Tactical log | With game and AI logging enabled and no supplied record, `RunCommandLoop` logs step messages and a final pass summary. A Reinforce check line prints `L`, `T`, the ratio, need, selected strength, help, shares and swing, then total and potential stake, turns to contact and potential weight. |
 
-DLL `attempts` counts each native search iteration, including empty results, and `searchNs` times `FindBestUnitAssignments`. Simulator `attempts` counts provider decisions, and `searchNs` sums provider decision time, matching rollout `counts.searchNs`. Compare search costs within the same host.
+In the DLL, `attempts` counts each native search iteration, including empty results, and each inference proposal. `searchNs` times each native search attempt (`FindBestUnitAssignments`, or capture's `SearchAssignments`) and, on the inference path, `Propose`. Simulator `attempts` counts provider decisions, and `searchNs` sums provider decision time, matching rollout `counts.searchNs`. Compare search costs within the same host.
 
 With no record and logging off, the DLL skips all timers, including danger-read timers. The simulator times only the whole call for other active actors; the evaluated actor also retains stage timers and its trace. Rollout `operationalAllActorTotalNs` covers active slots, excluding background slots.
 
@@ -235,10 +235,10 @@ The simulator extracts the loop, weights and value source from the DLL and suppl
 | Member | Host responsibility |
 | --- | --- |
 | `GroundPlotWeight` | DLL reads revealed resource types; simulator supplies its plot data. |
-| `BeginCommand`, `EndCommand` | Empty in the DLL; simulator work boundaries for each command in its battlefield's zone. |
+| `BeginCommand`, `EndCommand` | In VP64 builds the DLL binds the command's inference parent on entry (`TacticalInference::Command` with the command, operation and zone) and clears it on exit, with or without a record. Simulator work boundaries for each command in its battlefield's zone. |
 | `ClockNs`, `IsHostStopped` | Monotonic host clock and retained stop status: game over in the DLL, any execution failure in the simulator. |
 | Provider routing callbacks | Command choice, optional admission and final search flavors. See [shared callbacks](overview.md#shared-callbacks). |
-| `SearchAndExecute` | DLL native search or simulator provider, with resolved flavors, aggression, the target-distance flag and the withdraw flag derived from the purpose. |
+| `SearchAndExecute` | DLL native search or simulator provider, with resolved flavors, aggression, the search purpose and the target-distance flag. The return-to-start (withdraw) flag is always false. |
 
 ## Copies of native functions
 
@@ -247,7 +247,7 @@ Each copy's source comment names its native original or the copy it follows, so 
 | Copy | Native original | Change |
 | --- | --- | --- |
 | `ProcessDominanceZones` | `CvTacticalAI::ProcessDominanceZones` | The [turn integration order](overview.md#turn-integration). |
-| `ExecuteEngagement` and `SearchAndExecute` | `TacticalAIHelpers::FindAndExecuteBestUnitAssignments` | Gather geometry, blend flavors and derive aggression before calling native `FindBestUnitAssignments`. Pass the caller's target distance flag and derive the withdraw flag from the purpose, and cap the aggression of a Withdraw at Low. Keep flavors across up to four attempts and report rows counted as run. |
+| `ExecuteEngagement` and `SearchAndExecute` | `TacticalAIHelpers::FindAndExecuteBestUnitAssignments` | Gather geometry, blend flavors, resolve the search purpose and derive aggression before calling native `FindBestUnitAssignments`. Pass the caller's target distance flag and search purpose as the search intent, always pass false for the return-to-start flag, and cap the aggression of a Withdraw or Army March at Low. Keep flavors across up to four attempts and report rows counted as run. |
 | `GatherSearchPlotZones` | Plot gathering in `FindBestUnitAssignments` | Count geometry by zone, leaving out remote air bases and zone IDs 0 and −1. Take the caller's target distance flag. |
 | `ExecuteFight` | `ExecuteDestroyEnemyUnits`, `ExecuteAttackWithUnits`, and the capture follow-up of `ExecuteCaptureCityMoves` | Add endangered recruits, exclude held garrisons from spotting and use the loop's engagement flavors. City fights use the shared offensive readiness rules. Own-city fights branch to `ExecuteCityDefense` after the move label. |
 | `RetiresFight` | Suppression geometry in `SortTargetListAndDropUselessTargets` | Apply distance and zone compatibility after execution, with exposure and near-city exemptions. |
@@ -256,7 +256,7 @@ Each copy's source comment names its native original or the copy it follows, so 
 | `RawUnitAttackDamage` | Unit case of `CvTacticalAI::ComputeTotalExpectedDamage`, for one attacker | Return a quick estimate before interception, with [our roll](value.md#damage-rolls) for the hit and the enemy roll for damage to the attacker. |
 | `AirStrikeChance` | `AdjustAirAttackDamageForInterception` | Use the planned interceptor to weigh the chance the strike lands and the damage the attacker is expected to take. Interception damage takes the [enemy roll](value.md#damage-rolls). A strike with no assigned interceptor counts in full. |
 | `LocalUnitDamage` | `FindCitiesWithinStrikingDistance` and the unit case of `ComputeTotalExpectedDamage` | Count available city fire at [our roll](value.md#damage-rolls) without changing the native move list. Skip planned sweepers, reuse the starting air hits, and apply the planned interceptor before the attack test. Keep the three largest qualifying melee hits, with ties by unit ID. |
-| `DoDamageMath` | `CvUnitCombat::DoDamageMath` | Scale the random range by a scoped expected roll (`operationalExpectedRollPer200`, default 100 out of 200, or 0.5, which reproduces native's expected roll). The loop sets it only around its own estimates, never across calls that fill native caches. VDRL uses `DamageRollScope` to supply individual rolls for forecasts without random draws. While the provider (`gVoxDamageRolls`, null in the game) is active, `GetUnitDangerForPlot` passes no pair cache and the air search skips its option cache slot. |
+| `DoDamageMath` | `CvUnitCombat::DoDamageMath` | Scale the random range by a scoped expected roll (`operationalExpectedRollPer200`, default 100 out of 200, or 0.5, which reproduces native's expected roll). The loop sets it only around its own estimates, never across calls that fill native caches. VDRL uses `DamageRollScope` to supply individual rolls for forecasts without random draws. While the provider (`gVoxDamageRolls`, null in the game) is active or the expected roll is not the default 100, `GetUnitDangerForPlot` passes no pair cache. The air search skips its option cache slot in those cases, for a best-strike-rank query, and when this position is not the active cached expansion. |
 | `GetDangerByThreat` | Unit overload of `CvDangerPlotContents::GetDanger` | List each enemy unit's and city's damage contribution. It differs from native in three intended ways: the [enemy roll](value.md#damage-rolls) for the attacker's damage, with our unit's retaliation at our roll for the suicide check; city danger from the loop's own city-danger copy; and the garrison exposure threshold at the actual city-fall point instead of native's 50 HP margin. |
 | `GetCityDangerByThreat` | City overload of `CvDangerPlotContents::GetDanger` | Supply own-city danger for defense and relief. It copies the city overload, adds the per-threat damage list, and runs at the [enemy roll](value.md#damage-rolls), with our interceptor's hit at our roll. |
 | `GatherReinforceCandidates` | Candidate filters in `CvTacticalAI::PlotReinforcementMoves` | The [candidate and selection rules](recruitment.md#candidates-and-selection), with the [enemy-center gates](reinforcement.md#reinforce-priority). |

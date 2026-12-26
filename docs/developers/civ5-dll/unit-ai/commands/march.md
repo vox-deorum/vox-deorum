@@ -47,7 +47,7 @@ A host stop keeps the effects already committed and skips the remaining finishes
 
 ## Formation progress
 
-At **muster**, which means the Recruiting or Gathering stage, the March scores arrival at the army's muster plot. In later stages it scores arrival at the army goal. The **waypoint** is `ComputeTargetPlotForThisTurn`, and the **corridor** is the step path from the army center to the goal that contains the waypoint. The corridor is rebuilt only when the waypoint or goal changes.
+At **muster**, which means the Recruiting or Gathering stage, the March scores arrival at the army's muster plot. In later stages it scores arrival at the army goal. The **waypoint** is `ComputeTargetPlotForThisTurn`, and the **corridor** is the step path from the army center to the stage target: the muster plot at muster and the goal while moving. The waypoint sits on that path. The corridor is rebuilt only when the waypoint or stage target changes.
 
 Readiness gain adds two distances: the hexes a member needs to reach the waypoint's arrival radius, and the steps from the waypoint to the end of the shared path. An intermediate waypoint has a radius of two hexes. At the end of the path, March uses the operation's gather tolerance at muster or its deployment range at the goal. Operations without a final deployment, such as carrier groups, keep the two-hex radius at their goal.
 
@@ -66,7 +66,7 @@ A member inside the radius or whose nearest corridor tile is beyond the waypoint
 | Carrier group | 2. |
 | Any other operation | 0, so no March offer. |
 
-The carrier group chooses its deployment zone from the carrier's position, using nearby water when it is in port and a suitable water plot is available. Its destination does not affect where it measures from. March still uses the whole formation for movement and scoring.
+At setup, the carrier group chooses the deployment zone closest to home by city path length, with the closest friendly coastal city to that zone as muster. When peacetime has no deployment zone, it uses the carrier's position instead, taking nearby water when the carrier is in port and a suitable water plot is available. Once the fleet is moving, retargeting also measures from the carrier's position. March still uses the whole formation for movement and scoring.
 
 The March reprices the target zone's theater with the whole formation. `OperationTargetZoneCity` finds the city in the operation target's zone. The local set and enemy strength are read at that city, with members not already in the local set added to local strength. A city of ours uses its own strength and the enemy strength against it. The operation enemy also counts as hostile at its own city during peacetime staging.
 
@@ -94,16 +94,7 @@ For example, theater 0.5, readiness gain 1/6, goal weight 1 and ready-unit allow
 
 ## Offer, readiness and execution
 
-A combat army supplies one battlefield with center `OPERATIONAL_CENTER_ARMY`. Its only supported slot is the Reinforce slot, and its command kind is `OPERATIONAL_KIND_ARMY_MARCH`. It has no Fight or Withdraw slot.
-
-| State | Enters when | Leaves when |
-| --- | --- | --- |
-| Ready | An opening or later estimate is positive | It reaches the top and is checked, executes, or yields. |
-| Inactive | The estimate is nonpositive, or a failed check leaves it nonpositive | A later estimate is positive. |
-| Executed | It runs as a command without provider refusal or yield | The turn ends. |
-| Refused | The provider chooses an empty subset, the prepared order cannot be resolved, or a changed order cannot be rebuilt | The turn ends. |
-| Dropped | The prepared order no longer exists | The turn ends. |
-| Yielded | A new contact stops the move | It returns to Ready, and the command slot is spent. |
+A combat army supplies one battlefield with center `OPERATIONAL_CENTER_ARMY`. Its only supported slot is the Reinforce slot, and its command kind is `OPERATIONAL_KIND_ARMY_MARCH`. It has no Fight or Withdraw slot. The offer follows the [offer states](overview.md#offer-states).
 
 `EstimateArmyMarch` requires the prepared order, a live operation and army, a matching stage, target, muster and goal, the row's waypoint, at least one member that can act, a positive goal weight, and a positive readiness gain. Army rows are estimated after the city and unit battlefields, so the March reads their live theaters.
 
@@ -115,9 +106,9 @@ A combat army supplies one battlefield with center `OPERATIONAL_CENTER_ARMY`. It
 | No reachable | The operation, army or waypoint no longer matches. |
 | Passed | The order still matches. |
 
-A March has no failure counter. A failed check makes the offer inactive, and a later estimate can return it to ready when the board changes.
+A March has no failure counter. A `No reachable` check makes the offer inactive, and a later estimate can return it to ready when the board changes. A failed resolve or order rebuild refuses the command.
 
-`ExecuteMarch` first validates the order again. If the operation has aborted or `ShouldAbort` is true, or if its stage, target, muster or goal changed, it tries `UpdatePreparedWaypoint`. A new valid order declines this command and leaves the offer inactive for the next estimate. If no new order exists, `RemovePreparedOperation` releases the army, reports the result and kills the operation.
+`ExecuteMarch` first validates the order again. An operation that has aborted or whose `ShouldAbort` check is true is removed without a rebuild. If its stage, target, muster or goal changed, it tries `UpdatePreparedWaypoint`: when the rebuild succeeds, the command declines and the offer stays inactive until the next estimate; a rebuild that finds no path aborts the operation, as does a dangerous waypoint while the army is moving to its destination, and the operation is then removed. Removal releases the army, reports the result and kills the operation.
 
 March uses Gather to find a plan:
 
@@ -147,4 +138,4 @@ Prepared army members can join a Fight or Withdraw before their own March runs.
 
 With March enabled, the loop discovers targets for every command, not only at the opening. `BuildBattlefields` still reads the tactical target snapshot. It then calls `SnapshotEnemies` and `DiscoverEnemyBattlefields` to add visible hostile combat units that are not invisible and visible enemy cities of players at war. Each unit or city is classified once, in map order, and duplicate owner and ID pairs are skipped.
 
-After a command, `RefreshAfterCommand` rebuilds threats, syncs the army rows to their prepared waypoints, snapshots the board and diffs it. It discovers new enemies when the set of visible enemy units or cities changes. A target found mid-turn gets a new battlefield without reusing an existing row identity. Army rows themselves are fixed before the loop and never added mid-turn.
+After a command, `RefreshAfterCommand` rebuilds threats, syncs the army rows to their prepared waypoints, snapshots the board and diffs it. It also calls `RefreshPreparedArmies`, which drops rows whose operation is gone, removes aborted rows and armies that are gone or mismatched, and rebuilds changed orders or removes them when the rebuild fails. It discovers new enemies when the set of visible enemy units or cities changes. A target found mid-turn gets a new battlefield without reusing an existing row identity. Army rows themselves are fixed before the loop and never added mid-turn.

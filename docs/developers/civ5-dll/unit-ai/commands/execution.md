@@ -34,7 +34,7 @@ The diagram shows the common path; city fire can end a fight before admission.
 | Stop event | Effect |
 | --- | --- |
 | Host stop: `GAMESTATE_OVER` in the DLL, or a retained execution failure in the simulator, including native mission failures that return without throwing | Remaining offers do not execute. The rule applies with or without a record, and the record's step ends as `stopped`. |
-| Exception from post-command threat rebuilding or estimation | The record's step ends as `stopped`, and the terminating command and its committed effects remain counted. |
+| Exception during the command pass (setup, estimates, commands or finishes) | Prepared armies are cleared without running the remaining finishes, and the exception propagates. When the record already has a step, its last step ends as `stopped`; effects already committed remain. |
 
 ## Readiness checks
 
@@ -45,7 +45,6 @@ The diagram shows the common path; city fire can end a fight before admission.
 | Enemy unit | Living best defender on the target plot, then either an eligible city strike or native recruits with positive expected damage. | City fire passes immediately, even with no unit recruits. |
 | Enemy city | Native recruits with positive expected city or garrison damage; at 1 HP or less, also a capturer or positive garrison damage. | No extra siege-progress check: the [attack fall share](value.md#city-allowance-and-fall-share) already discounts healing, and garrison damage has its own term. |
 | Our city | An [endangered recruit](#city-defense), or a defender plus a visible enemy combat unit within 5 plots (search geometry reach). | No offensive damage check. Fast or long-range enemies can cause city danger while outside search geometry; waiting leaves recruits available elsewhere. |
-| Army March | The prepared order resolves to its live operation and army, with the recorded stage, target, muster, goal and waypoint. | A stale order makes the offer inactive without a failure count; admission uses the estimated roster. |
 
 **Native recruits** come from `FindUnitsWithinStrikingDistance`. The **damage test**, used again during [execution](#fight-execution), requires positive damage from `ComputeTotalExpectedDamage`; a city fight also accepts its separately reported garrison damage from counted attacks.
 
@@ -65,18 +64,18 @@ The diagram shows the common path; city fire can end a fight before admission.
 - Search aggression uses the separate posture-based risk blend.
 - The capture-role test applies to the offensive recruits before endangered additions.
 
-Each check records `passed` or a failed condition, and fight checks stop at the first condition below that applies. Reinforce readiness [adds its own results](#reinforce-readiness). The Withdraw results are in [Withdrawal readiness and execution](withdrawal.md#readiness-and-execution), and the Army March rules are under [Army March readiness](#army-march-readiness).
+Each check records `passed` or a failed condition, and fight checks stop at the first condition below that applies. Reinforce, Withdraw and Army March add their own results; see [Reinforce readiness](#reinforce-readiness), [Withdrawal readiness and execution](withdrawal.md#readiness-and-execution) and [Army March readiness](#army-march-readiness).
 
 | Result | Condition |
 | --- | --- |
-| Target gone | The plot is missing, a unit target's plot has no living best defender, for example after the target died or left, or our city's plot is no longer ours. Army March: `ResolveArmyMarch` finds no prepared row. |
+| Target gone | The plot is missing, a unit target's plot has no living best defender, for example after the target died or left, or our city's plot is no longer ours. |
 | No recruits | Native recruitment finds no eligible unit of ours that can still act within striking distance. |
 | No damage | The recruited units have no positive expected damage to the target unit, or to either the city or its garrison for a city fight. |
 | No capturer | A city at 1 HP or less has neither positive expected garrison damage nor a recruited combat unit that is melee, has moves and an attack left, and has no capture prohibition. |
 | No defenders | Our city has no defender and no endangered recruit. |
 | No nearby enemy | Our city has defenders but no endangered recruit, and no visible enemy combat unit within 5 plots. |
 | Reduced | Reinforce: a reach check replaced rejected units with the remaining selection, and its estimate is strictly lower. The result compares estimates, so the replacement can be weaker or farther. |
-| No reachable | Reinforce: no selected unit is left after the reach checks, or the selected strength is below the needed strength for a target other than our city, so the offer turns inactive. Army March: the order is stale. |
+| No reachable | Reinforce: no selected unit is left after the reach checks, or the selected strength is below the needed strength for a target other than our city, so the offer turns inactive. |
 | Passed | The applicable checks pass, including the immediate city-strike pass for a unit fight. |
 
 **Readiness examples.** Supplied board states; priorities follow the [value rules](value.md).
@@ -84,7 +83,7 @@ Each check records `passed` or a failed condition, and fight checks stop at the 
 | Case | Check | Execution or later result |
 | --- | --- | --- |
 | Spearman in our city's bombard range; no unit recruits | City fire supplies local damage and passes readiness. | Fire, then end on a kill, no recruits or no expected damage. Consumes one command slot and retires no overlap. |
-| Ungarrisoned enemy city at 1 HP; ranged damage, no capturer | City-progress term is 0. If exposure keeps priority positive, fail `no capturer` and wait. | An available melee capturer moving into recruitment distance can wake it; recruitment, damage and capture checks run again. |
+| Ungarrisoned enemy city at 1 HP; ranged damage, no capturer | City-progress term is 0. If exposure keeps priority positive, fail `no capturer` and wait. | An available melee capturer that ends its friendly move within `baseMoves(false) × 4` plots of the city can wake it; recruitment, damage and capture checks run again. |
 | Same city with a garrison the recruits can damage | Pass without a capturer. | Garrison damage justifies attacking. |
 | Combat army with a matching order and usable members | Pass at the estimated priority. | Gather and fallback moves check danger when selecting positions. |
 
@@ -176,7 +175,7 @@ A failing unit is excluded while its rejection holds. Selection repeats until ev
 
 ## Army March readiness
 
-The check re-resolves the order. A missing prepared row drops the offer, and a stale order makes it inactive without a failure count. The estimate that made the offer ready already found members who can act. See [Army March](march.md#offer-readiness-and-execution).
+The check re-resolves the order against the recorded stage, target, muster, goal and waypoint. A missing prepared row (`ResolveArmyMarch` finds none) drops the offer, and a stale order makes it inactive without a failure count. The estimate that made the offer ready already found members who can act, and admission uses the estimated roster. See [Army March](march.md#offer-readiness-and-execution).
 
 ## Marching execution
 
@@ -399,6 +398,7 @@ The loop builds its flavor geometry from the units still able to act after spott
 Native replay processing marks units finished after executing a plan.
 
 - A successful replay marks finished ground and naval units unless they should heal and still have moves.
+- A formation refusal stops at the refused row (`TACTICAL_FORMATION_REFUSED`) and still processes earlier finish and heal rows: held units passing `ShouldProcessHeldUnit` (the unit should not heal, has no moves left, or is barbarian), and aircraft that attacked and exhausted their attacks. Those finish and heal rows count as placed only in a completed attempt.
 - Aircraft finishes process only aircraft that attacked and exhausted their attacks.
 - Blocked units and units never reached by a plan remain available when their state permits.
 
