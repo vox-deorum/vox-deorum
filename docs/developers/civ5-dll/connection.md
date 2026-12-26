@@ -229,6 +229,12 @@ Inside the game, the service keeps registered functions in a private Lua registr
 - The service avoids `luaL_ref`. Its numbered slots come from a free list that the engine and every UI context share without a lock, while the service runs Lua from both the game-core and UI threads. A lost race on that list can give two functions the same slot, so calls to one silently run the other. Name keys avoid the list entirely.
 - If a function's entry is missing, `lua_call` answers `INVALID_FUNCTION`, and the MCP server registers the function again and retries.
 
+### External call size
+
+The DLL builds `external_call` arguments in a 512 KiB ArduinoJson pool, the size of its message buffer. String values and string keys are referenced without a copy, so the pool limits the number of values (more than 15,000 fit) rather than the length of the text. Arguments that do not fit are not sent, and Lua receives `SERIALIZATION_ERROR`.
+
+A result can be as large as the message that carries it. An `external_response` too large for the message buffer is dropped and logged when it is routed: a synchronous call returns `CALL_TIMEOUT`, and an async callback never runs.
+
 ## Game event construction
 
 Forwarded hooks and Lua broadcasts use the same event pool and frame writer. A forwarded hook sizes its schema payload before it invokes the visibility postprocessor. The hook or broadcast takes its ID once when it uses one, and the postprocessor runs once. Conversion retries use the same arguments and rooted Lua results, preserving the original conversion rules for each source.

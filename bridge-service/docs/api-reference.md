@@ -317,7 +317,9 @@ Lua receives two values, a result and an error code, as the return values of a s
 | `{"success": true, "result": {"threat": 3}}` | `{threat = 3}`, `nil` |
 | `{"success": true}` | `nil`, `nil` |
 | `{"success": false, "error": {"code": "CALL_FAILED", "message": "Busy"}}` | `nil`, `"CALL_FAILED"` (the message does not reach Lua) |
-| a `result` the DLL cannot decode, such as one larger than its 8 KB parse document | `nil`, `"SERIALIZATION_ERROR"` |
+| a `result` the DLL cannot decode, for example when it runs out of memory | `nil`, `"SERIALIZATION_ERROR"` |
+
+The DLL builds each request and parses each answer in a [512 KiB JSON pool](../../docs/developers/civ5-dll/connection.md#external-call-size). An answer too large for it is dropped, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs. Arguments that do not fit the request are not sent, and Lua receives `nil`, `"SERIALIZATION_ERROR"`. At least 15,000 values fit.
 
 The last Lua argument determines the call mode. Both forms work with the same registration, even one with `async: true`:
 
