@@ -242,7 +242,9 @@ When the service is not running (`IPC_CHANNEL` off, a failed `Setup`, or after `
 
 The DLL builds `external_call` arguments in a 512 KiB ArduinoJson pool, the size of its message buffer. String values and string keys are referenced without a copy, so the pool limits the number of values (more than 15,000 fit) rather than the length of the text. Arguments that do not fit are not sent, and Lua receives `SERIALIZATION_ERROR`.
 
-A result can be as large as the message that carries it. An `external_response` too large for the message buffer is dropped and logged when it is routed: a synchronous call returns `CALL_TIMEOUT`, and an async callback never runs.
+A result can be as large as the message that carries it. The DLL cannot read an `external_response` that does not fit the message buffer, or that nests more than 32 levels, counting the message itself. It logs the failure, rereads only `type`, `id`, `success` and `error.code`, and ends the call: a failure keeps its own code, and a success becomes `SERIALIZATION_ERROR`. A synchronous call returns `nil` and that code, and an async callback receives them.
+
+The pipe thread can discard a message over about 10 MB before it is parsed ([shared client loop](#the-shared-client-loop)). For such an answer, a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
 
 ## Game event construction
 

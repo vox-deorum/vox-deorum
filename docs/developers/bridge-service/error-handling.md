@@ -29,7 +29,7 @@ The codes a caller actually has to reason about:
 | `INTERNAL_ERROR` | An unhandled exception in a route, a manual pause or resume that could not be performed, or an unexpected failure while calling an external endpoint. | Varies. |
 | `NOT_FOUND` | Unknown endpoint. | No. |
 
-The enum also declares `SERIALIZATION_ERROR`, which nothing in the bridge's `src/` constructs; a bridge-side parse failure is handled the way [Malformed messages](#malformed-messages) describes and never reaches an HTTP caller. The DLL does produce the same string on the Lua side. The calling Lua receives `nil` and `SERIALIZATION_ERROR` when its arguments do not fit the DLL's [512 KiB JSON pool](../civ5-dll/connection.md#external-call-size), so the call is not sent, or when the DLL cannot decode an external function's `result`, for example because it runs out of memory. Lua code that calls external functions should handle it; HTTP clients never see it.
+The enum also declares `SERIALIZATION_ERROR`, which nothing in the bridge's `src/` constructs; a bridge-side parse failure is handled the way [Malformed messages](#malformed-messages) describes and never reaches an HTTP caller. The DLL does produce the same string on the Lua side. The calling Lua receives `nil` and `SERIALIZATION_ERROR` when its arguments do not fit the DLL's [512 KiB JSON pool](../civ5-dll/connection.md#external-call-size), so the call is not sent, or when the DLL cannot read an external function's successful answer, for example because it is too large or nested too deeply. Lua code that calls external functions should handle it; HTTP clients never see it.
 
 ## Losing the game connection
 

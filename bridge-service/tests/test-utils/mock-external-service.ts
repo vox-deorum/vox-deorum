@@ -14,6 +14,7 @@ export class MockExternalService {
   private responseDelay: number = 0;
   private shouldFail: boolean = false;
   private failureStatus: number = 500;
+  private response?: object;
 
   /** Configure an echo endpoint with controllable failures and delays. */
   constructor(private port = 0) {
@@ -35,7 +36,7 @@ export class MockExternalService {
           error: 'Mock failure'
         });
       } else {
-        res.json({
+        res.json(this.response ?? {
           success: true,
           result: req.body.args
         });
@@ -78,6 +79,11 @@ export class MockExternalService {
     this.failureStatus = status;
   }
 
+  /** Answer later calls with this body instead of echoing their arguments. */
+  setResponse(response: object): void {
+    this.response = response;
+  }
+
   getCallCount(): number {
     return this.callCount;
   }
@@ -92,5 +98,6 @@ export class MockExternalService {
     this.responseDelay = 0;
     this.shouldFail = false;
     this.failureStatus = 500;
+    this.response = undefined;
   }
 }

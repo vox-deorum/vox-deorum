@@ -245,7 +245,7 @@ Answers `external_call`. The bridge copies the fields of the callback's 2xx body
 }
 ```
 
-The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. If the DLL cannot decode `result`, for example when it runs out of memory, Lua gets `nil, "SERIALIZATION_ERROR"`. A message too large for the DLL's 512 KiB JSON pool is dropped, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
+The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. The DLL cannot read a message that does not fit its 512 KiB JSON pool or that nests more than 32 levels. Lua then gets `nil, "SERIALIZATION_ERROR"`, or `nil` and the `error.code` of a failure answer. A message over about 10 MB can be discarded before it is read, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
 
 ## Game Pause Control
 
