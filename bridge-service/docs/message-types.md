@@ -293,7 +293,7 @@ Removes every player from the paused set.
 
 **Bridge → DLL**
 
-Turns production mode on or off. While it is on, the end of an AI turn starts a 5-second cooldown. The cooldown holds turn processing only while the paused-player set is nonempty and a living major AI is turn-active. If the DLL checks the cooldown and finds no such AI, it cancels the cooldown. For example, turning on production mode with no paused players adds no delay.
+Turns production mode on or off. While it is on, the end of an AI turn starts a 5-second cooldown. The cooldown holds turn processing while a living major AI is turn-active, whether or not any player is paused. If the DLL checks the cooldown and finds no such AI, it cancels the cooldown. For example, when one AI's turn ends and another's begins, the second waits 5 seconds; when a human's turn comes next, the game does not wait.
 
 ```typescript
 {
