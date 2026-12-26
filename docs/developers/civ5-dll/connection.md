@@ -130,7 +130,7 @@ A write boundary says nothing about where a message ends: one message can span s
 
 | Direction | Behavior |
 | --- | --- |
-| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In every game event, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. |
+| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In every message, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. Raw control bytes are escaped as well. |
 | Incoming | Bytes accumulate in a buffer, and every complete segment up to a delimiter is queued as one message. The bridge writes a delimiter inside a JSON string, such as one in a Lua script, with its leading `!` as `\u0021`, which the JSON parser decodes. |
 
 A single pipe write can therefore carry a batch of messages, which is how the bridge amortizes per-message overhead. The delimiter is a literal shared with the bridge, so the two ends have to stay in step; the bridge describes the same framing in its [connection page](../bridge-service/connection.md#message-framing).

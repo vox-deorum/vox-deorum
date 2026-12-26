@@ -58,7 +58,7 @@ Retry logic, if wanted, belongs in the game's Lua, which can check whether a fun
 
 ## Malformed messages
 
-Defensive parsing runs throughout the connector. On the pipe, incoming data has unescaped control characters sanitized before parsing, a workaround for a DLL quirk noted in [connection.md](connection.md). Anything that still fails to parse is logged as an error and dropped. There is no pending request to attach a code to at that point, so the only trace is the log line; run with `LOG_LEVEL=debug` if you suspect the game is sending something the bridge cannot read.
+Defensive parsing runs throughout the connector. On the pipe, incoming data has any raw control characters escaped before parsing, as described in [connection.md](connection.md#message-framing). Anything that still fails to parse is logged as an error and dropped. There is no pending request to attach a code to at that point, so the only trace is the log line; run with `LOG_LEVEL=debug` if you suspect the game is sending something the bridge cannot read.
 
 A game event that simply never arrives is a different problem and usually not an error at all. Most often the DLL filtered it before sending. See [When an event never arrives](connection.md#when-an-event-never-arrives).
 

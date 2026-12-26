@@ -470,7 +470,7 @@ Several messages can share one write, and one message can span many writes. They
 
 `{"type":"lua_call","function":"GetUnit","args":[1],"id":"uuid1"}!@#$%^!{"type":"lua_call","function":"GetCity","args":[2],"id":"uuid2"}!@#$%^!`
 
-A message never contains the delimiter text, even when a string in it does, in two cases: every message the bridge sends to the DLL, such as a `lua_execute` script, and every `game_event` from the DLL. The sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. The DLL also escapes raw control bytes in every game event. Other messages from the DLL are sent as before.
+A message never contains the delimiter text, even when a string in it does, such as a `lua_execute` script or a `lua_response` result. In both directions, the sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. The DLL also escapes raw control bytes in every message it sends.
 
 ## Type Definitions
 

@@ -322,9 +322,8 @@ export class DLLConnector extends EventEmitter {
     try {
       let data: IPCMessage & Record<string, unknown>;
       try {
-        // Sanitize control characters in non-event messages such as lua_response.
-        // This escapes all control chars (0x00-0x1F) as Unicode escape sequences
-        // TODO: Escape these non-event messages in the DLL too.
+        // Defensive parsing of incoming messages: escape any raw control char
+        // (0x00-0x1F) as a Unicode escape sequence so that JSON.parse accepts it.
         // eslint-disable-next-line no-control-regex -- matching control characters is the point here
         const sanitized = message.trim().replace(/[\x00-\x1f]/g, (char) => {
           return '\\u' + ('0000' + char.charCodeAt(0).toString(16)).slice(-4);

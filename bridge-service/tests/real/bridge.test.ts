@@ -155,6 +155,31 @@ describe('Real Bridge Smoke', () => {
     }
   });
 
+  it('keeps a string holding the frame delimiter whole in what the game sends', async () => {
+    // Back-to-back delimiters share a `!`, and a raw control byte is invalid in JSON.
+    // dll-connector.ts still escapes raw control bytes before JSON.parse, so the
+    // control byte case checks that the string arrives unchanged end to end. It
+    // would not catch a DLL that stopped escaping the byte.
+    const text = 'a!@#$%^!@#$%^!b';
+    expect(await execute(`return "${text}"`)).toBe(text);
+    expect(await execute(`return "${text}" .. string.char(1)`)).toBe(`${text}\u0001`);
+
+    const failed = await bridge.post('/lua/execute').send({ script: `error("${text}")` }).expect(200);
+    expect(failed.body).toMatchObject({ success: false, error: { message: expect.stringContaining(text) } });
+
+    const registration = { name: 'realSmokeDelimiter', url: callback.url, async: false, timeout: 5000 };
+    await bridge.post('/external/register').send(registration).expect(200);
+    try {
+      expect(await execute(syncExternalCallScript('realSmokeDelimiter', text))).toBe(text);
+      expect(callback.getLastRequest().args).toBe(text);
+    } finally {
+      await bridge.delete('/external/register/realSmokeDelimiter').expect(200);
+    }
+
+    // The next message still decodes.
+    expect(await execute('return 42')).toBe(42);
+  });
+
   it('reports a syntax error in a Lua script', async () => {
     const response = await bridge
       .post('/lua/execute')
