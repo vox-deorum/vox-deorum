@@ -240,6 +240,15 @@ describe('StandaloneHost', () => {
     }
   });
 
+  it('forwards the capture settings to the game', async () => {
+    const settings = {
+      VOX_RL_CAPTURE_PLAYERS: '0,1', VOX_RL_CAPTURE_TIMINGS: '1', VOX_RL_DANGER_TRACE: '1', VOX_RL_BORDER_TRACE: '1',
+    };
+    for (const [key, value] of Object.entries(settings)) vi.stubEnv(key, value);
+    await host.startGame('StartGame.lua');
+    expect(vi.mocked(spawn).mock.lastCall![2]?.env).toMatchObject(settings);
+  });
+
   it('turns capture on for a retained recording at every launch, even when the launcher turned it off', async () => {
     vi.stubEnv('VOX_RL_CAPTURE', '0');
     host = new StandaloneHost({ ...retentionDefaults, rlRecording: true });
