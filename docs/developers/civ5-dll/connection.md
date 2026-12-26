@@ -153,6 +153,8 @@ Pump points are the safe places where the gamecore calls `ProcessMessages`:
 
 The incoming and outgoing queues, each guarded by its own critical section, are how messages pass between the pipe thread and the game's threads.
 
+Those two sections are recreated by every `Setup`, so a force-terminated pipe thread cannot leave one held for the next game. That means `Shutdown` must keep the game's threads out before deleting them. The drain lock does this for the incoming queue. UI Lua can send without draining (`Game.BroadcastEvent`, `Game.CallExternal`), so every send also passes a second lock that lives as long as the service and that the pipe thread never takes. A send that overlaps `Shutdown` either queues before it or is dropped and logged.
+
 ## The UI-thread drain
 
 `ProcessMessagesFromUI` is a second drain, exposed to Lua as `Game.ProcessConnectionMessages`, and it exists for the leaderhead scene.
