@@ -229,6 +229,15 @@ Inside the game, the service keeps registered functions in a private Lua registr
 - The service avoids `luaL_ref`. Its numbered slots come from a free list that the engine and every UI context share without a lock, while the service runs Lua from both the game-core and UI threads. A lost race on that list can give two functions the same slot, so calls to one silently run the other. Name keys avoid the list entirely.
 - If a function's entry is missing, `lua_call` answers `INVALID_FUNCTION`, and the MCP server registers the function again and retries.
 
+When the service is not running (`IPC_CHANNEL` off, a failed `Setup`, or after `Shutdown`), these calls are still safe from Lua:
+
+| Call | Result |
+| --- | --- |
+| `Game.RegisterFunction` | The registration is ignored and logged. An [event capture](#event-capture) name raises a Lua error. |
+| `Game.UnregisterFunction` | Nothing to remove. |
+| `Game.IsExternalRegistered` | `false`. |
+| `Game.CallExternal` | Fails with `DLL_DISCONNECTED`. |
+
 ### External call size
 
 The DLL builds `external_call` arguments in a 512 KiB ArduinoJson pool, the size of its message buffer. String values and string keys are referenced without a copy, so the pool limits the number of values (more than 15,000 fit) rather than the length of the text. Arguments that do not fit are not sent, and Lua receives `SERIALIZATION_ERROR`.
