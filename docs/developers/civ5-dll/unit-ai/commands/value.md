@@ -10,7 +10,6 @@ flowchart TD
     P --> X["Withdraw<br/>removable exposure"]
     P --> M["Army March benefit<br/>estimated progress"]
     M --> GA["Readiness gain g<br/>one turn of formation progress"]
-    M --> RA["Added exposure A<br/>risk the move creates"]
     T --> I["Importance i<br/>city value / our best city<br/>fixed for the turn"]
     T --> C["Contest c<br/>how likely the city changes hands<br/>refreshed after each command"]
     C --> PR["Pressure p<br/>attacker share of strength²"]
@@ -54,7 +53,7 @@ flowchart TD
 | `C` (**city allowance**) | Setting `city.units` (3): a city fight's size in typical units. |
 | Nonpositive scale | Any term divided by a scale ≤ 0 contributes 0. |
 
-`BuildTurn` assembles the turn's scales and logs them as "Operational loop scales".
+`BuildTurn` assembles the turn's scales. `RunCommandLoop` logs them as `Operational step 0 scales: Z_T ..., Z_C ..., C ...` when it runs without a turn record and both game and AI logging are on.
 
 **Upgrade and scale example** (own inputs): a level-3 unit, base worth 400, ready upgrade to base worth 600, half health.
 
@@ -196,7 +195,7 @@ An absent garrison contributes zero. Exposure uses threats known for this turn e
 
 ## Camp value
 
-The ordinary camp bounty is worth `B = 0.5 × G_c / (Z_T × g)` typical units. `G_c` is the native gold payment: player handicap gold plus the AI handicap bonus when applicable, then the plunder modifier and Vox Populi era scaling in native integer order. A player without a city earns no bounty. The typical unit worth `Z_T` and gold per unit of worth `g` come from the reference military types. Without a gold scale, the bounty adds no priority.
+The ordinary camp bounty is worth `B = 0.5 × G_c / (Z_T × g)` typical units. `G_c` is the native gold payment: player handicap gold plus the AI handicap bonus when applicable, then the plunder modifier and Vox Populi era scaling in native integer order. A player that is not a major civilization, or has no city, earns no bounty. The typical unit worth `Z_T` and gold per unit of worth `g` come from the reference military types. Without a gold scale, the bounty adds no priority.
 
 Distance multiplies the bounty by `n = min(1, camp.nearPlots / d)`, where `d` is plot distance to the nearest city we own. A camp 10 plots away has half value at the default setting of 5. The camp inherits its zone's [theater multiplier](#theater-multiplier).
 
@@ -215,13 +214,7 @@ For a camp seen empty, the claim's priority is `θ × n × B / (1 + h × t)`, wh
 | No enemy strength | At our city `s = 1`, since nothing threatens the exposure. At an enemy center `s = 0`: the local force cannot answer the danger, for example ships shelling land units. |
 | `s⁺` | Withdraw starts with `s` and uses the Reinforce's projected share if it is higher and the [offer scores without potential stake](withdrawal.md#withdraw-priority). |
 
-| `L` / `T` | `s` at exponent 2 |
-| --- | --- |
-| One third | 0.10 |
-| Half | 0.20 |
-| Equal | 0.50 |
-| Double | 0.80 |
-| Triple | 0.90 |
+The [pressure curve table](#theater-multiplier) gives the same shares at exponents 2 and 3, reading `L` as the attackers and `T` as the defenders.
 
 `EstimateTheater` tallies `L`, `T` and the share, and saves that share for the fight and Withdraw. `EstimateFight` multiplies each exposure term by it. Each other term uses its own share from the table above. Setting `exposure.split` (1) to 0 gives fights full exposure; Withdraw keeps its own removable exposure and the stored strength share.
 
@@ -233,7 +226,7 @@ The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest u
 | --- | --- | --- |
 | `R` | City HP remaining, floored at 1. | HP |
 | `D_c` | Scored damage to the city, after garrison absorption. | HP |
-| `H` (**expected heal**) | City heal on its owner's next turn, per native `CvCity::doTurn`: 0 if blockaded by land and water; else base heal + building defense bonus + population (Vox Populi) + defense process bonus. The undisturbed tripling is left out, since we damaged the city. Attack share only. | HP |
+| `H` (**expected heal**) | City heal on its owner's next turn, from the loop's `ExpectedCityHeal`: 0 if blockaded by land and water; else base heal + building defense bonus + population (Vox Populi) + production scaled by the process's base `DefenseValue`. Native `CvCity::doTurn` scales production by `DefenseValue + GetDefenseProcessTurns() × DefenseValuePerTurn`, capped by `DefenseValueCap`. The undisturbed tripling is left out, since we damaged the city. Attack share only. | HP |
 | **Available capturer** | A damage-filter unit passing `CanCapture`: melee, moves and an attack left, no capture prohibition. Same distance approximation as local damage; search confirms capture. Without one, useful damage stops at `R − 1`, since bombardment leaves 1 HP. | Yes or no |
 | City danger | The loop's copy of native city danger (`GetCityDangerByThreat`), from visible enemies before our next turn, at the [enemy roll](#damage-rolls). Defense share only. | HP |
 
@@ -249,7 +242,7 @@ With forecast readiness enabled, a checked fight scores **realizable damage + �
 
 - **Position:** each unit attacks from its current plot; ranged units and aircraft use ranged damage.
 - **Interception:** plan exchanges only when the damage filter contains aircraft and at least one interceptor is visible.
-  1. Fighters sweep in unit ID order; native sorts recruits by attack strength. The forecast caps sweeps at the smaller of two counts: non-fighter aircraft (bombers and missiles) in the damage filter and visible interceptor units with a use left. A sweep spends a use from the best available visible interceptor only if our fighter survives at the [enemy roll](#damage-rolls). Both limits are conservative: native can send more sweeps and spends the interception even when the sweeper dies. The forecast ignores damage to the interceptor.
+  1. Fighters sweep in unit ID order; native sorts recruits by attack strength times health percent. The forecast caps sweeps at the smaller of two counts: non-fighter aircraft (bombers and missiles) in the damage filter and visible interceptor units with a use left. A sweep spends a use from the best available visible interceptor only if our fighter survives at the [enemy roll](#damage-rolls). Both limits are conservative: native can send more sweeps and spends the interception even when the sweeper dies. The forecast ignores damage to the interceptor.
   2. Rank the remaining air strikes by damage against the starting target without interception, including garrison damage at a city. The largest strikes go first, with ties by unit ID. Assign each strike the best visible interceptor with a use left. A strike that passes the attack test against the starting target spends the use even if interception misses. A strike that fails keeps its interceptor and leaves the use available for the next strike.
   3. The damage pass retests each strike with its assigned interceptor. At a city, the test uses the city and garrison state left by earlier hits, so a strike that failed during planning can still count. The interception chance weights the hit and the damage our aircraft takes, using the enemy roll for interception damage. A strike with no interceptor takes no interception penalty. The damage pass does not change the planned uses.
 - **Order:** the forecast applies damage in ascending unit ID after assigning interceptions. Each attack starts from the city and garrison damage left by earlier attackers.
@@ -294,13 +287,7 @@ With forecast readiness enabled, a checked fight scores **realizable damage + �
 | 30 | 40 | 1 | Lethal: `700 × (0.6 (retained share) + 0.4 × 30/100 (R_t / M)) = 504` | 1.26 | 0.252 |
 | 100 | 100 | 1 | Lethal: `700 × (0.6 + 0.4 × 100/100) = 700` | 1.75 | 0.350 |
 
-**Scale in typical units**, independent of army size. Full-health target, neutral weight.
-
-| Target worth / `Z_T` = `r` | Kill term `r` | 30-damage term `r × 0.4 (health share) × 30/100` |
-| --- | --- | --- |
-| 0.5 | 0.50 | 0.06 |
-| 1 | 1.00 | 0.12 |
-| 1.75 (the knight) | 1.75 | 0.21 |
+**Scale in typical units.** For a full-health target at neutral weight, terms are linear in `r = worth / Z_T` and independent of army size: a kill scores `r`, and 30 damage scores `r × 0.4 (health share) × 30/100`. A target worth 1.75 `Z_T` (the knight) scores 1.75 for a kill and 0.21 for 30 damage.
 
 ## Exposure
 

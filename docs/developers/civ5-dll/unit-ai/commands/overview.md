@@ -152,57 +152,50 @@ The loop separates facts fixed for the turn from values refreshed after commands
 
 ### Offer states
 
-A fight offer uses these states:
+Offers share these closing states:
+
+| State | Applies to | Enters when | Leaves when |
+| --- | --- | --- | --- |
+| Executed | All | It runs as a command without provider refusal: a Withdraw even when no unit moved, and an Army March without a yield. | The turn ends. |
+| Refused | Fight, Reinforce, Withdraw | A provider chooses an empty subset from nonempty eligibility. The slot is consumed and no other offer is retired. | The turn ends. |
+| Refused | Army March | The provider chooses an empty subset, the prepared order cannot be resolved, or a changed order cannot be rebuilt. | The turn ends. |
+| Dropped | Fight, Reinforce, Withdraw | `EstimateBattlefield` returns false during re-estimation: the target is missing or invalid, for example the unit is gone, the city changed owner, or the camp is cleared, gains an owner or a visible guard, or is no longer a known unowned camp. | The turn ends. |
+| Dropped | Army March | `ResolveArmyMarch` or `SyncArmyBattlefields` finds no prepared row for the battlefield. | The turn ends. |
+| Skipped | Fight, Withdraw | Failures reach `readiness.maxFailures` (3). | The turn ends. |
+
+A fight offer also uses these states:
 
 | State | Enters when | Leaves when |
 | --- | --- | --- |
 | Ready | An opening or later estimate is positive, with any waiting requirement satisfied. | It reaches the top and is checked. |
 | Inactive | The estimate is nonpositive and the fight is not waiting. | A later estimate is positive. |
 | Waiting | A failed readiness check leaves failures below `readiness.maxFailures` (3). | A helpful command change wakes it and its new estimate is positive, or re-estimation drops its target. |
-| Skipped | Failures reach `readiness.maxFailures` (3). | The turn ends. |
 | Retired | An executed unit fight covers it under the overlap rule, or its battlefield's Withdraw moved or lost a unit. | The turn ends. |
-| Executed | It runs as a command without provider refusal. | The turn ends. |
-| Refused | A provider chooses an empty subset from nonempty eligibility. The slot is consumed and no other offer is retired. | The turn ends. |
-| Dropped | Re-estimation finds the target unit gone, or its city lost by its recorded owner or no longer ours. | The turn ends. |
 
-A Reinforce offer uses these states:
+A Reinforce offer also uses these states:
 
 | State | Enters when | Leaves when |
 | --- | --- | --- |
 | Ready | An opening, later or reduced check estimate is positive. | It reaches the top and is checked: executes, is refused, turns inactive, or returns ready at a reduced estimate. |
 | Inactive | Its estimate is nonpositive, or a failed check leaves it inactive: no selected unit, a group below the required strength at a target other than ours, or a reduced estimate of 0. | A later estimate is positive. |
 | Retired | Another battlefield's executed Reinforce moved a unit and counted this battlefield's target in its enemy strength `T`, or this battlefield's Withdraw moved or lost a unit. | The turn ends. |
-| Executed | It runs as a command without provider refusal. | The turn ends. |
-| Refused | A provider chooses an empty subset from nonempty eligibility. The slot is consumed and no other offer is retired. | The turn ends. |
-| Dropped | Re-estimation finds the target unit gone, or its city lost by its recorded owner or no longer ours. | The turn ends. |
 
-A Withdraw offer uses these states:
+A Withdraw offer also uses these states:
 
 | State | Enters when | Leaves when |
 | --- | --- | --- |
 | Ready | An opening, later or reduced estimate is positive, which requires an endangered recruit. | It reaches the top and is checked: executes, is refused, turns inactive, or returns ready at a reduced estimate. |
 | Inactive | The estimate is nonpositive, including when no recruit is endangered, `withdraw.enabled` is 0, or the battlefield is our city. A failed check below the limit also makes it inactive. | The next re-estimation makes it ready when its estimate is positive. |
-| Skipped | Failures reach `readiness.maxFailures` (3). | The turn ends. |
 | Retired | An executed Reinforce that moved a unit at the same battlefield while this battlefield's Withdraw is open, unless the battlefield is our city or `withdraw.enabled` is 0. | The turn ends. |
-| Executed | It runs as a command without provider refusal, whether or not a unit moved. | The turn ends. |
-| Refused | A provider chooses an empty subset from nonempty eligibility. The slot is consumed and no other offer is retired. | The turn ends. |
-| Dropped | Re-estimation finds the target unit gone, or its city lost by its recorded owner or no longer ours. | The turn ends. |
 
-Withdraw eligibility:
+Withdraw exists only on enemy unit and enemy city rows when `withdraw.enabled` is nonzero; the other gates are in [Withdraw priorities](withdrawal.md#withdraw-priority). Camps and our cities keep the slot inactive, and records keep a stable slot address for each row.
 
-- Only enemy unit and enemy city rows can offer Withdraw when `withdraw.enabled` is nonzero.
-- Camps and our cities keep the slot inactive.
-- Records keep a stable slot address for each row.
-
-An Army March uses the Reinforce slot and counts no failures:
+An Army March uses the Reinforce slot and counts no failures. Its other states are:
 
 | State | Enters when | Leaves when |
 | --- | --- | --- |
 | Ready | An opening or later estimate is positive, which requires a member that can act. | It reaches the top and is checked: executes, is refused, turns inactive, drops or yields. |
 | Inactive | Its estimate is nonpositive, or a check finds a stale order. | A later estimate is positive. |
-| Executed | It runs as a command without provider refusal or yield. | The turn ends. |
-| Refused | The provider chooses an empty subset, the prepared order cannot be resolved, or a changed order cannot be rebuilt. | The turn ends. |
-| Dropped | `ResolveArmyMarch` or `SyncArmyBattlefields` finds no prepared row for the battlefield. | The turn ends. |
 | Yielded | A new contact stops the move. | It returns to ready, and the command slot is spent. |
 
 **Waiting and failures.**
@@ -214,7 +207,7 @@ An Army March uses the Reinforce slot and counts no failures:
 | Readiness and priority | Readiness decides whether the fight can execute; the current estimate decides its priority. |
 | Non-waiting offers | Reinforce, Withdraw and Army March never wait, so none is woken. |
 | Failure counts | Reinforce and Army March count none. A Withdraw adds one per failed check and is skipped at the failure limit. |
-| Target gone | When `EstimateFight` finds it gone, every open offer at that battlefield drops together. |
+| Target gone | When re-estimation finds the target gone or invalid, `EstimateBattlefield` returns false and every open offer at that battlefield drops together. |
 
 ## Battlefields
 
@@ -291,7 +284,7 @@ The [theater multiplier](value.md#theater-multiplier) `θ` combines importance w
 | Rule | Detail |
 | --- | --- |
 | Surviving unit | Follows the unit while its original zone, ground term and near-city flag stay fixed. |
-| Dead unit or lost city | Drops every open offer on that row. |
+| Target gone or invalid | Drops every open offer on that row when `EstimateBattlefield` returns false: the unit is gone, the city changed owner, or the camp is cleared, gains an owner or a visible guard, or is no longer a known unowned camp. |
 | Order | Cities first, then units and camps, then armies. |
 | Closed city | Still refreshes the theater that units and camps in its zone inherit. |
 
@@ -299,7 +292,7 @@ A city we capture during the turn becomes an own-city battlefield when the comma
 
 - It uses the city's current value and zone.
 - The turn's weights, scales and other battlefields stay as they were.
-- The captured city's enemy-city offer drops under the lost-city rule above.
+- The captured city's enemy-city offer drops under the re-estimation rule above.
 
 ### Barbarian camps
 
@@ -365,13 +358,7 @@ These offers are exempt:
 | Exempt | Our cities, camps and army rows. |
 | Empty camp claim | A single-unit claim retires no other offers. |
 
-**Withdraw closure.**
-
-| Rule | Detail |
-| --- | --- |
-| Local offers | A moving Withdraw retires its battlefield's fight and Reinforce; a moving Reinforce retires its battlefield's Withdraw. |
-| Exemptions | Own-city and disabled-switch cases follow the [Withdraw closing rules](withdrawal.md#closing-the-battlefield). |
-| Other battlefields | Not retired directly. Their offers can change when the loop re-estimates them. |
+**Withdraw closure.** A moving Withdraw retires its battlefield's fight and Reinforce, and a moving Reinforce retires its battlefield's Withdraw. Own-city and disabled-switch cases follow the [Withdraw closing rules](withdrawal.md#closing-the-battlefield). Other battlefields are not retired directly; their offers can change when the loop re-estimates them.
 
 Apart from these local closures, retiring an offer leaves its battlefield's other offers intact:
 
