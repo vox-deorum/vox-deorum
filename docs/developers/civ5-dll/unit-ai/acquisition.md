@@ -40,7 +40,7 @@ Routes run in this order: Economic AI, Military AI, Religion AI, City AI, then T
 | Religious priority | `CvReligionAI::DoFaithPurchases` and `DoFaithPurchasesInCities` prioritize religious units, Great People, buildings, and eligible leftover units. | Faith. Higher-priority choices may reserve faith for a later turn. |
 | Religious defense | `CvReligionAI::DoReligionDefenseInCities` reacts to a nearby foreign prophet. | Faith purchases an inquisitor in a city with the chosen religion. |
 
-Final-slot purchases require a player outside the at-war strategy or [winning every active war](concepts.md#war-states). Tactical emergencies exclude water zones and cities likely to fall. City operation purchases exclude razing, automated, minor-civilization, barbarian, and ordinary puppet cities; they wait when average income is negative or a military unit is already queued.
+Final-slot purchases require a player outside the at-war strategy or [winning every active war](concepts.md#war-states). Tactical emergencies exclude water zones and cities likely to fall. City operation purchases exclude razing, automated, minor-civilization, barbarian, and ordinary puppet cities; they wait when average income is negative or any `ORDER_TRAIN` is already queued, including civilian training.
 
 Direct military paths start from a required [UnitAI role](concepts.md#unitai-roles), resolve a trainable type with `RecommendUnit`, then apply suitability and city execution. `CvAIOperation::BuyFinalUnit` assigns a successful final-slot purchase to its formation slot. `CvMilitaryAI::BuyEmergencyUnit` checks suitability separately for each yield. It requests gold permission when the gold check passes, and tries faith when gold yields no unit and the faith check passes, including when the city cannot buy the unit with gold. See [formation requests and commitments](production/military.md#formation-requests-and-commitments) for when `CheckForOperationUnits` commits a slot, queues production, or assigns a purchase directly.
 
@@ -98,7 +98,7 @@ Leftover spending skips cities in resistance or under siege. It ranks the others
 
 ### Legality
 
-The generic unit branch requires positive player gold income and supply capacity. Every non-puppet city must share the purchase city's majority religion. It excludes missionaries and inquisitors, which use dedicated demand, as well as special units and units without a positive base faith cost.
+The generic unit branch requires positive player gold income and supply capacity. Every non-puppet city must share the purchase city's majority religion. It excludes missionaries and inquisitors, which use dedicated demand, as well as special units and units without a positive base faith cost. Beyond an operation or army need, it buys only while the player has at most five existing units whose current UnitAI matches the candidate's default UnitAI role, not counting units in training, or 50 when a player trait allows faith purchases of naval units.
 
 | Legality layer | Gold | Faith |
 | --- | --- | --- |

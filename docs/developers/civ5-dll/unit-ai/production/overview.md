@@ -28,7 +28,7 @@ flowchart LR
 | Suitability | Nonpositive results leave normal selection and are logged as `SKIPPED`. |
 | Duration | A nonlinear penalty reduces slow-build weights. Production applies it after suitability; purchase evaluation applies it before. |
 | All-failed fallback | Restoring precheck can select an option that suitability rejected. |
-| Selection | Current production gets inertia, except for processes. Valid victory projects or defense processes can win directly; otherwise selection is random among candidates close enough to the leading weight. |
+| Selection | Current production keeps its build while its weight is at least half the leader's, except for processes; a valid victory project in that range also wins directly. A defense process wins directly only when it leads and `MOD_BALANCE_VP` is active. Otherwise selection is random among candidates close enough to the leading weight. |
 
 `PRE` records the sorted precheck list, and `POST` records the duration-adjusted survivors. Both lists contain only legal candidates with positive base weights.
 

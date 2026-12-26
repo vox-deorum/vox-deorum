@@ -16,10 +16,15 @@ flowchart TD
     G --> R[Resolve target and rank survivors]
     R -->|none| X[[Cancel unit-upgrade savings request]]
     R -->|some| A[Inspect next candidate]
-    A --> C{Ready, safe, resourced, and supplied?}
-    C -->|yes| U[Detach slot, upgrade, restore replacement]
-    C -->|deferred| F[Remember first deferred candidate]
-    U --> M{More candidates?}
+    A --> C{Ready and safe?}
+    C -->|no| F[Remember first deferred candidate]
+    C -->|yes| RS{Replacement resources available?}
+    RS -->|no| K[Skip without deferral]
+    K --> M{More candidates?}
+    RS -->|yes| SP{Supply allows?}
+    SP -->|no| F
+    SP -->|yes| U[Detach slot, upgrade, restore replacement]
+    U --> M
     F --> M
     M -->|yes| A
     M -->|no| Q{Deferred candidate exists?}
@@ -40,9 +45,9 @@ The shared territory rule also accepts applicable vassal or city-state territory
 
 ## Ranking and reservation
 
-Homeland ranks lower-power unit types first. Immediate readiness and safe danger give the largest boost; owner territory gives a smaller fallback boost. Air and sea units double their score before experience adds the final bonus. The stable descending order determines both upgrade order and the first deferred candidate.
+Homeland ranks lower-power unit types first. Immediate readiness and safe danger give the largest boost; owner territory gives a smaller fallback boost. Air and sea units double their score before experience adds the final bonus. The stable descending order determines both upgrade order and the first deferred candidate, which excludes resource-short candidates.
 
-Every completed paid action spends gold before the next candidate is tested. When the first deferred candidate has a positive price, Homeland cancels the current `PURCHASE_TYPE_UNIT_UPGRADE` request and replaces it with that price. Its priority is 500 plus 100 per military-training flavor point, with that flavor counted fifty-fold at war. Any positive wartime flavor makes this the highest [savings request](acquisition.md#savings-and-investment); a zero flavor leaves it tied with the ordinary unit category. A deferred free upgrade leaves an existing request unchanged. When there is no candidate, or no candidate is deferred, Homeland cancels the request so other purchases can use the gold.
+Every completed paid action spends gold before the next candidate is tested. When the first deferred candidate has a positive price, Homeland cancels the current `PURCHASE_TYPE_UNIT_UPGRADE` request and replaces it with that price. Its priority is 500 plus 100 per military-training flavor point, with that flavor counted fifty-fold at war. Any positive wartime flavor makes this the highest [savings request](acquisition.md#savings-and-investment); a zero flavor leaves it tied with the ordinary unit category. A deferred free upgrade leaves an existing request unchanged. When the scan finds no candidate, or every candidate upgrades or is skipped before deferral, Homeland cancels the request so other purchases can use the gold.
 
 ## Replacement state
 
@@ -87,7 +92,7 @@ The shared supply policy permits an upgrade when capacity exists or the old unit
 
 `CvPlayerAI::AI_doTurnUnitsPost` runs promotion selection for every unit after movement, at the end of `CvPlayer::doTurnUnits`. An [emergency purchase](acquisition.md) promotes its fresh unit immediately because that pass has already run.
 
-`CvUnit::AI_promote` scores every legal promotion through `AI_promotionValue`. The score uses promotion effects, the ten relevant personality flavors, unit domain, and ranged capability. It does not use the [UnitAI role](concepts.md#unitai-roles). Custom flavors override the personality reads, so Lua can steer promotion taste.
+`CvUnit::AI_promote` scores every legal promotion through `AI_promotionValue`. The score uses promotion effects, the ten relevant personality flavors, unit domain, and ranged capability. On an enemy-owned plot while at war, terrain scoring uses owned plus plot-owner plots for every role. Otherwise the [UnitAI role](concepts.md#unitai-roles) only distinguishes explorers: `UNITAI_EXPLORE` and `UNITAI_EXPLORE_SEA` score terrain prevalence against map-wide counts instead of owned plots. Custom flavors override the personality reads, so Lua can steer promotion taste.
 
 The scorer prefers deeper trees as level rises, includes half the value of the best newly unlocked promotion, adds a random bonus up to the candidate's score, and strongly favors instant heal at half health or less. It takes the best candidate and repeats until the unit has spent all banked promotions. `PromotionLog.csv` records scored candidates and the selection when AI logging is enabled.
 

@@ -17,17 +17,17 @@ The [overview](overview.md#runtime-order-and-conflicts) places these steps in th
 
 ## Military disband
 
-`CvMilitaryAI::DisbandObsoleteUnits` skips barbarians and the first 25 turns. It first scraps every scrappable, non-plagued, live unit that cannot heal and is below its HP threshold: 25 hit points while at war, otherwise 75. This sweep can remove multiple units. A player [losing every active war](concepts.md#war-states) skips the remaining selection, as does a threatened minor civilization.
+`CvMilitaryAI::DisbandObsoleteUnits` skips barbarians and the first 25 turns. It first scraps every scrappable, non-plagued, live unit that cannot heal and is below its HP threshold: 25 hit points while at war, otherwise 75. This sweep can remove multiple units. A player [losing every active war](concepts.md#war-states) skips the remaining selection. A minor civilization skips the remaining selection while at war or facing threatening barbarians.
 
 ```mermaid
 flowchart TD
     S[DisbandObsoleteUnits] --> H[Scrap eligible unhealable units<br/>below the HP threshold]
-    H --> L{Losing all wars<br/>or threatened minor?}
+    H --> L{Skip remaining<br/>selection?}
     L -->|yes| E[[Keep remaining units]]
     L -->|no| U[Hunt for a useless ship]
     U --> F{Ship found?}
     F -->|no| P{Deficit or over supply?}
-    P -->|yes| C[Score land and naval candidates,<br/>keep the lowest scorer]
+    P -->|yes| C[Score qualifying combat<br/>units, keep lowest scorer]
     P -->|no| E
     F -->|yes| G{City-state gift target?}
     C --> G
@@ -35,11 +35,11 @@ flowchart TD
     G -->|no| X[[Scrap]]
 ```
 
-After the sweep, the path selects at most one more unit. A useless ship is selected even without pressure; otherwise selection requires a **deficit** (`ECONOMICAISTRATEGY_LOSING_MONEY`) or **over-supply**, which means the excess above the supply cap is more than 3 under world conquest or more than 1 otherwise. `FindUnitToScrap` selects the lowest power-and-production-cost candidate, using level as a tiebreaker and discounting a unit that consumes a missing strategic resource.
+After the sweep, the path selects at most one more unit. A useless ship is selected even without pressure; otherwise selection requires a **deficit** (`ECONOMICAISTRATEGY_LOSING_MONEY`) or **over-supply**, which means the excess above the supply cap is more than 3 under world conquest or more than 1 otherwise. `FindUnitToScrap` starts from combat units that are scrappable and can be used for an AI operation.
 
-Candidates must be scrappable and usable by the operation lifecycle. The scan keeps no-maintenance units under deficit pressure and no-supply units under over-supply pressure, active explorers, settlers while fewer than three cities exist, and obsolete units with a resolved upgrade target that pass the replacement resource check. That last exemption applies only to this disband selection. It does not prove the unit passes every real-time upgrade gate. The useless-ship search checks nearby reachable water bodies for naval need and considers lower-experience ships first.
+During `DisbandObsoleteUnits`, a candidate qualifies only when it is obsolete with no resource-affordable replacement under `HasResourceForNewUnit`, or when it uses a strategic resource in deficit. The scan skips a no-maintenance unit for deficit selection, a no-supply unit for over-supply selection, and only a unit with both traits when both pressures apply. It skips land explorers while `GetReconState` is `RECON_STATE_NEEDED` and sea explorers while `GetNavalReconState` is `RECON_STATE_NEEDED`. Qualifying candidates are scored by `GetPower() × GetProductionCost() + GetLevel()`, halved for a resource deficit, and the lowest scorer is chosen. The obsolete replacement check applies only to this disband selection and does not prove the unit passes every real-time upgrade gate. The useless-ship search checks nearby reachable water bodies for naval need and considers lower-experience ships first.
 
-`CvPlayer::DoBankruptcy` is a separate forced path. At a projected balance of -5 gold or worse, it zeroes the treasury and, when military units exceed 3 plus era plus city count, removes the lower-scoring of the best land and naval candidates. It prefers the domain with less urgent defense.
+`CvPlayer::DoBankruptcy` is a separate forced path. At a projected balance of -5 gold or worse, it zeroes the treasury and, when military units exceed 3 plus era plus city count, calls `FindUnitToScrap` with the obsolete check off and removes the lower-scoring of the best land and naval candidates. It prefers the domain with less urgent defense.
 
 ## Civilian disband passes
 
@@ -67,7 +67,7 @@ Candidates must be scrappable and usable by the operation lifecycle. The scan ke
 
 ### Target
 
-`CvPlayer::GetBestGiftTarget` excludes unmet or unrevealed city-states, current enemies, landlocked targets for sea gifts, targets already awaiting this player's gift, permanent allies, recently bullied targets, and horde or rebellion quests. The score starts at 100 for a friendly approach or 50 otherwise. Victory-trait alignment doubles it, an influence quest multiplies it by five, and missing resources increase it. Alliance prospects can lower an unreachable rival's target, raise a target the gift could take, or reduce a teammate's or genuine friend's target.
+`CvPlayer::GetBestGiftTarget` excludes unmet or unrevealed city-states, current enemies, targets the player approaches with war or hostility, city-states barred from having an ally (`IsNoAlly`) that are already friends, landlocked targets for sea gifts, targets already awaiting this player's gift, permanent allies, recently bullied targets, and horde or rebellion quests. The score starts at 100 for a friendly approach or 50 otherwise. Victory-trait alignment doubles it, an influence quest multiplies it by five, and missing resources increase it. Alliance prospects can lower an unreachable rival's target, raise a target the gift could take, or reduce a teammate's or genuine friend's target.
 
 ### Delivery
 
@@ -77,6 +77,6 @@ Military disband and bankruptcy reuse this target scoring and send their chosen 
 
 ## Interactions and diagnostics
 
-Every scrap or gift lowers supply. This can reopen hard-cap training and increase [military demand](production/military.md#military-demand) on the next turn. Upgrade and military disband split obsolete units: a failed replacement-resource check or an upgrade path left untaken for more than two eras can lead to cleanup. Losing all wars suspends later military selection and influence gifts, but never the low-health sweep. On the military path, a qualifying city-state gift takes precedence over scrapping.
+Every scrap or gift lowers supply. This can reopen hard-cap training and increase [military demand](production/military.md#military-demand) on the next turn. Upgrade and military disband split obsolete units: a failed replacement-resource check or an upgrade path left untaken for more than two eras can lead to cleanup. Losing all wars suspends later military selection and influence gifts, and a minor civilization at war or facing threatening barbarians also skips later military selection; the low-health sweep still runs. On the military path, a qualifying city-state gift takes precedence over scrapping.
 
 With AI logging enabled, `MilitaryAILog.csv` records military scraps and gifts with the applicable deficit or supply pressure. Civilian passes log their worker, city, and plot counts to the Homeland AI log. For an unexpected disappearance, inspect treasury balance, the losing-money flag, units out of supply, and the unit's upgrade target and resource state.

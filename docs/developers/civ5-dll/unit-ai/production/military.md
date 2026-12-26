@@ -78,7 +78,7 @@ The shared [candidate gates](overview.md#shared-candidate-gates) cover trainabil
 | Effect | Military signal |
 | --- | --- |
 | Force shortage | Rewards shortages in land, naval, and explorer strength. |
-| Role balance | Adjusts weight for need and enough states such as siege, archers, mobile units, aircraft, and naval roles. |
+| Role balance | Baseline rules cover carrier need, explorer shortfall, bomber and fighter balance, anti-air need, and barbarian strategy flags. The optional `MOD_AI_UNIT_PRODUCTION` block is off by default and adds need and enough states for several combat roles. |
 | Threat and mission | Uses war domain, city threat, garrison demand, air balance, barbarian pressure, and operation context. City threat favors combat candidates and penalizes noncombat candidates during war. |
 | City feasibility | Adjusts for construction time, maintenance, resources, deployment space, naval access, and available upgrades. |
 
@@ -111,9 +111,10 @@ Operation requests start with a large initial weight and gain pressure when skip
 | Path | Condition or exception |
 | --- | --- |
 | Muster-city gate | During normal queue selection, a request proceeds only in the city associated with the next operation request's muster point and with suitable landmass or ocean access. This shared check can also prevent an army request from reaching suitability. |
-| City request gates | `CvCity::CheckForOperationUnits` waits while average income is negative or any `ORDER_TRAIN` is already queued. |
+| City request gates | `CvCity::CheckForOperationUnits` returns for puppet and annexable, razing, minor, barbarian, and human-automated cities, then waits while average income is negative or any `ORDER_TRAIN` is already queued. |
 | Training fallback | Purchase-mode sanity must reject the unit, production sanity must accept it, and training must take fewer than seven turns. |
 | Purchase execution | Insufficient funds or failed purchase legality after a successful purchase-mode sanity check do not trigger training fallback. |
+| Sneak-attack request | With a wanted sneak attack and a `GetUnitTypeForArmy` unit taking fewer than ten turns, a positive purchase-mode sanity result buys the unit when affordable and legal; otherwise it queues training without a production-mode sanity check or formation-slot commitment. A nonpositive result does nothing. |
 | Direct purchase | A successful purchase assigns the unit directly to a committed formation slot or offers it to the recruiting operation closest to completion. Military AI can also buy the last uncommitted required slot for an eligible recruiting operation. |
 
 A training commitment reserves the need. Completion returns the slot to the need list and leaves the unit unattached; reserve recruitment may assign it to any compatible operation.
