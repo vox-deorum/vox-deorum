@@ -5,7 +5,6 @@
  */
 
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
-import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import type { VoxContext } from '../../agents/runtime/vox-context.js';
 import {
   getRecentGameState,
@@ -20,18 +19,10 @@ import type {
 import { currentTurnOf } from '../../diplomacy/turn/live-turn.js';
 import { audienceID, identityOf } from '../../diplomacy/transcript/transcript.js';
 
-/** Resolve the active strategist session's per-seat agent assignments, if available. */
-export function getActiveAssignments(): Record<number, PlayerAssignment> | undefined {
-  return sessionRegistry.getActive()?.getPlayerAssignments();
-}
-
 /** Resolve the seat assigned to the human strategist, if one exists. */
 export function resolveHumanSeat(assignments?: Record<number, PlayerAssignment>): number | undefined {
-  if (!assignments) return undefined;
-  for (const [id, assignment] of Object.entries(assignments)) {
-    if (assignment.strategist === 'human-strategist') return parseInt(id);
-  }
-  return undefined;
+  const seat = Object.entries(assignments ?? {}).find(([, a]) => a.strategist === 'human-strategist');
+  return seat && parseInt(seat[0]);
 }
 
 /** Resolve a player's civilization and leader from the latest eligible live game state. */

@@ -5,12 +5,18 @@
  * while ordinary chats remain memory-only.
  */
 
-import type { ChatThreadStoreDependencies, EnvoyThread } from '../../types/index.js';
+import type { EnvoyThread } from '../../types/index.js';
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
 import { syncThreadMessages } from '../../diplomacy/transcript/transcript.js';
 import { createLogger } from '../../utils/logger.js';
 
 const logger = createLogger('webui:chat-store');
+
+/** Dependencies that keep cache ownership separate from transcript and context ownership. */
+interface ChatThreadStoreDependencies {
+  syncDiplomacyThread: (thread: EnvoyThread) => Promise<void>;
+  shutdownContext: (contextId: string) => Promise<void>;
+}
 
 /** In-memory chat thread cache with explicit durable read and cleanup boundaries. */
 export class ChatThreadStore {

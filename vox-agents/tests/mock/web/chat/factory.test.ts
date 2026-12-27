@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { VoxContext } from '../../../../src/agents/runtime/vox-context.js';
 import type { StrategistParameters } from '../../../../src/strategist/strategy-parameters.js';
 import type {
-  ChatThreadFactoryDependencies,
   EnvoyThread,
   PlayerAssignment,
 } from '../../../../src/types/index.js';
 import {
   createChatThreadFactory,
   orderParticipants,
+  type ChatThreadFactoryDependencies,
 } from '../../../../src/web/chat/factory.js';
 
 /** Create a context-shaped value for tests that supply dialog identities directly. */
