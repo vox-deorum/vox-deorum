@@ -2,7 +2,7 @@
 
 The five [military tactical flavors](overview.md) weight tactical attacks and positions. This guide covers their score effects, RISK thresholds, and worked examples. The scoring terms and intent table live in `CvTacticalAI.cpp` and `CvTacticalAI.h` under `civ5-dll/CvGameCoreDLL_Expansion2`; `CvFlavorManager` supplies the game-scale conversion. See the [flavors overview](overview.md) for definitions and resolution.
 
-The adjustments below apply while Vox Deorum tactical flavors are on. When the [flavor switch](overview.md#the-flavor-switch) is off, the search keeps stock scoring and the stock RISK thresholds.
+When the [flavor switch](overview.md#the-flavor-switch) is off, the search leaves score terms unweighted and uses OFFENSE for its thresholds.
 
 ## How flavors change scoring
 
@@ -42,7 +42,7 @@ flowchart TD
     P2 --> E3["Home ground: HOLD_GROUND bonus"]
 ```
 
-Damage and bonuses count ten times as much as plot score in the [assignment score](../simulation/scoring.md). To keep a large hit at a high weight from saturating the 16-bit score, each attack term may change by at most 500 through its flavor, before the x10. This cap is `TACTICAL_FLAVOR_ATTACK_SHIFT_LIMIT`.
+Each point of damage delta or bonus counts as ten plot-score points in the [assignment score](../simulation/scoring.md). To keep a large hit at a high weight from saturating the 16-bit score, each attack term may change by at most 500 through its flavor, before the x10. This cap is `TACTICAL_FLAVOR_ATTACK_SHIFT_LIMIT`.
 
 ### Attacks: `ScoreAttackDamage`
 
@@ -51,13 +51,13 @@ Damage and bonuses count ten times as much as plot score in the [assignment scor
 | City damage | As forecast | x w(OCCUPATION), change capped at 500, with the positive shift faded by [trade quality and safety](#positive-attack-shifts) |
 | Unit damage | As forecast | x w(ATTRITION), change capped at 500, with the positive shift faded the same way. On an enemy land unit standing on a plot our team owns, ATTRITION is read as max(ATTRITION, 50 + (HOLD_GROUND - 50) / 2), so HOLD_GROUND 100 counts as ATTRITION 75, HOLD_GROUND 50 lifts a low ATTRITION to neutral, and the two never stack |
 | City capture bonus | +100 | x w(OCCUPATION), capped. The bonus keeps its full shift, but the city and garrison damage on a capture still fades |
-| Unit kill bonus | +15 | x w(ATTRITION), capped, with the same HOLD_GROUND rule on our land, and faded by safety alone |
+| Unit kill bonus | +15 for a certain kill of the direct target | x w(ATTRITION), capped, with the same HOLD_GROUND rule on our land. Fade the positive shift by safety alone, then multiply the bonus by the kill probability this hit adds. |
 | Attacks on city threats | None | HOLD_CITY above 50 rewards damage to enemies that threaten friendly cities in the search area. Each enemy gets one credit budget; both that budget and the extra bonus per attack are capped at 500. |
 | Damage taken, focus fire, kill effects, melee trade veto | As stock | Same, unscaled |
 
 #### Positive attack shifts
 
-A flavor above 50 lifts a damage score according to trade quality and post-attack safety:
+Damage credit accounts for earlier uncertain hits and the chance this strike lands. Unit credit stops at expected remaining HP. City credit can exceed expected remaining HP by up to 2 for ranged-capable attackers or 10 otherwise. A flavor above 50 lifts that score according to trade quality and post-attack safety:
 
 ```mermaid
 flowchart LR
@@ -71,9 +71,9 @@ flowchart LR
 | Factor | Rule, clamped to 0 to 1 |
 | --- | --- |
 | **Trade quality** | Damage dealt minus damage taken (taken floored at 0), divided by damage dealt. |
-| **Safety** | 1 minus k x danger / post-attack HP squared. Uses the same RISK-adjusted k as [turn-end safety](#positions-scoreplotforcombatunitmove-and-scorecombatunitturnend). Land and sea attacks measure danger on the target plot after an advancing kill, otherwise on the attack plot. Aircraft use zero turn-end danger, so their safety factor is 1. |
+| **Safety** | 1 minus k x danger / post-attack HP squared. Uses the same RISK-adjusted k as [turn-end safety](#positions-scoreplotforcombatunitmove-and-scorecombatunitturnend). Use post-attack HP of at least 1. Aircraft use zero danger. Land and sea attacks use the target plot on an advance and the attack plot when staying put. If a retreat could leave the attacker on either plot (`EITHER`), use the higher danger. |
 
-Neutral attacks keep stock scores. The fade applies even with BRAVEHEART aggression or a frontline city. It reads immediate exposure with raw danger, without turn-end cover halving or the edge floor, so it can undervalue mobile ranged hit-and-retreat attacks. The single-enemy condition lowering k to 12 is read before the attack here and after it at turn end.
+Danger reflects [predicted retreats](../concepts.md#danger). The search truncates each faded shift to whole points. The fade applies even with BRAVEHEART aggression or a frontline city. It reads immediate exposure with raw danger, without turn-end cover halving or the edge floor, so it can undervalue mobile ranged hit-and-retreat attacks. For kills, the search checks the single-enemy condition for base k = 12 before the attack here and after it at turn end.
 
 #### Friendly-city threat budgets
 
@@ -90,10 +90,10 @@ HOLD_CITY rewards damage to enemies that can threaten friendly cities:
 
 | Part | Stock rule | Flavored rule |
 | --- | --- | --- |
-| Desirability with enemies present | Line-distance table, or a flat 12 in a friendly city or when HP is below the minimum HP | With HOLD_GROUND above 50, a land unit's positive desirability on a plot outside our territory is divided by w(HOLD_GROUND). The minimum HP comes from RISK. |
-| Danger penalty | Danger relative to HP, flattened, adjusted for experience, doubled when alone | Divided by w(RISK) |
-| Turn-end safety threshold | `ScoreCombatUnitTurnEnd` rejects an end-turn plot when HP squared is below k x danger, with k 42, 23 after a kill or when the unit has no safe plot to flee to, or 12 for a kill while one enemy is counted | k becomes k x 1000 / w(RISK), so at strength 1 a RISK of 100 halves k and a RISK of 0 doubles it; a RISK of 50 keeps k exactly. The stock exemptions for a frontline city or citadel and BRAVEHEART aggression, and the other gates, are unchanged. `canProbablyEndTurnAfterAssignment` runs the same check, so the effect applies there too |
-| Frontline bonus | Base +67 in a city or our own citadel within two plots of an enemy, or +33 in the weaker case; friendly-team cities also add garrison value below | In a friendly-team city, x w(HOLD_CITY) at 50 or above, and x HOLD_CITY / 50 below it, so the whole bonus fades linearly to nothing at 0. A city captured during the search keeps the stock bonus. In an own citadel, x w(HOLD_GROUND) |
+| Desirability with enemies present | Line-distance table for ordinary combat. A friendly city, HP below the minimum or a default `UNITAI_EXPLORE` role overrides the weighted table value with 12 | With HOLD_GROUND above 50, a land unit's positive desirability on a plot outside our territory is divided by w(HOLD_GROUND). The minimum HP comes from RISK. |
+| Danger penalty | Danger relative to HP, flattened, adjusted for experience, doubled when alone. With air search, multiply a ship's penalty by one plus its aircraft count | Divided by w(RISK) |
+| Turn-end safety threshold | `ScoreCombatUnitTurnEnd` marks an end-turn plot unsafe when HP squared is below k x danger, with k 42, 23 after a kill or when the unit has no safe plot to flee to, or 12 for a kill while one enemy is counted | k becomes k / w(RISK), so at strength 1 RISK 100 halves k, RISK 0 doubles it and RISK 50 keeps it unchanged. The stock exemptions for a frontline city or citadel and BRAVEHEART aggression, and the other gates, are unchanged. `canProbablyEndTurnAfterAssignment` uses this test with an aggression discount on danger, skipping it for aircraft and defenders without a safe alternative. |
+| Frontline bonus | Land units get +67 in a city or our own citadel within two plots of an enemy. Use +33 for range at most one with adjacent friendly land units and no adjacent enemy land units. Friendly-team cities add garrison value below | In a friendly-team city, x w(HOLD_CITY) at 50 or above, and x HOLD_CITY / 50 below it, so the whole bonus fades linearly to nothing at 0. A city captured during the search keeps the stock bonus. In our own citadel, x w(HOLD_GROUND) |
 | Terrain defense | Defense modifier / 5 | Same, unscaled |
 | Home ground | None | A land unit ending on a plot our team owns gets a HOLD_GROUND bonus on 5 + defense / 5. Below 50 the base is just 5, so a low flavor never makes cover look worse. |
 | Other terms | Friendlies, air cover, hiding, enemy citadels, domain, city distance, moves left | Same, unscaled |
@@ -111,27 +111,27 @@ A city projected to fall even with the unit inside loses the frontline bonus and
 
 ### Operational rows
 
-The [operational loop](../commands/overview.md) resolves two things from the same five flavors: priority weights through `FlavorWeight`, and search flavor values through the geographic blend. Posture rows and the [command offset](../commands/execution.md#command-offset) shift search preferences; priority weights resolve separately. A Withdraw command uses the Withdraw kind row alone, and its search runs with the `Withdraw` purpose under the [retreat scoring](../commands/withdrawal.md#withdraw-search), so RISK still scales the danger penalty. The [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the rows.
+The [operational loop](../commands/overview.md) resolves two things from the same five flavors: priority weights through `FlavorWeight`, and search flavor values through the geographic blend. Posture rows and the [command offset](../commands/execution.md#command-offset) shift search preferences; priority weights resolve separately. Withdraw uses a fixed command offset. Its [retreat scoring](../commands/withdrawal.md#withdraw-search) keeps 30% of flavored damage dealt and bonuses for attacks without a kill or capture. Damage taken counts in full and RISK still scales the danger penalty. The [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the rows.
 
 ## RISK thresholds
 
-`TacticalAIHelpers::SetSearchRiskThresholds` sets two values once per search:
+`TacticalAIHelpers::SetSearchRiskThresholds` sets two values once per search. With air search enabled, only non-air participants count toward the more-than-six test, even when flavors are off:
 
 | Value | Rule | What it controls |
 | --- | --- | --- |
 | **Loss allowance** | 1 when RISK is 70 or more and more than six units take part, otherwise 0 | A finished plan can leave this many units, plus one per enemy killed, on unacceptable plots, if those units are below median experience. |
-| **Minimum HP** | 50 - RISK / 5 | A unit below this HP stops following the line-distance table, so danger and the other terms decide where it stands. |
+| **Minimum HP** | 50 - RISK / 5 (integer division) | A unit below this HP stops following the line-distance table, so danger and the other terms decide where it stands. |
 
 | RISK                                 | 0   | 30  | 50  | 70  | 100 |
 | ------------------------------------ | --- | --- | --- | --- | --- |
 | Loss allowance (more than six units) | 0   | 0   | 0   | 1   | 1   |
 | Minimum HP                           | 50  | 44  | 40  | 36  | 30  |
 
-The default RISK is [mapped](overview.md#how-risk-is-mapped) and usually falls between 35 and 65, so allowing a loss normally takes a modifier or an aggressive posture or command. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6 and more than six units take part, and a minimum HP of 50 - 2 x offense.
+The [mapped examples](overview.md#how-risk-is-mapped) range from 35 to 65. Modifiers can raise RISK to 70. Outside the operational loop, the City Assault or Steamroll intent default alone can raise 60 to 70. Inside the loop, posture and command offsets can raise RISK. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6 and more than six units take part, and a minimum HP of 50 - 2 x offense.
 
 ## Values at the extremes
 
-At strength 1. "Bonus" terms are zero at 50.
+These examples use strength 1, certain hits and full trade and safety factors. Extra flavor bonuses are zero at 50.
 
 | Flavor | Term | Stock value | At 0 | At 100 |
 | --- | --- | --- | --- | --- |
@@ -145,12 +145,12 @@ At strength 1. "Bonus" terms are zero at 50.
 | HOLD_CITY | Friendly city threat, full budget earned | None | None | Up to +500 per enemy; total extra attack bonus up to +500 |
 | HOLD_GROUND | Frontline bonus in our own citadel | +67, or +33 | +34 or +17 | +134 or +66 |
 | HOLD_GROUND | Home ground, 25% hill | None | -3 | +10 |
-| HOLD_GROUND | Desirability 12 outside our territory | 12 | 12 | 6 |
+| HOLD_GROUND | Line-distance table value 12 outside our territory, before overrides | 12 | 12 | 6 |
 | HOLD_GROUND | Unit damage on our land, ATTRITION 0 | As forecast, as ATTRITION 50 | x 0.71, as ATTRITION 25 | x 1.41, as ATTRITION 75 |
 
 ### Example: choosing a target
 
-An archer can shoot a city for 20 damage or an adjacent spearman for 25. Neither shot kills. Assume the archer takes no damage and faces no danger, so positive damage shifts apply in full.
+An archer can shoot a city for 20 damage or an adjacent spearman outside our territory for 25. Neither shot kills. Assume the archer takes no damage and faces no danger, so positive damage shifts apply in full.
 
 | Flavors        | City shot | Spearman shot | Choice                      |
 | -------------- | --------- | ------------- | --------------------------- |
@@ -163,11 +163,11 @@ An archer can shoot a city for 20 damage or an adjacent spearman for 25. Neither
 
 A unit could end its turn on a 25% hill in our territory with a danger penalty of 60, or retreat.
 
-|                 | HOLD_GROUND 0 | 50  | 100 | 100, with RISK 100     |
-| --------------- | ------------- | --- | --- | ---------------------- |
-| Danger penalty  | -60           | -60 | -60 | -30                    |
-| Terrain defense | +5            | +5  | +5  | +5                     |
-| Home ground     | -3            | 0   | +10 | +10                    |
-| Net on the hill | -58           | -55 | -45 | -15                    |
+|                 | HOLD_GROUND 0 | 50  | 100 | 100, with RISK 100 |
+| --------------- | ------------- | --- | --- | ------------------ |
+| Danger penalty  | -60           | -60 | -60 | -30                |
+| Terrain defense | +5            | +5  | +5  | +5                 |
+| Home ground     | -3            | 0   | +10 | +10                |
+| Net on the hill | -58           | -55 | -45 | -15                |
 
 HOLD_GROUND makes holding friendly ground more attractive without making danger smaller. RISK is the dial that discounts danger.

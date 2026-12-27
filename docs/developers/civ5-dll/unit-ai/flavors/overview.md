@@ -4,13 +4,13 @@
 
 This page covers flavor resolution. [Scoring](scoring.md) covers weights, RISK thresholds, and worked examples; the [Unit AI guide](../overview.md) shows the surrounding systems.
 
-Every flavor is neutral at 50. A search with all five at 50 keeps stock scoring.
+At 50 each flavor leaves its score terms unchanged. RISK 50 still sets [search thresholds](scoring.md#risk-thresholds) of 40 HP and zero extra losses, regardless of OFFENSE.
 
 ## The five flavors
 
 | Flavor | Question it answers | Higher value means |
 | --- | --- | --- |
-| **RISK** | How much danger and loss will we accept? | More risk-taking: fewer HP needed to hold the line, one loss allowed in large groups, less weight on danger, and a more tolerant turn-end HP-versus-danger check. [Command priorities](../commands/value.md#damage-rolls) also estimate damage with average rolls instead of rolls that favor the enemy |
+| **RISK** | How much danger and loss will we accept? | More risk-taking: fewer HP needed to hold the line, one loss allowed in large groups, less weight on danger, and a more tolerant turn-end HP-versus-danger check. [Command priorities](../commands/value.md#damage-rolls) move from rolls favoring the enemy toward average rolls at RISK 100 |
 | **OCCUPATION** | How much do cities matter as targets? | City damage and captures count more |
 | **ATTRITION** | How much does damaging enemy units matter? | Unit damage and kills count more |
 | **HOLD_CITY** | How much should units guard our threatened cities? | Units hold friendly frontline cities and focus attacks on enemies threatening friendly cities in the search area |
@@ -20,7 +20,7 @@ Every flavor is neutral at 50. A search with all five at 50 keeps stock scoring.
 
 The Advanced Setup game option **Vox Deorum Tactical Search** (`GAMEOPTION_VOX_TACTICAL_SEARCH`), ticked by default, and the `VOX_TACTICAL_FLAVORS` row both turn tactical flavors on. The row defaults to 0, so the feature runs while the game option is ticked or the row is 1.
 
-When the switch is off, the five flavors have no effect. Searches keep stock Vox Populi scoring, and the [RISK thresholds](scoring.md#risk-thresholds) come from `FLAVOR_OFFENSE`.
+When the switch is off, searches use unweighted score terms, and the [RISK thresholds](scoring.md#risk-thresholds) come from `FLAVOR_OFFENSE`.
 
 ## Where a search's flavors come from
 
@@ -52,11 +52,11 @@ Both search callers, the coordinated engagement and the ranged opportunity attac
 | Strategy change | None beyond the mapping. Rows on `FLAVOR_RISK` itself are not read. | The active strategies' change to the flavor, applied in game scale |
 | Custom flavors | While active, the custom value replaces the mapping. A flavor that was not set is 50. | While active, the custom value replaces both the default and the strategy change. A flavor that was not set is 50. |
 
-A strategy or Vox Populi data row can name one of the other four flavors to move it, the same way strategies move any other flavor.
+`civ5-mod/SQL/VoxDeorum_Options.sql` registers all five flavors. The shipped strategies leave the other four at 50 outside the operational loop. Add player-flavor rows to a strategy to change them.
 
 ### How RISK is mapped
 
-RISK has one value with one meaning in every search and in the operational loop. `MapPlayerMilitaryFlavors` computes it from the RISK rows of `OPERATIONAL_VP_TERMS`: start at 50, add each reading's distance from 50 times its weight, then round and clamp to 0 to 100.
+Searches and the operational loop share a base RISK mapping. `MapPlayerMilitaryFlavors` computes it from the RISK rows of `OPERATIONAL_VP_TERMS`: start at 50, add each reading's distance from 50 times its weight, then round and clamp to 0 to 100.
 
 | Reading, neutral at 50 | `FLAVOR_OFFENSE` | `FLAVOR_DEFENSE` |
 | --- | --- | --- |
@@ -107,12 +107,12 @@ Which modifiers a search picks up:
 
 ### Intent defaults
 
-**Search intent** labels the caller's purpose, such as city assault or reinforcement. While the flavor switch is on, each search adds its purpose's defaults after the modifiers, in 0 to 100 points, then clamps to 0 to 100.
+**Search intent** labels the caller's purpose, such as city assault or reinforcement. Outside the operational loop, with the flavor switch on, each search adds its purpose's defaults after the modifiers, in 0 to 100 points, then clamps to 0 to 100.
 
 | Condition in a flavor slot | Intent default |
 | --- | --- |
 | Operation or zone modifier is nonzero | Skip it; the explicit modifier wins. |
-| Only a civ modifier is nonzero | Apply it; the civ modifier describes the enemy, not the kind of fight. |
+| Only a civ modifier is nonzero | Apply it; the civ modifier describes the enemy. |
 | No modifier is nonzero | Apply it. |
 
 Edit `TACTICAL_INTENT_FLAVOR_DEFAULTS` in `CvTacticalAI.cpp`, one row per intent and one column per flavor. Adding an intent without a row fails the build.
@@ -131,13 +131,15 @@ Flavors are on the search's hot path, so the neutral case stays close to free:
 
 ## What flavors don't change
 
-- **Hard gates.** Death-trap checks, edge-of-vision checks, the melee trade veto, and the final extreme-danger block remain, with their stock exceptions for frontline cities and citadels. A flavor can make a plot more attractive, but it can't make a forbidden plot legal.
+- **Hard gates.** For land units in a frontline city or friendly frontline citadel, the search skips the death-trap check and the extreme-danger check for vulnerable roles. A city projected to fall loses these exemptions. A citadel gives no exemption from the edge-of-vision check or melee trade veto. RISK changes the HP-versus-danger test and loss allowance.
 - **Aggression.** The caller's [aggression level](../simulation/overview.md#entry-points-and-aggression) still decides which attacks are allowed and how much provisional danger is tolerated.
 - **What the search explores.** Search bounds, the participant limit (19 while air search is on, 13 when it is off), duplicate pruning, and replay don't change.
 
 ## The operational loop
 
-The operational loop is the default tactical scheduler while the Vox Deorum Tactical Search game option is ticked; the `VOX_TACTICAL_OPERATIONAL_LOOP` row defaults to 0. It builds its search flavors with [mapped flavors and the geographic blend](../commands/execution.md#geographic-blend) and adds a [command offset](../commands/execution.md#command-offset). Withdraw and Army March use fixed kind rows, and an enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. See the [commands overview](../commands/overview.md) and [posture and kind rows](../commands/reference.md#posture-rows-and-kind-rows).
+The operational loop schedules non-barbarian tactics by default while the Vox Deorum Tactical Search game option is ticked; the `VOX_TACTICAL_OPERATIONAL_LOOP` row defaults to 0. It builds its search flavors with [mapped flavors and the geographic blend](../commands/execution.md#geographic-blend) and adds a [command offset](../commands/execution.md#command-offset).
+
+The loop sets aggression from the RISK of a second blend that starts every slot at 50 instead of its mapped value. Withdraw and Army March use fixed kind offsets and cap aggression at Low. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but Reinforce does not recruit there. See the [commands overview](../commands/overview.md) and [posture and kind rows](../commands/reference.md#posture-rows-and-kind-rows).
 
 ## The simulator
 
@@ -151,4 +153,5 @@ The code lives under `civ5-dll/CvGameCoreDLL_Expansion2`:
 | --- | --- |
 | `CvTacticalAI.cpp` and `CvTacticalAI.h` | `STacticalFlavors`, `TacticalAIHelpers` resolution, scoring terms, intent table |
 | `CvFlavorManager` | Conversion between 0 to 100 and game scale |
+| `VoxTactical/CvTacticalOperationalLoop.cpp` and `VoxTactical/CvTacticalOperationalValue.cpp` | Military flavor mapping, command blend and damage rolls |
 | `CvMilitaryAI`, `CvAIOperation`, `CvTacticalAnalysisMap` | Military AI holds civ and city modifiers, the operation holds its own modifiers, and the map identifies each zone's city and domain. |
