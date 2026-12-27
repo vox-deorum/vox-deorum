@@ -45,18 +45,20 @@ If no acceptable complete plan exists, the wrapper can drop unusable units and r
 
 ### Entry points and aggression
 
-The caller chooses aggression:
+The caller chooses aggression. By default the [operational loop](../commands/overview.md) replaces the zone passes for every civ except the barbarians, so the rows marked "loop off" run for other civs only when the loop is off.
 
 | Work | Entry point | Aggression |
 | --- | --- | --- |
-| Independent-unit combat | `ExecuteDestroyEnemyUnits` → `ExecuteAttackWithUnits` | [Posture](../tactics/targets-and-postures.md#postures-and-local-combat) sets work order and aggression: Low for Attrition and Hedgehog, up to High for Steamroll. |
-| City capture | `ExecuteCaptureCityMoves` → `ExecuteAttackWithUnits` | Medium with up to two non-ranged recruits; High with more. |
-| Army gathering, zone reinforcement, camp clearing | `PositionUnitsAroundTarget` | Low |
+| Operational loop commands | `CvTacticalOperationalLoop` | [Mapped from the command's RISK](../commands/execution.md#aggression-levels). Withdraw and Army March stay at Low. |
+| Independent-unit combat (loop off) | `ExecuteDestroyEnemyUnits` → `ExecuteAttackWithUnits` | [Posture](../tactics/targets-and-postures.md#postures-and-local-combat) sets work order and aggression: Low for Attrition and Hedgehog, up to High for Steamroll. |
+| City capture (barbarians; others with the loop off) | `ExecuteCaptureCityMoves` → `ExecuteAttackWithUnits` | Medium with up to two non-ranged recruits; High with more. |
+| Army gathering | `PositionUnitsAroundTarget` | Low |
+| Zone reinforcement, camp clearing (loop off) | `PositionUnitsAroundTarget` | Low |
 | [Army contact](../tactics/engagements.md#army-contact) | `CheckForEnemiesNearArmy` | Medium |
 | Mobile ranged opportunity | `PerformRangedOpportunityAttack` | Low. With air search on, aircraft always attack directly. Otherwise uses search if movement or post-attack repositioning is possible; otherwise chooses a direct ranged attack. |
 | Barbarian unit attack | `ExecuteAttackWithUnits` | Braveheart |
 
-[Search engagements](../tactics/engagements.md) describes when each caller runs a search, which units it recruits, and which units it leaves out.
+[Search engagements](../tactics/engagements.md) describes when the zone and army callers run a search, which units they recruit, and which units they leave out. For the loop, see [command recruitment](../commands/recruitment.md).
 
 An enemy-unit target records the last aggression used against it. A later pass retries it only at a higher level.
 
@@ -80,7 +82,7 @@ While building a plan, the search discounts danger because later moves may remov
 A position completes when all starting enemies are dead or all units have exhausted their options. It then has to pass two checks:
 
 1. **Safety:** final positions permit limited casualties, with one allowance per enemy killed and a bias toward protecting experienced units.
-2. **Progress:** without a kill, restart, or great-person power use, the plan must improve more units' distance to their preferred line than it worsens. With enemies present, a trade gain counts as one more improved item, and ties also accept movement toward the target, attacks in place, pillage that restores HP, or ordinary healing by multiple units or all available units. Pillage healing cannot outweigh a net loss in formation progress. Without enemies, movement toward the target, ordinary healing or a trade gain counts as progress. In city defense, a net reduction in final danger penalties also counts, with or without enemies in the search. This includes nearby friendlies outside the plan, so losing cover can offset the benefit of moving another unit to safety. Other placement bonuses alone do not qualify.
+2. **Progress:** without a kill, restart, or great-person power use, the plan must improve more units' distance to their preferred line than it worsens. With enemies present, a trade gain counts as one more improved item, and ties also accept movement toward the target, attacks in place, pillage that restores HP, or ordinary healing by multiple units or all available units. Pillage healing cannot outweigh a net loss in formation progress. Without enemies, movement toward the target, ordinary healing or a trade gain counts as progress. In city defense, a net reduction in final danger penalties also counts, with or without enemies in the search. This includes nearby friendlies outside the plan, so losing cover can offset the benefit of moving another unit to safety. Other placement bonuses alone do not qualify. A [Withdraw search](../commands/withdrawal.md#withdraw-search) replaces this test with its own: a kill, a ranged or melee attack, a heal, or a positive sum of placement gains.
 
 Final safety does not become more permissive from Low through High. Every level checks adjacent-enemy death traps and the edge of known visibility. The visibility-edge check skips cities, allowing a lone siege unit to capture a city there. Braveheart bypasses the remaining extreme-danger block. Frontline land cities and friendly citadels also have specific exemptions, but a city projected to fall even with its garrison loses its frontline bonus and related exemptions.
 
@@ -101,23 +103,21 @@ flowchart LR
     M -->|interrupted or new enemy| R
 ```
 
-Initial-state, temporary-finish, wait, and double-move bookkeeping rows issue no mission; blocked aircraft rows also issue none. A restart marker returns to the wrapper. For example, if an archer holds and a scout spends its last move revealing an enemy, the scout stays where it moved and the next search can give the archer a shot.
+Bookkeeping rows issue no mission: initial state, temporary finish, wait, double move and the second half of a swap. Blocked, heal and finish rows of aircraft issue none either. A restart marker returns to the wrapper. For example, if an archer holds and a scout spends its last move revealing an enemy, the scout stays where it moved and the next search can give the archer a shot.
 
-After a [certain defender withdrawal](scoring.md#defender-withdrawal), the search can follow the defender to a predictable tile. The normal unit AI, policy search, RL capture and the simulator all plan this way. The mission still targets the original tile. Later actions see the defender blocking movement and threatening units from its new tile.
-
-Replay checks that the expected defender survived and left the target and that the attacker reached an allowed endpoint. A matching prediction lets replay continue up to the next restart marker. If the defender escaped elsewhere or the attacker ended on another tile than planned, replay stops immediately. As with an unresolved escape at a marker, the search starts again from the live board with the same settings, once per distinct defender without spending one of the four attempts. Death or failure to escape uses the ordinary retry rule. The restart itself counts as progress only if the action also revealed an enemy.
+After a [certain defender withdrawal](scoring.md#defender-withdrawal), replay checks that the expected defender survived and left the target and that the attacker reached an allowed endpoint. A matching prediction lets replay continue up to the next restart marker. If the defender escaped elsewhere or the attacker ended on another tile than planned, replay stops immediately. As with an unresolved escape at a marker, the search starts again from the live board with the same settings, once per distinct defender without spending one of the four attempts. Death or failure to escape uses the ordinary retry rule. The restart itself counts as progress only if the action also revealed an enemy.
 
 Replay ignores ordinary danger stopping because planning has already evaluated danger. A plain surface ranged shot can unexpectedly kill its defender and still continue if no later row targets that tile. For example, another unit can finish on a different tile, but a planned follow-up attack on the same defender triggers a retry. A planned ranged kill that leaves the target alive also triggers a retry.
 
-Failed pre-mission checks return to the wrapper, which tries up to four times and can drop unusable units when planning finds no complete position.
+A failed check before or after a mission returns to the wrapper, which tries up to four times and can drop unusable units when planning finds no complete position.
 
 What a replay leaves behind:
 
 | Rule | Effect |
 | --- | --- |
-| A plan gives each unit an attack, a move, a finish (end the turn in place), or nothing. | A unit with nothing stays free for later passes. |
+| A unit's rows are actions such as a move, attack or pillage, a finish (end the turn in place), or a blocked fallback that releases the unit. | A released unit stays free for later passes. |
 | Replay runs rows in order and stops at the first that fails, for example when a move reveals a hidden enemy. | Rows already run stay done. Rows after the failure never run. |
-| A hold takes effect immediately. When the plan succeeds, check each surviving surface unit's need to heal on the final board before marking any units processed. | If an ally kills the last adjacent enemy, a wounded unit with moves left can still seek healing even if it held before the attack. Barbarians and exhausted units are done. |
+| A hold takes effect immediately. When the plan succeeds, replay checks each surviving surface unit's need to heal on the final board before marking any units processed. | If an ally kills the last adjacent enemy, a wounded unit with moves left can still seek healing even if it held before the attack. Barbarians and exhausted units are done. |
 | A restart or a yield after an action leaves holds in place without marking the units processed. | A formation refusal before a row commits earlier finishes using the decisions made when each hold ran. |
 | Each retry looks up its units by ID and builds positions from the current state. | It sees newly revealed enemies and drops units lost during replay, such as a civilian killed by a retreating enemy. |
 
@@ -128,6 +128,8 @@ Pass a caller-owned `STacticalExecutionReport` from `VoxTactical/CvTacticalExecu
 ### Support placement
 
 Great Generals, Great Admirals, and siege towers have a separate search after the combat plan is selected. `AddSupportMoves` follows the selected combat tree and inserts support moves before attacks so the relevant aura is present.
+
+Moving support before a [predicted withdrawal](scoring.md#defender-withdrawal) could block or change the retreat, so support moves go only after the plan's last withdrawal. A plan with a restart marker after a withdrawal gets no support moves. Attack forecasts do not know this: an attack up to the last withdrawal can count on a mover that placement then leaves where it is.
 
 When a battle has a general, admiral or siege tower and at least one land or naval combat unit, a complete combat plan is accepted only if every support unit still available has an acceptable move. The search checks this before accepting the plan's finish moves.
 
@@ -145,9 +147,18 @@ The largest gain wins. On equal gain, a candidate that covers none of these atta
 
 The choice is an estimate from the starting board. It does not foresee routes that a kill opens, and two attacks can count on the same mover. Forecasts still check reach before each attack.
 
-Support the search does not move stays where it stands, so it is counted as **stationary** support. `CvSupportPosition::initFromTacticalPosition` lists each general, admiral and siege tower that placement does not move, including units outside the battle, from its current tile. The list does not change during the search. Before an attack, a stationary unit covers the attack when the native rules put its aura in reach. A general or admiral must be not embarked and in its own domain, and must be within range. A siege tower has no domain or embarkation test, so an embarked tower beside a city still gives full strength, as the native city attack does. A siege tower at the edge of its range counts half, as a moved one does. At the end of the turn, a general or admiral earns coverage points only for units that a stationary one of the same kind does not already cover. The moved unit counts only at its planned tile.
+Support the search does not move stays where it stands, so it is counted as **stationary** support. `CvSupportPosition::initFromTacticalPosition` lists every general, admiral and siege tower of the player that placement does not move, including units outside the battle, from its current tile. Units carried as cargo are left out. The list does not change during the search.
 
-Placement reads each combat unit as the finished plan leaves it: its tile, planned damage and remaining moves. A placed medic counts a damaged unit only if it has full moves or the always-heal ability, and earns points for the healing it adds to the unit's own heal rate (`CvUnit::ActualHealRate`). In Vox Populi's data, the Mongolian Khan and the Assyrian siege tower are the support units with Medic. For example, a badly wounded swordsman that stays put draws the Khan for 10 HP. One that has moved draws it only if it always heals, and one that already heals 10 HP from another medic does not draw it. A unit the plan kills earns a medic, general or admiral no end-of-turn placement points, though it still counts toward the army's center, which placement stays close to.
+- Before an attack, a stationary unit covers it when the native rules put its aura in reach.
+- A general or admiral must not be embarked, must be in its own domain and must be within range.
+- A siege tower has no domain or embarkation test, so an embarked tower beside a city still gives full strength, as the native city attack does. At the edge of its range it counts half, as a moved one does.
+- At the end of the turn, a general or admiral earns coverage points only for units that a stationary one of the same kind does not already cover. The moved unit counts only at its planned tile.
+
+Placement reads each combat unit as the finished plan leaves it: its tile, planned damage and remaining moves.
+
+- A placed medic counts a damaged unit only if it has full moves or the always-heal ability, and earns points for the healing it adds to the unit's own heal rate (`CvUnit::ActualHealRate`).
+- In Vox Populi's data, the Mongolian Khan and the Assyrian siege tower are the support units with Medic. For example, a badly wounded swordsman that stays put draws the Khan for 10 HP. One that has moved draws it only if it always heals, and one that already heals 10 HP from another medic does not draw it.
+- A unit the plan kills earns a medic, general or admiral no end-of-turn placement points. It still counts toward the army's center, which placement stays close to.
 
 The search uses attack **checkpoints** to decide when coverage matters. Each checkpoint retains the combat position's last attack, its plots, and attacker domain, even when finish or stay-put assignments follow it. Support moves form one **group** per checkpoint. A group ends when every support unit still available has waited; the search then records where the group ended and moves on to the next checkpoint. `AddSupportMoves` places each group right before the attack it was planned for, so a support move that routes through a plot an earlier attack freed comes after that attack. Duplicate pruning compares combat states too.
 
@@ -164,4 +175,4 @@ Legality, visibility, movement and damage rules stay the same, and support place
 
 A separate flag, `gVoxSkipSweepRankBonus`, defaults to off. Only discarded trials that ignore rank set it, including checks for a legal action during admission. The trial restores the previous setting on exit, so accepted sweeps and ordinary search still compute the ranking bonus.
 
-The shared command adapter, native plan checker and local token reader have friend access to `CvTacticalPosition` in `CvTacticalAI.h`; only the plan checker has it to `CvSupportPosition`. The plan checker and token reader run only in the simulator.
+The shared command adapter, native plan checker and local token reader have friend access to `CvTacticalPosition` in `CvTacticalAI.h`; only the plan checker has it to `CvSupportPosition`. The plan checker runs only in the simulator. The command adapter and token reader are also built into the 64-bit game DLL for learned-policy inference.

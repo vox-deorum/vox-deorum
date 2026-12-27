@@ -62,19 +62,49 @@ An attack that deals 30 damage, takes 10, earns a kill, improves the plot score 
 - In a Withdraw search, healing credit on a plot with danger is half, rounded down.
 - The starting assignment (`A_INITIAL`) records the starting plot score as the reference for later candidates. The starting value cancels when the plan is complete.
 
-An enemy that splash or area damage kills leaves the planned board at once and counts as one kill. Later units can move through its tile and cannot target it. A unit stacked with it that survives stays a target. A plan with such a kill passes the progress test like one with a direct kill. As in the game, only a shot splashes (a ranged attack, or ranged support fire on a unit that can defend; never an air strike), only onto plots the attacker could strike. Splash is no larger than the hit that lands on the target, which stops at the target's remaining HP (a city keeps 1), so finishing a unit with 5 HP left splashes at most 5. For example, an archer with splash shoots A from two tiles away: a wounded unit next to A dies only if it is also within the archer's range and sight.
+Splash and area damage follow these rules:
+
+- As in the game, only a shot splashes: a ranged attack, or ranged support fire on a unit that can defend. An air strike never does.
+- Splash lands only on plots the attacker could strike. For example, an archer with splash shoots A from two tiles away: a wounded unit next to A dies only if it is also within the archer's range and sight.
+- Splash is no larger than the hit that lands on the target, which stops at the target's remaining HP (a city keeps 1). Finishing a unit with 5 HP left splashes at most 5.
+- An enemy that splash or area damage kills leaves the planned board at once and counts as one kill. Later units can move through its tile and cannot target it. A unit stacked with it that survives stays a target.
+- A plan with such a kill passes the progress test like one with a direct kill.
 
 ### Defender withdrawal
 
-Before scoring a melee blow, the search checks the defender's withdrawal chance and the three directions away from the planned attack origin. A prior move can block or free the last exit. The chance must beat the maximum roll of 90, and the defender and any required escorts must have a legal destination together. In Vox Populi a defender that already withdrew this turn cannot escape again. A direction we cannot see never raises the chance. This matters only with the Community Patch alone, where each blocked direction lowers it.
+Before scoring a melee blow, the search checks the defender's withdrawal chance and the three directions away from the planned attack origin. It treats the escape as certain only when all of these hold:
+
+- The chance beats the maximum roll of 90.
+- We can see at least one tile that is a legal destination for the defender and any required escorts together. A prior move can block or free the last exit.
+- In Vox Populi, the defender has not already withdrawn this turn.
+
+A direction we cannot see never raises the chance. This matters only with the Community Patch alone, where each blocked direction lowers it.
 
 For example, suppose the defender has 20 HP and the melee exchange would deal 30 and cost 15. With every exit blocked, the search scores the kill and the 15 damage taken. With a certain escape, neither unit takes melee damage. Ranged support fire resolves first: an 8 HP hit leaves the escaping defender with 12 HP, while a 20 HP hit kills it before withdrawal. Only the shot and its actual collateral damage count toward damage on an escape. A unit that damage kills, stacked with the defender or beside it, leaves the planned board and counts as one kill. A unit stacked with it that survives stays a target, unless it retreats along with the defender.
 
-The search follows a sole legal exit or the exit with strictly fewer adjacent enemies of the defender than every alternative. It counts after support casualties and before the attacker advances. Unseen units that could change the winner force a restart: a tile we cannot see fully may hold as many units as the rules allow on any tile. A revealed tile under fog counts as an exit by the terrain and improvement we remember, so an unseen new improvement is never used. A tie also forces a restart, even if the game could settle it by counting friends. The search draws no random number.
+#### Where the defender goes
 
-Both endpoints must be predictable and the search must be able to represent the move. For example, a retreat with an escort, a moving aura provider or a destination outside the tactical plots still calls for a restart. Otherwise a second unit can attack the same defender on its new tile in this plan. In the example above, an archer dealing 15 damage there earns the kill against the remaining 12 HP.
+The normal unit AI, policy search, RL capture and the simulator all predict the retreat tile this way, so the search can follow the defender there.
 
-The attacker normally advances, pays movement and keeps its attack. The defender still counts for danger and grants no kill rewards for escaping. If the danger map is out of date, planning around the moved defender refreshes it first. When the retreat tile is unknown, danger to a civilian on the vacated tile is worked out for that plan alone. Support damage or a guaranteed advance counts as progress. In a Withdraw search the advance instead contributes to the usual placement comparison. Spending the defender's escape alone earns no bonus and neither the attack nor its restart counts as progress.
+- The search follows a sole legal exit that we can see, or a visibly legal exit with strictly fewer adjacent enemies of the defender than every alternative. It counts after support casualties and before the attacker advances. The search draws no random number.
+- A tile under fog stays a possible exit unless the terrain, improvement or city we remember there rules it out, and it is never the predicted one.
+- For that count, a tile we cannot see fully may hold as many units as the rules allow on any tile.
+
+The search restarts instead of following the defender when:
+
+- unseen units could change which exit wins, or two exits tie, even if the game could settle the tie by counting friends;
+- the attacker might capture the defender;
+- another unit shares the defender's tile or stands on the destination, such as an escort that retreats with it;
+- the destination is outside the tactical plots; or
+- the plan cannot show the move, for example when the defender provides an aura or the move changes embarkation.
+
+The melee attack's mission still targets the original tile. When the retreat is predicted, a second unit can attack the same defender on its new tile in this plan. In the example above, an archer dealing 15 damage there earns the kill against the remaining 12 HP. Later actions also see the defender blocking movement and threatening units from its new tile.
+
+#### What an escape is worth
+
+The attacker normally advances, pays movement and keeps its attack. The defender still counts for danger and grants no kill rewards for escaping. If the danger map is out of date, planning around the moved defender refreshes it first. When the retreat tile is unknown, danger to a civilian on the vacated tile is worked out for that plan alone.
+
+Support damage or a guaranteed advance counts as progress. In a Withdraw search the advance instead contributes to the usual placement comparison. Spending the defender's escape alone earns no bonus, and neither the attack nor its restart counts as progress.
 
 ### Support in attack forecasts
 
@@ -207,16 +237,16 @@ This affects which branch the search explores next. Accepted plans rank by their
 
 ## Trade routes
 
-Tactical trade search (`VOX_TACTICAL_TRADE_SEARCH`) scores where a plan leaves our units when trade units next move. The Vox Deorum Tactical Search game option turns it on, and its own row in `NewCustomModOptions.xml` defaults to 0. The [operational loop](../commands/overview.md) uses this score to choose assignments within a command. The queue ranks commands separately. Set the row to 1 to keep trade search with the game option unticked; with both off, the search has no trade score.
+Tactical trade search (`VOX_TACTICAL_TRADE_SEARCH`) scores where a plan leaves our units when trade units next move. The Vox Deorum Tactical Search game option turns it on, and its own row in `NewCustomModOptions.xml` defaults to 0. Set the row to 1 to keep trade search with the game option unticked; with both off, the search has no trade score. In the [operational loop](../commands/overview.md) the score helps choose assignments within a command. The loop's queue ranks commands separately.
 
 The [scale table](#scale-of-the-scoring-items) shows where the two terms sit: around the size of the small end-plot preferences and, at neutral gold flavor, below one tier of enemy-distance desirability. They decide between nearby plots without pulling a unit out of its line.
 
 | Term | Base | Where it applies |
 | --- | --- | --- |
 | Intercept | 15 per route | One of our units is the defender that native trade movement meets on a step of an enemy route whose trade unit we can see, and that unit can plunder there. |
-| Guard | 10 per route | A penalty on our own route when an endangered step is not held by one of our combat units that has not embarked, is not an aircraft and is visible there to every threat. |
+| Guard | 10 per route | A penalty on our own route that has an endangered step. It is the full 10 when some endangered step has no guard, shrinks as the weakest guard's health rises and is zero when every endangered step is held at full health. |
 
-A step is **endangered** when a known enemy unit that could plunder there can move onto it. That unit must be seen at the step, must not be embarked and must pass the ocean rule.
+A step is **endangered** when a known enemy unit that could plunder there can move onto it. That unit must not be invisible there or embarked there, and must pass the ocean rule. A **guard** is one of our combat units on the step that is not embarked, is not an aircraft and is visible there to every threat.
 
 ### Scaling
 
@@ -247,7 +277,7 @@ An embarked ally at war with the route team and with a lower player ID holds tha
 An enemy that ends its turn on any endangered step of our route plunders it. A route is therefore only as safe as its least-held endangered step, and holding one of two endangered steps earns nothing.
 
 - A step outside the search keeps its starting state in every plan, so a route doomed by an unheld step there stays doomed.
-- Killing the threat leaves no step endangered, which is worth the same as guarding.
+- Killing the threat leaves no step endangered, which is worth the same as guarding every step at full health.
 
 ### How plans keep the score
 
@@ -257,7 +287,7 @@ An enemy that ends its turn on any endangered step of our route plunders it. A r
 | `CvTacticalPosition::computeTradeScore` | Scores those routes for the whole position. |
 | `addAssignment` | Recomputes the trade score after a scored assignment that touches a route step, kills, heals, or damages a unit whose death matters to the score, splash included. The change goes into the plan's trade gain. Moves, attacks that advance, kills of a threat and captures all count, whatever order units move in. |
 | `ScorePlotForCombatUnitMove` and melee attack scoring | Give every move and every melee attack its unit's own trade gain, judged by where the action leaves the unit, as a rank bonus. The rank bonus picks which moves each unit tries and their order, but never enters the plan score. |
-| `isKillOrImprovedPosition` | Counts a higher trade score than the root's as progress, so a sideways move onto a step can pass. |
+| `isKillOrImprovedPosition` | Counts a higher trade score than the root's as one improvement in the progress test, so a sideways move onto a step can pass. A Withdraw search uses its own test and ignores it. |
 
 | Situation | Rule |
 | --- | --- |
