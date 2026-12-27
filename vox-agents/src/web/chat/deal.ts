@@ -10,15 +10,8 @@
  * and the live-cache hydration — lives in `diplomacy/deal/deal-actions.ts` so the in-game panel can
  * take exactly the same path.
  *
- * The public status classes, unchanged:
- *
- * | Error                                        | HTTP |
- * |----------------------------------------------|-----:|
- * | invalid request, or `IllegalDealError`        |  400 |
- * | thread not found                              |  404 |
- * | busy, closed this turn, or proposal conflict  |  409 |
- * | live turn unavailable                         |  503 |
- * | store, bridge, inspection, enactment failure   |  502 |
+ * Typed diplomacy failures use the shared `mapDiplomacyError` statuses from `./turn.js`; close answers
+ * 500 for an unrecognized failure, deal actions 502.
  */
 
 import { Router, type Request, type Response } from 'express';
@@ -28,33 +21,21 @@ import type {
   DealRejectRequest,
   ErrorResponse,
   GetChatResponse,
-  ChatTurnRejection,
   InspectDealRequest,
   InspectDealResponse,
   EnvoyThread,
 } from '../../types/index.js';
 import {
-  IllegalDealError,
-  ProposalConflictError,
   closeConversation,
   inspectDeal,
   readDealMessages,
 } from '../../diplomacy/deal/deal.js';
 import {
-  NotDiplomacyThreadError,
   acceptDealAction,
   rejectDealAction,
 } from '../../diplomacy/deal/deal-actions.js';
-import {
-  ThreadBusyError,
-  threadBusyMessage,
-  withThreadLock,
-} from '../../diplomacy/turn/chat-turn-commit.js';
-import {
-  ConversationClosedThisTurnError,
-  LiveTurnUnavailableError,
-  requireOpenConversationTurn,
-} from '../../diplomacy/turn/live-turn.js';
+import { withThreadLock } from '../../diplomacy/turn/chat-turn-commit.js';
+import { requireOpenConversationTurn } from '../../diplomacy/turn/live-turn.js';
 import { audienceID, insertDurableRows } from '../../diplomacy/transcript/transcript.js';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
@@ -62,6 +43,7 @@ import { DealPayloadSchema } from '../../../../mcp-server/dist/diplomacy/deals/d
 import { sendError } from '../http-utils.js';
 import { enrichChat } from './enrichment.js';
 import { chatThreadStore } from './store.js';
+import { mapDiplomacyError } from './turn.js';
 
 const logger = createLogger('webui:chat-deal');
 
@@ -84,29 +66,26 @@ function resolveDealThread(
 }
 
 /**
- * The single mapper from the shared actions' typed errors to the public status classes. Every branch
- * keys off the error TYPE — never its message text — so the same failure reaches the Web and the
- * in-game panel classified identically.
- *
- * @param error    The thrown failure.
- * @param fallback Wording for an unrecognized failure — the store, the bridge, the inspector, or the
- *                 enactment refused.
- * @param fallbackStatus Status class for that unrecognized failure. The deal actions report an
- *                 upstream refusal (502); the close control has always reported its own (500), and
- *                 that public class is preserved.
+ * Send the shared status for a typed diplomacy failure, or log `fallback` and send `fallbackStatus`
+ * for an unrecognized failure, with fixed text for 500 and the error detail otherwise.
  */
-function mapDealActionError(error: unknown, fallback: string, fallbackStatus = 502): ChatTurnRejection {
-  if (error instanceof ThreadBusyError) return { status: 409, error: threadBusyMessage };
-  if (error instanceof ConversationClosedThisTurnError) return { status: 409, error: error.message };
-  if (error instanceof ProposalConflictError) return { status: 409, error: error.message };
-  if (error instanceof LiveTurnUnavailableError) return { status: 503, error: error.message };
-  if (error instanceof IllegalDealError) return { status: 400, error: error.message };
-  if (error instanceof NotDiplomacyThreadError) return { status: 400, error: error.message };
+function sendDealError(
+  res: Response,
+  error: unknown,
+  fallback: string,
+  fallbackStatus = 502,
+): void {
+  const known = mapDiplomacyError(error);
+  if (known) {
+    sendError(res, known.status, known.error);
+    return;
+  }
   logger.error(fallback, { error });
-  return {
-    status: fallbackStatus,
-    error: fallbackStatus === 500 ? fallback : errorMessage(error, fallback),
-  };
+  sendError(
+    res,
+    fallbackStatus,
+    fallbackStatus === 500 ? fallback : errorMessage(error, fallback),
+  );
 }
 
 /** Register conversation close and blocking deal-status routes. */
@@ -141,8 +120,7 @@ export function createAgentDealStatusRoutes(): Router {
         });
         res.json({ ...thread, ...enrichChat(thread) });
       } catch (error) {
-        const mapped = mapDealActionError(error, 'Failed to close conversation', 500);
-        sendError(res, mapped.status, mapped.error);
+        sendDealError(res, error, 'Failed to close conversation', 500);
       }
     },
   );
@@ -167,8 +145,7 @@ export function createAgentDealStatusRoutes(): Router {
       }
 
       try {
-        const result = await inspectDeal(thread.player1ID, thread.player2ID, deal);
-        res.json(result as InspectDealResponse);
+        res.json(await inspectDeal(thread.player1ID, thread.player2ID, deal));
       } catch (error) {
         logger.error('Failed to inspect deal', { error });
         sendError(res, 502, errorMessage(error, 'Failed to inspect deal'));
@@ -198,8 +175,7 @@ export function createAgentDealStatusRoutes(): Router {
         await rejectDealAction(thread, proposalMessageID, req.body?.content);
         res.json({ ...thread, ...enrichChat(thread) });
       } catch (error) {
-        const mapped = mapDealActionError(error, 'Failed to append deal-reject');
-        sendError(res, mapped.status, mapped.error);
+        sendDealError(res, error, 'Failed to append deal-reject');
       }
     },
   );
@@ -221,8 +197,7 @@ export function createAgentDealStatusRoutes(): Router {
         await acceptDealAction(thread, req.body.proposalMessageID);
         res.json({ ...thread, ...enrichChat(thread) });
       } catch (error) {
-        const mapped = mapDealActionError(error, 'Failed to enact deal');
-        sendError(res, mapped.status, mapped.error);
+        sendDealError(res, error, 'Failed to enact deal');
       }
     },
   );
@@ -236,8 +211,7 @@ export function createAgentDealStatusRoutes(): Router {
       const thread = resolveDealThread(req.params.chatId, res);
       if (!thread) return;
       try {
-        const messages = await readDealMessages(thread.player1ID, thread.player2ID);
-        res.json({ messages: messages as DealMessagesResponse['messages'] });
+        res.json({ messages: await readDealMessages(thread.player1ID, thread.player2ID) });
       } catch (error) {
         logger.error('Failed to read deal messages', { error });
         sendError(res, 502, errorMessage(error, 'Failed to read deal messages'));
