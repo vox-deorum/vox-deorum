@@ -19,11 +19,12 @@ Start with **[Architecture](developers/architecture.md)**: the components, how d
 - **[Setup](developers/distribution/setup.md)** covers building from source: toolchain, submodules, build and test commands
 - **[Protocol](developers/protocol.md)** covers how messages flow end to end (DLL ↔ bridge ↔ MCP ↔ agents)
 - **[Diplomacy](developers/diplomacy.md)** follows one interactive negotiation across every component
-- **[Testing](developers/testing.md)** covers the test tiers, how to run and write tests, and the pre-submit checklist
+- **[Testing](developers/testing.md)** covers the test tiers, how to run and write tests, the headless game checks, and the pre-submit checklist
 - **[Operations](developers/distribution/operations.md)** covers the maintenance scripts, log locations, and debugging a running stack
 - **[Linux and WSL](developers/distribution/linux.md)** covers exporting one folder for headless self-play on Ubuntu or WSL2 under Wine
 - **[Releasing](developers/distribution/releasing.md)** covers versioning, release notes, and the installer workflow
 - **[Implementation map](developers/implementation-map.md)** lists each module's documentation, tests and code
+- **[Documentation guide](agents.md)** covers how to write pages under `docs/` and regenerate the generated references
 
 Each component has its own folder under [developers/](developers/): the [civ5-dll](developers/civ5-dll/), the [civ5-mod](developers/civ5-mod/), the [bridge-service](developers/bridge-service/), the [mcp-server](developers/mcp-server/), and [Vox Agents](developers/vox-agents/overview.md).
 

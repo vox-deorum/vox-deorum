@@ -108,4 +108,4 @@ This page is the narrative. The precise wire-level reference stays with the brid
 - [Message types](../../bridge-service/docs/message-types.md) covers every JSON message type on the pipe (`lua_call`, `lua_execute`, `game_event`, external calls, registry notifications).
 - [Event pipe](../../bridge-service/docs/event-pipe.md) covers the event-pipe wire format, with a client example.
 - [API reference](../../bridge-service/docs/api-reference.md) lists every bridge HTTP endpoint, with request and response shapes.
-- [Per-event pages](../../mcp-server/docs/events/md/) describe each game event, generated from the [event schemas](mcp-server/schemas/events.md).
+- [Per-event pages](../../mcp-server/docs/events/md/) describe each game event and are written from the DLL's hook calls. The [event schemas](mcp-server/schemas/events.md) define the payloads the server accepts.
