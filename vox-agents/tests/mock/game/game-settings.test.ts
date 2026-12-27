@@ -167,8 +167,35 @@ describe('resolveGameSettings', () => {
       });
 
     it.each([
+      ['quality', '"quality"'], ['quality-diversity', '"quality-diversity"'], ['', '""'], ['a"b', '"a\\034b"'],
+    ])('sends the beam selection %j as argument 9 and checks the game names it back', (selection, literal) => {
+      const script = buildTacticsLua(resolve({ tacticalDecoder: 'outcome-beam', tacticalBeamSelection: selection }), 'G')!;
+      expect(script).toContain(
+        `local applied, selection = Game.SetStrategistTactics(-1, 0, "outcome-beam", nil, nil, nil, false, nil, ${literal})`);
+      expect(script).toContain(`if selection ~= ${literal} then error(`);
+      expect(script).toMatch(/\n {2}return applied\nend\n/);
+    });
+
+    it('sends a selection alone, keeps the seat check beside it, and adds nothing without one', () => {
+      expect(buildTacticsLua(resolve({ tacticalBeamSelection: 'quality' }), 'G'))
+        .toContain('(-1, 0, nil, nil, nil, nil, false, nil, "quality")');
+      // A player difficulty sends one row per seat.
+      const llmPlayers = { ...seats(8), 0: { strategist: 'none-strategist', difficulty: 'King' } };
+      const seated = (game: GameSettingsConfig) => buildTacticsLua(resolveGameSettings({ llmPlayers, game }), 'G')!;
+      const named = seated({ tacticalDecoder: 'outcome-beam', tacticalBeamSelection: 'quality' });
+      expect(named).toContain('{nil, nil}}, "quality")');
+      expect(named).toContain('return applied == 8');
+      const left = seated({ tacticalDecoder: 'outcome-beam' });
+      expect(left).toContain('return Game.SetStrategistTactics(');
+      expect(left).toContain('{nil, nil}}) == 8');
+      expect(left).not.toContain('selection');
+    });
+
+    it.each([
       [{ tacticalDecoder: 4 }, /game\.tacticalDecoder 4 must be a string/],
       [{ tacticalDecoder: null }, /game\.tacticalDecoder/],
+      [{ tacticalBeamSelection: 1 }, /game\.tacticalBeamSelection 1 must be a string/],
+      [{ tacticalBeamSelection: null }, /game\.tacticalBeamSelection/],
       [{ tacticalCandidates: '4' }, /game\.tacticalCandidates "4" must be a finite number/],
       [{ tacticalCandidates: Number.NaN }, /game\.tacticalCandidates NaN/],
       [{ tacticalTemperature: Number.POSITIVE_INFINITY }, /game\.tacticalTemperature Infinity/],

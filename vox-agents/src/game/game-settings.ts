@@ -52,6 +52,7 @@ export interface ResolvedGameSettings {
   tacticalDecoder?: string;
   tacticalCandidates?: number;
   tacticalTemperature?: number;
+  tacticalBeamSelection?: string;
   tacticalSearchDifficulty?: string;
   dllLogging?: boolean;
   /** Actual major IDs after seating. An empty list selects native search for everyone. */
@@ -70,10 +71,10 @@ export interface ResolvedGameSettings {
   civilizations: { seat: number; type: string }[];
 }
 
-/** Whether a launch overrides the decoder. Any one field counts, so the game can check all three. */
+/** Whether a launch overrides the decoder. Any one field counts, so the game can check all four. */
 export function hasDecoderOverride(settings: ResolvedGameSettings): boolean {
   return settings.tacticalDecoder !== undefined || settings.tacticalCandidates !== undefined ||
-    settings.tacticalTemperature !== undefined;
+    settings.tacticalTemperature !== undefined || settings.tacticalBeamSelection !== undefined;
 }
 
 /** Settings written as one short name, and the game table each name's type key lives in. */
@@ -194,7 +195,7 @@ export function majorSeats(config: Pick<StrategistSessionConfig, 'llmPlayers'>):
 }
 
 /** Fields a `game` block may have. */
-const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder', 'tacticalCandidates', 'tacticalTemperature', 'tacticalSearchDifficulty', 'dllLogging'];
+const gameFields = ['mapScript', 'mapSize', 'cityStates', 'difficulty', 'speed', 'era', 'climate', 'seaLevel', 'victories', 'civilizations', 'tacticalInference', 'tacticalDecoder', 'tacticalCandidates', 'tacticalTemperature', 'tacticalBeamSelection', 'tacticalSearchDifficulty', 'dllLogging'];
 
 /** Read an optional map script path, naming the field when it is not a string. An empty string counts as unset. */
 function mapScriptOf(field: string, value: unknown): string | undefined {
@@ -295,11 +296,13 @@ export function resolveGameSettings(
   }
 
   // Only types are checked here. The game owns the names, ranges and defaults, so nothing is filled in.
-  if (game.tacticalDecoder !== undefined) {
-    if (typeof game.tacticalDecoder !== 'string') {
-      throw new Error(`game.tacticalDecoder ${JSON.stringify(game.tacticalDecoder)} must be a string`);
+  for (const field of ['tacticalDecoder', 'tacticalBeamSelection'] as const) {
+    const value: unknown = game[field];
+    if (value === undefined) continue;
+    if (typeof value !== 'string') {
+      throw new Error(`game.${field} ${JSON.stringify(value)} must be a string`);
     }
-    settings.tacticalDecoder = game.tacticalDecoder;
+    settings[field] = value;
   }
   for (const field of ['tacticalCandidates', 'tacticalTemperature'] as const) {
     const value: unknown = game[field];

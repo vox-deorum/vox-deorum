@@ -100,9 +100,10 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
 | `dllLogging` | Set to `true` to request detailed DLL logs on launch and recovery. False or omitted leaves normal logging and retention choices alone. |
 | `tacticalInference` | Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. |
-| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-beam"` for all players using inference. When all three decoder fields are left out, [the mod database rows](../../../civ5-dll/building.md#optional-tactical-scorer) apply, then the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed. This choice survives checkpoint recovery and never enables inference by itself. [The game checks it](#decoder-override-checks). |
+| `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-beam"` for all players using inference. When all four decoder fields are left out, [the mod database rows](../../../civ5-dll/building.md#optional-tactical-scorer) apply, then the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed. This choice survives checkpoint recovery and never enables inference by itself. [The game checks it](#decoder-override-checks). |
 | `tacticalCandidates` | Positive whole-number width for `"outcome-beam"`. The game uses `4` when it is left out. Other decoders refuse this field. |
 | `tacticalTemperature` | Positive number for `"sampled"`, `"outcome"` or `"outcome-beam"`. The game uses `1.0` when it is left out. Adjusts the sampling distribution for sampled, or the plausible actions for the outcome decoders. Greedy refuses this field. |
+| `tacticalBeamSelection` | Which partial plans `"outcome-beam"` keeps: `"quality"` keeps the highest graded, `"quality-diversity"` keeps the best plus others that differ from it. The game uses `"quality-diversity"` when it is left out. Other decoders refuse this field. |
 | `difficulty` | `Settler`, `Chieftain`, `Warlord`, `Prince`, `King`, `Emperor`, `Immortal`, `Deity` |
 | `speed` | `Quick`, `Standard`, `Epic`, `Marathon` |
 | `era` | `Ancient`, `Classical`, `Medieval`, `Renaissance`, `Industrial`, `Modern`, `Atomic`, `Information` |
@@ -115,7 +116,7 @@ The session checks the block before it launches anything. A `game` value that is
 
 ### Decoder override checks
 
-The three decoder fields are checked by the game instead. Before launch, Vox Deorum only requires the name to be text and the width and temperature to be finite numbers. Setting any one of the three sends them to the game as written. The game checks them together while it is still paused at the start, and a bad value stops the session before the first turn with an error naming the field:
+The four decoder fields are checked by the game instead. Before launch, Vox Deorum only requires the name and beam selection to be text and the width and temperature to be finite numbers. Setting any one of the four sends them to the game as written. The game checks them together while it is still paused at the start, and a bad value stops the session before the first turn with an error naming the field:
 
 | Game block | Error includes |
 | --- | --- |
@@ -123,10 +124,15 @@ The three decoder fields are checked by the game instead. Before launch, Vox Deo
 | `"tacticalCandidates": 8` alone | `tacticalDecoder is required` |
 | `"tacticalDecoder": "greedy", "tacticalTemperature": 1` | `tacticalTemperature is unavailable for greedy` |
 | `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 2.5` | `tacticalCandidates must be a positive 32-bit unsigned integer` |
+| `"tacticalBeamSelection": "quality"` alone | `tacticalDecoder is required` |
+| `"tacticalDecoder": "outcome", "tacticalBeamSelection": "quality"` | `tacticalBeamSelection is only for outcome-beam` |
+| `"tacticalDecoder": "outcome-beam", "tacticalBeamSelection": "diverse"` | `tacticalBeamSelection unknown mode 'diverse'` |
+
+A launch override replaces the whole decoder choice, so it wins over the mod database rows, which win over the scorer manifest. For example, `"tacticalDecoder": "outcome-beam"` on a `quality` package plays `quality-diversity` unless the block also says `"tacticalBeamSelection": "quality"`.
 
 vox-deorum-rl owns the decoder names, limits and defaults, described in its [decoder guide](../../../../../../vox-deorum-rl/docs/execution/policy/decoders.md#decoders). The gamecore builds with an installed copy of those rules, and Vox Deorum keeps no decoder list of its own.
 
-A refused request saves none of the tactical settings. Only the VP64 gamecore accepts a decoder field. Update Vox Deorum and the gamecore together: a mismatched pair refuses the tactical settings and stops the session.
+A refused request saves none of the tactical settings. Only the VP64 gamecore accepts a decoder field. Update Vox Deorum and the gamecore together: a mismatched pair refuses the tactical settings and stops the session. A gamecore that cannot read `tacticalBeamSelection` stops it with `Update the Vox Deorum gamecore for tactical settings` before the game unpauses.
 
 The run summary and recovery keep only the fields you wrote. The values actually in play, including defaults, are on the `Tactical scorer ready:` line in `TacticalInference.log`, for example `decoder=outcome temperature=1`.
 
@@ -188,9 +194,9 @@ Prince still sets bonuses and rules. Both sides use Deity limits for native comb
 
 At each step, `"outcome"` considers the most likely actions covering 90% of the adjusted probability and chooses the best predicted outcome. Add `"tacticalTemperature": 1.3` to let it consider more actions, or use a value below 1 to narrow the choice. It still picks deterministically and walks one plan.
 
-To play an exported beam selection, enable tactical inference and omit all three decoder fields. Leave the mod decoder option unset too. To override the package instead, set `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 8` in the game block. Beam keeps up to eight promising partial plans at each step and compares completed plans separately. Width 1 follows outcome. The summary and checkpoint keep explicit settings; for either route, check `TacticalInference.log` for `decoder=outcome-beam candidates=8 temperature=1 batchAPI=1` and a [successful batch](../../../civ5-dll/building.md#optional-tactical-scorer).
+To play an exported beam selection, enable tactical inference and omit all four decoder fields. Leave the mod decoder option unset too. To override the package instead, set `"tacticalDecoder": "outcome-beam", "tacticalCandidates": 8` in the game block, and add `"tacticalBeamSelection": "quality"` for a quality-only beam. Beam keeps up to eight promising partial plans at each step and compares completed plans separately. Width 1 follows outcome. The summary and checkpoint keep explicit settings; for either route, check `TacticalInference.log` for `decoder=outcome-beam candidates=8 temperature=1 batchAPI=1` and a [successful batch](../../../civ5-dll/building.md#optional-tactical-scorer).
 
-A [quality winner](../../../../../../vox-deorum-rl/docs/clients/inference.md#exported-decoder) plays with `beamSelection=quality` when left alone. A launch or mod override choosing `outcome-beam` uses `beamSelection=quality-diversity`.
+A [quality winner](../../../../../../vox-deorum-rl/docs/clients/inference.md#exported-decoder) plays with `beamSelection=quality` when left alone. A launch override choosing `outcome-beam` uses `beamSelection=quality-diversity` unless it sets `tacticalBeamSelection`. A mod override always uses `quality-diversity`.
 
 The two games keep Rome and the Zulu on the same starts. Each gets config slot 0 once. Everyone runs the operational loop. Only major AI players marked `true` try learned search. Players marked `false`, unmarked players and city-states use native search. With no player settings, the global rules below apply.
 
