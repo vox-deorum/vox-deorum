@@ -83,12 +83,18 @@ const liveGameEnabled = process.env.TEST_TIER === 'live/game';
 
 describe.skipIf(!liveGameEnabled)('VoxCivilization Integration Test', () => {
   let voxCiv: VoxCivilization;
+  let guardPassed = false;
 
   beforeAll(() => {
     assertNoCivilizationRunning();
+    guardPassed = true;
   });
 
   afterAll(async () => {
+    // Vitest runs this hook even when the guard threw. The running game is then
+    // someone else's, so leave it alone.
+    if (!guardPassed) return;
+
     console.log('\n=== Cleaning up after test ===');
 
     // Cleanup the VoxCivilization instance
