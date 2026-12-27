@@ -23,21 +23,26 @@ const release = { tag_name: tag, target_commitish: commit, assets: [asset, serve
 const oldPin = JSON.stringify({ commit: '9'.repeat(40), sha256: 'b'.repeat(64) });
 let root: string;
 let pin: string;
+let topLevel: string;
 let candidate: unknown;
+let ghFailure: string | null;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'vox-dll-pin-'));
   await mkdir(join(root, 'scripts'));
   const source = join(root, 'civ5-dll');
   await mkdir(source);
+  topLevel = source;
   pin = join(root, 'scripts/dll-release-info.json');
   await writeFile(pin, oldPin);
   candidate = release;
+  ghFailure = null;
   vi.mocked(spawnSync).mockImplementation(((command: string, args: string[]) => {
     if (command === 'git') {
-      return { status: 0, stdout: args.includes('--show-toplevel') ? source : commit };
+      return { status: 0, stdout: args.includes('--show-toplevel') ? topLevel : commit };
     }
-    return candidate ? { status: 0, stdout: JSON.stringify(candidate) } : { status: 1, stderr: 'offline' };
+    if (ghFailure) return { status: 1, stderr: ghFailure };
+    return { status: 0, stdout: JSON.stringify(candidate) };
   }) as unknown as typeof spawnSync);
 });
 
@@ -50,6 +55,10 @@ describe('updateDllPin', () => {
     expect(updateDllPin(root)).toMatchObject({ tag, changed: true, sha256, serverSha256 });
     expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
     expect(updateDllPin(root).changed).toBe(false);
+
+    await writeFile(pin, JSON.stringify({ commit: '8'.repeat(40), sha256, serverSha256 }));
+    expect(updateDllPin(root).changed).toBe(true);
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
   });
 
   it('adds the server digest to a matching pin that only has the DLL', async () => {
@@ -72,10 +81,27 @@ describe('updateDllPin', () => {
     ['wrong tag', { ...release, tag_name: 'another' }],
     ['wrong revision', { ...release, target_commitish: 'f'.repeat(40) }],
     ...invalidBinaries,
-    ['failed query', null],
   ] as [string, unknown][])('preserves the pin for %s', async (_label, invalid) => {
     candidate = invalid;
     expect(() => updateDllPin(root)).toThrow();
+    expect(await readFile(pin, 'utf8')).toBe(oldPin);
+  });
+
+  it('preserves the pin and reports a failed GitHub query', async () => {
+    ghFailure = 'API unavailable';
+    expect(() => updateDllPin(root)).toThrow(/API unavailable/);
+    expect(await readFile(pin, 'utf8')).toBe(oldPin);
+  });
+
+  it('preserves the pin and explains a missing release', async () => {
+    ghFailure = 'gh: release not found (HTTP 404)';
+    expect(() => updateDllPin(root)).toThrow(/publish/i);
+    expect(await readFile(pin, 'utf8')).toBe(oldPin);
+  });
+
+  it('rejects an uninitialized submodule and preserves the pin', async () => {
+    topLevel = root;
+    expect(() => updateDllPin(root)).toThrow(/Initialize the civ5-dll submodule/);
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 
