@@ -46,8 +46,6 @@ These commands write to an existing VP64 0.1b9 installation of standard 22-civ V
 | `scripts\install.cmd` | Deploys the [pinned desktop pair](releasing.md#the-pre-built-desktop-pair) and refreshes gameplay, UI and Vox Deorum files, then installs Node dependencies. No compiler. | The game, a clean `civ5-dll` at the committed revision, and a published pinned pair |
 | `scripts\install.cmd --debug` | Builds the gamecore and desktop server in Debug, then does the same deployment. No pin. | The game and the [build toolchain](../civ5-dll/building.md) |
 
-**Pending publication:** the committed pin predates the desktop pair, so `scripts\install.cmd` stops until a maintainer [publishes and pins it](releasing.md#the-pre-built-desktop-pair). Use `--debug` or [native deployment](../civ5-dll/building.md#live-deployment) meanwhile.
-
 Both commands require **Steam build 4390913** of `CivilizationV_DX11.exe` and refuse other builds, including Firaxis' 2026-11-19 update (26577625), before writing to the game. They use the folders the VP64 installer recorded. To choose others, set `CIV5_MY_GAMES` (the folder containing `MODS`) and `CIV5_GAME_DIR` (the folder containing `Assets`). Your VP64 proxy setting and x86 fallback stay as they are, and the [installed EUI mod](../civ5-dll/building.md#live-deployment) selects the UI files.
 
 The [Windows installer](releasing.md#building-the-installer-locally) is the path for players and needs no checkout.

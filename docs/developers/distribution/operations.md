@@ -20,8 +20,6 @@ The script installs Git for Windows if needed, shallow-clones the repository int
 
 #### `scripts/install.cmd`
 
-**Pending publication:** until a maintainer [publishes and pins the desktop pair](releasing.md#the-pre-built-desktop-pair), Release mode stops at its first step. `--debug` and [native deployment](../civ5-dll/building.md#live-deployment) still work.
-
 The script refreshes live code and assets in an existing VP64 installation of Steam build 4390913; see [Installing into your game](setup.md#installing-into-your-game) for prerequisites and folder overrides.
 
 - **Release** (default) requires a clean `civ5-dll` at the committed revision. It downloads the [pinned desktop pair](releasing.md#the-pre-built-desktop-pair), verifies both SHA-256 digests and deploys without compiling.

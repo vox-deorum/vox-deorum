@@ -2,8 +2,6 @@
 
 Maintainers publish Vox Deorum as one Windows installer. From the repository root, use Git, Node.js with npm and an authenticated GitHub CLI (`gh`) with permission to run workflows. For a packaging check without GitHub Actions, see [Building the installer locally](#building-the-installer-locally).
 
-**Pending publication:** the committed pin still names the DLL-only release for `e26d6cbf`, so installer builds and Release source installs stop before writing anything. A maintainer needs to [publish and pin the desktop pair](#the-pre-built-desktop-pair) first.
-
 ## Checklist for a release
 
 1. Run the [pre-submit checks](../testing.md#before-you-submit) yourself. Push the code to ship to `main`.
@@ -157,8 +155,6 @@ From the committed checkout, with a clean `civ5-dll`:
    ```
 
    All four values must match the Release hashes from step 3 of [publishing](#publishing-the-desktop-pair): the installed gamecore and `x64_dll.sha256` match the DLL, and the installed server and `files.VP64Server.exe` match the server. Letter case does not matter.
-
-3. Remove the pending-publication notices from this page, [Setup](setup.md#installing-into-your-game) and [Operations](operations.md#scriptsinstallcmd).
 
 These checks cover the files. Play a game from an installed build to verify it live.
 
