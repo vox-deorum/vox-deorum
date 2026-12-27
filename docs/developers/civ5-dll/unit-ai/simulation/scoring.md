@@ -61,6 +61,8 @@ An attack that deals 30 damage, takes 10, earns a kill, improves the plot score 
 - In a Withdraw search, healing credit on a plot with danger is half, rounded down.
 - The starting assignment (`A_INITIAL`) records the starting plot score as the reference for later candidates. The starting value cancels when the plan is complete.
 
+An enemy that splash or area damage kills leaves the planned board at once and counts as one kill. Later units can move through its tile and cannot target it. A unit stacked with it that survives stays a target. A plan with such a kill passes the progress test like one with a direct kill. As in the game, only a shot splashes (a ranged attack, or ranged support fire on a unit that can defend; never an air strike), only onto plots the attacker could strike. Splash is no larger than the hit that lands on the target, which stops at the target's remaining HP (a city keeps 1), so finishing a unit with 5 HP left splashes at most 5. For example, an archer with splash shoots A from two tiles away: a wounded unit next to A dies only if it is also within the archer's range and sight.
+
 ### Defender withdrawal
 
 Before scoring a melee blow, the search checks the defender's withdrawal chance and the three directions away from the planned attack origin. A prior move can block or free the last exit. The chance must beat the maximum roll of 90, and the defender and any required escorts must have a legal destination together. In Vox Populi a defender that already withdrew this turn cannot escape again.
