@@ -91,23 +91,34 @@ function isDiscoveryRequest(value: unknown): value is DiscoverModelsRequest {
     && Object.values(request.credentials).every((credential) => typeof credential === 'string');
 }
 
+/** Comment lines read after a trial entry, to catch a quoted value that would run on into later entries. */
+const followingEnvLines = '\n#\'\n#"\n#`\n';
+
 /**
- * Format environment variables into .env file content
- * Properly handles multi-line values by using double quotes and escaping
+ * Writes one .env entry in a quoting style that dotenv reads back exactly, or returns undefined when
+ * no style does. dotenv never unescapes quotes or backslashes, so neither is escaped here; only
+ * double quotes turn `\n` and `\r` back into line breaks. `rest` is the file content after this entry.
  */
+function formatEnvEntry(key: string, value: string, rest: string): string | undefined {
+  const escapedBreaks = value.replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+  const entries = [`${key}=${value}`, `${key}='${value}'`, `${key}=\`${value}\``, `${key}="${escapedBreaks}"`];
+  const readsBackBefore = (following: string) =>
+    entries.find((entry) => dotenv.parse(entry + following)[key] === value);
+  // Prefer a style that stays intact whatever is added later. A quoted value ending in a backslash
+  // only reads back when no matching quote follows, so otherwise check it against the real lines.
+  return readsBackBefore(followingEnvLines) ?? readsBackBefore(`\n${rest}`);
+}
+
+/** Formats environment variables as .env content, throwing for a value the file cannot hold. */
 function formatEnvFile(env: Record<string, string>): string {
-  return Object.entries(env)
-    .map(([key, value]) => {
-      if (value.includes('\n') || value.includes('"')) {
-        const escaped = value
-          .replace(/\\/g, '\\\\')
-          .replace(/"/g, '\\"')
-          .replace(/\n/g, '\\n');
-        return `${key}="${escaped}"`;
-      }
-      return `${key}=${value}`;
-    })
-    .join('\n') + '\n';
+  // Built from the last entry up, so each one can be checked against what follows it.
+  return Object.entries(env).reduceRight((rest, [key, value]) => {
+    const entry = formatEnvEntry(key, value, rest);
+    if (entry === undefined) {
+      throw new Error(`The value of ${key} cannot be stored in .env as entered. Change its quotes, backslashes or # and save again.`);
+    }
+    return `${entry}\n${rest}`;
+  }, '');
 }
 
 /**
@@ -272,8 +283,14 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
         // .env doesn't exist yet, start fresh.
       }
 
-      const mergedKeys = { ...existingKeys, ...apiKeys };
-      await fs.writeFile(envPath, formatEnvFile(mergedKeys));
+      let envContent: string;
+      try {
+        envContent = formatEnvFile({ ...existingKeys, ...apiKeys });
+      } catch (error) {
+        sendError(res, 400, errorMessage(error));
+        return;
+      }
+      await fs.writeFile(envPath, envContent);
       logger.info('Updated .env file');
 
       dotenv.config({ path: envPath, override: true });
