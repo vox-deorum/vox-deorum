@@ -4,7 +4,7 @@ A civilian role uses a **persistent operation** when it needs a durable target, 
 
 A **role objective** is the strategic result a civilian role pursues, such as a settlement site, improvement, or religious action. A **directive** is a durable instruction for an individual Great Person, such as creating a work or constructing an improvement. [Operation lifecycle](lifecycle.md) is the authority for shared claims, processed state, and handoff. [Operation stages](stages.md) owns the escorted civilian stage sequence, and [military organization](organization.md) owns the shared Army ID, formation slots, and release. See the [operations overview](overview.md) for related control paths.
 
-The main implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/CvHomelandAI.cpp`, `CvAIOperation.cpp`, `CvEconomicAI.cpp`, `CvBuilderTaskingAI.cpp`, `CvTradeClasses.cpp`, `CvReligionClasses.cpp`, and `CvPlayerAI.cpp`.
+The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvHomelandAI.cpp`, `CvTacticalAI.cpp`, `CvAIOperation.cpp`, `CvEconomicAI.cpp`, `CvBuilderTaskingAI.cpp`, `CvTradeClasses.cpp`, `CvReligionClasses.cpp`, and `CvPlayerAI.cpp`.
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,7 @@ flowchart LR
 
 `CvAIOperationCivilian::Init` selects the civilian and target, then starts with the civilian's plot as the muster point. For an escorted naval operation on a plot the player does not own, it looks for the closest friendly coastal city. An escorted land operation relocates only from non-friendly territory. It then creates the army, assigns the civilian to formation slot zero, and clears escort formation slot one when the civilian can reach the target this turn.
 
-The operation recruits and gathers the escort, then `CvTacticalAI::PlotArmyMovesEscort` checks for mission completion before moving the army. Losing the civilian ends the operation. The operation can retain a valid replacement target, but invalid state follows the normal abort path. The exact completion and mission rules for each civilian family are in [operation completion, abort, and cleanup](lifecycle.md#completion-abort-and-cleanup).
+If a required escort slot remains open, the operation starts in Recruiting. Otherwise it starts in Moving. During Recruiting and Gathering, `CvTacticalAI::PlotArmyMovesEscort` directs the civilian and escort toward the muster point. Only in Moving or At Target does it check for mission completion before moving the army. Losing the civilian ends the operation. The operation can retain a valid replacement target, but invalid state follows the normal abort path. The exact completion and mission rules for each civilian family are in [operation completion, abort, and cleanup](lifecycle.md#completion-abort-and-cleanup).
 
 ```mermaid
 flowchart LR
@@ -42,9 +42,9 @@ flowchart LR
     S --> E{Target reachable this turn?}
     E -->|yes| C[Clear escort formation slot one]
     E -->|no| K[Keep escort requirement]
-    C --> R[Recruit and gather]
-    K --> R
-    R --> T[Tactical escort movement]
+    C --> T[Tactical escort movement]
+    K --> R[Recruit and gather]
+    R --> T
     T --> V[Validate and perform mission]
     V -->|Retain or retarget<br/>next Tactical turn| T
     V -->|Complete or abort| L[Release civilian and escort]
@@ -57,7 +57,7 @@ Army membership excludes an operated civilian from Homeland recruitment until re
 `CvHomelandAI::AssignHomelandMoves` gives urgent and specialized work the first claim:
 
 1. First-turn settlement, city-state gifts, conservative healing, opportunistic settlement, and exploration.
-2. Great Person directives, then worker and religious actions.
+2. Aircraft rebase, then Great Person passes ending with prophets, followed by workers, missionaries and inquisitors.
 3. Safety moves for endangered remaining units.
 4. Embassy and messenger missions after military positioning.
 5. Spaceship parts, treasure, trade units, archaeologists, then the unassigned review.
@@ -74,7 +74,7 @@ The final review continues a valid mission or applies movement, skip, or strande
 | Religion | [Faith acquisition](../acquisition.md#faith-priority-and-legality) supplies religious units and objectives. Homeland moves prophets, missionaries, and inquisitors, then checks action legality. |
 | Trade, archaeology, and delivery | [Trade](../production/civilian.md#trade-unit-demand) and [archaeology](../production/civilian.md#archaeologist-demand) supply demand. Units create routes, excavate safe reachable sites, or deliver spaceship parts and treasure to valid destinations. |
 
-The safety pass handles civilians left after their role pass. A role executor can choose a safe plot when its objective becomes unsafe; a persistent operation retains or retargets its goal for a later turn.
+The safety pass can move civilians whose role passes have already run and those still waiting for a later pass. A role executor can choose a safe plot when its objective becomes unsafe; a persistent operation retains or retargets its goal for a later turn.
 
 ## Diagnostics
 

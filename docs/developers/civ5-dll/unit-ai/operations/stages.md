@@ -2,7 +2,7 @@
 
 **Operation stages** record a persistent operation's progress from setup to finish or abort. This guide follows the state sequences for standard military operations, escorted civilians, nuclear attacks, and carrier groups. [Military organization](organization.md) explains formation membership and recruitment; [operation lifecycle](lifecycle.md) explains shared completion, abort, and handoff rules. See the [operations overview](overview.md) for campaign targets and civilian mission behavior.
 
-The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvAIOperation.cpp`, `CvArmyAI.cpp`, `CvTacticalAI.cpp`, `CvMilitaryAI.cpp`, `CvHomelandAI.cpp`, and `CvUnit.cpp`.
+The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvAIOperation.cpp`, `CvArmyAI.cpp`, `CvTacticalAI.cpp`, `VoxTactical/CvTacticalOperationalLoop.cpp`, `CvMilitaryAI.cpp`, `CvHomelandAI.cpp`, and `CvUnit.cpp`.
 
 ## Lifecycle overview
 
@@ -31,7 +31,7 @@ flowchart LR
     A --> L
 ```
 
-Recruiting ends when the formation has enough strength, even if required slots remain open. Gathering ends when every member is within the operation's muster tolerance. Standard military operations finish at deployment range. They do not use the operation's At Target stage.
+Recruiting ends when the formation has enough strength, even if required slots remain open. Gathering ends when every member is within the operation's muster tolerance. Standard military operations finish at deployment range. At peace, they also count as deployed if the enemy knows the positions of more than two members. They do not use the operation's At Target stage.
 
 By default, prepared land, naval and combined combat armies advance through [Army March](../commands/march.md). They follow the same stage sequence and deployment condition as ordinary operation movement through `DoTurn`. At loop exit, `FinishPreparedArmies` runs `FinishMove` and `FinishTurn`, so a prepared army still leaves Moving only when the deployment condition is met.
 
@@ -46,7 +46,7 @@ flowchart LR
     S -->|no required escort| M[Moving]
     R -->|enough strength,<br/>or target reachable this turn| G[Gathering]
     G -->|formation close to civilian| M
-    M -->|civilian reaches target| T[At Target<br/>try mission]
+    M -->|arrival condition met| T[At Target<br/>try mission]
     T -->|mission not ready| T
     T -->|mission succeeds| F[Finished]
     M -. acquire or replace escort .-> M
@@ -57,6 +57,8 @@ flowchart LR
     F --> L[Release members]
     A --> L
 ```
+
+The civilian enters At Target on the target plot. Diplomats, musicians and merchants can also enter this stage on any plot with the same owner as the target. The operation tries the mission immediately and retries on later passes if needed.
 
 While Moving, an unescorted civilian can acquire a suitable defender on its route, and a blocked escort can be replaced. These direct assignments do not return the operation to Recruiting.
 
@@ -78,7 +80,7 @@ flowchart LR
     A --> L
 ```
 
-Setup assigns a nuclear unit and tries to fire immediately. Nuclear armies have no ordinary movement phase: `Move` does nothing for an `ARMY_TYPE_AIR` army, and each operation pass retries `CheckTransitionToNextStage` until the unit can fire or the operation aborts. It finishes successfully by issuing the nuclear mission, or aborts when the target plot is no longer owned by the designated enemy, on the 42-turn timeout, or by cancellation. If setup assigns no unit, it aborts with `AI_ABORT_NO_UNITS`.
+Setup assigns a nuclear unit and tries to fire immediately. Nuclear armies have no ordinary movement phase: `Move` does nothing for an `ARMY_TYPE_AIR` army, and each operation pass retries `CheckTransitionToNextStage` until the unit can fire or the operation aborts. It finishes successfully by issuing the nuclear mission, or aborts when the target plot is no longer owned by the designated enemy, after more than 42 turns, or by cancellation. If setup assigns no unit, it aborts with `AI_ABORT_NO_UNITS`.
 
 ### Carrier groups
 

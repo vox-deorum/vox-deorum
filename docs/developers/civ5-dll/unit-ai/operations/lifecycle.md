@@ -2,7 +2,7 @@
 
 The **operation lifecycle** is the shared per-turn process that turns persistent-operation state, Tactical targets, role objectives, and available movement into unit missions. A **persistent operation** is a `CvAIOperation` plan that retains an army, formation, muster point, target, and state across turns. This page covers shared completion and abort rules, control state, handoff, and diagnostics. See [operation stages](stages.md) for the state sequences and the [operations overview](overview.md) for military and civilian behavior.
 
-The main implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/CvPlayerAI.cpp`, `CvTacticalAI.cpp`, `CvHomelandAI.cpp`, `CvAIOperation.cpp`, `CvArmyAI.cpp`, and `CvUnit.cpp`.
+The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvPlayerAI.cpp`, `CvPlayer.cpp`, `VoxTactical/CvTacticalOperationalLoop.cpp`, `CvTacticalAI.cpp`, `CvHomelandAI.cpp`, `CvAIOperation.cpp`, `CvArmyAI.cpp`, and `CvUnit.cpp`.
 
 ## Operation lifecycle
 
@@ -33,7 +33,7 @@ An active operation normally ends in **Successful Finish** or **Aborted**. It ca
 
 Ordinary military deployment follows this sequence:
 
-1. `Move` succeeds, then `CheckTransitionToNextStage` sets Successful Finish. The army retains its members.
+1. `Move` succeeds, then `FinishTurn` calls `CheckTransitionToNextStage` to set Successful Finish. The army retains its members.
 2. The next **pre-unit sweep**, the cleanup pass before unit control, calls `ShouldAbort` and marks surviving members as recently deployed.
 3. The sweep calls `Kill`, releasing the members and deleting the army and operation.
 
@@ -46,9 +46,9 @@ A prepared combat army reaches the same deployment rule through `FinishPreparedA
 | Deployment detected after successful `Move` | Successful Finish | At `Kill` in the next pre-unit sweep | During that sweep |
 | Pre-unit sweep finds a terminal state | Successful Finish or Aborted | At `Kill` in this sweep | During this sweep |
 | `DoTurn` returns false without a terminal state | Current state retained until cleanup | At `Kill` in the same Tactical pass | During that pass |
-| Prepared army finish does not progress | Aborted, army missing, or `FinishMove` returns false | `ReleaseAllUnits` immediately when aborted, otherwise when `Kill` resets the army | `Kill` in `FinishPreparedArmies` |
+| Prepared army finish does not progress | Aborted, army missing, or `FinishMove` returns false | `ReleaseAllUnits` on an existing army, either directly or inside `FinishMove` | `Kill` in `FinishPreparedArmies` |
 
-Whenever `ShouldAbort` observes Successful Finish, it marks surviving members as recently deployed before release. A request rejected before initialization has no abort reason. Initialization itself can set a specific reason, such as `AI_ABORT_NO_UNITS`, before direct deletion.
+`ShouldAbort` checks the timeout first. When it then observes Successful Finish, it marks surviving members as recently deployed before release. A request rejected before initialization has no abort reason. Initialization itself can set a specific reason, such as `AI_ABORT_NO_UNITS`, before direct deletion.
 
 After initialization, common abort triggers include:
 
@@ -58,7 +58,7 @@ After initialization, common abort triggers include:
 - Member loss removes a critical civilian or carrier, leaves no army, or violates the post-Recruiting formation-strength rule.
 - Military or Diplomacy AI cancels the operation because war state, target validity, threat, or diplomatic intent changed.
 
-Ordinary military operations finish when the army center is within 3 plots of its goal and the furthest member is strictly less than 6 plots away. While the owner is at peace with the designated enemy, more than two army members being visible to that enemy also counts as deployment. Completion requires deployment, not city capture or elimination of the threat. The operation's target and retarget rules are documented in [military target lifecycle](campaign.md#target-lifecycle).
+Ordinary military operations finish when the army center is within 3 plots of its goal and the furthest member is strictly less than 6 plots away. While the owner is at peace with the designated enemy, more than two army members being visible to that enemy also counts as deployment. Deployment alone completes the operation. The operation's target and retarget rules are documented in [military target lifecycle](campaign.md#target-lifecycle).
 
 Each family supplies its successful completion rule and additional abort checks:
 
@@ -69,7 +69,7 @@ Each family supplies its successful completion rule and additional abort checks:
 | Merchant delegation | The merchant reaches any plot owned by the target city-state owner and issues a legal city-state purchase or trade mission. | It can move to an adjacent trade-valid plot and retry; no valid mission plot aborts. |
 | Diplomat delegation | The diplomat reaches any plot owned by the target city-state owner and issues a legal trade mission. | It can move to an adjacent trade-valid plot and retry; no valid mission plot aborts. |
 | Concert tour | The musician reaches any plot owned by the target owner and issues a legal one-shot tourism mission. | It can move to an adjacent tourism-valid plot and retry; no valid mission plot aborts. |
-| Nuclear | A recruited nuclear unit can move, can legally strike the target, and issues the nuclear mission. | It has no Gathering or Moving phase. The air army's `Move` does nothing, and each operation pass retries firing until it can fire. It aborts when the target plot is no longer owned by the designated enemy, on the 42-turn timeout, or by cancellation; if setup assigns no unit, it aborts with `AI_ABORT_NO_UNITS`. |
+| Nuclear | A recruited nuclear unit can move, can legally strike the target, and issues the nuclear mission. | It has no Gathering or Moving phase. The air army's `Move` does nothing, and each operation pass retries firing until it can fire. It aborts when the target plot is no longer owned by the designated enemy, after more than 42 turns, or by cancellation; if setup assigns no unit, it aborts with `AI_ABORT_NO_UNITS`. |
 | Carrier group | Never through ordinary deployment. | It stays in Moving and retargets until the carrier is projected to die next turn, its carrier slot is lost, no deployment or fallback target remains, or another abort rule applies. It has no normal timeout. |
 
 Civilian missions require remaining movement. Arrival alone leaves the operation at At Target until it can perform its mission or an abort check ends it.
@@ -131,7 +131,7 @@ The final Homeland review can also skip the unit or apply stranded naval-unit ha
 
 ## Diagnostics
 
-Trace a unit in this order: move tag, Army ID, `TurnProcessed`, remaining movement, then mission queue. For an army member, correlate the same turn in Tactical and operation logs.
+Trace a unit in this order: move tag, Army ID, `TurnProcessed`, remaining movement, then mission queue. For an army member, correlate the same turn in Tactical and operation logs. With split logs, look for the player name before `.csv`, as in `OperationalAILog_<player>.csv`.
 
 | Log | Use it for |
 | --- | --- |
