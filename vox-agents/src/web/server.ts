@@ -279,13 +279,6 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
     return port;
   }
 
-  try {
-    const shutdownFile = await writeShutdownDiscoveryFile('unavailable');
-    if (shutdownFile) webLogger.warn(`Wrote shutdown URL placeholder to ${shutdownFile}`);
-    else webLogger.warn(`Port ${fallback} is also in use. Skipping Web UI startup.`);
-  } catch (writeError) {
-    webLogger.warn(`Failed to write shutdown URL placeholder: ${String(writeError)}`);
-  }
-
+  webLogger.warn(`Port ${fallback} is also in use. Skipping Web UI startup.`);
   return null;
 }

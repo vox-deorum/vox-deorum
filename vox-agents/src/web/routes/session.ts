@@ -39,7 +39,6 @@ import { mcpClient } from '../../agents/mcp/mcp-client.js';
 import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
 
 const logger = createLogger('webui:session-routes');
-const warnedLegacyGameModeFiles = new Set<string>();
 
 type SessionConfigPayload = SessionConfig & Partial<Pick<SessionConfigEntry, 'filename' | 'updatedAt'>>;
 
@@ -61,16 +60,6 @@ function cleanSessionConfig(config: SessionConfigPayload): SessionConfig {
     updatedAt: _updatedAt,
     ...cleaned
   } = config;
-  return cleaned;
-}
-
-/** Removes a legacy saved launch mode and warns once for each affected configuration file. */
-function cleanListedSessionConfig(config: StrategistSessionConfig, filename: string): StrategistSessionConfig {
-  const { gameMode: _gameMode, ...cleaned } = config;
-  if (Object.hasOwn(config, 'gameMode') && !warnedLegacyGameModeFiles.has(filename)) {
-    warnedLegacyGameModeFiles.add(filename);
-    logger.warn(`Ignoring legacy gameMode in ${filename}; choose the launch mode when starting the session.`);
-  }
   return cleaned;
 }
 
@@ -121,9 +110,8 @@ router.get('/configs', async (_req: Request, res: Response<SessionConfigsRespons
             const config = JSON.parse(content) as SessionConfig;
             if (config.type !== undefined && config.type !== 'strategist') return undefined;
             if (!('llmPlayers' in config) || typeof config.llmPlayers !== 'object') return undefined;
-            const strategistConfig = cleanListedSessionConfig(config as StrategistSessionConfig, filename);
             return {
-              ...strategistConfig,
+              ...(config as StrategistSessionConfig),
               name: filename.replace('.json', ''),
               type: 'strategist',
               filename,

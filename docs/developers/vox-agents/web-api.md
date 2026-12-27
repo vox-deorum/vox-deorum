@@ -22,7 +22,7 @@ Server-level endpoints:
 - `GET /api/health` reports the service version, uptime, number of log stream clients, and the bound port.
 - `GET /api/logs/stream` streams log messages over Server-Sent Events.
 - `POST /shutdown` goes through the normal shutdown flow.
-- When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback. If both ports are taken, it writes `unavailable`.
+- When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback.
 
 Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`) carries the log stream and sends a heartbeat every 5 seconds so proxies do not close it. Chat replies and telemetry spans open their own streams.
 
