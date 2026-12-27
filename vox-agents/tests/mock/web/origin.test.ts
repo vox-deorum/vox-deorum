@@ -5,7 +5,7 @@ import {
   isAllowedDashboardRequest,
   isAllowedLoopbackOrigin,
   isLoopbackHostname,
-} from '../../../src/web/origin.js';
+} from '../../../src/web/loopback.js';
 
 describe('loopback origin policy', () => {
   it.each([
