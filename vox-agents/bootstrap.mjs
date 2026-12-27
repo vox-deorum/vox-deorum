@@ -57,7 +57,7 @@ function startupIssue() {
   } catch {
     // A missing release file must not mask the startup error.
   }
-  const params = new URLSearchParams({ title: 'Vox Deorum startup failed', body: `Vox Deorum: ${version}\nPlatform: ${process.platform}` });
+  const params = new URLSearchParams({ template: 'bug_report.md', title: 'Vox Deorum startup failed', body: `Vox Deorum: ${version}\nPlatform: ${process.platform}` });
   return 'https://github.com/CIVITAS-John/vox-deorum/issues/new?' + params;
 }
 
