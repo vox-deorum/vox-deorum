@@ -42,19 +42,6 @@ const logger = createLogger('config', 'webui');
 const router = Router();
 let codexLoginError: string | null = null;
 
-/** Reports whether any credential required by a configured provider is nonempty. */
-function hasConfiguredCredential(): boolean {
-  return Object.values(providerCredentials).some(({ required }) =>
-    required.some((key) => Boolean(process.env[key]?.trim()))
-  );
-}
-
-/** Reports whether an effective LLM entry is unchanged from the shipped default registry. */
-function isUnchangedDefaultLlm(name: string, definition: Model | string): boolean {
-  const defaultDefinition = defaultConfig.llms[name];
-  return defaultDefinition !== undefined && isDeepStrictEqual(definition, defaultDefinition);
-}
-
 /** Returns providers with complete credentials or a user-configured model definition, excluding evaluation-only providers. */
 function configuredProviders(): string[] {
   const credentialProviders = Object.entries(providerCredentials)
@@ -64,7 +51,7 @@ function configuredProviders(): string[] {
     .map(([provider]) => provider);
   const configuredModelProviders = Object.entries(config.llms)
     .flatMap(([name, definition]) => {
-      if (isUnchangedDefaultLlm(name, definition)) return [];
+      if (isDeepStrictEqual(definition, defaultConfig.llms[name])) return [];
       if (typeof definition !== 'string') return [definition.provider];
       const separator = definition.indexOf('/');
       return separator > 0 ? [definition.slice(0, separator)] : [];
@@ -111,16 +98,13 @@ function isDiscoveryRequest(value: unknown): value is DiscoverModelsRequest {
 function formatEnvFile(env: Record<string, string>): string {
   return Object.entries(env)
     .map(([key, value]) => {
-      // Check if value contains newlines or needs quoting
       if (value.includes('\n') || value.includes('"')) {
-        // Escape existing backslashes and quotes, then quote the value
         const escaped = value
           .replace(/\\/g, '\\\\')
           .replace(/"/g, '\\"')
           .replace(/\n/g, '\\n');
         return `${key}="${escaped}"`;
       }
-      // Simple values don't need quotes
       return `${key}=${value}`;
     })
     .join('\n') + '\n';
@@ -132,10 +116,8 @@ function formatEnvFile(env: Record<string, string>): string {
  */
 router.get('/', async (_req: Request, res: Response<ConfigResponse | ErrorResponse>) => {
   try {
-    // Load config.json (deep-merges diff with defaults)
     const config = loadVoxConfig('config.json');
 
-    // Load .env file
     const envPath = getEnvFilePath();
     let apiKeys: Record<string, string> = {};
 
@@ -165,8 +147,9 @@ router.get('/', async (_req: Request, res: Response<ConfigResponse | ErrorRespon
 router.get('/check', async (_req: Request, res: Response<ConfigCheckResponse | ErrorResponse>) => {
   try {
     const config = loadVoxConfig('config.json');
-    const configured = hasConfiguredCredential()
-      || config.llms.default !== defaultConfig.llms.default;
+    const configured = Object.values(providerCredentials).some(({ required }) =>
+      required.some((key) => Boolean(process.env[key]?.trim()))
+    ) || config.llms.default !== defaultConfig.llms.default;
     res.json({ configured });
   } catch (error) {
     logger.error('Error checking setup status', error);
@@ -261,25 +244,20 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
       ? undefined
       : computeConfigDiff(config as VoxAgentsConfig, defaultConfig);
 
-    // Reject an invalid root prompt folder before writing anything, so it is never saved and the
-    // dashboard shows the reason.
-    if (configDiff !== undefined) {
-      try {
+    try {
+      // Reject an invalid root prompt folder before writing anything, so it is never saved and the
+      // dashboard shows the reason.
+      if (configDiff !== undefined) {
         validatePromptsSetting((config as VoxAgentsConfig).prompts ?? false, 'config.prompts');
-      } catch (error) {
-        sendError(res, 400, errorMessage(error));
-        return;
       }
-    }
 
-    // The saved .env is reloaded into process.env below, so reject malformed timeouts first.
-    if (apiKeys) {
-      try {
+      // The saved .env is reloaded into process.env below, so reject malformed timeouts first.
+      if (apiKeys) {
         validateModelTimeouts(apiKeys);
-      } catch (error) {
-        sendError(res, 400, errorMessage(error));
-        return;
       }
+    } catch (error) {
+      sendError(res, 400, errorMessage(error));
+      return;
     }
 
     // Update .env before config.json so an API-key write failure cannot install a new default model.
@@ -298,20 +276,16 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
       await fs.writeFile(envPath, formatEnvFile(mergedKeys));
       logger.info('Updated .env file');
 
-      // Reload the environment variables into process.env.
       dotenv.config({ path: envPath, override: true });
       logger.info('Reloaded environment variables');
     }
 
-    // Update config.json if config provided
     if (configDiff !== undefined) {
       const configPath = path.join(process.cwd(), 'config.json');
 
-      // Write only the diff
       await fs.writeFile(configPath, JSON.stringify(configDiff, null, 2));
       logger.info('Updated config.json');
 
-      // Refresh the in-memory configuration
       refreshConfig();
       logger.info('Refreshed system configuration');
       // Reload the root prompt folder, validated above, so later chats read the saved files.

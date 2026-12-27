@@ -69,7 +69,7 @@ async function listModFolders(modsDir: string): Promise<string[]> {
  * Keep only the newest file of each rotated service log, for example the newest of `combined.log`,
  * `combined1.log`, ... and the newest `error*.log`. Older rotations are left out of the bundle.
  */
-export function pickLatestLogs(files: DebugLogFile[]): { kept: DebugLogFile[]; left: DebugLogFile[] } {
+function pickLatestLogs(files: DebugLogFile[]): { kept: DebugLogFile[]; left: DebugLogFile[] } {
   const newestFirst = [...files].sort((a, b) => b.modified.localeCompare(a.modified));
   const families = new Set<string>();
   const kept: DebugLogFile[] = [];
