@@ -15,7 +15,7 @@ No module owns the paths below. Leave them alone:
 - Prompts: `vox-agents/prompts/` and prompt text in code.
 - Newspaper article copy: headlines, bylines and bodies in `vox-agents/newspaper/templates/`.
 - Generated files: `package-lock.json` files, `vox-agents/cache/mcp-tools.json`, `mcp-server/docs/events/game-events-summary.json`, `mcp-server/docs/events/lua-events-summary.json` and the generated declarations in `mcp-server/src/database/`.
-- Vendored code, fonts, artwork and packaged binaries: `vox-agents/vendor/`, font files, artwork and packaged binaries.
+- Vendored code, fonts, artwork and packaged binaries: `vox-agents/vendor/`, font files and their license texts, artwork and packaged binaries.
 - Upstream and generated files in `civ5-dll/`. Only the separate [native rotations](#native-upkeep) cover source and tests there.
 
 ## civ5-mod
@@ -28,13 +28,13 @@ No module owns the paths below. Leave them alone:
 
 - **Docs:** `docs/developers/bridge-service/`, `bridge-service/README.md`, and the pages directly in `bridge-service/docs/`: `api-reference.md`, `event-pipe.md`, `message-types.md`, `protocol.md`. Also maintain the pages directly in `docs/developers/civ5-dll/`: `building.md`, `connection.md`, `overview.md`, `upstream-contributions.md`, `vp-differences.md`.
 - **Tests and fixtures:** `scripts/tests/pipe-dll-probe.mjs`, `scripts/tests/tcp-dll-probe.mjs`, `bridge-service/tests/`, `bridge-service/vitest.config.ts`.
-- **Code and configuration:** `bridge-service/src/`, `bridge-service/scripts/`, `bridge-service/examples/`, and `.eslintrc.json`, `config.json`, `package.json`, `tsconfig.json`, `typedoc.json` in `bridge-service/`.
+- **Code and configuration:** `bridge-service/src/`, `bridge-service/scripts/`, `bridge-service/examples/`, and `.eslintrc.json`, `.gitignore`, `config.json`, `package.json`, `tsconfig.json`, `typedoc.json` in `bridge-service/`.
 
 ## mcp tools
 
 - **Docs:** `docs/developers/mcp-server/overview.md`, `docs/developers/mcp-server/tools.md`, `docs/developers/mcp-server/configuration.md`, `docs/developers/mcp-server/bridge.md`, `docs/developers/mcp-server/influence.md`, `mcp-server/README.md`, `mcp-server/docs/tactical-ai-influence.md`, `mcp-server/docs/diplomacy/`, `mcp-server/docs/flavors/`, `mcp-server/docs/influence/`.
 - **Tests and fixtures:** `mcp-server/tests/mock/actions/`, `mcp-server/tests/mock/bridge/`, `mcp-server/tests/mock/diplomacy/`, `mcp-server/tests/mock/general/`, `mcp-server/tests/mock/http/`, `mcp-server/tests/mock/server/`, `mcp-server/tests/mock/utils/`, `mcp-server/tests/mock/helpers.ts`, `mcp-server/tests/mock/tool-client.ts`, `mcp-server/tests/mock-bridge/` except `mcp-server/tests/mock-bridge/tools/knowledge/` and `mcp-server/tests/mock-bridge/tools/databases/`, `mcp-server/tests/real/` except `mcp-server/tests/real/tools/knowledge/` and `mcp-server/tests/real/tools/databases/`, `mcp-server/tests/fixtures/server-process.ts`, `mcp-server/tests/fixtures/start-bridge.ts`, `mcp-server/tests/fixtures/start-source-stdio.ts`, `mcp-server/tests/mock.setup.ts`, `mcp-server/tests/setup.ts`, `mcp-server/tests/real-source-bootstrap.ts`, `mcp-server/vitest.config.ts`.
-- **Code and configuration:** `mcp-server/src/bridge/`, `mcp-server/src/diplomacy/`, `mcp-server/src/utils/`, the files directly in `mcp-server/src/`, `mcp-server/src/tools/actions/`, `mcp-server/src/tools/base.ts`, `mcp-server/src/tools/index.ts`, `mcp-server/src/tools/general/` except `search-database.ts`, `mcp-server/src/tools/abstract/` except `database-query.ts`, `mcp-server/src/tools/knowledge/inspect-deal.ts`, `mcp-server/src/tools/knowledge/read-transcript.ts`, `mcp-server/lua/inspect-deal.lua`, `mcp-server/lua/post-notification.lua`, and `.eslintrc.json`, `config.json`, `package.json`, `tsconfig.json`, `typedoc.json` in `mcp-server/`.
+- **Code and configuration:** `mcp-server/src/bridge/`, `mcp-server/src/diplomacy/`, `mcp-server/src/utils/`, the files directly in `mcp-server/src/`, `mcp-server/src/tools/actions/`, `mcp-server/src/tools/base.ts`, `mcp-server/src/tools/index.ts`, `mcp-server/src/tools/general/` except `search-database.ts`, `mcp-server/src/tools/abstract/` except `database-query.ts`, `mcp-server/src/tools/knowledge/inspect-deal.ts`, `mcp-server/src/tools/knowledge/read-transcript.ts`, `mcp-server/lua/inspect-deal.lua`, `mcp-server/lua/post-notification.lua`, and `.eslintrc.json`, `.gitignore`, `config.json`, `package.json`, `tsconfig.json`, `typedoc.json` in `mcp-server/`.
 
 ## mcp knowledge
 
@@ -70,7 +70,7 @@ No module owns the paths below. Leave them alone:
 
 - **Docs:** `docs/developers/vox-agents/overview.md`, `docs/developers/vox-agents/framework/`, `docs/developers/vox-agents/workspace/`.
 - **Tests and fixtures:** `vox-agents/tests/helpers/` except the area-specific helpers below, `vox-agents/tests/mock-isolation.mjs`, tests directly in `vox-agents/tests/mock/`, `vox-agents/tests/setup.ts`, `vox-agents/tests/global-setup.ts`, `vox-agents/vitest.config.ts`, `vox-agents/tests/mock/agents/` except `vox-agents/tests/mock/agents/models/`, `vox-agents/tests/mock/context/`, `vox-agents/tests/mock/knowledge/`, `vox-agents/tests/mock/sections/`, `vox-agents/tests/mock/utils/`.
-- **Code and configuration:** `vox-agents/src/agents/` except `vox-agents/src/agents/models/`, `vox-agents/src/knowledge/` except `database.ts`, `vox-agents/src/utils/` except `vox-agents/src/utils/debug/`, `vox-agents/src/types/` except `api.ts`, `chat.ts` and `web-chat.ts`, the files directly in `vox-agents/src/`, and directly in `vox-agents/`: `.env.default`, `.eslintrc.json`, `package.json`, `tsconfig.json`, `typedoc.json`.
+- **Code and configuration:** `vox-agents/src/agents/` except `vox-agents/src/agents/models/`, `vox-agents/src/knowledge/` except `database.ts`, `vox-agents/src/utils/` except `vox-agents/src/utils/debug/`, `vox-agents/src/types/` except `api.ts`, `chat.ts` and `web-chat.ts`, the files directly in `vox-agents/src/`, and directly in `vox-agents/`: `.env.default`, `.eslintrc.json`, `.gitignore`, `package.json`, `tsconfig.json`, `typedoc.json`.
 
 ## model providers
 
@@ -106,7 +106,7 @@ No module owns the paths below. Leave them alone:
 
 - **Docs:** `docs/developers/vox-agents/ui.md`, `vox-agents/ui/README.md`.
 - **Tests and fixtures:** `vox-agents/ui/tests/`, `vox-agents/ui/vitest.config.ts`, `vox-agents/ui/tsconfig.vitest.json`.
-- **Code and configuration:** `vox-agents/ui/src/`, `vox-agents/ui/public/`, and directly in `vox-agents/ui/`: `env.d.ts`, `index.html`, `package.json`, `purgecss.config.cjs`, `purgecss.run.mjs`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`.
+- **Code and configuration:** `vox-agents/ui/src/`, `vox-agents/ui/public/`, and directly in `vox-agents/ui/`: `.gitignore`, `ensure-mcp-build.mjs`, `env.d.ts`, `index.html`, `package.json`, `purgecss.config.cjs`, `purgecss.run.mjs`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `vite-proxy.ts`.
 
 ## game data
 
@@ -117,14 +117,14 @@ No module owns the paths below. Leave them alone:
 ## headless and portable runtime
 
 - **Docs:** [Linux distribution](distribution/linux.md), the isolated Windows headless checks in [setup](distribution/setup.md#isolated-windows-headless-checks) and [testing](testing.md#isolated-windows-headless-checks), and [Headless self-play](vox-agents/agents/strategists/game-session.md#headless-self-play) except Game data.
-- **Tests and fixtures:** `vox-agents/tests/mock/portable/`, `vox-agents/tests/helpers/export-*.ts`, `vox-agents/tests/mock/game/standalone-*.test.ts`, and `scripts/tests/` except the probes, Lua scripts and fixtures assigned to other areas.
-- **Code and configuration:** `vox-agents/src/portable/`, `vox-agents/src/game/standalone-*.ts`, `scripts/linux/`, `scripts/vox-deorum.sh`, `vox-agents/src/agents/runtime/services.ts`, `scripts/tests/check-owner.mjs`.
+- **Tests and fixtures:** `vox-agents/tests/mock/portable/`, `vox-agents/tests/helpers/export-*.ts`, `vox-agents/tests/mock/game/standalone-*.test.ts`, and `scripts/tests/` except the files other areas list.
+- **Code and configuration:** `vox-agents/src/portable/`, `vox-agents/src/game/standalone-*.ts`, `vox-agents/bootstrap.mjs`, `vox-agents/launch-build.mjs`, `scripts/linux/`, `scripts/vox-deorum.sh`, `vox-agents/src/agents/runtime/services.ts`, `scripts/tests/check-owner.mjs`.
 
 ## distribution and release
 
 - **Docs:** `docs/developers/distribution/`.
-- **Tests and fixtures:** `mcp-server/tests/mock/maintenance/` and `scripts/upstream/*.test.mjs`.
-- **Code and configuration:** `scripts/` except `scripts/tests/`, upstream tests, the headless and portable runtime files and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
+- **Tests and fixtures:** `mcp-server/tests/mock/maintenance/`, `scripts/tests/vp-pull.test.mjs`, `scripts/tests/test_prepare_vp64.py`.
+- **Code and configuration:** `scripts/` except `scripts/tests/`, the headless and portable runtime files and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
 
 ## guides
 

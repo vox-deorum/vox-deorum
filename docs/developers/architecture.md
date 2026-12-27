@@ -2,54 +2,45 @@
 
 Vox Deorum lets language-model agents play Civilization V. They make strategic decisions for AI civilizations and hold in-character conversations with the human player.
 
-The game never knows an LLM is involved. It asks its C++ AI for a decision exactly as it always has, and something on the other side of a pipe answers. Turning "the game wants a decision" into "an LLM decided" crosses four boundaries and five components. Each component bridges a gap the layer below it cannot.
+The game's rules engine and C++ AI keep running the civilizations. From the other side of a pipe, agents read the game and steer that AI.
 
 This page is the map. It explains what each component is, how data flows between them, and why the stack is shaped this way. Each component also has its own folder under [developers/](.) with the full story.
 
 ## The stack at a glance
 
+Five components connect the running game to a model. Each link speaks its own protocol, for the reasons under [Why the layers exist](#why-the-layers-exist).
+
+```mermaid
+flowchart TD
+    G["Civ V client<br/>the game the player sees"] <-->|"VP64 proxy"| D["Community Patch DLL<br/>rules and built-in AI"]
+    M["Civ 5 Mod<br/>turns the channel on"] -.-> D
+    D <-->|"named pipe"| B["Bridge Service<br/>game as HTTP"]
+    B <-->|"REST and events"| S["MCP Server<br/>game as tools"]
+    S <-->|"MCP"| A["Vox Agents<br/>runs the agents"]
+    A <-->|"provider API"| L["LLM<br/>decides and talks"]
 ```
-Civ 5  ↔  Community Patch DLL  ↔  Bridge Service  ↔  MCP Server  ↔  Vox Agents  →  LLM
-              (named pipe)         (REST / SSE)       (MCP/HTTP)      (LLMs)
-```
-
-Every arrow is a different protocol, because every boundary solves a different problem. Reading from the game upward:
-
-| Boundary | Protocol | What it solves |
-| --- | --- | --- |
-| Game ↔ DLL | VP64 proxy | The 32-bit Civ V client loads the proxy. It forwards gamecore calls to the x64 DLL in `VP64Server.exe`. |
-| DLL ↔ Bridge | named pipe, or loopback TCP | The DLL speaks a private Windows pipe by default; nothing above needs to know the pipe exists. Loopback TCP (`127.0.0.1` only) carries the same messages when the game runs under Wine and the services run natively on Linux. |
-| Bridge ↔ MCP | REST / SSE | The bridge translates the pipe into ordinary HTTP and an event stream. |
-| MCP ↔ Agents | MCP / HTTP | The MCP server exposes "read game state, steer the AI" as tools, and remembers what it has seen. |
-| Agents → LLM | provider API | Vox Agents is where LLMs actually run, calling those tools to decide and to talk. |
-
-Each layer is independently runnable and restartable. The bridge survives the game restarting, the MCP server survives the bridge bouncing, and the agents survive all of it. That resilience is a deliberate property of the boundaries. See [Why the layers exist](#why-the-layers-exist).
 
 ## The five components
 
 ### Community Patch DLL: the game layer
 
-The [civ5-dll](civ5-dll/overview.md) is a modified build of the **Community Patch + Vox Populi** gamecore, the open-source C++ that replaces Civ V's rules engine and built-in AI.
+The [civ5-dll](civ5-dll/overview.md) is a modified VP64 build of the **Community Patch + Vox Populi** gamecore, the open-source C++ that replaces Civ V's rules engine and built-in AI.
 
 Vox Deorum adds a **connection service** (`CvConnectionService`) to the gamecore. It exposes game state and events, accepts Lua calls and lets external decisions stand in for the built-in AI. In live play the bridge connects to this service in `VP64Server.exe`. The standalone server loads the same gamecore without the Civ V client or proxy.
 
-The gamecore is strict about _when_ its state may change, so the service does all its pipe I/O on a background thread and only acts on messages at safe points in the turn loop. See [civ5-dll/connection.md](civ5-dll/connection.md).
+The gamecore is strict about _when_ its state may change, so the service does all its pipe I/O on a background thread and only acts on messages at safe points. See [civ5-dll/connection.md](civ5-dll/connection.md).
 
 ### Civ 5 Mod: the switch that arms it
 
-The modified DLL ships with its outside channel **dormant**. The [civ5-mod](civ5-mod/overview.md) is what turns it on. It is a small Lua/SQL/XML package published as "(5) Vox Deorum". On activation, the mod:
+The modified DLL ships with its outside channel **dormant**. The [civ5-mod](civ5-mod/overview.md), a small Lua/SQL/XML package published as "(5) Vox Deorum", turns it on. Activating it enables the gamecore options for the named-pipe channel and the game-event stream. Without the mod loaded, the connection service has nothing to do.
 
-- Flips the gamecore options that enable the named-pipe channel and the game-event stream.
-- Registers a reproducible map script for research.
-- Loads an in-game addin that relays strategic-decision events into the UI and render events back out.
-
-Without the mod loaded, the connection service has nothing to do. See [civ5-mod/lua-hooks.md](civ5-mod/lua-hooks.md).
+The mod also registers a reproducible research map script and ships the in-game surfaces for human control, diplomacy, deals and the newspaper, and an observer addin that forwards render-time UI events back out. See [civ5-mod/lua-hooks.md](civ5-mod/lua-hooks.md).
 
 ### Bridge Service: the translator
 
 The [bridge-service](bridge-service/overview.md) is a small Node.js/TypeScript service. It connects to the DLL as the **sole client** of its pipe and re-exposes everything as a REST API plus a real-time event stream.
 
-It carries three kinds of traffic, in both directions:
+It carries three kinds of traffic:
 
 - **Calls into the game:** run Lua, invoke a registered function.
 - **Calls out of the game:** game Lua invoking a registered external HTTP endpoint.
@@ -59,19 +50,19 @@ On top of message passing, the bridge also **paces** the game. It pauses specifi
 
 ### MCP Server: the game as tools
 
-The [mcp-server](mcp-server/overview.md) is the bridge's primary consumer and the point where the AI side meets the game. It exposes Civ V's state and controls as 44 [Model Context Protocol](https://modelcontextprotocol.io) tools registered in `mcp-server/src/tools/index.ts`, covering questions like "what can this player research?" and actions like "set this civ's grand strategy to conquest".
+The [mcp-server](mcp-server/overview.md) is the bridge's primary consumer and the point where the AI side meets the game. It exposes Civ V's state and controls as [Model Context Protocol](https://modelcontextprotocol.io) tools registered in `mcp-server/src/tools/index.ts`, covering questions like "what can this player research?" and actions like "set this civ's grand strategy to conquest".
 
 The tools draw on three sources:
 
-- **Knowledge store:** a per-game SQLite database, filled from the event stream and periodic state snapshots, filtered by what each player can see.
+- **Knowledge store:** a per-game SQLite database, filled from the event stream and state snapshots taken at turn ends, filtered by what each player can see.
 - **Game database:** Civ V's own rules data.
 - **Bridge integration:** a queue that batches Lua calls into the live game and consumes its events.
 
-A family of action tools also _steers_ the built-in AI through flavors, strategies, personas, and diplomacy. An LLM's influence is therefore felt even by civilizations it does not directly control. See [mcp-server/tools.md](mcp-server/tools.md), [MCP knowledge](mcp-server/knowledge/overview.md), and [mcp-server/bridge.md](mcp-server/bridge.md).
+Action tools also _steer_ the built-in AI through flavors, strategies, personas, relationships, and research and policy picks. Persona and relationship changes can affect civilizations the caller does not control. See [mcp-server/tools.md](mcp-server/tools.md), [influence](mcp-server/influence.md), [MCP knowledge](mcp-server/knowledge/overview.md), and [mcp-server/bridge.md](mcp-server/bridge.md).
 
 ### Vox Agents: where the LLMs live
 
-The [vox-agents](vox-agents/overview.md) framework is the top of the stack: TypeScript in which language-model agents actually play. Every agent extends a common `VoxAgent` base class: a bundle of lifecycle hooks driven by an execution context (`VoxContext`) that owns the MCP client connection, the tool registry, and the agentic step loop.
+The [vox-agents](vox-agents/overview.md) framework is the top of the stack: TypeScript in which language-model agents actually play. Every agent extends a common `VoxAgent` base class, a bundle of lifecycle hooks. An execution context (`VoxContext`) holds the tool registry, reaches the game through the MCP client and runs each agent's step loop.
 
 Concrete families build on that core:
 
@@ -80,34 +71,35 @@ Concrete families build on that core:
 - [support agents](vox-agents/agents/strategists/support-agents.md) do delegated work.
 - The [telepathist](vox-agents/agents/diplomacy/telepathist.md), [oracle](vox-agents/agents/oracle-and-archivist/oracle.md), and [archivist](vox-agents/agents/oracle-and-archivist/archivist.md) handle post-game analysis, counterfactual replay, and episode extraction.
 
-The framework is provider-agnostic (OpenAI, Anthropic, Google, AWS Bedrock, OpenRouter, and local OpenAI-compatible endpoints) with per-agent model assignment. A [Vue web UI](vox-agents/ui.md) ships alongside it for driving and watching sessions.
+The framework is provider-agnostic (OpenAI, Anthropic, Google, AWS Bedrock, OpenRouter, Claude Code, Codex and OpenAI-compatible endpoints, among others) with per-agent model assignment. A [Vue web UI](vox-agents/ui.md) ships alongside it for driving and watching sessions.
 
 ## How data flows
 
-Two journeys cover almost everything. The [protocol](protocol.md) page traces them message by message.
+The [protocol](protocol.md) page traces these step by step.
 
-**Down: an agent reads or acts.** A strategist needs the game state, so it calls MCP tools. Each tool that touches the live game becomes a queued Lua call. The MCP server batches up to fifty of them into one request to the bridge, which frames them onto the named pipe. The DLL drains them at a safe point in the turn loop, runs the Lua, and sends results back up the same path.
+**Down: an agent reads or acts.** An agent calls an MCP tool. Static rules data comes from the MCP server's game database and recorded observations from its knowledge store. Only a live read or an action goes further: it becomes a Lua call through the bridge and down the pipe, the DLL runs it at a safe point, and the result returns the same way.
 
-Most reads never disturb the game. Static rules data comes straight from the MCP server's game database, and recent observations come from its knowledge store. The game is only touched when it has to be.
+**Up: the game reports what happened.** The DLL emits a continuous event stream and the bridge fans it out. The MCP server validates and stores the events, then notifies connected agents of the ones they act on, such as a finished turn. Agents react as turns happen instead of polling.
 
-**Up: the game tells the agents what happened.** As turns play out, the DLL emits a continuous event stream. The bridge fans it out. The MCP server consumes it (preferring the local event pipe, falling back to SSE), validates and stores each event in the knowledge store, and pushes MCP notifications to connected agents: turn completed, game switched, DLL connected or disconnected, a render-worthy event fired. Agents react to turns as they happen instead of polling.
-
-**Pacing ties the two together.** On an LLM-controlled player's turn, the agent framework has the bridge pause that player. The game holds at a safe point until the agent's decision comes back down the stack, then resumes. The same machinery applies back-pressure: if the MCP server's Lua queue backs up, it pauses the game until it catches up. The game waits for the AI side rather than the AI side dropping work.
+**Pacing ties the two together.** When an LLM-controlled player's turn ends, the agent framework has the bridge pause that player and checks whether a decision is due. If the pause is still active when that player's next turn comes, the game holds there. The MCP server also pauses the whole game when its Lua queue backs up, so the game [waits for the AI side](protocol.md#pacing-pausing-the-game-for-a-decision).
 
 ## Why the layers exist
 
 Each boundary earns its keep.
 
-- **DLL ↔ Bridge (named pipe).** The gamecore owns one pipe and the bridge is its sole client. The optional loopback TCP link carries the same messages so a native Linux bridge can drive a game under Wine. It assumes trusted local processes: the [instance-name check](bridge-service/connection.md#pairing-check) prevents accidental mismatches but does not authenticate the client.
-- **Bridge ↔ MCP (HTTP/SSE).** Translating the pipe into HTTP decouples the AI side from Windows and from the game's lifecycle. The bridge reconnects to the game on its own and replays lost registrations, so the MCP server above it sees a stable service even as the game restarts.
-- **MCP ↔ Agents (MCP).** Model Context Protocol is the standard interface LLM agents already speak. Exposing the game as MCP tools means any MCP-capable agent, and any provider's model, can drive it. The knowledge store gives agents a queryable memory the game itself does not keep.
-- **A separate agent layer.** Strategy, conversation, and analysis are prompt-and-model concerns with their own lifecycle: sessions, tracing, batching, replay. Keeping them out of the MCP server lets the same tool surface serve many different agents.
+| Boundary | Protocol | Why it exists |
+| --- | --- | --- |
+| Game ↔ DLL | VP64 proxy | The 32-bit Civ V client loads the proxy, which forwards gamecore calls to the x64 DLL in `VP64Server.exe`. |
+| DLL ↔ Bridge | named pipe | The gamecore owns one private channel and the bridge is its sole client, so nothing above needs to know the pipe exists. [Loopback TCP](bridge-service/connection.md#loopback-tcp) lets a native Linux bridge drive a game under Wine. It assumes trusted local processes: the [instance-name check](bridge-service/connection.md#pairing-check) prevents accidental mismatches but does not authenticate the client. |
+| Bridge ↔ MCP | REST, and SSE or an event pipe | Ordinary HTTP and an event stream decouple the AI side from the DLL's channel and the game's lifecycle. The bridge reconnects to the game on its own and replays lost registrations, so the MCP server sees a stable service even as the game restarts. |
+| MCP ↔ Agents | MCP over HTTP or stdio | LLM agents already speak Model Context Protocol, so any MCP-capable agent and any provider's model can drive the game. The knowledge store gives them a queryable memory the game itself does not keep. |
+| Agents → LLM | provider API | Strategy, conversation and analysis are prompt-and-model concerns with their own lifecycle: sessions, tracing, batching, replay. A separate agent layer lets one tool surface serve many different agents. |
+
+The boundaries also let each component run and restart on its own: the bridge reconnects to a restarted game, the MCP server to a restarted bridge, and Vox Agents to a restarted MCP server. [Every link reconnects](protocol.md#resilience-every-link-reconnects) has the details and what a restart loses.
 
 ## Where to go next
 
 - [Setup](distribution/setup.md) builds the stack from source and runs it end to end.
 - [Protocol](protocol.md) walks the full message path, layer by layer.
 - [Diplomacy](diplomacy.md) follows one interactive round trip across every component, from the game's diplomacy screen to the model and back.
-- [Operations](distribution/operations.md) covers the maintenance scripts, log locations, and debugging a running stack.
-- [Testing](testing.md) and [Releasing](distribution/releasing.md) explain how the project is tested and shipped.
-- The five component folders linked above go deep on any single layer.
+- The [documentation index](../README.md) lists every guide.
