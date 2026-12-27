@@ -10,22 +10,29 @@ Vox Deorum adds opponents powered by language models like GPT, Claude, and Gemin
 
 ## Install
 
+Before you install:
+
+- **Check your game build.** Vox Deorum needs Steam build 4390913. It does not yet work with Firaxis' 2026-11-19 update (build 26577625). See [Troubleshooting](troubleshooting.md#the-installer-refuses-your-game-version).
+- **Use the DirectX 11 game** with the [Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) 14.44 or later. The 32-bit game has no Vox Deorum AI connection.
+- **Remove a 43-civ or modpack installation of VP64.**
+- **Plan on a new game.** Saves from earlier releases won't load. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
+
+Then install:
+
 1. Download the installer from the [releases page](https://github.com/CIVITAS-John/vox-deorum/releases).
 2. Close Civilization V. Run the installer and confirm your Civilization V folder when asked. It sets up the mods and AI services for you.
 
-The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b9 patch. Vox Deorum needs Steam build 4390913 of the game. It does not yet work with Firaxis' 2026-11-19 update (build 26577625), and Setup refuses to install over it. Use the DirectX 11 game with the [Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) 14.44 or later. The stock 32-bit fallback runs Vox Populi without the Vox Deorum AI connection. Remove a 43-civ or modpack installation of VP64 first. If you previously switched VP64 off, run `vp64helper.exe on` from `MODS\(1) Community Patch` before playing. Start a new game after installing, since saves from earlier releases won't load. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
-
-If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
+The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b9 patch. If you previously switched VP64 off, run `vp64helper.exe on` from `MODS\(1) Community Patch` before playing. If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
 
 ## First launch
 
 Start **Vox Deorum** from the Start menu. Keep its console window open while you play. If the dashboard doesn't open in your browser, use the address printed in that window. Closing a tab leaves Vox Deorum running.
 
-To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is active. For a controlled desktop game, **Also close Civilization V** starts checked. Save before closing, or clear the box to keep playing. In the console, **Q** leaves the game open and **K** requests that it close. Check the game window after requesting closure. A headless game always closes with its launch. Other launches keep running.
+To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is active. For a controlled desktop game, **Also close Civilization V** starts checked. Save before closing, or clear the box to keep playing. In the console, press **Q** to leave the game open or **K** to request that it close, then **Y** to confirm. Check the game window after requesting closure. A headless game always closes with its launch. Other launches keep running.
 
 To play against Vox Populi AI alone, choose **Play without agentic AI** on the first Setup screen. To add language-model opponents, connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game.
 
-In game setup, choose whether to play, watch, or direct a civilization's strategy while the game handles its units and cities. Set **Agentic AI civilizations** to **0** to use Vox Populi AI for every computer player. The wizard then goes straight to confirmation. Choose **Save & Play** to launch Civilization V with the mods enabled.
+In game setup, choose whether to play, watch, or direct a civilization's strategy while the game handles its units and cities. Set **Agentic AI civilizations** to **0** to use Vox Populi AI for every computer player. The wizard then goes straight to confirmation. Choose **Save & Play**, then **Start New Game**, to launch Civilization V with the mods enabled.
 
 ## Game options
 

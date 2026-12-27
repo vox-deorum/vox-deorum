@@ -64,19 +64,13 @@ Can't set this thing up? Start with **[Getting Started](docs/players/getting-sta
 
 ## Help us develop Vox Deorum
 
-Want to understand or change the code? Start with **[Architecture](docs/developers/architecture.md)**: the components, how data flows between them, and why each layer exists. The [developer guide](docs/README.md) continues into setup, the end-to-end protocol, diplomacy, testing, operations, releasing, and a folder per component. Development needs Node.js 22.23.3 or newer; see [developer setup](docs/developers/distribution/setup.md).
-
-The [newspaper preview](docs/developers/vox-agents/newspaper/reader/replay.md#open-a-recording-in-the-browser-reader) lets you compare designs and read editions generated from a recorded game.
-
-## Where is the documentation
-
-All documentation lives under **[docs/](docs/README.md)**. Working rules for contributors and agents are in [AGENTS.md](AGENTS.md).
+Want to understand or change the code? Start with **[Architecture](docs/developers/architecture.md)**: the components, how data flows between them, and why each layer exists. All documentation is listed in **[docs/README.md](docs/README.md)**, from setup and testing to a folder per component, and the working rules for contributors and agents are in [AGENTS.md](AGENTS.md). Development needs Node.js 22.23.3 or newer; see [developer setup](docs/developers/distribution/setup.md).
 
 ## License
 
 Author: John Chen (with assistance from Claude Code). Assistant Professor, University of Arizona, College of Information Science
 
-Different licenses are used for submodules:
+Different parts use different licenses:
 
 - `civ5-dll` - GPL 3.0 (following the upstream license)
 - `bridge-service`, `vox-agents`, `mcp-server`, `civ5-mod` - [CC BY-NC-SA 4.0](LICENSE.md)

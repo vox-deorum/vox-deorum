@@ -8,7 +8,7 @@ A **provider** is the service that runs the AI. A **model** is the AI you choose
 
 | Connection | What you need |
 | --- | --- |
-| OpenAI, Anthropic, Google, or another hosted provider | An API key and usage credit with that provider. |
+| OpenAI, Anthropic, Google, or another hosted provider | An API key, with usage credit or a plan at that provider. |
 | Codex through ChatGPT | Your ChatGPT sign-in. |
 | Claude Code | Your local Claude Code sign-in. |
 | A local model | A model server running on your computer. See [Running local models](#running-local-models). |
@@ -44,7 +44,7 @@ File access lets an AI civilization take notes between turns and refer to past r
 
 To turn it on, set `"files": "write"` in your game configuration. Game notes rewind when you load an earlier save. Shared notes carry across games and don't rewind. Give opponents separate folders if you want them to keep their notes private from each other.
 
-You can export notes and records from the telemetry page. For shared folders and other advanced settings, see [Seat files](../developers/vox-agents/workspace/files.md).
+You can download notes and records as a zip from the **Telemetry** page. For shared folders and other advanced settings, see [Seat files](../developers/vox-agents/workspace/files.md).
 
 ## Custom prompts
 
@@ -55,10 +55,6 @@ Keep the template placeholders and decision instructions intact. Start a new ses
 ## Response timeouts
 
 If a slow model repeatedly times out, try a faster model or increase the [response timeouts](../developers/vox-agents/models/configuration.md#response-timeouts).
-
-## Game settings
-
-Leave DirectX 11 on unless you run into [startup or graphics problems](troubleshooting.md#the-game-wont-start-or-looks-wrong-when-it-does). It's the version used for development, recording, and livestreaming.
 
 ## Running local models
 
