@@ -54,6 +54,7 @@ local GameInfoFake = {
     { ID = 43, Type = "CIVILIZATION_MINOR", Playable = false, AIPlayable = false },
   }),
   Leaders = infoTable(typed({ "LEADER_ELIZABETH", "LEADER_AUGUSTUS" })),
+  GameOptions = infoTable({ { ID = 0, Type = "GAMEOPTION_VOX_TACTICAL_SEARCH", Default = true } }),
   Civilization_Leaders = infoTable({
     { ID = 0, Type = "", CivilizationType = "CIVILIZATION_ENGLAND", LeaderheadType = "LEADER_ELIZABETH" },
     { ID = 1, Type = "", CivilizationType = "CIVILIZATION_ROME", LeaderheadType = "LEADER_AUGUSTUS" },
@@ -80,6 +81,7 @@ local function run(settings, slots)
     SetRandomWorldSize = record("SetRandomWorldSize"), SetWorldSize = record("SetWorldSize"),
     SetNumMinorCivs = record("SetNumMinorCivs"), SetHandicap = record("SetHandicap"),
     SetGameSpeed = record("SetGameSpeed"), SetVictory = record("SetVictory"), SetCivilization = record("SetCivilization"),
+    SetGameOption = record("SetGameOption"),
   }
   local Modding = {
     GetLatestInstalledModVersion = function() return 1 end,
@@ -126,13 +128,16 @@ local function sequence(calls)
   return table.concat(names, " ")
 end
 
--- A config without a game block: no PreGame calls, defaults in the init table, sea level Medium.
+-- Every launch that starts sets tactical search to the game data's default.
+local tactical = "SetGameOption(GAMEOPTION_VOX_TACTICAL_SEARCH,true)"
+
+-- A config without a game block: only the tactical search default, defaults in the init table, sea level Medium.
 do
   local calls, printed, started = run([[
   majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
   assignCivilizations = false, civilizations = {  },
 ]], "{ 2, 2 }")
-  assert(#calls == 0, sequence(calls))
+  assert(sequence(calls) == tactical, sequence(calls))
   assert(started.game and started.t.worldSize == 0 and started.t.era == 0 and started.t.climate == 0 and started.t.seaLevel == 1)
   assert(started.t.slot[1] == 2 and started.t.slot[2] == 2 and started.t.autorunTurnDelay == 1)
   for _, line in ipairs(printed) do assert(not line:find("VoxDeorumLaunchFailure"), line) end
@@ -146,7 +151,7 @@ do
   era = "ERA_CLASSICAL", climate = "CLIMATE_TROPICAL", seaLevel = "SEALEVEL_HIGH", victories = { "VICTORY_DOMINATION" },
   assignCivilizations = true, civilizations = { { seat = 1, type = "CIVILIZATION_ROME" }, { seat = 3, type = "CIVILIZATION_ENGLAND" } },
 ]], "{ 2, 2, 2, 2 }")
-  assert(sequence(calls) == "SetRandomWorldSize(false) SetWorldSize(1) SetNumMinorCivs(3) SetHandicap(0,6) SetGameSpeed(3) "
+  assert(sequence(calls) == "SetRandomWorldSize(false) SetWorldSize(1) SetNumMinorCivs(3) " .. tactical .. " SetHandicap(0,6) SetGameSpeed(3) "
     .. "SetVictory(0,false) SetVictory(1,false) SetVictory(2,true) SetVictory(3,false) SetVictory(4,false) "
     .. "SetCivilization(0,-1) SetCivilization(1,30) SetCivilization(2,-1) SetCivilization(3,5)", sequence(calls))
   assert(started.game and started.t.worldSize == 1 and started.t.era == 1 and started.t.climate == 1 and started.t.seaLevel == 2)
@@ -158,7 +163,7 @@ do
   majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
   assignCivilizations = true, civilizations = {  },
 ]], "{ 2, 2 }")
-  assert(sequence(calls) == "SetCivilization(0,-1) SetCivilization(1,-1)", sequence(calls))
+  assert(sequence(calls) == tactical .. " SetCivilization(0,-1) SetCivilization(1,-1)", sequence(calls))
 end
 
 -- Refused settings print this launch's marker with the field and never start the game.
