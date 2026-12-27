@@ -56,6 +56,7 @@ An attack that deals 30 damage, takes 10, earns a kill, improves the plot score 
 | Release the unit (`A_BLOCKED`) | Keeps the provisional value until the plan is complete. | Adds none. | Adds none. Remaining moves stay available for later tasks. |
 
 - The healing a unit would get takes its medic bonus from where the position has the search's units. A unit the plan has moved counts from its new tile and a unit it has killed gives nothing. Every other unit, including support units placed after the plan, counts from its current tile. The score keeps the value it had when the hold or heal was offered. The final safety check works it out again with the final positions.
+- A unit whose planned damage kills it earns no credit for healing from a pillage (its own or a neighbor's), Repair Fleet or a placed medic.
 - A ranged unit gets a hold or heal offer only when no shot qualifies in the local search.
 - A Withdraw search adds the hold or heal even when a shot qualifies, so staying still competes with a parting shot.
 - In a Withdraw search, healing credit on a plot with danger is half, rounded down.
