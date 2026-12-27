@@ -2,15 +2,9 @@
 
 Vox Deorum has four automated test suites, all on **[Vitest](https://vitest.dev)** and never Jest: one for each of the three TypeScript services, plus one for the Vue web UI that ships inside `vox-agents/ui`.
 
-The guiding idea is that a test should exercise a component **the way the real stack uses it**: through the MCP client, through the bridge's HTTP API, through both transports, rather than reaching past the seams to call internals directly.
+The guiding idea is that a test should exercise a component **the way the real stack uses it**: through the MCP client, the bridge's HTTP API, the mock DLL and both transports, rather than calling internals directly. Such tests survive refactors and catch the bugs an agent would actually hit.
 
-The DLL and the mod, being C++ and in-game Lua, are verified by building and by running the game rather than by a unit harness. This page covers the Node.js side. For how to build and run the stack the tests sometimes drive, see the [build and setup guide](distribution/setup.md).
-
-## Nothing is enforced for you
-
-The repository has two GitHub Actions workflows: `.github/workflows/release.yml` and `generate-docs.yml`. **Neither runs tests**, and there is no workflow that reacts to a pull request. Nothing blocks a merge if the suites fail.
-
-That makes the pre-submit routine below a matter of discipline rather than automation. Run it by hand before you push.
+These suites do not unit-test the C++ DLL or the in-game Lua mod. Verify the DLL by compiling it and by running a game on the debug build. Any run of the stack against a real game exercises its connection service end to end. Validate the mod in-game by enabling it, generating a world and confirming that the events and UI hooks fire. Some Lua and game behavior has scripted checks: the [Lua test scripts](#lua-test-scripts), the [real tiers](#real-tier-tests-with-a-private-headless-game) and the [headless game checks](#headless-game-checks). For how to build and run the stack, see the [build and setup guide](distribution/setup.md).
 
 ## Running the tests
 
@@ -52,17 +46,17 @@ The mock implements the whole protocol, including registering Lua functions dyna
 
 Mock setup ignores inherited HTTP and IPC bindings. It binds HTTP to `127.0.0.1` on an OS-assigned port, uses fresh DLL and event pipe names, and leaves the event pipe off unless a test explicitly enables it. Read the bound address from the listener for REST, SSE, or a mock external callback. When testing shutdown URL publication, point `BRIDGE_SHUTDOWN_URL_FILE` at a file in a directory owned by the test.
 
-Manual pause in the mock tier uses a fresh `TEST_PAUSE_MUTEX_NAME`. The bridge reads this variable only with `NODE_ENV=test`. The real tier clears it and uses the run's private mutex, `TurnByTurn_<gamepipe>`, so it never pauses the desktop game.
+Manual pause in the mock tier uses a fresh `TEST_PAUSE_MUTEX_NAME`. The bridge reads this variable only with `NODE_ENV=test`. The real tier clears it and uses the run's private mutex, `pause_<gamepipe>`, so it never pauses the desktop game.
 
 ### MCP server: both transports
 
-The MCP server supports stdio and HTTP transports, and the rule is that tests must pass on **both**. The `TEST_TRANSPORT` environment variable selects which; HTTP is the default and `npm run test:stdio` forces stdio.
+The MCP server supports stdio and HTTP transports, and the rule is that tests must pass on **both**. HTTP is the default. `npm run test:stdio` runs the real tier over stdio, and `npm run test:mock-bridge:stdio` does the same for the mock-bridge tier by setting `TEST_TRANSPORT`.
 
-The default `npm test` and `npm run test:mock` run `tests/mock/` and `tests/newspaper/`. Most tests use in-process dependencies; the transport contract tests start the source server and exercise both HTTP and stdio without a running game. For a tool test, use the client helpers in `tests/mock/tool-client.ts` or the real-tier `mcpClient` from `tests/setup.ts`. The client exercises the tool's input handling, errors, and output as an agent sees them.
+The default `npm test` and `npm run test:mock` run `tests/mock/` and `tests/newspaper/`. Most tests use in-process dependencies; the transport contract tests start the source server and exercise both HTTP and stdio without a running game. For a tool test, use the client helpers in `tests/mock/tool-client.ts`, the `mcpClient` from `tests/mock-bridge/setup.ts` in the mock-bridge tier, or the one from `tests/setup.ts` in the real tier. The client exercises the tool's input handling, errors, and output as an agent sees them.
 
 Mock and newspaper tests block outbound Node TCP and IPC connections except to loopback TCP listeners opened by the same process and still listening. The source stdio fixtures install the same guard before startup. Fake Bridge Service responses and events at their client seams, or open an HTTP fixture on loopback with port `0` and use its bound address.
 
-`npm run test:mock-bridge` runs `tests/mock-bridge/`, booting the real MCP Server against a separate Bridge Service on a mock DLL through `tests/mock-bridge/global-setup.ts`. `npm run test:mock-bridge:stdio` runs the same files over stdio. The bridge publishes its OS-assigned loopback port to a fresh shutdown URL file and uses its own DLL pipe and test mutex, ignoring inherited real-game bindings. This tier needs no game. It keeps the checks that depend on controlled data: exact catalog counts and costs from the fixture database, the mock DLL's Lua echo and error forwarding, and the bridge's test mutex contract.
+`npm run test:mock-bridge` runs `tests/mock-bridge/`, booting the real MCP Server against a separate Bridge Service on a mock DLL through `tests/mock-bridge/global-setup.ts`. `npm run test:mock-bridge:stdio` runs the same files over stdio. The bridge publishes its OS-assigned loopback port to a fresh shutdown URL file and uses its own DLL pipe and test mutex, ignoring inherited real-game bindings. This tier needs no game. It covers the checks that depend on controlled data: exact catalog counts and costs from the fixture database, the mock DLL's Lua echo and error forwarding, and the bridge's test mutex contract.
 
 `npm run test:real` (HTTP) and `npm run test:stdio` run `tests/real/` against a [private headless game](#real-tier-tests-with-a-private-headless-game). Over HTTP the tests are clients of the run's MCP Server. Over stdio each test file starts its own source MCP Server child, which connects to the same game, and closes it before the next file.
 
@@ -92,15 +86,15 @@ A run goes through these steps:
 
 The first run after the game inputs change builds the game data. In the December 2026 verification, this added 42 seconds; later runs reused the data and took 15 to 46 seconds for a selected file, including service builds and teardown.
 
-A passing run removes only its own `temp/instances/<id>/data` folder. A failing run keeps the store and prints the instance path. Both keep logs, private saves and native diagnostics.
+Each run keeps its logs, private saves and native diagnostics under `temp/instances/<id>`. A passing run also removes its `data` folder, which holds the knowledge store. A failing run keeps the store and prints the instance path.
 
 Plain Vitest with `USE_MOCK=false` refuses to start without the private launch environment, so it never connects to configured or default ports.
 
 `scripts/tests/real-tier-mcp.ts` holds the shared helpers: `realTierRun()` returns the run's validated endpoints, `connectMcp()` connects a client over the run's transport and waits for the game, and `lua()` runs Lua through the `lua-executor` tool. MCP tests use the `mcpClient` from `tests/setup.ts`, which is already connected to the test game.
 
-The real tier covers what a headless game can do. Desktop diplomacy panels, chat and transcript screens and deal screen conversations need the desktop UI, so they have no real-tier tests. Their mock tests and Lua fixtures, such as `scripts/tests/mcp-deal-gameplay.lua`, stay as they are. The Vox Agents `test:game` tier detects and stops the desktop game, so it needs exclusive use of the desktop and never runs unattended.
+The real tier covers what a headless game can do. Desktop diplomacy panels, chat and transcript screens and deal screen conversations need the desktop UI, so they have no real-tier tests, only mock tests and Lua fixtures such as `scripts/tests/mcp-deal-gameplay.lua`. The Vox Agents `test:game` tier launches and kills desktop Civilization V, so it needs exclusive use of the desktop and never runs unattended.
 
-In Sloth, use the cleared patterns for these commands. A file slot takes a path in your copy, from the repository root or absolute:
+In Sloth, use the cleared patterns for these commands:
 
 | Pattern | Runs |
 | --- | --- |
@@ -111,7 +105,7 @@ In Sloth, use the cleared patterns for these commands. A file slot takes a path 
 | `mcp-mock-bridge-stdio`, `mcp-mock-bridge-stdio-file` | `npm.cmd run test:mock-bridge:stdio -w mcp-server` |
 | `vd-real-tier-check` | `node scripts/tests/real-tier-check.mjs`, described below |
 
-For example, `sloth run mcp-real-file --slot file=mcp-server/tests/real/client.test.ts`.
+For example, `sloth run mcp-real-file --slot file=mcp-server/tests/real/client.test.ts`. The real-tier patterns call `scripts/tests/real-tier.mjs` directly, as the npm scripts do, and take a file path from the repository root or absolute. Give the mock-bridge file patterns an absolute path.
 
 `node scripts/tests/real-tier-check.mjs` verifies the real tiers end to end. It holds ports 4000 and 5000 with its own listeners, or records their existing owners without connecting. It runs all three suites, one selected file for each and a deliberately failing run. It then checks file selection, failure reporting, process exit, private store cleanup and preservation of the default listeners.
 
@@ -121,11 +115,11 @@ Each Vox Agents test script sets `TEST_TIER` for the tier it targets, so `npm te
 
 | Tier | Command | Notes |
 | --- | --- | --- |
-| **Mock** | `npm test` or `npm run test:mock` | The default tier in `tests/mock/**`, with the MCP client replaced at the client seam. Tests run in-process, except the Archivist CLI test, which runs the source CLI as a child process against temp fixtures. Telepathist coverage lives under `tests/mock/telepathist` and skips when recorded telemetry is unavailable. |
+| **Mock** | `npm test` or `npm run test:mock` | The default tier in `tests/mock/**`, with the MCP client replaced at the client seam. Tests run in-process, apart from those that launch fixture processes through `tests/helpers/launch-mock-fixture.mjs`, such as the Archivist source CLI tests. Telepathist coverage lives under `tests/mock/telepathist`; some of it skips unless a recorded telemetry database is in `vox-agents/telemetry/upload/`. |
 | **Real** | `npm run test:real` | **Not wired.** `tests/real/` does not exist, and the script runs with `--passWithNoTests`, so it is a clean no-op. It does not start a game. |
-| **Game** | `npm run test:game` | The live Civilization V tier in `tests/live/game/**`. It needs Windows and Civ V, uses one worker (`maxWorkers: 1`) with long timeouts, and is excluded from the default suite. |
+| **Game** | `npm run test:game` | The live Civilization V tier in `tests/live/game/**`. It needs Windows and Civ V, uses one worker (`maxWorkers: 1`) with long timeouts, and is excluded from the default suite. Close Civ V before starting it: the tier refuses to run beside a running game, but its cleanup still kills that game. |
 | **OBS** | `npm run test:obs` | The live OBS tier in `tests/live/obs/**`. It needs OBS Studio with its WebSocket server, and is excluded from the default suite. |
-| **Claude Code** | `npm run test:claude-code` | The live Claude Code tier in `tests/live/claude-code/**`. A short run against the real CLI checks that tools are called natively, their results reach the model, and one query spans the run. It needs a logged-in Claude Code CLI, uses a little subscription usage, and is excluded from the default suite. Rerun it after upgrading the Agent SDK or the Claude Code provider. |
+| **Claude Code** | `npm run test:claude-code` | The live Claude Code tier in `tests/live/claude-code/**`. Short runs against the real CLI check that tools are called natively, their results reach the model, one query spans a run, and a second session reads the shared opening from the prompt cache. It needs a logged-in Claude Code CLI, uses a little subscription usage, and is excluded from the default suite. Rerun it after upgrading the Agent SDK or the Claude Code provider. |
 | **Newspaper browser** | `npm run test:newspaper:browser` | Opt-in tests in `tests/browser/newspaper/**` for reader layout, replay controls, and image export. See [renderer testing](vox-agents/newspaper/reader/renderer.md#run-the-tests) for setup. |
 
 Run the newspaper browser tier from the repository root. Root `npm run test:all` and mock coverage use the default mock tier for Vox Agents.
@@ -136,9 +130,39 @@ Only the resolved `mock` tier uses the Node socket guard and blocks unfaked chil
 
 The browser tier uses installed Edge or Chrome to render built assets from a loopback fixture host. The Pictogram Bulletin test checks page requests against that host. Page request interception cannot measure browser or operating-system background traffic.
 
+### Vox agents UI: a suite of its own
+
+`vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. Tests under `tests/mock/**` mirror the app: the API client, stores, composables, router, presentation helpers, utilities, views, and components for chat, config, deals, logging, sessions, telemetry and shared widgets.
+
+Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Agents UI](vox-agents/ui.md).
+
+### Lua test scripts
+
+The standalone Lua tests run outside Vitest. After the [Lua 5.1 interpreter](distribution/setup.md#lua-51-interpreter) is installed, run them from the repository root:
+
+```bash
+lua51 scripts/tests/newspaper-reader.lua
+lua51 scripts/tests/mcp-player-opinions.lua
+lua51 scripts/tests/mcp-player-options.lua
+lua51 scripts/tests/mcp-player-summary.lua
+lua51 scripts/tests/mcp-player-summary-quests.lua
+lua51 scripts/tests/mcp-deal-gameplay.lua
+lua51 scripts/tests/start-game-settings.lua
+```
+
+## Headless game checks
+
+These checks run outside Vitest. Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources require exclusive access. Do not run two builds of the same configuration in one checkout. Keep Sloth jobs sequential in one copy. The isolated headless check owns its concurrent launches.
+
 ### Complete candidate Duel
 
-In a separate Windows checkout with the installed inputs described below, build the candidate with `sloth run vd-build-release`. After it finishes, run `node scripts/tests/isolated-duel.mjs` from the root with the game slot. Allow more than an hour including cleanup. It plays once to victory with two built-in AIs, Prince rules and native tactics, Quick Continents Duel, no city-states and map/sync seeds 12345/67890.
+In a separate Windows checkout with the installed inputs described below, build the candidate with `sloth run vd-build-release`. After it finishes, run `node scripts/tests/isolated-duel.mjs` from the root. In Sloth, no pattern is cleared for this command, so ask for a job and say in the reason that it needs the game slot:
+
+```sh
+sloth run --command "node scripts/tests/isolated-duel.mjs" --reason "Needs the game slot for one complete Duel"
+```
+
+Allow more than an hour including cleanup. It plays once to victory with two built-in AIs, Prince rules and native tactics, Quick Continents Duel, no city-states and map/sync seeds 12345/67890.
 
 The command prints the launcher log and archive paths. Success requires a zero launcher exit within an hour, one server launch across the retained logs and a fresh victory summary with matching Release fingerprints and seeds. Report any changed inputs outside this run, such as installed SQL, Lua or desktop UI files. The check uses installed mod data and never deploys candidate assets.
 
@@ -164,8 +188,6 @@ After the same Release build, run **`sloth run vd-isolated-inference`** in a wor
 The local Windows machine also needs a DirectML GPU, Git Bash, CMake, the sibling VDRL checkout with its [simulator toolchain and Python export dependencies](../../../vox-deorum-rl/docs/clients/inference.md#stage-for-vp64), and the shared headers, Python packages and DirectML DLLs under `F:/vox-deorum/vox-deorum-rl/build/vp64-runtime`.
 
 The check builds the scorer and runtime targets in the worker copy, exports a tiny synthetic policy and stages it beside the Release server. Each Duel stops at the first scorer ready line in `TacticalInference.log` (four-minute startup limit per launch). Three launches expect width eight with `beamSelection=quality` when the package is left alone, `beamSelection=quality-diversity` with an explicit width-eight override, then `beamSelection=quality` when that override also sets `tacticalBeamSelection`. The check removes its temporary package and configs without deploying.
-
-Checks that edit installed texts or databases, use the desktop game, or share experiment folders or other exclusive resources still require exclusive access. Do not run two builds in the same checkout. Keep Sloth jobs sequential in one copy. The combined check owns its concurrent launches.
 
 ### Game data comparison
 
@@ -199,34 +221,14 @@ npm run --silent gamedata -w vox-agents -- --fingerprint
 
 On success this prints only the SHA-256 input fingerprint, without creating an output folder or running the server. Missing or invalid inputs fail with diagnostics and exit code 1. It reads the Release server from `temp/vp64/release/bin`, like the builds above and Windows headless games, so the fingerprint names the build folder `temp/gamedata/<fingerprint>` a headless game would use. When `VD_BUILD_DIR` is set, as for the [Linux export](distribution/linux.md), it reads `release/bin` under that folder instead and describes the export's build. When `VD_GAMEDATA_MODS` is set, it describes the listed mods without opening the activation database, so with the same value it matches the build `npm run package:linux` ships.
 
-### Vox agents UI: a suite of its own
-
-`vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. Tests under `tests/mock/**` mirror the app: API clients, stores, composables, views, and components for chat, deals, logging, sessions, and telemetry.
-
-Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Agents UI](vox-agents/ui.md).
-
-### Lua test scripts
-
-The standalone Lua tests run outside Vitest. After the [Lua 5.1 interpreter](distribution/setup.md#lua-51-interpreter) is installed, run them from the repository root:
-
-```bash
-lua51 scripts/tests/newspaper-reader.lua
-lua51 scripts/tests/mcp-player-opinions.lua
-lua51 scripts/tests/mcp-player-options.lua
-lua51 scripts/tests/mcp-player-summary.lua
-lua51 scripts/tests/mcp-player-summary-quests.lua
-lua51 scripts/tests/mcp-deal-gameplay.lua
-lua51 scripts/tests/start-game-settings.lua
-```
-
 ## Before you submit
 
-Nothing checks this for you, so run it yourself:
+Nothing is enforced for you: neither of this repository's two GitHub Actions workflows, `.github/workflows/release.yml` and `generate-docs.yml`, runs tests or reacts to a pull request, so nothing blocks a merge if the suites fail. Run these by hand before you push:
 
 1. `npm run build:all` from the repo root. This also builds `vox-agents/ui`, since the vox-agents build recurses into it.
 2. `npm run test:all` from the repo root. For changes to newspaper layout, browser interactions, or export, also run the newspaper browser suite.
 3. `npm run lint:all` from the repo root. Each of `bridge-service`, `mcp-server`, and `vox-agents` defines its own `lint` script over `src`. The UI has no lint script; use its `type-check` instead.
-4. **For C++ changes:** from `civ5-dll`, run `.\build_vd.cmd` and `.\build_vd.cmd --release`. The [VD workflow](../../civ5-dll/.github/workflows/build_vd.yml) checks narrowing conversions, builds the x64 gamecore and standalone server, and verifies that the standalone server rejects live connections. For gameplay smoke tests, [supply a private database copy](civ5-dll/building.md).
+4. **For C++ changes:** from `civ5-dll`, run `.\build_vd.cmd` and `.\build_vd.cmd --release`. The DLL repository's [VD workflow](../../civ5-dll/.github/workflows/build_vd.yml) checks narrowing conversions, builds the x64 gamecore and standalone server, and verifies that the standalone server rejects live connections. For gameplay smoke tests, set `C5_RELEASE_TEST_DB` to a private database copy ([building](civ5-dll/building.md)).
 
 Each workspace also has a `type-check` script if you want the TypeScript check without a full build.
 
@@ -235,18 +237,7 @@ Each workspace also has a `type-check` script if you want the TypeScript check w
 These hold across all four suites:
 
 - Test files live in the project's `tests/` directory with a `.test.ts` extension, and **mirror the source structure** so a module and its test are easy to pair.
-- Shared setup lives in `tests/setup.ts`: the mock server, the MCP client, or whatever the suite has in common.
+- Shared setup (the mock server, the MCP client, or whatever the suite has in common) is in the setup files each `vitest.config.ts` names, usually `tests/setup.ts`. The MCP Server's mock tiers use `tests/mock.setup.ts` and `tests/mock-bridge/setup.ts`.
 - Use nested `describe` blocks and the `"should …"` naming convention for test names.
-- Test through the public seam (the MCP client, the HTTP endpoint, the mock DLL) rather than calling internals. This survives refactors and catches the bugs an agent would actually hit.
-- Production code uses the Winston logger only. `console.log/error/warn` is acceptable **in tests** but never in shipped code.
 
 Each component's `AGENTS.md` carries the binding, directory-specific rules. Read it before writing tests in that workspace.
-
-## What isn't unit-tested
-
-The C++ DLL and the in-game Lua mod aren't covered by these suites.
-
-- The **DLL** is verified by compiling it and by running the game with the debug build attached. Its connection service is exercised end to end whenever the stack runs against a real game.
-- The **mod** is validated in-game: enabling it, generating a world, and confirming the events and UI hooks fire.
-
-The mock-DLL path in the bridge tests is what lets the Node.js side cover the IPC contract without any of that.
