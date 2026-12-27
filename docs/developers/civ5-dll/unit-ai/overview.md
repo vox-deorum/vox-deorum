@@ -79,3 +79,4 @@ Tactical and Homeland AI rebuild separate `m_CurrentTurnUnits` lists. Army membe
 | Aircraft control and coordinated air attacks | [Conventional air operations](tactics/air.md), [air search](simulation/air.md) |
 | Tactical flavor resolution and score effects | [Flavors](flavors/overview.md), [flavor scoring](flavors/scoring.md) |
 | Routes, reachable plots, or movement risk | [Pathfinding](pathfinding.md) |
+| Tactical AI problems not fixed yet | [Known issues](known-issues.md) |
