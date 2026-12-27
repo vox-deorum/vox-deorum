@@ -57,7 +57,7 @@ The request weight combines the operation base value, offense flavor, operation 
 
 `CvMilitaryAI::GetUnitTypeForArmy` scans all armies' free required slots, tries each primary role before its secondary role, and favors the army with the fewest open required slots. `RecommendUnit` resolves the selected role to a trainable unit, but the candidate does not retain the army or slot identity.
 
-Its initial weight combines the army base value and offense flavor. Suitability also applies the operation-unit bonus and current operation skip pressure. The normal queue's muster check can leave the request in `PRE`, the precheck state, without reaching suitability; hurry evaluation skips that gate but retains the suitability bonuses.
+Its initial weight combines the army base value and offense flavor. In the normal queue, the request shares the operation request's muster check and `CheckUnitBuildSanity(..., true, ...)` call, so combat candidates can receive the operation-unit bonus and skip pressure. Hurry evaluation skips the muster check and passes `bForOperation=false`, so it receives neither. A failed normal-queue muster check can leave the request in `PRE` without reaching suitability.
 
 ## Hard gates
 
@@ -80,7 +80,7 @@ The shared [candidate gates](overview.md#shared-candidate-gates) cover trainabil
 | Force shortage | Rewards shortages in land, naval, and explorer strength. |
 | Role balance | Baseline rules cover carrier need, explorer shortfall, bomber and fighter balance, anti-air need, and barbarian strategy flags. The optional `MOD_AI_UNIT_PRODUCTION` block is off by default and adds need and enough states for several combat roles. |
 | Threat and mission | Uses war domain, city threat, garrison demand, air balance, barbarian pressure, and operation context. City threat favors combat candidates and penalizes noncombat candidates during war. |
-| City feasibility | Adjusts for construction time, maintenance, resources, deployment space, naval access, and available upgrades. |
+| City feasibility | Adjusts for maintenance, resources, deployment space, naval access, and available upgrades. Construction time is applied later by duration reweighting. |
 
 Both request weights read offense flavor through `GetPersonalityAndGrandStrategy`. With Vox Deorum custom flavors active, that call omits the active grand-strategy modifier.
 

@@ -23,7 +23,7 @@ flowchart LR
     I -->|no| U[[Create and initialize unit]]
 ```
 
-`CvEconomicAI::CanWithdrawMoneyForPurchase` grants gold permission after higher-priority savings reservations. It does not spend gold. `CvUnitProductionAI::CheckUnitBuildSanity` applies strategy rules and, in purchase mode, a purchase precheck in the yield the caller names (gold by default). `CvCity::IsCanPurchase` validates the specific unit and yield; `CvCity::PurchaseUnit` rechecks it, finds placement before payment, creates and initializes an immediate-purchase unit, spends the currency, and updates cooldowns. Immediate gold and faith purchases fire the city-trained hook with their purchase reason. Gold investments record investment state instead.
+`CvEconomicAI::CanWithdrawMoneyForPurchase` grants gold permission after subtracting other reserved requests that sort ahead of the target, including earlier equal-priority requests. It does not spend gold. `CvUnitProductionAI::CheckUnitBuildSanity` applies strategy rules and, in purchase mode, a purchase precheck in the yield the caller names (gold by default). `CvCity::IsCanPurchase` validates the specific unit and yield; `CvCity::PurchaseUnit` rechecks it and, for an immediate purchase, creates the unit before taking payment, so a unit that cannot be placed costs nothing. A gold purchase then fires the `CityTrained` hook, sets the cooldown, and spends the gold. A faith purchase sets its cooldowns, fires the hook, sets the unit's religion, and spends the faith. Gold investments record investment state instead of creating a unit.
 
 Purchased units receive the applicable experience and damage rules and normally lose movement for the turn, unless the unit entry permits post-purchase movement. Faith purchases also initialize unit religion and update faith-purchased Great Person counters.
 
@@ -36,7 +36,7 @@ Routes run in this order: Economic AI, Military AI, Religion AI, City AI, then T
 | Ordinary hurry | `CvEconomicAI::DoHurry` ranks each eligible city's leading flavor-weighted candidate and special diplomat candidates. | Gold. It keeps a game-speed and era-adjusted treasury cushion and respects savings requests. |
 | Final operation slot | `CvMilitaryAI::MakeEmergencyPurchases` fills the only remaining uncommitted slot in a recruiting persistent operation. | The military helper tries gold when permitted, then faith when no gold unit was obtained. |
 | City operation or army need | `CvCity::CheckForOperationUnits` selects a role through `CvUnitProductionAI::RecommendUnit`. | Gold. A suitable production candidate can replace a purchase candidate when training finishes soon. |
-| Tactical defense | `CvTacticalAI::PlotEmergencyPurchases` responds to a threatened land zone or besieged city. | The military helper chooses a ranged unit for an ungarrisoned city when appropriate, otherwise a defensive unit, then tries gold and faith. |
+| Tactical defense | `CvTacticalAI::PlotEmergencyPurchases` responds to a threatened land zone or besieged city. | The military helper chooses a ranged unit for an ungarrisoned city. For a garrisoned city it chooses `UNITAI_COUNTER` (two rolls in five) or `UNITAI_DEFENSE`, and always `UNITAI_DEFENSE` with `MOD_AI_UNIT_PRODUCTION`; with `MOD_BALANCE_PURCHASED_UNIT_DAMAGE`, a garrisoned city that has lost more than half its health gets none. The helper tries gold, then faith. No units are bought this way while `MOD_BALANCE_UNIT_INVESTMENTS` is active. |
 | Religious priority | `CvReligionAI::DoFaithPurchases` and `DoFaithPurchasesInCities` prioritize religious units, Great People, buildings, and eligible leftover units. | Faith. Higher-priority choices may reserve faith for a later turn. |
 | Religious defense | `CvReligionAI::DoReligionDefenseInCities` reacts to a nearby foreign prophet. | Faith purchases an inquisitor in a city with the chosen religion. |
 
@@ -46,7 +46,7 @@ Direct military paths start from a required [UnitAI role](concepts.md#unitai-rol
 
 ## Savings and investment
 
-Economic AI stores one savings request per purchase type. A newer request for that type replaces the previous one. Gold permission subtracts higher-priority reserved amounts before testing the caller's cost.
+Economic AI stores one savings request per purchase type. A newer request for that type replaces the previous one. Gold permission subtracts reserved amounts for other requests that sort ahead of the target, including earlier equal-priority requests, before testing the caller's cost.
 
 | Request | Priority | Reserved amount |
 | --- | --- | --- |
@@ -57,9 +57,9 @@ Economic AI stores one savings request per purchase type. A newer request for th
 | Unit | 500 | None |
 | Unit upgrade | 500 plus 100 per military-training-flavor point; at war the flavor counts fifty-fold | First deferred [upgrade price](upgrade.md#ranking-and-reservation) |
 
-Unit and defensive-building requests set priority but reserve no gold. Trade, tile, gift, and upgrade requests do reserve it. `DoHurry` also requires gold above twice the total reserved amount, excluding the zero-reservation categories. A wartime upgrade request with a positive military-training flavor outranks every other request in the table; a zero flavor ties the ordinary unit request.
+Unit and defensive-building requests set priority but reserve no gold. Trade, tile, gift, and upgrade requests do reserve it. `DoHurry` also requires gold above twice the total reserved amount, excluding the zero-reservation categories. An upgrade request with a positive military-training flavor has priority above 500, so it outranks the ordinary unit request even in peace; at war the flavor counts fifty-fold. A zero flavor ties the ordinary unit request, while a dynamically scored tile purchase or a high-priority gift request can rank higher.
 
-An **investment** spends gold and records city unit-class investment state instead of creating a unit. Economic AI uses it for spaceship-project units and, when `MOD_BALANCE_UNIT_INVESTMENTS` is active, ordinary units. It skips the execution-time `IsCanPurchase` recheck and the city-trained hook. Some direct routes can add the invested unit to the production queue. Successful operation and settler purchases reset their respective skip counters.
+An **investment** spends gold and records city unit-class investment state instead of creating a unit. Economic AI uses it for spaceship-project units and, when `MOD_BALANCE_UNIT_INVESTMENTS` is active, ordinary units. The AI investment branches bypass `PurchaseUnit`, so they skip its execution-time `IsCanPurchase` recheck and the city-trained hook; city operation routes still test `IsCanPurchase` before investing. Some direct routes can add the invested unit to the production queue. Immediate operation and settler purchases reset their respective skip counters; investments do not.
 
 ## Faith priority and legality
 
@@ -98,11 +98,11 @@ Leftover spending skips cities in resistance or under siege. It ranks the others
 
 ### Legality
 
-The generic unit branch requires positive player gold income and supply capacity. Every non-puppet city must share the purchase city's majority religion. It excludes missionaries and inquisitors, which use dedicated demand, as well as special units and units without a positive base faith cost. Beyond an operation or army need, it buys only while the player has at most five existing units whose current UnitAI matches the candidate's default UnitAI role, not counting units in training, or 50 when a player trait allows faith purchases of naval units.
+The generic unit branch requires positive player gold income and no units out of supply. Every non-puppet city must share the purchase city's majority religion. It excludes missionaries and inquisitors, which use dedicated demand, as well as special units and units without a positive base faith cost. Beyond an operation or army need, it buys only while the player has at most five existing units whose current UnitAI matches the candidate's default UnitAI role, not counting units in training, or 50 when a player trait allows faith purchases of naval units.
 
 | Legality layer | Gold | Faith |
 | --- | --- | --- |
-| City and placement | Valid city state, placement, and trainability are required. | The same evaluation applies, with the applicable faith-building exception for puppets. |
+| City and placement | The city's condition (puppet, resistance, razing), unit placement, and trainability are checked. | The same evaluation applies, with the applicable faith-building exception for puppets. |
 | Unlocks | Normal unit, resource, instance-limit, and required-building checks apply. | Religion, belief, policy, era, domain, and trait rules apply. Air units need their specific faith route; naval units need the applicable trait route. |
 | Currency and cooldown | Treasury gold and local combat or civilian cooldowns apply. | Faith and global or local faith cooldowns apply, including local combat and civilian tracking. |
 

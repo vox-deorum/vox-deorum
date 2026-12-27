@@ -63,7 +63,7 @@ Cities with population four or less reject the candidate. The matching priority 
 
 Economic AI supplies ordinary messenger demand through `ECONOMICAISTRATEGY_NEED_DIPLOMATS` and `ECONOMICAISTRATEGY_NEED_DIPLOMATS_CRITICAL`. The player must know a valid city-state target, and the city plot must not contain a messenger. The cap counts every `UNITAI_MESSENGER`, including units training.
 
-Promotion-provided influence receives a twofold or threefold need multiplier, plus the paper-alliance bonus when it applies. The generic messenger bonus and a diplomat-trait bonus also raise the score. Great Diplomats follow separate production and action paths.
+`ECONOMICAISTRATEGY_NEED_DIPLOMATS` doubles promotion-provided influence, and `ECONOMICAISTRATEGY_NEED_DIPLOMATS_CRITICAL` triples it. Paper supplied by city-state alliances doubles the result again. The generic messenger bonus and a diplomat-trait bonus also raise the score. Great Diplomats follow separate production and action paths.
 
 ### Archaeologist demand
 
