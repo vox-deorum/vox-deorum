@@ -12,13 +12,13 @@ Operation state and the current turn target control army behavior; [zone posture
 | --- | --- | --- | --- |
 | No reachable step path | `PlotArmyMovesCombat` | Record `AI_ABORT_LOST_PATH` for the operation. | None |
 | Turn waypoint too dangerous while moving to destination | `PlotArmyMovesCombat` | Record `AI_ABORT_TOO_DANGEROUS` for the operation. | None |
-| Enemy units can attack an army on ordinary movement | `CheckForEnemiesNearArmy`, called by `PlotArmyMovesCombat` | Fight with the army and nearby friendly attackers, as described in [army contact](engagements.md#army-contact). A fight holds the army at its center of mass this turn; a vetoed fight lets the operation continue. Prepared combat armies never reach this routine when the operational loop and `march.enabled` are on. | Medium |
+| Enemy units can attack an army on ordinary movement | `CheckForEnemiesNearArmy`, called by `PlotArmyMovesCombat` | Fight with the army and nearby friendly attackers, as described in [army contact](engagements.md#army-contact). A fight holds the army at its center of mass this turn; a vetoed fight lets the operation continue. | Medium |
 | Gather, advance, or hold formation | `ExecuteGatherMoves` → `PositionUnitsAroundTarget` | Move formation members toward the muster point, operation target, or current turn target, subject to reachable-plot and danger checks. | Initial simulation: Low. Subsequent positioning does not simulate. |
-| Unprocessed army member still in danger | `PositionUnitsAroundTarget` | Try to move the member to a safe healing plot or, failing that, the safest reachable plot. Finish its turn. | No new combat simulation |
+| Army member left unprocessed after positioning | `PositionUnitsAroundTarget` | A member in danger (danger above its heal rate, or a noncombatant without a defender) first tries to move to a safe healing plot or, failing that, the safest reachable plot. Every such member then finishes its turn. | No new combat simulation |
 | Pre-move army maintenance | `CvArmyAI::UpdateCheckpointTurnsAndRemoveBadUnits` | Release members that are unfit to continue before moving the army. | None |
 | Escort replacement | `SwitchEscort` | Remove the blocked escort from the army and add a suitable unassigned defender from the plot to its slot; nothing restores the old escort. | None |
 
-`CvArmyAI::RemoveUnit` can return a surviving, movable member to the current-turn independent-unit pool. It receives posture work only if its zone has not already been processed. [Military organization](../operations/organization.md#membership-and-release) lists the removal triggers and operation effects.
+`CvArmyAI::RemoveUnit` can return a surviving, movable member to the current-turn independent-unit pool. With the loop off, it receives posture work only if its zone has not already been processed. [Military organization](../operations/organization.md#membership-and-release) lists the removal triggers and operation effects.
 
 ## Tactical reinforcement
 
@@ -41,7 +41,7 @@ flowchart TD
 | --- | --- |
 | City and withdrawal | The destination must have a city and must not be withdrawing. |
 | Another team's city | The zone must contain enemies. |
-| Zone dominance | A zone dominant in both overall and ranged strength is skipped unless it lacks melee strength; in that case ranged recruits are excluded. |
+| Zone dominance | A zone dominant in both overall and ranged strength is skipped unless it lacks melee strength; in that case ranged recruits are excluded. Ranged dominance here needs more than twice the enemy's ranged strength, and the ranged and melee tests read land strength even in water zones. |
 | Enemy-dominated zone | An enemy-dominated zone also needs a neighboring zone owned by the player. |
 
 | Recruitment rule | Effect |
@@ -71,7 +71,7 @@ Army gathering and movement use this same positioning routine with the Gather in
 
 `PlotWithdrawMoves` runs during the zone loop for each Withdraw zone that extracted a target. It does not search: each unit takes its own path move.
 
-The operational [Withdraw command](../commands/withdrawal.md#withdraw-search) is separate. It runs the loop's `PositionUnitsAroundTarget` with the `Withdraw` purpose and retreat scoring, then adds path moves for exposed recruits.
+The operational [Withdraw command](../commands/withdrawal.md#withdraw-search) is separate. It runs the loop's `PositionUnitsAroundTarget` with the `Withdraw` purpose: a search with retreat scoring, then a path move attempt for each recruit that the search left unprocessed or on its starting plot with movement left. After a successful search, a processed recruit on a plot with no danger stays there.
 
 | Step | Rule |
 | --- | --- |

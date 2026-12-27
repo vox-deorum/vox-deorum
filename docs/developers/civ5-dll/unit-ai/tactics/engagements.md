@@ -2,7 +2,7 @@
 
 A **search engagement** is one call to the [coordinated combat search](../simulation/overview.md#coordinated-combat-search) with a list of units, a target plot, and an aggression level. Tactical AI never plans all of its units together. Each engagement starts from a target that one pass has already chosen, and only the units that pass collected for that target take part. Later passes can reuse units that still have movement and remain unprocessed; processed or exhausted units are unavailable.
 
-This page covers shared searches and the zone attack and reinforcement routines used when the loop is off. Their callers and recruitment rules live in `CvTacticalAI.cpp`. For the default scheduler, see [command recruitment](../commands/recruitment.md) and [execution](../commands/execution.md); the [tactics overview](overview.md) shows the full turn order.
+This page covers shared searches and the zone attack and reinforcement routines used when the loop is off. Their callers and recruitment rules live in `CvTacticalAI.cpp`, and Homeland AI's opportunity attacks in `CvHomelandAI.cpp`. For the default scheduler, see [command recruitment](../commands/recruitment.md) and [execution](../commands/execution.md); the [tactics overview](overview.md) shows the full turn order.
 
 ## When an engagement runs
 
@@ -11,7 +11,7 @@ This page covers shared searches and the zone attack and reinforcement routines 
 | Zone unit attack (`ExecuteDestroyEnemyUnits`) | A posture routine picks the next enemy unit from its [zone targets](targets-and-postures.md#zone-targets) that has not been tried at this aggression yet. Cities in range fire first, and a kill ends the attack. The search runs only if [striking-distance recruitment](#who-a-zone-attack-recruits) finds a unit and the recruits are expected to deal damage. | Striking-distance recruits. | From the [posture](targets-and-postures.md#postures-and-local-combat). |
 | City capture (`ExecuteCaptureCityMoves`) | A posture routine tries each enemy city target. It skips a city when each of its land and water zones is either missing, or enemy-dominated while the city is not in danger of falling; when the recruits cannot bring it down within 13 turns of its healing; or when the city is down to its last hit point and no recruit is a melee unit to take it. | Striking-distance recruits for the city plot. | Medium with up to two non-ranged recruits, High with more. |
 | [Army contact](#army-contact) (`CheckForEnemiesNearArmy`) | Enemy units can attack an operation army on ordinary movement in `PlotArmyMovesCombat`. Prepared combat armies never reach it when the operational loop and `march.enabled` are on. | The contact group: army members and our units that can attack the threatening enemies. | Medium |
-| Positioning (`PositionUnitsAroundTarget`) | Army gathering, zone reinforcement, and barbarian camp clearing. Reinforcement runs only when the zone would hold at least two friendly units. | The caller's own unit list. | Low |
+| Positioning (`PositionUnitsAroundTarget`) | Army gathering, zone reinforcement, and, with the loop off, clearing barbarian camps. Reinforcement runs only when the zone would hold at least two friendly units. | The caller's own unit list. | Low |
 | Barbarian attack | The [barbarian ladder](overview.md#barbarian-priorities) uses the zone unit attack and city capture paths. | Striking-distance recruits. | Braveheart for unit attacks. City capture keeps its melee-count rule. |
 | Ranged opportunity | Many passes, described in [ranged opportunity searches](#ranged-opportunity-searches). | One unit. | Low |
 
@@ -26,9 +26,11 @@ This page covers shared searches and the zone attack and reinforcement routines 
   - A ranged unit can strike from where it stands, or reach a plot in range this turn without embarking. It must also be expected to deal meaningful damage, or it is left out.
   - A melee unit can get adjacent this turn.
   - A civilian support unit, such as a Great General, can get within two plots this turn.
-- A melee or support unit within two plots of the target joins even when it cannot act, so the search can move it out of the way.
+- A melee or support unit within two plots of the target joins even when it cannot act, so the search can move it out of the way. A ranged unit that close skips the reach test but must still pass the damage check.
 
-The search keeps at most 19 of the recruits with air search on (the default), counting each aircraft group once, or 13 with it off, and blocks the rest; see [participant limits](../simulation/overview.md#search-procedure). Blocked and unused units stay available to later passes.
+With air search on, `ExecuteAttackWithUnits` adds more units to the search: the fighters from [sweep recruitment](air.md#sweep-quota), and each ship carrying one of the participating aircraft that can still act, so it can sail before the launch.
+
+The search keeps at most 19 of these units with air search on (the default), counting each aircraft group once, or 13 with it off, and blocks the rest; see [participant limits](../simulation/overview.md#search-procedure). Blocked and unused units stay available to later passes.
 
 ### Expected damage
 
@@ -142,6 +144,6 @@ It runs without first checking that an enemy is in range, so many calls find not
 | Safety and healing | A retreating ranged unit, and a fast unit firing before it flees to heal. | Off, keeping the moves it needs to flee. |
 | Escort, blockade, and trade plunder | A naval escort beside an embarked unit, a blockading ship, and a trade raider after their moves. | Off for escorts and raiders, allowed for blockades. |
 | Cover | A defender pinned in place to shield a retreating unit. | Off |
-| Barbarians | Camp defenders and roaming units. | Off for camp defenders, allowed for roaming. |
+| Barbarians | Camp defenders and roaming ships. Roaming land units take no opportunity shot. | Off for camp defenders, allowed for roaming ships. |
 
 The search uses Low aggression and the `RangedOpportunity` search intent for [flavor defaults](../flavors/overview.md).

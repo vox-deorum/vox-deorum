@@ -21,7 +21,7 @@ A **tactical target** is a plot worth acting on this turn. `FindTacticalTargets`
 The list is then ordered:
 
 1. Each enemy unit target gains 1 for every friendly combat unit within three plots in its domain, and 5 minus its distance to our nearest city when that is positive.
-2. All targets are sorted by target score, highest first. Equal scores keep map scan order, which follows plot index.
+2. All targets are sorted by target score, highest first. Equal scores keep the order in which they were listed: map scan order, which follows plot index, then the blockade points.
 3. Walking the sorted list, an enemy unit target is dropped when an enemy unit target already kept in the same domain, with an equal or higher score, lies within two plots. Targets within three plots of one of our cities are never dropped. A search around the kept target already covers its neighbors.
 
 Enemy unit targets score only a little above 50, so map order often decides which of them comes first. The score does not consider a target's health, its value, or the damage our units could deal to it.
@@ -34,7 +34,7 @@ Posture routines walk this list one target type at a time, so enemy units and ci
 
 ## Postures and local combat
 
-Tactical AI refreshes a **posture**, a current-turn strategy for each dominance zone, then processes zones in [zone order](#zone-order). Territory, overall and ranged dominance, melee balance, and city danger choose the posture; water zones use naval strengths. After extracting the [zone's targets](#zone-targets), `ProcessDominanceZones` dispatches the posture routine that selects the local work and aggression passed to the [tactical simulation](../simulation/overview.md#entry-points-and-aggression).
+Tactical AI refreshes a **posture**, a current-turn strategy for each dominance zone, then processes zones in [zone order](#zone-order). Territory, overall and ranged dominance, melee balance, and city danger choose the posture. Overall dominance adds land and naval strength together. Water zones judge ranged dominance and the "ranged-heavy" condition by naval strength, but where a row asks only whether enemy melee is stronger, the code reads land melee strength there too. After extracting the [zone's targets](#zone-targets), `ProcessDominanceZones` dispatches the posture routine that selects the local work and aggression passed to the [tactical simulation](../simulation/overview.md#entry-points-and-aggression).
 
 | Territory | Dominance and local condition | Posture |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Tactical AI refreshes a **posture**, a current-turn strategy for each dominance 
 
 Each step is a separate search around its own target plot, taken in [target order](#zone-targets). Units that remain movable and unprocessed can join later steps, including after partial use. A unit target can also be settled by city fire alone before any search runs. The search can attack any enemy in its area, cities included, so the order decides which target gets first claim on units, not which damage is valued. The city-capture rule is independent of posture: `ExecuteCaptureCityMoves` uses Medium with up to two non-ranged recruits and High with more. Civilian support units, such as Great Generals on field command, count toward that number.
 
-Nearby army members affect the friendly strength used to calculate a zone's posture, and the zone attack and city capture paths never recruit them. Reinforcement positioning, including Hedgehog's early call, does not check Army IDs, so it can move an army member that operation movement left unprocessed. Otherwise the operation's goal controls army movement, and zone dominance affects an army only through the [army contact](engagements.md#army-contact) veto.
+Nearby army members affect the friendly strength used to calculate a zone's posture, and the zone attack and city capture paths never recruit them. Reinforcement positioning, including Hedgehog's early call, does not check Army IDs, so it can move an army member that operation movement left unprocessed. Otherwise the operation's goal controls army movement. Zone dominance affects an army through the [army contact](engagements.md#army-contact) veto, and through a check during gathering that stops a land member from embarking when its first stop is in a zone that is not friendly-dominant.
 
 Neighboring zones can refine the posture of a zone with a city after it is chosen:
 
