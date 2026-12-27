@@ -6,26 +6,31 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const repo = 'CIVITAS-John/vox-populi';
+export const repo = 'CIVITAS-John/vox-populi';
 /** The pin field holding each published binary's SHA-256. */
-const binaries = { sha256: 'CvGameCore_Expansion2.dll', serverSha256: 'VP64Server.exe' };
+export const binaries = { sha256: 'CvGameCore_Expansion2.dll', serverSha256: 'VP64Server.exe' };
 
 /** Run a read-only Git or GitHub CLI query without a shell. */
-function query(command, args) {
+export function query(command, args) {
   const result = spawnSync(command, args, { encoding: 'utf8' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} failed: ${result.stderr.trim()}`);
   return result.stdout.trim();
 }
 
-/** Match the full source revision and GitHub's digests of its Release assets. */
-export function updateDllPin(root, dryRun = false) {
+/** Resolve the DLL checkout without falling back to the parent repository. */
+export function dllCommit(root) {
   const source = join(root, 'civ5-dll');
   const top = query('git', ['-C', source, 'rev-parse', '--show-toplevel']);
   if (realpathSync(top) !== realpathSync(source)) {
     throw new Error('Initialize the civ5-dll submodule before updating its pin.');
   }
-  const commit = query('git', ['-C', source, 'rev-parse', '--verify', 'HEAD^{commit}']);
+  return query('git', ['-C', source, 'rev-parse', '--verify', 'HEAD^{commit}']);
+}
+
+/** Match the full source revision and GitHub's digests of its Release assets. */
+export function updateDllPin(root, dryRun = false, built) {
+  const commit = dllCommit(root);
   const tag = `vd-x64-${commit}`;
   let release;
   try {
@@ -34,7 +39,7 @@ export function updateDllPin(root, dryRun = false) {
     if (!error.message.includes('HTTP 404')) throw error;
     throw new Error(
       `GitHub could not find or access release ${repo}@${tag} (HTTP 404). ` +
-      'Check repository access and publish the desktop pair for this revision. ' +
+      'Check repository access. To build and publish locally, run npm run publish:dll. ' +
       'See docs/developers/distribution/releasing.md#the-pre-built-desktop-pair.'
     );
   }
@@ -51,6 +56,9 @@ export function updateDllPin(root, dryRun = false) {
     pin[field] = asset.digest.slice(7);
   }
   const pinPath = join(root, 'scripts', 'dll-release-info.json');
+  if (built && Object.keys(pin).some(field => pin[field] !== built[field])) {
+    throw new Error('The published commit or digests differ from the local desktop build. Pin unchanged.');
+  }
   const previous = JSON.parse(readFileSync(pinPath, 'utf8'));
   for (const [field, name] of Object.entries(binaries)) {
     if (previous.commit === commit && previous[field] && previous[field] !== pin[field]) {
@@ -65,8 +73,11 @@ export function updateDllPin(root, dryRun = false) {
 // Print the selection for review without staging or committing files.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' } } });
-    const result = updateDllPin(repositoryRoot, values['dry-run']);
+    const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean' }, check: { type: 'boolean' } } });
+    const result = updateDllPin(repositoryRoot, values['dry-run'] || values.check);
+    if (values.check && result.changed) {
+      throw new Error('Stale desktop pin. Run npm run update:dll and commit scripts/dll-release-info.json.');
+    }
     const action = !result.changed ? 'Already current' : values['dry-run'] ? 'Would update' : 'Updated';
     const digests = Object.entries(binaries).map(([field, name]) => `  ${result[field]}  ${name}\n`).join('');
     process.stdout.write(`${action}: ${result.tag}\n${digests}`);

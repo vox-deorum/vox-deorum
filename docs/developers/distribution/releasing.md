@@ -4,7 +4,7 @@ Maintainers publish Vox Deorum as one Windows installer. From the repository roo
 
 ## Checklist for a release
 
-1. Run the [pre-submit checks](../testing.md#before-you-submit) yourself. Push the code to ship to `main`.
+1. Run the [pre-submit checks](../testing.md#before-you-submit) yourself. If `civ5-dll` changed, [publish and pin the desktop pair](#publishing-the-desktop-pair). Push the code to ship to `main`.
 2. Prepare [release notes](#release-notes). The [release command](../../../scripts/packaging/release.mjs) requires a nonempty file even for a dry run. It fetches `origin/main` and requires local `main` to match. It warns about uncommitted changes, which the remote build won't include.
 3. Choose a [version change](#versioning). For example, preview a patch release:
 
@@ -31,7 +31,7 @@ For a themed release, you can also keep a [version page](../../versions/) with a
 
 ## The release workflow
 
-The npm command manually dispatches [Release Version](../../../.github/workflows/release.yml) on `main`. The Windows 2022 runner checks out the repository and submodules. Both paths update the runner's files and build before anything is pushed.
+The npm command manually dispatches [Release Version](../../../.github/workflows/release.yml) on `main`. The Windows 2022 runner checks out the repository and submodules, then runs `npm run update:dll -- --check` to verify the pin against GitHub before changing any versions. Both paths update the runner's files and build before anything is pushed.
 
 ```mermaid
 flowchart TD
@@ -65,68 +65,35 @@ The workflow writes these formats together. Keep the installer and README patter
 
 Installer builds and Release [source installs](operations.md#scriptsinstallcmd) use two binaries built from the same `civ5-dll` commit: the gamecore `CvGameCore_Expansion2.dll` and the desktop server `VP64Server.exe`. [The pin](../../../scripts/dll-release-info.json) holds that full commit SHA with both SHA-256 digests (`sha256` for the DLL, `serverSha256` for the server). They download from the `vd-x64-<full commit SHA>` release of `CIVITAS-John/vox-populi`.
 
-A maintainer builds and publishes the pair by hand. The desktop server needs address tables generated from a local copy of the game, which hosted runners lack. The **Build Vox Deorum x64** workflow only checks the code, and its artifact holds a standalone server that cannot serve the desktop client.
+The desktop server needs address tables generated from a local copy of the game. The **Build Vox Deorum x64** workflow checks the code on hosted runners. Its standalone server cannot serve the desktop client.
 
 #### Publishing the desktop pair
 
-You need the [native Release toolchain](../civ5-dll/building.md), [Civilization V Steam build 4390913](../civ5-dll/building.md#live-deployment), an authenticated `gh` with release write access to `CIVITAS-John/vox-populi`, and a clean clone outside your working checkout. Run these PowerShell steps in one session.
+Use a Windows machine with the [native Release toolchain](../civ5-dll/building.md), [Civilization V Steam build 4390913](../civ5-dll/building.md#live-deployment) and an authenticated `gh` with release write access to `CIVITAS-John/vox-populi`. Set `CIV5_GAME_DIR` if VP64 has no recorded game folder.
 
-1. From the parent checkout, with `civ5-dll` checked out at the commit you are publishing, push that commit and wait for both **Build Vox Deorum x64** jobs (Debug and Release) to pass on its full SHA. The parent may still point at an older commit until you [pin the pair](#pinning-the-pair):
+From the parent checkout, push the intended DLL commit if needed and wait for both Debug and Release to pass:
 
-   ```powershell
-   $sha = git -C civ5-dll rev-parse HEAD
-   git -C civ5-dll push origin "${sha}:refs/heads/vox-deorum-vp64"
-   gh run list --repo CIVITAS-John/vox-populi --workflow build_vd.yml --commit $sha
-   gh run watch <run-id> --repo CIVITAS-John/vox-populi --exit-status
-   ```
+```powershell
+$sha = git -C civ5-dll rev-parse HEAD
+git -C civ5-dll push origin "${sha}:refs/heads/vox-deorum-vp64"
+gh run list --repo CIVITAS-John/vox-populi --workflow build_vd.yml --commit $sha
+```
 
-2. Build that revision from a clean clone with a fresh build folder. This deploys nothing:
+Run `npm run publish:dll`. The [publisher](../../../scripts/upstream/publish-dll.mjs) checks CI and builds the committed revision in a fresh clone under `temp/`. Local edits stay out of the build. It publishes only the gamecore, its PDB and the desktop server. It checks GitHub's binary digests against the local files before writing the pin. Use `npm run publish:dll -- --dry-run` to build and print the hashes without publishing or changing the pin.
 
-   ```powershell
-   git clone https://github.com/CIVITAS-John/vox-populi.git C:\vd-publish\source
-   git -C C:\vd-publish\source checkout --detach $sha
-   $env:VD_BUILD_DIR = 'C:\vd-publish\build'
-   $env:CIV5_GAME_DIR = 'C:\path\to\Steam 4390913\Sid Meier''s Civilization V'
-   C:\vd-publish\source\build_vd.cmd --release --desktop
-   ```
-
-3. Check that all three files come from the same folder and are not empty, then record the two hashes. Keep the generated tables, headers and game files on your machine.
-
-   ```powershell
-   $bin = 'C:\vd-publish\build\release\desktop\bin'
-   $files = "$bin\CvGameCore_Expansion2.dll", "$bin\CvGameCore_Expansion2.pdb", "$bin\VP64Server.exe"
-   Get-Item $files | Select-Object Name, Length
-   Get-FileHash "$bin\CvGameCore_Expansion2.dll", "$bin\VP64Server.exe" | Format-List Path, Hash
-   ```
-
-4. Check that neither the tag nor the release exists. The first command must report `release not found` and the second must print nothing. Then publish exactly the three files:
-
-   ```powershell
-   $tag = "vd-x64-$sha"
-   gh release view $tag --repo CIVITAS-John/vox-populi
-   git ls-remote --tags https://github.com/CIVITAS-John/vox-populi.git $tag
-   gh release create $tag --repo CIVITAS-John/vox-populi --target $sha --latest=false --title $tag --notes "VD x64 desktop Release" $files
-   ```
-
-   Never change an existing tag or add files to a release that has only the DLL or only part of the pair. If either exists, publish a new checked commit instead. Earlier workflow runs published DLL-only releases, so older commits may already have one.
+The publisher refuses existing tags and releases. For an existing complete pair, use `npm run update:dll` to write the pin. For a DLL-only or partial release, publish a new checked commit.
 
 #### Pinning the pair
 
-With `civ5-dll` checked out at the published commit, run from the parent checkout:
+Verify the pin and commit it with the matching submodule pointer:
 
 ```powershell
-npm run update:dll -- --dry-run
-```
-
-The [pin updater](../../../scripts/upstream/update-dll-pin.mjs) requires a published release targeting that commit with both binaries, and prints both digests. Compare them with the hashes from step 3. If they match, write the pin and commit it with the submodule pointer:
-
-```powershell
-npm run update:dll
+npm run update:dll -- --check
 git add civ5-dll scripts/dll-release-info.json
 git commit -m "Pin the VD x64 desktop pair"
 ```
 
-The updater refuses a changed binary under an already pinned commit.
+The [pin updater](../../../scripts/upstream/update-dll-pin.mjs) rejects changed binaries under an already pinned commit. Use `--dry-run` to preview a pin change or `--check` to fail if the committed digests need updating.
 
 #### Verifying before the installer release
 
@@ -138,7 +105,7 @@ From the committed checkout, with a clean `civ5-dll`:
    python -B scripts\packaging\prepare-vp64.py
    ```
 
-   It prints both hashes from the staged manifest. They must match the Release hashes from step 3 of [publishing](#publishing-the-desktop-pair).
+   It prints both hashes from the staged manifest. They must match the hashes printed during [publishing](#publishing-the-desktop-pair).
 
 2. Deploy into a throwaway copy of an existing VP64 installation, so your own game stays untouched. Use a new PowerShell window and close it afterwards, so the folder overrides don't carry over. Copy these into the new folders: `MODS\(1) Community Patch` and `VP64\install\record.txt` from your Civilization 5 documents folder, and `CivilizationV_DX11.exe` from the game folder.
 
@@ -154,7 +121,7 @@ From the committed checkout, with a clean `civ5-dll`:
    Get-FileHash "$pack\$($manifest.x64_dll.file)", "$pack\VP64Server.exe" | Format-List Path, Hash
    ```
 
-   All four values must match the Release hashes from step 3 of [publishing](#publishing-the-desktop-pair): the installed gamecore and `x64_dll.sha256` match the DLL, and the installed server and `files.VP64Server.exe` match the server. Letter case does not matter.
+   All four values must match the hashes printed during [publishing](#publishing-the-desktop-pair): the installed gamecore and `x64_dll.sha256` match the DLL, and the installed server and `files.VP64Server.exe` match the server. Letter case does not matter.
 
 These checks cover the files. Play a game from an installed build to verify it live.
 
