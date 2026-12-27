@@ -1,6 +1,6 @@
 # Unit AI: Command Value and Priorities
 
-The [command loop](overview.md) gives every offer a **priority** (the code's **estimate**, stored in `fEstimate`). The highest ready priority gets the next readiness check, so priority decides which offers get shared units first. A Fight uses realized stake. [Reinforce](reinforcement.md) also counts a discounted part of potential stake. [Withdraw](withdrawal.md) prices removable exposure, and [Army March](march.md) prices the estimated progress of a prepared army.
+The [command loop](overview.md) gives every offer a **priority** (the code's **estimate**, stored in `fEstimate` for a Fight, `fReinforceEstimate` for Reinforce and Army March, and `fWithdrawEstimate` for Withdraw). The highest ready priority gets the next readiness check, so priority decides which offers get shared units first. A Fight uses realized stake. [Reinforce](reinforcement.md) also counts a discounted part of potential stake. [Withdraw](withdrawal.md) prices removable exposure, and [Army March](march.md) prices the estimated progress of a prepared army.
 
 ```mermaid
 flowchart TD
@@ -41,10 +41,10 @@ flowchart TD
 
 | Value | Rule |
 | --- | --- |
-| Base unit worth | Geometric mean of unit power and production cost, each floored at 0. The DLL uses native unit power. The simulator and its grade use an effective power of 3,000 for the Atomic Bomb. |
-| `F` (unit worth) | Base worth × `1 + 0.1 (per level) × max(0, level − 1)`, plus the ready-upgrade premium for our units only. Read by `OurUnitWorth`. |
-| Ready-upgrade premium | `0.5 × max(0, upgrade base worth − current base worth)` when `CanUpgradeRightNow(true)` passes (technology and project prerequisites met; gold, territory, embarkation and class limits not checked). Added before the health share. |
-| `q` (**retained share**) | Setting `unitKillShare` (0.6): the share of worth kept at any health and lost only by dying. The rest, `1 − q` (0.4), is the **health share**. |
+| Base unit worth | Geometric mean of unit power and production cost, each floored at 0. DLL loop priorities use native unit power. The tactical model's inputs (`VoxDeorumRL/inference`), the simulator's command loop and its grade use an effective power of 3,000 for the Atomic Bomb. |
+| `F` (unit worth) | Base worth × `(1 + 0.1 (per level))^max(0, level − 1)`, so the level premium compounds, plus the ready-upgrade premium for our units only. Read by `OurUnitWorth`. |
+| Ready-upgrade premium | `0.5 × max(0, upgrade base worth − current base worth)` when `CanUpgradeRightNow(true)` passes: the unit has movement left and meets the technology and project prerequisites; gold, territory, embarkation and class limits are not checked. Added before the health share. |
+| `q` (**retained share**) | Constant `unitKillShare` (0.6): the share of worth kept at any health and lost only by dying. The rest, `1 − q` (0.4), is the **health share**. |
 | **Living unit value** | `F × (q + (1 − q) × remaining HP / maximum HP)`: `F` at full health, `0.8F` at half, toward `0.6F` near death. |
 | `E(u, d)` (value unit `u` loses to incoming damage `d`) | Whole living value if `d` reaches remaining HP; otherwise `F × (1 − q) × d / maximum HP`; 0 for `d ≤ 0`. |
 | City value | `getEconomicValue` as seen by us, or population when that is not positive. |
@@ -59,11 +59,11 @@ flowchart TD
 
 | Value | Calculation | Result |
 | --- | --- | --- |
-| Worth with level premium | `400 (base) × (1 + 0.1 × (3 (level) − 1))` | 480 |
+| Worth with level premium | `400 (base) × (1 + 0.1 (per level))^(3 (level) − 1)` | 484 |
 | Ready-upgrade premium | `0.5 × (600 (upgrade base) − 400 (base))` | 100 |
-| Full-health worth `F` | `480 + 100` | 580 |
-| Living value | `580 × (0.6 (retained share) + 0.4 (health share) × 0.5 (HP fraction))` | 464 |
-| In typical units, typical worth 250 | `464 / 250 (Z_T)` | 1.856 |
+| Full-health worth `F` | `484 + 100` | 584 |
+| Living value | `584 × (0.6 (retained share) + 0.4 (health share) × 0.5 (HP fraction))` | 467.2 |
+| In typical units, typical worth 250 | `467.2 / 250 (Z_T)` | 1.869 |
 | City scale, cities worth 40 and 20 | The more valuable city | `Z_C = 40` |
 
 ### Damage rolls
@@ -95,7 +95,7 @@ All examples use these supplied inputs unless they state their own. Unlisted gro
 | City allowance `C` | 3 | Setting `city.units`. |
 | Our cities | Values 40, 15 and 35 | Supplied. |
 | City scale `Z_C` | 40 | Our most valuable city. |
-| Retained share `q` | 0.6 | Setting `unitKillShare`. |
+| Retained share `q` | 0.6 | Constant `unitKillShare`. |
 | Health share `1 − q` | 0.4 | Lost in proportion to HP lost. |
 | Theater floor | 0.2 | Setting `floor.theater`; the room above it is `1 − 0.2 = 0.8`. |
 | Preference weights | All 1, except hold-ground `w_G` 0.05 | Neutral mapped flavors, default bases (`weight.holdGround` 0.05) and slopes. |
@@ -212,7 +212,7 @@ For a camp seen empty, the claim's priority is `θ × n × B / (1 + h × t)`, wh
 | `L`, `T` | Local and enemy strength from the [strength tallies](recruitment.md#strength-tallies). At a unit target they are centered on the target; at a city they are the theater inputs. |
 | `k` (**steepness**) | Exponent from setting `theater.steepness` (2), squared per Lanchester's square law. At an enemy city, `s` matches the theater's [pressure](#theater-multiplier); at ours, it is `1 − pressure`. |
 | No enemy strength | At our city `s = 1`, since nothing threatens the exposure. At an enemy center `s = 0`: the local force cannot answer the danger, for example ships shelling land units. |
-| `s⁺` | Withdraw starts with `s` and uses the Reinforce's projected share if it is higher and the [offer scores without potential stake](withdrawal.md#withdraw-priority). |
+| `s⁺` | Withdraw starts with `s` and uses the Reinforce's projected share if it is higher and the Reinforce [also scores above zero on realized stake alone](withdrawal.md#withdraw-priority). |
 
 The [pressure curve table](#theater-multiplier) gives the same shares at exponents 2 and 3, reading `L` as the attackers and `T` as the defenders.
 
@@ -228,7 +228,7 @@ The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest u
 | `D_c` | Scored damage to the city, after garrison absorption. | HP |
 | `H` (**expected heal**) | City heal on its owner's next turn, from the loop's `ExpectedCityHeal`: 0 if blockaded by land and water; else base heal + building defense bonus + population (Vox Populi) + production scaled by the defense process's value, as in native `CvCity::doTurn`: `DefenseValue + GetDefenseProcessTurns() × DefenseValuePerTurn`, limited by `DefenseValueCap` when the cap is above 0. The undisturbed tripling is left out, since we damaged the city. Attack share only. | HP |
 | **Available capturer** | A damage-filter unit passing `CanCapture`: melee, moves and an attack left, no capture prohibition. Same distance approximation as local damage; search confirms capture. Without one, useful damage stops at `R − 1`, since bombardment leaves 1 HP. | Yes or no |
-| City danger | The loop's copy of native city danger (`GetCityDangerByThreat`), from visible enemies before our next turn, at the [enemy roll](#damage-rolls). Defense share only. | HP |
+| City danger | The loop's copy of native city danger (`GetCityDangerByThreat`) before our next turn, from the enemies on the native danger map (visible ones and ones that just moved out of sight), at the [enemy roll](#damage-rolls). Defense share only. | HP |
 
 | Case | Fall share | Reads as |
 | --- | --- | --- |
@@ -236,7 +236,7 @@ The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest u
 | Attack: otherwise | `f_att = max(0, min(D_c, R − 1) − H) / R` | Damage capped at leaving 1 HP, minus healing, over remaining HP. Damage at or below `H` earns 0, though the garrison term can still pay. |
 | Defense | `f_def = min(1, city danger / R)` | No heal and no capturer: the defender plans for the [enemy roll](#damage-rolls). |
 
-With forecast readiness enabled, a checked fight scores **realizable damage + √(damage rejected for lack of reach)**. The loop takes the square root once for the target unit, city, or starting garrison. Only realizable damage can earn a kill or capture. Before a reach check, the opening estimate uses the local damage projection. For example, if readiness rejects all 77 projected city damage, the fight scores 8.775 HP before healing. A city expected to heal 14 HP still earns zero progress.
+**Forecast readiness** path-checks the projected attackers and re-estimates the fight as **realizable damage + √(damage rejected for lack of reach)**. It runs the first time the queue selects a Fight at an enemy unit or enemy city, for up to 24 targets per command loop, and only without an [operational provider](overview.md#shared-callbacks). Later estimates of that target reuse the sampled rejected share, and a check that lowers the estimate returns the offer as [reduced](overview.md#command-loop). The loop takes the square root once for the target unit, city, or starting garrison. Only realizable damage can earn a kill or capture. Before a reach check, the opening estimate uses the local damage projection. For example, if readiness rejects all 77 projected city damage, the fight scores 8.775 HP before healing. A city expected to heal 14 HP still earns zero progress.
 
 **Local damage on a city** is what the [damage filter](recruitment.md#battlefield-estimate) of the local set deals in native quick attack simulations (`GetSimulatedDamageFromAttackOnCity`) at [our roll](#damage-rolls):
 
@@ -274,7 +274,7 @@ With forecast readiness enabled, a checked fight scores **realizable damage + �
 | --- | --- |
 | `F` | Target's full-health worth, no ready-upgrade premium. |
 | `M`, `R_t` | Target's maximum and remaining HP. |
-| `D_t` (**local damage on a unit**) | Available city fire plus attacks from the [local damage filter](recruitment.md#battlefield-estimate), both at [our roll](#damage-rolls). Cities that can hit the target and have not fired this turn go first, as in [execution](execution.md#fight-execution). Each unit's hit starts from the target's current state. Air strikes follow the same sweep and interception rules as [city attacks](#city-allowance-and-fall-share). Native's unit worth test from the [readiness check](execution.md#readiness-checks) excludes attacks with too much risk. At most three melee hits count, largest first with ties by unit ID, both in the projection and among units that can reach the target. |
+| `D_t` (**local damage on a unit**) | Available city fire plus attacks from the [local damage filter](recruitment.md#battlefield-estimate), both at [our roll](#damage-rolls). Cities that can hit the target and have not fired this turn go first, as in [execution](execution.md#fight-execution). Each unit's hit starts from the target's current state. Air strikes follow the same sweep and interception rules as [city attacks](#city-allowance-and-fall-share). Native's unit worth test from the [readiness check](execution.md#readiness-checks) excludes attacks with too much risk. From melee attackers that cannot move after attacking, at most three hits count, largest first with ties by unit ID, both in the projection and among units that can reach the target. |
 
 **Certain withdrawal.** `D_t` applies the search's [defender withdrawal rule](../simulation/scoring.md#defender-withdrawal) to each melee attacker. A blow the defender is certain to escape counts only its support fire and takes no retaliation, so support fire can still kill.
 
@@ -371,7 +371,7 @@ A Withdraw of that archer removes less than the knight's full 0.76: the spearman
 
 ## Garrison destroyed value
 
-With absorption on, damage left after flat city damage reduction splits as garrison damage `= hit × (2 × garrison maximum HP) / (city maximum HP + 2 × garrison maximum HP)` (native integer rounding), the city taking the rest. `GetSimulatedDamageFromAttackOnCity` supplies both parts.
+With absorption on, damage left after flat city damage reduction splits as garrison damage `= hit × (2 × garrison maximum HP) / (city maximum HP + 2 × garrison maximum HP)` (native integer rounding), the city taking the rest. `GetSimulatedDamageFromAttackOnCity` supplies both parts. Missiles are the exception: they never damage the city, and their whole hit on the unit there counts as garrison damage.
 
 The garrison term is `w_A × K_g / Z_T`:
 
@@ -414,8 +414,8 @@ The garrison term is `w_A × K_g / Z_T`:
 | --- | --- | --- |
 | Ours, or our city | Full weight | Lost when a hostile holder occupies it; half lost when a hostile neighbor blockades it and no friendly or neutral unit holds it. |
 | Hostile city | Full weight | Credited once our side holds it. `GroundAround` reads live owners and never sees this; the simulator's grade freezes owners and credits the full weight. |
-| Other hostile land | Half the weight above 1, floored at 0 | Credited when our side holds it; half when we blockade it and no hostile or neutral unit holds it. |
-| Everything else, including hostile water | 0 | None. |
+| Other hostile plot | Half the weight above 1, floored at 0, so plain land and plain water earn 0 | Credited when our side holds it; half when we blockade it and no hostile or neutral unit holds it. |
+| Everything else | 0 | None. |
 
 | Concept | Rule |
 | --- | --- |
@@ -504,7 +504,7 @@ Army March combines the target theater, mission value and estimated progress wit
 | Fight | This turn's damage and protection. | `θ × realized stake` |
 | Reinforce | Realized and discounted potential stake, times the [scaled share](reinforcement.md#swing) help swings. [Camp rules](reinforcement.md#reinforce-priority) can set a floor. | `θ × (realized stake + φ × potential stake) × min(1, k × swing)` |
 | Withdraw | Removable exposure times the share our strength and credited help leave uncovered, with a failure discount. | `θ × w_R × X / Z_T × (1 − s⁺) × 0.7^n` |
-| Army March | Estimated progress at the mission's goal weight. | `θ × R × w_goal × g` |
+| Army March | Estimated progress `g` at the mission's goal weight `w_goal`, times the ready-unit allowance `R`, setting `march.readyUnits` (2). | `θ × R × w_goal × g` |
 
 ## Worked priorities
 
