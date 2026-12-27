@@ -21,8 +21,9 @@ async function makeTempDirectory(): Promise<string> {
 }
 
 /** Run the archive CLI with the same working directory as the MCP caller. */
-function runArchive(source: string, output: string): ReturnType<typeof execFileAsync> {
-  return execFileAsync(process.execPath, [scriptPath, source, output], { cwd: repositoryRoot });
+function runArchive(source: string, output: string, settings?: Record<string, string>): ReturnType<typeof execFileAsync> {
+  const args = settings ? [scriptPath, source, output, JSON.stringify(settings)] : [scriptPath, source, output];
+  return execFileAsync(process.execPath, args, { cwd: repositoryRoot });
 }
 
 /** Read every entry of a ZIP package with one Python launch, keeping duplicates: name, UTF-8 text and stored flag. */
@@ -38,12 +39,18 @@ async function readZip(archive: string): Promise<{ name: string; text: string; s
  * Check without Python that a finished archive holds the stored recording: it starts with a local file
  * header, contains the member name and the stored bytes, and ends with an end-of-central-directory record.
  */
-async function expectStoredRecording(archive: string, member: string, content: string): Promise<void> {
-  const bytes = await readFile(archive);
+function expectStoredRecording(bytes: Buffer, member: string, content: string): void {
   expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
   expect(bytes.includes(member)).toBe(true);
   expect(bytes.includes(content)).toBe(true);
   expect(bytes.subarray(-22, -18)).toEqual(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+}
+
+/** Find the single partial ZIP the script keeps open in the output directory while it writes. */
+async function partialFile(output: string): Promise<string> {
+  const partials = (await readdir(output)).filter(name => name.endsWith('.partial'));
+  expect(partials).toHaveLength(1);
+  return partials[0];
 }
 
 /** Pause a real CLI process after it acquires the partial ZIP handle, before it writes. */
@@ -100,11 +107,12 @@ afterEach(async () => {
 });
 
 describe('archive-raw script', () => {
-  it('should package the recording under one game root in a new output folder', async () => {
+  it('should package the recording under one game root with reported settings in a new output folder', async () => {
     const root = await makeTempDirectory();
     const gameId = 'game-script-test';
     const source = join(root, gameId);
     const output = join(root, 'archive');
+    const settings = { mapType: 'Communitu_79a', mapSize: 'Standard', gameSpeed: 'Quick' };
     await mkdir(join(source, 'baselines'), { recursive: true });
     await mkdir(join(source, 'segments', 'player-0'), { recursive: true });
     await mkdir(join(source, 'tactical-training'), { recursive: true });
@@ -112,32 +120,22 @@ describe('archive-raw script', () => {
     await writeFile(join(source, 'segments', 'player-0', 'stream.bin'), 'stream');
     await writeFile(join(source, 'tactical-training', 'derived.bin'), 'derived');
 
-    const { stdout } = await runArchive(source, output);
+    const { stdout } = await runArchive(source, output, settings);
 
     const archive = join(output, `${gameId}.zip`);
     expect(stdout.trim()).toBe(archive);
     const entries = await readZip(archive);
-    expect(entries.sort((left, right) => left.name.localeCompare(right.name))).toEqual([
-      { name: `${gameId}/baselines/one.bin`, text: 'one', stored: expect.any(Boolean) },
-      { name: `${gameId}/segments/player-0/stream.bin`, text: 'stream', stored: true },
+    expect(entries.map(({ name, text }) => ({ name, text }))
+      .sort((left, right) => left.name.localeCompare(right.name))).toEqual([
+      { name: `${gameId}/baselines/one.bin`, text: 'one' },
+      { name: `${gameId}/segments/player-0/stream.bin`, text: 'stream' },
+      { name: `${gameId}/settings.json`, text: expect.any(String) },
     ]);
+    expect(entries.find(entry => entry.name === `${gameId}/segments/player-0/stream.bin`)?.stored).toBe(true);
+    expect(JSON.parse(entries.find(entry => entry.name === `${gameId}/settings.json`)!.text)).toEqual(settings);
     expect(await readdir(output)).toEqual([`${gameId}.zip`]);
     expect(await readFile(join(source, 'tactical-training', 'derived.bin'), 'utf8')).toBe('derived');
     expect(await readFile(join(source, 'segments', 'player-0', 'stream.bin'), 'utf8')).toBe('stream');
-  });
-
-  it('keeps the reported map script alongside the original recording data', async () => {
-    const root = await makeTempDirectory();
-    const source = join(root, 'game-map');
-    const output = join(root, 'archive');
-    await mkdir(join(source, 'segments'), { recursive: true });
-    await writeFile(join(source, 'segments', 'stream.bin'), 'stream');
-    const settings = { mapType: 'Communitu_79a', mapSize: 'Standard', gameSpeed: 'Quick' };
-    await execFileAsync(process.execPath, [scriptPath, source, output, JSON.stringify(settings)]);
-    const entries = await readZip(join(output, 'game-map.zip'));
-    expect(entries).toContainEqual({ name: 'game-map/segments/stream.bin', text: 'stream', stored: true });
-    expect(JSON.parse(entries.find(entry => entry.name === 'game-map/settings.json')!.text))
-      .toEqual(settings);
   });
 
   it('should replace an earlier ZIP with a rebuilt one', async () => {
@@ -153,7 +151,9 @@ describe('archive-raw script', () => {
     await runArchive(source, output);
 
     expect(await readdir(output)).toEqual(['game-retry.zip']);
-    await expectStoredRecording(archive, 'game-retry/stream.bin', 'recording');
+    const bytes = await readFile(archive);
+    expectStoredRecording(bytes, 'game-retry/stream.bin', 'recording');
+    expect(bytes.includes('settings.json')).toBe(false);
   });
 
   it.skipIf(process.platform !== 'win32')('should keep the old ZIP copyable and block copies of the partial ZIP', async () => {
@@ -170,7 +170,7 @@ describe('archive-raw script', () => {
     const robocopy = (name: string) => execFileAsync('robocopy',
       [output, copied, name, '/R:0', '/W:0', '/NJH', '/NJS', '/NP'], { windowsHide: true });
     const { child, completed } = await pauseArchive(root, source, output);
-    const partialName = `.game-locked.${child.pid}.partial`;
+    const partialName = await partialFile(output);
 
     await expect(readFile(join(output, partialName))).rejects.toMatchObject({ code: 'EBUSY' });
     await expect(robocopy(partialName)).rejects.toMatchObject({ code: 8 });
@@ -181,7 +181,7 @@ describe('archive-raw script', () => {
     child.send('continue');
     expect(await completed).toMatchObject({ code: 0 });
     expect(await readdir(output)).toEqual(['game-locked.zip']);
-    await expectStoredRecording(archive, 'game-locked/stream.bin', 'recording');
+    expectStoredRecording(await readFile(archive), 'game-locked/stream.bin', 'recording');
   });
 
   it.each([
@@ -198,7 +198,7 @@ describe('archive-raw script', () => {
     const archive = join(output, 'game-failure.zip');
     await writeFile(archive, 'previous archive');
     const { child, completed } = await pauseArchive(root, source, output, failCleanup);
-    const partialName = `.game-failure.${child.pid}.partial`;
+    const partialName = await partialFile(output);
 
     await unlink(recording);
     child.send('continue');
