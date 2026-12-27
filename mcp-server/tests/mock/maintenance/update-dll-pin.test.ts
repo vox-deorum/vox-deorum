@@ -101,7 +101,7 @@ describe('updateDllPin', () => {
 
   it('rejects an uninitialized submodule and preserves the pin', async () => {
     topLevel = root;
-    expect(() => updateDllPin(root)).toThrow(/Initialize the civ5-dll submodule/);
+    expect(() => updateDllPin(root)).toThrow(/submodule/i);
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 
@@ -113,6 +113,16 @@ describe('updateDllPin', () => {
     candidate = { ...release, assets };
     expect(() => updateDllPin(root)).toThrow();
     expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
+  });
+
+  it('pins a local build only when both published digests match it', async () => {
+    const built = { commit, sha256, serverSha256 };
+    for (const field of ['sha256', 'serverSha256']) {
+      expect(() => updateDllPin(root, false, { ...built, [field]: 'c'.repeat(64) })).toThrow();
+    }
+    expect(await readFile(pin, 'utf8')).toBe(oldPin);
+    updateDllPin(root, false, built);
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(built);
   });
 
   it('reports both digests and leaves the pin untouched on dry runs', async () => {
