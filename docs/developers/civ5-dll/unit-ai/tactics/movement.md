@@ -41,7 +41,7 @@ flowchart TD
 | --- | --- |
 | City and withdrawal | The destination must have a city and must not be withdrawing. |
 | Another team's city | The zone must contain enemies. |
-| Zone dominance | A zone dominant in both overall and ranged strength is skipped unless it lacks melee strength; in that case ranged recruits are excluded. Ranged dominance here needs more than twice the enemy's ranged strength, and the ranged and melee tests read land strength even in water zones. |
+| Zone dominance | A zone dominant in both overall and ranged strength is skipped unless it lacks melee strength; in that case ranged recruits are excluded. Ranged dominance here needs more than twice the enemy's ranged strength, using land ranged strength in a land zone and naval ranged strength in a water zone. The melee test checks friendly land melee strength in a land zone and whether a friendly ship that can attack by moving is in the zone in a water zone. |
 | Enemy-dominated zone | An enemy-dominated zone also needs a neighboring zone owned by the player. |
 
 | Recruitment rule | Effect |

@@ -180,7 +180,7 @@ At an enemy city, selection fills the **capture role**: if neither a local stren
 | Aspect | This loop | Native `PlotReinforcementMoves` |
 | --- | --- | --- |
 | Scope | One selection per battlefield. | One per dominance zone. A coastal city has separate land and sea zones; the loop combines them. |
-| Capture | A role unit fills a missing capturer at an enemy city. | A melee-only mode when friendly overall and ranged dominance lacks friendly melee strength. |
+| Capture | A role unit fills a missing capturer at an enemy city. | A melee-only mode when friendly overall and ranged dominance lacks friendly melee strength; a water zone checks for a friendly ship in the zone that can attack by moving. |
 | Covering civilians | Excluded with no side effect. | Pushes a skip mission and marks the unit processed. |
 | Distance | Plain plot distance for reach and travel. | A step-finder flood within recruit range. |
 
