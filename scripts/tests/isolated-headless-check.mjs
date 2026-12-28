@@ -197,20 +197,54 @@ async function checkOverrides(run) {
       local ok, value = pcall(Game.SetStrategistTactics, 0, 0, ...)
       return ok and "accepted" or tostring(value)
     end
+    -- The beam selection is argument 9, after the handicap, the forced loop and the seat rows.
+    local function beam(decoder, selection)
+      local ok, first, second = pcall(Game.SetStrategistTactics, 0, 0, decoder, nil, nil, nil, false, nil, selection)
+      return ok and tostring(first) .. " " .. tostring(second) or tostring(first)
+    end
     local result = {
       try("outcome", nil, 2), try("row-outcome"), try("teacher"), try(""), try(nil, 8), try("greedy", nil, 1),
       try("outcome-beam", 2.5), try("outcome-beam", 0), try("outcome", nil, 0), try(2), try("outcome-beam", "8"),
+      beam("outcome-beam", "quality"), beam("outcome-beam", "quality-diversity"), beam("outcome-beam", nil),
+      beam(nil, "quality"), beam("greedy", "quality"), beam("sampled", "quality"), beam("outcome", "quality"),
+      beam("outcome-beam", "diverse"), beam("outcome-beam", 1),
     }
     Game.SetPausePlayer(-1)
     return result
   ` });
+  const onlyBeam = /tacticalBeamSelection is only for outcome-beam/;
   const expected = [/^accepted$/, /tacticalDecoder unknown decoder 'row-outcome'/, /tacticalDecoder unsupported decoder 'teacher'/,
     /tacticalDecoder unknown decoder ''/, /tacticalDecoder is required/, /tacticalTemperature is unavailable for greedy/,
     /tacticalCandidates must be/, /tacticalCandidates must be/, /tacticalTemperature must be/,
-    /tacticalDecoder must be a string/, /tacticalCandidates must be a number/];
+    /tacticalDecoder must be a string/, /tacticalCandidates must be a number/,
+    /^true quality$/, /^true quality-diversity$/, /^true nil$/,
+    /tacticalDecoder is required/, onlyBeam, onlyBeam, onlyBeam,
+    /tacticalBeamSelection unknown mode 'diverse'/, /tacticalBeamSelection must be a string/];
   assert.equal(result.length, expected.length);
   expected.forEach((pattern, index) => assert.match(result[index], pattern));
   console.log('Decoder overrides:', result);
+}
+
+/** A gamecore without the selection ignores it, so the generated script must refuse its plain success. */
+async function checkOldGamecore(run) {
+  const { buildTacticsLua } = await import('../../vox-agents/dist/game/control-lua.js');
+  for (const rows of [undefined, [{}, {}]]) {
+    const script = buildTacticsLua({ tacticalDecoder: 'outcome-beam', tacticalBeamSelection: 'quality',
+      playerDifficultyOverrides: !!rows, seatDifficulties: rows }, run.gameId);
+    const success = rows ? rows.length : 'true';
+    const [old, current] = await tool(run, 'lua-executor', { Target: 'client', Script: `
+      local function apply(...)
+        local results = { ... }
+        local Game = { SetStrategistTactics = function() return unpack(results) end }
+        local _, value = pcall(function() ${script} end)
+        return tostring(value)
+      end
+      return { apply(${success}), apply(${success}, "quality") }
+    ` });
+    assert.match(old, /Update the Vox Deorum gamecore for tactical settings/);
+    assert.equal(current, 'true');
+    console.log('Older gamecore refused:', old);
+  }
 }
 
 /** A typo stops the launcher during paused setup, before the game plays or takes any tactical setting. */
@@ -457,6 +491,7 @@ try {
   await connect(run);
   await pairing(run);
   await checkOverrides(run);
+  await checkOldGamecore(run);
   await stop(run, true);
   run = undefined;
   await checkRefusedLaunch(config);

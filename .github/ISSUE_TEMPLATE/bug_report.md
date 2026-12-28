@@ -12,11 +12,13 @@ assignees: ""
 
 ## Component
 
-<!-- Which component is affected? Check all that apply -->
+<!-- Where do you see the problem? Check all that apply -->
 
 - [ ] Installer
-- [ ] Civilization Game
-- [ ] Vox Deorum
+- [ ] Dashboard or console window
+- [ ] Civilization V (crash, graphics, in-game screens)
+- [ ] AI opponents or diplomat
+- [ ] Not sure
 
 ## Expected Behavior
 
@@ -34,15 +36,17 @@ assignees: ""
 
 ## Environment
 
-- **Vox Deorum Version:** [e.g., 0.4.0]
+- **Vox Deorum Version:** <!-- Shown at the bottom of the dashboard menu -->
 - **LLM Provider:** [e.g., OpenRouter, OpenAI, Google AI]
 
 ## Logs
 
-<!-- Include relevant error messages or logs -->
+<!-- In the dashboard, open Debug, choose Download all and attach the zip here.
+To include Civ 5's own logs, first turn on Civ 5 logging, restart Civ 5 and repeat the problem.
+If the dashboard won't open, paste the message from the console below. -->
 
 ```
-[Paste logs here]
+[Paste messages here]
 ```
 
 ## Additional Context

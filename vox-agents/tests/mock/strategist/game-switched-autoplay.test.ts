@@ -134,7 +134,7 @@ const luaCalls = () => mcp.calls('lua-executor').map((c) => c.args);
 
 describe('strategist session startup', () => {
   /** Start a session without seats so only host and notification behavior is exercised. */
-  async function launch(headless = true, game?: { tacticalInference: 1 }) {
+  async function launch(headless = true, game?: { tacticalInference: 1; tacticalDecoder?: string; tacticalBeamSelection?: string }) {
     mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: true }));
     mcp.respondWith('set-production-mode', textResult(true));
     if (!headless) vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
@@ -162,13 +162,15 @@ describe('strategist session startup', () => {
   });
 
   it('reapplies tactics once before resuming the same checkpoint', async () => {
-    const { s, started } = await launch(true, { tacticalInference: 1 });
+    const { s, started } = await launch(true,
+      { tacticalInference: 1, tacticalDecoder: 'outcome-beam', tacticalBeamSelection: 'quality' });
     try {
       await gameSwitched(s, 4);
       await standalone.onGameExit.mock.calls.at(-1)![0](1);
       await (s as any).handleDLLConnected({ gameID: 'G1' });
       const applied = luaScripts().filter(script => script.includes('SetStrategistTactics('));
       expect(applied).toHaveLength(2);
+      expect(applied[0]).toContain('nil, "quality")');
       expect(applied[0]).toEqual(applied[1]);
       expect(luaScripts().at(-1)).toContain('SetPausePlayer(-1)');
     } finally {

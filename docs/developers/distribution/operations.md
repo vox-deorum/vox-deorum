@@ -20,11 +20,9 @@ The script installs Git for Windows if needed, shallow-clones the repository int
 
 #### `scripts/install.cmd`
 
-**Pending publication:** until a maintainer [publishes and pins the desktop pair](releasing.md#the-pre-built-desktop-pair), Release mode stops at its first step. `--debug` and [native deployment](../civ5-dll/building.md#live-deployment) still work.
+The script refreshes live code and assets in an existing VP64 installation of Steam build 4390913 or 26577625; see [Installing into your game](setup.md#installing-into-your-game) for prerequisites and folder overrides.
 
-The script refreshes live code and assets in an existing VP64 installation of Steam build 4390913; see [Installing into your game](setup.md#installing-into-your-game) for prerequisites and folder overrides.
-
-- **Release** (default) requires a clean `civ5-dll` at the committed revision. It downloads the [pinned desktop pair](releasing.md#the-pre-built-desktop-pair), verifies both SHA-256 digests and deploys without compiling.
+- **Release** (default) requires a clean `civ5-dll` at the committed revision. It downloads the [pinned desktop bundle](releasing.md#the-pre-built-desktop-bundle), verifies all three SHA-256 digests and deploys without compiling.
 - **`--debug`** builds both binaries locally in Debug and deploys them the same way.
 
 Verified downloads are kept in `scripts/.dll-cache/vd-x64-<commit>/desktop/bin/` and checked on every run. A damaged or missing file downloads again. If a fresh download still fails the check, deleting the cache will not help; report the release to a maintainer. The official VP64 package is cached separately under `temp/vp64/cache/` (or `VD_BUILD_DIR`); if it fails its check, remove the file the message names and retry.
@@ -35,7 +33,7 @@ Only after deployment succeeds does the script check whether Node is on `PATH` (
 
 #### `scripts/manual-update.cmd`
 
-**Warning:** manual update deletes raw DLL captures and service logs before it checks out, pulls or installs, so a failure in a later step does not bring them back. Save local changes and back up captures and logs first. While the [desktop pair is unpublished](#scriptsinstallcmd), add `--debug` or the install step fails.
+**Warning:** manual update deletes raw DLL captures and service logs before it checks out, pulls or installs, so a failure in a later step does not bring them back. Save local changes and back up captures and logs first. While the [desktop bundle is unpublished](#scriptsinstallcmd), add `--debug` or the install step fails.
 
 Run it from the `scripts/` directory so it can find its cleanup commands. It accepts `--debug` for the installer and `--clear-cache` for optional AI cache cleanup.
 

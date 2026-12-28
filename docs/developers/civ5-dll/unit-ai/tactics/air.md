@@ -10,7 +10,7 @@ Air work splits between three owners:
 | Tactical AI | Executes operation movement, including carrier movement, and runs strikes, sweeps, and patrols. |
 | Homeland AI | Rebases aircraft to a safer or more useful base. |
 
-Aircraft aboard a carrier are assigned independently, even when the carrier belongs to an operation army, so its aircraft can join a fight while its army remains deployed. Air search can also recruit the carrier when launching an aircraft requires moving the ship.
+Aircraft aboard a carrier are assigned independently, even when the carrier belongs to an operation army, so its aircraft can join a fight while its army remains deployed. Air search also adds the ship carrying each recruited aircraft to the search, if the ship can still act, so it can move before the aircraft launches.
 
 The relevant code is split by concern:
 
@@ -89,7 +89,7 @@ With air search off, a strike can select an enemy combat unit or city within thr
 
 ### Operation contact
 
-An operation army's contact battle (`CheckForEnemiesNearArmy`) runs only for an army on ordinary movement, not one prepared for Army March; with the operational loop and `march.enabled` at their defaults, eligible combat armies that have not already moved take the Army March path instead. It bypasses `ExecuteAttackWithUnits` and sends gathered attackers and nearby allies straight to `FindAndExecuteBestUnitAssignments`, the combat search described in the [simulation overview](../simulation/overview.md).
+An operation army's [contact battle](engagements.md#army-contact) (`CheckForEnemiesNearArmy`) runs only for an army on ordinary movement. It bypasses `ExecuteAttackWithUnits` and sends gathered attackers and nearby allies straight to `FindAndExecuteBestUnitAssignments`, the combat search described in the [simulation overview](../simulation/overview.md).
 
 With air search on, any eligible aircraft already in the contact group can join that search. This caller does not separately recruit aircraft from the army's carriers. With air search off, the search skips aircraft.
 

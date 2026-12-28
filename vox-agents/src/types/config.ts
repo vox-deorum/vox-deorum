@@ -368,14 +368,16 @@ export interface GameSettingsConfig {
   /** VP64 tactical scorer: off, major AI civilizations, or majors and city-states. */
   tacticalInference?: 0 | 1 | 2;
   /**
-   * VP64 decoder override for players already using inference. Setting any of these three fields
-   * sends all of them to the game, which checks them and fills in its own defaults.
+   * VP64 decoder override for players already using inference. Setting any of these four fields
+   * sends the override to the game, which checks it and fills in its own defaults.
    */
   tacticalDecoder?: string;
   /** Beam width, for decoders that keep several partial plans. */
   tacticalCandidates?: number;
   /** Temperature, for decoders that take one. */
   tacticalTemperature?: number;
+  /** Which partial plans a beam keeps: `quality` or `quality-diversity` (the default). */
+  tacticalBeamSelection?: string;
   /** Native tactical limits only. Omit to use game difficulty. */
   tacticalSearchDifficulty?: string;
   /** Request detailed DLL logs for this launch, independently of archiving. */

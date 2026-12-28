@@ -53,7 +53,7 @@ Routine Tactical recruitment accepts movable, unprocessed combat, ranged, air, a
 | Global high | Heal frontline units, prepare or move operation armies, then handle [garrisons](engagements.md#garrisons) in threatened cities. |
 | Combat and positioning | Buy emergency units by zone, then run the [battlefield queue](../commands/overview.md#command-loop) and hold deferred garrisons. With the loop off, each zone runs its posture work after purchases, and [zone reinforcement](movement.md#tactical-reinforcement) follows deferred garrisons. |
 | Global middle | Air patrol, goody huts, civilian attacks, bastions, safety, healing, pillage, trade plunder, and blockade. The loop handles camps when it is on; otherwise this pass handles them. |
-| Global low | Guard improvements, escort embarked units, and move exposed remaining units. |
+| Global low | Guard improvements, escort embarked units, and move exposed units that cannot defend themselves, such as civilians, to safety. |
 | Review | Final safety move; an unhurt unit moved to safety may also upgrade there when supply allows. Every city that has not fired yet shoots at a target it picks itself. Then eligible units pass to Homeland AI. |
 
 By default, combat searches plan [aircraft actions](../simulation/air.md) alongside ground and naval moves and score positions that can intercept or guard [trade routes](../simulation/scoring.md#trade-routes). Both options apply with either scheduler.
@@ -85,4 +85,4 @@ A camp defender stays assigned. Ranged defenders fire from camp; melee defenders
 
 ## Implementation trace
 
-Operation `DoTurn` and `Move` record progress and stage transitions; assignment helpers issue missions; `CvHomelandAI` claims eligible leftovers. For cross-system logs, see [operation diagnostics](../operations/lifecycle.md#diagnostics).
+Operation `DoTurn` records progress and stage transitions through `Move` and `FinishTurn`; for [Army March](../commands/march.md), the loop calls `PrepareMove`, `FinishMove` and `FinishTurn` itself. Assignment helpers issue missions, and `CvHomelandAI` claims eligible leftovers. For cross-system logs, see [operation diagnostics](../operations/lifecycle.md#diagnostics).

@@ -108,25 +108,6 @@ describe('session routes', () => {
         'openai/gpt-main': { provider: 'openai', name: 'gpt-main' },
       });
     });
-
-    it('should strip a legacy launch mode from repeated listings', async () => {
-      vi.spyOn(fs, 'access').mockResolvedValue(undefined as never);
-      vi.spyOn(fs, 'readdir').mockResolvedValue(['legacy.json'] as never);
-      vi.spyOn(fs, 'readFile').mockResolvedValue(JSON.stringify({
-        type: 'strategist',
-        gameMode: 'wait',
-        llmPlayers: {},
-      }) as never);
-      vi.spyOn(fs, 'stat').mockResolvedValue({ mtime: new Date('2026-08-01T00:00:00.000Z') } as never);
-
-      const first = await request(app).get('/api/session/configs');
-      const second = await request(app).get('/api/session/configs');
-
-      expect(first.status).toBe(200);
-      expect(first.body.configs[0]).not.toHaveProperty('gameMode');
-      expect(second.status).toBe(200);
-      expect(second.body.configs[0]).not.toHaveProperty('gameMode');
-    });
   });
 
   describe('POST /api/session/start', () => {

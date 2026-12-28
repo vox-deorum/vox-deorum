@@ -26,7 +26,7 @@ Strength uses the [strength tallies](recruitment.md#strength-tallies). The [valu
 | `S` | Selected units' full strength, including any role unit. | Strength. |
 | `j` (**join turns**) | `max(1, travel turns − 1)`, from the [distance estimate](recruitment.md#candidates-and-selection). | Whole turns, at least 1. |
 | `help` | Sum over selected units of strength / `j`: strength discounted by how long it takes to join. | 0 to `S`. |
-| `s` (**fight share**) | Our share of fighting power at the center now, `L² / (L² + T²)`. The fight counts its target's exposure at `s`, and a [Withdraw](withdrawal.md#withdraw-priority) keeps `s⁺` at or above this share. At a city battlefield it matches the theater's [pressure](value.md#theater-multiplier) at an enemy city and `1 − pressure` at ours. | 0 to 1; 0.5 at parity, 1 with no enemy strength. |
+| `s` (**fight share**) | Our share of fighting power at the center now, `L² / (L² + T²)`. The fight counts its target's exposure at `s`, and a [Withdraw](withdrawal.md#withdraw-priority) keeps `s⁺` at or above this share. At an enemy center with no counted enemy strength, both use [0 instead](value.md#strength-share). At a city battlefield it matches the theater's [pressure](value.md#theater-multiplier) at an enemy city and `1 − pressure` at ours. | 0 to 1; 0.5 at parity, 1 with no enemy strength. |
 | `s_h` (**projected share**) | `(L + help)² / ((L + help)² + T²)`: our share once the selected help joins from `s`. | 0 to 1. |
 | `swing` | `s_h − s`: the rise in our share as help joins. | 0 to `1 − s`. |
 | `k` (**swing scale**) | Setting `reinforce.swingScale` (2): multiplies the swing in the score, which caps `k × swing` at 1. | At least 0. |

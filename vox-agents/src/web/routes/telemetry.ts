@@ -50,7 +50,6 @@ function toApiSpan(span: Omit<Span, 'attributes'> & { attributes: Span['attribut
   return { ...span, attributes: span.attributes || {} };
 }
 
-// Configure multer for file uploads
 const upload = multer({
   dest: 'temp/',
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max
@@ -167,7 +166,6 @@ router.post('/upload', upload.single('database'), async (req: Request, res: Resp
     const originalName = req.file.originalname;
     const targetPath = path.join(uploadedDir, originalName);
 
-    // Move file from temp to uploaded directory
     await fs.rename(req.file.path, targetPath);
 
     res.json({
@@ -178,7 +176,6 @@ router.post('/upload', upload.single('database'), async (req: Request, res: Resp
   } catch (error) {
     logger.error('Error uploading database', error);
 
-    // Clean up temp file on error
     if (req.file?.path) {
       await fs.unlink(req.file.path).catch(() => {});
     }
@@ -260,21 +257,7 @@ router.get('/sessions/:id/stream', (req: Request<{ id: string }>, res: Response)
 
   const spanListener = (dbSpans: any[]) => {
     try {
-      const spans: Span[] = dbSpans.map(span => ({
-        id: span.id,
-        contextId: span.contextId,
-        turn: span.turn ?? null,
-        traceId: span.traceId,
-        spanId: span.spanId,
-        parentSpanId: span.parentSpanId ?? null,
-        name: span.name,
-        startTime: span.startTime,
-        endTime: span.endTime,
-        durationMs: span.durationMs,
-        attributes: span.attributes || {},
-        statusCode: span.statusCode,
-        statusMessage: span.statusMessage ?? null
-      }));
+      const spans = dbSpans.map(toApiSpan);
       res.write(`event: span\ndata: ${JSON.stringify(spans)}\n\n`);
     } catch (error) {
       logger.error('Error streaming spans', error);

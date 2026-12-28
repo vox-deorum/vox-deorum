@@ -37,6 +37,11 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify the published desktop bundle before versioning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/upstream/update-dll-pin.mjs --check
+
       - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"

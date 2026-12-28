@@ -13,7 +13,7 @@ flowchart TD
     A -->|Refusal| R["Slot consumed<br/>no retirement"]
     A -->|Admitted| P["Prepare recruits<br/>spotting and any separate air passes"]
     P --> S["Final geometry and flavors"]
-    S --> E["Search and execute<br/>up to four attempts"]
+    S --> E["Search and execute<br/>up to four attempts,<br/>plus free replans after withdrawals"]
     E --> M["Follow-up<br/>city landing, Reinforce or Withdraw paths"]
     C -->|March passes| G["March: spotter, Gather and safe approaches"]
     G -->|New contact| Y["Yield<br/>offer stays ready"]
@@ -29,6 +29,8 @@ The diagram shows the common path; city fire can end a fight before admission.
 | Withdraw | `CheckWithdraw` | `ExecuteMarch` | `Withdraw` purpose, one geometry per destination |
 | Army March | `CheckArmyMarch` | `ExecuteMarch` | `Gather` around the waypoint |
 
+An empty [barbarian camp](overview.md#barbarian-camps) uses the Fight or Reinforce slot in its own way. A camp seen empty is checked by `EstimateCampClaim`, and `ExecuteCampClaim` moves one unit. A fogged camp is checked by `CheckReinforce`, and `ExecuteMarch` moves the recruits to safe stops without spotting or search.
+
 **Stop rules.** A command can end the whole loop.
 
 | Stop event | Effect |
@@ -40,6 +42,8 @@ The diagram shows the common path; city fire can end a fight before admission.
 
 `CheckFight` checks the target, recruits and damage without issuing orders. Reinforce checks [reach](#reinforce-readiness), Withdraw checks [destinations](#withdraw-readiness), and Army March checks [the live order](#army-march-readiness).
 
+When a fight against an enemy unit or city is first selected in a turn, `CheckForecastReadiness` runs before `CheckFight`. It samples which attackers can reach the target, for up to 24 targets a turn. If that [lowers the estimate](value.md#city-allowance-and-fall-share), the check ends as reduced, and `CheckFight` runs when the offer is selected again. An offer chosen by a provider skips the forecast.
+
 | Offer | Passing rule | Reason or exception |
 | --- | --- | --- |
 | Enemy unit | Living best defender on the target plot, then either an eligible city strike or native recruits with positive expected damage. | City fire passes immediately, even with no unit recruits. |
@@ -48,8 +52,7 @@ The diagram shows the common path; city fire can end a fight before admission.
 
 **Native recruits** come from `FindUnitsWithinStrikingDistance`. The **damage test**, used again during [execution](#fight-execution), requires positive damage from `ComputeTotalExpectedDamage`; a city fight also accepts its separately reported garrison damage from counted attacks.
 
-- By default, air search recruits fighters to strike and sweep, so a fighter alone in reach can make a target ready for a zone attack or an operational fight.
-- With air search off, fighters are reserved for sweeps, interception and patrol.
+With [air search](../simulation/air.md#recruitment-and-actions) on (the default), a fighter alone in reach can make a target ready. With it off, fighters are not recruited to strike.
 
 **Availability and reach.** Native recruitment reads the current tactical roster and its eligibility rules.
 
@@ -68,14 +71,14 @@ Each check records `passed` or a failed condition, and fight checks stop at the 
 
 | Result | Condition |
 | --- | --- |
-| Target gone | The plot is missing, a unit target's plot has no living best defender, for example after the target died or left, or our city's plot is no longer ours. |
+| Target gone | The plot is missing, a unit target's plot has no living best defender, for example after the target died or left, or our city's plot is no longer ours. A camp seen empty is no longer a known unowned camp, or has a visible guard. |
 | No recruits | Native recruitment finds no eligible unit of ours that can still act within striking distance. |
 | No damage | The recruited units have no positive expected damage to the target unit, or to either the city or its garrison for a city fight. |
 | No capturer | A city at 1 HP or less has neither positive expected garrison damage nor a recruited combat unit that is melee, has moves and an attack left, and has no capture prohibition. |
 | No defenders | Our city has no defender and no endangered recruit. |
 | No nearby enemy | Our city has defenders but no endangered recruit, and no visible enemy combat unit within 5 plots. |
-| Reduced | Reinforce: a reach check replaced rejected units with the remaining selection, and its estimate is strictly lower. The result compares estimates, so the replacement can be weaker or farther. |
-| No reachable | Reinforce: no selected unit is left after the reach checks, or the selected strength is below the needed strength for a target other than our city, so the offer turns inactive. |
+| Reduced | Fight: the reach forecast above lowered the estimate. Reinforce: a reach check replaced rejected units with the remaining selection, and its estimate is strictly lower. The result compares estimates, so the replacement can be weaker or farther. Camp seen empty: a claimant is found, but the checked slot's estimate falls or is zero. |
+| No reachable | Reinforce: no selected unit is left after the reach checks, or the selected strength is below the needed strength for a target other than our city, so the offer turns inactive. Camp seen empty: no unit can claim it. |
 | Passed | The applicable checks pass, including the immediate city-strike pass for a unit fight. |
 
 **Readiness examples.** Supplied board states; priorities follow the [value rules](value.md).
@@ -128,10 +131,10 @@ Own-city fights then continue in [city defense](#city-defense). Enemy fights fol
 1. **City strike**, for a unit target: eligible cities fire first, and a kill ends the command.
 2. **Offensive recruitment.** Re-run native recruitment and the readiness [damage test](#readiness-checks) against the surviving target. With no recruit or a failed damage test, end the command after city fire.
 3. **Endangered recruitment.** Add available units from the target's threat map that are outside armies or belong to a prepared army the fight borrows. A city fight includes units threatened by the city and its garrison. Deduplicate the endangered list and the combined search candidates. Units that native's offensive estimate marks unnecessary start outside the candidate list; an eligible endangered unit can still enter through its threat entry.
-4. **Admission.** Add recruited sweepers, available carriers of recruited aircraft under air search, and embarked recruits within 4 plots of an enemy city with March on, then apply [participant admission](#participant-admission). End if no admitted recruit remains.
+4. **Admission.** Add the sweepers, carriers and embarked units that [participant admission](#participant-admission) lists for a Fight, then apply admission. End if no admitted recruit remains.
 5. **Spotter move.** Try to improve visibility with admitted offensive and endangered recruits, excluding held garrisons. Native admission also preserves sweepers for last-resort recon. If the target stays unseen, skip search.
 6. **Aircraft.** Plan aircraft with the other units. With air search off, run separate greedy sweeps and strikes first. If those strikes kill a unit target, skip search.
-7. **Final search group and flavors.** Keep candidates still available after the spotter and air actions, with aircraft included only under air search. A nonempty group runs `ExecuteEngagement`: gather geometry, blend flavors with the unit-fight or city-fight row, derive aggression, then search and execute with up to four attempts. Empty groups end without search.
+7. **Final search group and flavors.** Keep candidates still available after the spotter and air actions, with aircraft included only under air search. A nonempty group runs `ExecuteEngagement`: gather geometry, blend flavors with the unit-fight or city-fight row, derive aggression, then search and execute with up to four attempts. Each defender whose withdrawal stops the plan also earns one free replan, which does not count as an attempt. Empty groups end without search.
 8. **City follow-up.** After reaching the attack path for a city, delete its focus area if captured, then find embarked recruits within 4 plots and run the native landing operation when any are found.
 
 Offensive recruitment can include a [held garrison](recruitment.md#candidates-and-selection), and search can move it; the preliminary spotter move excludes it.
@@ -143,7 +146,7 @@ Offensive recruitment can include a [held garrison](recruitment.md#candidates-an
 | Recruit | Rule |
 | --- | --- |
 | Endangered | A non-air unit within 4 plots of the city that is on the turn's endangered list, or stands in a friendly city with positive live unit danger from `UnitDanger` at the [enemy roll](value.md#damage-rolls), including danger from city fall. |
-| Defender | A land combat unit, or a sea one at a coastal city, within its [strike reach](recruitment.md#battlefield-estimate) by plain distance, including the held garrison on the city plot. Reinforce candidates begin at this reach. Units covering a friendly civilian are left out, as native recruitment leaves them out. |
+| Defender | A land combat unit, or a sea one at a coastal city, within its [strike reach](recruitment.md#battlefield-estimate) by plain distance, including the held garrison on the city plot. Reinforce candidates begin beyond this reach. Units covering a friendly civilian are left out, as native recruitment leaves them out. |
 | Aircraft | Under air search, an aircraft whose range reaches the city from its base or from a plot its carrier can reach this turn, plus that carrier when it is available. Defenders need no ability to attack the city. |
 
 - Apply [admission](#participant-admission) to the combined recruits, then search with those admitted; endangered recruits receive [dispositions](#search-dispositions).
@@ -155,7 +158,7 @@ Offensive recruitment can include a [held garrison](recruitment.md#candidates-an
 
 `CheckReinforce` validates reach without issuing orders. A selection already checked since the last command passes immediately. Otherwise, a native step-finder flood (a reachability scan from the destination) uses the army-mixed path type and recruitment range.
 
-A [held garrison](recruitment.md#candidates-and-selection) takes no path move, so it must be within search reach: the four-turn flood from the destination in its own domain (land or sea). `SearchReachPlots` uses the distance rules of `TacticalAIHelpers::UpdatePlotDistanceToTarget`. A land garrison separated by water fails while its player cannot embark. Other selected units must pass all of these checks:
+A [held garrison](recruitment.md#candidates-and-selection) takes no path move, so it must be within search reach: the flood of 4 steps from the destination in its own domain (land or sea). `SearchReachPlots` uses the distance rules of `TacticalAIHelpers::UpdatePlotDistanceToTarget`. A land garrison separated by water fails while its player cannot embark. Other selected units must pass all of these checks:
 
 - Its plot is in the flood.
 - Native's alternative-target filter (`TacticalAIHelpers::GetTargetsInRange`) finds no target more than 4 plots from the destination. This filter runs at readiness because it scans each unit's reach.
@@ -179,7 +182,7 @@ The check re-resolves the order against the recorded stage, target, muster, goal
 
 ## Marching execution
 
-`ExecuteMarch` runs the path moves for Reinforce, Withdraw and Army March. All three admit the checked group first; a provider subset restricts the move, and an empty subset refuses the command.
+`ExecuteMarch` runs the path moves for Reinforce, Withdraw and Army March. All three pass [participant admission](#participant-admission) first.
 
 ### Reinforce
 

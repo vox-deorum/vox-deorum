@@ -25,7 +25,7 @@ The loop uses these terms:
 | **Engagement** | Tactical search and execution, including retries. A fight can end after city fire, and Reinforce, Withdraw or Army March can also move units along paths. |
 | Our, native, HP | The acting player; existing Vox Populi behavior; hit points. |
 
-Each battlefield can offer one of four actions:
+A battlefield's offers come in four kinds:
 
 | Offer kind | What it does |
 | --- | --- |
@@ -58,11 +58,12 @@ The simulator can plug in an **operational provider** through host callbacks. `C
 | Participant admission | After readiness, before recruits act | The checked participants for the command, including the single recruit for a camp claim. A provider can retain the selection or request a candidate subset. See [admission and refusal](execution.md#participant-admission). |
 | Search flavors | After spotting and any separate air passes, using the final geometry | Geographic flavor blend plus the [command offset](execution.md#command-offset). See [search preferences](execution.md#geographic-blend). |
 
-The supplied simulator adapter builds a separate menu from the acting player's permitted knowledge:
+The supplied simulator adapter builds a separate menu of Fight, Reinforce and Army March choices (no Withdraw) from the acting player's permitted knowledge:
 
 - It maps selected objectives to live battlefields.
 - It walks ranked replies through the readiness checks, stopping at the first pass.
 - Missing mappings and failed checks return as execution feedback.
+- A Fight or Reinforce choice whose check does not pass, reduced included, leaves the menu until a command executes, and for the rest of the pass after `readiness.maxFailures` (3) such checks.
 - Native decoding keeps the queue above, including when the supplied reply delegates to native.
 
 ## Turn integration
@@ -99,7 +100,7 @@ With `march.enabled` at 0, no army is prepared, every operation keeps its native
 | Build inputs | Resolve settings, **mapped flavors** (player preferences on military scales), **weights** (relative importance of benefits) and **reference scales** (normalization values). |
 | Build board | Build battlefields and threat maps. Threat maps attribute damage to enemy units and cities. |
 | Estimate | A [battlefield estimate](recruitment.md#battlefield-estimate) shares the local scan and theater across open offers. Fight uses this turn's [realized stake](value.md#fight-priority); Reinforce also counts a share of potential stake. Closed cities still refresh theater. |
-| Classify | A positive estimate becomes ready, except that a waiting fight also needs a helpful change. A nonpositive estimate becomes inactive. An invalid target drops every open offer at that battlefield. |
+| Classify | A positive estimate becomes ready and a nonpositive one inactive. A waiting fight instead stays waiting until a helpful change comes with a positive estimate. An invalid target drops every open offer at that battlefield. |
 | Select | Highest ready estimate first, using the tie breaks below. |
 | Check | Check only the selected offer, using the per-offer rules below. |
 | Record and retire | Close the offer after execution even when it ended before search or found no action; a yielded Army March stays ready. An explicit refusal consumes the slot without retiring other offers. A reduced check leaves the offer open. Rebuild threats, then apply the [overlap rules](#overlapping-offers). |
@@ -126,6 +127,7 @@ With `march.enabled` at 0, no army is prepared, every operation keeps its native
 | Withdraw passed | The command re-prices the admitted group. |
 | Army March failed | A missing prepared order drops the offer; a stale order makes it inactive. |
 | Army March passed | The command record holds the checked estimate. |
+| Empty camp claim failed | A claim in either slot turns inactive, or both camp offers drop when the camp is gone. No failure is counted. |
 | Reduced | The offer returns to the queue at its lower priority and the check counts no failure. A positive estimate competes again; otherwise the offer turns inactive. |
 
 **Command accounting.**
@@ -158,8 +160,8 @@ Offers share these closing states:
 | --- | --- | --- | --- |
 | Executed | All | It runs as a command without provider refusal: a Withdraw even when no unit moved, and an Army March without a yield. | The turn ends. |
 | Refused | Fight, Reinforce, Withdraw | A provider chooses an empty subset from nonempty eligibility. The slot is consumed and no other offer is retired. | The turn ends. |
-| Refused | Army March | The provider chooses an empty subset, the prepared order cannot be resolved, or a changed order cannot be rebuilt. | The turn ends. |
-| Dropped | Fight, Reinforce, Withdraw | `EstimateBattlefield` returns false during re-estimation: the target is missing or invalid, for example the unit is gone, the city changed owner, or the camp is cleared, gains an owner or a visible guard, or is no longer a known unowned camp. | The turn ends. |
+| Refused | Army March | The provider chooses an empty subset, or at execution the prepared order cannot be resolved, the operation has aborted or should abort, or a changed order cannot be rebuilt. | The turn ends. |
+| Dropped | Fight, Reinforce, Withdraw | `EstimateBattlefield` returns false during re-estimation: the target is missing or invalid, for example the unit is gone, the city changed owner, or the camp is cleared, gains an owner or a visible guard, or is no longer a known unowned camp. An empty camp claim's check also drops both offers when it finds the camp gone. | The turn ends. |
 | Dropped | Army March | `ResolveArmyMarch` or `SyncArmyBattlefields` finds no prepared row for the battlefield. | The turn ends. |
 | Skipped | Fight, Withdraw | Failures reach `readiness.maxFailures` (3). | The turn ends. |
 
@@ -185,7 +187,7 @@ A Withdraw offer also uses these states:
 | State | Enters when | Leaves when |
 | --- | --- | --- |
 | Ready | An opening, later or reduced estimate is positive, which requires an endangered recruit. | It reaches the top and is checked: executes, is refused, turns inactive, or returns ready at a reduced estimate. |
-| Inactive | The estimate is nonpositive, including when no recruit is endangered, `withdraw.enabled` is 0, or the battlefield is our city. A failed check below the limit also makes it inactive. | The next re-estimation makes it ready when its estimate is positive. |
+| Inactive | The estimate is nonpositive, including when no recruit is endangered, `withdraw.enabled` is 0, or the battlefield is our city. A failed check below the limit also makes it inactive. | A later estimate is positive. |
 | Retired | An executed Reinforce that moved a unit at the same battlefield while this battlefield's Withdraw is open, unless the battlefield is our city or `withdraw.enabled` is 0. | The turn ends. |
 
 Withdraw exists only on enemy unit and enemy city rows when `withdraw.enabled` is nonzero; the other gates are in [Withdraw priorities](withdrawal.md#withdraw-priority). Camps and our cities keep the slot inactive, and records keep a stable slot address for each row.
@@ -195,7 +197,7 @@ An Army March uses the Reinforce slot and counts no failures. Its other states a
 | State | Enters when | Leaves when |
 | --- | --- | --- |
 | Ready | An opening or later estimate is positive, which requires a member that can act. | It reaches the top and is checked: executes, is refused, turns inactive, drops or yields. |
-| Inactive | Its estimate is nonpositive, or a check finds a stale order. | A later estimate is positive. |
+| Inactive | Its estimate is nonpositive, a check finds a stale order, or execution finds a changed order and rebuilds it. | A later estimate is positive. |
 | Yielded | A new contact stops the move. | It returns to ready, and the command slot is spent. |
 
 **Waiting and failures.**
@@ -206,7 +208,7 @@ An Army March uses the Reinforce slot and counts no failures. Its other states a
 | Waking a fight | Preserves the count and applies no priority discount. |
 | Readiness and priority | Readiness decides whether the fight can execute; the current estimate decides its priority. |
 | Non-waiting offers | Reinforce, Withdraw and Army March never wait, so none is woken. |
-| Failure counts | Reinforce and Army March count none. A Withdraw adds one per failed check and is skipped at the failure limit. |
+| Failure counts | Reinforce, Army March and empty camp claims count none. A Withdraw adds one per failed check and is skipped at the failure limit. |
 | Target gone | When re-estimation finds the target gone or invalid, `EstimateBattlefield` returns false and every open offer at that battlefield drops together. |
 
 ## Battlefields
@@ -269,7 +271,7 @@ The [theater multiplier](value.md#theater-multiplier) `θ` combines importance w
 | --- | --- |
 | `ΔG(t)` (ground recovered by removing target unit `t`) | Local ground score with the target present minus the score with it removed, in plot weight. |
 | Near our city | Native `GetCityDistanceInPlots` is below 4 at build time, so a major civilization is within 3 plots of our nearest city. Minors use half the plot distance to their capital, rounded down, so their exemption reaches 7 plots. |
-| Army waypoint | The prepared order's `ComputeTargetPlotForThisTurn`: a step toward the muster plot while the army is Recruiting or Gathering, and toward the army goal while it is Moving to Target. Other stages give no waypoint. The row reads its zone from that plot, and the March checks stops from it. |
+| Army waypoint | The prepared order's `ComputeTargetPlotForThisTurn`: a step toward the muster plot while the army is Recruiting or Gathering, and toward the army goal while it is Moving to Target. Other stages give no waypoint. The row reads its zone from that plot, and the March positions its units around it. |
 
 **Fixed and discovered rows.**
 

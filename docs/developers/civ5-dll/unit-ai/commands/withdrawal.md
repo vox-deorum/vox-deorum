@@ -1,8 +1,6 @@
 # Unit AI: Withdrawal Priorities
 
-The **Withdraw offer** pulls our combat units at an enemy battlefield back toward the closest friendly city. It competes with fights and Reinforce on the same priority scale, loses ties to both, and exists at enemy battlefields with at least one endangered recruit. Own-city and camp battlefields have no Withdraw. A threatened member of a prepared army can retreat under the same rules as an independent unit.
-
-A fight and a Withdraw count different exposure pools. The fight counts its target's exposure at `s`, the share its own strength can protect. The Withdraw counts `X`, the exposure a retreat removes across all recruits, and scales it by `1 − s⁺`. Either offer can rank first.
+The **Withdraw offer** pulls our combat units at an enemy battlefield back toward the closest friendly city. It competes with fights and Reinforce on the same priority scale, loses ties to both, and exists at enemy battlefields with at least one endangered recruit. Own-city and camp battlefields have no Withdraw. A threatened member of a prepared army can retreat under the same rules as an independent unit. The offer prices its own [removable exposure](#removable-exposure), apart from the fight's exposure term.
 
 ```mermaid
 flowchart TD
@@ -37,8 +35,7 @@ flowchart TD
 | Symbol | Meaning | Scale or range |
 | --- | --- | --- |
 | `X` (**removable exposure**) | The exposure the retreat removes, from [removable exposure](#removable-exposure). | Worth, at least 0; divided by `Z_T` in the priority. |
-| `s` (**strength share**) | The fight's share of fighting power at the battlefield, from [strength share](value.md#strength-share). | 0 to 1; 0.5 at parity. |
-| `s⁺` | The fight's share `s`, raised to the Reinforce's projected share `s_h` if the offer qualifies for help credit and `s_h` is higher. | 0 to 1. |
+| `s⁺` | The fight's [strength share](value.md#strength-share) `s` (0.5 at parity), raised to the Reinforce's projected share `s_h` if the offer qualifies for help credit and `s_h` is higher. | 0 to 1. |
 | `w_R` | Risk weight, setting `weight.risk` (1) at neutral. | 0.5 to 2. |
 | `Z_T` | Typical unit worth. | Worth, fixed for the turn. |
 | `θ` | The zone's current [theater multiplier](value.md#theater-multiplier). Unit battlefields read their zone city. | Theater floor (0.2) to 1. |
@@ -82,7 +79,7 @@ The examples use the [value page's running inputs](value.md#running-example-inpu
 
 ## Removable exposure
 
-**Removable exposure** `X` is the net reduction in danger attributed to known enemies. The opening estimate omits the recruits' current exposure without finding paths. Readiness compares holding the current plots with taking the legal first-turn stops. A unit without a stop stays where it is. Execution repeats the comparison if admission changes the group.
+**Removable exposure** `X` is the net reduction in danger attributed to known enemies. The opening estimate omits the recruits' current exposure without finding paths. Readiness compares holding the current plots with taking the legal first-turn stops. A unit stays where it is if it has no stop, or if its stop has no room after the recruits with lower unit IDs take their places. Execution repeats the comparison if admission changes the group.
 
 `X = max(0, Σ (capped exposure while holding − capped exposure after the moves))`
 
@@ -145,17 +142,17 @@ Score points, with the tenfold weight on damage and bonuses applied.
 
 | Term | Fight search | Withdraw search | Why |
 | --- | --- | --- | --- |
-| Enemy distance at 1 / 2 / 3 / 4 or more plots | Peaks at 120 on the unit's own line. | First line `0 / 80 / 120 / 120`; every other line `0 / 30 / 80 / 120`. Plain distance for land and sea, with no line-of-sight filter. | The first line gains most from breaking contact and nothing beyond three plots. Other units, which the search treats as the third line here, keep gaining out to four plots. |
+| Enemy distance at 1 / 2 / 3 / 4 or more plots | Peaks at 120 on the unit's own line. | First line `0 / 80 / 120 / 120`; every other line `0 / 30 / 80 / 120`. Plain distance for land and sea, with no line-of-sight filter. | The first line gains most from breaking contact and nothing beyond three plots. Every other unit keeps gaining out to four plots. |
 | Destination distance | Exploration only, 40 per step beyond four plots. | `−w × min(max(steps − 2, 0), 12)` in the plot score, at most 360 for the first line and 480 for other lines. An unreachable plot or a missing target counts as 12. | The pull counts in the final ranking, lets a unit step sideways out of danger, and stops pulling within two plots. The weaker first-line pull keeps the first line behind the others, on the enemy side. |
 | Flat 120 below minimum HP and for explorers | Applies. | Off. | It removes any reason for a wounded unit to move away. |
 | Flat 120 inside a friendly city | Applies. | Applies while the position has visible enemies. Without enemies the native escort table scores the plot as in a fight search. | The city is the sanctuary. |
 | Skirmisher +30 at one plot, melee +50 beside a nearly dead city | Applies. | Off. | Both pull units back in. |
-| An attack that does not kill or capture | 10 per HP dealt, plus a focus bonus of 10 per point of `min(max(30 − HP after attack, 0), total credited damage)`; 25 damage on a target at 30 HP gives a 250-point bonus. | `3/10` of the damage and of the focus bonus separately, each rounded down before the tenfold scale: 25 damage is 7, or 70 points; 25 damage plus a 25 focus bonus is 7 + 7, or 140 points. | A parting shot is worth less than two steps of retreat. |
+| An attack that does not kill or capture | 10 per HP dealt, plus a focus bonus of 10 per point of `min(max(30 − HP after attack, 0), total credited damage)`; 25 damage on a target at 30 HP gives a 250-point bonus. | `3/10` of the damage and of the bonuses (the focus bonus among them) separately, each rounded down before the tenfold scale: 25 damage is 7, or 70 points; 25 damage plus a 25 focus bonus is 7 + 7, or 140 points. | A parting shot is worth less than two steps of retreat. |
 | An attack that kills or captures | Full. | Full. | A kill removes a threat. |
 | Damage taken | −10 per HP. | −10 per HP. | A melee trade needs more than `10/3` damage dealt per HP taken. |
 | Healing in place | 10 per HP. | 10 per HP on a plot with zero danger; on a plot with danger, half that, rounded down. | A unit that reached safety may stop and heal. A threatened unit gets too little to beat a real retreat. |
 | Aggression level | From RISK. | Capped at Low. | No risky melee. |
-| Progress test | Units reached their line distance. | A kill, a ranged or melee attack, a heal, or a positive sum of [positioning changes](../simulation/scoring.md#completed-plan-score). | Gains include danger, enemy distance and the pull home. A retreat can lose as much as it gains if it exposes a nearby friendly. |
+| Progress test | Mainly a kill, or more units reaching their line distance than leaving it. Attacks, healing and closing on the target can break a tie. | A kill, a ranged or melee attack, a heal, or a positive sum of [positioning changes](../simulation/scoring.md#completed-plan-score). An attack on a defender [certain to withdraw](../simulation/scoring.md#defender-withdrawal) counts only if it damages that defender. | Gains include danger, enemy distance and the pull home. A retreat can lose as much as it gains if it exposes a nearby friendly. |
 | Turn-end danger, isolation doubling, cover, adjacent friend, terrain, frontline city, home ground, moves left, trade, captures, camps, citadels, pillage | Applies. | Applies. | Both searches score these terms the same way. |
 
 In a Withdraw, a unit with a legal shot still gets the staying and healing candidates, so it may fire or stay and heal.
@@ -198,7 +195,7 @@ Units are not alone, mapped flavors are neutral, and enemies stand off our land.
 
 ### Path step after the search
 
-After a successful search, a recruit the search used stays where it is when its plot has no danger, which keeps a chosen safe heal. The path step marches the rest: recruits the search did not use, and used recruits still on a plot with danger. After a failed search it marches every eligible recruit.
+The path step marches the recruits the search did not use, and used recruits still on their starting plot with movement left. After a successful search, a used recruit on a plot with no danger is not marched, which keeps a chosen safe heal. A used recruit that changed plots is not marched again, even if its new plot has danger.
 
 ## Readiness and execution
 
@@ -222,7 +219,7 @@ A failed check adds one failure and makes the offer inactive, or skipped at `rea
 | --- | --- | --- |
 | 1 | Admit from the checked recruits. Temporarily clear any processed flag that would prevent a recruit from using its remaining movement. Restore the saved flags when the command ends. | A recruit without a legal first stop stays put. Processing gained during execution stays. |
 | 2 | No spotter move. | The destination is friendly territory. |
-| 3 | After the search, send every recruit that was not processed, or is still on its starting plot with movement left, but after a successful search leave a recruit the search used on a plot with no danger where it is. | The search plans the retreat. The path step moves recruits the search did not reach and rescues anyone it left exposed, and a chosen heal in safety stands. |
+| 3 | After the search, send every recruit that was not processed, or is still on its starting plot with movement left, but after a successful search leave a recruit the search used on a plot with no danger where it is. | The search plans the retreat. The path step moves recruits the search did not reach and rescues used recruits left in danger on their starting plot, and a chosen heal in safety stands. |
 | 4 | Order path moves by lowest health share first, civilians last. | Damaged units get the first chance to march. The search keeps its own order. |
 | 5 | Use the [march rule](#readiness-and-execution). | A retreat may accept a stop that native refuses while staying is worse. |
 

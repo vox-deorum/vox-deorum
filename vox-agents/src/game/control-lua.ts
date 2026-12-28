@@ -40,16 +40,26 @@ export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, 
     settings.tacticalCandidates ?? 'nil', settings.tacticalTemperature ?? 'nil',
     difficulty ? JSON.stringify(difficulty) : 'nil', players !== undefined,
   ];
+  const selection = settings.tacticalBeamSelection === undefined ? undefined : luaString(settings.tacticalBeamSelection);
   if (rows) {
     const seats = rows.map(row =>
       `{${JSON.stringify(row.difficulty) ?? 'nil'}, ${JSON.stringify(row.searchDifficulty) ?? 'nil'}}`);
     args.push(`{${seats.join(', ')}}`);
   }
+  // The selection is argument 9, so the seat rows' place is kept even without them.
+  if (selection) args.push(...(rows ? [selection] : ['nil', selection]));
+  const outdated = 'error("Update the Vox Deorum gamecore for tactical settings")';
+  const call = `Game.SetStrategistTactics(${args.join(', ')})`;
+  const verified = rows ? ' == ' + rows.length : '';
+  // An older gamecore ignores argument 9, so it has to name the selection back.
+  const apply = selection ? `local applied, selection = ${call}
+  if selection ~= ${selection} then ${outdated} end
+  return applied${verified}` : `return ${call}${verified}`;
   return `${prefix ? 'if VoxDeorumHost ~= ' + JSON.stringify(prefix) + ' then return false end' : ''}
 for row in Modding.OpenSaveData().Query("SELECT Value FROM Deorum WHERE Key='GameID'") do
   if row.Value ~= ${JSON.stringify(gameID)} then return false end
-  if not Game.SetStrategistTactics then error("Update the Vox Deorum gamecore for tactical settings") end
-  return Game.SetStrategistTactics(${args.join(', ')})${rows ? ' == ' + rows.length : ''}
+  if not Game.SetStrategistTactics then ${outdated} end
+  ${apply}
 end
 return false`;
 }

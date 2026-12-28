@@ -25,9 +25,7 @@ If you edit the session file yourself, add the civilization under `llmPlayers` a
 
 ## Reading the newspaper
 
-Open **Additional Information → Newspaper** in Civilization V. The menu opens the newest unread issue of your civilization's paper, or the archive if you are caught up. Close an issue to return to the list and browse earlier editions.
-
-See the [newspaper guide](newspaper.md) for examples, how to follow and vote on stories, and what makes the front page.
+Open **Additional Information → Newspaper** in Civilization V. The [newspaper guide](newspaper.md) covers browsing issues, examples, how to follow and vote on stories, and what makes the front page.
 
 ## Seeing the reasoning
 

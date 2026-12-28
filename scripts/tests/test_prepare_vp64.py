@@ -19,10 +19,10 @@ spec = importlib.util.spec_from_file_location('prepare_vp64', ROOT / 'scripts/pa
 prep = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prep)
 vd = prep.vd
-from test_build_vd import NEWER_BUILD, write_dx11
+from test_build_vd import DESKTOP_BUILD, NEWER_BUILD, write_dx11
 
-RELEASE_PAIR = {vd.DLL: b'release gamecore', vd.SERVER: b'release server'}
-DEBUG_PAIR = {vd.DLL: b'debug gamecore', vd.SERVER: b'debug server'}
+RELEASE_BUNDLE = {vd.DLL: b'release gamecore', vd.SERVER: b'release server', vd.COMPOSITE: b'release compositor'}
+DEBUG_BUNDLE = {vd.DLL: b'debug gamecore', vd.SERVER: b'debug server', vd.COMPOSITE: b'debug compositor'}
 PINNED_PATHS = [[], ['--deploy']]
 EUI_MOD = 'MODS/' + vd.EUI
 
@@ -82,10 +82,11 @@ class Fixture:
         write(self.repo / '.gitignore', '/temp\n/scripts/.dll-cache\n')
         git(tmp_path, 'init', '-q', self.repo)
         commit(self.repo)
-        self.pin(commit=self.commit, sha256=self.digest(RELEASE_PAIR[vd.DLL]),
-                 serverSha256=self.digest(RELEASE_PAIR[vd.SERVER]))
+        self.pin(commit=self.commit, sha256=self.digest(RELEASE_BUNDLE[vd.DLL]),
+                 serverSha256=self.digest(RELEASE_BUNDLE[vd.SERVER]),
+                 compositorSha256=self.digest(RELEASE_BUNDLE[vd.COMPOSITE]))
         self.published = {f'{prep.RELEASES}/vd-x64-{self.commit}/{name}': content
-                          for name, content in RELEASE_PAIR.items()}
+                          for name, content in RELEASE_BUNDLE.items()}
 
         monkeypatch.setattr(prep, 'ROOT', self.repo)
         monkeypatch.setattr(vd, 'SRC', self.source)
@@ -103,7 +104,7 @@ class Fixture:
         """Write the release pin the way update:dll does."""
         write(self.repo / 'scripts/dll-release-info.json', json.dumps(fields))
 
-    def install_game(self, eui=True):
+    def install_game(self, eui=True, build=DESKTOP_BUILD):
         """Add an existing VP64 installation with player settings and a DX11 game."""
         write(self.cp / 'CvGameCore_Expansion2_x86.dll', b'stock x86')
         write(self.cp / 'VP64/manifest.json', '{}')
@@ -113,7 +114,7 @@ class Fixture:
         if eui:
             write(self.home / EUI_MOD / 'EUI.modinfo', 'installed')
         (self.game / 'Assets/DLC/Expansion2/Sounds/XML').mkdir(parents=True)
-        write_dx11(self.game / 'CivilizationV_DX11.exe')
+        write_dx11(self.game / 'CivilizationV_DX11.exe', *build)
         self.monkeypatch.setenv('CIV5_MY_GAMES', str(self.home))
         self.monkeypatch.setenv('CIV5_GAME_DIR', str(self.game))
 
@@ -126,6 +127,8 @@ class Fixture:
             write(pack / name, content)
         write(pack / vd.DLL, b'stock gamecore')
         write(pack / 'purity.tsv', b'stock purity')
+        write(package / vd.DLL, b'proxy')
+        write(package / vd.COMPOSITE, b'stock compositor')
         write(package / 'vpproxy.ini', 'mode=default')
         write(pack / 'manifest.json', json.dumps({
             'release': 'Release-5.5.1', 'built': {},
@@ -147,15 +150,19 @@ class Fixture:
                 return subprocess.CompletedProcess(cmd, 22)
             write(target, self.published[url])
             return subprocess.CompletedProcess(cmd, 0)
+        if cmd[0] == vd.VP / 'shell/build.cmd':
+            self.compiles.append('build.cmd')
+            write(Path(kwargs['env']['C5_SHELL_BUILD']) / 'bin' / vd.COMPOSITE, DEBUG_BUNDLE[vd.COMPOSITE])
+            return subprocess.CompletedProcess(cmd, 0)
         script = next(Path(part).name for part in cmd if str(part).endswith('.py'))
-        assert script in ('build_all.py', 'build_server.py', 'gen_table.py'), cmd
+        assert script in ('build_all.py', 'build_server.py'), cmd
         self.compiles.append(script)
         if self.build_fails:
             raise subprocess.CalledProcessError(1, cmd)
         if script == 'build_server.py':
             standalone = '--standalone-only' in cmd
-            for name, content in DEBUG_PAIR.items():
-                write(cmd[cmd.index('--out') + 1] / 'bin' / name, b'standalone' if standalone else content)
+            for name in (vd.DLL, vd.SERVER):
+                write(cmd[cmd.index('--out') + 1] / 'bin' / name, b'standalone' if standalone else DEBUG_BUNDLE[name])
         return subprocess.CompletedProcess(cmd, 0)
 
     def prepare(self, *flags):
@@ -169,16 +176,19 @@ class Fixture:
         files += self.metadata.glob('*.txt')
         return {path: path.read_bytes() for path in files if path.is_file()}
 
-    def check_package(self, pack, pair):
-        """The package holds the given pair, and its manifest and purity list describe those bytes."""
+    def check_package(self, pack, bundle):
+        """The package holds the given bundle, and its manifest and purity list describe those bytes."""
         manifest = json.loads((pack / 'manifest.json').read_text())
-        assert (pack / vd.SERVER).read_bytes() == pair[vd.SERVER]
-        assert (pack / vd.DLL).read_bytes() == pair[vd.DLL]
-        assert manifest['files'][vd.SERVER] == self.digest(pair[vd.SERVER])
+        import shell_manifest
+        assert (pack.parent / vd.COMPOSITE).read_bytes() == bundle[vd.COMPOSITE]
+        assert not shell_manifest.check(pack.parent)
+        assert (pack / vd.SERVER).read_bytes() == bundle[vd.SERVER]
+        assert (pack / vd.DLL).read_bytes() == bundle[vd.DLL]
+        assert manifest['files'][vd.SERVER] == self.digest(bundle[vd.SERVER])
         assert manifest['files']['vp64helper.exe'] == self.digest((pack / 'vp64helper.exe').read_bytes())
-        assert manifest['x64_dll']['sha256'] == self.digest(pair[vd.DLL])
+        assert manifest['x64_dll']['sha256'] == self.digest(bundle[vd.DLL])
         assert manifest['purity']['sha256'] == self.digest((pack / 'purity.tsv').read_bytes())
-        assert f'dll_sha256\t{self.digest(pair[vd.DLL])}' in (pack / 'purity.tsv').read_text()
+        assert f'dll_sha256\t{self.digest(bundle[vd.DLL])}' in (pack / 'purity.tsv').read_text()
 
 
 @pytest.fixture
@@ -187,9 +197,9 @@ def checkout(tmp_path, monkeypatch):
     return Fixture(tmp_path, monkeypatch)
 
 
-def check_install(checkout, pair, tag, eui):
+def check_install(checkout, bundle, tag, eui):
     """A source install refreshes code and assets and keeps the player's settings."""
-    checkout.check_package(checkout.cp / 'VP64', pair)
+    checkout.check_package(checkout.cp / 'VP64', bundle)
     assert (checkout.cp / 'vpproxy.ini').read_text() == 'mode=off'
     assert (checkout.cp / 'CvGameCore_Expansion2_x86.dll').read_bytes() == b'stock x86'
     assert (checkout.home / 'config.ini').read_text() == 'player settings'
@@ -202,17 +212,19 @@ def check_install(checkout, pair, tag, eui):
 
 
 @pytest.mark.parametrize('eui', [True, False])
-def test_release_install_deploys_the_pinned_pair_without_compiling(checkout, eui):
-    checkout.install_game(eui)
+@pytest.mark.parametrize('build', [DESKTOP_BUILD, NEWER_BUILD])
+def test_release_install_deploys_the_pinned_bundle_without_compiling(checkout, eui, build):
+    """Deploy the verified release on either DX11 build."""
+    checkout.install_game(eui, build)
     checkout.prepare('--deploy')
-    check_install(checkout, RELEASE_PAIR, f'vd-x64-{checkout.commit}', eui)
+    check_install(checkout, RELEASE_BUNDLE, f'vd-x64-{checkout.commit}', eui)
     assert checkout.compiles == []
 
 
 def test_staging_prepares_the_installer_without_a_game(checkout):
     checkout.prepare()
     staged = checkout.staged
-    checkout.check_package(staged / 'patch/VP64', RELEASE_PAIR)
+    checkout.check_package(staged / 'patch/VP64', RELEASE_BUNDLE)
     assert (staged / 'patch/vpproxy.ini').is_file()
     assert (staged / vd.DLL).read_bytes() == b'stock x86'
     for path in (f'{EUI_MOD}/EUI.modinfo', 'MODS/(5) Vox Deorum/VoxDeorum.modinfo',
@@ -226,28 +238,30 @@ def test_staging_prepares_the_installer_without_a_game(checkout):
     assert checkout.compiles == []
 
 
-def test_debug_install_builds_and_deploys_both_binaries_without_a_pin(checkout):
+@pytest.mark.parametrize('build', [DESKTOP_BUILD, NEWER_BUILD])
+def test_debug_install_builds_and_deploys_without_a_pin(checkout, build):
+    """Build locally from the original VP64 package on either DX11 build."""
     checkout.pin(commit='0' * 40, sha256='0' * 64)
-    checkout.install_game()
+    checkout.install_game(build=build)
     checkout.prepare('--deploy', '--debug')
-    check_install(checkout, DEBUG_PAIR, f'debug-{checkout.digest(DEBUG_PAIR[vd.DLL])[:12]}', True)
-    assert checkout.compiles == ['build_all.py', 'gen_table.py', 'build_server.py']
+    check_install(checkout, DEBUG_BUNDLE, f'debug-{checkout.digest(DEBUG_BUNDLE[vd.DLL])[:12]}', True)
+    assert checkout.compiles == ['build_all.py', 'build_server.py', 'build.cmd']
     assert checkout.downloads == []
 
 
 def test_cache_hits_are_verified_and_repaired(checkout):
     checkout.prepare()
-    assert checkout.downloads == [vd.DLL, vd.SERVER]
+    assert checkout.downloads == [vd.DLL, vd.SERVER, vd.COMPOSITE]
     checkout.downloads.clear()
     checkout.prepare()
     assert checkout.downloads == []
     cache = checkout.metadata / f'vd-x64-{checkout.commit}/desktop/bin'
-    for name, broken in ((vd.DLL, b'corrupt'), (vd.SERVER, b'')):
+    for name, broken in ((vd.DLL, b'corrupt'), (vd.SERVER, b''), (vd.COMPOSITE, b'bad')):
         write(cache / name, broken)
         checkout.downloads.clear()
         checkout.prepare()
         assert checkout.downloads == [name]
-        assert (cache / name).read_bytes() == RELEASE_PAIR[name]
+        assert (cache / name).read_bytes() == RELEASE_BUNDLE[name]
 
 
 def unpublish(name):
@@ -272,7 +286,7 @@ def old_pin(checkout):
 
 
 def dll_only_pin(checkout):
-    checkout.pin(commit=checkout.commit, sha256=checkout.digest(RELEASE_PAIR[vd.DLL]))
+    checkout.pin(commit=checkout.commit, sha256=checkout.digest(RELEASE_BUNDLE[vd.DLL]))
     return 'serverSha256'
 
 
@@ -295,9 +309,9 @@ def moved_checkout(checkout):
 @pytest.mark.parametrize('flags', PINNED_PATHS)
 @pytest.mark.parametrize('breaking', [
     unpublish(vd.DLL), unpublish(vd.SERVER), corrupt(vd.DLL), corrupt(vd.SERVER), old_pin, dll_only_pin,
-    modified_source, untracked_source, moved_checkout,
+    unpublish(vd.COMPOSITE), corrupt(vd.COMPOSITE), modified_source, untracked_source, moved_checkout,
 ], ids=['missing-dll', 'missing-server', 'corrupt-dll', 'corrupt-server', 'old-pin', 'dll-only-pin',
-        'modified', 'untracked', 'moved'])
+        'missing-compositor', 'corrupt-compositor', 'modified', 'untracked', 'moved'])
 def test_pinned_paths_stop_before_writing(checkout, flags, breaking):
     checkout.install_game()
     write(checkout.staged / 'previous.txt', 'previous staging')
@@ -311,7 +325,7 @@ def test_pinned_paths_stop_before_writing(checkout, flags, breaking):
 
 
 @pytest.mark.parametrize('flags', [['--deploy'], ['--deploy', '--debug']], ids=['release', 'debug'])
-@pytest.mark.parametrize('executable', ['missing', 'malformed', 'newer'])
+@pytest.mark.parametrize('executable', ['missing', 'malformed', 'unknown'])
 def test_source_installs_refuse_other_game_builds_before_compiling(checkout, flags, executable):
     checkout.install_game()
     exe = checkout.game / 'CivilizationV_DX11.exe'
@@ -320,11 +334,11 @@ def test_source_installs_refuse_other_game_builds_before_compiling(checkout, fla
     elif executable == 'malformed':
         exe.write_bytes(b'not an executable')
     else:
-        write_dx11(exe, *NEWER_BUILD)
+        write_dx11(exe, NEWER_BUILD[0], DESKTOP_BUILD[1])
     before = checkout.snapshot()
     with pytest.raises(SystemExit) as stop:
         checkout.prepare(*flags)
-    assert vd.DESKTOP_BUILD in str(stop.value)
+    assert '4390913' in str(stop.value) and '26577625' in str(stop.value)
     assert checkout.compiles == []
     assert checkout.snapshot() == before
 

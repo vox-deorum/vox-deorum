@@ -196,7 +196,8 @@ function gameEnvironment(userDir: string, portable: boolean, retention?: Resolve
     VOX_DEORUM_PAUSE_MUTEX_NAME: process.env.VOX_DEORUM_PAUSE_MUTEX_NAME,
   };
   const keys = portable ? [] : ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
-  for (const key of [...keys, 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
+  const captureKeys = ['VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE', 'VOX_RL_BORDER_TRACE'];
+  for (const key of [...keys, ...captureKeys]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   return env;

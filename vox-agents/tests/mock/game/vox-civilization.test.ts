@@ -496,7 +496,7 @@ describe('VoxCivilization (mock tier)', () => {
       expect(mWriteFile).not.toHaveBeenCalledWith(CONFIG_PATH, expect.anything(), expect.anything());
     });
 
-    it.each([{ tacticalDecoder: '' }, { tacticalCandidates: 0 }, { tacticalTemperature: 0 }])(
+    it.each([{ tacticalDecoder: '' }, { tacticalCandidates: 0 }, { tacticalTemperature: 0 }, { tacticalBeamSelection: '' }])(
       'should refuse a running game when any decoder field is set: %j', async game => {
         mFindProcess.mockReset().mockResolvedValue(9877);
 

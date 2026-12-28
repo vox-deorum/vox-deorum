@@ -22,7 +22,7 @@ Server-level endpoints:
 - `GET /api/health` reports the service version, uptime, number of log stream clients, and the bound port.
 - `GET /api/logs/stream` streams log messages over Server-Sent Events.
 - `POST /shutdown` goes through the normal shutdown flow.
-- When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback. If both ports are taken, it writes `unavailable`.
+- When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback.
 
 Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`) carries the log stream and sends a heartbeat every 5 seconds so proxies do not close it. Chat replies and telemetry spans open their own streams.
 
@@ -33,7 +33,7 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 | Session control | `src/web/routes/session.ts` | List, save, and delete session configs; start a [game session](agents/strategists/game-session.md) in the background (start, load, or wait for a game); report its status; pause, resume, or stop it; list the players and their AI assignments. |
 | Agent chat | `src/web/chat/` | List agents, create threads, and run `POST /api/agents/message`, which streams the agent's reply over SSE. |
 | Telemetry | `src/web/routes/telemetry.ts` | Find telemetry databases, accept uploads, list live contexts, stream new spans, page through stored traces, and [export a seat's workspace](workspace/store.md#reading-the-store-from-outside). |
-| Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
+| Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. A save returns a 400 naming the key, and writes nothing, when `.env` cannot hold its value as entered. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
 | Debug | `src/web/routes/debug.ts` | Log files, the Civ 5 logging switch, and the log bundle. See [Debug routes](#debug-routes) and [Debug page](ui.md#debug-page). |
 | Newspaper | `src/newspaper/` | Mounted by `server.ts`: the reader at `/newspaper` and `POST /api/newspaper/export` ([reader and renderer](newspaper/reader/renderer.md#service-and-cache)), `/api/newspaper/replay` ([replay](newspaper/editorial/replay.md#source-storage-and-api)), `/api/newspaper/desk` ([Writing Desk](newspaper/editorial/writing-desk.md)), and `POST /api/debug/newspaper/show`. |
 

@@ -34,6 +34,7 @@
     "update:codex-proxy": "node scripts/dependencies/update-codex-proxy.mjs",
     "vp-pr": "node scripts/upstream/vp-pr.mjs",
     "vp-diff": "node scripts/upstream/vp-diff.mjs",
+    "publish:dll": "node scripts/upstream/publish-dll.mjs",
     "update:dll": "node scripts/upstream/update-dll-pin.mjs",
     "update:claude-agent-sdk": "node scripts/dependencies/update-claude-agent-sdk.mjs",
     "release": "node scripts/packaging/release.mjs",

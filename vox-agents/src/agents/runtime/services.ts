@@ -54,7 +54,8 @@ function failureDetails(): NonNullable<DebugLaunch['failure']> {
   const remedy = exhausted ? `Check the ${service} log. Retry or exit.`
     : `Check the ${startupFailure && startupFailure !== 'Game connection' ? startupFailure : 'Agents'} log, correct the reported error and ` +
       (startupFailure && (mode === 'webui' || mode === 'start') ? 'start the game again from Play.' : 'run the command again.');
-  const params = new URLSearchParams({ title: reason, body: `Vox Deorum: ${version}\nPlatform: ${process.platform}` });
+  // Blank issues are off, so name a template to open the draft without the chooser.
+  const params = new URLSearchParams({ template: 'bug_report.md', title: reason, body: `Vox Deorum: ${version}\nPlatform: ${process.platform}` });
   return { reason, remedy, issue: 'https://github.com/CIVITAS-John/vox-deorum/issues/new?' + params };
 }
 

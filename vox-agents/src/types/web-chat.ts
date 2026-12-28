@@ -1,53 +1,11 @@
 /**
  * @module types/web-chat
  *
- * Shared dependency and transport contracts for the Web chat boundary.
+ * Shared transport contracts for the Web chat boundary.
  */
 
-import type { PlayerAssignment } from './api.js';
-import type { EnvoyThread, ParticipantIdentity } from './chat.js';
-import type { ModelSize } from './config.js';
 import type { TranscriptPushMessage } from '../diplomacy/transcript/transcript-utils.js';
 import type { DealTranscriptMessage } from '../../../mcp-server/dist/diplomacy/deals/deal-schema.js';
-
-/** Dependencies that keep cache ownership separate from transcript and context ownership. */
-export interface ChatThreadStoreDependencies {
-  syncDiplomacyThread: (thread: EnvoyThread) => Promise<void>;
-  shutdownContext: (contextId: string) => Promise<void>;
-}
-
-/** A context created for a database-backed ordinary chat. */
-export interface TelepathistChatContext {
-  contextId: string;
-  gameID: string;
-  playerID: number;
-  identity: ParticipantIdentity;
-}
-
-/** A participant before it is projected onto the canonical ordered pair. */
-export interface OrderedParticipant {
-  id: number;
-  role: string;
-  identity?: ParticipantIdentity;
-}
-
-/** Dependencies used by the Express-independent thread factory. */
-export interface ChatThreadFactoryDependencies<TContext = unknown> {
-  getContext: (contextId: string) => TContext | undefined;
-  getAgent: (agentName: string) => { diplomacyOnly?: boolean; speaksOnlyViaSendMessage?: boolean; modelSize?: ModelSize } | undefined;
-  getAssignments: () => Record<number, PlayerAssignment> | undefined;
-  getThread: (threadId: string) => EnvoyThread | undefined;
-  setThread: (thread: EnvoyThread) => void;
-  /** Whether a chat turn or exclusive thread action currently owns the thread's cache. */
-  isThreadBusy: (threadId: string) => boolean;
-  compactThread: (thread: EnvoyThread) => Promise<void>;
-  createOrdinaryThreadId: () => string;
-  createDiplomacyThreadId: (gameID: string, player1ID: number, player2ID: number) => string;
-  createTelepathistContext: (
-    databasePath: string,
-    threadId: string,
-  ) => Promise<TelepathistChatContext>;
-}
 
 /**
  * Data sent when a committed turn first opens its stream.

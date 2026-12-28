@@ -2,7 +2,7 @@
 
 Run `.\build_vd.cmd` from `civ5-dll` to build the Debug x64 gamecore and standalone server together. The Python entry point `python build_vd.py` takes the same arguments. Building leaves the installed game alone.
 
-Use Windows x64, Python 3.11+, Visual Studio 2022 Community with Desktop development with C++, CMake and Ninja, and LLVM 20.1.8 at the [VP64 build paths](../../../civ5-dll/64bit/BUILDING.md). The standalone build skips the Win32 proxy and live EXE address tables.
+Use Windows x64, Python 3.11+, Visual Studio 2022 Community with Desktop development with C++, CMake and Ninja, and LLVM 20.1.8 at the [VP64 build paths](../../../civ5-dll/64bit/BUILDING.md). Desktop builds also need the x86 MSVC tools and a Windows SDK with `fxc.exe`. Set `SDKVER` to select a specific installed SDK. The standalone build skips the Win32 proxy and live EXE address tables.
 
 The VP64 gamecore adds the C++14 command walk and tactical actor encoder under `VoxDeorumRL/inference/` to the common source list. Edit the originals in the sibling `vox-deorum-rl` checkout. Win32 skips these files and always uses native search.
 
@@ -13,7 +13,7 @@ A DLL change can also affect the simulator in that checkout. Its [downstream che
 | `.\build_vd.cmd --release` | Build both targets with the upstream profile for the DLL. |
 | `.\build_vd.cmd --dll` | Rebuild just the DLL and support libraries. |
 | `.\build_vd.cmd --server` | Reuse the matching DLL build and refresh the standalone binaries. |
-| `.\build_vd.cmd --desktop` | Build the DLL and desktop server without deploying. Add `--server` to reuse the matching DLL. |
+| `.\build_vd.cmd --desktop` | Build the DLL, desktop server and compositor without a game installation. Add `--server` to reuse the matching DLL. |
 | `.\build_vd.cmd --deploy` | Build the DLL and both servers, then install the desktop package. Add `--dll` to skip the standalone server. |
 | `.\build_vd.cmd --deploy --assets` | Also copy VP gameplay and UI files and the sibling `civ5-mod` when present. |
 
@@ -21,7 +21,7 @@ Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `..
 
 [Headless games](../vox-agents/agents/strategists/game-session.md#game-data) and `npm run gamedata -w vox-agents` build their game databases by running the Release server as `VP64Server.exe --build-database <config>`. A Release server built before this mode existed cannot do that, and the launch stops with `does not support database-only builds`. Rebuild it with `.\build_vd.cmd --release`.
 
-Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both configurations and uploads only the standalone Release binaries and symbols on pushes and manual runs. Maintainers publish the desktop pair [by hand](../distribution/releasing.md#publishing-the-desktop-pair).
+Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both standalone configurations and builds the desktop server and compositor with the Release DLL. On a successful branch push it [publishes the desktop bundle](../distribution/releasing.md#publishing-the-desktop-bundle).
 
 ## Local cleanup
 
@@ -72,11 +72,11 @@ Follow [launch and check live VP64](../../../../vox-deorum-rl/docs/clients/infer
 
 Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
 
-Desktop builds currently support **Steam 4390913** only. Set `CIV5_GAME_DIR` if the installer did not record the folder containing `CivilizationV_DX11.exe`. Until upstream supports building from one installation, the build verifies this EXE and generates its local address table under `desktop/exe-tables` for both the server and renderer. Other builds are marked unsupported. A missing or incompatible EXE stops the build before deployment.
+Desktop builds support **Steam 4390913 and 26577625**. The server, renderer and x86 compositor use the same address tables. The [header generator](../../../civ5-dll/64bit/tools/exebuild/emit_header.py) reads 4390913 from the committed catalogue and 26577625 from the standard server in the verified VP64 0.1b9 installer. It checks the combined header against `VD_HEADER_SHA256`. When updating VP64, verify the stock server offsets and generated header against both Steam builds before changing that digest. Keep generated tables local.
 
-Deployment verifies and extracts the cached official installer with innoextract for the proxy, helper, libraries and package defaults. It replaces the stock server and gamecore with the pair from `desktop/bin` and records both hashes in `manifest.json`.
+`--deploy` checks `CivilizationV_DX11.exe` before building. A missing or incompatible EXE stops deployment. The stock installer supplies the proxy, helper, libraries and package defaults. Deployment installs the three binaries from `desktop/bin`, records the server and gamecore hashes in `VP64/manifest.json` and pairs the proxy with the new compositor in `shell_composite.sha256`.
 
-As a temporary workaround, deployment preserves existing `shell_composite.dll`, `shell_composite.sha256` and `shell_composite.ini` files and installs any that are missing. It preserves the original x86 fallback DLL and the proxy setting in `vpproxy.ini`. If you switched VP64 off, enable it with `vp64helper` before testing. Your gamecore goes under `(1) Community Patch/VP64` with local hashes and an empty purity list. The standalone server rejects live connections.
+Deployment preserves the original x86 fallback DLL and the proxy setting in `vpproxy.ini`. If you switched VP64 off, enable it with `vp64helper` before testing. Your gamecore goes under `(1) Community Patch/VP64` with local hashes and an empty purity list. The standalone server rejects live connections.
 
 Check `vpproxy.log` for `DLL build local`. In the same run's `server.log`, look for `ConnectionService paired VM: enabled` and a nonzero `ConnectionService gameplay VM` address with `locale ready`.
 

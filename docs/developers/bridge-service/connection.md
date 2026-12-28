@@ -100,7 +100,7 @@ Manual pause (`POST /external/pause`) holds a named Windows mutex that the game 
 
 ## Message framing
 
-Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)). The bridge writes the leading `!` of a delimiter inside a JSON string, for example in a Lua script, as `\u0021`, so the DLL never splits a request there. The DLL does the same for every game event and escapes raw control bytes in those events. The bridge also escapes delimiters in every event forwarded on its event pipe to MCP.
+Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)). The bridge writes the leading `!` of a delimiter inside a JSON string, for example in a Lua script, as `\u0021`, so the DLL never splits a request there. The DLL does the same for every message it sends and escapes raw control bytes in them. The bridge also escapes delimiters in every event forwarded on its event pipe to MCP.
 
 The pipe and TCP both deliver a byte stream. Each connection attempt gets its own UTF-8 decoder and frame reader (`src/utils/frame-reader.ts`), which for every read:
 
@@ -110,7 +110,7 @@ The pipe and TCP both deliver a byte stream. Each connection attempt gets its ow
 
 - A UTF-8 decoder keeps a multi-byte character that is split across two reads, and a delimiter split across reads is found once the rest arrives.
 - A dropped connection takes its reader and decoder with it, and late callbacks from its socket are ignored, so a half-received message never spills into the next connection.
-- The DLL can still emit raw control characters in non-event messages, such as `lua_response`. The connector escapes them before parsing; the remaining DLL-side fix concerns those messages.
+- As defensive parsing, the connector escapes any raw control character in an incoming message before parsing it.
 - A message that still fails to parse is logged with its size, without its text, and dropped. The connector keeps running.
 
 ## Sending and tracking responses

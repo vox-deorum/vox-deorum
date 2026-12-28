@@ -29,11 +29,7 @@ import type {
   StreamingEventCallback,
 } from '../../types/index.js';
 import { agentName, needsRetryReply, retryMessage } from '../../diplomacy/transcript/transcript.js';
-import {
-  insertDurableRows,
-  isDealRow,
-  type TranscriptPushMessage,
-} from '../../diplomacy/transcript/transcript-utils.js';
+import { insertDurableRows, isDealRow } from '../../diplomacy/transcript/transcript-utils.js';
 import {
   beginChatTurn,
   ThreadBusyError,
@@ -100,49 +96,20 @@ function parseRequest(request: unknown): ChatMessageRequest | ChatTurnRejection 
   return { status: 400, error: 'kind must be either "text" or "deal".' };
 }
 
-/** Test whether a parsed request is a pre-stream rejection. */
-function isRejection(value: ChatMessageRequest | ChatTurnRejection): value is ChatTurnRejection {
-  return 'status' in value;
-}
-
-/** Map the shared live-turn/closed guard's typed failures to the public pre-stream HTTP contract. */
-function mapTurnGuardError(error: unknown): ChatTurnRejection {
-  if (error instanceof LiveTurnUnavailableError) return { status: 503, error: error.message };
-  if (error instanceof ConversationClosedThisTurnError) return { status: 409, error: error.message };
-  // The guard raises only those two, but a pre-commit failure must never escape as an unhandled
-  // rejection: nothing has streamed yet, so degrade to the generic upstream-failure class.
-  logger.error('Failed to resolve the conversation turn', { error });
-  return { status: 502, error: 'Could not determine the current game turn. Please retry.' };
-}
-
-/** Map a begin-turn failure to the public pre-stream HTTP contract. */
-function mapBeginTurnError(error: unknown): ChatTurnRejection {
-  if (error instanceof ThreadBusyError) {
-    return { status: 409, error: threadBusyMessage };
-  }
-  if (error instanceof ProposalConflictError) {
+/** The status for a typed diplomacy failure both chat routes report, or undefined for anything else. */
+export function mapDiplomacyError(error: unknown): ChatTurnRejection | undefined {
+  if (error instanceof ThreadBusyError) return { status: 409, error: threadBusyMessage };
+  if (error instanceof ConversationClosedThisTurnError || error instanceof ProposalConflictError) {
     return { status: 409, error: error.message };
   }
-  if (error instanceof IllegalDealError) {
-    return { status: 400, error: error.message };
-  }
-  logger.error('Failed to commit the turn to the transcript store', { error });
-  return { status: 502, error: 'Failed to record your message. Please retry.' };
+  if (error instanceof LiveTurnUnavailableError) return { status: 503, error: error.message };
+  if (error instanceof IllegalDealError) return { status: 400, error: error.message };
+  return undefined;
 }
 
 /** Emit one spoken text delta through the transport-neutral sink. */
 function emitSpoken(sink: ChatStreamSink, text: string, id: string): void {
   sink.message({ type: 'text-delta', text, id });
-}
-
-/**
- * The Web client's compatibility view of a turn's captured rows. It consumes `deals` (full deal rows
- * with their payload), not the transport-neutral projection, so derive it from the same captured set
- * instead of rereading the transcript. Every `deal-*` row this codebase reports is a full row, so the
- * narrowing cast holds.
- */
-function dealRowsOf(rows: TranscriptPushMessage[]): DealTranscriptMessage[] {
-  return rows.filter(isDealRow) as DealTranscriptMessage[];
 }
 
 /**
@@ -154,7 +121,7 @@ export async function runChatTurn(
   sink: ChatStreamSink,
 ): Promise<ChatTurnRejection | undefined> {
   const request = parseRequest(body);
-  if (isRejection(request)) return request;
+  if ('status' in request) return request;
   const { chatId } = request;
 
   const thread = chatThreadStore.get(chatId);
@@ -175,14 +142,22 @@ export async function runChatTurn(
   try {
     currentTurn = requireOpenConversationTurn(thread);
   } catch (error) {
-    return mapTurnGuardError(error);
+    const known = mapDiplomacyError(error);
+    if (known) return known;
+    // The guard raises only mapped errors, but a pre-commit failure must never escape as an unhandled
+    // rejection: nothing has streamed yet, so degrade to the generic upstream-failure class.
+    logger.error('Failed to resolve the conversation turn', { error });
+    return { status: 502, error: 'Could not determine the current game turn. Please retry.' };
   }
 
   let turn: ChatTurn;
   try {
     turn = await beginChatTurn(thread, request, currentTurn);
   } catch (error) {
-    return mapBeginTurnError(error);
+    const known = mapDiplomacyError(error);
+    if (known) return known;
+    logger.error('Failed to commit the turn to the transcript store', { error });
+    return { status: 502, error: 'Failed to record your message. Please retry.' };
   }
 
   const replyStart = thread.messages.length;
@@ -207,7 +182,8 @@ export async function runChatTurn(
     sink.done({
       sessionId: thread.id,
       messageCount: thread.messages.length,
-      deals: dealRowsOf(rows),
+      // Compatibility view from the captured rows, no reread; every deal-* row is a full row.
+      deals: rows.filter(isDealRow) as DealTranscriptMessage[],
       rows,
     });
   };
@@ -233,8 +209,8 @@ export async function runChatTurn(
       rows: turn.callerRow ? [turn.callerRow] : [],
     });
 
-    const voice = agentName(thread);
-    const agent = voice ? agentRegistry.get(voice) : undefined;
+    const voice = agentName(thread)!;
+    const agent = agentRegistry.get(voice);
     // The one place the voice capability becomes a rendering decision: a voice that speaks only
     // through `send-message` emits native text chunks that are tool-force junk, so they are swallowed.
     const speaksOnlyViaSendMessage = Boolean(agent?.speaksOnlyViaSendMessage);
@@ -283,11 +259,6 @@ export async function runChatTurn(
       // recovery) froze missing identities; repair it now that the state above is ensured, so
       // this same turn's diplomacy background sees the pair's civ names.
       if (thread.diplomacy) backfillThreadIdentities(thread, voxContext, params);
-
-      if (!voice) {
-        emitError('Could not resolve the voicing agent for this conversation');
-        return;
-      }
 
       if (agent?.programmatic) {
         if (request.kind === 'deal') {

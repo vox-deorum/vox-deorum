@@ -77,7 +77,7 @@ Answers `lua_call` and `lua_execute`.
   "type": "lua_response",
   "id": string,          // Matches the request ID
   "success": boolean,
-  "result"?: any,        // On success: the single return value, an array for several, null for none
+  "result"?: any,        // On success: the single return value, an array for several, absent for none
   "error"?: {            // Error details (on failure)
     "code": string,
     "message": string,
@@ -88,7 +88,7 @@ Answers `lua_call` and `lua_execute`.
 
 The bridge gives each request 600 seconds for its reply and then settles it with `CALL_TIMEOUT`. The bridge always uses this wait, which is set in `bridge-service/src/services/dll-connector.ts`; there is no setting for it.
 
-The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON pool, at most 32 levels deep counting the message itself. A `lua_call` or `lua_execute` over either limit runs nothing and gets `SERIALIZATION_ERROR`. A message over about 10 MB can be discarded before it is read, so that request ends in `CALL_TIMEOUT`.
+The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_execute` with an unrecognized `target` gets `INVALID_TARGET`. The DLL parses each message into a 512 KiB JSON pool, at most 32 levels deep counting the message itself. A `lua_call` or `lua_execute` over either limit runs nothing and gets `SERIALIZATION_ERROR`. So does a `lua_call` whose arguments do not fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room), for example 10,000 separate numbers. A message over about 10 MB can be discarded before it is read, so that request ends in `CALL_TIMEOUT`. A call or script that runs but whose result does not fit the reply's own 512 KiB pool gets `RESULT_TOO_LARGE` with no `result` ([result size limit](api-reference.md#result-size-limit)).
 
 The bridge returns this message to the HTTP caller as it arrived, `type` and `id` included ([api-reference.md](api-reference.md#lua-responses)). Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
 
@@ -245,7 +245,7 @@ Answers `external_call`. The bridge copies the fields of the callback's 2xx body
 }
 ```
 
-The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. The DLL cannot read a message that does not fit its 512 KiB JSON pool or that nests more than 32 levels. Lua then gets `nil, "SERIALIZATION_ERROR"`, or `nil` and the `error.code` of a failure answer. A message over about 10 MB can be discarded before it is read, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
+The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. The DLL cannot read a message that does not fit its 512 KiB JSON pool or that nests more than 32 levels. Lua then gets `nil, "SERIALIZATION_ERROR"`, or `nil` and the `error.code` of a failure answer. A synchronous call also gets `nil, "SERIALIZATION_ERROR"` when the result does not fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room) beside the arguments it holds. A message over about 10 MB can be discarded before it is read, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs.
 
 ## Game Pause Control
 
@@ -470,7 +470,7 @@ Several messages can share one write, and one message can span many writes. They
 
 `{"type":"lua_call","function":"GetUnit","args":[1],"id":"uuid1"}!@#$%^!{"type":"lua_call","function":"GetCity","args":[2],"id":"uuid2"}!@#$%^!`
 
-A message never contains the delimiter text, even when a string in it does, in two cases: every message the bridge sends to the DLL, such as a `lua_execute` script, and every `game_event` from the DLL. The sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. The DLL also escapes raw control bytes in every game event. Other messages from the DLL are sent as before.
+A message never contains the delimiter text, even when a string in it does, such as a `lua_execute` script or a `lua_response` result. In both directions, the sender writes the leading `!` of every `!@#$%^!` inside a JSON string as `\u0021`, which JSON parsing turns back into `!`. The DLL also escapes raw control bytes in every message it sends.
 
 ## Type Definitions
 

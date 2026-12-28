@@ -11,7 +11,7 @@ See the [simulation overview](overview.md) for the shared combat search and [con
 | `CvTacticalAI.h` | The position class's air members. |
 | `CvTacticalAI.cpp` | Calls into air code during recruitment, expansion, and assignment application. |
 | `VoxTactical/CvTacticalSearchShared.h` | Search internals shared with air scorers, and the declarations of the air strike and sweep scorers that the VDRL policy walk calls. |
-| `CvPlot.cpp` | `GetInterceptorValue` and `GetBestInterceptor`: eligibility and ranking shared by live combat and search. |
+| `CvPlot.cpp` | `GetBestInterceptor` selects for live combat. `GetInterceptorValue` checks eligibility and returns the same ranking value for the search's own selection. |
 
 ## Recruitment and actions
 
@@ -19,11 +19,11 @@ Aircraft use the `MS_AIR` strategy. They act from a base and have no end-of-turn
 
 Recruitment considers both the current base and eligible plots the carrying ship can reach this turn. If an aircraft needs that ship to move, the search recruits the ship too. Launch plots must fit the search area and its approach-to-target restrictions (`GetCargoLaunchPlots`). Once the ship moves in a simulated plan, its aircraft launch from the new plot, including for source-dependent combat modifiers.
 
-`GetAirTargetPlots` uses the game's strike-validity check from the assumed launch plot through `CanAirUnitStrikeFrom`. Fighters can strike as well as sweep, so a fighter alone in reach can make a target ready for a zone attack or an operational fight. With air search off, fighters are reserved for sweeps, interception and patrol. If an unseen target first needs a fighter sweep for reconnaissance, `ExecuteSpotterMove` performs it before search; the fighter has then spent its attack and stays out of the plan.
+`GetAirTargetPlots` uses the game's strike-validity check from the assumed launch plot through `CanAirUnitStrikeFrom`. After a [predicted withdrawal](scoring.md#defender-withdrawal), strikes also consider the defender on its new tile. Fighters can strike as well as sweep, so a fighter alone in reach can make a target ready for a zone attack or an operational fight. With air search off, fighters are reserved for sweeps, interception and patrol. If an unseen target first needs a fighter sweep for reconnaissance, `ExecuteSpotterMove` performs it before search; the fighter has then spent its attack and stays out of the plan.
 
 ## Interception and uncertain damage
 
-Each position tracks used interceptions, damage, and lost air bases, keyed by unit ID, which is unique across players. `GetBestInterceptorInPosition` selects among visible interceptors using the game's ranking rule, adjusted for what the plan has already done. Strike and sweep damage use both sides' projected HP. A strike uses the full combat modifiers at the proposed launch and target plots, including nearby cities, beliefs and defending generals. These bonuses come from the current board, so a planned move or kill does not update nearby auras. The search caches damage for a hit and applies interception separately. Every engagement spends an interception, even if interception fails.
+Each position tracks used interceptions, damage, and lost air bases, keyed by unit ID, which is unique across players. City damage is keyed by the negated city ID. `GetBestInterceptorInPosition` selects among visible interceptors using the game's ranking rule, adjusted for what the plan has already done. Strike and sweep damage use both sides' projected HP. A strike uses the full combat modifiers at the proposed launch and target plots, including nearby cities, beliefs and defending generals. These bonuses come from the current board, so a planned move or kill does not update nearby auras. The search caches damage for a hit and applies interception separately. Every engagement spends an interception, even if interception fails.
 
 The search keeps two damage records:
 
@@ -36,7 +36,7 @@ The search keeps two damage records:
 
 For example, a strike that would deal 40 damage to a unit with 30 HP, but has a 50% landing chance, receives credit for 15 expected damage. The search keeps the target alive so later actions cannot rely on that kill. The focus-fire bonus reads the target's HP after credited damage, which can be negative for a city: 40 credited melee damage against a 30 HP city leaves −10 HP and earns the full 40 as focus bonus.
 
-Sinking a ship or capturing a city removes its aircraft from the interceptor state. A ship sunk inside a city that holds still takes its cargo down, as the game kills a transport's cargo wherever it dies. Sinking an enemy ship also scores its visible aircraft cargo.
+Sinking a ship or capturing a city marks the base of its visible enemy aircraft as lost, so they no longer intercept. A ship sunk inside a city that holds still takes its cargo down, as the game kills a transport's cargo wherever it dies. Sinking an enemy ship also scores its visible aircraft cargo.
 
 An air strike, ranged attack or melee attack that kills the garrison without taking the city leaves the city hostile. The search can still target it, and pathfinding respects its zone of control. A later capture counts the city once and skips the dead garrison.
 
@@ -74,7 +74,7 @@ An **idle group** offers only stand-down. The importance pass records the best s
 | -100 through 0 | Only while no target has taken planned damage (including uncertain damage), no uncertain kill is pending, and no enemy city is surrounded. |
 | Positive, but ruled out by survival | Always rescore. |
 
-A carrier move can change which strikes a sweep helps, and a jammer move can change coverage. Searches with carrier aircraft or a friendly jamming source skip the middle shortcut. Aircraft aboard ships always get full scoring.
+A carrier move can change which strikes a sweep helps, and a jammer move can change coverage. Searches with carrier aircraft, or by a player with a jamming unit, skip the middle shortcut. Teammates' jammers do not move during a search. Aircraft aboard ships always get full scoring.
 
 Carrier danger includes all aircraft aboard, even those outside the search, except cargo the plan has already spent.
 

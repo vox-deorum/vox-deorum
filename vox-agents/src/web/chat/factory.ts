@@ -8,6 +8,7 @@ import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
 import { agentRegistry } from '../../agents/runtime/agent-registry.js';
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
+import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { VoxContext } from '../../agents/runtime/vox-context.js';
 import { defaultDiplomat } from '../../strategist/seats/seat-config.js';
 import type { StrategistParameters } from '../../strategist/strategy-parameters.js';
@@ -16,12 +17,11 @@ import {
   type TelepathistParameters,
 } from '../../telepathist/telepathist-parameters.js';
 import type {
-  ChatThreadFactoryDependencies,
   CreateChatRequest,
   EnvoyThread,
-  OrderedParticipant,
+  ModelSize,
   ParticipantIdentity,
-  TelepathistChatContext,
+  PlayerAssignment,
 } from '../../types/index.js';
 import { isThreadBusy } from '../../diplomacy/turn/chat-turn-commit.js';
 import { autoCompact, diplomacyThreadId, identityOf } from '../../diplomacy/transcript/transcript.js';
@@ -37,7 +37,6 @@ import { ensureModelsResolved, selectModelReference } from '../../agents/models/
 import {
   civIdentity,
   displayIdentity,
-  getActiveAssignments,
   resolveHumanSeat,
 } from './enrichment.js';
 import { chatThreadStore } from './store.js';
@@ -47,10 +46,38 @@ const logger = createLogger('webui:chat-factory');
 /** The observer endpoint sentinel shared with the diplomacy transcript store. */
 const observerID = -1;
 
-/** The one context source selected for an ordinary chat. */
-type OrdinaryContextSource =
-  | { type: 'live'; contextId: string }
-  | { type: 'database'; databasePath: string };
+/** A context created for a database-backed ordinary chat. */
+interface TelepathistChatContext {
+  contextId: string;
+  gameID: string;
+  playerID: number;
+  identity: ParticipantIdentity;
+}
+
+/** A participant before it is projected onto the canonical ordered pair. */
+interface OrderedParticipant {
+  id: number;
+  role: string;
+  identity?: ParticipantIdentity;
+}
+
+/** Dependencies used by the Express-independent thread factory. */
+export interface ChatThreadFactoryDependencies<TContext = unknown> {
+  getContext: (contextId: string) => TContext | undefined;
+  getAgent: (agentName: string) => { diplomacyOnly?: boolean; speaksOnlyViaSendMessage?: boolean; modelSize?: ModelSize } | undefined;
+  getAssignments: () => Record<number, PlayerAssignment> | undefined;
+  getThread: (threadId: string) => EnvoyThread | undefined;
+  setThread: (thread: EnvoyThread) => void;
+  /** Whether a chat turn or exclusive thread action currently owns the thread's cache. */
+  isThreadBusy: (threadId: string) => boolean;
+  compactThread: (thread: EnvoyThread) => Promise<void>;
+  createOrdinaryThreadId: () => string;
+  createDiplomacyThreadId: (gameID: string, player1ID: number, player2ID: number) => string;
+  createTelepathistContext: (
+    databasePath: string,
+    threadId: string,
+  ) => Promise<TelepathistChatContext>;
+}
 
 /** A validation failure that the Express adapter can map to the existing HTTP response. */
 export class ChatOpenError extends Error {
@@ -62,20 +89,6 @@ export class ChatOpenError extends Error {
     super(message);
     this.name = 'ChatOpenError';
   }
-}
-
-/** Require an ordinary chat to select one live context or one telemetry database. */
-function resolveOrdinaryContextSource(
-  contextId: string | undefined,
-  databasePath: string | undefined,
-): OrdinaryContextSource {
-  if (contextId && !databasePath) return { type: 'live', contextId };
-  if (databasePath && !contextId) return { type: 'database', databasePath };
-
-  throw new ChatOpenError(
-    400,
-    'Exactly one of contextId or databasePath is required for an ordinary conversation',
-  );
 }
 
 /** Project two participants onto the store's canonical ascending player order. */
@@ -238,25 +251,30 @@ export function createChatThreadFactory(
       );
     }
 
-    const source = resolveOrdinaryContextSource(contextId, databasePath);
+    if (Boolean(contextId) === Boolean(databasePath)) {
+      throw new ChatOpenError(
+        400,
+        'Exactly one of contextId or databasePath is required for an ordinary conversation',
+      );
+    }
     const callerID = callerPlayerID !== undefined && callerPlayerID >= 0
       ? callerPlayerID
       : observerID;
     const id = dependencies.createOrdinaryThreadId();
-    let gameID = 'unknown';
-    let voicedID = 0;
+    let gameID: string;
+    let voicedID: number;
     let effectiveContextId: string;
     let voicedIdentity: ParticipantIdentity | undefined;
 
-    if (source.type === 'live') {
-      const existingContext = dependencies.getContext(source.contextId);
+    if (contextId) {
+      const existingContext = dependencies.getContext(contextId);
       if (!existingContext) {
-        throw new ChatOpenError(400, `Connection not found: ${source.contextId}`);
+        throw new ChatOpenError(400, `Connection not found: ${contextId}`);
       }
 
-      effectiveContextId = source.contextId;
-      logger.info(`Using existing VoxContext: ${source.contextId}`);
-      const identifier = parseContextIdentifier(source.contextId);
+      effectiveContextId = contextId;
+      logger.info(`Using existing VoxContext: ${contextId}`);
+      const identifier = parseContextIdentifier(contextId);
       gameID = identifier.gameID;
       voicedID = identifier.playerID;
       // Both endpoints on one seat collapse the pair: the audience would resolve to the voiced civ
@@ -266,6 +284,7 @@ export function createChatThreadFactory(
       }
       voicedIdentity = civIdentity(existingContext, voicedID);
     } else {
+      const path = databasePath!;
       // Preflight failures are model-configuration errors (alias cycles, dangling aliases,
       // unknown models), not database failures: surface their actionable message instead of
       // the database-initialization label below.
@@ -275,7 +294,7 @@ export function createChatThreadFactory(
         throw new ChatOpenError(400, errorMessage(error));
       }
       try {
-        const telepathist = await dependencies.createTelepathistContext(source.databasePath, id);
+        const telepathist = await dependencies.createTelepathistContext(path, id);
         effectiveContextId = telepathist.contextId;
         gameID = telepathist.gameID;
         voicedID = telepathist.playerID;
@@ -283,7 +302,7 @@ export function createChatThreadFactory(
         logger.info(`Created new VoxContext for telepathist mode: ${effectiveContextId}`);
       } catch (error) {
         logger.error('Failed to create telepathist context', { error });
-        throw new ChatOpenError(400, `Failed to initialize database: ${source.databasePath}`);
+        throw new ChatOpenError(400, `Failed to initialize database: ${path}`);
       }
     }
 
@@ -303,9 +322,9 @@ export function createChatThreadFactory(
       gameID,
       ...ordered,
       diplomacy: false,
-      contextType: source.type,
+      contextType: contextId ? 'live' : 'database',
       contextId: effectiveContextId,
-      databasePath: source.type === 'database' ? source.databasePath : undefined,
+      databasePath: databasePath || undefined,
       messages: [],
       metadata: {
         createdAt: new Date(),
@@ -366,7 +385,7 @@ async function createProductionTelepathistContext(
 export const { openDiplomacyChat, openOrdinaryChat } = createChatThreadFactory({
   getContext: (contextId) => contextRegistry.get<StrategistParameters>(contextId),
   getAgent: (agentName) => agentRegistry.get(agentName),
-  getAssignments: getActiveAssignments,
+  getAssignments: () => sessionRegistry.getActive()?.getPlayerAssignments(),
   getThread: (threadId) => chatThreadStore.get(threadId),
   setThread: (thread) => chatThreadStore.set(thread),
   isThreadBusy,

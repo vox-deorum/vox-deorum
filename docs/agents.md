@@ -16,7 +16,7 @@ Use this guide for prose under `docs/`. Follow the [root rules](../AGENTS.md), i
 Do not hand-edit generated pages:
 
 - Regenerate a component's TypeDoc pages in `docs/api/` with `npm run docs` in that component.
-- Regenerate MCP event reference using the [event schema guide](developers/mcp-server/schemas/events.md).
+- Regenerate the MCP event reference in `mcp-server/docs/events/`: run `node extract-cpp-callhooks.js` and `node extract-lua-callhooks.js` in that folder to refresh `json/`, then update `md/` by following the [event page prompt](../mcp-server/docs/events/prompt.md). The [event schema guide](developers/mcp-server/schemas/events.md) covers the schema outputs and hook inventory.
 
 ## Structure and labels
 

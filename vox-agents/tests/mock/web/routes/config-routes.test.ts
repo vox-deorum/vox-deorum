@@ -414,6 +414,80 @@ describe('config routes', () => {
       expect(written).toContain('NEW_KEY=value');
     });
 
+    /** Points the routes at a real .env file holding the given content, for round trips. */
+    async function withEnvFile(content: string, run: (envPath: string) => Promise<void>): Promise<void> {
+      const envDir = await fs.mkdtemp(join(tmpdir(), 'vox-config-env-'));
+      const envPath = join(envDir, '.env');
+      try {
+        await fs.writeFile(envPath, content);
+        vi.mocked(envFile.getEnvFilePath).mockReturnValue(envPath);
+        await run(envPath);
+      } finally {
+        await fs.rm(envDir, { recursive: true, force: true });
+      }
+    }
+
+    it.each([
+      ['a double quote', 'pa"ss'],
+      ['multiple lines with backslashes', 'C:\\games\\civ\nsecond \\ line'],
+      ['a #', 'ab#cd'],
+      ['literal \\n text', 'a\\nb'],
+      ['surrounding quotes', '"quoted"'],
+      ['a leading quote', '"unclosed\\n'],
+      ['outer spaces', '  padded  '],
+      ['every quote style', 'a\'b"c`d'],
+      ['a carriage return', 'one\r\ntwo'],
+      ['a trailing backslash', 'C:\\dir\\'],
+      ['a # and a trailing backslash', 'C:\\Games\\#1\\'],
+      ['nothing', ''],
+    ])('keeps a value with %s unchanged across repeated saves', async (_label, value) => {
+      const keys = ['VD_TEST_ENV_VALUE', 'VD_TEST_ENV_KEPT', 'VD_TEST_ENV_LATER'];
+      for (const key of keys) vi.stubEnv(key, undefined);
+      const expected = { VD_TEST_ENV_KEPT: 'kept#value', VD_TEST_ENV_VALUE: value, VD_TEST_ENV_LATER: 'it\'s "later"' };
+
+      await withEnvFile(`VD_TEST_ENV_KEPT='kept#value'\n`, async () => {
+        await request(app).post('/api/config')
+          .send({ apiKeys: { VD_TEST_ENV_VALUE: value, VD_TEST_ENV_LATER: expected.VD_TEST_ENV_LATER } })
+          .expect(200);
+        const first = await request(app).get('/api/config').expect(200);
+        expect(first.body.apiKeys).toEqual(expected);
+        expect(process.env.VD_TEST_ENV_VALUE).toBe(value);
+
+        await request(app).post('/api/config').send({ apiKeys: first.body.apiKeys }).expect(200);
+        await request(app).post('/api/config').send({ apiKeys: {} }).expect(200);
+        const second = await request(app).get('/api/config').expect(200);
+        expect(second.body.apiKeys).toEqual(expected);
+      });
+    });
+
+    it('keeps a quoted directory ending in a backslash on the last line through saves of another key', async () => {
+      const directory = 'C:\\Games\\#1\\';
+      vi.stubEnv('VD_TEST_ENV_KEPT', undefined);
+      vi.stubEnv('VD_TEST_ENV_VALUE', undefined);
+
+      await withEnvFile(`VD_TEST_ENV_KEPT=old\nVD_TEST_ENV_VALUE='${directory}'\n`, async () => {
+        for (const kept of ['first', 'second']) {
+          await request(app).post('/api/config').send({ apiKeys: { VD_TEST_ENV_KEPT: kept } }).expect(200);
+          const saved = await request(app).get('/api/config').expect(200);
+          expect(saved.body.apiKeys).toEqual({ VD_TEST_ENV_KEPT: kept, VD_TEST_ENV_VALUE: directory });
+        }
+      });
+    });
+
+    it('rejects a value .env cannot hold, naming its key and leaving both files alone', async () => {
+      const original = 'VD_TEST_ENV_KEPT=kept\n';
+      await withEnvFile(original, async (envPath) => {
+        const res = await request(app).post('/api/config')
+          .send({ apiKeys: { VD_TEST_ENV_VALUE: 'secret\'"`#' }, config: { agent: { name: 'changed' }, llms: {} } });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error).toContain('VD_TEST_ENV_VALUE');
+        expect(res.body.error).not.toContain('secret');
+        expect(await fs.readFile(envPath, 'utf-8')).toBe(original);
+        expect(refreshConfig).not.toHaveBeenCalled();
+      });
+    });
+
     it('returns 500 when writing fails', async () => {
       vi.spyOn(fs, 'writeFile').mockRejectedValue(new Error('EACCES'));
 

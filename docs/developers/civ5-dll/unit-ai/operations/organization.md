@@ -52,7 +52,7 @@ After an operation reaches Gathering, it does not return to Recruiting. A later 
 
 ### Reserve eligibility and ranking
 
-Each reserve scan considers a unit only when all of these conditions hold:
+The ordinary reserve scan applies these checks. [Nuclear attacks](stages.md#nuclear-attacks) use `CvAIOperationNukeAttack::FindBestFitReserveUnit` to select a nuclear unit on the muster plot instead.
 
 - **Available:** it has no Army ID and is not an essential garrison, in a contested city zone, near an enemy, or holding an important border citadel.
 - **Ready:** it is not healing or recently deployed, meets the configured health threshold, and is not assigned to exploration or settlement.
@@ -64,7 +64,7 @@ Candidates rank primarily by power and travel time. Friendly territory, landmass
 
 ### Formation readiness
 
-Recruiting advances only after at least one required slot is filled. Two filled optional slots can compensate for one open required slot when testing whether the formation is strong enough to Gather. Reserve scans record unfilled required slots as operation production needs. A non-temporary removal during Recruiting reopens its need. These records can remain after the operation leaves Recruiting.
+Recruiting normally advances to Gathering when `HaveEnoughUnits` passes. At least one required slot must be filled. Two filled optional slots can compensate for one open required slot. [Escorted civilians](stages.md#escorted-civilian-operations) can also advance to Gathering if the civilian can reach its target this turn. Reserve scans record unfilled required slots as operation production needs. A non-temporary removal during Recruiting reopens its need. These records can remain after the operation leaves Recruiting.
 
 An operation with no open required slots at setup starts in Moving instead of Recruiting. Its one-time initial reserve scan still runs and can fill optional slots.
 
@@ -83,6 +83,6 @@ Reserve scans pass unassigned units to `CvArmyAI::AddUnit`. The method fills the
 | Escort replacement | Temporarily detach a blocked escort and place a suitable nearby defender in its slot. |
 | Upgrade | The Homeland upgrade pass temporarily detaches an army member, upgrades it, then places the replacement in the same slot when successful. |
 
-`CvArmyAI::RemoveUnit` clears the formation slot and Army ID, resets the Tactical move state, and restores the unit's [default role](../concepts.md#unitai-roles), the XML default rather than its role on joining. A surviving unit returns to the current-turn Tactical pool only if it can still move. Temporary removal skips the operation notification for escort replacement and upgrades. Other removals notify the operation.
+`CvArmyAI::RemoveUnit` clears the formation slot and Army ID, resets the Tactical move state, and restores the unit's [default role](../concepts.md#unitai-roles), as defined for its unit type. A surviving unit returns to the current-turn Tactical pool only if it can still move. Temporary removal skips the operation notification for escort replacement and upgrades. Other removals notify the operation.
 
-A non-temporary removal during Recruiting reopens a production need. Later losses apply the campaign's formation-strength abort rule; losing the civilian of any civilian operation or the carrier of a carrier group aborts the operation outright. On success or abort, the operation releases every member. A successful deployment marks members as recently deployed, excluding them from reserve suitability for the configured temporary-zone interval, five turns by default.
+A non-temporary removal during Recruiting reopens a production need. Later losses apply the [campaign's formation-strength abort rule](campaign.md#abort-and-cleanup); losing the civilian of any civilian operation or the carrier of a carrier group aborts the operation outright. On success or abort, the operation releases every member. A successful deployment marks members as recently deployed, excluding them from reserve suitability for the configured temporary-zone interval, five turns by default.

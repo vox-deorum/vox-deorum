@@ -96,6 +96,7 @@ export enum ErrorCode {
   INVALID_ARGUMENTS = 'INVALID_ARGUMENTS',
   NETWORK_ERROR = 'NETWORK_ERROR',
   SERIALIZATION_ERROR = 'SERIALIZATION_ERROR',
+  RESULT_TOO_LARGE = 'RESULT_TOO_LARGE',
   INTERNAL_ERROR = 'INTERNAL_ERROR',
   NOT_FOUND = 'NOT_FOUND'
 }
@@ -114,6 +115,7 @@ const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.INVALID_ARGUMENTS]: 'Invalid or missing arguments',
   [ErrorCode.NETWORK_ERROR]: 'Network communication error',
   [ErrorCode.SERIALIZATION_ERROR]: 'Failed to serialize/deserialize data',
+  [ErrorCode.RESULT_TOO_LARGE]: 'Lua ran, but its result was too large to return. Retrying may repeat its side effects.',
   [ErrorCode.INTERNAL_ERROR]: 'Internal server error',
   [ErrorCode.NOT_FOUND]: 'Resource not found'
 };

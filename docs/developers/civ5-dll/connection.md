@@ -130,7 +130,7 @@ A write boundary says nothing about where a message ends: one message can span s
 
 | Direction | Behavior |
 | --- | --- |
-| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In every game event, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. |
+| Outgoing | Each serialized JSON object gets the delimiter appended and is written in chunks of at most 32 KB, so one message can span several writes. In every message, every `!@#$%^!` inside a JSON string is written with its leading `!` as `\u0021`, so the delimiter only ever ends a message. Raw control bytes are escaped as well. |
 | Incoming | Bytes accumulate in a buffer, and every complete segment up to a delimiter is queued as one message. The bridge writes a delimiter inside a JSON string, such as one in a Lua script, with its leading `!` as `\u0021`, which the JSON parser decodes. |
 
 A single pipe write can therefore carry a batch of messages, which is how the bridge amortizes per-message overhead. The delimiter is a literal shared with the bridge, so the two ends have to stay in step; the bridge describes the same framing in its [connection page](../bridge-service/connection.md#message-framing).
@@ -253,6 +253,20 @@ The pipe thread can discard a message over about 10 MB before it is parsed ([sha
 A `lua_call` or `lua_execute` has the same limits as a result: its values and a copy of its text must fit the message buffer, and it nests at most 32 levels. When one cannot be read, the service rereads `type` and `id`, answers with `SERIALIZATION_ERROR` and the parser's reason, and runs nothing.
 
 The reread stops at a payload nested more than 255 levels, keeping only the fields before it. The bridge therefore writes `id` and `type` first in each request it expects a reply to.
+
+### Lua stack room
+
+A message the DLL can read still has to fit the Lua stack, where values wait while they are handed to Lua. One Lua frame holds 8,000 slots, counting those already in use. An argument takes one slot, and each level of nonempty table takes two more while it is built. The length of a list or object adds nothing. The DLL reserves the slots before it pushes.
+
+- A `lua_call` whose arguments do not fit runs nothing and is answered with `SERIALIZATION_ERROR`. About 8,000 separate arguments reach the limit, or fewer when nested values follow them or a waiting script already fills part of the frame.
+- A synchronous `Game.CallExternal` keeps its arguments on the stack while it waits. When the result does not fit beside them, Lua gets `nil` and `SERIALIZATION_ERROR`.
+- A queued async callback runs in a frame of its own, so a result the DLL can read always fits.
+
+Lua reads a `lua_execute` script itself, so these slot rules do not apply to it.
+
+### Oversized results
+
+A `lua_response` is built in a second buffer of the same 512 KiB. ArduinoJson drops whatever does not fit without failing, so after converting the results the service checks whether the buffer overflowed. If it did, the partial reply is cleared and `RESULT_TOO_LARGE` is sent in its place. The Lua has run by then, so the error message warns that retrying may repeat its side effects. A Lua error keeps `LUA_EXECUTION_ERROR`.
 
 ## Game event construction
 

@@ -27,13 +27,13 @@ from learning.training.checkpoint import save
 torch.manual_seed(0)
 store = TokenStore(published_scene(), cache=work / "cache")
 adapter = model_adapter(Runtime.load().contract["adapter"])
-model = build("rotary", dict(tiny, memory=False), fit_stats(store), adapter).eval()
+model = build("rotary", tiny, fit_stats(store), adapter).eval()
 checkpoint = work / "model.pt"
 save(checkpoint, model, [], {})
 payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
 payload["outcome_selection"] = dict(arm="outcome-beam", candidates=8, temperature=1.0,
                                     beamSelection="quality")
 torch.save(payload, checkpoint)
-export(checkpoint, work / "policy", [Capacity(128, 512, 4, 64, 128, 32, 8, 32)])
+export(checkpoint, work / "policy", [Capacity(128, 512, 64, 128, 32, 8, 32)])
 stage_inference(work, inference_inputs(build_dir / "simulator/vox_scorer.dll",
                                        runtime / "onnxruntime/capi", work / "policy"))

@@ -6,7 +6,6 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import type { AddressInfo } from 'node:net';
@@ -36,17 +35,10 @@ import { mountDeskRoutes } from '../newspaper/desk/http.js';
 import { stopJob as stopDeskJob, waitForJob as waitForDeskJob } from '../newspaper/desk/generate.js';
 import { flushDeskTelemetry } from '../instrumentation.js';
 
-// Get __dirname in ESM
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Initialize Express app
 export const app = express();
 const PORT = config.webui.port;
 
-// Create loggers using the unified logger utility
-// These will automatically stream to SSE when available
-const webLogger = createLogger('WebUI', 'webui');    // Web UI logger with source: 'webui'
+const webLogger = createLogger('WebUI', 'webui');
 const newspaperLogger = createLogger('Newspaper', 'webui');
 let activeServer: ReturnType<typeof app.listen> | null = null;
 let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
@@ -123,7 +115,6 @@ async function closeWebServer(): Promise<void> {
   }
 }
 
-// Middleware setup
 app.use(cors({ origin: allowLoopbackCorsOrigin }));
 
 // Protect every API and shutdown route from cross-origin and DNS-rebinding requests.
@@ -143,10 +134,9 @@ mountNewspaperRoutes(app, {
 app.use(express.json());
 
 // Serve static files from dist-ui directory (production build)
-const staticPath = path.join(__dirname, '../../dist-ui');
+const staticPath = path.join(import.meta.dirname, '../../dist-ui');
 
 app.use(express.static(staticPath, {
-  maxAge: 0,
   etag: false,
   setHeaders: (res) => {
     // Prevent caching for development
@@ -155,8 +145,6 @@ app.use(express.static(staticPath, {
     res.setHeader('Expires', '0');
   }
 }));
-
-// API routes should come before the catch-all route
 
 app.use('/api/telemetry', telemetryRoutes);
 
@@ -179,15 +167,14 @@ app.post('/api/debug/newspaper/show', async (_req: Request, res: Response) => {
 
 // Health check endpoint - minimal API foundation
 app.get('/api/health', (_req: Request, res: Response<HealthStatus>) => {
-  const healthStatus: HealthStatus = {
+  res.json({
     timestamp: new Date().toISOString(),
     service: 'vox-agents-webui',
     version: config.versionInfo?.version || '0.0.0',
     uptime: process.uptime(),
     clients: sseManager.getClientCount(),
     port: activePort ?? PORT
-  };
-  res.json(healthStatus);
+  });
 });
 
 // SSE endpoint for log streaming
@@ -229,9 +216,7 @@ function tryListen(port: number): Promise<number | null> {
 
       activeServer = server;
       activePort = actualPort;
-      processManager.register('web-server', async () => {
-        await shutdownWebServer();
-      });
+      processManager.register('web-server', shutdownWebServer);
 
       dashboardBound(getWebServerUrl(), reason => {
         webLogger.error(reason);
@@ -250,7 +235,6 @@ function tryListen(port: number): Promise<number | null> {
       webLogger.info('Press Ctrl+C to stop the server');
       webLogger.info(`Shutdown endpoint: POST ${shutdownUrl}`);
 
-      // Start SSE heartbeat to keep connections alive
       heartbeatInterval = sseManager.startHeartbeat();
 
       void writeShutdownDiscoveryFile(shutdownUrl)
@@ -295,17 +279,6 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
     return port;
   }
 
-  if (!process.env.VOX_SHUTDOWN_URL_FILE) {
-    webLogger.warn(`Port ${fallback} is also in use. Skipping Web UI startup.`);
-    return null;
-  }
-
-  try {
-    const shutdownFile = await writeShutdownDiscoveryFile('unavailable');
-    if (shutdownFile) webLogger.warn(`Wrote shutdown URL placeholder to ${shutdownFile}`);
-  } catch (writeError) {
-    webLogger.warn(`Failed to write shutdown URL placeholder: ${String(writeError)}`);
-  }
-
+  webLogger.warn(`Port ${fallback} is also in use. Skipping Web UI startup.`);
   return null;
 }

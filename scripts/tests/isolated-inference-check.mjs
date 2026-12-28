@@ -1,4 +1,4 @@
-/** Check the first scorer startup in each of two fresh isolated Windows games. */
+/** Check the first scorer startup in each of three fresh isolated Windows games. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -103,7 +103,9 @@ try {
       { cwd: resolve(root, '../vox-deorum-rl'), stdio: 'inherit' });
     await cp(join(work, 'inference'), target, { recursive: true });
     await play('quality', {});
-    await play('quality-diversity', { tacticalDecoder: 'outcome-beam', tacticalCandidates: 8 });
+    const beam = { tacticalDecoder: 'outcome-beam', tacticalCandidates: 8 };
+    await play('quality-diversity', beam);
+    await play('quality', { ...beam, tacticalBeamSelection: 'quality' });
   } finally {
     await rm(work, cleanup);
   }

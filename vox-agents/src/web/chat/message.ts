@@ -16,8 +16,6 @@ export function createAgentMessageRoutes(): Router {
   router.post(
     '/agents/message',
     async (req: Request<object, object, unknown>, res: Response<ErrorResponse>): Promise<void> => {
-      let connected = false;
-
       /** Write one SSE event using the route's only wire-format adapter. */
       const sendEvent = (event: string, data: unknown): void => {
         res.write(`event: ${event}\n`);
@@ -36,7 +34,6 @@ export function createAgentMessageRoutes(): Router {
             'Cache-Control': 'no-cache',
             'Connection': 'keep-alive',
           });
-          connected = true;
           sendEvent('connected', data);
         },
         message(data) {
@@ -54,12 +51,8 @@ export function createAgentMessageRoutes(): Router {
       };
 
       const rejection = await runChatTurn(req.body, sink);
-      if (rejection) {
-        sendError(res, rejection.status, rejection.error);
-        return;
-      }
-
-      if (connected) res.end();
+      if (rejection) sendError(res, rejection.status, rejection.error);
+      else res.end();
     },
   );
 

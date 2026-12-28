@@ -58,7 +58,7 @@ function readLaunch(): DebugLaunch {
 }
 
 /** Largest slice of one log file sent to the browser. */
-export const maxLogTailBytes = 512 * 1024;
+const maxLogTailBytes = 512 * 1024;
 
 /** Paths the debug routes work with. */
 export interface DebugPaths {

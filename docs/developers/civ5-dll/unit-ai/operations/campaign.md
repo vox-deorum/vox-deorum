@@ -1,6 +1,6 @@
 # Unit AI: Military Campaign
 
-**Military campaign** logic decides when an AI player creates and maintains a persistent military operation. The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvMilitaryAI.cpp`, `CvAIOperation.cpp`, `CvArmyAI.cpp`, `CvDiplomacyAI.cpp`, and `CvTacticalAnalysisMap.cpp`. See the [operations overview](overview.md) for related control paths.
+**Military campaign** logic decides when an AI player creates and maintains a persistent military operation. The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvMilitaryAI.cpp`, `CvAIOperation.cpp`, `CvArmyAI.cpp`, `CvDiplomacyAI.cpp`, `CvPlayer.cpp`, `VoxTactical/CvTacticalOperationalLoop.cpp`, and `CvTacticalAnalysisMap.cpp`. See the [operations overview](overview.md) for related control paths.
 
 ## Campaign destination state
 
@@ -15,7 +15,7 @@ Target and muster persist separately. [Organization](organization.md) owns membe
 
 ## Campaign families
 
-`CvMilitaryAI::UpdateOperations` runs for major civilizations only. It reviews wars, threatened cities, attack candidates, and available forces before unit movement. Each operation family supplies its own creation test and initial destination.
+`CvMilitaryAI::DoTurn` runs `UpdateOperations` for AI-controlled major civilizations only. It reviews wars, threatened cities, attack candidates, and available forces before unit movement. Each operation family supplies its own creation test and initial destination.
 
 | Family | Creation input | Initial target and muster |
 | --- | --- | --- |
@@ -57,15 +57,15 @@ The lists feed these decisions:
 
 Diplomacy can request a city attack while preparing for war, while war state gates attacks and defensive pullbacks during a war. `RequestCityAttack` walks the [attack target](#attack-targets) list for the intended enemy. Careful requests skip targets that are not preferred and wait until an earlier army against the same city has left own territory. The record's army type selects the land, naval, or combined city attack operation, and the operation receives the target and muster cities.
 
-City attacks therefore choose the muster city with the target. Every own city is tested as a path origin, so the muster city is the best launching point for that target, not necessarily the nearest city.
+City attacks therefore choose the muster city with the target. Every own city is tested as a path origin, so the highest-scoring route for that target and army type can start farther away than the nearest city.
 
 Other families use the closest compatible friendly coastal city for naval work, the closest own city within 23 plots that has access to the target's landmass for land work without a precomputed path (including rapid response), or the selected nuclear unit's plot. A naval city attack against a non-coastal target substitutes a compatible own-and-enemy coastal city pair. During recruitment and gathering, the muster point can move to the army's center of mass so late members head toward the assembled army. Only the city that owns the muster plot can accept the operation's production request. See [formation requests and commitments](../production/military.md#formation-requests-and-commitments).
 
 ## Nuclear campaigns
 
-Nuclear weapons use a specialized stockpile and launch decision. The `MILITARYAISTRATEGY_NEED_NUKE` [strategy flag](../concepts.md#strategy-flags) keeps nuclear production attractive while nuclear unit stock is below a third of the player's `FLAVOR_NUKE` flavor (personality plus grand strategy). No-nukes games disable it; otherwise the Nuclear Gandhi override keeps the strategy active.
+Nuclear weapons use a specialized stockpile and launch decision. The `MILITARYAISTRATEGY_NEED_NUKE` [strategy flag](../concepts.md#strategy-flags) keeps nuclear production attractive while nuclear unit stock is below one third of the player's `FLAVOR_NUKE` flavor (personality plus grand strategy), rounded down. No-nukes games disable it; otherwise the Nuclear Gandhi override keeps the strategy active.
 
-`CvMilitaryAI::DoNuke` considers war enemies. It can launch immediately when the AI is losing badly, and major civilizations can respond to a nuclear exchange. Otherwise a diplomacy flavor-based roll is available only when the enemy is threatening enough, relations are hostile, or victory pressure is high. City-states use only the losing-badly path.
+`CvMilitaryAI::DoNuke` considers war enemies. It requests a strike if the enemy has immense relative military strength or the AI faces near defeat. Against a major civilization, a previous nuclear exchange also triggers a strike request. Otherwise, military pressure, hostile relations or victory pressure can prompt a `FLAVOR_USE_NUKE` roll against that major civilization.
 
 A nuclear attack pairs owned nuclear units with enemy cities in range. It avoids cities about to fall and cities originally owned by the attacker, rewards enemy military and economic value, penalizes friendly and neutral collateral damage, and avoids repeat fallout. The best positive target becomes the operation target. The operation can fire during setup; if it cannot fire yet, it retries on each operation pass until it can fire and then completes (see [nuclear attack stages](stages.md#nuclear-attacks)). When it fires, it moves movable friendly units out of the blast radius when possible and issues the nuclear mission. Nuclear units bypass Tactical recruitment and the [tactical simulation](../simulation/overview.md).
 
@@ -105,7 +105,7 @@ flowchart TD
 | Rapid response | Replaces a target more than five plots from the strongest visible enemy land cluster near the homeland; aborts with `AI_ABORT_NO_TARGET` when no visible enemy cluster is near the homeland. |
 | Carrier group | Ranks suitable zones on the carrier's landmass, then falls back to friendly coastal water or aborts. |
 
-Pillage and naval-superiority operations accept any valid replacement immediately. A carrier also aborts when it is projected to die next turn or loses its required formation slot.
+Pillage and naval-superiority operations accept any valid replacement immediately. A carrier group aborts if the carrier is projected to die next turn. Losing the carrier in slot 0 also aborts the group, even during Recruiting.
 
 ## Abort and cleanup
 
@@ -114,7 +114,7 @@ An operation can abort for an invalid target, strategic or diplomatic cancellati
 | Event | Result |
 | --- | --- |
 | Member leaves during recruiting | Reopens its formation slot for recruitment or production. |
-| Member leaves after recruiting | Aborts when filled formation slots fall below half the formation's original required formation slots. |
+| Member leaves after recruiting | Aborts if the filled count falls below half the original required count, rounded down. With exactly two required slots, the operation aborts if fewer than two slots remain filled. |
 | No step path | Combat army movement records `AI_ABORT_LOST_PATH`. |
 | Dangerous waypoint | A prepared army's next waypoint fails `IsWaypointTooDangerous` while the army is moving, and the operation records `AI_ABORT_TOO_DANGEROUS`. |
 | Strategic review | Cancels all land and sea military operations for forced peace; cancels offensive operations against an opponent not at war and unable to declare war, or on a defensive war-state pullback; and cancels defensive operations when the threatened-city list for a domain is empty. |
@@ -123,4 +123,4 @@ An improving tactical zone alone does not cancel a city-defense operation. It st
 
 ## Diagnostics
 
-`CvMilitaryAI::DoTurn` refreshes military state and runs `UpdateAttackTargets` and `UpdateOperations` before unit movement. `CvDiplomacyAI` supplies war intent and state, and `CvPlayer::UpdateCityThreatCriteria` ranks city threats. Use `OperationalAILog.csv` with the shared [operation diagnostics](lifecycle.md#diagnostics) to follow a target, retarget, abort, and cleanup.
+`CvMilitaryAI::DoTurn` refreshes military state and runs `UpdateAttackTargets` and `UpdateOperations` before unit movement. `CvDiplomacyAI` supplies war intent and state, and `CvPlayer::UpdateCityThreatCriteria` ranks city threats. Check `MilitaryAILog.csv` for ranked attack targets and exposed cities. Use `OperationalAILog.csv` with the shared [operation diagnostics](lifecycle.md#diagnostics) to follow a target, retarget, abort, and cleanup.

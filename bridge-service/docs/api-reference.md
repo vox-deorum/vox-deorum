@@ -44,7 +44,7 @@ Codes come from the `ErrorCode` enum, including the ones the DLL puts on a `lua_
 { "type": "lua_response", "id": "123e4567-e89b-12d3-a456-426614174000", "success": true, "result": 42 }
 ```
 
-A failure the bridge creates itself, such as `DLL_DISCONNECTED` or `CALL_TIMEOUT`, is a plain envelope without `type` or `id`. Read `success`, `result` and `error` and ignore the other fields. `result` is the function's single return value, an array when it returns several values, and `null` when it returns none.
+A failure the bridge creates itself, such as `DLL_DISCONNECTED` or `CALL_TIMEOUT`, is a plain envelope without `type` or `id`. Read `success`, `result` and `error` and ignore the other fields. `result` is the function's single return value, an array when it returns several values, and absent when it returns none.
 
 ### Failure Status and Details
 
@@ -154,7 +154,15 @@ curl -X POST http://127.0.0.1:5000/shutdown
 
 The DLL reads each request into a 512 KiB JSON pool, which holds its values and a copy of its text, and follows at most 32 levels of nesting, counting the message itself. A request over either limit, such as one with a 1 MB argument, runs nothing and is answered at once with `success: false` and `SERIALIZATION_ERROR`. This applies to all three routes below. In a batch, only that entry fails.
 
+The arguments of `/lua/call` and `/lua/batch` must also fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room), which holds about 8,000 separate arguments, fewer when nested values take space. A list counts as one argument, whatever its length. A call that does not fit runs nothing and is answered with `success: false`, `SERIALIZATION_ERROR` and a message about its arguments. In a batch, only that entry fails.
+
 A much larger request meets other limits first. The bridge refuses a body over 10 MB with HTTP 500 `INTERNAL_ERROR`. The DLL can discard a message over about 10 MB before reading it, so that request ends in `CALL_TIMEOUT`.
+
+### Result Size Limit
+
+The DLL builds each reply from the game in a second 512 KiB JSON pool. The pool holds every value plus the reply's own fields, so a list of about 16,000 numbers fills it. String values and string keys are referenced without a copy, so their length does not count. A result that does not fit is discarded and answered with `success: false`, `RESULT_TOO_LARGE` and no `result`, still with HTTP 200. This applies to all three routes below. In a batch, only that entry fails.
+
+Unlike a request that cannot be read, this code means the Lua already ran. Retrying may repeat its side effects: a script that adds gold and then returns a huge list adds the gold again. Ask for less instead, for example one page of the list at a time, without repeating the change.
 
 ### Execute Single Function
 
@@ -326,6 +334,8 @@ Lua receives two values, a result and an error code, as the return values of a s
 | a successful answer the DLL cannot read, for example one too large or nested too deeply | `nil`, `"SERIALIZATION_ERROR"` |
 
 The DLL builds each request and parses each answer in a [512 KiB JSON pool](../../docs/developers/civ5-dll/connection.md#external-call-size). It cannot read an answer too large for the pool or nested more than 32 levels. Lua then receives `nil` and `"SERIALIZATION_ERROR"`, or the answer's own `error.code` if it reported a failure. An answer over about 10 MB can be discarded before it is read, so a synchronous call returns `CALL_TIMEOUT` and an async callback never runs. Arguments that do not fit the request are not sent, and Lua receives `nil`, `"SERIALIZATION_ERROR"`. At least 15,000 values fit.
+
+The result must also fit the [Lua stack](../../docs/developers/civ5-dll/connection.md#lua-stack-room). A synchronous call that passed thousands of separate arguments can receive `nil`, `"SERIALIZATION_ERROR"` for a nested result. An async callback still receives it.
 
 The last Lua argument determines the call mode. Both forms work with the same registration, even one with `async: true`:
 

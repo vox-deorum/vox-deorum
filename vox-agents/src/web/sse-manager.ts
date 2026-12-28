@@ -19,18 +19,15 @@ export class SSEManager {
    * Add a new SSE client connection
    */
   addClient(res: Response): void {
-    // Set SSE headers
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no'); // Disable proxy buffering
 
-    // Send initial connection message
     res.write('event: heartbeat\n\n');
 
     this.clients.add(res);
 
-    // Remove client on disconnect
     res.on('close', () => {
       this.clients.delete(res);
     });
@@ -42,7 +39,6 @@ export class SSEManager {
   broadcast(event: string, data: unknown): void {
     const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
-    // Send to all connected clients
     for (const client of this.clients) {
       try {
         client.write(message);
@@ -99,5 +95,4 @@ export class SSEManager {
   }
 }
 
-// Singleton instance
 export const sseManager = new SSEManager();

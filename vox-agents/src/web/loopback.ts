@@ -9,7 +9,31 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { ErrorResponse } from '../types/index.js';
 import { sendError } from './http-utils.js';
-import { isAllowedDashboardRequest, isAllowedLoopbackOrigin } from './origin.js';
+
+/** Reports whether a hostname names one of the local loopback interfaces. */
+export function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
+}
+
+/** Reports whether an Origin header identifies a canonical loopback browser origin. */
+export function isAllowedLoopbackOrigin(origin: string | undefined): boolean {
+  if (origin === undefined) return true;
+
+  try {
+    const originUrl = new URL(origin);
+    return origin === originUrl.origin
+      && ['http:', 'https:'].includes(originUrl.protocol)
+      && isLoopbackHostname(originUrl.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Reports whether a request may access a sensitive local-dashboard endpoint. */
+export function isAllowedDashboardRequest(hostname: string, origin: string | undefined): boolean {
+  return isLoopbackHostname(hostname) && isAllowedLoopbackOrigin(origin);
+}
 
 /** Resolves the browser-origin CORS policy using the middleware callback contract. */
 export function allowLoopbackCorsOrigin(

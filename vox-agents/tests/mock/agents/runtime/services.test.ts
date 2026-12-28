@@ -88,6 +88,7 @@ it('keeps a failed MCP start visible after unwind and excludes error details fro
   expect(status.failure?.remedy).toBeTruthy();
   const issue = new URL(status.failure!.issue);
   expect(issue.pathname).toBe('/CIVITAS-John/vox-deorum/issues/new');
+  expect(issue.searchParams.get('template')).toBe('bug_report.md');
   expect(issue.searchParams.get('title')).toContain('MCP');
   expect(issue.searchParams.get('body')).toContain('0.15.0');
   expect(issue.searchParams.get('body')).toContain(process.platform);
