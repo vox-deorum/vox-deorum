@@ -129,7 +129,18 @@ Pass a caller-owned `STacticalExecutionReport` from `VoxTactical/CvTacticalExecu
 
 Great Generals, Great Admirals, and siege towers have a separate search after the combat plan is selected. `AddSupportMoves` follows the selected combat tree and inserts support moves before attacks so the relevant aura is present.
 
-Moving support before a [predicted withdrawal](scoring.md#defender-withdrawal) could block or change the retreat, so support moves go only after the plan's last withdrawal. A plan with a restart marker after a withdrawal gets no support moves. Attack forecasts do not know this: an attack up to the last withdrawal can count on a mover that placement then leaves where it is.
+Moving support before a [predicted withdrawal](scoring.md#defender-withdrawal) could block or change the retreat, so support moves go only after the plan's last withdrawal. A plan with a restart marker after a withdrawal gets no support moves.
+
+[Attack forecasts](scoring.md#support-in-attack-forecasts) follow the same timing, so `TacticalAIHelpers::CheckSupportTiming` rejects an attack order in which an attack counts a move that placement cannot make. For example, swordsman A needs the general to move up, and swordsman B forces a spearman to withdraw:
+
+| Plan | Result |
+| --- | --- |
+| B, then A | Accepted. The general moves after B and before A. |
+| A, then B | Rejected. The general would have to move before B's withdrawal. |
+| B, then A, then a restart marker | Rejected. No support moves follow. |
+| Any of these, with the general already covering A | Accepted, since nothing moves. |
+
+Native search discards the child position that completes such an order and keeps its parent and siblings. A lost weaker variant of the order is accepted: the forecast is not revised in place.
 
 When a battle has a general, admiral or siege tower and at least one land or naval combat unit, a complete combat plan is accepted only if every support unit still available has an acceptable move. The search checks this before accepting the plan's finish moves.
 

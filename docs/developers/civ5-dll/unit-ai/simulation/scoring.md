@@ -119,6 +119,16 @@ A general or admiral is measured to the tile the attack is made from, at full st
 
 Reach uses the freed plots at the time of the attack. Suppose an enemy unit blocks the only path from our general to the tile our swordsman will attack from. If the plan's archer kills that blocker first, the swordsman's forecast includes the general. If only the swordsman's own attack would clear the path, it does not. Reaching a tile is not a promise: one general that could reach either of two distant attacks counts for both, and placement can keep it off a dangerous tile.
 
+A predicted [withdrawal](#defender-withdrawal) limits what an attack can count, because no support moves before it:
+
+| Attack | Forecast |
+| --- | --- |
+| Its own forecast predicts the withdrawal | Only support already in place, including for the attacker's ranged support fire. |
+| It comes before a later withdrawal, or a restart marker follows a withdrawal, and it counted a move | The [attack order is rejected](overview.md#support-placement). |
+| The withdrawal happens only with moved support | The attack is rejected, even as the only attack. |
+
+The last case arises when the supported support shot's splash kills the unit blocking the only exit and the weaker shot does not. Neither forecast then matches what placement can do.
+
 ### Why a hold has an interim score
 
 `A_FINISH_TEMP` means the search has proposed that **this unit** stay where it is. Other units can still kill a threat or move next to it.
