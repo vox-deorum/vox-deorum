@@ -407,6 +407,64 @@ test('offline stacked PRs validate every pin before merging in submission order'
   assert.ok(!existsSync(join(f.repo, 'unrelated.txt')));
 });
 
+test('a VD pull request applies to the root, leaving local work, the index and civ5-dll alone', t => {
+  const parent = join(root, 'temp');
+  mkdirSync(parent, { recursive: true });
+  const directory = mkdtempSync(join(parent, 'vp-pull-vd-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const github = join(directory, 'github');
+  const repo = join(directory, 'vd');
+  const script = join(repo, 'scripts/upstream/vp-pull.mjs');
+  const pointer = sha => ['update-index', '--add', '--cacheinfo', `160000,${sha.repeat(40)},civ5-dll`];
+  /** Commits tracked files and a civ5-dll pointer without staging the nested checkout. */
+  const snapshot = (path, sha, message) => {
+    git(path, 'add', '-A', '--', '.', ':(exclude)civ5-dll');
+    git(path, ...pointer(sha));
+    git(path, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', message);
+    return git(path, 'rev-parse', 'HEAD');
+  };
+  init(github);
+  write(github, 'app.txt', gameplay('shared', 'old', 'old'));
+  mkdirSync(join(github, 'civ5-dll'));
+  const base = snapshot(github, '1', 'base');
+  write(github, 'app.txt', gameplay('shared', 'pr', 'old'));
+  write(github, 'added.txt', 'from the PR\n');
+  const head = snapshot(github, '2', 'PR');
+
+  init(repo);
+  write(repo, 'app.txt', gameplay('shared', 'old', 'local'));
+  write(repo, '.gitignore', '/temp\n.tmp/\n');
+  mkdirSync(dirname(script), { recursive: true });
+  copyFileSync(join(root, 'scripts/upstream/vp-pull.mjs'), script);
+  // The DLL checkout sits at another commit than the recorded pointer and has its own work.
+  const dll = join(repo, 'civ5-dll');
+  init(dll);
+  write(dll, 'dll.cpp', 'one\n');
+  commit(dll, 'DLL');
+  write(dll, 'dll.cpp', 'edited\n');
+  const local = snapshot(repo, '1', 'VD with later local work');
+
+  const incoming = join(directory, 'incoming.git');
+  git(github, 'clone', '--bare', '--no-local', '.', incoming);
+  for (const [ref, sha] of [['branch', base], ['base', base], ['head', head]]) {
+    git(incoming, 'update-ref', `refs/incoming/1/${ref}`, sha);
+  }
+  write(repo, '.tmp/request.json', JSON.stringify({ source: 'vd', master: base, pulls: [{ number: 36, head }] }));
+  const index = readFileSync(join(repo, '.git/index'));
+
+  const result = spawnSync(process.execPath, [script, '--pr', join(repo, '.tmp/request.json')], {
+    cwd: repo, encoding: 'utf8', env: { ...env, SLOTH_INCOMING_REPO: incoming },
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /PR candidate prepared/);
+  assert.match(result.stdout, /#36 moves the civ5-dll pointer/);
+  assert.equal(read(repo, 'app.txt'), gameplay('shared', 'pr', 'local'));
+  assert.equal(read(repo, 'added.txt'), 'from the PR\n');
+  assert.equal(read(dll, 'dll.cpp'), 'edited\n');
+  assert.equal(git(repo, 'rev-parse', 'HEAD'), local);
+  assert.deepEqual(readFileSync(join(repo, '.git/index')), index);
+});
+
 test('conflicting master and earlier PR bases leave the candidate for resolution', t => {
   const f = fixture(t);
   const source = 'vp32';

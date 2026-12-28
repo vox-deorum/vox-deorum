@@ -1,11 +1,16 @@
-/** Prepares a pinned upstream range in the DLL worktree without advancing its checkpoint. */
+/**
+ * Prepares pinned incoming changes without moving HEAD or the index: an upstream range or pull
+ * requests in the DLL worktree (checkpoints stay put), or Vox Deorum's own pull requests in the root.
+ */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const repo = join(root, 'civ5-dll');
+const dll = join(root, 'civ5-dll');
+/** The checkout being prepared: the DLL, or the root for Vox Deorum's own pull requests. */
+let repo = dll;
 const sources = new Map([
   ['vp64', 'https://github.com/VoxPopuliTeam/VP64.git'],
   ['vp32', 'https://github.com/VoxPopuliTeam/Vox-Populi.git'],
@@ -45,7 +50,12 @@ function requireCommit(value) {
   }
 }
 
-/** Checks the DLL checkout and refuses to prepare over existing work or an ongoing Git operation. */
+/** Names the checkout being prepared in messages. */
+function checkoutName() {
+  return repo === dll ? 'DLL' : 'VD';
+}
+
+/** Checks the target checkout and refuses to prepare over existing work or an ongoing Git operation. */
 function requireCleanCheckout() {
   const top = git(['rev-parse', '--show-toplevel']).stdout.trim();
   if (realpathSync(top) !== realpathSync(repo)) {
@@ -54,10 +64,12 @@ function requireCleanCheckout() {
   for (const state of ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge',
     'rebase-apply', 'sequencer', 'BISECT_START', 'index.lock']) {
     const path = git(['rev-parse', '--git-path', state]).stdout.trim();
-    if (existsSync(resolve(repo, path))) throw new Error(`DLL Git operation in progress: ${state}.`);
+    if (existsSync(resolve(repo, path))) throw new Error(`${checkoutName()} Git operation in progress: ${state}.`);
   }
-  const status = git(['status', '--porcelain=v1', '--untracked-files=all', '--ignore-submodules=none']).stdout;
-  if (status) throw new Error(`DLL worktree and index must be clean:\n${status}`);
+  // The root's preparation never writes into civ5-dll, so its state there does not matter.
+  const submodules = repo === dll ? 'none' : 'all';
+  const status = git(['status', '--porcelain=v1', '--untracked-files=all', `--ignore-submodules=${submodules}`]).stdout;
+  if (status) throw new Error(`${checkoutName()} worktree and index must be clean:\n${status}`);
 }
 
 /** Lists net changed paths, including additions and deletions, without rename abbreviation. */
@@ -100,8 +112,8 @@ function materialize(head, tree) {
   try {
     git(['read-tree', head], [0], index);
     // A tree-loaded index lacks worktree stat information. Populate it before checkout.
-    git(['update-index', '--refresh'], [0], index);
-    const args = ['read-tree', '-m', '-u', '--no-sparse-checkout', head, tree];
+    git(['update-index', '--ignore-submodules', '--refresh'], [0], index);
+    const args = ['read-tree', '-m', '-u', '--no-sparse-checkout', '--no-recurse-submodules', head, tree];
     // Check Git's own checkout constraints before making any worktree changes.
     git([...args, '--dry-run'], [0], index);
     git(args, [0], index);
@@ -144,11 +156,12 @@ function importPRs(master, pulls) {
 /** Prepare pinned PRs in order. Earlier heads count as integrated alongside the pinned master. */
 function preparePRs(request) {
   const { source, master, pulls } = request;
-  if (!hasKeys(request, ['source', 'master', 'pulls']) || !sources.has(source) || !isSha(master)
+  if (!hasKeys(request, ['source', 'master', 'pulls']) || (source !== 'vd' && !sources.has(source)) || !isSha(master)
     || !Array.isArray(pulls) || !pulls.length || pulls.some(p => !hasKeys(p, ['number', 'head'])
       || !Number.isSafeInteger(p.number) || p.number < 1 || !isSha(p.head))) {
     throw new Error('Expected source, master SHA and ordered pulls [{number, head SHA}].');
   }
+  repo = source === 'vd' ? root : dll;
   requireCleanCheckout();
   const head = git(['rev-parse', '--verify', 'HEAD']).stdout.trim();
   importPRs(master, pulls);
@@ -168,15 +181,19 @@ function preparePRs(request) {
     const incoming = changedPaths(base, target);
     reportPaths('Incoming paths', incoming);
     if (changedPaths(base, target, checkpoint).length) throw new Error(`PR changes ${checkpoint}.`);
-    reportPaths('Verify coverage manually: installed assets and inputs outside the Release build may be unused',
-      incoming.filter(([, path]) => !/\.(cpp|h|hpp|inl)$/i.test(path)));
+    if (repo === dll) {
+      reportPaths('Verify coverage manually: installed assets and inputs outside the Release build may be unused',
+        incoming.filter(([, path]) => !/\.(cpp|h|hpp|inl)$/i.test(path)));
+    } else if (incoming.some(([, path]) => path === 'civ5-dll')) {
+      process.stdout.write(`WARNING: #${number} moves the civ5-dll pointer. The DLL changes are not applied; handle them in civ5-dll.\n`);
+    }
     const merge = git(['merge-tree', '--write-tree', `--merge-base=${base}`, ours, target], [0, 1]);
     const tree = merge.stdout.split(/\s+/)[0];
     if (!isSha(tree)) throw new Error(merge.stdout + merge.stderr);
     if (merge.status || covered.length === pulls.length) {
       publish(head, merge, merge.status
         ? `Conflicts prepared through #${number}. Resolve manually. Remaining PRs: ${pulls.slice(covered.length).map(p => p.number).join(', ') || 'none'}.`
-        : 'PR candidate prepared. Leave both checkpoints unchanged.');
+        : `PR candidate prepared${repo === dll ? '. Leave both checkpoints unchanged' : ''}.`);
       return;
     }
     ours = temporaryCommit(tree);
@@ -259,6 +276,6 @@ function publish(head, merge, message) {
 try {
   main();
 } catch (error) {
-  process.stderr.write(`vp-pull: ${error.message}\nCheckpoint not advanced. Inspect the DLL status before retrying.\n`);
+  process.stderr.write(`vp-pull: ${error.message}\nCheckpoint not advanced. Inspect the ${checkoutName()} status before retrying.\n`);
   process.exitCode = 1;
 }

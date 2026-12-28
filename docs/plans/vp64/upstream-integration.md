@@ -56,11 +56,29 @@ In the clean isolated Evaluate PR copy, save the request as `.tmp/request.json` 
 }
 ```
 
-Use `vp32` or `vp64` and keep the submitted order, dependencies first. Sloth supplies a local bare repository in `SLOTH_INCOMING_REPO`. The helper checks each numbered `refs/incoming/<n>/base` and `head` against the pins, starting at 1. The prepared master tip (`refs/incoming/1/branch`) may have advanced but must still contain the pinned master. Missing or mismatched history stops preparation without a GitHub fetch.
+Set `source` from the repository the PRs target:
+
+| PRs opened against | `source` | Prepared in |
+| --- | --- | --- |
+| VoxPopuliTeam/Vox-Populi | `vp32` | `civ5-dll` |
+| VoxPopuliTeam/VP64 | `vp64` | `civ5-dll` |
+| vox-deorum/vox-deorum | `vd` | the VD root |
+
+Keep the submitted order, dependencies first. `master` is the pinned base commit, which is on `main` for VD PRs. Sloth supplies a local bare repository in `SLOTH_INCOMING_REPO`. The helper checks each numbered `refs/incoming/<n>/base` and `head` against the pins, starting at 1. The prepared base branch tip (`refs/incoming/1/branch`) may have advanced but must still contain the pinned commit. Missing or mismatched history stops preparation without a GitHub fetch.
 
 The helper applies only changes since the merge base with the pinned master and any earlier heads. It leaves HEAD, the index and both checkpoints alone. Exit 2 leaves conflicts for manual resolution and lists any remaining PRs. Exit 1 means preparation failed. Inspect the checkout before retrying in a clean copy.
 
 After resolving a conflict, apply the remaining PRs manually in order. For each, run `git merge-base --all <head> <master> <earlier heads...>` with the pinned SHAs and apply only the diff from that base to the PR head. If Git lists several bases, combine their trees first with `git merge-tree --write-tree`, using the first output line as the tree even on conflicts.
+
+### Verify a VD pull request
+
+A VD PR can come from any fork, and the checks run its code with your user's access. Read the whole diff before running anything from it.
+
+The helper does not apply a moved `civ5-dll` pointer and prints a warning instead. Bring in those DLL commits in `civ5-dll` yourself.
+
+Verify what the PR touches, using the table under [Review and land](#review-and-land) and the [component tests](../../developers/testing.md#running-the-tests). For example, a change to a `vox-agents` provider needs its mock tests and a type check, with no DLL build or Duel.
+
+### Verify a VP32 or VP64 pull request
 
 Verify a changed candidate in this order. A change VD already has in full needs none of these.
 
