@@ -286,7 +286,7 @@ At an enemy city `s` is the pressure `p` of the city's theater. Our hits do not 
 | Case | `θ` | `s` | Fight | Withdraw | Runs first |
 | --- | --- | --- | --- | --- | --- |
 | City (20), full health, we have two thirds of its strength; our hits do not beat its heal; it deals 30 to one full-health archer | `0.2 + 0.8 × 0.5 (i) × 0.307692 (p) = 0.323077` | 0.307692 | `0.323077 × 0.12 × 0.307692 = 0.012` | `0.323077 × 0.12 × 0.692308 = 0.027` | Withdraw ranks first |
-| Large city (45) at half health, equal strength, 50 local damage (progress 0.72), same archer | 0.8 | 0.5 | `0.8 × (0.72 + 0.12 × 0.5) = 0.624` | `0.8 × 0.12 × 0.5 = 0.048` | Fight: the siege keeps nearly its whole priority |
+| Large city (45) at half health, equal strength, 50 local damage ([progress](flavors.md#siege-progress) 0.5376), same archer | 0.8 | 0.5 | `0.8 × (0.5376 + 0.12 × 0.5) = 0.478` | `0.8 × 0.12 × 0.5 = 0.048` | Fight: the siege keeps nearly its whole priority |
 
 ### D. Our city
 

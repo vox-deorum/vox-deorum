@@ -28,7 +28,7 @@ The diagram shows searches outside the [operational loop](#the-operational-loop)
 
 ```mermaid
 flowchart TD
-    L[Leader, grand strategy and strategy rows<br/>of OFFENSE and DEFENSE] --> R[Mapped RISK]
+    L[Personality, intent and strategy] --> R[Mapped RISK]
     R --> G[General vector]
     S[Strategy rows of the other four] --> G
     C[Vox Deorum custom flavors] --> G
@@ -56,23 +56,7 @@ Both search callers, the coordinated engagement and the ranged opportunity attac
 
 ### How RISK is mapped
 
-Searches and the operational loop share a base RISK mapping. `MapPlayerMilitaryFlavors` computes it from the RISK rows of `OPERATIONAL_VP_TERMS`: start at 50, add each reading's distance from 50 times its weight, then round and clamp to 0 to 100.
-
-| Reading, neutral at 50 | `FLAVOR_OFFENSE` | `FLAVOR_DEFENSE` |
-| --- | --- | --- |
-| Leader's own personality, 10 per point | +0.2 | -0.1 |
-| Grand strategy's change | +0.1 | -0.1 |
-| Active strategies' change, converted from game scale | +1.0 | -1.0 |
-
-The leader gives a mild lean and the situation does most of the work. The examples use leaders without a grand strategy. The at-war rows raise OFFENSE and DEFENSE equally, so war alone leaves RISK unchanged.
-
-| Leader (OFFENSE, DEFENSE) | At war | Also winning wars | Also Empire Defense Critical | Also losing wars |
-| --- | --- | --- | --- | --- |
-| 10, 5 | 60 | 65 | 55 | 48 |
-| 7, 7 | 52 | 57 | 47 | 40 |
-| 5, 8 | 47 | 52 | 42 | 35 |
-
-A player without personality flavors, such as the barbarians, reads 45.
+Searches and the operational loop share a base RISK mapping. `MapPlayerMilitaryFlavors` computes it from the RISK column of the [generated VP mapping](../commands/flavors.md#vp-mapping). A player without personality flavors, such as the barbarians, contributes zero personality readings.
 
 ### The game scale
 
@@ -139,7 +123,7 @@ Flavors are on the search's hot path, so the neutral case stays close to free:
 
 The operational loop schedules non-barbarian tactics by default while the Vox Deorum Tactical Search game option is ticked; the `VOX_TACTICAL_OPERATIONAL_LOOP` row defaults to 0. It builds its search flavors with [mapped flavors and the geographic blend](../commands/execution.md#geographic-blend) and adds a [command offset](../commands/execution.md#command-offset).
 
-The loop sets aggression from the RISK of a second blend that starts every slot at 50 instead of its mapped value. Withdraw and Army March use fixed kind offsets and cap aggression at Low. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but Reinforce does not recruit there. See the [commands overview](../commands/overview.md) and [posture and kind rows](../commands/reference.md#posture-rows-and-kind-rows).
+The loop sets aggression from the RISK of a second blend that starts every slot at 50 instead of its mapped value. Withdraw and Army March use fixed kind offsets and cap aggression at Low. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but Reinforce does not recruit there. See the [commands overview](../commands/overview.md) and [posture and kind rows](../commands/flavors.md#posture-and-command).
 
 ## The simulator
 

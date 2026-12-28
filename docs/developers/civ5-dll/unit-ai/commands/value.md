@@ -171,7 +171,7 @@ A **theater** is the zone around one city. Every fight in the zone shares its mu
 | Enemy unit | [Ground](#ground-value) | `w_G × ΔG(t)` | Damage share `k_t` |
 | Enemy unit | [City relief](#city-relief) | `w_C × C × f_def × a_t` | Damage share `k_t` |
 | Enemy unit | [Camp](#camp-value) | `n × B` while the opening guard stays on the camp | Damage share `k_t` |
-| Enemy city | [City progress](#city-allowance-and-fall-share) | `w_O × C` | Attack fall share `f_att` |
+| Enemy city | [City progress](#city-allowance-and-fall-share) | `w_O × C` | [Fraction of remaining squared progress](flavors.md#siege-progress) |
 | Enemy city | [Garrison destruction](#garrison-destroyed-value) | `w_A × garrison living value / Z_T` | Destroyed value `K_g` / garrison living value |
 | Our city | [City danger](#own-city-stake) | `w_C × C` | Defense fall share `f_def` |
 | All three | [Exposure](#exposure) | `w_R × E / Z_T` | [Strength share](#strength-share) `s`, or 1 when `exposure.split` is 0 |
@@ -220,7 +220,7 @@ The [pressure curve table](#theater-multiplier) gives the same shares at exponen
 
 ## City allowance and fall share
 
-The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest unweighted city term. The **fall share**, 0 to 1 and not a probability, scales it.
+The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest unweighted city term. The **fall share** ranges from 0 to 1. Defense scales the allowance directly by this share. Attack uses it as `F` in the [squared siege progress formula](flavors.md#siege-progress).
 
 | Input | Meaning | Unit or range |
 | --- | --- | --- |
@@ -252,12 +252,12 @@ The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest u
 
 **Attack-share examples.** `H = 20`, `C = 3`, neutral occupation weight.
 
-| `R` | `D_c` | Capturer | `f_att` | Term `3 (C) × f_att` |
+| `R` | `D_c` | Capturer | `f_att` | City progress (typical units) |
 | --- | --- | --- | --- | --- |
-| 250 | 50 | Either | `(50 − 20 (H)) / 250 = 0.12` | 0.36 |
-| 125 | 50 | Either | `(50 − 20) / 125 = 0.24` | 0.72 |
+| 250 | 50 | Either | `(50 − 20 (H)) / 250 = 0.12` | 0.0432 |
+| 125 | 50 | Either | `(50 − 20) / 125 = 0.24` | 0.5376 |
 | 40 | 50 | Yes | 1 (capture possible) | 3.00 |
-| 40 | 50 | No | `(39 (R − 1) − 20) / 40 = 0.475` | 1.425 |
+| 40 | 50 | No | `(39 (R − 1) − 20) / 40 = 0.475` | 1.360 |
 | 10 | 15 | No | `max(0, 9 (R − 1) − 20) / 10 = 0` | 0 |
 | 250 | 15 | Either | `max(0, 15 − 20) / 250 = 0` | 0 |
 
@@ -391,9 +391,9 @@ The garrison term is `w_A × K_g / Z_T`:
 | Garrison term | `32 / 400 (Z_T)` | 0.08 |
 | `K_g`, garrison at 15 HP | Lethal (`D_g` 20 ≥ 15): `400 × (0.6 (retained share) + 0.4 × 15/100 (remaining / M))` | 264 |
 | Garrison term | `264 / 400` | 0.66 |
-| City progress, full health, heal 20 | `3 (C) × (25 (D_c) − 20 (H)) / 250 (R)` | 0.06 |
-| Realized stake with the dying garrison | `0.06 + 0.66` | 0.72 |
-| City progress with heal 25 | `3 × max(0, 25 − 25) / 250`; the garrison term is unchanged | 0 |
+| City progress, full health, heal 20 | `3 (C) × ((25 (D_c) − 20 (H)) / 250 (R))²` | 0.0012 |
+| Realized stake with the dying garrison | `0.0012 + 0.66` | 0.6612 |
+| City progress with heal 25 | `3 × (max(0, 25 − 25) / 250)²`; the garrison term is unchanged | 0 |
 
 ## Ground value
 
@@ -513,8 +513,8 @@ Running example inputs throughout; `θ = 0.2 + 0.8 × i × c` with `c = 1 − (1
 | Offer | Theater | `θ` | Realized stake | Priority |
 | --- | --- | --- | --- | --- |
 | Border city (20) at 5 of 250 HP, no garrison, capturer present, we have double its strength | `i = 0.5`; `p = 0.8`; `δ = 245/250 = 0.98`; `c = 1 − 0.2 × 0.02 = 0.996` | 0.598 | `3 (C) × 1 (capture) = 3.00` | 1.795 |
-| Large city (45), full health, no garrison, 50 local damage, equal strength | `i = 1` (capped); `p = 0.5`; `δ = 0`; `c = 0.5` | 0.600 | `3 × (50 (D_c) − 20 (H)) / 250 (R) = 0.36` | 0.216 |
-| Same city at half health | `i = 1`; `p = 0.5`; `δ = 0.5`; `c = 0.75` | 0.800 | `3 × (50 − 20) / 125 (R) = 0.72` | 0.576 |
+| Large city (45), full health, no garrison, 50 local damage, equal strength | `i = 1` (capped); `p = 0.5`; `δ = 0`; `c = 0.5` | 0.600 | `3 × ((50 (D_c) − 20 (H)) / 250 (R))² = 0.0432` | 0.026 |
+| Same city at half health | `i = 1`; `p = 0.5`; `δ = 0.5`; `c = 0.75` | 0.800 | `3 × (0.62² − 0.5²) / (1 − 0.5²) = 0.5376` | 0.430 |
 | Full-health spearman worth 400 near our full-health capital, enemy at a third of our strength, local units can kill it | `i = 1`; `p = 0.1`; `δ = 0`; `c = 0.1` | 0.280 | `400 (living value) / 400 (Z_T) = 1.00` | 0.280 |
 | Same spearman, local damage 30 | Same | 0.280 | `400 × 0.4 (health share) × 30/100 / 400 = 0.12` | 0.034 |
 | Knight worth 700 at 30 HP, cityless, local units can kill it | No city | 0.200 | `700 × (0.6 + 0.4 × 30/100) / 400 = 1.26` | 0.252 |
@@ -532,6 +532,7 @@ Running example inputs throughout; `θ = 0.2 + 0.8 × i × c` with `c = 1 − (1
 | Fight | Realized stake | Priority |
 | --- | --- | --- |
 | Swordsman worth 600 at 50 HP, local units can kill it | `600 × (0.6 + 0.4 × 50/100) / 400 = 1.20` | 0.720 |
-| The city with 50 local damage | `3 × (50 − 20 (H)) / 250 = 0.36` | 0.216 |
-| The city with 150 local damage | `3 × (150 − 20) / 250 = 1.56` | 0.936, the siege runs first |
+| The city with 50 local damage | `3 × ((50 − 20 (H)) / 250)² = 0.0432` | 0.026 |
+| The city with 150 local damage | `3 × ((150 − 20) / 250)² = 0.8112` | 0.487, the swordsman runs first |
+| The city with 200 local damage | `3 × ((200 − 20) / 250)² = 1.5552` | 0.933, the siege runs first |
 | The city with 20 local damage or less | 0, inactive unless it threatens our units | 0 |

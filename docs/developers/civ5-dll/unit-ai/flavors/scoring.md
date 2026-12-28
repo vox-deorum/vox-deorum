@@ -111,7 +111,7 @@ A city projected to fall even with the unit inside loses the frontline bonus and
 
 ### Operational rows
 
-The [operational loop](../commands/overview.md) resolves two things from the same five flavors: priority weights through `FlavorWeight`, and search flavor values through the geographic blend. Posture rows and the [command offset](../commands/execution.md#command-offset) shift search preferences; priority weights resolve separately. Withdraw uses a fixed command offset. Its [retreat scoring](../commands/withdrawal.md#withdraw-search) keeps 30% of flavored damage dealt and bonuses for attacks without a kill or capture. Damage taken counts in full and RISK still scales the danger penalty. The [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the rows.
+The [operational loop](../commands/overview.md) resolves two things from the same five flavors: priority weights through `FlavorWeight`, and search flavor values through the geographic blend. Posture rows and the [command offset](../commands/execution.md#command-offset) shift search preferences; priority weights resolve separately. Withdraw uses a fixed command offset. Its [retreat scoring](../commands/withdrawal.md#withdraw-search) keeps 30% of flavored damage dealt and bonuses for attacks without a kill or capture. Damage taken counts in full and RISK still scales the danger penalty. See the [generated posture and command rows](../commands/flavors.md#posture-and-command).
 
 ## RISK thresholds
 
@@ -127,7 +127,7 @@ The [operational loop](../commands/overview.md) resolves two things from the sam
 | Loss allowance (more than six units) | 0   | 0   | 0   | 1   | 1   |
 | Minimum HP                           | 50  | 44  | 40  | 36  | 30  |
 
-The [mapped examples](overview.md#how-risk-is-mapped) range from 35 to 65. Modifiers can raise RISK to 70. Outside the operational loop, the City Assault or Steamroll intent default alone can raise 60 to 70. Inside the loop, posture and command offsets can raise RISK. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6 and more than six units take part, and a minimum HP of 50 - 2 x offense.
+Modifiers can raise [mapped RISK](overview.md#how-risk-is-mapped) to 70. Outside the operational loop, the City Assault or Steamroll intent default alone can raise 60 to 70. Inside the loop, posture and command offsets can raise RISK. When the flavor switch is off, the search uses the stock rules: one loss when offense is above 6 and more than six units take part, and a minimum HP of 50 - 2 x offense.
 
 ## Values at the extremes
 

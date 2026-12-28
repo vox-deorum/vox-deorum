@@ -216,24 +216,9 @@ The search resolves five [military flavors](../flavors/overview.md) (preferences
 
 ### Mapped flavors
 
-`OPERATIONAL_VP_TERMS` maps Vox Populi flavors into the five military slots.
+The [generated VP mapping](flavors.md#vp-mapping) shows which inputs feed each slot. A missing required flavor makes all five slots fall back to 50. An unmapped slot gets 50.
 
-- Each term selects one named flavor and one input layer from the table below, and each layer feeds the terms that select it.
-- For each military slot, start at 50 and sum the terms' weighted deviations from 50.
-- Results are rounded and clamped to 0 to 100.
-- A missing required flavor makes all five slots fall back to 50; any unmapped slot also gets 50.
-
-| Input layer | What it reads |
-| --- | --- |
-| Active | The flavor as the flavor manager holds it now, mapped to the 0 to 100 scale. |
-| Personality | The leader's base value, or the active custom value. |
-| Intent | Neutral 50 plus the grand strategy's contribution, or the active custom value. |
-| Strategy | The active strategies' contribution, centered on 50. |
-
-| Reading | Rule |
-| --- | --- |
-| Custom flavors | While Vox Deorum custom flavors are active, the five custom military values replace the mapping, and a slot that was not set is 50. |
-| RISK | Searches outside the loop read the same mapped value. See [how RISK is mapped](../flavors/overview.md#how-risk-is-mapped). |
+While Vox Deorum custom flavors are active, the five custom military values replace the mapping. An unset slot reads 50. Searches outside the loop share the [base RISK](../flavors/overview.md#how-risk-is-mapped).
 
 ### Geographic blend
 
@@ -260,20 +245,13 @@ The function also calculates **aggression RISK**, the separate score used to cho
 
 Player preferences steer search scoring and priority; this separate calculation chooses aggression.
 
-**Aggression examples** use supplied geometry, neutral RISK 50 and no tactical modifiers; posture offsets come from the [posture table](reference.md#posture-rows-and-kind-rows) and risk offsets from the [command offset examples](#command-offset-examples).
-
-| Command and geometry | Aggression RISK calculation | Level at default thresholds |
-| --- | --- | --- |
-| Unit fight with nothing at stake: 60% Hedgehog, 40% Steamroll | `50 (neutral) + 0.6 (plot share) × (−15) (Hedgehog) + 0.4 (plot share) × 10 (Steamroll) + 0 (risk offset) = 45` | Medium |
-| Enemy-city fight that can be captured now: same geometry | `45 (zone blend) + 22 (risk offset) = 67` | High |
-| Unit fight with nothing at stake: all Withdraw posture | `50 − 30 (Withdraw posture) + 0 (risk offset) = 20` | Low; readiness determines whether it can run. |
-| Our city about to fall, killable catapult covered: all Hedgehog | `50 − 15 (Hedgehog) + 22 (risk offset) = 57` | Medium |
+For example, with supplied zone RISK values of 35 and 60 on six and four plots, the blend is `0.6 × 35 + 0.4 × 60 = 45` before command offsets. See the [current posture and command rows](flavors.md#posture-and-command).
 
 ### Command offset
 
 The **command offset** moves the search flavors toward what the command's local situation calls for.
 
-- A siege goes all-in when the city falls this turn, and kills nearby field units first when it cannot.
+- A siege builds pressure as the city weakens. If damage cannot beat healing, only the other objectives, such as destroying defenders, add to the gain.
 - A defense picks out siege units when our city is in danger, and holds a line when the enemy on our land cannot be beaten.
 
 `command offset = kind row + focus offset + risk offset + hold-ground offset`
@@ -288,7 +266,7 @@ The **command offset** moves the search flavors toward what the command's local 
 
 | Symbol | Meaning | Source | Scale |
 | --- | --- | --- | --- |
-| `V_O` (**capture value**) | Enemy city value we can take this turn | City progress `C × f_att`, counted only when the fall share `f_att` is 1: a capturer is present and projected damage covers the city's remaining HP. Partial wall damage counts 0. | 0, or `C` (3, `city.units`) |
+| `V_O` (**city progress**) | Enemy city progress this turn | The same [squared progress](flavors.md#siege-progress) as Fight, before its OCCUPATION weight. The record stores it as `capture`. | 0 to the city allowance `C` |
 | `V_A` (**kill value**) | Enemy unit value we can destroy this turn | Destruction and garrison destruction, plus the largest destruction among [covered fights](#covered-fights) | 0 to a few units |
 | `V_C` (**siege value**) | Our city value the enemies here can take | Own-city fight: city danger `C × f_def`. Enemy-unit fight: its city relief `k_t × C × f_def × a_t`. 0 elsewhere. | 0 to `C` |
 | `G` (**gain**) | Everything we can win or save | `V_O + V_A + V_C` | 0 to a few units |
@@ -303,50 +281,9 @@ A search's plots include room around nearby enemies, so it can attack them inste
 - Only the **largest** destruction among covered fights counts, since one group rarely kills several targets in a turn.
 - Exposure and strength share stay with the command's own battlefield, so no danger is counted twice.
 
-#### Focus offset
+See the [situation formulas and examples](flavors.md#situation) for the focus, risk and hold-ground offsets. Focus allocates points to OCCUPATION for `V_O`, ATTRITION for `V_A` and HOLD_CITY for `V_C`. RISK rises when gains outweigh uncovered exposure. On our land, a drop in RISK raises HOLD_GROUND by the same amount.
 
-The focus offset raises OCCUPATION, ATTRITION and HOLD_CITY by their share of the gain. It never lowers a flavor, so a flavor the fight has no use for stays where the posture row puts it.
-
-`focus_f = flavor.focusSpan (40) × V_f / (G + flavor.softener (1))`
-
-| Part | Reads as |
-| --- | --- |
-| `V_f` | The objective's value: `V_O` for OCCUPATION, `V_A` for ATTRITION, `V_C` for HOLD_CITY. `V_C` is 0 elsewhere, so a fight with no city danger or city relief gets no HOLD_CITY offset. |
-| `G + flavor.softener` | The softener shrinks the offsets when little is at stake, so a fight with `G` near 0 moves nothing. |
-| `flavor.focusSpan` | How far the flavors can rise. One objective holding all of `G` = 3 gets `40 × 3/4 = 30`; the three offsets together stay below 40. |
-
-#### Risk offset
-
-The risk offset raises RISK when there is much to win or save and lowers it when our units are exposed without cover. RISK sets the search's [aggression level](#aggression-levels).
-
-`risk = flavor.riskSpan (30) × (G − X_u) / (G + X_u + flavor.softener (1))`
-
-| Part | Reads as |
-| --- | --- |
-| `G − X_u` | Gain against uncovered danger. Positive pushes toward aggression, negative toward caution. |
-| `G + X_u + flavor.softener` | Keeps the result between −30 and +30, and near 0 when both are small. |
-
-#### Hold-ground offset
-
-When the enemy on our land cannot be beaten, HOLD_GROUND rises by as much as RISK falls, so units stand on good home terrain instead of chasing.
-
-`hold_ground = max(0, −risk)` on our land, 0 elsewhere. On enemy land the answer to that danger is caution or Withdraw.
-
-#### Command offset examples
-
-Each row is one fight at the default spans. `C` is 3; the other values are supplied.
-
-| Case | On our land | `V_O` | `V_A` | `V_C` | `G` | `X` | `s` | `X_u` | RISK | OCC | ATT | HOLD_CITY | HOLD_GROUND |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Nothing at stake | No | 0 | 0 | 0 | 0 | 0 | 0.5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Enemy city can be captured now | No | 3 | 0 | 0 | 3 | 0.2 | 0.8 | 0.04 | +22.0 | +30.0 | 0 | 0 | 0 |
-| Same city cannot fall, killable swordsman (1.2) covered | No | 0 | 1.2 | 0 | 1.2 | 0.5 | 0.5 | 0.25 | +11.6 | 0 | +21.8 | 0 | 0 |
-| Same city cannot fall, garrison scratched (0.12), no covered fight | No | 0 | 0.12 | 0 | 0.12 | 1.0 | 0.2 | 0.8 | −10.6 | 0 | +4.3 | 0 | 0 |
-| Our city about to fall (`f_def` 1), killable catapult (0.75) covered | Yes | 0 | 0.75 | 3 | 3.75 | 0.3 | 0.5 | 0.15 | +22.0 | 0 | +6.3 | +25.3 | 0 |
-| Stronger enemy on our land, only scratched (0.2) | Yes | 0 | 0.2 | 0 | 0.2 | 1.0 | 0.3 | 0.7 | −7.9 | 0 | +6.7 | 0 | +7.9 |
-| Weaker enemy on our land, killable (1.2) | Yes | 0 | 1.2 | 0 | 1.2 | 0.5 | 0.8 | 0.1 | +14.3 | 0 | +21.8 | 0 | 0 |
-
-The situation offsets add to the kind row unrounded; the blend rounds the final flavor once. The engagement record keeps the situation values and offsets (see [records](reference.md#records)).
+The situation offsets add to the kind row unrounded. The engagement [record](reference.md#records) keeps the inputs and offsets.
 
 ### Aggression levels
 
@@ -354,8 +291,7 @@ The situation offsets add to the kind row unrounded; the blend rounds the final 
 
 | Search | Aggression level |
 | --- | --- |
-| Default rows, single-zone unit fight, no modifiers, nothing at stake | Low for Attrition and Hedgehog; Medium for Exploit Flanks and Counterattack; High for Steamroll. |
-| Fight or Reinforce | Adds the [risk offset](#risk-offset), so a city that falls this turn can raise the level and an exposed group can lower it. |
+| Fight or Reinforce | Adds the [risk offset](flavors.md#situation), so a city that falls this turn can raise the level and an exposed group can lower it. |
 | Withdraw or Army March | Applies its kind row, then caps the level at Low. |
 | Native city assault | Chooses by melee count. |
 | Native positioning search | Always Low. |

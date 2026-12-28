@@ -38,27 +38,9 @@ When a move reveals an enemy and execution stops, the policy can plan again from
 
 ## Posture rows and kind rows
 
-**Posture rows** (offsets for a zone's tactical stance) are applied before the geographic average. **Kind rows** (the base of the [command offset](execution.md#command-offset) for the active command type) are added afterward, with the situation offsets for fights and Reinforce. All entries are flavor points. RISK accepts danger, OCCUPATION favors capturing cities, ATTRITION favors damaging enemies, HOLD_CITY favors city defense, and HOLD_GROUND favors territorial control.
+See the [generated posture, command and situation tables](flavors.md#posture-and-command) for all five columns in flavor points. Posture applies by search plot share. Command kind applies once after the geographic blend. The priority weights below resolve separately.
 
-| Posture | RISK | OCCUPATION | ATTRITION | HOLD_CITY | HOLD_GROUND |
-| --- | --- | --- | --- | --- | --- |
-| None | 0 | 0 | 0 | 0 | 0 |
-| Withdraw posture | −30 | −20 | 0 | +10 | −10 |
-| Attrition | −20 | 0 | +20 | 0 | 0 |
-| Exploit flanks | −10 | 0 | +10 | 0 | 0 |
-| Steamroll | +10 | +5 | +15 | −10 | −10 |
-| Surgical city strike | 0 | +15 | −5 | −10 | −10 |
-| Hedgehog | −15 | −15 | +10 | +20 | 0 |
-| Counterattack | −10 | −10 | +15 | 0 | +20 |
-
-| Active command kind | RISK | OCCUPATION | ATTRITION | HOLD_CITY | HOLD_GROUND |
-| --- | --- | --- | --- | --- | --- |
-| Unit fight, city fight, own-city fight | 0 | 0 | 0 | 0 | 0 |
-| Reinforce | 0 | 0 | 0 | 0 | 0 |
-| Withdraw | −20 | −30 | −10 | −20 | −10 |
-| Army March | −30 | −20 | 0 | 0 | 0 |
-
-Posture rows follow native values except that Hedgehog uses −15 for RISK (willingness to accept danger), compared with native's −10. Fights and Reinforce leave everything to their situation offsets. The Withdraw row lowers the objectives so moving away beats fighting and leans cautious; the Army March row stays cautious and is not drawn into cities on the way. Both run on their kind row alone. These are search flavor offsets; the priority weights in the next section resolve separately. A Withdraw posture zone contributes its posture row to a search in proportion to its share of the search plots. An enemy-center Reinforce offer is gated out when its zone is in the Withdraw posture; fights and Withdraw offers still run there if they pass their own gates.
+An enemy-center Reinforce offer is gated out when its zone is in the Withdraw posture. Fights and Withdraw offers can still run there if they pass their own gates.
 
 ## Weights file
 
@@ -84,9 +66,8 @@ Posture rows follow native values except that Hedgehog uses −15 for RISK (will
 | `withdraw.enabled` | 1 | Nonzero lets enemy-unit and enemy-city battlefields offer Withdraw. A disabled switch keeps the slot inactive all turn. |
 | `exposure.split` | 1 | Nonzero scales fight exposure by the strength share; 0 counts fight exposure in full. Withdraw uses its own removable exposure and the stored strength share either way. |
 | `camp.nearPlots` | 5 | A camp within this many plots of our nearest city counts at full value. Beyond that, the distance discounts its bounty. |
-| `flavor.focusSpan` | 40 | How far the [focus offset](execution.md#focus-offset) can raise OCCUPATION, ATTRITION and HOLD_CITY together. |
-| `flavor.riskSpan` | 30 | The largest move of the [risk offset](execution.md#risk-offset), up or down. |
-| `flavor.softener` | 1 | Typical units added to each offset's denominator, so a fight with little at stake moves the flavors little. |
+
+The [situation settings](flavors.md#situation) come from the same table and accept simulator overrides.
 
 `march.enabled` and `march.readyUnits` are constants beside these weights in the same table. The first gates live discovery, army preparation and the March behavior described in [Army March](march.md); the second is `R` in the [Army March priority](value.md#army-march-priority).
 

@@ -153,8 +153,8 @@ The table uses the running strengths and one spearman with `j = 1` unless stated
 | Our capital at 25 of 250 HP, danger exceeds 25 | 0.975385 | 3 | 0 | 3 | 1.945 |
 | Our capital at 200 of 250 HP, danger 80 | 0.803077 | 1.2 | 1.8 | 1.38 | 0.737 |
 | Our capital at full health, enemy two turns out, no danger this turn | 0.753846 | 0 | 3 | 0.3 | 0.150 |
-| Enemy city worth 45 at 125 of 250 HP, 50 local damage | 0.723077 | 0.72 | 2.28 | 0.948 | 0.456 |
-| Same city at full health | 0.446154 | 0.36 | 2.64 | 0.624 | 0.185 |
+| Enemy city worth 45 at 125 of 250 HP, 50 local damage | 0.723077 | 0.5376 | 2.4624 | 0.78384 | 0.377 |
+| Same city at full health | 0.446154 | 0.0432 | 2.9568 | 0.33888 | 0.100 |
 | Enemy city worth 20 at half HP, no local units, enemy strength 100 | 0.4 | 0 | 3 | 0.3 | 0.120, swing 0.5 and scaled swing 1 |
 | Knight with 45 local damage, threatening the [archer](value.md#exposure) | 0.2 | 0.548846 | 1.961154 | 0.744962 | 0.099 |
 | Knight with 30 local damage and no exposure | 0.2 | 0.21 | 1.54 | 0.364 | 0.048 |
@@ -163,7 +163,7 @@ The table uses the running strengths and one spearman with `j = 1` unless stated
 
 At the capital with 200 HP, danger realizes `3 × 80 / 200 = 1.2`. Reinforce also takes `0.1 × (3 − 1.2) = 0.18` of potential stake, giving `0.803077 × 1.38 × 0.664615 ≈ 0.737`.
 
-The enemy city with 50 local damage loses 20 of that damage to healing, leaving 30. At half health that gives `3 × 30 / 125 = 0.72` realized stake.
+The enemy city with 50 local damage loses 20 of that damage to healing, leaving 30. At half health that moves the damage fraction from 0.5 to 0.62, giving [city progress](flavors.md#siege-progress) of 0.5376.
 
 If the only recruit for the knight has strength 25, `(100 + 25) / 150 ≈ 0.833` falls below parity. The priority is 0 even if there is potential stake.
 
@@ -190,4 +190,4 @@ The two offers never share a row. An army row supports only the Reinforce slot, 
 
 ## Reinforce against fights
 
-Fight uses `θ × realized stake`. At the capital with 25 HP, Fight scores 2.926 and Reinforce scores 1.945. At 200 HP, Fight scores 0.964 and Reinforce scores 0.737. That Reinforce outranks a sure kill of the cityless knight at 0.350. At the large enemy city at half HP, Fight scores 0.521 and Reinforce scores 0.456. As each command runs, the loop re-estimates open offers and their available recruits.
+Fight uses `θ × realized stake`. At the capital with 25 HP, Fight scores 2.926 and Reinforce scores 1.945. At 200 HP, Fight scores 0.964 and Reinforce scores 0.737. That Reinforce outranks a sure kill of the cityless knight at 0.350. At the large enemy city at half HP, Fight scores 0.389 and Reinforce scores 0.377. As each command runs, the loop re-estimates open offers and their available recruits.
