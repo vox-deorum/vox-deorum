@@ -122,10 +122,10 @@ describe.each(examples)('%s', (_, config) => {
     expect(lua.assignCivilizations).toBe(config.game !== undefined);
   });
 
-  it('keeps the map script out of the desktop table; config.ini carries it, and headless falls back to Communitu_79a', () => {
-    expect(desktop()).not.toHaveProperty('mapScript');
-    const script = config.mapScript || game.mapScript || 'Assets/Maps/Communitu_79a.lua';
-    expect(headless().map_script).toBe(script.replaceAll('/', '\\'));
+  it('gives both hosts the configured map script, and headless falls back to Communitu_79a', () => {
+    const script = config.mapScript || game.mapScript;
+    expect(desktop().mapScript).toBe(script);
+    expect(headless().map_script).toBe((script || 'Assets/Maps/Communitu_79a.lua').replaceAll('/', '\\'));
   });
 });
 

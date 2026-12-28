@@ -227,12 +227,24 @@ Logging also works on launched loads. Desktop temporarily enables Civ logging an
 
 | Host | Route |
 | --- | --- |
-| Desktop | The map script goes through `config.ini`. The generated `StartGame` Lua looks up each key in the activated game data after the mods load. Difficulty (for player 0), speed, city-states, victories and civilizations go through the front-end `PreGame` calls, and size, era, climate and sea level go into the table the automation start reads. With a `game` block it sets a civilization or random for every seat. If a key or pick is refused, the Lua prints a marker for this launch to `Lua.log` and does not start the game. The host watches for the marker when civilizations are picked, then stops the game and fails the session without a retry. If the game cannot be stopped, the session still fails at once, and its error gives the process ID of the game left open. |
+| Desktop | The map script goes through `config.ini`. The generated `StartGame` Lua looks up each key in the activated game data after the mods load. It also [points the game at the registered map script](#desktop-map-script-paths). Difficulty (for player 0), speed, city-states, victories and civilizations go through the front-end `PreGame` calls, and size, era, climate and sea level go into the table the automation start reads. With a `game` block it sets a civilization or random for every seat. If a key or pick is refused, the Lua prints a marker for this launch to `Lua.log` and does not start the game. The host watches for the marker when civilizations are picked, then stops the game and fails the session without a retry. If the game cannot be stopped, the session still fails at once, and its error gives the process ID of the game left open. |
 | Headless | `prepareStandalone` reads the IDs from its copy of the game database, checks the picks before the server starts, and writes `map_script`, `world_size`, `city_states`, `handicap`, `speed`, `era`, `climate`, `sea_level`, `victories` and `slot<N>_civ` (only for picked seats) to `server.cfg`. A config without a `game` block writes the same values as before. |
 
 The server sizes the world before it sets the picked civilizations, because sizing resets the seats. A Release server built before vd-1688 dropped the picks, and one built before vd-1736 keeps every victory on, so civilization picks and victory subsets need a server built from the current `civ5-dll`. A Linux export needs a fresh export to pick up these settings.
 
 A new game in a later era starts past turn 0: the game sets its first turn from the era and speed. The session treats a game as fresh when no turn has been played since that start turn, which MCP sends with `GameSwitched`. This decides the autoplay start, the human seat's opening decision and whether a headless crash before the first checkpoint starts the game again.
+
+### Desktop map script paths
+
+Civ V finds a map script's default options (for example Continental Drift's map ratio and size) by the exact path it registered the script under. A mod's script is registered under its installed path, such as `…\MODS\(2) Vox Populi\Mapscripts/Continental_Drift.lua`, while a config usually names `Assets\Maps\Continental_Drift.lua`. That short path loads the script without its defaults.
+
+Before a new desktop game starts, the `StartGame` Lua therefore looks up the configured `mapScript` among the registered scripts and selects the registered path:
+
+1. A registered path equal to the configured one wins. Case and slash direction are ignored.
+2. Otherwise a script with the same file name is used, preferring one from an activated mod.
+3. A path with no match, such as a `.Civ5Map` file, stays as written.
+
+Options already chosen for that script are kept. Without a `mapScript`, the saved selection stays untouched, including a map picked by hand on the setup screen, which already has the registered path.
 
 ### Recorded settings
 

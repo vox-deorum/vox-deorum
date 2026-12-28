@@ -108,6 +108,40 @@ local function resolveSettings(GameInfo)
   return ids
 end
 
+-- Point the game at the registered script behind the configured map path. Civ V looks up map
+-- option defaults by the exact registered FileName, and a mod's script is registered under its
+-- installed path, so "Assets\Maps\Continental_Drift.lua" loads the script without its defaults.
+-- An exact path wins. Otherwise the file name decides, preferring an activated mod's script.
+local function applyMapScript(PreGame, GameInfo)
+  if not gameSettings.mapScript then return end
+  local function normalize(path) return (string.lower(path):gsub("/", "\\")) end
+  local function fileName(path) return normalize(path):match("[^\\]*$") end
+  local wanted = normalize(gameSettings.mapScript)
+  local match
+  for row in GameInfo.MapScripts() do
+    if normalize(row.FileName) == wanted then
+      match = row.FileName
+      break
+    end
+    if fileName(row.FileName) == fileName(wanted) and (not match or normalize(row.FileName):find("\\mods\\", 1, true)) then
+      match = row.FileName
+    end
+  end
+  local current = PreGame.GetMapScript()
+  -- An unregistered path, such as a .Civ5Map, stays as config.ini set it.
+  if not match or match == current then return end
+  -- Changing the script resets its options, so carry over the ones already chosen for it.
+  local chosen = {}
+  if fileName(current) == fileName(match) then
+    for option in GameInfo.MapScriptOptions{ FileName = match } do
+      chosen[option.OptionID] = PreGame.GetMapOption(option.OptionID)
+    end
+  end
+  PreGame.SetMapScript(match)
+  for id, value in pairs(chosen) do PreGame.SetMapOption(id, value) end
+  print("Map script " .. current .. " resolved to " .. match)
+end
+
 -- Front-end setup calls the automation init keeps: city-states, difficulty, speed, victories
 -- and civilizations. World size goes first because changing it can reset the slots.
 local function applyPreGame(PreGame, GameInfo, ids)
@@ -174,6 +208,8 @@ function onEndFrame()
     -- Start the game
     print("Starting the game...");
     Automation.SetGameCoreInit(t);
+    -- After the init call, so nothing it resets can put the configured path back.
+    applyMapScript(env.PreGame or PreGame, GameInfo)
     Events.SerialEventStartGame(0);
   end
 end

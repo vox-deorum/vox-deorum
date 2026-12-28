@@ -68,9 +68,32 @@ local common = [[
   failureMarker = "VoxDeorumLaunchFailure test-launch:",
 ]]
 
+-- Map scripts as the activated game data registers them: built-ins under Assets, mod and user
+-- scripts under their installed paths.
+local driftMod = [[D:\Documents\My Games\Sid Meier's Civilization 5\MODS\(2) Vox Populi\Mapscripts/Continental_Drift.lua]]
+local driftUser = [[D:\Documents\My Games\Sid Meier's Civilization 5\Maps\Continental_Drift.lua]]
+local continents = [[Assets\Maps\Continents.lua]]
+GameInfoFake.MapScripts = infoTable({
+  { ID = 0, Type = "", FileName = continents },
+  { ID = 1, Type = "", FileName = driftUser },
+  { ID = 2, Type = "", FileName = driftMod },
+})
+GameInfoFake.MapScriptOptions = infoTable({
+  { ID = 0, Type = "", FileName = driftMod, OptionID = 11, DefaultValue = 3 },
+  { ID = 1, Type = "", FileName = driftMod, OptionID = 12, DefaultValue = 5 },
+})
+
 -- Run one generated script through mod activation and the start frame. Returns what it did.
-local function run(settings, slots)
+-- saved is the map selection Civ V holds: { script = path, options = { [id] = value } }. As in the
+-- DLL, changing the script drops the options, and an unset one takes the script's registered default.
+local function run(settings, slots, saved)
   local calls, printed, started = {}, {}, {}
+  local map = { script = saved and saved.script or continents, options = {} }
+  for id, value in pairs(saved and saved.options or {}) do map.options[id] = value end
+  local function mapOption(id)
+    if map.options[id] ~= nil then return map.options[id] end
+    for row in GameInfoFake.MapScriptOptions{ FileName = map.script, OptionID = id } do return row.DefaultValue end
+  end
   local now = 1000
   local frame
   local afterMods = {}
@@ -82,6 +105,12 @@ local function run(settings, slots)
     SetNumMinorCivs = record("SetNumMinorCivs"), SetHandicap = record("SetHandicap"),
     SetGameSpeed = record("SetGameSpeed"), SetVictory = record("SetVictory"), SetCivilization = record("SetCivilization"),
     SetGameOption = record("SetGameOption"),
+    GetMapScript = function() return map.script end,
+    SetMapScript = function(script)
+      if script ~= map.script then map.script, map.options = script, {} end
+    end,
+    GetMapOption = mapOption,
+    SetMapOption = function(id, value) map.options[id] = value end,
   }
   local Modding = {
     GetLatestInstalledModVersion = function() return 1 end,
@@ -113,6 +142,7 @@ local function run(settings, slots)
   afterMods[1]()          -- custom mods active
   now = now + 3
   frame()                 -- starts the game
+  started.map, started.option = map.script, mapOption
   return calls, printed, started
 end
 
@@ -165,6 +195,48 @@ do
 ]], "{ 2, 2 }")
   assert(sequence(calls) == tactical .. " SetCivilization(0,-1) SetCivilization(1,-1)", sequence(calls))
 end
+
+-- A configured map path starts the game on the registered script, so its option defaults are found.
+local basic = [[
+  majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
+  assignCivilizations = false, civilizations = {  },
+]]
+local driftAlias = [[Assets\Maps\Continental_Drift.lua]]
+local function startOn(mapScript, saved)
+  local setting = mapScript and ("mapScript = " .. string.format("%q", mapScript) .. ",\n") or ""
+  local _, _, started = run(basic .. setting, "{ 2, 2 }", saved)
+  assert(started.game)
+  return started
+end
+
+-- The alias desktop launches used to keep: the mod's script wins over a user copy of the same name.
+-- The same holds in interactive play and autoplay.
+for _, extra in ipairs({ "", "desktopAutoPlayStart = true,\n" }) do
+  local _, _, started = run(basic .. extra .. [[mapScript = "Assets\\Maps\\Continental_Drift.lua",]], "{ 2, 2 }",
+    { script = driftAlias })
+  assert(started.map == driftMod, started.map)
+  assert(started.option(11) == 3 and started.option(12) == 5)
+end
+
+-- Options already chosen under the alias survive the change of path.
+local started = startOn("Assets/Maps/Continental_Drift.lua", { script = driftAlias, options = { [12] = 1 } })
+assert(started.map == driftMod and started.option(11) == 3 and started.option(12) == 1)
+
+-- Another script's options are not carried over.
+started = startOn(driftAlias, { script = continents, options = { [12] = 1 } })
+assert(started.map == driftMod and started.option(12) == 5)
+
+-- An exact registered path wins over the mod's script, whichever way its slashes point.
+started = startOn((driftUser:gsub("\\", "/")), { script = driftAlias })
+assert(started.map == driftUser, started.map)
+started = startOn("Assets/Maps/Continents.lua", { script = "Assets/Maps/Continents.lua" })
+assert(started.map == continents, started.map)
+
+-- A manual selection stays when no map is configured, and so does a path the game does not register.
+started = startOn(nil, { script = driftUser, options = { [12] = 1 } })
+assert(started.map == driftUser and started.option(12) == 1)
+started = startOn([[Assets\Maps\Earth.Civ5Map]], { script = [[Assets\Maps\Earth.Civ5Map]] })
+assert(started.map == [[Assets\Maps\Earth.Civ5Map]], started.map)
 
 -- Refused settings print this launch's marker with the field and never start the game.
 local refusals = {

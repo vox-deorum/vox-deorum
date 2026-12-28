@@ -286,8 +286,8 @@ export class VoxCivilization {
 
   /**
    * Renders resolved game settings as the Lua table the StartGame template reads. Strings are
-   * type keys checked as plain identifiers, fixed messages and the marker, so JSON quoting is
-   * valid Lua.
+   * type keys checked as plain identifiers, the map script path, fixed messages and the marker.
+   * JSON escapes backslashes and quotes the way Lua does, so JSON quoting is valid Lua.
    */
   static toGameSettingsLua(settings: ResolvedGameSettings, failureMarker: string): string {
     const lua = (value: unknown): string => {
@@ -301,7 +301,7 @@ export class VoxCivilization {
     const tables = Object.fromEntries((['mapSize', 'difficulty', 'speed', 'era', 'climate', 'seaLevel'] as const)
       .map(field => [field, namedGameSettings[field].table]));
     const fields: Record<string, unknown> = {
-      ...values, mapScript: undefined, assignCivilizations: configured, civilizations, tables, civilizationProblems, failureMarker,
+      ...values, assignCivilizations: configured, civilizations, tables, civilizationProblems, failureMarker,
     };
     const lines = Object.entries(fields).filter(([, value]) => value !== undefined)
       .map(([key, value]) => `  ${key} = ${lua(value)},`);
