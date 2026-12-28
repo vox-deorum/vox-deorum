@@ -12,14 +12,17 @@ Each column starts at 50. For each row, add `coefficient × (reading − 50)`, t
 
 | VP input | RISK | OCCUPATION | ATTRITION | HOLD_CITY | HOLD_GROUND |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Personality · OFFENSE | 0.2 | 0 | 0 | 0 | 0 |
-| Personality · DEFENSE | -0.5 | 0 | 0 | 0 | 0 |
+| Personality · OFFENSE | 0.1 | 0 | 0 | 0 | 0 |
+| Personality · DEFENSE | -0.1 | 0 | 0 | 0 | 0 |
 | Intent · OFFENSE | 0.1 | 0.1 | 0 | 0 | 0 |
 | Intent · DEFENSE | -0.1 | 0 | 0.1 | 0 | 0.1 |
 | Strategy · OFFENSE | 1 | 0.9 | -0.4 | 0 | -0.8 |
 | Strategy · DEFENSE | -1 | -0.8 | 0.4 | 0 | 1 |
+| Personality · EXPANSION | 0 | 0.1 | 0 | 0 | 0 |
+| Personality · HAPPINESS | 0 | -0.1 | 0 | 0 | 0 |
 | Strategy · CITY_DEFENSE | 0 | -0.2 | 0.2 | 1 | 0 |
 | Strategy · RANGED | 0 | 0 | 0.3 | 0 | 0 |
+| Personality · CITY_DEFENSE | 0 | 0 | 0 | 0.1 | 0 |
 
 ## Posture and command
 
