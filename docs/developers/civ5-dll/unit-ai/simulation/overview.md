@@ -123,7 +123,7 @@ What a replay leaves behind:
 
 #### Execution report
 
-Pass a caller-owned `STacticalExecutionReport` from `VoxTactical/CvTacticalExecutionReport.h` as `pReport` to `ExecuteUnitAssignments`, before the optional `pEscaped` argument. Each call clears the report. It records how replay ended, the zero-based stopping row, each confirmed action with its row, unit effect, movement and attacks spent and swap partner, and, on completion or formation refusal, the IDs passed to `UnitProcessed` before any upgrade replaces a unit. The header lists the fields and `-1` placeholders. The optional `pnRowsRun` count includes skips and moves that passed their initial checks. A queued move that took no step and spent no movement adds no action, and a move that stopped one tile short records its actual endpoint and cost even if that row failed.
+Pass a caller-owned `STacticalExecutionReport` from `VoxTactical/CvTacticalExecutionReport.h` as `pReport` to `ExecuteUnitAssignments`, before the optional `pEscaped` argument. Each call clears the report. It records how replay ended, the zero-based stopping row, each confirmed action with its row, unit effect, movement and attacks spent and swap partner, and, on completion or formation refusal, the IDs passed to `UnitProcessed` before any upgrade replaces a unit. The header lists the fields and `-1` placeholders. The optional `pnAssignmentsConsumed` count includes skips and moves that passed their initial checks. A queued move that took no step and spent no movement adds no action, and a move that stopped one tile short records its actual endpoint and cost even if that row failed.
 
 ### Support placement
 
