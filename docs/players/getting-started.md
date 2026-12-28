@@ -12,7 +12,7 @@ Vox Deorum adds opponents powered by language models like GPT, Claude, and Gemin
 
 Before you install:
 
-- **Check your game build.** Vox Deorum needs Steam build 4390913. It does not yet work with Firaxis' 2026-11-19 update (build 26577625). See [Troubleshooting](troubleshooting.md#the-installer-refuses-your-game-version).
+- **Check your game build.** Vox Deorum supports the DirectX 11 game from Steam build 4390913 or 26577625. See [Troubleshooting](troubleshooting.md#the-installer-refuses-your-game-version).
 - **Use the DirectX 11 game** with the [Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) 14.44 or later. The 32-bit game has no Vox Deorum AI connection.
 - **Remove a 43-civ or modpack installation of VP64.**
 - **Plan on a new game.** Saves from earlier releases won't load. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.

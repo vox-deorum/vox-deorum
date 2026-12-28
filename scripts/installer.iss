@@ -448,12 +448,10 @@ begin
     Result := 'Select the Civilization V folder containing CivilizationV.exe and Brave New World.'
   else if RunningGame then
     Result := 'Close Civilization V and its VP64 server before installing.'
-  // The bundled desktop server has an address table for one build only (build_vd.py DESKTOP_BUILD).
   else if not ExeHeader(AddBackslash(GameDir) + 'CivilizationV_DX11.exe', Stamp, Size) or
-          (KnownExeBuild(Stamp, Size) <> '4390913') then
-    Result := 'Vox Deorum requires the DirectX 11 game from Steam build 4390913. ' +
-      'CivilizationV_DX11.exe is missing, unreadable or from another build, ' +
-      'such as Firaxis'' 2026-11-19 update (26577625).'
+          (KnownExeBuild(Stamp, Size) = '') then
+    Result := 'Vox Deorum requires the DirectX 11 game from Steam build 4390913 or 26577625. ' +
+      'CivilizationV_DX11.exe is missing, unreadable or from another build.'
   else if not HasRuntime then
     Result := 'Install the Microsoft Visual C++ x64 runtime 14.44 or newer: https://aka.ms/vs/17/release/vc_redist.x64.exe'
   else if FileExists(UserFolder + '\config.ini') then

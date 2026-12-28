@@ -5,7 +5,7 @@ Find your symptom below for a quick fix or more detailed steps. For general help
 | Symptom | Most likely fix |
 | --- | --- |
 | [Installer can't find Civilization V](#the-installer-couldnt-find-civilization-v) | Select the game folder in the installer. |
-| [Installer refuses your game version](#the-installer-refuses-your-game-version) | Vox Deorum needs Steam build 4390913. |
+| [Installer refuses your game version](#the-installer-refuses-your-game-version) | Vox Deorum needs Steam build 4390913 or 26577625. |
 | [Dashboard doesn't open](#the-dashboard-doesnt-open) | Wait a few seconds, then open the dashboard address shown in the console. |
 | [Startup reports `ERR_PACKAGE_PATH_NOT_EXPORTED`](#startup-reports-a-package-export-error) | Close Vox Deorum and run the installer again. |
 | [Setup rejects a key or can't load models](#setup-rejects-my-key-or-cannot-load-models) | Check the key, your connection, or the model server. |
@@ -25,7 +25,7 @@ Install Civilization V through Steam before running the Vox Deorum installer. Th
 
 ## The installer refuses your game version
 
-Setup installs only over Steam build 4390913 of Civilization V's DirectX 11 game. It does not yet support Firaxis' 2026-11-19 update (build 26577625). If you have that update, or the message says `CivilizationV_DX11.exe` is missing or unreadable, nothing has been changed. Check that you selected the right game folder.
+Setup accepts Civilization V's DirectX 11 game from Steam build 4390913 or 26577625. If `CivilizationV_DX11.exe` is missing, unreadable or from another build, setup stops before changing any files. Check that you selected the right game folder.
 
 ## The dashboard doesn't open
 

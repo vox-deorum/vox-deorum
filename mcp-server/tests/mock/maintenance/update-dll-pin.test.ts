@@ -1,6 +1,5 @@
 /**
- * Tests for `npm run update:dll` (scripts/upstream/update-dll-pin.mjs): it pins the published DLL and
- * desktop server that match the civ5-dll checkout, and leaves the pin unchanged without a verified pair.
+ * Verify that update:dll pins only a complete desktop bundle matching the civ5-dll checkout.
  * Git and GitHub CLI queries are faked; the repository files are real temporary files.
  */
 
@@ -17,9 +16,11 @@ const commit = '0123456789abcdef0123456789abcdef01234567';
 const tag = `vd-x64-${commit}`;
 const sha256 = 'a'.repeat(64);
 const serverSha256 = 'd'.repeat(64);
+const compositorSha256 = 'e'.repeat(64);
+const compositor = { name: 'shell_composite.dll', size: 300, digest: `sha256:${compositorSha256}` };
 const asset = { name: 'CvGameCore_Expansion2.dll', size: 100, digest: `sha256:${sha256}` };
 const server = { name: 'VP64Server.exe', size: 200, digest: `sha256:${serverSha256}` };
-const release = { tag_name: tag, target_commitish: commit, assets: [asset, server] };
+const release = { tag_name: tag, target_commitish: commit, assets: [asset, server, compositor] };
 const oldPin = JSON.stringify({ commit: '9'.repeat(40), sha256: 'b'.repeat(64) });
 let root: string;
 let pin: string;
@@ -51,29 +52,31 @@ afterEach(async () => {
 });
 
 describe('updateDllPin', () => {
-  it('pins both release digests and detects an unchanged pin', async () => {
-    expect(updateDllPin(root)).toMatchObject({ tag, changed: true, sha256, serverSha256 });
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
+  it('pins all release digests and detects an unchanged pin', async () => {
+    expect(updateDllPin(root)).toMatchObject({ tag, changed: true, sha256, serverSha256, compositorSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
     expect(updateDllPin(root).changed).toBe(false);
 
-    await writeFile(pin, JSON.stringify({ commit: '8'.repeat(40), sha256, serverSha256 }));
+    await writeFile(pin, JSON.stringify({ commit: '8'.repeat(40), sha256, serverSha256, compositorSha256 }));
     expect(updateDllPin(root).changed).toBe(true);
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
   });
 
-  it('adds the server digest to a matching pin that only has the DLL', async () => {
+  it('adds the server and compositor digests to a matching pin that only has the DLL', async () => {
     await writeFile(pin, JSON.stringify({ commit, sha256 }));
     expect(updateDllPin(root).changed).toBe(true);
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
   });
 
-  const binaries = [['DLL', asset, server], ['server', server, asset]] as const;
-  const invalidBinaries = binaries.flatMap(([label, broken, other]) => [
-    [`missing ${label}`, { ...release, assets: [other] }],
-    [`empty ${label}`, { ...release, assets: [{ ...broken, size: 0 }, other] }],
-    [`missing ${label} digest`, { ...release, assets: [{ ...broken, digest: null }, other] }],
-    [`invalid ${label} digest`, { ...release, assets: [{ ...broken, digest: 'sha256:abc' }, other] }],
-  ]) as [string, unknown][];
+  const invalidBinaries = release.assets.flatMap(broken => {
+    const others = release.assets.filter(file => file !== broken);
+    return [
+      [`missing ${broken.name}`, { ...release, assets: others }],
+      [`empty ${broken.name}`, { ...release, assets: [...others, { ...broken, size: 0 }] }],
+      [`missing ${broken.name} digest`, { ...release, assets: [...others, { ...broken, digest: null }] }],
+      [`invalid ${broken.name} digest`, { ...release, assets: [...others, { ...broken, digest: 'sha256:abc' }] }],
+    ];
+  });
 
   it.each([
     ['draft', { ...release, draft: true }],
@@ -105,19 +108,17 @@ describe('updateDllPin', () => {
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 
-  it.each([
-    ['DLL', [{ ...asset, digest: `sha256:${'c'.repeat(64)}` }, server]],
-    ['server', [asset, { ...server, digest: `sha256:${'c'.repeat(64)}` }]],
-  ])('rejects a replacement %s under a pinned revision', async (_label, assets) => {
+  it.each(release.assets)('rejects a replacement $name under a pinned revision', async file => {
     updateDllPin(root);
+    const assets = release.assets.map(item => item === file ? { ...item, digest: `sha256:${'c'.repeat(64)}` } : item);
     candidate = { ...release, assets };
     expect(() => updateDllPin(root)).toThrow();
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
   });
 
-  it('pins a local build only when both published digests match it', async () => {
-    const built = { commit, sha256, serverSha256 };
-    for (const field of ['sha256', 'serverSha256']) {
+  it('pins a local build only when all published digests match it', async () => {
+    const built = { commit, sha256, serverSha256, compositorSha256 };
+    for (const field of ['sha256', 'serverSha256', 'compositorSha256']) {
       expect(() => updateDllPin(root, false, { ...built, [field]: 'c'.repeat(64) })).toThrow();
     }
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
@@ -125,8 +126,8 @@ describe('updateDllPin', () => {
     expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(built);
   });
 
-  it('reports both digests and leaves the pin untouched on dry runs', async () => {
-    expect(updateDllPin(root, true)).toMatchObject({ changed: true, sha256, serverSha256 });
+  it('reports all digests and leaves the pin untouched on dry runs', async () => {
+    expect(updateDllPin(root, true)).toMatchObject({ changed: true, sha256, serverSha256, compositorSha256 });
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 });

@@ -1,4 +1,4 @@
-/** Verify a published x64 gamecore and desktop server before changing the installation pin. */
+/** Verify the published desktop binaries before changing the installation pin. */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -8,7 +8,11 @@ import { parseArgs } from 'node:util';
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const repo = 'CIVITAS-John/vox-populi';
 /** The pin field holding each published binary's SHA-256. */
-export const binaries = { sha256: 'CvGameCore_Expansion2.dll', serverSha256: 'VP64Server.exe' };
+export const binaries = {
+  sha256: 'CvGameCore_Expansion2.dll',
+  serverSha256: 'VP64Server.exe',
+  compositorSha256: 'shell_composite.dll',
+};
 
 /** Run a read-only Git or GitHub CLI query without a shell. */
 export function query(command, args) {
@@ -40,8 +44,7 @@ export function updateDllPin(root, dryRun = false, built) {
     throw new Error(
       `GitHub could not find or access release ${repo}@${tag} (HTTP 404). ` +
       'Check the publish job in Build Vox Deorum x64 for this push and your repository access. ' +
-      'For older pushes with only a standalone artifact, run npm run publish:dll on Windows. ' +
-      'See docs/developers/distribution/releasing.md#the-pre-built-desktop-pair.'
+      'See docs/developers/distribution/releasing.md#the-pre-built-desktop-bundle.'
     );
   }
   if (release.draft || release.prerelease || release.tag_name !== tag ||

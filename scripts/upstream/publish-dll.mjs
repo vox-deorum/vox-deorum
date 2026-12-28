@@ -28,7 +28,7 @@ function checkAvailable(tag) {
   const release = spawnSync('gh', ['release', 'view', tag, '-R', repo, '--json', 'tagName'], { encoding: 'utf8' });
   if (release.error) throw release.error;
   if (JSON.parse(refs).length || release.status === 0) {
-    throw new Error(`${tag} already exists. For a published desktop pair run npm run update:dll.`);
+    throw new Error(`${tag} already exists. For a published desktop bundle run npm run update:dll.`);
   }
   if (release.stderr.trim() !== 'release not found') throw new Error(release.stderr.trim());
 }
