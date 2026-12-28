@@ -37,9 +37,13 @@ export function formatDuration(ms: number): string {
   if (ms < 1) return `${(ms * 1000).toFixed(0)}μs`;
   if (ms < 1000) return `${ms.toFixed(1)}ms`;
   if (ms < 60000) return `${(ms / 1000).toFixed(2)}s`;
-  const minutes = Math.floor(ms / 60000);
-  const seconds = ((ms % 60000) / 1000).toFixed(1);
-  return `${minutes}m ${seconds}s`;
+  let minutes = Math.floor(ms / 60000);
+  let seconds = (ms % 60000) / 1000;
+  if (Number(seconds.toFixed(1)) === 60) {
+    minutes += 1;
+    seconds = 0;
+  }
+  return `${minutes}m ${seconds.toFixed(1)}s`;
 }
 
 /**
