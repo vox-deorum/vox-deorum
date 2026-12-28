@@ -13,7 +13,7 @@ A DLL change can also affect the simulator in that checkout. Its [downstream che
 | `.\build_vd.cmd --release` | Build both targets with the upstream profile for the DLL. |
 | `.\build_vd.cmd --dll` | Rebuild just the DLL and support libraries. |
 | `.\build_vd.cmd --server` | Reuse the matching DLL build and refresh the standalone binaries. |
-| `.\build_vd.cmd --desktop` | Build the DLL and desktop server without deploying. Add `--server` to reuse the matching DLL. |
+| `.\build_vd.cmd --desktop` | Build the DLL and desktop server without a game installation. Add `--server` to reuse the matching DLL. |
 | `.\build_vd.cmd --deploy` | Build the DLL and both servers, then install the desktop package. Add `--dll` to skip the standalone server. |
 | `.\build_vd.cmd --deploy --assets` | Also copy VP gameplay and UI files and the sibling `civ5-mod` when present. |
 
@@ -21,7 +21,7 @@ Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `..
 
 [Headless games](../vox-agents/agents/strategists/game-session.md#game-data) and `npm run gamedata -w vox-agents` build their game databases by running the Release server as `VP64Server.exe --build-database <config>`. A Release server built before this mode existed cannot do that, and the launch stops with `does not support database-only builds`. Rebuild it with `.\build_vd.cmd --release`.
 
-Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both configurations and uploads only the standalone Release binaries and symbols on pushes and manual runs. Maintainers publish the desktop pair with [`npm run publish:dll`](../distribution/releasing.md#publishing-the-desktop-pair).
+Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both standalone configurations and builds the desktop server with the Release DLL. On a successful branch push it [publishes the desktop pair](../distribution/releasing.md#publishing-the-desktop-pair).
 
 ## Local cleanup
 
@@ -72,7 +72,27 @@ Follow [launch and check live VP64](../../../../vox-deorum-rl/docs/clients/infer
 
 Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
 
-Desktop builds currently support **Steam 4390913** only. Set `CIV5_GAME_DIR` if the installer did not record the folder containing `CivilizationV_DX11.exe`. Until upstream supports building from one installation, the build verifies this EXE and generates its local address table under `desktop/exe-tables` for both the server and renderer. Other builds are marked unsupported. A missing or incompatible EXE stops the build before deployment.
+Desktop builds support **Steam 4390913** only. `--desktop` uses the committed address catalogue for both the server and renderer. The [header generator](../../../civ5-dll/64bit/tools/exebuild/emit_header.py) checks the generated header against `VD_HEADER_SHA256`, the digest verified with that game build.
+
+`--deploy` still checks `CivilizationV_DX11.exe` and generates its local table under `desktop/exe-tables`. Set `CIV5_GAME_DIR` if the installer did not record the game folder. A missing or incompatible EXE stops deployment.
+
+If the catalogue changes, verify it locally before updating the digest. From `civ5-dll`, use a fresh output folder and the supported game. Keep the generated files under `temp/`:
+
+```powershell
+$verify = Join-Path $PWD '../temp/vp64/verify-4390913'
+python -I 64bit/tools/exebuild/gen_table.py --identity --old "$env:CIV5_GAME_DIR/CivilizationV_DX11.exe" --tables "$verify/tables"
+if ($LASTEXITCODE) { throw 'Game validation failed' }
+$env:VD_DESKTOP_TABLES = "$verify/tables"
+try {
+    python -I 64bit/tools/exebuild/emit_header.py --out "$verify/gen"
+    if ($LASTEXITCODE) { throw 'Header generation failed' }
+    Get-FileHash "$verify/gen/vp_exe_tables.gen.h" -Algorithm SHA256
+} finally {
+    Remove-Item Env:VD_DESKTOP_TABLES
+}
+```
+
+Use the lowercase digest in `VD_HEADER_SHA256` and rebuild with `--desktop`.
 
 Deployment verifies and extracts the cached official installer with innoextract for the proxy, helper, libraries and package defaults. It replaces the stock server and gamecore with the pair from `desktop/bin` and records both hashes in `manifest.json`.
 

@@ -39,7 +39,8 @@ export function updateDllPin(root, dryRun = false, built) {
     if (!error.message.includes('HTTP 404')) throw error;
     throw new Error(
       `GitHub could not find or access release ${repo}@${tag} (HTTP 404). ` +
-      'Check repository access. To build and publish locally, run npm run publish:dll. ' +
+      'Check the publish job in Build Vox Deorum x64 for this push and your repository access. ' +
+      'For older pushes with only a standalone artifact, run npm run publish:dll on Windows. ' +
       'See docs/developers/distribution/releasing.md#the-pre-built-desktop-pair.'
     );
   }
