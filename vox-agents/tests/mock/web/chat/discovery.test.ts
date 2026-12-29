@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import express from 'express';
@@ -306,7 +307,7 @@ describe('agent discovery routes', () => {
   });
 
   describe('POST /api/agents/chat - database-backed ordinary chat', () => {
-    const databasePath = 'C:\\telemetry\\stage2-database-player-6.db';
+    const databasePath = path.resolve('telemetry', 'stage2-database-player-6.db');
 
     beforeEach(() => {
       vi.spyOn(fs, 'access').mockResolvedValue(undefined);

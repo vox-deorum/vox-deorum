@@ -30,9 +30,17 @@ Start **Vox Deorum** from the Start menu. Keep its console window open while you
 
 To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is active. For a controlled desktop game, **Also close Civilization V** starts checked. Save before closing, or clear the box to keep playing. In the console, press **Q** to leave the game open or **K** to request that it close, then **Y** to confirm. Check the game window after requesting closure. A headless game always closes with its launch. Other launches keep running.
 
-To play against Vox Populi AI alone, choose **Play without agentic AI** on the first Setup screen. To add language-model opponents, connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game.
+The dashboard opens with a short overview, then asks how you would like to play:
 
-In game setup, choose whether to play, watch, or direct a civilization's strategy while the game handles its units and cities. Set **Agentic AI civilizations** to **0** to use Vox Populi AI for every computer player. The wizard then goes straight to confirmation. Choose **Save & Play**, then **Start New Game**, to launch Civilization V with the mods enabled.
+| Choice | What you need |
+| --- | --- |
+| **With LLM leaders (GPT, Claude, etc.)** | A cloud or local model |
+| **With Vox Populi leaders and LLM diplomats** | A cloud or local model |
+| **With Vox Populi leaders** | Nothing else |
+
+If your choice needs a model and none is connected, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game. The question returns each time you start Vox Deorum, with your last choice selected.
+
+In game setup, choose whether to play, watch, or direct a civilization's strategy while the game handles its units and cities. With LLM leaders, **Agentic AI civilizations** sets how many computer players use them. Choose **Save & Play**, then **Start New Game**, to launch Civilization V with the mods enabled.
 
 ## Game options
 

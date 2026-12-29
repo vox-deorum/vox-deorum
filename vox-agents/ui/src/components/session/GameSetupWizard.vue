@@ -18,11 +18,13 @@ import {
   type SetupAgent, type WizardAnswers, type WizardRole
 } from '@/utils/session-summary';
 import { errorMessage } from '@/utils/errors';
+import type { PlayStyle } from '@/utils/play-style';
 
 /** Props supplied by the session view's shared catalogue state. */
 interface Props {
   visible: boolean;
-  startWithoutAgents?: boolean;
+  /** The launch dialog's answer, so the wizard skips what it settled; null asks everything. */
+  playStyle?: PlayStyle | null;
   agents: readonly SetupAgent[];
   agentsLoading: boolean;
   agentsError: string | null;
@@ -42,10 +44,15 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const confirm = useConfirm();
 
+/** Whether the player already chose Vox Populi leaders, which leaves no agentic seats to ask about. */
+const voxPopuliLeaders = computed(() => props.playStyle === 'diplomats' || props.playStyle === 'vp');
+/** Gives the number of agentic seats a new game starts from. */
+const startingAgenticCount = () => voxPopuliLeaders.value ? 0 : 3;
+
 const step = ref(1);
 const role = ref<WizardRole>('play');
 const civCount = ref(8);
-const agenticCount = ref(props.startWithoutAgents ? 0 : 3);
+const agenticCount = ref(startingAgenticCount());
 const strategist = ref('');
 const everyTurns = ref(5);
 const interruption = ref('none');
@@ -158,7 +165,7 @@ function reset(): void {
   step.value = 1;
   role.value = 'play';
   civCount.value = 8;
-  agenticCount.value = props.startWithoutAgents ? 0 : 3;
+  agenticCount.value = startingAgenticCount();
   strategist.value = offeredStrategists.value[0]?.name ?? '';
   everyTurns.value = 5;
   interruption.value = defaultInterruption.value;
@@ -322,7 +329,7 @@ watch(offeredStrategists, options => {
     <section v-else-if="step === 2" class="setup-wizard-step">
       <div class="setup-wizard-heading"><h2>Who is in the game?</h2><p>{{ civCount }} civilizations on a {{ summary?.mapSize ?? 'selected' }} map.</p></div>
       <div class="setup-wizard-field"><label id="wizard-civs-label">Civilizations in the game: {{ civCount }}</label><Slider id="wizard-civs" v-model="civCount" :min="2" :max="12" :step="2" ariaLabelledby="wizard-civs-label" /></div>
-      <div class="setup-wizard-field"><label id="wizard-agentic-label">Agentic AI civilizations: {{ agenticCount }}</label><Slider id="wizard-agentic" v-model="agenticCount" :min="0" :max="maxAgenticCount" :step="1" ariaLabelledby="wizard-agentic-label" /></div>
+      <div v-if="!voxPopuliLeaders" class="setup-wizard-field"><label id="wizard-agentic-label">Agentic AI civilizations: {{ agenticCount }}</label><Slider id="wizard-agentic" v-model="agenticCount" :min="0" :max="maxAgenticCount" :step="1" ariaLabelledby="wizard-agentic-label" /></div>
       <p v-if="numericValidationError" class="setup-wizard-error">{{ numericValidationError }}</p>
       <div v-if="summary" class="setup-wizard-summary">
         <p class="mb-3">{{ summary.sentence }}</p>

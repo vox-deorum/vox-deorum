@@ -576,6 +576,94 @@
   color: var(--p-text-muted-color);
 }
 
+/* Launch dialog: the wizard frame around a feature list and one question */
+.launch-brand {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  color: var(--p-primary-color);
+  font: 600 1.5rem/1 var(--vd-font-title);
+}
+
+.launch-steps {
+  display: grid;
+}
+
+.launch-steps > .setup-wizard-step {
+  grid-area: 1 / 1;
+  min-width: 0;
+  gap: 1.25rem;
+}
+
+/* Focus moves to the heading only so the new step is read out, so it needs no ring. */
+.launch-steps #launch-heading:focus-visible {
+  outline: none;
+}
+
+.launch-steps > .launch-step-off {
+  visibility: hidden;
+}
+
+.launch-features {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.launch-features li {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+.launch-features .pi {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3.375rem;
+  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  color: var(--p-primary-color);
+  font-size: 1.375rem;
+}
+
+.launch-features :is(h3, p) {
+  margin: 0;
+}
+
+.launch-steps .setup-wizard-choices {
+  flex: 1;
+}
+
+.launch-steps .setup-wizard-choice {
+  flex: 1 0 auto;
+}
+
+.setup-wizard-choice > .launch-needs {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--p-text-muted-color);
+  font-size: var(--vd-font-size-small);
+}
+
+.launch-needs .pi {
+  color: var(--p-primary-color);
+  font-size: 1.625rem;
+}
+
+.launch-next {
+  margin-left: auto;
+}
+
 @media (max-width: 640px) {
   /* Six labels do not fit, so only the current step shows its name. The rest stay readable to assistive technology. */
   .setup-wizard-progress > span:not([aria-current='step']) {

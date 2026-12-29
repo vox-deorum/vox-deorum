@@ -7,6 +7,7 @@ import ProgressSpinner from 'primevue/progressspinner';
 import { useConfirm } from 'primevue/useconfirm';
 import { api } from '../api/client';
 import { loadAgentCatalogue } from '../stores/agents';
+import { isPlayStyle } from '@/utils/play-style';
 import { errorMessage } from '../utils/errors';
 import { logger } from '@/utils/logger';
 import type { AgentMapping, LLMConfig, VoxAgentsConfig, AgentInfo, DiscoveredModel, ModelSize } from '../utils/types';
@@ -35,6 +36,11 @@ const apiKeys = ref<Record<string, string>>({});
 const config = ref<VoxAgentsConfig | null>(null);
 const setupWizardVisible = ref(false);
 const route = useRoute();
+/** The launch dialog's answer when it sent the player here to connect a model. */
+const playStyle = computed(() => {
+  const setup = route.query.setup;
+  return isPlayStyle(setup) ? setup : undefined;
+});
 
 // LLM Configuration State
 const agentMappings = ref<AgentMapping[]>([]);
@@ -193,7 +199,7 @@ onMounted(async () => {
 watch(
   () => route.query.setup,
   setup => {
-    if (setup === '1') setupWizardVisible.value = true;
+    if (isPlayStyle(setup)) setupWizardVisible.value = true;
   },
   { immediate: true }
 );
@@ -455,6 +461,7 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
       v-model:visible="setupWizardVisible"
       :apiKeys="apiKeys"
       :config="wizardConfig"
+      :playStyle="playStyle"
       @update:apiKeys="apiKeys = $event"
       @update:config="updateWizardConfig"
     />

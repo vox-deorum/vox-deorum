@@ -182,7 +182,7 @@ describe('SetupWizard', () => {
   it('opens game setup without discovering or saving models when agentic AI is skipped', async () => {
     const wrapper = mountWizard();
     await clickButton(wrapper, 'Play without agentic AI');
-    expect(push).toHaveBeenCalledWith('/session?setup=game-without-agents');
+    expect(push).toHaveBeenCalledWith('/session?setup=vp');
     expect(api.discoverModels).not.toHaveBeenCalled();
     expect(api.updateCurrentConfig).not.toHaveBeenCalled();
   });
@@ -292,7 +292,7 @@ describe('SetupWizard', () => {
     });
     expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys)
       .toEqual({ OPENAI_API_KEY: 'unrelated-key', OPENROUTER_API_KEY: 'entered-key' });
-    expect(push).toHaveBeenCalledWith('/session?setup=game');
+    expect(push).toHaveBeenCalledWith('/session?setup=llm');
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 
@@ -383,6 +383,19 @@ describe('SetupWizard', () => {
     expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys).toEqual({ OPENAI_API_KEY: 'unrelated-key' });
   });
 
+  it('hands the play style it was opened for to game setup', async () => {
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
+    const wrapper = mountWizard();
+    await wrapper.setProps({ playStyle: 'diplomats' });
+    await discoverOpenRouter(wrapper);
+    await choose(wrapper, 'setup-model', 'openrouter/model');
+    await clickButton(wrapper, 'Next');
+    await clickButton(wrapper, 'Next');
+    await save(wrapper);
+
+    expect(push).toHaveBeenCalledWith('/session?setup=diplomats');
+  });
+
   it('keeps the confirmation open when saving fails and completes on a later save', async () => {
     api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
     api.updateCurrentConfig.mockRejectedValueOnce(new Error('The settings file is unavailable.'));
@@ -399,7 +412,7 @@ describe('SetupWizard', () => {
     expect(push).not.toHaveBeenCalled();
 
     await save(wrapper);
-    expect(push).toHaveBeenCalledWith('/session?setup=game');
+    expect(push).toHaveBeenCalledWith('/session?setup=llm');
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 

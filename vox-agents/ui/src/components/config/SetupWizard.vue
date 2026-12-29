@@ -11,6 +11,7 @@ import TierChoiceCard, { type TierOption } from '@/components/config/TierChoiceC
 import { useModelDiscovery } from '@/composables/useModelDiscovery';
 import type { DiscoveredModel, LLMConfig, VoxAgentsConfig } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
+import type { PlayStyle } from '@/utils/play-style';
 
 type SetupStep = 'path' | 'credentials' | 'models' | 'helpers' | 'judge' | 'confirm';
 type SetupDoor = 'subscription' | 'api' | 'local';
@@ -37,6 +38,8 @@ interface Props {
   visible: boolean;
   apiKeys: Record<string, string>;
   config: VoxAgentsConfig | null;
+  /** The launch dialog's answer, passed on to game setup after saving. */
+  playStyle?: PlayStyle;
 }
 
 interface Emits {
@@ -45,7 +48,7 @@ interface Emits {
   (event: 'update:apiKeys', value: Record<string, string>): void;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { playStyle: 'llm' });
 const emit = defineEmits<Emits>();
 const router = useRouter();
 const {
@@ -470,7 +473,7 @@ async function saveSetup(): Promise<void> {
     emit('update:config', updatedConfig);
     emit('update:apiKeys', { ...props.apiKeys, ...savedKeys });
     dialogVisible.value = false;
-    await router.push('/session?setup=game');
+    await router.push(`/session?setup=${props.playStyle}`);
   } catch (error) {
     saveError.value = errorMessage(error, 'Setup could not be saved.');
   } finally {
@@ -736,7 +739,7 @@ onUnmounted(invalidatePendingWork);
             v-if="currentStep === 'path'"
             label="Play without agentic AI"
             severity="secondary"
-            @click="router.push('/session?setup=game-without-agents')"
+            @click="router.push('/session?setup=vp')"
           />
           <Button
             v-if="currentStep !== 'path'"

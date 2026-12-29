@@ -110,9 +110,9 @@ describe('ConfigView', () => {
     await click(wrapper, 'Setup wizard');
     expect(wrapper.findComponent(SetupWizard).props('visible')).toBe(true);
 
-    route.query = { setup: '1' };
+    route.query = { setup: 'diplomats' };
     const firstRun = await mountView();
-    expect(firstRun.findComponent(SetupWizard).props('visible')).toBe(true);
+    expect(firstRun.findComponent(SetupWizard).props()).toMatchObject({ visible: true, playStyle: 'diplomats' });
   });
 
   it('hands unsaved edits to the wizard and saves what the wizard wrote', async () => {

@@ -10,11 +10,23 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 
 | View | Use |
 | --- | --- |
-| **Play** (`/session`) | Pick or edit a session config, start and stop the game, and watch the session state and player list. The view also has a guided game setup wizard (`GameSetupWizard.vue`), and starting a session opens a game mode dialog (`GameModeDialog.vue`). |
+| **Play** (`/session`) | Pick or edit a session config, start and stop the game, and watch the session state and player list. The launch dialog (`LaunchDialog.vue`) opens here (see [Launch dialog](#launch-dialog)). The view also has a guided game setup wizard (`GameSetupWizard.vue`), and starting a session opens a game mode dialog (`GameModeDialog.vue`). |
 | **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. New chats start from `AgentSelectDialog`, which asks for the agent and then, for a live game, the user identity. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. An envoy chat has **Propose deal**, which opens the deal editor (`components/deal/DealScreen.vue`), and **Close conversation**. The [Diplomacy guide](../diplomacy.md) owns the shared conversation and deal rules for the dashboard and the in-game panel. |
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. Upload a database with **Upload Database**, and when a stored database has a seat workspace, **Files** downloads the seat's workspace files as a zip (see [workspace store](workspace/store.md#reading-the-store-from-outside)). A stored database can also start a telepathist chat. |
 | **Debug** | Logs from every service in one place. |
-| **Settings** (`/config`) | Edit models, per-agent model assignments, API keys, game paths (`PathSettingsSection`), and game launch settings (`GameSettingsSection`), plus open the **Setup wizard** (see [Setup wizard](models/configuration.md#the-setup-wizard)). On a fresh install, the root route `/` redirects to `/config?setup=1` until setup is done. |
+| **Settings** (`/config`) | Edit models, per-agent model assignments, API keys, game paths (`PathSettingsSection`), and game launch settings (`GameSettingsSection`), plus open the **Setup wizard** (see [Setup wizard](models/configuration.md#the-setup-wizard)). |
+
+### Launch dialog
+
+The console opens the root route `/` at every launch. It redirects to `/session?setup=launch`, which opens the dialog, or to `/session` while a game is running. The browser remembers the last choice, so a returning player starts at the question.
+
+| Choice | `setup` value | Next step |
+| --- | --- | --- |
+| LLM leaders | `llm` | `/config?setup=llm` when no model is connected |
+| Vox Populi leaders and LLM diplomats | `diplomats` | `/config?setup=diplomats` when no model is connected |
+| Vox Populi leaders | `vp` | No model check |
+
+After that, the player stays on Play if a saved config has the chosen kind of leaders. Otherwise the game setup wizard opens, and it skips the agentic AI questions for both Vox Populi choices. The Setup wizard hands over to it through `/session?setup=<value>`. Both Vox Populi choices save the same seats.
 
 ### Look and themes
 

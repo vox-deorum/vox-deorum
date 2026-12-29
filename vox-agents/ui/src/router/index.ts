@@ -8,9 +8,10 @@ const router = createRouter({
       path: '/',
       component: () => import('../views/SessionView.vue'),
       beforeEnter: async () => {
+        // The console opens this address at every launch, so it leads to the launch dialog unless a game is running.
         try {
-          const { configured } = await api.checkSetupStatus();
-          return configured ? '/session' : '/config?setup=1';
+          const { active } = await api.getSessionStatus();
+          return active ? '/session' : '/session?setup=launch';
         } catch {
           return '/session';
         }

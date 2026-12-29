@@ -232,11 +232,23 @@ describe('GameSetupWizard', () => {
     expect(api.getPacingInterruptions).not.toHaveBeenCalled();
   });
 
-  it('restores the minds step when a player goes back and adds an agentic seat', async () => {
+  it.each(['diplomats', 'vp'] as const)('skips the agentic questions for the %s play style', async playStyle => {
     const wrapper = mountWizard();
-    await wrapper.setProps({ visible: false, startWithoutAgents: true });
+    await wrapper.setProps({ visible: false, playStyle });
     await wrapper.setProps({ visible: true });
     await click(wrapper, 'Next');
+    expect(wrapper.find('#wizard-agentic').exists()).toBe(false);
+    await click(wrapper, 'Next');
+    await click(wrapper, 'Save only');
+    await flushPromises();
+
+    expect(Object.values(savedConfig().llmPlayers)).toEqual(Array(7).fill({ strategist: 'none-strategist' }));
+  });
+
+  it('restores the minds step when a player goes back and adds an agentic seat', async () => {
+    const wrapper = mountWizard();
+    await click(wrapper, 'Next');
+    await slider(wrapper, 'Agentic AI civilizations').setValue('0');
     await click(wrapper, 'Next');
     expect(wrapper.find('#wizard-name').exists()).toBe(true);
     await click(wrapper, 'Back');

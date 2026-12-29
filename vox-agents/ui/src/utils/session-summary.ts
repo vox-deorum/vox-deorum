@@ -1,6 +1,6 @@
 /** Pure session-wizard seat generation and configuration summary helpers. */
 
-import type { AgentInfo, LLMConfig, StrategistSessionConfig } from '@/utils/types';
+import type { AgentInfo, LLMConfig, PlayerConfig, StrategistSessionConfig } from '@/utils/types';
 
 /** The roles offered by the game setup wizard. */
 export type WizardRole = 'play' | 'watch' | 'direct';
@@ -169,6 +169,11 @@ export function buildSeats(answers: WizardAnswers): StrategistSessionConfig['llm
   return players;
 }
 
+/** Reports whether an LLM sets the player's strategy. */
+export function isAgenticPlayer({ strategist }: PlayerConfig): boolean {
+  return strategist !== 'none-strategist' && strategist !== 'human-strategist';
+}
+
 /** Describes a config with compact columns and collapsed adjacent seat rows. */
 export function describeConfig(config: StrategistSessionConfig, agents: readonly SetupAgent[], globalLlms: Record<string, LLMConfig | string>): ConfigSummary {
   const configuredSeats = Object.keys(config.llmPlayers).map(Number).filter(Number.isInteger).sort((left, right) => left - right);
@@ -176,10 +181,7 @@ export function describeConfig(config: StrategistSessionConfig, agents: readonly
   const seats = Array.from({ length: civCount }, (_, seat) => seat);
   const role: WizardRole = Object.values(config.llmPlayers).some(player => player.strategist === 'human-strategist')
     ? 'direct' : config.autoPlay ? 'watch' : 'play';
-  const agenticSeats = configuredSeats.filter(seat => {
-    const strategist = config.llmPlayers[seat]?.strategist;
-    return strategist !== 'none-strategist' && strategist !== 'human-strategist';
-  });
+  const agenticSeats = configuredSeats.filter(seat => isAgenticPlayer(config.llmPlayers[seat]!));
   const styles = [...new Set(agenticSeats.map(seat => agentLabel(config.llmPlayers[seat]!.strategist, agents)))];
   const agenticCount = agenticSeats.length;
   const pacings = agenticSeats.map(seat => config.llmPlayers[seat]?.pacing ?? { everyTurns: 1, interruption: 'none' });

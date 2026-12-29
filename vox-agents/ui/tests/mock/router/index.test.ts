@@ -1,17 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { checkSetupStatus } = vi.hoisted(() => ({ checkSetupStatus: vi.fn() }));
+const { getSessionStatus } = vi.hoisted(() => ({ getSessionStatus: vi.fn() }));
 
 // The log store connects as soon as the Debug view module loads.
-vi.mock('@/api/client', () => ({ api: { checkSetupStatus, streamLogs: () => () => undefined } }));
+vi.mock('@/api/client', () => ({ api: { getSessionStatus, streamLogs: () => () => undefined } }));
 // These views have their own named tests, so routing checks only the destination.
-vi.mock('@/views/ConfigView.vue', () => ({ default: { template: '<div />' } }));
 vi.mock('@/views/SessionView.vue', () => ({ default: { template: '<div />' } }));
 vi.mock('@/views/WritingDeskView.vue', () => ({ default: { template: '<div />' } }));
 
 import router from '@/router';
 import ChatView from '@/views/ChatView.vue';
-import ConfigView from '@/views/ConfigView.vue';
 import DebugView from '@/views/DebugView.vue';
 import SessionView from '@/views/SessionView.vue';
 import WritingDeskView from '@/views/WritingDeskView.vue';
@@ -42,18 +40,18 @@ describe('page routes', () => {
 describe('root navigation', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('opens guided setup, session control or the session fallback from the root', async () => {
+  it('opens the launch dialog from the root, but not over a running game or without the server', async () => {
     const openRoot = async () => {
       await router.push('/debug');
       await router.push('/');
       return destination();
     };
 
-    checkSetupStatus.mockResolvedValueOnce({ configured: false });
-    expect(await openRoot()).toEqual({ path: '/config?setup=1', view: ConfigView });
-    checkSetupStatus.mockResolvedValueOnce({ configured: true });
+    getSessionStatus.mockResolvedValueOnce({ active: false });
+    expect(await openRoot()).toEqual({ path: '/session?setup=launch', view: SessionView });
+    getSessionStatus.mockResolvedValueOnce({ active: true });
     expect(await openRoot()).toEqual({ path: '/session', view: SessionView });
-    checkSetupStatus.mockRejectedValueOnce(new Error('offline'));
+    getSessionStatus.mockRejectedValueOnce(new Error('offline'));
     expect(await openRoot()).toEqual({ path: '/session', view: SessionView });
   });
 });

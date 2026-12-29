@@ -195,6 +195,10 @@ describe('session routes', () => {
   });
 
   describe('POST /api/session/save', () => {
+    beforeEach(() => {
+      vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined);
+    });
+
     it.each([
       { missing: 'filename', body: { config: {} }, reason: /filename/i },
       { missing: 'config', body: { filename: 'x' }, reason: /config/i },

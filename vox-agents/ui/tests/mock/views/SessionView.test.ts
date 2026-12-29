@@ -6,8 +6,9 @@ import { ButtonStub, InputTextStub } from '../../helpers/stubs.js';
 
 let SessionView: typeof import('@/views/SessionView.vue').default;
 
-const { api, routerReplace, route, store, confirm, toast } = vi.hoisted(() => ({
+const { api, routerPush, routerReplace, route, store, confirm, toast } = vi.hoisted(() => ({
   api: {
+    checkSetupStatus: vi.fn(),
     getSessionConfigs: vi.fn(),
     getAgents: vi.fn(),
     getPacingInterruptions: vi.fn(),
@@ -15,8 +16,9 @@ const { api, routerReplace, route, store, confirm, toast } = vi.hoisted(() => ({
     saveSessionConfig: vi.fn(),
     deleteSessionConfig: vi.fn(),
   },
+  routerPush: vi.fn(),
   routerReplace: vi.fn(),
-  route: { query: { setup: 'game' as string | undefined } },
+  route: { query: { setup: 'llm' as string | undefined } },
   store: { fetchFreshSessionStatus: vi.fn(), startSessionPolling: vi.fn() },
   confirm: { require: vi.fn() },
   toast: { add: vi.fn() },
@@ -29,7 +31,7 @@ vi.mock('@/api/client', async importOriginal => ({
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
-  useRouter: () => ({ replace: routerReplace }),
+  useRouter: () => ({ push: routerPush, replace: routerReplace }),
 }));
 
 vi.mock('@/stores/session', () => ({
@@ -55,9 +57,16 @@ const SessionConfigListStub = defineComponent({
 
 const GameSetupWizardStub = defineComponent({
   name: 'GameSetupWizard',
-  props: ['visible', 'startWithoutAgents', 'agents', 'agentsLoading', 'agentsError', 'globalLlms', 'existingConfigNames'],
+  props: ['visible', 'playStyle', 'agents', 'agentsLoading', 'agentsError', 'globalLlms', 'existingConfigNames'],
   emits: ['update:visible', 'saved', 'retryAgents', 'advanced'],
   template: '<div class="game-wizard-stub" />',
+});
+
+const LaunchDialogStub = defineComponent({
+  name: 'LaunchDialog',
+  props: ['visible', 'lastStyle'],
+  emits: ['update:visible', 'choose'],
+  template: '<div class="launch-stub" />',
 });
 
 const GameModeDialogStub = defineComponent({
@@ -100,6 +109,7 @@ function mountView() {
         PlayersSummaryDialog: true,
         SessionConfigList: SessionConfigListStub,
         GameSetupWizard: GameSetupWizardStub,
+        LaunchDialog: LaunchDialogStub,
         GameModeDialog: GameModeDialogStub,
         Message: { template: '<div class="message-stub"><slot /></div>' },
         Dialog: { props: ['visible'], template: '<div v-if="visible" class="config-dialog"><slot /><slot name="footer" /></div>' },
@@ -134,7 +144,9 @@ describe('SessionView', () => {
     // Reload the component so each case gets a fresh catalogue cache.
     vi.resetModules();
     SessionView = (await import('@/views/SessionView.vue')).default;
+    localStorage.clear();
     route.query = { setup: undefined };
+    api.checkSetupStatus.mockResolvedValue({ configured: true });
     store.startSessionPolling.mockReturnValue(() => undefined);
     store.fetchFreshSessionStatus.mockResolvedValue(undefined);
     api.getSessionConfigs.mockResolvedValue({ configs: [makeConfig()], globalLlms: { default: 'openai/gpt-5-mini' } });
@@ -142,29 +154,65 @@ describe('SessionView', () => {
     api.getPacingInterruptions.mockResolvedValue({ interruptions: [] });
   });
 
+  it('opens the launch dialog only when launched, and with the last choice the next time', async () => {
+    const opened = mountView();
+    await flushPromises();
+    expect(opened.findComponent(LaunchDialogStub).props('visible')).toBe(false);
+
+    route.query = { setup: 'launch' };
+    const first = mountView();
+    await flushPromises();
+    expect(first.findComponent(LaunchDialogStub).props()).toMatchObject({ visible: true, lastStyle: null });
+    expect(routerReplace).toHaveBeenCalledWith({ query: {} });
+    first.findComponent(LaunchDialogStub).vm.$emit('choose', 'diplomats');
+    await flushPromises();
+
+    expect(mountView().findComponent(LaunchDialogStub).props()).toMatchObject({ visible: true, lastStyle: 'diplomats' });
+  });
+
+  it.each([
+    { label: 'connects a model first for LLM leaders', style: 'llm', configured: false, saved: [], push: '/config?setup=llm', setup: false },
+    { label: 'connects a model first for LLM diplomats', style: 'diplomats', configured: false, saved: [], push: '/config?setup=diplomats', setup: false },
+    { label: 'needs no model for Vox Populi leaders', style: 'vp', configured: false, saved: [], push: null, setup: true },
+    { label: 'sets up a game when a connected player has none', style: 'llm', configured: true, saved: [], push: null, setup: true },
+    { label: 'stays on saved games that fit the choice', style: 'llm', configured: true, saved: [makeConfig()], push: null, setup: false },
+    { label: 'sets up a game when the saved ones have other leaders', style: 'vp', configured: true, saved: [makeConfig()], push: null, setup: true },
+  ])('$label', async ({ style, configured, saved, push, setup }) => {
+    route.query = { setup: 'launch' };
+    api.checkSetupStatus.mockResolvedValue({ configured });
+    api.getSessionConfigs.mockResolvedValue({ configs: saved, globalLlms: {} });
+    const wrapper = mountView();
+    wrapper.findComponent(LaunchDialogStub).vm.$emit('choose', style);
+    await flushPromises();
+
+    expect(routerPush.mock.calls).toEqual(push ? [[push]] : []);
+    expect(wrapper.findComponent(GameSetupWizardStub).props('visible')).toBe(setup);
+    if (setup) expect(wrapper.findComponent(GameSetupWizardStub).props('playStyle')).toBe(style);
+  });
+
   it('opens agentic game setup from the model setup handoff and clears the trigger', async () => {
-    route.query = { setup: 'game' };
+    route.query = { setup: 'llm' };
     const wrapper = mountView();
     await flushPromises();
 
-    expect(wrapper.findComponent(GameSetupWizardStub).props()).toMatchObject({ visible: true, startWithoutAgents: false });
+    expect(wrapper.findComponent(GameSetupWizardStub).props()).toMatchObject({ visible: true, playStyle: 'llm' });
     expect(routerReplace).toHaveBeenCalledWith({ query: {} });
   });
 
-  it('opens zero-seat setup once from the skipped-model handoff, clears the trigger and keeps saved choices', async () => {
-    route.query = { setup: 'game-without-agents' };
+  it('opens Vox Populi setup once from the skipped-model handoff, clears the trigger and keeps saved choices', async () => {
+    route.query = { setup: 'vp' };
     const wrapper = mountView();
     await flushPromises();
     const wizard = wrapper.findComponent(GameSetupWizardStub);
 
-    expect(wizard.props()).toMatchObject({ visible: true, startWithoutAgents: true, existingConfigNames: ['starter'], agents: makeAgents() });
+    expect(wizard.props()).toMatchObject({ visible: true, playStyle: 'vp', existingConfigNames: ['starter'], agents: makeAgents() });
     expect(routerReplace).toHaveBeenCalledWith({ query: {} });
     expect(wrapper.findComponent(SessionConfigListStub).props()).toMatchObject({ configs: [makeConfig()], globalLlms: { default: 'openai/gpt-5-mini' } });
 
     wizard.vm.$emit('update:visible', false);
     wrapper.findComponent(SessionConfigListStub).vm.$emit('create');
     await flushPromises();
-    expect(wizard.props()).toMatchObject({ visible: true, startWithoutAgents: false });
+    expect(wizard.props()).toMatchObject({ visible: true, playStyle: null });
   });
 
   it('shows a saved wizard config from the reloaded list, then launches it and refreshes status after the start resolves', async () => {

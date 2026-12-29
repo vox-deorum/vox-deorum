@@ -7,6 +7,7 @@ import { useToast } from 'primevue/usetoast';
 import ActiveSessionPanel from '../components/session/ActiveSessionPanel.vue';
 import ConfigDialog from '../components/session/ConfigDialog.vue';
 import GameSetupWizard from '../components/session/GameSetupWizard.vue';
+import LaunchDialog from '../components/session/LaunchDialog.vue';
 import GameModeDialog from '../components/session/GameModeDialog.vue';
 import PlayersSummaryDialog from '../components/session/PlayersSummaryDialog.vue';
 import SessionConfigList from '../components/session/SessionConfigList.vue';
@@ -31,6 +32,7 @@ import type {
 } from '../utils/types';
 import { errorMessage } from '../utils/errors';
 import { loadAgentCatalogue } from '../stores/agents';
+import { fitsPlayStyle, isPlayStyle, lastPlayStyle, rememberPlayStyle, type PlayStyle } from '../utils/play-style';
 
 /**
  * Session Control view for managing game sessions and configurations
@@ -53,7 +55,11 @@ const editingConfig = ref<StrategistSessionConfig | undefined>(undefined);
 
 // Game setup wizard state
 const showGameSetupWizard = ref(false);
-const startWithoutAgents = ref(false);
+const setupPlayStyle = ref<PlayStyle | null>(null);
+
+// Launch dialog state
+const showLaunchDialog = ref(false);
+const previousPlayStyle = ref<PlayStyle | null>(null);
 
 // Game mode dialog state
 const showGameModeDialog = ref(false);
@@ -65,6 +71,8 @@ const showPlayersDialog = ref(false);
 // Starting session state
 const startingSession = ref(false);
 let releaseSessionPolling: (() => void) | null = null;
+/** The first configuration load, so a launch choice can wait for the saved games. */
+let configsLoaded: Promise<void> = Promise.resolve();
 
 // Services
 const confirm = useConfirm();
@@ -311,29 +319,54 @@ function openAdvancedFromGameSetup(): void {
   openConfigDialog('add');
 }
 
-/** Open the setup wizard, with no agentic seats when `withoutAgents` is set. */
-function openGameSetup(withoutAgents = false): void {
-  startWithoutAgents.value = withoutAgents;
+/** Open the setup wizard, skipping the questions a play style already answered. */
+function openGameSetup(style: PlayStyle | null = null): void {
+  setupPlayStyle.value = style;
   showGameSetupWizard.value = true;
 }
 
-/** Open game setup from the model wizard handoff once, then remove the trigger query. */
-function openRequestedGameSetup(): void {
+/**
+ * Continue from the launch dialog. An LLM choice connects a model first when there is none. After
+ * that, the player stays here if a saved game fits the choice, and otherwise sets one up.
+ */
+async function handlePlayStyle(style: PlayStyle): Promise<void> {
+  rememberPlayStyle(style);
+  if (style !== 'vp') {
+    const configured = await api.checkSetupStatus().then(status => status.configured, () => true);
+    if (!configured) {
+      await router.push(`/config?setup=${style}`);
+      return;
+    }
+  }
+  await configsLoaded;
+  if (configError.value || configs.value.some(config => fitsPlayStyle(config, style))) return;
+  openGameSetup(style);
+}
+
+/** Open the launch dialog or game setup once when the address asks for it, then remove the trigger query. */
+function openRequestedSetup(): void {
   const setup = route.query.setup;
-  if (setup !== 'game' && setup !== 'game-without-agents') return;
-  openGameSetup(setup === 'game-without-agents');
+  if (setup === 'launch') {
+    previousPlayStyle.value = lastPlayStyle();
+    showLaunchDialog.value = true;
+  } else if (isPlayStyle(setup)) {
+    rememberPlayStyle(setup);
+    openGameSetup(setup);
+  } else {
+    return;
+  }
   const query = { ...route.query };
   delete query.setup;
   void router.replace({ query });
 }
 
-watch(() => route.query.setup, openRequestedGameSetup, { immediate: true });
-
+watch(() => route.query.setup, openRequestedSetup, { immediate: true });
 
 // Initialize on mount
 onMounted(async () => {
   releaseSessionPolling = startSessionPolling();
-  await Promise.all([loadConfigs(), loadAgents()]);
+  configsLoaded = loadConfigs();
+  await Promise.all([configsLoaded, loadAgents()]);
 });
 
 // Cleanup on unmount
@@ -386,9 +419,11 @@ onUnmounted(() => {
       @delete="confirmDeleteConfig"
     />
 
+    <LaunchDialog v-model:visible="showLaunchDialog" :last-style="previousPlayStyle" @choose="handlePlayStyle" />
+
     <GameSetupWizard
       v-model:visible="showGameSetupWizard"
-      :start-without-agents="startWithoutAgents"
+      :play-style="setupPlayStyle"
       :agents="agents"
       :agents-loading="loadingAgents"
       :agents-error="agentCatalogueWarning"
