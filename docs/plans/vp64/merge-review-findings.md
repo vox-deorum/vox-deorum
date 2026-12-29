@@ -4,7 +4,7 @@ This page lists the problems found while merging [VP64](https://github.com/VoxPo
 
 The code review covered the merge of VP64 `27ff3693a..702d8704c` (release 0.1b10) onto VD `d1b5b9bdf` in `civ5-dll/`. Findings are split by **who is responsible**: the party whose commit introduced the problem, taken from Git blame or log. When a problem has two causes, it is listed under whoever must fix it, and the text names both.
 
-Findings come from reading code. None has been reproduced in a game. The one exception is `No-Tag` (D2), which appears in a GitHub build log. The fixes in section 1 have not been built or tested yet either.
+Findings come from reading code. None has been reproduced in a game. The one exception is `No-Tag` (D2), which appears in a GitHub build log. The fixes in sections 1 and 4 have not been built on Windows or tested in a game yet either.
 
 **How to use it:** read the overview, then the table of each section. Each "Suggested" entry is a recommendation. Replace "Open" in the Decision column with your answer. Paths are relative to `civ5-dll/`, and `gamecore/` stands for `CvGameCoreDLL_Expansion2/`. Line numbers are from 2026-12-29 and will move, so search for the function name.
 
@@ -16,13 +16,13 @@ Findings come from reading code. None has been reproduced in a game. The one exc
 | [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 0 |
 | [3a](#3a-new-in-this-pull) | VP64, new in this pull | 14 | 0 |
 | [3b](#3b-older-vp64-code) | VP64, older code | 8 | 0 |
-| [4](#4-vox-populi-vp32) | Vox Populi itself (VP32) | 6 | 5 |
+| [4](#4-vox-populi-vp32) | Vox Populi itself (VP32) | 8 (5 fixed in VD) | 2 |
 
 The decisions that matter most to VD:
 
-1. **V1:** a tie between two cities at the same distance goes to the wrong owner, which can change the AI's tactical zones along borders.
+1. **V1:** a tie between two cities at the same distance went to the wrong owner. It is fixed in VD, and it changes the AI's tactical zones along borders, so compare headless games before a release.
 2. **O2:** a timing bug in VP64's unit drawing could crash the desktop game. It should be very rare, but it is the most serious VP64 finding. Reported as [#129](https://github.com/VoxPopuliTeam/VP64/issues/129).
-3. **V2 and V3:** the linked unit bugs belong to Vox Populi and are small to fix there.
+3. **V8:** a squad's escort that cannot follow makes its leader lose movement without moving. This older Vox Populi bug is still open.
 
 ## 1. Caused by this merge
 
@@ -213,16 +213,18 @@ These were in VD before this merge. "First export" is `886cf218b`, 2026-11-27. O
 
 ## 4. Vox Populi (VP32)
 
-VP64 and VD both inherit these. Report them to [VoxPopuliTeam/Vox-Populi](https://github.com/VoxPopuliTeam/Vox-Populi).
+VP64 and VD both inherit these, except half of V6. **Decision (2026-12-29):** fix V1, V2, V3, V5 and V6 in VD. [Fixes waiting for upstream](../../developers/civ5-dll/vp-differences.md#fixes-waiting-for-upstream) lists them for later merges. None has been reported to [VoxPopuliTeam/Vox-Populi](https://github.com/VoxPopuliTeam/Vox-Populi) yet. V7 and V8 turned up in the review of these fixes.
 
 | ID | Finding | Who notices | Commit | Fix size | Suggested | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| V1 | When two cities are equally close, the wrong owner wins | Nobody directly; it can change the AI's tactical zones | `9d0960983`, ilteroi, 2024-03-27 | A few lines and a comparison | Report to Vox Populi; test in VD first | Open |
-| V2 | Linking units gives the sleep or fortify order to the wrong unit | Players of the Squads mod | `f607f20b4`, nobubblegums, 2022-08-18 | Three words | Report to Vox Populi | Open |
-| V3 | Moving a linked leader breaks the link | Players of mods that use this call | `b36be6852`, Artem Kholodov (artemigkh), 2025-10-02 | Two flags | Report to Vox Populi with V2 | Open |
+| V1 | When two cities are equally close, the wrong owner wins | Nobody directly; it can change the AI's tactical zones | `9d0960983`, ilteroi, 2024-03-27 | A few lines and a comparison | Report to Vox Populi; test in VD first | **Fixed in VD** |
+| V2 | Linking units gives the sleep or fortify order to the wrong unit | Players of the Squads mod | `f607f20b4`, nobubblegums, 2022-08-18 | Three words | Report to Vox Populi | **Fixed in VD** |
+| V3 | Moving a linked leader breaks the link | Players of mods that use this call | `b36be6852`, Artem Kholodov (artemigkh), 2025-10-02 | One flag | Report to Vox Populi with V2 | **Fixed in VD** |
 | V4 | A 43-civ build joining a 22-civ host reads past the end of the join data | Players mixing builds | `17ed0c8d6`, Gazebo, 2018-04-30 | Small | Leave | **Leave as is, intentional** |
-| V5 | Three join settings are sent without being set | Nobody; the receiver ignores them | `e752b30d8`, Gazebo, 2018-03-11 | Three lines | Report to Vox Populi | Open |
-| V6 | On exit, two background threads are given up on after 5 seconds | Nobody | `08e7e5c2c`, JohnsterID, 2026-12-08, and PR #13828, Alpakinator | Small | Leave | Open |
+| V5 | Three join settings are sent without being set | Nobody; the receiver ignores them | `e752b30d8`, Gazebo, 2018-03-11 | Three lines | Report to Vox Populi | **Fixed in VD** |
+| V6 | On exit, two background threads are given up on after 5 seconds | Nobody | `08e7e5c2c`, JohnsterID, 2026-12-08, and PR #13828, Alpakinator | Small | Leave | **Fixed in VD** |
+| V7 | Group movement breaks links and has five other older bugs | Players of mods that call it; no interface shipped with VD does | `968c46abd`, nobubblegums, 2022-07-21 | Medium; a rewrite of `DoGroupMovement` | Leave | Open |
+| V8 | Moving a linked stack has three bugs. The common one: the leader pays for a step its follower cannot make, and stays where it is | Players of the Squads mod, rarely | `968c46abd`, nobubblegums, 2022-07-21 | Small, but it touches every unit's move | Report to Vox Populi | Open |
 
 ### V1. Closest city ties
 
@@ -230,7 +232,7 @@ The game knows the closest city for every tile. `SCityTiebreak` (`gamecore/CvDis
 
 Example: a tile owned by Athens is equally far from an Athenian and a Roman city. The tile should count as Athenian, but it counts as Roman. If both cities belong to the tile's owner, the one checked later wins and the founding date is ignored. The tactical AI uses this for its zones along borders. VP64's new `UpdatePlot` (`58fc11ca4`) uses the same rule.
 
-The fix has two parts. Swap the two return values, and apply the owner rule only when the two cities have **different** owners. Two cities of the same owner then reach the founding date rule. This changes AI behavior and the recorded zones, so compare headless games first and update the simulator with it.
+**Fixed in VD.** The two return values are swapped, and the owner rule applies only when the two cities have **different** owners. Two cities of the same owner then reach the founding date rule. This changes AI behavior and the recorded zones, so recordings from before and after the fix can differ along borders. The simulator takes this code from the DLL, and its new test `closest city tiebreak` covers both rules.
 
 ### V2 and V3. Linked units
 
@@ -240,13 +242,29 @@ The fix has two parts. Swap the two return values, and apply the owner rule only
   - Example: a squad with a worker and a warrior on one tile moves with "Escort noncombat units" on, which is the default. On land, a worker always becomes the leader, and the game lists stronger units first, so the worker is last. The worker gets the sleep order meant for the warrior, and its own move order then replaces it. The warrior never gets the order and keeps asking for one. A settler and a warrior work correctly, because the warrior leads and the settler is last.
 - **V3.** `MoveLinkedLeader` (`gamecore/CvUnit.cpp:15378`) dates from the same 2022 work. In 2025 `b36be6852`, "Squads improvements" (PR #11972), added a rule to `PushMission` that unlinks units on any move without `MOVEFLAG_KEEP_LINK`. `MoveLinkedLeader` was not updated to pass the flag, and neither was `DoGroupMovement` just below it. So with the Squads mod on, the leader leaves and the others stay. No interface shipped with VD calls either function. Squad moves pass the flag and are not affected.
 
-**Why report:** the fixes are small, but VD's agents do not use these functions, and a private fix would be one more difference to merge.
+**Fixed in VD:**
 
-### V4 to V6
+- `LinkUnits` gives each follower its own order.
+- `MoveLinkedLeader` passes `MOVEFLAG_KEEP_LINK`.
+- `DoGroupMovement` is unchanged. With Squads on it still breaks the link. Keeping the link there caused new movement point errors in review, so it is part of V7. No shipped interface calls it.
+
+### V4 to V8
 
 - **V4.** `Read` in `gamecore/CvDllNetInitInfo.cpp:143`. The host sends a table of which players have met, with 4 bytes per entry in a 22-civ build and 8 in a 43-civ build. The later check for a different civ count (`d3dd28603`, JohnsterID, 2026-12-09) comes after the table, too late to help. **This is wider than first described:** the host needs the option that hides unmet players, but the table is also filled when the game saves, so the host does not have to load a save. VD ships only the 22-civ build.
-- **V5.** The same file: `m_iNumVictories`, `m_iPitbossTurnTime` and `m_bStatReporting`. The host sends whatever was left in those few bytes of memory to the joining player. Nothing goes wrong in the game, but setting the three values when the object is created stops it.
-- **V6.** `RemoveStackOverflowHandler` and `StopWindowWatch` (`gamecore/CvGlobals.cpp:3649` and `:3859`). The second is VP64's adaptation (`b82edab6a`) of the Vox Populi PR and runs only under Wine.
+- **V5. Fixed in VD.** The same file: `m_iNumVictories`, `m_iPitbossTurnTime` and `m_bStatReporting`. The host sends whatever was left in those few bytes of memory to the joining player. Nothing goes wrong in the game. The three values are now set when the object is created.
+- **V6.** `RemoveStackOverflowHandler` and `StopWindowWatch` (`gamecore/CvGlobals.cpp:3649` and `:3859`). The two have different owners. The first is in Vox Populi and not in VP64 0.1b10. The second is VP64's adaptation (`b82edab6a`) of an open Vox Populi PR, is not in Vox Populi yet, and runs only under Wine. **Fixed in VD:** if a thread is still running after 5 seconds, the DLL now stays loaded and the thread's handles stay open. Before, the thread could go on running code that was no longer there. This works when the game calls `Uninit` before unloading. Windows does not allow it during the unload itself.
+- **V7.** `DoGroupMovement` and `MoveLinkedLeader` (`gamecore/CvUnit.cpp`). Unlike the message handlers, the single-player Lua calls do not check first.
+  - Moving the units on neighbouring tiles can run a mod's Lua code. If that code removes a unit, the function goes on using it and can crash.
+  - In single-player, `MoveLinkedLeader` crashes when called on the leader itself or on a unit without a link.
+  - If the tile already holds a linked stack with a different leader, the old leader is left behind with an outdated follower list.
+  - A linked stack on a neighbouring tile is split up, and only its military units, Great Generals and Great Admirals move.
+  - With Squads on, the order breaks the ordering unit's own link, so its stack stays behind (left over from V3).
+  - A unit grouped with a slower neighbour can lose movement points this turn, or keep the slower maximum on later turns.
+- **V8.** `CvUnit::move` (`gamecore/CvUnit.cpp:5681`). Before a linked stack steps onto a tile, the leader checks that every follower can enter. If one cannot, nobody moves, but the leader still pays the movement cost and the move counts as made. Example: a worker escorted by a warrior steps toward a tile that another warrior has just entered. The worker could enter, but its escort cannot, so the worker loses movement and stays. The same code has two more problems:
+  - The leader does not wait for a follower that runs out of movement. Example: a leader that ignores terrain costs crosses a hill and can keep going, while its settler has to stop. They stay linked on different tiles until the settler catches up.
+  - It remembers the followers, then runs the `UnitSetXY` Lua hook. If a mod removes a follower in that hook, the game uses the deleted unit and can crash.
+
+  Squad moves already run this code. Since the V3 fix, `MoveLinkedLeader` does too. Before, it broke the link and the leader went alone.
 
 ## Checked and dismissed
 
@@ -284,6 +302,7 @@ The merge has only been checked on a Mac, which cannot build it. See [building](
 6. **Saves in a [headless game](../../developers/testing.md#isolated-windows-headless-checks), with recording on:**
    - Load a save from the current VD release in the new build, play some turns, save, and load it again in a new process.
    - Repeat this with `SaveWriteBlocks` on if you want to keep VP64's preset (D4).
-7. **Desktop game:** move a squad and change its arrival setting, make one deal with an LLM player, look at polar ice on a wrapping map, and open the options screen.
+7. **Vox Populi fixes (V1 to V3):** compare a few headless games with and without V1. On the desktop with the Squads mod on, move a worker and a warrior together with the escort option and the arrival setting "Alert on Arrival". Check that both arrive and the warrior does not ask for orders. This shows that linked moves still work. It does not prove V2, because a successful move replaces the fortify order.
+8. **Desktop game:** move a squad and change its arrival setting, make one deal with an LLM player, look at polar ice on a wrapping map, and open the options screen.
 
 The merge also led to corrections on the [ownership page](../../developers/civ5-dll/merge-ownership.md), which need no decision.

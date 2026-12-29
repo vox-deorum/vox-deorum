@@ -15,7 +15,15 @@ Add a row whenever a change makes the game behave differently from VP for the sa
 
 ## Fixes waiting for upstream
 
-This section is for bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix. None are listed now.
+This section is for bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix.
+
+| Area | Vox Populi 5.5.1 | Vox Deorum | Source |
+| --- | --- | --- | --- |
+| Closest city when two are equally close | The other player's city wins over the plot owner's. Between two cities of the plot's owner, the one checked later wins. | The plot owner's city wins. Between two cities of one owner, the older one wins. This can move the AI's tactical zones along borders. | `SCityTiebreak` in `CvDistanceMap.cpp` |
+| Orders when units are linked | The fortify or sleep order meant for each follower goes to the last unit on the plot. | Each follower gets its own order. | `CvUnit::LinkUnits` |
+| Moving linked units with Squads on | `MoveLinkedLeader` breaks the link, so the followers stay behind. | The stack keeps its link and the followers go along. | `CvUnit.cpp` |
+| Join settings sent to other players | Three unused values are sent without being set. | They are set. | Constructor in `CvDllNetInitInfo.cpp` |
+| Background threads when the DLL shuts down | A thread that does not end within 5 seconds is left running while the DLL can be unloaded. | The DLL stays loaded for it. This also covers VP64's window thread, which Vox Populi does not have. | `WaitForThreadOrKeepDll` in `CvGlobals.cpp` |
 
 ## Unit AI
 
