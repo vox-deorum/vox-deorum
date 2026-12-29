@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import zipfile
 
 import pytest
 
@@ -82,11 +83,9 @@ class Fixture:
         write(self.repo / '.gitignore', '/temp\n/scripts/.dll-cache\n')
         git(tmp_path, 'init', '-q', self.repo)
         commit(self.repo)
-        self.pin(commit=self.commit, sha256=self.digest(RELEASE_BUNDLE[vd.DLL]),
-                 serverSha256=self.digest(RELEASE_BUNDLE[vd.SERVER]),
-                 compositorSha256=self.digest(RELEASE_BUNDLE[vd.COMPOSITE]))
-        self.published = {f'{prep.RELEASES}/vd-x64-{self.commit}/{name}': content
-                          for name, content in RELEASE_BUNDLE.items()}
+        self.patch = self.make_package(tmp_path, RELEASE_BUNDLE)
+        self.url = f'{prep.RELEASES}/vd-x64-{self.commit}/{vd.BUNDLE}'
+        self.publish()
 
         monkeypatch.setattr(prep, 'ROOT', self.repo)
         monkeypatch.setattr(vd, 'SRC', self.source)
@@ -104,12 +103,27 @@ class Fixture:
         """Write the release pin the way update:dll does."""
         write(self.repo / 'scripts/dll-release-info.json', json.dumps(fields))
 
+    def publish(self):
+        """Publish only the ZIP and pin it along with the loose binary hashes."""
+        archive = self.patch.parent / vd.BUNDLE
+        with zipfile.ZipFile(archive, 'w') as output:
+            for path in self.patch.rglob('*'):
+                if path.is_file():
+                    output.write(path, path.relative_to(self.patch))
+        self.published = {self.url: archive.read_bytes()}
+        self.pin(commit=self.commit, sha256=self.digest(RELEASE_BUNDLE[vd.DLL]),
+                 serverSha256=self.digest(RELEASE_BUNDLE[vd.SERVER]),
+                 compositorSha256=self.digest(RELEASE_BUNDLE[vd.COMPOSITE]), bundleSha256=vd.sha(archive))
+
     def install_game(self, eui=True, build=DESKTOP_BUILD):
         """Add an existing VP64 installation with player settings and a DX11 game."""
         write(self.cp / 'CvGameCore_Expansion2_x86.dll', b'stock x86')
         write(self.cp / 'VP64/manifest.json', '{}')
         write(self.cp / 'vpproxy.ini', 'mode=off')
-        write(self.home / 'VP64/install/record.txt', f'release\t{vd.VERSION}\n')
+        write(self.home / 'VP64/install/record.txt',
+              f'VP64-INSTALL-RECORD\t1\nrelease\t{vd.VERSION}\nvariant\tstd\nconfig\ti3\nform\tmods\n'
+              f'cpdir\tMG\\MODS\\{vd.CP}\nmygames\tfixture\n'
+              f'replaced\tbackup\tprevious\tCP\\{vd.DLL}\nadded\tprevious\t-\tCP\\vp64helper.exe\nend\t2\n')
         write(self.home / 'config.ini', 'player settings')
         if eui:
             write(self.home / EUI_MOD / 'EUI.modinfo', 'installed')
@@ -120,22 +134,34 @@ class Fixture:
 
     def official_package(self, stage):
         """Stand in for the extracted standard VP64 installer."""
+        assert '--debug' in sys.argv, 'Release must not fetch upstream VP64'
+        return self.make_package(stage, {vd.DLL: b'stock', vd.SERVER: b'stock', vd.COMPOSITE: b'stock'})
+
+    def make_package(self, stage, bundle):
+        """Make distinct VD64 and upstream patches with matching manifests."""
         package = stage / 'std'
-        pack = package / 'VP64'
-        files = {vd.SERVER: b'stock server', 'vp64helper.exe': b'helper'}
-        for name, content in files.items():
-            write(pack / name, content)
-        write(pack / vd.DLL, b'stock gamecore')
-        write(pack / 'purity.tsv', b'stock purity')
-        write(package / vd.DLL, b'proxy')
-        write(package / vd.COMPOSITE, b'stock compositor')
+        live = package / 'VP64'
+        source = b'VD' if bundle == RELEASE_BUNDLE else b'stock'
+        write(package / vd.DLL, source + b' proxy')
+        write(package / 'vp64helper.exe', source + b' helper')
         write(package / 'vpproxy.ini', 'mode=default')
-        write(pack / 'manifest.json', json.dumps({
-            'release': 'Release-5.5.1', 'built': {},
+        write(package / 'shell_composite.ini', 'settings')
+        write(package / vd.COMPOSITE, bundle[vd.COMPOSITE])
+        prep.shell_manifest.write(package / vd.DLL, package / vd.COMPOSITE)
+        write(live / 'release-options.txt', 'options')
+        core = 'CvGameCore_Expansion2_x64.dll'
+        write(live / core, bundle[vd.DLL])
+        write(live / 'purity.tsv', f'dll_sha256\t{vd.sha(live / core)}\n')
+        files = {vd.SERVER: bundle[vd.SERVER], 'lua51_x64.dll': source + b' Lua',
+                 'CvGameDatabase_x64.dll': source + b' database', 'CvLocalization_x64.dll': source + b' localization'}
+        for name, content in files.items():
+            write(live / name, content)
+        write(live / 'manifest.json', json.dumps({
+            'release': 'Release-5.5.1', 'built': {'fork_commit': self.commit},
             'x86_dlls': [{'sha256': self.digest(b'stock x86')}],
-            'x64_dll': {'file': vd.DLL, 'sha256': self.digest(b'stock gamecore')},
+            'x64_dll': {'file': core, 'sha256': vd.sha(live / core)},
             'files': {name: self.digest(content) for name, content in files.items()},
-            'purity': {'file': 'purity.tsv', 'sha256': self.digest(b'stock purity')},
+            'purity': {'file': 'purity.tsv', 'sha256': vd.sha(live / 'purity.tsv')},
         }))
         return package
 
@@ -183,9 +209,12 @@ class Fixture:
         assert (pack.parent / vd.COMPOSITE).read_bytes() == bundle[vd.COMPOSITE]
         assert not shell_manifest.check(pack.parent)
         assert (pack / vd.SERVER).read_bytes() == bundle[vd.SERVER]
-        assert (pack / vd.DLL).read_bytes() == bundle[vd.DLL]
+        assert (pack / manifest['x64_dll']['file']).read_bytes() == bundle[vd.DLL]
         assert manifest['files'][vd.SERVER] == self.digest(bundle[vd.SERVER])
-        assert manifest['files']['vp64helper.exe'] == self.digest((pack / 'vp64helper.exe').read_bytes())
+        if bundle == RELEASE_BUNDLE:
+            for path in self.patch.rglob('*'):
+                if path.is_file() and path.name != 'vpproxy.ini':
+                    assert (pack.parent / path.relative_to(self.patch)).read_bytes() == path.read_bytes()
         assert manifest['x64_dll']['sha256'] == self.digest(bundle[vd.DLL])
         assert manifest['purity']['sha256'] == self.digest((pack / 'purity.tsv').read_bytes())
         assert f'dll_sha256\t{self.digest(bundle[vd.DLL])}' in (pack / 'purity.tsv').read_text()
@@ -202,6 +231,9 @@ def check_install(checkout, bundle, tag, eui):
     checkout.check_package(checkout.cp / 'VP64', bundle)
     assert (checkout.cp / 'vpproxy.ini').read_text() == 'mode=off'
     assert (checkout.cp / 'CvGameCore_Expansion2_x86.dll').read_bytes() == b'stock x86'
+    record = (checkout.home / 'VP64/install/record.txt').read_text(encoding='utf-8-sig')
+    assert f'replaced\tbackup\t{vd.sha(checkout.cp / vd.DLL)}\tCP\\{vd.DLL}' in record
+    assert f'added\t{vd.sha(checkout.cp / "vp64helper.exe")}\t-\tCP\\vp64helper.exe' in record
     assert (checkout.home / 'config.ini').read_text() == 'player settings'
     assert (checkout.home / 'MODS/(5) Vox Deorum/VoxDeorum.modinfo').is_file()
     assert (checkout.game / 'Assets/DLC/VPUI/ui.lua').is_file()
@@ -251,33 +283,54 @@ def test_debug_install_builds_and_deploys_without_a_pin(checkout, build):
 
 def test_cache_hits_are_verified_and_repaired(checkout):
     checkout.prepare()
-    assert checkout.downloads == [vd.DLL, vd.SERVER, vd.COMPOSITE]
+    assert checkout.downloads == [vd.BUNDLE]
     checkout.downloads.clear()
     checkout.prepare()
     assert checkout.downloads == []
-    cache = checkout.metadata / f'vd-x64-{checkout.commit}/desktop/bin'
-    for name, broken in ((vd.DLL, b'corrupt'), (vd.SERVER, b''), (vd.COMPOSITE, b'bad')):
-        write(cache / name, broken)
-        checkout.downloads.clear()
-        checkout.prepare()
-        assert checkout.downloads == [name]
-        assert (cache / name).read_bytes() == RELEASE_BUNDLE[name]
+    cache = checkout.metadata / f'vd-x64-{checkout.commit}' / vd.BUNDLE
+    write(cache, b'corrupt')
+    checkout.prepare()
+    assert checkout.downloads == [vd.BUNDLE]
+    assert cache.read_bytes() == checkout.published[checkout.url]
 
 
-def unpublish(name):
-    """Remove one binary from the fake release."""
-    def breaking(checkout):
-        del checkout.published[f'{prep.RELEASES}/vd-x64-{checkout.commit}/{name}']
-        return name
-    return breaking
+def unpublish(checkout):
+    """Remove the archive from the fake release."""
+    checkout.published.clear()
+    return vd.BUNDLE
 
 
-def corrupt(name):
+def corrupt(checkout):
     """Serve bytes that do not match the pin."""
-    def breaking(checkout):
-        checkout.published[f'{prep.RELEASES}/vd-x64-{checkout.commit}/{name}'] = b'corrupt'
-        return name
-    return breaking
+    checkout.published[checkout.url] = b'corrupt'
+    return vd.BUNDLE
+
+
+def broken_runtime(checkout):
+    """Publish a valid ZIP containing the wrong runtime library."""
+    write(checkout.patch / 'VP64/lua51_x64.dll', b'stock Lua')
+    checkout.publish()
+    return 'lua51_x64.dll'
+
+
+def mismatched_proxy(checkout):
+    """Publish a proxy that does not match its compositor."""
+    write(checkout.patch / vd.DLL, b'another proxy')
+    checkout.publish()
+    return 'proxy'
+
+
+def legacy_pin(checkout):
+    """Simulate the last release with only loose binaries."""
+    checkout.pin(commit=checkout.commit, **{field: '0' * 64 for field in prep.BINARIES.values()})
+    return 'bundleSha256'
+
+
+def mismatched_pin(checkout):
+    """Pin an unrelated gamecore next to the archive."""
+    checkout.pin(commit=checkout.commit, bundleSha256=checkout.digest(checkout.published[checkout.url]),
+                 **{field: '0' * 64 for field in prep.BINARIES.values()})
+    return vd.DLL
 
 
 def old_pin(checkout):
@@ -308,10 +361,9 @@ def moved_checkout(checkout):
 
 @pytest.mark.parametrize('flags', PINNED_PATHS)
 @pytest.mark.parametrize('breaking', [
-    unpublish(vd.DLL), unpublish(vd.SERVER), corrupt(vd.DLL), corrupt(vd.SERVER), old_pin, dll_only_pin,
-    unpublish(vd.COMPOSITE), corrupt(vd.COMPOSITE), modified_source, untracked_source, moved_checkout,
-], ids=['missing-dll', 'missing-server', 'corrupt-dll', 'corrupt-server', 'old-pin', 'dll-only-pin',
-        'missing-compositor', 'corrupt-compositor', 'modified', 'untracked', 'moved'])
+    unpublish, corrupt, broken_runtime, mismatched_proxy, old_pin, dll_only_pin, legacy_pin, mismatched_pin,
+    modified_source, untracked_source, moved_checkout,
+])
 def test_pinned_paths_stop_before_writing(checkout, flags, breaking):
     checkout.install_game()
     write(checkout.staged / 'previous.txt', 'previous staging')

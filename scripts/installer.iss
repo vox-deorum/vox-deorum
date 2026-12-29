@@ -415,25 +415,6 @@ begin
     ((Major > 14) or ((Major = 14) and (Minor >= 44)));
 end;
 
-// VP64 keeps the record and backups if a replaced file has since changed.
-function ChangedReplacement(const Entries: TP64Entries): String;
-var
-  I: Integer;
-  Digest: String;
-begin
-  Result := '';
-  for I := 0 to GetArrayLength(Entries) - 1 do
-    if (Entries[I].Kind = 'replaced') and FileExists(Entries[I].Path) then
-    begin
-      Digest := P64Sha(Entries[I].Path);
-      if (Digest <> Entries[I].H1) and (Digest <> Entries[I].H2) then
-      begin
-        Result := 'Restore the changed file before updating VP64: ' + Entries[I].Path;
-        Exit;
-      end;
-    end;
-end;
-
 // Check prerequisites before [InstallDelete] runs, including in silent mode.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -465,9 +446,7 @@ begin
     else if (CompareText(Head.CpDir, PatchFolder) <> 0) or (Head.Variant <> 'std') then
       Result := 'Remove the existing VP64 modpack or 43-civ patch before installing Vox Deorum.'
     else if not P64RecordLive(Head, Entries) then
-      Result := 'Remove the stale VP64 installation record with the VP64 installer first.'
-    else
-      Result := ChangedReplacement(Entries);
+      Result := 'Remove the stale VP64 installation record with the VP64 installer first.';
     if Result <> '' then Exit;
   end;
 
@@ -484,12 +463,16 @@ begin
   begin
     KeepOff := P64IniMode(PatchFolder + '\' + P64IniName) = 'off';
     P64ForUpdate := True;
-    if not P64RemoveAt(UserFolder, PatchFolder, False, Reason) or
-       P64RecordExists(UserFolder) then
+    if not P64RemoveAt(UserFolder, PatchFolder, False, Reason) then
     begin
       P64ForUpdate := False;
       Result := 'Could not remove the previous VP64 patch: ' + Reason;
+      Exit;
     end;
+    // A local proxy build can leave a record after successful removal. [InstallDelete]
+    // replaces the whole mod folder. Retire the old record and leave its backups alone.
+    if not P64DeleteOwn(P64RecordFile(UserFolder)) or P64RecordExists(UserFolder) then
+      Result := 'Could not clear the previous VP64 install record.';
   end;
 end;
 

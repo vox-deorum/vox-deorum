@@ -7,10 +7,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'civ5-dll'))
 import build_vd as vd
+sys.path.insert(0, str(vd.VP / 'proxy/tools'))
+import shell_manifest
 
 RELEASES = 'https://github.com/CIVITAS-John/vox-populi/releases/download'
 GUIDE = 'docs/developers/distribution/releasing.md#the-pre-built-desktop-bundle'
@@ -29,7 +32,7 @@ def pinned_commit():
     if pin['commit'] != commit:
         sys.exit(f'The release pin names civ5-dll {pin["commit"]}, but this checkout uses {commit}. '
                  f'Use a checkout with a matching pin, or a maintainer must publish and pin this revision: {GUIDE}')
-    for field in BINARIES.values():
+    for field in (*BINARIES.values(), 'bundleSha256'):
         if not pin.get(field):
             sys.exit(f'The release pin for civ5-dll {commit} needs {field}. '
                      f'A maintainer must publish and pin the desktop bundle: {GUIDE}')
@@ -42,30 +45,47 @@ def pinned_commit():
     return pin
 
 
-def release_bundle():
-    """Resolve the same desktop binaries for source installs and release packaging."""
+def release_bundle(pack):
+    """Extract the verified VD64 patch in a fresh staging directory."""
     pin = pinned_commit()
     tag = f'vd-x64-{pin["commit"]}'
-    root = ROOT / 'scripts/.dll-cache' / tag
-    folder = root / 'desktop/bin'
+    folder = ROOT / 'scripts/.dll-cache' / tag
     folder.mkdir(parents=True, exist_ok=True)
-    for name, field in BINARIES.items():
-        digest = pin[field]
-        path = folder / name
-        if path.is_file() and vd.sha(path) == digest:
-            continue
-        url = f'{RELEASES}/{tag}/{name}'
+    path = folder / vd.BUNDLE
+    digest = pin['bundleSha256']
+    if not path.is_file() or vd.sha(path) != digest:
+        url = f'{RELEASES}/{tag}/{vd.BUNDLE}'
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
-            incoming = Path(tmp) / name
+            incoming = Path(tmp) / vd.BUNDLE
             result = subprocess.run(['curl.exe', '-fsSL', '--retry', '2', '-o', incoming, url])
             if result.returncode or not incoming.is_file():
-                sys.exit(f'Cannot download {name} from release {tag}. Check the connection and that the '
-                         f'release has all three binaries, then run again: {GUIDE}')
+                sys.exit(f'Cannot download {vd.BUNDLE} from release {tag}. Check the connection and release: {GUIDE}')
             if vd.sha(incoming) != digest:
-                sys.exit(f'SHA-256 mismatch for {name} from release {tag}. The download does not match the pin. '
+                sys.exit(f'SHA-256 mismatch for {vd.BUNDLE} from release {tag}. The download does not match the pin. '
                          f'Run again, and if it still differs report the release to a maintainer: {url}')
             incoming.replace(path)
-    return root, tag
+    with zipfile.ZipFile(path) as archive:
+        archive.extractall(pack)
+    live = pack / 'VP64'
+    manifest = json.loads((live / 'manifest.json').read_text(encoding='utf-8'))
+    if manifest['built']['fork_commit'] != pin['commit']:
+        sys.exit(f'Wrong source revision in {vd.BUNDLE} for {tag}')
+    for name in ('vp64helper.exe', 'vpproxy.ini', 'shell_composite.ini', 'VP64/release-options.txt'):
+        if not (pack / name).is_file():
+            sys.exit(f'Missing {name} in {vd.BUNDLE}')
+    for problem in shell_manifest.check(pack):
+        sys.exit(f'Incorrect shell manifest: {problem}')
+    for entry in (manifest['x64_dll'], manifest['purity']):
+        if vd.sha(live / entry['file']) != entry['sha256']:
+            sys.exit(f'Incorrect live runtime: {entry["file"]}')
+    for name, expected in manifest['files'].items():
+        if vd.sha(live / name) != expected:
+            sys.exit(f'Incorrect live runtime: {name}')
+    for name, actual in ((vd.DLL, manifest['x64_dll']['sha256']), (vd.SERVER, manifest['files'][vd.SERVER]),
+                         (vd.COMPOSITE, vd.sha(pack / vd.COMPOSITE))):
+        if actual != pin[BINARIES[name]]:
+            sys.exit(f'{name} in {vd.BUNDLE} does not match its release pin')
+    return manifest, tag
 
 
 def metadata(folder, version, tag):
@@ -84,6 +104,54 @@ def debug_bundle(package):
     return root, f'debug-{vd.sha(root / "desktop/bin" / vd.DLL)[:12]}'
 
 
+def deploy(pack, debug):
+    """Refresh a standard install and keep the installer's rollback hashes in sync."""
+    home, game = vd.install_dirs()
+    if not home or not game or not (game / 'Assets/DLC/Expansion2/Sounds/XML').is_dir():
+        sys.exit('Set CIV5_MY_GAMES and CIV5_GAME_DIR to the installed game folders.')
+    cp = home / 'MODS' / vd.CP
+    fallback = cp / 'CvGameCore_Expansion2_x86.dll'
+    record = home / 'VP64/install/record.txt'
+    if not (cp / 'VP64/manifest.json').is_file() or not fallback.is_file() or not record.is_file():
+        sys.exit(f'Install standard VP64 {vd.VERSION} before deploying: check {cp}')
+    lines = record.read_text(encoding='utf-8-sig').splitlines()
+    if (f'release\t{vd.VERSION}' not in lines or 'variant\tstd' not in lines or
+            lines[-1] != f'end\t{len(lines) - 8}'):
+        sys.exit(f'Expected a complete standard VP64 {vd.VERSION} installation: check {record}')
+    if debug:
+        root, tag = debug_bundle(pack)
+        vd.live_pack(pack, root, fallback)
+        manifest = json.loads((pack / 'VP64/manifest.json').read_text())
+    else:
+        manifest, tag = release_bundle(pack)
+        check_fallback(fallback, manifest)
+
+    # The proxy is a replacement. Keep its original backup hash; only update the installed hash.
+    if (cp / 'vpproxy.ini').is_file():
+        (pack / 'vpproxy.ini').unlink()
+    installed = {'CP\\' + str(file.relative_to(pack)).replace('/', '\\'): vd.sha(file)
+                 for file in pack.rglob('*') if file.is_file()}
+    for i, line in enumerate(lines):
+        fields = line.split('\t')
+        if len(fields) == 4 and fields[0] in ('added', 'replaced') and fields[3] in installed:
+            fields[1 if fields[0] == 'added' else 2] = installed[fields[3]]
+            lines[i] = '\t'.join(fields)
+    shutil.copytree(pack, cp, dirs_exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=record.parent) as tmp:
+        updated = Path(tmp) / record.name
+        updated.write_text('\n'.join(lines) + '\n', encoding='utf-8-sig', newline='\r\n')
+        updated.replace(record)
+    vd.copy_assets(home, game, (home / 'MODS' / vd.EUI).is_dir())
+    metadata(ROOT / 'scripts/.dll-cache', manifest['release'].removeprefix('Release-'), tag)
+    print(f'Deployed {tag} to {cp}')
+
+
+def check_fallback(fallback, manifest):
+    """Only install over a stock x86 gamecore accepted by this proxy."""
+    if vd.sha(fallback) not in {entry['sha256'] for entry in manifest['x86_dlls']}:
+        sys.exit(f'{fallback} does not match the VD64 desktop patch')
+
+
 def main():
     """Deploy from source or stage the installer with the same VP64 package."""
     parser = argparse.ArgumentParser()
@@ -98,26 +166,13 @@ def main():
     cache.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache) as work:
         stage = Path(work)
-        pack = vd.extract_live(stage)
-        root, tag = debug_bundle(pack) if args.debug else release_bundle()
         if args.deploy:
-            vd.deploy(pack, root, True, None)
-            home, _ = vd.install_dirs()
-            manifest = json.loads((home / 'MODS' / vd.CP / 'VP64/manifest.json').read_text())
-            metadata(ROOT / 'scripts/.dll-cache', manifest['release'].removeprefix('Release-'), tag)
+            deploy(vd.extract_live(stage) if args.debug else stage / 'patch', args.debug)
             return
-        fallback = vd.SRC / vd.CP / vd.DLL
-        vd.live_pack(pack, root, fallback)
-        live = pack / 'VP64'
-        manifest = json.loads((live / 'manifest.json').read_text())
-        checked = [*manifest['files'].items(),
-                   *((manifest[key]['file'], manifest[key]['sha256']) for key in ('x64_dll', 'purity'))]
-        for name, digest in checked:
-            if vd.sha(live / name) != digest:
-                sys.exit(f'Incorrect live runtime: {name}')
         bundle = stage / 'bundle'
-        bundle.mkdir()
-        pack.rename(bundle / 'patch')
+        manifest, tag = release_bundle(bundle / 'patch')
+        fallback = vd.SRC / vd.CP / vd.DLL
+        check_fallback(fallback, manifest)
         shutil.copy2(fallback, bundle)
         (bundle / 'game/Assets/DLC/Expansion2/Sounds/XML').mkdir(parents=True)
         vd.copy_assets(bundle, bundle / 'game', eui=True)

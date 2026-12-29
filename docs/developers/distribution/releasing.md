@@ -63,11 +63,12 @@ The workflow writes these formats together. Keep the installer and README patter
 
 ### The pre-built desktop bundle
 
-Installer builds and Release [source installs](operations.md#scriptsinstallcmd) use three binaries from one `civ5-dll` commit. [The pin](../../../scripts/dll-release-info.json) records the full commit SHA and the SHA-256 digest for each asset in the `vd-x64-<full commit SHA>` release of `CIVITAS-John/vox-populi`.
+Installer builds and Release [source installs](operations.md#scriptsinstallcmd) download only `VD64-desktop.zip`. It includes the matching proxy, helper, compositor, gamecore, server, libraries, settings and manifests. The standard x86 fallback DLL and gameplay files come from the same `civ5-dll` commit. [The pin](../../../scripts/dll-release-info.json) records the full commit SHA and the SHA-256 digest for each asset in the `vd-x64-<full commit SHA>` release of `CIVITAS-John/vox-populi`.
 
 | Release asset | Pin field |
 | --- | --- |
-| `CvGameCore_Expansion2.dll` | `sha256` |
+| `VD64-desktop.zip` | `bundleSha256` |
+| `CvGameCore_Expansion2.dll` (x64 gamecore, named `VP64/CvGameCore_Expansion2_x64.dll` inside the ZIP) | `sha256` |
 | `VP64Server.exe` | `serverSha256` |
 | `shell_composite.dll` | `compositorSha256` |
 
@@ -75,7 +76,7 @@ Installer builds and Release [source installs](operations.md#scriptsinstallcmd) 
 
 #### Publishing the desktop bundle
 
-A push to `CIVITAS-John/vox-populi` on `vox-deorum-vp64` publishes all three binaries and the gamecore PDB after Debug and Release pass. Pull requests and manual builds skip publication. A rerun checks an existing release and keeps its original files.
+A push to `CIVITAS-John/vox-populi` on `vox-deorum-vp64` publishes the ZIP, three individual binaries and the gamecore PDB after Debug and Release pass. Pull requests and manual builds skip publication. A rerun checks an existing release and keeps its original files.
 
 From the parent checkout, push the intended DLL commit if needed and wait for the `publish` job to pass:
 
@@ -85,7 +86,7 @@ git -C civ5-dll push origin "${sha}:refs/heads/vox-deorum-vp64"
 gh run list --repo CIVITAS-John/vox-populi --workflow build_vd.yml --commit $sha
 ```
 
-If `update:dll` reports HTTP 404, check the push's `publish` job and repository access. For a missing release after a successful build, maintainers with `gh` write access can run `npm run publish:dll` on Windows with the [Release toolchain](../civ5-dll/building.md). The [local publisher](../../../scripts/upstream/publish-dll.mjs) builds the committed revision in a fresh clone under `temp/`, publishes the four files and pins the verified hashes. Add `-- --dry-run` to build without publishing or pinning. For a partial release or a revision that predates the compositor build, publish a new commit.
+If `update:dll` reports HTTP 404, check the push's `publish` job and repository access. For a missing release after a successful build, maintainers with `gh` write access can run `npm run publish:dll` on Windows with the [Release toolchain](../civ5-dll/building.md). The [local publisher](../../../scripts/upstream/publish-dll.mjs) builds the committed revision in a fresh clone under `temp/`, publishes the five files and pins the verified hashes. Add `-- --dry-run` to build without publishing or pinning. For a partial release or a revision that predates the ZIP, publish a new commit.
 
 #### Pinning the bundle
 
@@ -98,7 +99,7 @@ git add civ5-dll scripts/dll-release-info.json
 git commit -m "Pin the VD x64 desktop bundle"
 ```
 
-The [pin updater](../../../scripts/upstream/update-dll-pin.mjs) rejects changed binaries under an already pinned commit. Use `--dry-run` to preview a pin change or `--check` to fail if the committed digests need updating.
+The [pin updater](../../../scripts/upstream/update-dll-pin.mjs) rejects changed assets under an already pinned commit. Use `--dry-run` to preview a pin change or `--check` to fail if the committed digests need updating.
 
 #### Verifying before the installer release
 
@@ -139,11 +140,11 @@ Use a clean recursive Windows checkout with Git, Python 3.11+, the [published an
 scripts\packaging\build-installer.cmd
 ```
 
-1. [VP64 preparation](../../../scripts/packaging/prepare-vp64.py) downloads the pinned bundle, or reuses the copy under `scripts/.dll-cache/`, and verifies all three SHA-256 digests. It stages the desktop server, compositor, proxy, helper and x64 gamecore in `temp/installer-vp64/`, checks them against the manifest and purity list, and includes the standard 22-civ x86 fallback, EUI, Modpack Maker and Vox Deorum. It needs no game and compiles nothing.
+1. [VP64 preparation](../../../scripts/packaging/prepare-vp64.py) downloads the pinned bundle, or reuses the copy under `scripts/.dll-cache/`, and verifies the ZIP digest and all three individual binary digests. It stages the desktop server, compositor, proxy, helper and x64 gamecore in `temp/installer-vp64/`, checks the runtime and purity list against the manifest and the proxy against its compositor, and includes the standard 22-civ x86 fallback, EUI, Modpack Maker and Vox Deorum. It needs no game and compiles nothing.
 2. The script fetches portable Node.js 22.23.3 if absent or different, installs workspace and dashboard dependencies separately including development tools, then acquires the pinned DDS converter.
 3. It runs `npm run build:all`, prunes to production dependencies, prepares `scripts/dist/` and compiles [the installer](../../../scripts/installer.iss) with Inno Setup.
 
-Look for `scripts/dist/VoxDeorum-<version>.exe` using the current `MyAppVersion`. A local build leaves the version unchanged. The installer bundles the compiled services and Node.js. Players still need the [supported Steam DirectX 11 game](../../players/getting-started.md), build 4390913 or 26577625. Setup refuses other builds before it changes anything.
+Look for `scripts/dist/VoxDeorum-<version>.exe` using the current `MyAppVersion`. A local build leaves the version unchanged. The installer bundles the compiled services and Node.js. Players still need the [supported Steam DirectX 11 game](../../players/getting-started.md), build 4390913 or 26577625. Setup refuses other builds before it changes anything. An upgrade replaces the Community Patch folder even if a local build changed the proxy. It keeps the previous installer’s backups for changed replacements.
 
 VP64's `P64InstallCore` installs the proxy at the original DLL path, registers the fallback and records renderer settings. On update, the installer remembers whether VP64 was off and removes the old patch before reinstalling.
 

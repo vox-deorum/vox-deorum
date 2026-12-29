@@ -35,7 +35,7 @@ Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install togeth
 
 From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standalone server. The build leaves your installed game alone. Add `--release` to build the standalone Release server used by [headless games](../vox-agents/agents/strategists/game-session.md#headless-self-play) and the [Linux export](linux.md); it goes under `temp\vp64\release\bin`. A source install does not build this server. See [Building and deploying](../civ5-dll/building.md) for tool paths, output folders, Release builds and debugging.
 
-**Warning:** close Civilization V before deploying. For the first live deployment of a local build, run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation; this installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`.
+**Warning:** close Civilization V before deploying. For a VD installer copy, use `scripts\install.cmd --debug` from the repository root so the [helper record](../civ5-dll/building.md#live-deployment) stays current. For a separate stock VP64 installation, use `.\build_vd.cmd --deploy --assets` from `civ5-dll` to refresh code and assets, then `.\build_vd.cmd --deploy` for later C++ changes.
 
 ## Installing into your game
 

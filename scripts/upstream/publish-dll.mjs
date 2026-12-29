@@ -51,7 +51,7 @@ function publish(dryRun) {
   try {
     query('git', ['clone', '--shared', '--no-checkout', join(root, 'civ5-dll'), source]);
     query('git', ['-C', source, 'checkout', '--detach', commit]);
-    execFileSync('python', ['-B', 'build_vd.py', '--release', '--desktop'], {
+    execFileSync('python', ['-B', 'build_vd.py', '--release', '--bundle'], {
       cwd: source, stdio: 'inherit', env: { ...process.env, VD_BUILD_DIR: build },
     });
     const bin = join(build, 'release', 'desktop', 'bin');

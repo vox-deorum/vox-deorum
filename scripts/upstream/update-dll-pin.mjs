@@ -1,4 +1,4 @@
-/** Verify the published desktop binaries before changing the installation pin. */
+/** Verify the published desktop assets before changing the installation pin. */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -7,11 +7,12 @@ import { parseArgs } from 'node:util';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const repo = 'CIVITAS-John/vox-populi';
-/** The pin field holding each published binary's SHA-256. */
+/** The pin field holding each published asset's SHA-256. */
 export const binaries = {
   sha256: 'CvGameCore_Expansion2.dll',
   serverSha256: 'VP64Server.exe',
   compositorSha256: 'shell_composite.dll',
+  bundleSha256: 'VD64-desktop.zip',
 };
 
 /** Run a read-only Git or GitHub CLI query without a shell. */
