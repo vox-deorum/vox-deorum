@@ -12,17 +12,18 @@ Each column starts at 50. For each row, add `coefficient × (reading − 50)`, t
 
 | VP input | RISK | OCCUPATION | ATTRITION | HOLD_CITY | HOLD_GROUND |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Personality · OFFENSE | 0.1 | 0 | 0 | 0 | 0 |
-| Personality · DEFENSE | -0.1 | 0 | 0 | 0 | 0 |
-| Intent · OFFENSE | 0.1 | 0.1 | 0 | 0 | 0 |
+| Personality · OFFENSE | 0.2 | 0 | 0 | 0 | 0 |
+| Personality · DEFENSE | -0.2 | 0 | 0 | 0 | 0 |
+| Intent · OFFENSE | 0.1 | 0 | 0 | 0 | 0 |
 | Intent · DEFENSE | -0.1 | 0 | 0.1 | 0 | 0.1 |
-| Strategy · OFFENSE | 1 | 0.9 | -0.4 | 0 | -0.8 |
-| Strategy · DEFENSE | -1 | -0.8 | 0.4 | 0 | 1 |
-| Personality · EXPANSION | 0 | 0.1 | 0 | 0 | 0 |
-| Personality · HAPPINESS | 0 | -0.1 | 0 | 0 | 0 |
-| Strategy · CITY_DEFENSE | 0 | -0.2 | 0.2 | 1 | 0 |
-| Strategy · RANGED | 0 | 0 | 0.3 | 0 | 0 |
-| Personality · CITY_DEFENSE | 0 | 0 | 0 | 0.1 | 0 |
+| Strategy · OFFENSE − DEFENSE | 1 | 1 | -0.3 | -0.3 | -0.3 |
+| Personality · EXPANSION | 0 | 0.2 | 0 | 0 | 0 |
+| Personality · HAPPINESS | 0 | -0.2 | 0 | 0 | 0 |
+| Intent · EXPANSION | 0 | 0.1 | 0 | 0 | 0 |
+| Intent · HAPPINESS | 0 | -0.1 | 0 | 0 | 0 |
+| Strategy · OFFENSE | 0 | 0.1 | 0 | 0 | 0 |
+| Strategy · CITY_DEFENSE | 0 | -0.2 | 0.2 | 0.5 | 0 |
+| Personality · CITY_DEFENSE | 0 | 0 | 0 | 0.2 | 0 |
 
 ## Posture and command
 
@@ -31,13 +32,13 @@ Add the posture row in each zone before averaging by search plot count. Then add
 | Zone posture | RISK | OCCUPATION | ATTRITION | HOLD_CITY | HOLD_GROUND |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | NONE | 0 | 0 | 0 | 0 | 0 |
-| WITHDRAW | -30 | -20 | -10 | -20 | -10 |
-| ATTRITION | -15 | 0 | 15 | 0 | 0 |
+| WITHDRAW | -30 | -20 | -20 | -20 | -10 |
+| ATTRITION | -20 | -20 | 10 | 0 | 10 |
 | EXPLOIT_FLANKS | -10 | -20 | 0 | 0 | 0 |
-| STEAMROLL | 10 | 15 | 10 | 0 | -10 |
-| SURGICAL_CITY_STRIKE | 10 | 20 | -10 | 0 | -10 |
-| HEDGEHOG | -20 | -20 | 0 | 20 | -10 |
-| COUNTERATTACK | -10 | -10 | 10 | 0 | 20 |
+| STEAMROLL | 10 | 20 | 10 | 0 | -20 |
+| SURGICAL_CITY_STRIKE | 10 | 30 | -20 | 0 | -10 |
+| HEDGEHOG | -20 | -30 | 0 | 20 | -10 |
+| COUNTERATTACK | -10 | -10 | 0 | 0 | 20 |
 
 | Command kind | RISK | OCCUPATION | ATTRITION | HOLD_CITY | HOLD_GROUND |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -45,8 +46,8 @@ Add the posture row in each zone before averaging by search plot count. Then add
 | CITY_FIGHT | 0 | 0 | 0 | 0 | 0 |
 | REINFORCE | 0 | 0 | 0 | 0 | 0 |
 | OWN_CITY_FIGHT | 0 | 0 | 0 | 0 | 0 |
-| WITHDRAW | -30 | -20 | -10 | -20 | -10 |
-| ARMY_MARCH | -30 | -20 | 0 | 0 | 0 |
+| WITHDRAW | -30 | -20 | -20 | -20 | -10 |
+| ARMY_MARCH | -30 | -20 | -20 | -20 | -10 |
 
 ## Situation
 
