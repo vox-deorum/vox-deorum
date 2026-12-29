@@ -5,11 +5,21 @@
  * Provides consistent token counting across different model types without relying on API responses.
  */
 
-import { get_encoding } from 'tiktoken';
+import { get_encoding, type Tiktoken } from 'tiktoken';
 import { ModelMessage } from 'ai';
 import { createLogger } from '../../utils/logger.js';
 
 const logger = createLogger('TokenCounter');
+
+let encoder: Tiktoken | undefined;
+
+/**
+ * Return the shared encoder, built on first use. Building one loads the whole vocabulary (over
+ * 0.1 seconds, on the event loop), so one encoder serves every count and is never freed.
+ */
+function sharedEncoder(): Tiktoken {
+  return encoder ??= get_encoding('o200k_base');
+}
 
 /**
  * Count tokens in a string
@@ -20,10 +30,7 @@ export function countTokens(text: string): number {
   if (!text) return 0;
 
   try {
-    const encoder = get_encoding("o200k_base");
-    const tokens = encoder.encode(text);
-    encoder.free();
-    return tokens.length;
+    return sharedEncoder().encode(text).length;
   } catch (error) {
     logger.error(`Error counting tokens:`, error);
     // Fallback to rough estimation (1 token ≈ 4 characters)
