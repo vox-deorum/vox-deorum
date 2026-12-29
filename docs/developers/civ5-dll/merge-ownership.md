@@ -68,6 +68,7 @@ To check the pattern itself, drop `--untracked --no-exclude-standard` and put th
 
 - **Merged text:** Git can drop an import or duplicate a line outside the conflict markers. Example: `run_server.py` lost `import struct` while VP64's code still used it.
 - **Hidden files:** `.gitignore` ignores everything by default. Find new upstream files with `git status --ignored` or `git check-ignore -v <path>`, then add an exception.
+- **Simulator:** `vox-deorum-rl` matches parts of the gamecore by their exact text, `#line` numbers included. Run `python simulator/scripts/check_downstream.py` there before you commit the merge, because it only checks uncommitted changes. A passing build does not cover the functions the simulator writes by hand, such as `CvCity::setDamage` and `CvPlot::setOwner` in `simulator/src`. Compare those with the merged versions.
 - **Release pin:** `VERSION` and the checksum in `build_vd.py`, and the offsets and `VD_HEADER_SHA256` in `64bit/tools/exebuild/emit_header.py`, must match the pulled VP64 release.
 - **Saves:** Older VD builds do not need to open newer saves (owner's decision, 2026-12-29), so take upstream's save changes without adapting them for released VD builds.
 - **Multithreaded AI rows:** `build.py` already lists headers that VP64 has not shipped, and a row turns its define on once its header exists. Watch for `VP64MtAiC4.h` (tactical analysis map), `VP64MtAiC5.h` and `VP64MtAiC6.h` (pathfinding and army paths), `VP64MtAiC7a.h` (danger) and `VP64MtAiC10.h` (tactical yield).
@@ -80,8 +81,8 @@ The checkpoint in `vd-upstreams.json` moves past commits VD leaves out, so no la
 | Date | VP64 commit | Decision | Reason |
 | --- | --- | --- | --- |
 | 2026-12-29 | `e6df01a97` City at full damage resets cached reach | Added, ported to `CvDangerReachCache` in `CvCity::setDamage` | A melee unit can enter an enemy city only at full damage, so its cached reach could be wrong until the next turn. |
-| 2026-12-29 | `901148fa3` Danger map survives save and load | Deferred | The owner chose to keep VD's version. |
-| 2026-12-29 | `e0bc35529` Faster tactical target distances | Deferred | The owner chose to keep VD's version. |
+| 2026-12-29 | `901148fa3` Danger map survives save and load | Added to VD's `CvDangerPlots`, with the same saved values as VP64 | After a load, players who had yet to move forgot enemies that had just gone out of sight. |
+| 2026-12-29 | `e0bc35529` Faster tactical target distances | Dropped | VD's `FillSimplePlotDistances` already does this, and VP64's version needs the removed `VP64SpeedP3.h`. |
 | 2026-12-29 | `6a3396c63` City connections survive save and load | VP64's version, with its marker constant as an enum so it links in every build | An already released VD build can crash if it opens a newer save with recording on. The owner accepted this. |
 | 2026-12-29 | `ce79dc948`, `18697dd89`, `764ca6dff`, `230d0e2af`, `a092f928e` Block save writing | Included, off by default | Owner's choice. The "Vern's Recommended" preset in the options screen turns it on (`SaveWriteBlocks`). |
 | 2026-12-29 | `4b2f6ce03` Polar ice culling (ticket 5675) | VP64's version replaces VD's `89265c914` | It tests the exact camera view, where VD tested a looser rectangle on the ground. Frame time was not compared. |

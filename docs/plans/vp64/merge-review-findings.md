@@ -12,8 +12,8 @@ Findings come from reading code. None has been reproduced in a game. The one exc
 
 | Section | Responsible | Findings | Still undecided |
 | --- | --- | --- | --- |
-| [1](#1-caused-by-this-merge) | This merge | 7 (4 fixed) | 0 |
-| [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 2 |
+| [1](#1-caused-by-this-merge) | This merge | 8 (5 fixed) | 0 |
+| [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 0 |
 | [3a](#3a-new-in-this-pull) | VP64, new in this pull | 14 | 13 |
 | [3b](#3b-older-vp64-code) | VP64, older code | 8 | 8 |
 | [4](#4-vox-populi-vp32) | Vox Populi itself (VP32) | 6 | 5 |
@@ -37,6 +37,7 @@ VP64's change was fine in VP64 but broke something in VD, or the first merge res
 | M5 | One new VP64 test looked at a fixed place in the save, which is different in VD | Developers | Fixed | Done |
 | M6 | City connections can be out of date for part of one turn after a save goes new build, old build, new build | Almost nobody | Not changed | **Leave as is** |
 | M7 | Asking for the best settlement sites outside a game update is slower | Nobody today; VD no longer asks at such a moment | Not changed | **Leave as is** |
+| M8 | The `vox-deorum-rl` simulator no longer built against the merged DLL, and missed two of its changes | Developers who build the simulator | Fixed | Done |
 
 ### M1. New saves crashing an older VD build
 
@@ -52,7 +53,7 @@ VD builds released before this merge do not remove it. If one opens a new save w
 | New build | New build | Fine |
 | New build | Old build, recording on | Can crash |
 
-### M2 to M7
+### M2 to M8
 
 - **M2.** VP64 added a **lean Lua call**, a shorter message for simple script calls. VD's ConnectionService (the part of the DLL that talks to the bridge service) has its own Lua state and lock, and the lean call did not take that lock. `HandleLuaCallLean` in `64bit/server/src/remote/srv_remote_lua.cpp:3691` now does.
 - **M3.** `.github/workflows/build_vp.yml:40` accepted only `Release-*` tags, while the DLL also accepts `vd-x64-*`. Both now accept both.
@@ -63,6 +64,9 @@ VD builds released before this merge do not remove it. If one opens a new save w
   - **Why nobody notices:** its only caller is `mcp-server/lua/get-player-summary.lua`, which VD runs when a turn ends. That is inside a game update, so the scores are still kept. The separate live request, `getPlayerSummaries`, is now called only by tests.
   - **When it would matter:** if a new feature asks for settlement sites while a headless game is paused or a leader screen is open.
   - **Decision (2026-12-29):** leave. VP64's change also stops such a request from influencing the AI's own scores, so it is worth keeping. If a feature needs a live request later, scan the map once per request.
+- **M8.** The simulator finds one block of `CvHomelandAI::ExecuteWorkerMoves` by its exact text, `#line` numbers included, and the merge moved those numbers by two. `simulator/extract/manifest/homeland/builders.json` in `vox-deorum-rl` now has the new numbers. The simulator also writes some game functions by hand, and two of them lacked changes from the merge:
+  - `CvCity::setDamage` did not reset cached enemy reach when a city reached or left full damage, so the simulator could miss that a melee unit can now enter the city.
+  - `CvPlot::setOwner` did not update the closest city. The owner decides which city counts for a plot halfway between two (see V1), so after a citadel took such a plot, the simulator kept the old answer and the game changed it.
 
 ## 2. VD's own code and packaging
 
@@ -77,9 +81,9 @@ VD builds released before this merge do not remove it. If one opens a new save w
 | D7 | The frame probe instructions name the wrong proxy | Developers measuring slow frames | `7dab5d924`, John Chen, 2026-12-28 | One sentence | Fix in VD | **Fixed** |
 | D8 | A source download can take its version from the wrong tag | Developers building the 32-bit DLL from a ZIP | VP32 `b01e2eb86` with VD's tags | One line | Fix in VD | **Fixed** |
 | D9 | The 32-bit workflow rejects VD's network library | Developers who run it | VD change lost in the move to VP64 | One word | Fix in VD | **Fixed** |
-| D10 | The Wine build script cannot build VD | Nobody; VD uses another script | VP32 `3778fc6c8` with VD's sources | Small to medium | Leave | Open |
-| D11 | Two VP64 tactical changes left out | Nobody directly | Owner's choice | | Leave | **Deferred** |
-| D12 | A finished game loaded while paused does not report its end | Headless runs that load a renamed victory save | `e1cab1cb0`, John Chen, 2026-12-17 | Small | Leave | Open |
+| D10 | The Wine build script cannot build VD | Nobody; VD uses another script | VP32 `3778fc6c8` with VD's sources | Small to medium | Leave | **Leave as is** |
+| D11 | Two VP64 tactical changes left out | Anyone who loads a save, for one turn | Owner's choice | About 70 lines | Add the first, drop the second | **First added, second dropped** |
+| D12 | A finished game loaded while paused does not report its end | Headless runs that load a renamed victory save | `e1cab1cb0`, John Chen, 2026-12-17 | Small | Leave | **Leave as is** |
 
 ### D1. VP64's own Lua fixes missing from VD
 
@@ -146,7 +150,7 @@ Closed [PR #127](https://github.com/VoxPopuliTeam/VP64/pull/127) because VP64 [c
 - **D8.** `commit_id_archive.txt` now uses only `Release-*` and `vd-x64-*` tags for source downloads, matching the checkout build even when a `build-*` tag is closer.
 - **D9.** Restored `WS2_32.dll` to the 32-bit import list in `.github/workflows/build_vp.yml`. VD links Winsock for its optional loopback TCP connection.
 - **D10.** `build_vp_clang_wine.py:109` picks up every C++ file, including VD's 64-bit only ones, and does not link the network library. VD's guides use `build_vp_clang_sdk.py`.
-- **D11.** `901148fa3` (danger map survives a save) and `e0bc35529` (faster target distances) are recorded in the [decision log](../../developers/civ5-dll/merge-ownership.md#decision-log).
+- **D11.** `901148fa3` makes the danger map survive a save. Without it, an AI player that had yet to move when the game was loaded forgot enemies that had just gone out of sight. It is now in `gamecore/CvDangerPlots.cpp`. `e0bc35529` (faster target distances) is dropped, because VD already has its own faster version. Both are in the [decision log](../../developers/civ5-dll/merge-ownership.md#decision-log).
 - **D12.** The headless server's turn loop (`64bit/server/src/srv_main.cpp:1189`) looks for a victory only after the game has advanced. While the game is paused it never gets that far, so the end is reported only once something resumes the game. VD wrote this pause handling first. VP64 has the same code since `4b2f6ce03` (2026-12-28), so report it there if you fix it. The fix is to check for a finished game before waiting. **Leave:** `standalone-host.ts` refuses files named `-Victory.Civ5Save`, so only a renamed one gets through.
 
 ## 3. VP64

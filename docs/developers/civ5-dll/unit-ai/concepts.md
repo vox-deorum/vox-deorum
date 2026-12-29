@@ -243,7 +243,7 @@ The **danger map** (`CvDangerPlots`, one per player) records which enemies could
 
 The same plot can be safe for a tank and lethal for a worker. The map simulates known hostile movement and range, city bombardment, nearby hidden threats, and adjacent citadel damage.
 
-The map refreshes in `CvPlayer::doTurnPostDiplomacy`. It retains a surviving enemy that disappeared into fog for one turn. A dirty map rebuilds on the next player danger query during a game core update.
+The map refreshes in `CvPlayer::doTurnPostDiplomacy`. It retains a surviving enemy that disappeared into fog for one turn, also when the game is saved and loaded in between. A dirty map rebuilds on the next player danger query during a game core update.
 
 When tactical search predicts a defender retreat, it recalculates attack and capture reach from the retreat tile. Civilian danger checks use the planned occupant where available, so a retreating defender no longer occupies its original tile.
 
