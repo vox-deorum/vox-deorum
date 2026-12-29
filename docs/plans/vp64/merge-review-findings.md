@@ -13,7 +13,7 @@ Findings come from reading code. None has been reproduced in a game. The one exc
 | Section | Responsible | Findings | Still undecided |
 | --- | --- | --- | --- |
 | [1](#1-caused-by-this-merge) | This merge | 7 (4 fixed) | 0 |
-| [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 7 |
+| [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 2 |
 | [3a](#3a-new-in-this-pull) | VP64, new in this pull | 14 | 13 |
 | [3b](#3b-older-vp64-code) | VP64, older code | 8 | 8 |
 | [4](#4-vox-populi-vp32) | Vox Populi itself (VP32) | 6 | 5 |
@@ -72,11 +72,11 @@ VD builds released before this merge do not remove it. If one opens a new save w
 | D2 | GitHub release builds call themselves `No-Tag` | Developers reading crash reports | `3243ec579e`, John Chen, 2026-12-17 | One line | Fix in VD | **Fixed**, to be confirmed by the next GitHub build |
 | D3 | Recordings give the Vox Populi version as "unknown" | Anyone preparing training data | `10210f5ed`, John Chen, 2026-12-17 | Small | Fix in VD | **Fixed**, to be confirmed by a new recording |
 | D4 | "Vern's Recommended" turns on block save writing | Desktop players who confirm it | VP64 `4b2f6ce03`; VD's choice differs | One word and a test | Leave | **Leave as is** |
-| D5 | VD's PR #127 is no longer needed | VP64 maintainers | `89265c914`, John Chen, 2026-12-28 | None | Close the PR | Open |
-| D6 | VP64's hand-started x64 workflow fails in VD | A developer who starts it | VP64 `6d71d3d60` with VD `813dc3340b` | Tiny | Fix in VD (delete it) | Open |
-| D7 | The frame probe instructions name the wrong proxy | Developers measuring slow frames | `7dab5d924`, John Chen, 2026-12-28 | One sentence | Fix in VD | Open |
-| D8 | A source download can take its version from the wrong tag | Developers building from a ZIP | VP32 `b01e2eb86` with VD's tags | One line | Fix in VD | Open |
-| D9 | The 32-bit workflow rejects VD's network library | Developers who run it | VD change lost in the move to VP64 | One word | Fix in VD | Open |
+| D5 | VD's PR #127 is no longer needed | VP64 maintainers | `89265c914`, John Chen, 2026-12-28 | None | Close the PR | **Closed** |
+| D6 | VP64's hand-started x64 workflow fails in VD | A developer who starts it | VP64 `6d71d3d60` with VD `813dc3340b` | Tiny | Fix in VD (delete it) | **Removed** |
+| D7 | The frame probe instructions name the wrong proxy | Developers measuring slow frames | `7dab5d924`, John Chen, 2026-12-28 | One sentence | Fix in VD | **Fixed** |
+| D8 | A source download can take its version from the wrong tag | Developers building the 32-bit DLL from a ZIP | VP32 `b01e2eb86` with VD's tags | One line | Fix in VD | **Fixed** |
+| D9 | The 32-bit workflow rejects VD's network library | Developers who run it | VD change lost in the move to VP64 | One word | Fix in VD | **Fixed** |
 | D10 | The Wine build script cannot build VD | Nobody; VD uses another script | VP32 `3778fc6c8` with VD's sources | Small to medium | Leave | Open |
 | D11 | Two VP64 tactical changes left out | Nobody directly | Owner's choice | | Leave | **Deferred** |
 | D12 | A finished game loaded while paused does not report its end | Headless runs that load a renamed victory save | `e1cab1cb0`, John Chen, 2026-12-17 | Small | Leave | Open |
@@ -137,14 +137,14 @@ The new options screen has preset buttons. "Vern's Recommended" sets `SaveWriteB
 
 ### D5. PR #127 on VP64
 
-VD's open PR [#127](https://github.com/VoxPopuliTeam/VP64/pull/127) skips polar ice that is out of view, for issue #100. VP64's own version (`4b2f6ce03`) now does this for the main picture and the water reflection, and the merge uses it. **Suggested:** close #127 with a pointer to that commit. Other VD submissions are tracked in [candidate upstream contributions](../distribution/upstream-contribution-candidates.md).
+Closed [PR #127](https://github.com/VoxPopuliTeam/VP64/pull/127) because VP64 [commit `4b2f6ce03`](https://github.com/VoxPopuliTeam/VP64/commit/4b2f6ce037e561ac93b1ebbf6fada5c9cc9837c7) already skips offscreen polar ice in both the main view and water reflections (issue #100). VD uses that implementation. Other VD submissions are tracked in [candidate upstream contributions](../distribution/upstream-contribution-candidates.md).
 
 ### D6 to D12
 
-- **D6.** `.github/workflows/build_x64_dll.yml` builds VP64's DLL source with the build tools from the current branch. VD's `64bit/tools/x64-dll/build.py:1822` always adds VD files such as `CvTacticalInference.cpp`, which that source lacks, so compiling fails. `build_vd.yml` already builds VD. Delete the file, or make it build VD's own checkout.
-- **D7.** `64bit/shell/README.md:245` says the normal VD bundle uses VP64's stock proxy (the DLL that connects the 32-bit game to the 64-bit one). The published release bundle and a normal `scripts/install.cmd` use VD's own build. The two local ways, `build_vd.cmd --deploy` and `scripts/install.cmd --debug`, use the stock one. This matters because the slow frame probe needs VD's.
-- **D8.** `commit_id_archive.txt:1` names the nearest tag of any kind when someone builds from a ZIP. VD's repository also has 382 `build-*` tags. Use `%(describe:tags,match=Release-*,match=vd-x64-*)`.
-- **D9.** `.github/workflows/build_vp.yml:221` lists the libraries a 32-bit DLL may use. VD also needs `WS2_32.dll` for its network connection. VD's older branch had it (`d34bd746b`). The workflow runs only for `master`, `Release-*` tags or by hand, so it does not fail today.
+- **D6.** Removed `.github/workflows/build_x64_dll.yml` from VD. It paired VP64's source with VD's build tools, which require files such as `CvTacticalInference.cpp`. Use `build_vd.yml` to build VD.
+- **D7.** Corrected the slow frame instructions in `64bit/shell/README.md`. The release bundle and `scripts/install.cmd` include VD's instrumented proxy. `build_vd.cmd --deploy` and `scripts/install.cmd --debug` use VP64's stock proxy.
+- **D8.** `commit_id_archive.txt` now uses only `Release-*` and `vd-x64-*` tags for source downloads, matching the checkout build even when a `build-*` tag is closer.
+- **D9.** Restored `WS2_32.dll` to the 32-bit import list in `.github/workflows/build_vp.yml`. VD links Winsock for its optional loopback TCP connection.
 - **D10.** `build_vp_clang_wine.py:109` picks up every C++ file, including VD's 64-bit only ones, and does not link the network library. VD's guides use `build_vp_clang_sdk.py`.
 - **D11.** `901148fa3` (danger map survives a save) and `e0bc35529` (faster target distances) are recorded in the [decision log](../../developers/civ5-dll/merge-ownership.md#decision-log).
 - **D12.** The headless server's turn loop (`64bit/server/src/srv_main.cpp:1189`) looks for a victory only after the game has advanced. While the game is paused it never gets that far, so the end is reported only once something resumes the game. VD wrote this pause handling first. VP64 has the same code since `4b2f6ce03` (2026-12-28), so report it there if you fix it. The fix is to check for a finished game before waiting. **Leave:** `standalone-host.ts` refuses files named `-Victory.Civ5Save`, so only a renamed one gets through.
@@ -252,7 +252,7 @@ The fix has two parts. Swap the two return values, and apply the owner rule only
 | VP64 saves do not load in VD | Deliberate, and the [player guide](../../players/getting-started.md) says earlier saves will not load. |
 | The connection check switches off when its interval is over one second | Only test programs set such an interval. The game uses 100 ms. |
 | The two threads in V6 stop in the wrong order | The window watch already stops first. |
-| The x64 workflow in D6 cannot download its source | GitHub should provide that commit through the shared fork network. The build fails later, when compiling. |
+| The x64 workflow removed in D6 could not download its source | GitHub should provide that commit through the shared fork network. The missing VD files would cause the compile step to fail. |
 | Squads never use the code in V2 | They do, through the escort option. |
 
 ## Windows checks still to do
