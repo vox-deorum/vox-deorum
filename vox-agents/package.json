@@ -42,7 +42,7 @@
   "dependencies": {
     "acorn": "^8.15.0",
     "jsonc-parser": "^3.3.1",
-    "just-bash": "^3.6.0",
+    "just-bash": "3.6.5",
     "mustache": "^4.2.0",
     "open": "^11.0.0",
     "openai": "^6.35.0"
