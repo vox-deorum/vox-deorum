@@ -105,7 +105,8 @@
     "event": "TeamTechResearched",
     "when": [
       "event.is.techGain",
-      "event.players.some(p => p.self)"
+      "event.players.some(p => p.self)",
+      "!findEvent('GoodyHutTechResearched', e => e.turn === event.turn && e.get('player.self') && e.get('tech') === event.tech)"
     ],
     "values": {
       "tech": "event.tech",

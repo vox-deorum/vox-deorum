@@ -421,6 +421,13 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   },
   NuclearDetonation: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject, teaser: { fields: [] } },
   NaturalWonderDiscovered: { fields: ['TeamID', 'FeatureType', 'PlotX', 'PlotY', 'IsFirst'], subjects: teamSubject },
+  StealPlot: {
+    fields: ['FromPlayerID', 'ToPlayerID', 'PlotX', 'PlotY'], subjects: diplomaticEventSubjects.StealPlot,
+    requiresRecordedAccess: true
+  },
+  GoodyHutReceivedBonus: { fields: ['PlayerID', 'GoodyKey', 'PlotX', 'PlotY'], subjects: playerSubject },
+  GoodyHutTechResearched: { fields: ['PlayerID', 'TechID'], subjects: playerSubject },
+  PlayerEndOfMayaLongCount: { fields: ['PlayerID', 'OldBaktun', 'CurrentBaktun'], subjects: playerSubject },
   BarbariansCampCleared: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
   BarbariansCampFounded: { fields: ['PlotX', 'PlotY'], subjects: { playerIdFields: [] } },
   PlayerProtected: { fields: ['MajorPlayerID', 'MinorPlayerID'], subjects: diplomaticEventSubjects.PlayerProtected },
@@ -916,7 +923,9 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   if (config.requiresRecordedAccess && eventLevel !== 1 && eventLevel !== 2) return undefined;
   if ((row.Type === 'DiplomaticMissionCompleted' || row.Type === 'CityStateEmbassyEstablished') &&
     payload.PlayerID !== context.receiverPlayerID) return undefined;
-  if (row.Type === 'UnitPromoted' && payload.PlayerID !== context.receiverPlayerID) return undefined;
+  if ((row.Type === 'UnitPromoted' || row.Type === 'GoodyHutReceivedBonus' || row.Type === 'GoodyHutTechResearched' ||
+    row.Type === 'PlayerEndOfMayaLongCount') && payload.PlayerID !== context.receiverPlayerID) return undefined;
+  if (row.Type === 'GoodyHutReceivedBonus' && !resolveName(payload.GoodyKey)) return undefined;
   if (row.Type === 'UnitConverted' && (recordedBoolean(payload.IsUpgrade) !== true || hasUpgradeHook(row, context))) return undefined;
   if (row.Type === 'PlayerGifted' && subjects.find(subject => subject.field === 'GivingPlayerID')?.grade?.source !== 'party')
     return undefined;

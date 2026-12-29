@@ -80,6 +80,62 @@
     "tags": ["cities", "domestic"]
   },
   {
+    "id": "land-grab",
+    "summary": "One player took land from another. Report all plots taken from the same owner by the same player that turn together.",
+    "subject": "event",
+    "event": "StealPlot",
+    "when": [
+      "event.get('fromPlayer.name') && event.get('toPlayer.name')",
+      "event.fromPlayer.id !== event.toPlayer.id"
+    ],
+    "values": {
+      "former": "event.fromPlayer.name",
+      "formerId": "event.fromPlayer.id",
+      "claimant": "event.toPlayer.name",
+      "claimantId": "event.toPlayer.id",
+      "involved": "event.fromPlayer.self || event.toPlayer.self",
+      "transferTurn": "event.turn"
+    },
+    "group": {
+      "by": "transferTurn + '/' + formerId + '/' + claimantId",
+      "min": 1,
+      "values": { "observedTurn": "matches[0].values.transferTurn" }
+    },
+    "tier": "routine",
+    "adjust": "matches[0].values.involved ? 10 : 0",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "ancient-ruins-explored",
+    "summary": "Our explorers investigated ancient ruins. A technology discovery precedes its general reward notification.",
+    "subject": "event",
+    "event": ["GoodyHutReceivedBonus", "GoodyHutTechResearched"],
+    "when": [
+      "event.get('player.self') === true",
+      "event.type === 'GoodyHutTechResearched' ? event.get('tech') : event.get('goodyKey')",
+      "event.get('goodyKey') !== 'GOODY_TECH' || !findEvent('GoodyHutTechResearched', e => e.turn === event.turn && e.get('player.self') && e.get('tech'))"
+    ],
+    "values": {
+      "discovery": "event.get('ruinsFind') ?? null",
+      "tech": "event.get('tech') ?? null"
+    },
+    "tier": "routine",
+    "tags": ["science", "domestic"]
+  },
+  {
+    "id": "maya-long-count",
+    "summary": "Our Maya Long Count calendar advanced to the next baktun.",
+    "subject": "event",
+    "event": "PlayerEndOfMayaLongCount",
+    "when": [
+      "event.get('player.self') === true",
+      "event.get('oldBaktun') >= 0 && event.get('currentBaktun') === event.oldBaktun + 1"
+    ],
+    "values": { "baktun": "event.currentBaktun", "previous": "event.oldBaktun" },
+    "tier": "routine",
+    "tags": ["culture", "domestic"]
+  },
+  {
     "id": "natural-wonder-first-discovered",
     "summary": "Our team was the first to discover a named natural wonder.",
     "subject": "event",

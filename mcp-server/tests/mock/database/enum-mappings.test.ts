@@ -27,6 +27,7 @@ const checksums = {
   Eras: { Count: 1, Checksum: 546057196 },
   Religions: { Count: 1, Checksum: 951668533 },
   Beliefs: { Count: 2, Checksum: 178207452 },
+  GoodyHuts: tableChecksum([{ ID: 4, Type: 'GOODY_MAP' }]),
 };
 const swapped = { ...checksums, Units: { Count: 2, Checksum: 1122639766 } };
 
@@ -45,6 +46,7 @@ function seedCache(root: string, swapIds = false, legalism = 'Ceremony') {
       (${swapIds ? 5 : 6}, 'UNIT_GREAT_GENERAL', 'Great General');
     INSERT INTO Eras VALUES (3, 'ERA_RENAISSANCE', 'Renaissance Era');
     INSERT INTO Religions VALUES (2, 'RELIGION_BUDDHISM', 'Buddhism');
+    INSERT INTO GoodyHuts VALUES (4, 'GOODY_MAP', 'TXT_KEY_GOODY_MAP');
     ALTER TABLE Beliefs ADD ShortDescription TEXT;
     INSERT INTO Beliefs VALUES
       (7, 'BELIEF_GOD_OF_WAR', '+2 Faith from Barracks.', 'God of War'),
@@ -54,6 +56,7 @@ function seedCache(root: string, swapIds = false, legalism = 'Ceremony') {
     CREATE TABLE LocalizedText (Language TEXT, Tag TEXT, Text TEXT);
     INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_POLICY_LEGALISM', '${legalism}'),
       ('en_US', 'TXT_KEY_SCIENTIST', 'Great Scientist'),
+      ('de_DE', 'TXT_KEY_GOODY_MAP', 'Ihr entdeckt eine Karte!'),
       ('de_DE', 'TXT_KEY_SCIENTIST', 'Großer Wissenschaftler');
   `).close();
   return root;
@@ -110,7 +113,7 @@ describe('verified database mappings', () => {
         'BuildType', 'BuildingType', 'BuildingClass', 'ProjectType', 'SpecialistType', 'GreatWorkType',
         'BeliefType', 'GoodyType', 'BranchType', 'ResolutionType', 'UnitType', 'UnitClass', 'TechID',
         'Era', 'PolicyID', 'ResourceType', 'ReligionID', 'FeatureType', 'PromotionType', 'VictoryType',
-        'GreatPersonType', 'BeliefName', 'ReformationBelief',
+        'GreatPersonType', 'BeliefName', 'ReformationBelief', 'GoodyKey',
       ];
       await manager.initialize();
       await manager.reloadMappings(checksums, 'de_DE');
@@ -192,6 +195,14 @@ describe('verified database mappings', () => {
       expect((await client.call({ Original: true })).events).toMatchObject([
         { Type: 'GreatPersonExpended', GreatPersonType: 'Großer Wissenschaftler', UnitID: 8 },
         { Type: 'TeamSetEra', NewEra: 'Renaissance Era' },
+      ]);
+    });
+
+    it('keeps the ruins reward key alongside the localized notification', async () => {
+      await gameDatabase.reloadMappings(checksums, 'de_DE');
+      await store.storeGameEvent(1, 'GoodyHutReceivedBonus', { PlayerID: 1, UnitID: 8, GoodyType: 4, PlotX: 0, PlotY: 7 });
+      expect((await client.call({ Original: true })).events).toMatchObject([
+        { Type: 'GoodyHutReceivedBonus', GoodyType: 'Ihr entdeckt eine Karte!', GoodyKey: 'GOODY_MAP' },
       ]);
     });
 

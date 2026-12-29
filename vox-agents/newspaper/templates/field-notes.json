@@ -344,6 +344,209 @@
     ]
   },
   {
+    "id": "land-grab-account",
+    "triggers": ["land-grab"],
+    "tags": ["politics", "international"],
+    "names": ["claimant", "former"],
+    "links": [
+      { "placeholder": "claimant", "label": "{{claimant}}", "target": { "type": "civilization", "civilizationId": "{{claimantId}}" } },
+      { "placeholder": "former", "label": "{{former}}", "target": { "type": "civilization", "civilizationId": "{{formerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "land-grab-report",
+        "headline": "{{claimant}} takes land from {{former}}",
+        "body": [
+          "On {{observedTurn}}, {{claimant}} took control of {{count|plot|plots}} previously held by {{former}}. Surveyors have gone out to mark the new boundary."
+        ]
+      },
+      {
+        "id": "land-grab-gazette-notice",
+        "voice": "gazette",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "Boundary change between {{claimant}} and {{former}}",
+        "body": [
+          "The register now lists {{count|plot|plots}} under {{claimant}}. Holders of deeds bearing the seal of {{former}} are asked to bring them to the clerk for inspection."
+        ]
+      },
+      {
+        "id": "land-grab-press-anecdote",
+        "voice": "press",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "{{claimant}} gains ground at the expense of {{former}}",
+        "body": [
+          "A map seller had just hung his new edition in the window when word came that {{claimant}} had taken {{count|plot|plots}} from {{former}}. He took it down again."
+        ]
+      },
+      {
+        "id": "land-grab-crier",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{former}} loses land to {{claimant}}",
+        "body": [
+          "Hear the change at the border! As of {{observedTurn}}, {{claimant}} holds {{count|plot|plots}} that once belonged to {{former}}. Let all who travel that way take heed."
+        ]
+      },
+      {
+        "id": "land-grab-broadcast",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{claimant}} extends its border into {{former}}",
+        "body": [
+          "We have an update on the border change. Our correspondent counts {{count|plot|plots}} taken by {{claimant}} from {{former}} on {{observedTurn}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ancient-ruins-explored-account",
+    "triggers": ["ancient-ruins-explored"],
+    "tags": ["science", "domestic"],
+    "names": ["tech"],
+    "links": [
+      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } }
+    ],
+    "variants": [
+      {
+        "id": "ancient-ruins-report",
+        "when": "discovery",
+        "headline": "Explorers find {{discovery}}",
+        "body": [
+          "Our expedition made the discovery among ancient ruins on {{observedTurn}}. The party has marked the site on its map for anyone following the same trail."
+        ]
+      },
+      {
+        "id": "ancient-ruins-crier",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "discovery",
+        "headline": "Our scouts find {{discovery}} in the ruins!",
+        "body": [
+          "Gather round, {{terms.civic.people}}! A runner has come from our explorers. On {{observedTurn}} they followed an old road to the fallen walls of a settlement and made their discovery there."
+        ]
+      },
+      {
+        "id": "ancient-ruins-gazette-letter",
+        "voice": "gazette",
+        "stance": "local",
+        "genre": "letter",
+        "when": "discovery",
+        "headline": "Expedition reports {{discovery}}",
+        "body": [
+          "Editor, we nearly turned back at the first broken wall. A narrow path led us into the ruins, where we found {{discovery}}. Please give our guide a line of thanks in your paper."
+        ]
+      },
+      {
+        "id": "ancient-ruins-press-anecdote",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "when": "discovery",
+        "headline": "An extra day among the ruins pays off",
+        "body": [
+          "Our explorers put down their packs to spend one more day searching the ruins. By nightfall they had found {{discovery}}."
+        ]
+      },
+      {
+        "id": "ancient-ruins-survey",
+        "when": "!discovery && !tech",
+        "headline": "Our explorers reach ancient ruins",
+        "body": [
+          "On {{observedTurn}}, our explorers sent word of a discovery among ancient ruins. The first dispatch gives no inventory of the find."
+        ]
+      },
+      {
+        "id": "ancient-ruins-crier-notice",
+        "voice": "crier",
+        "stance": "traditional",
+        "genre": "notice",
+        "when": "!discovery && !tech",
+        "headline": "Old stones yield a new discovery",
+        "body": [
+          "Let the keepers of our records make a mark beside {{observedTurn}}. On that day our explorers brought news of a find in the ruins of an earlier age."
+        ]
+      },
+      {
+        "id": "ancient-ruins-tech",
+        "when": "tech",
+        "headline": "Ancient ruins reveal the secrets of {{tech}}",
+        "body": [
+          "Our explorers brought back enough evidence for scholars to piece together the art of {{tech}}. The discovery was recorded on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "ancient-ruins-tech-proverb",
+        "voice": "crier",
+        "stance": "traditional",
+        "genre": "proverb",
+        "when": "tech",
+        "headline": "Our explorers learn {{tech}} from the ancients",
+        "body": [
+          "A fallen wall can still teach the builder. From the ruins our explorers have brought us knowledge of {{tech}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "maya-long-count-account",
+    "triggers": ["maya-long-count"],
+    "tags": ["culture", "domestic"],
+    "variants": [
+      {
+        "id": "maya-long-count-report",
+        "headline": "The Maya Long Count reaches baktun {{baktun}}",
+        "body": [
+          "On {{observedTurn}}, our daykeepers closed the record of baktun {{previous}}. The first date of baktun {{baktun}} now heads a fresh page."
+        ]
+      },
+      {
+        "id": "maya-long-count-crier",
+        "voice": "crier",
+        "stance": "traditional",
+        "genre": "notice",
+        "headline": "Baktun {{baktun}} begins!",
+        "body": [
+          "Hear the daykeepers! Baktun {{previous}} has run its course. From this day forth, the first number of our Long Count is {{baktun}}."
+        ]
+      },
+      {
+        "id": "maya-long-count-gazette",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "A new date for the public record",
+        "body": [
+          "Our Long Count entered baktun {{baktun}} on {{observedTurn}}. Scribes copying older deeds should preserve the date on the original."
+        ]
+      },
+      {
+        "id": "maya-long-count-anecdote",
+        "voice": "press",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "Baktun {{baktun}} catches a scribe by surprise",
+        "body": [
+          "The first scribe to enter a birth in the new baktun began the date with {{previous}} out of habit. The child's grandmother caught the error. She had been waiting all night for baktun {{baktun}}."
+        ]
+      },
+      {
+        "id": "maya-long-count-editorial",
+        "voice": "pamphlet",
+        "stance": "traditional",
+        "genre": "editorial",
+        "headline": "What shall we leave to the next baktun?",
+        "body": [
+          "Our Long Count has turned from baktun {{previous}} to baktun {{baktun}}. We can still read the dates our ancestors carved in stone. Let us choose with care what we set beside our own."
+        ]
+      }
+    ]
+  },
+  {
     "id": "natural-wonder-first-discovered-account",
     "triggers": ["natural-wonder-first-discovered"],
     "tags": ["science", "domestic"],

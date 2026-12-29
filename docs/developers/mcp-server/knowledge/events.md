@@ -69,6 +69,8 @@ Each notification's `data` carries the event's payload and `Timeline`, the timel
 
 ### What event reads show
 
+**Ancient ruins.** `GoodyHutReceivedBonus` stores the localized notification in `GoodyType` and the reward's `GoodyHuts.Type` in `GoodyKey`. For example, a map always has the key `GOODY_MAP`, regardless of the game's language.
+
 **Great Person names.** `UnitCreated`, `GreatPersonExpended`, `DiplomaticMissionCompleted`, and `CityStateEmbassyEstablished` can attach a name if the owner's unit resolves to a named Great Person. Unit removal does not record a name. The Lua postprocessor saves the visibility flags already gathered from the event's plot and participants before adding the unit's own plot visibility.
 
 The two diplomatic hooks run before consuming the unit so a named Great Diplomat can appear in the acting civilization's newspaper. Both `get-events` formats strip the name and its visibility metadata.

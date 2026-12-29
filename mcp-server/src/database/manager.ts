@@ -131,6 +131,7 @@ function clearDatabaseMappings(): void {
   for (const [, mappedName] of enumMappingTables) delete enumMappings[mappedName];
   for (const alias of Object.keys(enumMappingAliases)) delete enumMappings[alias];
   delete enumMappings.BeliefName;
+  delete enumMappings.GoodyKey;
 }
 
 /** The gameplay and localization readers of one database folder, always used as a pair. */
@@ -660,6 +661,8 @@ export class DatabaseManager {
       mappings[mappedName] = await this.buildEnumMapping(readers.text, rows, language);
       if (tableName === 'Beliefs') {
         mappings.BeliefName = await this.buildEnumMapping(readers.text, rows, language, 'ShortDescription');
+      } else if (tableName === 'GoodyHuts') {
+        mappings.GoodyKey = await this.buildEnumMapping(readers.text, rows, language, 'Type');
       }
     }
 

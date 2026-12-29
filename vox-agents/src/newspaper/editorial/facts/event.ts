@@ -11,7 +11,7 @@ import { resolutionResultFacts } from './congress.js';
 import { fact, recordedFact, reference, rowSources, type FactBuildContext, type FactField, type FactObject } from './model.js';
 
 const actingPlayerFields: Readonly<Record<string, string>> = {
-  DeclareWar: 'OriginatingPlayerID', MakePeace: 'OriginatingPlayerID', DealMade: 'FromPlayerID',
+  DeclareWar: 'OriginatingPlayerID', MakePeace: 'OriginatingPlayerID', DealMade: 'FromPlayerID', StealPlot: 'ToPlayerID',
   SetAlly: 'MinorPlayerID', MinorAlliesChanged: 'MinorPlayerID', MinorFriendsChanged: 'MinorPlayerID',
   CityCaptureComplete: 'NewOwnerID', CityFlipped: 'NewOwnerID', PlayerLiberated: 'LiberatingPlayerID',
   CombatResult: 'AttackingPlayerID', UnitKilledInCombat: 'KillerPlayerID', UnitCaptured: 'NewOwnerID',
@@ -30,6 +30,21 @@ const namedPersonKinds: Readonly<Record<string, string>> = {
 /** Printable verbs for the outcomes reported by the espionage desk. */
 const spyResultWords = new Map([
   ['Detected', 'spotted'], ['Identified', 'identified'], ['Killed', 'killed'], ['KilledNotIdentified', 'killed'],
+]);
+
+/** Name the find from the recorded GoodyHuts.Type, independently of the game's language. */
+const ruinsFinds = new Map([
+  ['GOODY_GOLD', 'a hoard of ancient treasure'],
+  ['GOODY_PRODUCTION', 'a cache of supplies'],
+  ['GOODY_SCIENCE', 'artifacts that advance our research'],
+  ['GOODY_CULTURE', 'cultural artifacts'],
+  ['GOODY_LOST_PROTOTYPE', 'lost military prototypes'],
+  ['GOODY_MAP', 'a map of the surrounding country'],
+  ['GOODY_POPULATION', 'survivors seeking a new home'],
+  ['GOODY_TILES', 'a nomadic tribe willing to join us'],
+  ['GOODY_PANTHEON_FAITH', 'an ancient oracle'],
+  ['GOODY_GOLDEN_AGE', 'ancient relics'],
+  ['GOODY_PROPHET_FAITH', 'a secret religious community'],
 ]);
 
 const teamEvidenceByContext = new WeakMap<FactBuildContext, Map<number, number>>();
@@ -143,6 +158,10 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   if (access) fields.access = access;
   const namedKind = namedPersonKinds[type];
   if (fields.person && namedKind) fields.kind = fact(namedKind, sources);
+  if (type === 'GoodyHutReceivedBonus' && typeof values.GoodyKey === 'string') {
+    const find = ruinsFinds.get(values.GoodyKey);
+    if (find) fields.ruinsFind = fact(find, sources);
+  }
   if (type === 'EspionageResult' && typeof fields.spyResult?.value === 'string') {
     const word = spyResultWords.get(fields.spyResult.value);
     if (word) fields.spyResultWord = fact(word, sources);

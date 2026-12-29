@@ -25,6 +25,8 @@ flowchart TD
 | Event naming only unmet civilizations | Dropped unless it qualifies as one of the four [teasers](#anonymity-and-teasers). | Event projection |
 | Event naming no civilization, or only barbarians | Needs recorded event access of 1 or 2, for example a population change at a plot. | Event projection |
 | Barbarian camp founded | Admitted only at recorded access 2 (sight) with usable plot coordinates. The record gives coordinates without owner or city labels. | Event projection |
+| Land grab | Requires recorded event access. The paper names the former and new owners only if it knew both at the time. | Event projection |
+| Ancient ruins and Maya Long Count | Only the player's own discoveries and calendar changes reach the paper. A ruins bonus needs a recorded `GoodyKey`. | Event projection |
 | Diplomatic mission, city-state embassy, unique improvement or promotion | Only the receiver's own completions and promotions are admitted. The game catalog must identify the improvement as unique to the builder. | Event projection |
 | Unit upgrade | Outside the owner's team, at least one unit must have been seen and only units seen individually can be named. The recorder hides both units from a viewer who cannot see their carrier as the cargo link moves. Old local unit IDs do not establish identity. | [Visibility recorder](../../../../../mcp-server/lua/event-visibility.lua), event projection |
 | `PlayerGifted` | Only the giver's team can read the gift event. Other players can see a new improvement without learning who paid for it. | Visibility recorder, event projection |

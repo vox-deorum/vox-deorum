@@ -14,6 +14,38 @@ const projectedEvents = () => projectedEventsByID(db);
 /** Save the recorded-event catalog with optional overrides. */
 const saveCatalog = (overrides: Record<string, unknown> = {}) => saveGameCatalog(db, { ...recordedEventCatalog, ...overrides });
 
+describe('land grabs, ancient ruins and the Long Count', () => {
+  it('requires recorded access to a land grab and keeps an unmet owner anonymous', async () => {
+    const transfer = { FromPlayerID: 1, ToPlayerID: 0, PlotX: 0, PlotY: 7, Plot: { Owner: 'Civ1' } };
+    await event(db, 10, 8, 'StealPlot', transfer, 2);
+    await event(db, 11, 8, 'StealPlot', { ...transfer, ToPlayerID: 22 }, 0);
+    await event(db, 12, 8, 'StealPlot', { ...transfer, FromPlayerID: 2 }, 2);
+
+    const rows = await projectedEvents();
+    expect([...rows.keys()]).toEqual([10, 12]);
+    expect(rows.get(10)?.values).toEqual({ FromPlayerID: 1, ToPlayerID: 0, PlotX: 0, PlotY: 7 });
+    expect(rows.get(12)?.values.FromPlayerID).toEqual(newspaperAnonymousSubject);
+  });
+
+  it('keeps ruins rewards and calendar changes with their owner even when another player has sight', async () => {
+    for (const [id, type, payload] of [
+      [10, 'GoodyHutReceivedBonus', { GoodyKey: 'GOODY_PRODUCTION', GoodyType: 'Supplies!', UnitID: 131075, PlotX: 4, PlotY: 5 }],
+      [11, 'GoodyHutTechResearched', { TechID: 'Writing' }],
+      [12, 'PlayerEndOfMayaLongCount', { OldBaktun: 7, CurrentBaktun: 8 }],
+      [13, 'GoodyHutReceivedBonus', { GoodyType: 'Supplies!' }],
+    ] as const) {
+      await event(db, id, 8, type, { ...payload, PlayerID: 0 }, 2);
+      await event(db, id + 10, 8, type, { ...payload, PlayerID: 1 }, 2);
+    }
+
+    const rows = await projectedEvents();
+    expect([...rows.keys()]).toEqual([10, 11, 12]);
+    expect(rows.get(10)?.values).toEqual({ PlayerID: 0, GoodyKey: 'GOODY_PRODUCTION', PlotX: 4, PlotY: 5 });
+    expect(rows.get(11)?.values).toEqual({ PlayerID: 0, Tech: 'Writing' });
+    expect(rows.get(12)?.values).toEqual({ PlayerID: 0, OldBaktun: 7, CurrentBaktun: 8 });
+  });
+});
+
 describe('works, camps, city-states and wonders', () => {
   it('should name works and religions only for a civilization met on the event turn', async () => {
     await saveCatalog();

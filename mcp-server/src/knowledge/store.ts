@@ -924,6 +924,10 @@ export class KnowledgeStore {
     if (type === 'PantheonFounded' && 'BeliefType' in payload && typeof payload.BeliefType === 'number') {
       payload = { ...payload, BeliefName: payload.BeliefType };
     }
+    // GoodyType becomes a localized notification. Keep the reward key alongside it for the newspaper.
+    if (type === 'GoodyHutReceivedBonus' && 'GoodyType' in payload && typeof payload.GoodyType === 'number') {
+      payload = { ...payload, GoodyKey: payload.GoodyType };
+    }
     // Explain the enums for LLM readability
     payload = await gameDatabase.localizeObject(explainEnums(payload));
     
