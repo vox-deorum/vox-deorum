@@ -5,26 +5,22 @@
   margin-bottom: var(--vd-pad);
 }
 
-.config-card .p-card-title,
-.config-section .p-card-title {
+.config-card .p-card-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.config-card .p-card-title > .pi,
-.config-section .p-card-title > .pi {
+.config-card .p-card-title > .pi {
   color: var(--p-primary-color);
 }
 
-.config-card .p-card-subtitle,
-.config-section .p-card-subtitle {
+.config-card .p-card-subtitle {
   color: var(--p-text-muted-color);
 }
 
-.config-card .p-card-content,
-.config-section .p-card-content {
+.config-card .p-card-content {
   padding-top: 0.25rem;
 }
 
@@ -38,45 +34,45 @@
 }
 
 /* Field Layouts - Unified row styles */
-:is(.config-card, .config-section, .model-options-content) .field-row {
+:is(.config-card, .model-options-content) .field-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.5rem;
 }
 
-:is(.config-card, .config-section, .model-options-content) .field-row:last-child {
+:is(.config-card, .model-options-content) .field-row:last-child {
   margin-bottom: 0;
 }
 
-:is(.config-card, .config-section, .model-options-content) .field-row label {
+:is(.config-card, .model-options-content) .field-row label {
   min-width: 120px;
   font-weight: 700;
   color: var(--p-text-color);
 }
 
-:is(.config-card, .config-section, .model-options-content) .field-input {
+:is(.config-card, .model-options-content) .field-input {
   flex: 1;
   max-width: 300px;
 }
 
 /* Input Sizing */
-:is(.config-card, .config-section, .model-options-content) .config-name-input {
+:is(.config-card, .model-options-content) .config-name-input {
   flex: 1;
 }
 
-:is(.config-card, .config-section, .model-options-content) .agent-input {
+:is(.config-card, .model-options-content) .agent-input {
   flex: 1;
   min-width: 150px;
 }
 
-:is(.config-card, .config-section, .model-options-content) .model-dropdown,
-:is(.config-card, .config-section, .model-options-content) .provider-dropdown {
+:is(.config-card, .model-options-content) .model-dropdown,
+:is(.config-card, .model-options-content) .provider-dropdown {
   flex: 1.5;
   min-width: 200px;
 }
 
-:is(.config-card, .config-section, .model-options-content) .model-name {
+:is(.config-card, .model-options-content) .model-name {
   flex: 3;
   min-width: 200px;
 }
@@ -94,12 +90,6 @@
   min-width: 0;
 }
 
-/* Labels */
-:is(.config-card, .config-section, .model-options-content) .player-label {
-  min-width: 80px;
-  font-weight: 700;
-}
-
 /* Static label for the fixed embedder and evaluator rows, sized like the dropdowns it sits beside */
 .config-card .mapping-label {
   align-items: center;
@@ -109,19 +99,19 @@
 }
 
 /* Buttons */
-:is(.config-card, .config-section, .model-options-content) .delete-btn {
+:is(.config-card, .model-options-content) .delete-btn {
   flex-shrink: 0;
   width: 2.125rem; /* Match PrimeVue icon-only button so the delete column lines up across rows */
 }
 
 /* Checkbox Styles */
-:is(.config-card, .config-section, .model-options-content) .checkbox-wrapper {
+:is(.config-card, .model-options-content) .checkbox-wrapper {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-:is(.config-card, .config-section, .model-options-content) .checkbox-label {
+:is(.config-card, .model-options-content) .checkbox-label {
   margin: 0;
   font-weight: normal;
   color: var(--p-text-muted-color);
@@ -129,18 +119,18 @@
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-  :is(.config-card, .config-section, .model-options-content) .field-row {
+  :is(.config-card, .model-options-content) .field-row {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  :is(.config-card, .config-section, .model-options-content) .field-row label {
+  :is(.config-card, .model-options-content) .field-row label {
     min-width: unset;
   }
 
-  :is(.config-card, .config-section, .model-options-content) .field-input,
-  :is(.config-card, .config-section, .model-options-content) .model-dropdown,
-  :is(.config-card, .config-section, .model-options-content) .provider-dropdown {
+  :is(.config-card, .model-options-content) .field-input,
+  :is(.config-card, .model-options-content) .model-dropdown,
+  :is(.config-card, .model-options-content) .provider-dropdown {
     max-width: 100%;
     width: 100%;
   }
@@ -159,19 +149,28 @@
 .setup-wizard-dialog {
   width: min(48rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
+  position: relative;
 }
 
 .model-discovery-dialog {
   width: min(40rem, calc(100vw - 2rem));
 }
 
+/* The wizards have no title bar. The close button floats beside the step's heading. */
 .setup-wizard-dialog .p-dialog-header {
-  align-items: flex-start;
-  border-bottom: 1px solid var(--p-content-border-color);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 0.875rem;
+}
+
+.setup-wizard-dialog .p-dialog-close-button {
+  background: var(--p-dialog-background);
 }
 
 .setup-wizard-dialog .p-dialog-content {
-  padding-top: 1rem;
+  padding-top: 1.25rem;
 }
 
 .setup-wizard-dialog .p-dialog-footer {
@@ -186,65 +185,6 @@
 .setup-wizard-dialog h3,
 .setup-wizard-dialog p {
   margin-top: 0;
-}
-
-/* Numbered steps joined by a line, with the current one filled. */
-.setup-wizard-progress {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  color: var(--p-text-muted-color);
-  font-size: var(--vd-font-size-small);
-  line-height: 1.2;
-  text-align: center;
-}
-
-.setup-wizard-progress > span {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.setup-wizard-progress > span + span::before {
-  content: '';
-  position: absolute;
-  top: 0.875rem;
-  right: calc(50% + 1.25rem);
-  left: calc(-50% + 1.25rem);
-  height: 1px;
-  background: var(--vd-control-line);
-}
-
-.setup-wizard-progress b {
-  display: grid;
-  place-items: center;
-  width: 1.8125rem;
-  height: 1.8125rem;
-  border: 1px solid var(--vd-control-line);
-  border-radius: 50%;
-  font-size: var(--vd-font-size);
-  font-weight: 400;
-}
-
-.setup-wizard-progress small {
-  font-size: inherit;
-  font-weight: 400;
-}
-
-.setup-wizard-progress > span[aria-current='step'] {
-  color: var(--p-text-color);
-  font-weight: 700;
-}
-
-.setup-wizard-progress > span[aria-current='step'] b {
-  border-color: var(--vd-main-line);
-  background: var(--vd-main);
-  color: var(--vd-main-text);
-  font-weight: 700;
 }
 
 .setup-wizard-step,
@@ -268,6 +208,10 @@
 
 .setup-wizard-heading {
   gap: 0.35rem;
+}
+
+.setup-wizard-dialog .setup-wizard-heading {
+  padding-right: 2.5rem;
 }
 
 .setup-wizard-heading :is(h2, h3) {
@@ -332,12 +276,6 @@
 
 .setup-wizard-choice > label {
   cursor: pointer;
-}
-
-.setup-wizard-choice-title {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
 }
 
 .setup-wizard-choice input,
@@ -577,15 +515,6 @@
 }
 
 /* Launch dialog: the wizard frame around a feature list and one question */
-.launch-brand {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.6875rem;
-  color: var(--p-primary-color);
-  font: 600 1.5rem/1 var(--vd-font-title);
-}
-
 .launch-steps {
   display: grid;
 }
@@ -665,15 +594,6 @@
 }
 
 @media (max-width: 640px) {
-  /* Six labels do not fit, so only the current step shows its name. The rest stay readable to assistive technology. */
-  .setup-wizard-progress > span:not([aria-current='step']) {
-    font-size: 0;
-  }
-
-  .setup-wizard-progress > span[aria-current='step'] {
-    white-space: nowrap;
-  }
-
   .setup-tier-cards {
     grid-template-columns: 1fr;
   }

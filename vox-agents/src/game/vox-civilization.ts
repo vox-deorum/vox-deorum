@@ -528,6 +528,11 @@ export class VoxCivilization {
     return this.boundImageName ?? resolveCiv5Executable(this.useDX11);
   }
 
+  /** Whether Civilization V is open now, whoever started it. */
+  async isOpen(): Promise<boolean> {
+    return await this.findGameProcess() !== null;
+  }
+
   /** Whether the last startGame bound to an already running game instead of launching one. */
   isAttached(): boolean {
     return this.attached;

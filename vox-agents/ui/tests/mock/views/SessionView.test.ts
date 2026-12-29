@@ -1,39 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, ref } from 'vue';
-import type { AgentInfo, SessionConfigEntry } from '@/utils/types';
-import { ButtonStub, InputTextStub } from '../../helpers/stubs.js';
+import SessionView from '@/views/SessionView.vue';
+import type { SessionConfigEntry } from '@/utils/types';
+import { ButtonStub } from '../../helpers/stubs.js';
 
-let SessionView: typeof import('@/views/SessionView.vue').default;
-
-const { api, routerPush, routerReplace, route, store, confirm, toast } = vi.hoisted(() => ({
+const { api, routerPush, routerReplace, route, store, confirm, toast, focusCreate } = vi.hoisted(() => ({
   api: {
-    checkSetupStatus: vi.fn(),
-    getSessionConfigs: vi.fn(),
-    getAgents: vi.fn(),
-    getPacingInterruptions: vi.fn(),
-    startSession: vi.fn(),
-    saveSessionConfig: vi.fn(),
-    deleteSessionConfig: vi.fn(),
+    checkSetupStatus: vi.fn(), getSessionConfigs: vi.fn(), getAgents: vi.fn(), getConfigModels: vi.fn(),
+    startSession: vi.fn(), deleteSessionConfig: vi.fn(),
   },
   routerPush: vi.fn(),
   routerReplace: vi.fn(),
-  route: { query: { setup: 'llm' as string | undefined } },
+  route: { query: {} as Record<string, string> },
   store: { fetchFreshSessionStatus: vi.fn(), startSessionPolling: vi.fn() },
   confirm: { require: vi.fn() },
   toast: { add: vi.fn() },
+  focusCreate: vi.fn(),
 }));
 
-vi.mock('@/api/client', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/api/client')>()),
-  api,
-}));
-
+vi.mock('@/api/client', () => ({ api }));
 vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => ({ push: routerPush, replace: routerReplace }),
 }));
-
 vi.mock('@/stores/session', () => ({
   sessionStatus: ref({ active: false }),
   loading: ref(false),
@@ -44,284 +34,235 @@ vi.mock('@/stores/session', () => ({
   resumeSession: vi.fn(),
   startSessionPolling: store.startSessionPolling,
 }));
-
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => confirm }));
 vi.mock('primevue/usetoast', () => ({ useToast: () => toast }));
 
-const SessionConfigListStub = defineComponent({
-  name: 'SessionConfigList',
-  props: ['configs', 'agents', 'globalLlms', 'highlightedConfigName', 'startingSession'],
-  emits: ['create', 'advancedCreate', 'start', 'edit', 'duplicate', 'delete'],
-  template: '<div class="config-list-stub" />',
+const SetupListStub = defineComponent({
+  name: 'SetupList', props: ['setups', 'loading', 'error', 'busy'],
+  emits: ['create', 'start', 'edit', 'duplicate', 'delete'],
+  setup: (_props, { expose }) => expose({ focusCreate }),
+  template: '<div />',
 });
-
-const GameSetupWizardStub = defineComponent({
-  name: 'GameSetupWizard',
-  props: ['visible', 'playStyle', 'agents', 'agentsLoading', 'agentsError', 'globalLlms', 'existingConfigNames'],
-  emits: ['update:visible', 'saved', 'retryAgents', 'advanced'],
-  template: '<div class="game-wizard-stub" />',
+const SetupEditorStub = defineComponent({
+  name: 'SetupEditor', props: ['visible', 'setup', 'editing', 'otherNames', 'choices'],
+  emits: ['update:visible', 'saved'], template: '<div />',
 });
-
 const LaunchDialogStub = defineComponent({
-  name: 'LaunchDialog',
-  props: ['visible', 'lastStyle'],
-  emits: ['update:visible', 'choose'],
-  template: '<div class="launch-stub" />',
+  name: 'LaunchDialog', props: ['visible', 'step', 'lastStyle', 'leaders', 'choices'],
+  emits: ['update:visible', 'update:step', 'choose', 'setUp'], template: '<div />',
 });
 
-const GameModeDialogStub = defineComponent({
-  name: 'GameModeDialog',
-  props: ['visible', 'loading'],
-  emits: ['update:visible', 'select'],
-  template: '<div class="game-mode-stub" />',
-});
-
-/** Builds a fresh saved configuration entry so no case can change another's input. */
-function makeConfig(name = 'starter'): SessionConfigEntry {
+/** Build a saved setup whose rivals have the given strategist. */
+function entry(name = 'starter', strategist = 'simple-strategist'): SessionConfigEntry {
   return {
-    name,
-    filename: `${name}.json`,
-    updatedAt: '2026-08-01T12:00:00.000Z',
-    type: 'strategist',
-    autoPlay: false,
-    llmPlayers: { 1: { strategist: 'simple-strategist' } },
+    name, filename: `${name}.json`, updatedAt: '2026-08-01T12:00:00.000Z', type: 'strategist', autoPlay: false,
+    llmPlayers: { 1: { strategist } },
   };
 }
 
-/** Builds a fresh agent catalogue. */
-function makeAgents(): AgentInfo[] {
-  return [{
-    name: 'simple-strategist',
-    displayName: 'Simple LLM Strategist',
-    description: 'A direct strategist',
-    tags: ['strategist'],
-    modelSize: 'default',
-    offeredInSetup: true,
-  }];
-}
+const leaders = { count: 5, options: { model: 'openai/a', style: 'simple-strategist', everyTurns: 5, interruption: 'none' } };
 
-/** Mount the view with the real advanced editor and event-capable stubs for the other session children. */
-function mountView() {
-  return mount(SessionView, {
+/** Mount the page at an address. */
+async function open(query: Record<string, string> = {}) {
+  route.query = query;
+  const wrapper = mount(SessionView, {
     global: {
       stubs: {
-        ActiveSessionPanel: true,
-        PlayersSummaryDialog: true,
-        SessionConfigList: SessionConfigListStub,
-        GameSetupWizard: GameSetupWizardStub,
-        LaunchDialog: LaunchDialogStub,
-        GameModeDialog: GameModeDialogStub,
-        Message: { template: '<div class="message-stub"><slot /></div>' },
-        Dialog: { props: ['visible'], template: '<div v-if="visible" class="config-dialog"><slot /><slot name="footer" /></div>' },
-        Card: { template: '<div><slot name="content" /></div>' },
-        Button: ButtonStub,
-        InputText: InputTextStub,
-        Textarea: true,
-        Checkbox: true,
-        SessionRunControls: true,
-        PlayerConfigEditor: true,
+        ActiveSessionPanel: true, PlayersSummaryDialog: true, SetupList: SetupListStub, SetupEditor: SetupEditorStub,
+        LaunchDialog: LaunchDialogStub, Message: true, Button: ButtonStub,
       },
     },
   });
+  await flushPromises();
+  return {
+    wrapper,
+    launch: wrapper.getComponent(LaunchDialogStub),
+    list: wrapper.getComponent(SetupListStub),
+    editor: () => wrapper.findComponent(SetupEditorStub),
+    click: async (label: string) => {
+      await wrapper.findAll('button').find(button => button.text() === label)!.trigger('click');
+      await flushPromises();
+    },
+  };
 }
 
-/** Clicks Save in the open advanced editor. */
-async function saveEditor(wrapper: ReturnType<typeof mount>): Promise<void> {
-  const saveButton = wrapper.get('.config-dialog').findAll('button').find(button => button.text() === 'Save');
-  if (!saveButton) throw new Error('Missing Save button.');
-  await saveButton.trigger('click');
+/** Send an event from a child and let the page react. */
+async function send(child: { vm: { $emit: (event: string, ...args: unknown[]) => void } }, event: string, ...args: unknown[]) {
+  child.vm.$emit(event, ...args);
   await flushPromises();
 }
 
-/** Reports whether any toast was an error. */
-function errorToastShown(): boolean {
-  return toast.add.mock.calls.some(([message]) => message.severity === 'error');
-}
-
 describe('SessionView', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.resetAllMocks();
-    // Reload the component so each case gets a fresh catalogue cache.
-    vi.resetModules();
-    SessionView = (await import('@/views/SessionView.vue')).default;
     localStorage.clear();
-    route.query = { setup: undefined };
-    api.checkSetupStatus.mockResolvedValue({ configured: true });
     store.startSessionPolling.mockReturnValue(() => undefined);
-    store.fetchFreshSessionStatus.mockResolvedValue(undefined);
-    api.getSessionConfigs.mockResolvedValue({ configs: [makeConfig()], globalLlms: { default: 'openai/gpt-5-mini' } });
-    api.getAgents.mockResolvedValue({ agents: makeAgents() });
-    api.getPacingInterruptions.mockResolvedValue({ interruptions: [] });
+    store.fetchFreshSessionStatus.mockResolvedValue({ active: true });
+    api.checkSetupStatus.mockResolvedValue({ configured: true });
+    api.getSessionConfigs.mockResolvedValue({ configs: [entry()], globalLlms: {} });
+    api.getAgents.mockResolvedValue({ agents: [] });
+    api.getConfigModels.mockResolvedValue({ models: [], failures: [] });
+    api.startSession.mockResolvedValue({});
+    api.deleteSessionConfig.mockResolvedValue({});
   });
 
-  it('opens the launch dialog only when launched, and with the last choice the next time', async () => {
-    const opened = mountView();
-    await flushPromises();
-    expect(opened.findComponent(LaunchDialogStub).props('visible')).toBe(false);
+  it('opens the launch dialog only at launch, on the welcome first and on the last choice later', async () => {
+    expect((await open()).launch.props('visible')).toBe(false);
 
-    route.query = { setup: 'launch' };
-    const first = mountView();
-    await flushPromises();
-    expect(first.findComponent(LaunchDialogStub).props()).toMatchObject({ visible: true, lastStyle: null });
+    const first = await open({ setup: 'launch' });
+    expect(first.launch.props()).toMatchObject({ visible: true, step: 'about', lastStyle: null });
     expect(routerReplace).toHaveBeenCalledWith({ query: {} });
-    first.findComponent(LaunchDialogStub).vm.$emit('choose', 'diplomats');
-    await flushPromises();
+    await send(first.launch, 'choose', 'vp');
 
-    expect(mountView().findComponent(LaunchDialogStub).props()).toMatchObject({ visible: true, lastStyle: 'diplomats' });
+    expect((await open({ setup: 'launch' })).launch.props()).toMatchObject({ visible: true, step: 'choice', lastStyle: 'vp' });
   });
 
   it.each([
-    { label: 'connects a model first for LLM leaders', style: 'llm', configured: false, saved: [], push: '/config?setup=llm', setup: false },
-    { label: 'connects a model first for LLM diplomats', style: 'diplomats', configured: false, saved: [], push: '/config?setup=diplomats', setup: false },
-    { label: 'needs no model for Vox Populi leaders', style: 'vp', configured: false, saved: [], push: null, setup: true },
-    { label: 'sets up a game when a connected player has none', style: 'llm', configured: true, saved: [], push: null, setup: true },
-    { label: 'stays on saved games that fit the choice', style: 'llm', configured: true, saved: [makeConfig()], push: null, setup: false },
-    { label: 'sets up a game when the saved ones have other leaders', style: 'vp', configured: true, saved: [makeConfig()], push: null, setup: true },
-  ])('$label', async ({ style, configured, saved, push, setup }) => {
-    route.query = { setup: 'launch' };
-    api.checkSetupStatus.mockResolvedValue({ configured });
-    api.getSessionConfigs.mockResolvedValue({ configs: saved, globalLlms: {} });
-    const wrapper = mountView();
-    wrapper.findComponent(LaunchDialogStub).vm.$emit('choose', style);
-    await flushPromises();
-
-    expect(routerPush.mock.calls).toEqual(push ? [[push]] : []);
-    expect(wrapper.findComponent(GameSetupWizardStub).props('visible')).toBe(setup);
-    if (setup) expect(wrapper.findComponent(GameSetupWizardStub).props('playStyle')).toBe(style);
+    ['diplomats', [{ strategist: 'none-strategist' }]],
+    ['vp', []],
+  ])('opens Civ V right away for %s', async (style, players) => {
+    const { launch } = await open({ setup: 'launch' });
+    await send(launch, 'choose', style);
+    const [config, mode] = api.startSession.mock.calls[0]!;
+    expect(mode).toBe('wait');
+    expect(config.name).toBe('');
+    expect(Object.values(config.llmPlayers)).toEqual(players);
+    expect(launch.props('visible')).toBe(false);
   });
 
-  it('opens agentic game setup from the model setup handoff and clears the trigger', async () => {
-    route.query = { setup: 'llm' };
-    const wrapper = mountView();
-    await flushPromises();
-
-    expect(wrapper.findComponent(GameSetupWizardStub).props()).toMatchObject({ visible: true, playStyle: 'llm' });
-    expect(routerReplace).toHaveBeenCalledWith({ query: {} });
+  it.each(['llm', 'diplomats'])('connects an AI first for %s when none is connected', async style => {
+    api.checkSetupStatus.mockResolvedValue({ configured: false });
+    const { launch } = await open({ setup: 'launch' });
+    await send(launch, 'choose', style);
+    expect(routerPush.mock.calls).toEqual([[`/config?setup=${style}`]]);
+    expect(launch.props('visible')).toBe(false);
+    expect(api.startSession).not.toHaveBeenCalled();
   });
 
-  it('opens Vox Populi setup once from the skipped-model handoff, clears the trigger and keeps saved choices', async () => {
-    route.query = { setup: 'vp' };
-    const wrapper = mountView();
-    await flushPromises();
-    const wizard = wrapper.findComponent(GameSetupWizardStub);
-
-    expect(wizard.props()).toMatchObject({ visible: true, playStyle: 'vp', existingConfigNames: ['starter'], agents: makeAgents() });
-    expect(routerReplace).toHaveBeenCalledWith({ query: {} });
-    expect(wrapper.findComponent(SessionConfigListStub).props()).toMatchObject({ configs: [makeConfig()], globalLlms: { default: 'openai/gpt-5-mini' } });
-
-    wizard.vm.$emit('update:visible', false);
-    wrapper.findComponent(SessionConfigListStub).vm.$emit('create');
-    await flushPromises();
-    expect(wizard.props()).toMatchObject({ visible: true, playStyle: null });
+  it('never asks for an AI for Vox Populi leaders', async () => {
+    api.checkSetupStatus.mockResolvedValue({ configured: false });
+    await send((await open({ setup: 'launch' })).launch, 'choose', 'vp');
+    expect(routerPush).not.toHaveBeenCalled();
+    expect(api.startSession).toHaveBeenCalled();
   });
 
-  it('shows a saved wizard config from the reloaded list, then launches it and refreshes status after the start resolves', async () => {
-    const wrapper = mountView();
-    await flushPromises();
-    const { filename: _filename, updatedAt: _updatedAt, ...plainConfig } = makeConfig('new-game');
-    api.getSessionConfigs.mockResolvedValue({ configs: [makeConfig(), makeConfig('new-game')], globalLlms: {} });
+  it('asks how many LLM leaders, opens Civ V with them and remembers them', async () => {
+    const { launch } = await open({ setup: 'launch' });
+    await send(launch, 'choose', 'llm');
+    expect(launch.props()).toMatchObject({ visible: true, step: 'leaders' });
 
-    await wrapper.findComponent(GameSetupWizardStub).vm.$emit('saved', plainConfig, true);
-    await flushPromises();
+    await send(launch, 'setUp', 'civ', leaders);
+    const [config, mode] = api.startSession.mock.calls[0]!;
+    expect(mode).toBe('wait');
+    expect(Object.keys(config.llmPlayers)).toHaveLength(5);
+    expect((await open()).launch.props('leaders')).toEqual(leaders);
+  });
 
-    const list = wrapper.findComponent(SessionConfigListStub);
-    expect(list.props('configs').map((entry: SessionConfigEntry) => entry.name)).toEqual(['starter', 'new-game']);
-    expect(list.props('highlightedConfigName')).toBe('new-game');
-    expect(wrapper.findComponent(GameModeDialogStub).props('visible')).toBe(true);
+  it('continues where the player was after connecting an AI', async () => {
+    expect((await open({ setup: 'llm' })).launch.props()).toMatchObject({ visible: true, step: 'leaders' });
+    expect(api.startSession).not.toHaveBeenCalled();
+    await open({ setup: 'diplomats' });
+    expect(api.startSession.mock.calls[0]![1]).toBe('wait');
+    expect(routerReplace).toHaveBeenLastCalledWith({ query: {} });
+  });
 
-    let finishStart!: () => void;
-    api.startSession.mockReturnValue(new Promise<void>(resolve => { finishStart = resolve; }));
-    await wrapper.findComponent(GameModeDialogStub).vm.$emit('select', 'load');
-    await flushPromises();
-    expect(api.startSession).toHaveBeenCalledWith(plainConfig, 'load');
-    expect(store.fetchFreshSessionStatus).not.toHaveBeenCalled();
+  it('leads to the saved setups, or to a new one with the chosen leaders when there are none', async () => {
+    const some = await open({ setup: 'llm' });
+    await send(some.launch, 'setUp', 'vd', leaders);
+    expect(focusCreate).toHaveBeenCalled();
+    expect(some.editor().exists()).toBe(false);
 
-    finishStart();
-    await flushPromises();
+    api.getSessionConfigs.mockResolvedValue({ configs: [], globalLlms: {} });
+    const none = await open({ setup: 'llm' });
+    await send(none.launch, 'setUp', 'vd', leaders);
+    expect(none.editor().props()).toMatchObject({ visible: true, editing: false });
+    expect(Object.values(none.editor().props('setup').llmPlayers).filter(player => (player as { strategist: string }).strategist === 'simple-strategist')).toHaveLength(5);
+    expect(api.startSession).not.toHaveBeenCalled();
+  });
+
+  it('opens Civ V to load a game with the leaders the player chose last', async () => {
+    await (await open()).click('Load a game');
+    expect(api.startSession.mock.calls[0]).toMatchObject([{ name: '', llmPlayers: {} }, 'wait']);
+
+    localStorage.setItem('playStyle', 'llm');
+    await (await open()).click('Load a game');
+    expect(Object.keys(api.startSession.mock.calls[1]![0].llmPlayers)).toHaveLength(3);
+  });
+
+  it('starts a new game from a setup, without what the list added to it', async () => {
+    const { list } = await open();
+    await send(list, 'start', { ...entry(), lastPlayed: '2026-08-02T12:00:00.000Z' });
+    const { filename: _filename, updatedAt: _updatedAt, ...plain } = entry();
+    expect(api.startSession).toHaveBeenCalledWith(plain, 'start');
     expect(store.fetchFreshSessionStatus).toHaveBeenCalled();
-    expect(errorToastShown()).toBe(false);
   });
 
-  it('shows a failed launch and lets the list start again', async () => {
-    api.startSession.mockRejectedValue(new Error('game is not running'));
-    const wrapper = mountView();
-    await flushPromises();
+  it('connects an AI before it starts a setup with LLM leaders, and not for Vox Populi leaders', async () => {
+    api.checkSetupStatus.mockResolvedValue({ configured: false });
+    const { list } = await open();
+    await send(list, 'start', entry());
+    expect(routerPush).toHaveBeenCalledWith('/config?setup=llm&start=starter');
+    expect(api.startSession).not.toHaveBeenCalled();
+    await send(list, 'start', entry('built-in', 'none-strategist'));
+    expect(api.startSession).toHaveBeenCalled();
+  });
 
-    await wrapper.findComponent(SessionConfigListStub).vm.$emit('start', makeConfig());
-    await wrapper.findComponent(GameModeDialogStub).vm.$emit('select', 'start');
-    await flushPromises();
+  it('goes on with the setup or the saved game the player was starting before connecting an AI', async () => {
+    localStorage.setItem('playStyle', 'vp');
+    const { launch } = await open({ setup: 'llm', start: 'starter' });
+    expect(api.startSession).toHaveBeenCalledWith(expect.objectContaining({ name: 'starter' }), 'start');
+    expect(launch.props('visible')).toBe(false);
+    expect(routerReplace).toHaveBeenCalledWith({ query: {} });
+    expect(localStorage.getItem('playStyle')).toBe('vp');
 
-    expect(errorToastShown()).toBe(true);
+    expect((await open({ setup: 'llm', start: '' })).launch.props('visible')).toBe(false);
+    expect(api.startSession).toHaveBeenLastCalledWith(expect.objectContaining({ name: '' }), 'wait');
+  });
+
+  it('does not announce a game that already failed to start', async () => {
+    store.fetchFreshSessionStatus.mockResolvedValue({ active: false, failure: 'no such model' });
+    await send((await open()).list, 'start', entry());
+    expect(toast.add).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed start and lets the player try again', async () => {
+    api.startSession.mockRejectedValue(new Error('game is not installed'));
+    const { list } = await open();
+    await send(list, 'start', entry());
+    expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: 'game is not installed' }));
     expect(store.fetchFreshSessionStatus).not.toHaveBeenCalled();
-    expect(wrapper.findComponent(SessionConfigListStub).props('startingSession')).toBe(false);
+    expect(list.props('busy')).toBe(false);
   });
 
-  it('deletes the selected saved file after confirmation', async () => {
-    api.deleteSessionConfig.mockResolvedValue({});
-    api.getSessionConfigs.mockResolvedValue({ configs: [makeConfig(), { ...makeConfig('My game!'), filename: 'My game_.json' }], globalLlms: {} });
-    const wrapper = mountView();
-    await flushPromises();
+  it('edits a setup under its own name and copies one under a free name', async () => {
+    api.getSessionConfigs.mockResolvedValue({ configs: [entry(), entry('starter copy')], globalLlms: {} });
+    const { list, editor } = await open();
+    await send(list, 'edit', { ...entry(), lastPlayed: '2026-08-02T12:00:00.000Z' });
+    expect(editor().props()).toMatchObject({ visible: true, editing: true, otherNames: ['starter copy'] });
+    expect(editor().props('setup')).not.toHaveProperty('lastPlayed');
 
-    await wrapper.findComponent(SessionConfigListStub).vm.$emit('delete', { ...makeConfig('My game!'), filename: 'My game_.json' });
+    await send(list, 'duplicate', { ...entry(), formerNames: ['old'], lastPlayed: '2026-08-02T12:00:00.000Z' });
+    expect(editor().props()).toMatchObject({ editing: false, setup: { name: 'starter copy 2' }, otherNames: ['starter', 'starter copy'] });
+    // Games played under an older name belong to the first setup.
+    expect(editor().props('setup')).not.toHaveProperty('formerNames');
+  });
+
+  it('lists a saved setup and starts it only when asked', async () => {
+    const { list, editor } = await open();
+    await send(list, 'create');
+    api.getSessionConfigs.mockResolvedValue({ configs: [entry(), entry('new')], globalLlms: {} });
+    await send(editor(), 'saved', entry('new'), false);
+    expect(list.props('setups').map((setup: SessionConfigEntry) => setup.name)).toEqual(['starter', 'new']);
+    expect(api.startSession).not.toHaveBeenCalled();
+    await send(editor(), 'saved', entry('new'), true);
+    expect(api.startSession).toHaveBeenCalledWith(expect.objectContaining({ name: 'new' }), 'start');
+  });
+
+  it('deletes a setup only after the player confirms', async () => {
+    const { list } = await open();
+    await send(list, 'delete', { ...entry('My game!'), filename: 'My game_.json' });
     expect(api.deleteSessionConfig).not.toHaveBeenCalled();
-    await confirm.require.mock.calls[0]?.[0].accept();
-    await flushPromises();
-
+    await confirm.require.mock.calls[0]![0].accept();
     expect(api.deleteSessionConfig).toHaveBeenCalledWith('My game_.json');
-  });
-
-  it('keeps saved configurations usable, retries the agent catalogue and falls back to the advanced editor', async () => {
-    api.getAgents
-      .mockRejectedValueOnce(new Error('catalogue unavailable'))
-      .mockResolvedValueOnce({ agents: makeAgents() });
-    const wrapper = mountView();
-    await flushPromises();
-    const wizard = wrapper.findComponent(GameSetupWizardStub);
-
-    expect(wrapper.findComponent(SessionConfigListStub).props('configs')).toEqual([makeConfig()]);
-    expect(wrapper.find('.message-stub').text()).toContain('catalogue unavailable');
-    expect(wizard.props('agentsError')).toContain('catalogue unavailable');
-    await wizard.vm.$emit('retryAgents');
-    await flushPromises();
-    expect(wizard.props()).toMatchObject({ agents: makeAgents(), agentsError: null });
-    expect(wrapper.find('.message-stub').exists()).toBe(false);
-
-    await wizard.vm.$emit('advanced');
-    await flushPromises();
-    expect(wizard.props('visible')).toBe(false);
-    expect(wrapper.find('.config-dialog').exists()).toBe(true);
-  });
-
-  it('saves a duplicate through the editor under a unique copy name without renaming the original', async () => {
-    api.getSessionConfigs.mockResolvedValue({ configs: [makeConfig(), makeConfig('starter-copy')], globalLlms: {} });
-    api.saveSessionConfig.mockResolvedValue({});
-    const original = makeConfig();
-    const wrapper = mountView();
-    await flushPromises();
-
-    await wrapper.findComponent(SessionConfigListStub).vm.$emit('duplicate', original);
-    await flushPromises();
-    expect((wrapper.get('#configName').element as HTMLInputElement).value).toBe('starter-copy-2');
-    await saveEditor(wrapper);
-
-    expect(api.saveSessionConfig).toHaveBeenCalledWith('starter-copy-2', {
-      name: 'starter-copy-2', type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist: 'simple-strategist' } },
-    });
-    expect(original.name).toBe('starter');
-    expect(wrapper.find('.config-dialog').exists()).toBe(false);
-  });
-
-  it('keeps the advanced editor open and shows the failure when a save is rejected', async () => {
-    api.saveSessionConfig.mockRejectedValue(new Error('disk full'));
-    const wrapper = mountView();
-    await flushPromises();
-
-    await wrapper.findComponent(SessionConfigListStub).vm.$emit('edit', makeConfig());
-    await flushPromises();
-    await saveEditor(wrapper);
-
-    expect(api.saveSessionConfig).toHaveBeenCalled();
-    expect(errorToastShown()).toBe(true);
-    expect(wrapper.find('.config-dialog').exists()).toBe(true);
   });
 });

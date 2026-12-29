@@ -16,12 +16,12 @@ import { Model, SessionConfig, StrategistSessionConfig } from '../../types/confi
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../http-utils.js';
-import { config, getConfigsDir } from '../../agents/config/load.js';
-import fs from 'fs/promises';
-import path from 'path';
+import { config } from '../../agents/config/load.js';
+import { voxCivilization } from '../../game/vox-civilization.js';
+import { listMaps } from '../../game/map-options.js';
+import { cleanSessionConfig, deleteSetup, isSameSetup, loadSetups, savedSetups, saveSetup, SetupError } from '../../strategist/session/setups.js';
 import type {
   SessionStatusResponse,
-  SessionConfigEntry,
   SessionConfigsResponse,
   StartSessionRequest,
   StartSessionResponse,
@@ -33,14 +33,13 @@ import type {
   ResumeSessionResponse,
   PlayersSummaryResponse,
   ErrorResponse,
-  PlayersReport
+  PlayersReport,
+  MapOptionsResponse
 } from '../../types/api.js';
 import { mcpClient } from '../../agents/mcp/mcp-client.js';
 import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
 
 const logger = createLogger('webui:session-routes');
-
-type SessionConfigPayload = SessionConfig & Partial<Pick<SessionConfigEntry, 'filename' | 'updatedAt'>>;
 
 /** Returns global LLM definitions stripped to the fields needed for model display and resolution. */
 function sanitizedGlobalLlms(): Record<string, Model | string> {
@@ -52,24 +51,31 @@ function sanitizedGlobalLlms(): Record<string, Model | string> {
   ]));
 }
 
-/** Removes launch-time and API-only fields before a config is run or persisted. */
-function cleanSessionConfig(config: SessionConfigPayload): SessionConfig {
-  const {
-    gameMode: _gameMode,
-    filename: _filename,
-    updatedAt: _updatedAt,
-    ...cleaned
-  } = config;
-  return cleaned;
-}
-
-/** Turns a requested config name into a safe file name with a .json extension. */
-function configFileName(name: string): string {
-  const sanitized = name.replace(/[/\\:*?"<>|]/g, '_');
-  return sanitized.endsWith('.json') ? sanitized : `${sanitized}.json`;
+/** Answer a failed setup change with its own status, or as a server error. */
+function sendSetupError(res: Response<ErrorResponse>, error: unknown, action: string): void {
+  if (error instanceof SetupError) {
+    sendError(res, error.status, error.message);
+    return;
+  }
+  logger.error(`Failed to ${action}`, { error });
+  sendError(res, 500, `Failed to ${action}: ${errorMessage(error)}`);
 }
 
 const router = Router();
+
+/** Why the last started session ended on its own, until the next start. */
+let lastFailure: string | undefined;
+
+/** The setup whose games are being played, including between two of them. */
+let runningSetup: string | undefined;
+
+/** Refuse to rename or delete a setup in use: its games and seating cycle go on under its name. */
+function checkNotInUse(name: string): void {
+  const inUse = [runningSetup, sessionRegistry.getActive()?.getStatus().config?.name];
+  if (inUse.some(used => used && isSameSetup(used, name))) {
+    throw new SetupError(409, 'This setup is being played. Stop the game before you rename or delete the setup.');
+  }
+}
 
 /**
  * GET /api/session/status
@@ -81,7 +87,8 @@ router.get('/status', (_req: Request, res: Response<SessionStatusResponse | Erro
 
     res.json({
       active: !!session,
-      session: session?.getStatus()
+      session: session?.getStatus(),
+      ...(lastFailure === undefined ? {} : { failure: lastFailure })
     });
   } catch (error) {
     logger.error('Failed to get session status', { error });
@@ -95,40 +102,24 @@ router.get('/status', (_req: Request, res: Response<SessionStatusResponse | Erro
  */
 router.get('/configs', async (_req: Request, res: Response<SessionConfigsResponse | ErrorResponse>) => {
   try {
-    const configDir = getConfigsDir();
-
-    const files = await fs.access(configDir).then(() => fs.readdir(configDir), () => []);
-
-    // Filter and parse JSON config files
-    const configs = (await Promise.all(
-      files
-        .filter(f => f.endsWith('.json') && !f.endsWith('.seating.json'))
-        .map(async filename => {
-          try {
-            const filePath = path.join(configDir, filename);
-            const [content, stats] = await Promise.all([fs.readFile(filePath, 'utf-8'), fs.stat(filePath)]);
-            const config = JSON.parse(content) as SessionConfig;
-            if (config.type !== undefined && config.type !== 'strategist') return undefined;
-            if (!('llmPlayers' in config) || typeof config.llmPlayers !== 'object') return undefined;
-            return {
-              ...(config as StrategistSessionConfig),
-              name: filename.replace('.json', ''),
-              type: 'strategist',
-              filename,
-              updatedAt: stats.mtime.toISOString(),
-            } satisfies SessionConfigEntry;
-          } catch (error) {
-            logger.warn(`Failed to parse config file ${filename}:`, error);
-            return undefined;
-          }
-        })
-    )).filter((entry): entry is SessionConfigEntry => entry !== undefined)
-      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-
+    const configs = await loadSetups();
     res.json({ configs, globalLlms: sanitizedGlobalLlms() });
   } catch (error) {
     logger.error('Failed to list configs', { error });
     sendError(res, 500, 'Failed to list configurations');
+  }
+});
+
+/**
+ * GET /api/session/maps
+ * List the map scripts a new game can use.
+ */
+router.get('/maps', async (_req: Request, res: Response<MapOptionsResponse | ErrorResponse>) => {
+  try {
+    res.json({ maps: await listMaps() });
+  } catch (error) {
+    logger.error('Failed to list maps', { error });
+    sendError(res, 500, 'Failed to list maps');
   }
 });
 
@@ -155,7 +146,7 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
   }
 
   try {
-    const config = { ...cleanSessionConfig(requestedConfig as SessionConfigPayload), gameMode };
+    const config = { ...cleanSessionConfig(requestedConfig), gameMode };
 
     if (!config.type) {
       config.type = 'strategist';
@@ -175,6 +166,12 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
       return;
     }
 
+    // A new game cannot start in an open Civ V, and joining the game there would replace its setup.
+    if (gameMode === 'start' && await voxCivilization.isOpen()) {
+      sendError(res, 409, 'Civilization V is already open. Close it before you start a new game from a setup.');
+      return;
+    }
+
     const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(strategistConfig);
 
     if (process.env.VD_LAUNCH_MODE) {
@@ -189,13 +186,17 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
     // Kick off the loop in the background — sessions appear in
     // `sessionRegistry` as the loop creates them (the session lifecycle
     // self-registers/unregisters), so the client polls `/api/session/status`.
+    lastFailure = undefined;
+    runningSetup = strategistConfig.name;
     runStrategistLoop({
       config: strategistConfig,
       maxRepetitions,
       stopAfterCurrentCycle: isAutoRepetition && cycleEnabled,
+      setups: savedSetups,
     }).catch(error => {
       logger.error('Strategist loop failed', { error });
-    });
+      lastFailure = errorMessage(error);
+    }).finally(() => { runningSetup = undefined; });
 
     res.json({});
   } catch (error) {
@@ -209,7 +210,7 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
  * Save a session configuration to a local file.
  */
 router.post('/save', async (req: Request<object, object, SaveSessionConfigRequest>, res: Response<SaveSessionConfigResponse | ErrorResponse>) => {
-  const { filename, config } = req.body;
+  const { filename, config, previousName } = req.body;
 
   if (!filename) {
     sendError(res, 400, 'Filename required');
@@ -221,41 +222,22 @@ router.post('/save', async (req: Request<object, object, SaveSessionConfigReques
     return;
   }
 
-  const configToSave = cleanSessionConfig(config as SessionConfigPayload);
-
-  const finalFilename = configFileName(filename);
+  const configToSave: SessionConfig = { ...config, type: config.type || 'strategist' };
+  if (configToSave.type === 'strategist') {
+    const { llmPlayers } = configToSave as StrategistSessionConfig;
+    if (!llmPlayers || typeof llmPlayers !== 'object') {
+      sendError(res, 400, 'Strategist config must include llmPlayers configuration');
+      return;
+    }
+  }
 
   try {
-    const configDir = getConfigsDir();
-    await fs.mkdir(configDir, { recursive: true });
-
-    if (!configToSave.type) {
-      configToSave.type = 'strategist';
-    }
-
-    if (configToSave.type === 'strategist') {
-      const strategistConfig = configToSave as StrategistSessionConfig;
-      if (!strategistConfig.llmPlayers || typeof strategistConfig.llmPlayers !== 'object') {
-        sendError(res, 400, 'Strategist config must include llmPlayers configuration');
-        return;
-      }
-    }
-
-    configToSave.name = finalFilename.replace('.json', '');
-
-    const configPath = path.join(configDir, finalFilename);
-    await fs.writeFile(configPath, JSON.stringify(configToSave, null, 2), 'utf-8');
-
-    logger.info(`Saved configuration to ${finalFilename}`);
-
-    res.json({
-      success: true,
-      filename: finalFilename,
-      path: configPath
-    });
+    if (previousName !== undefined && !isSameSetup(previousName, filename)) checkNotInUse(previousName);
+    const saved = await saveSetup(filename, configToSave, previousName);
+    logger.info(`Saved configuration to ${saved.filename}`);
+    res.json({ success: true, ...saved });
   } catch (error) {
-    logger.error('Failed to save config', { error });
-    sendError(res, 500, `Failed to save configuration: ${errorMessage(error)}`);
+    sendSetupError(res, error, 'save configuration');
   }
 });
 
@@ -264,32 +246,16 @@ router.post('/save', async (req: Request<object, object, SaveSessionConfigReques
  * Delete a saved configuration file.
  */
 router.delete('/config/:filename', async (req: Request<{ filename: string }>, res: Response<DeleteSessionConfigResponse | ErrorResponse>) => {
-  const { filename } = req.params;
-
-  const finalFilename = configFileName(filename);
-
   try {
-    const configDir = getConfigsDir();
-    const configPath = path.join(configDir, finalFilename);
-
-    try {
-      await fs.access(configPath);
-    } catch {
-      sendError(res, 404, `Config file not found: ${finalFilename}`);
-      return;
-    }
-
-    await fs.unlink(configPath);
-
-    logger.info(`Deleted configuration file: ${finalFilename}`);
-
+    checkNotInUse(req.params.filename);
+    const filename = await deleteSetup(req.params.filename);
+    logger.info(`Deleted configuration file: ${filename}`);
     res.json({
       success: true,
-      message: `Configuration ${finalFilename} deleted successfully`
+      message: `Configuration ${filename} deleted successfully`
     });
   } catch (error) {
-    logger.error('Failed to delete config', { error });
-    sendError(res, 500, `Failed to delete configuration: ${errorMessage(error)}`);
+    sendSetupError(res, error, 'delete configuration');
   }
 });
 

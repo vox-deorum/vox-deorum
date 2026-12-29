@@ -20,6 +20,3 @@ export type ProposalOutcome = ProposalOutcomeOf<DealTranscriptMessage>;
 
 /** Shared label and value shape for select controls. */
 export type SelectOption<T = string> = { label: string; value: T; description?: string };
-
-/** Mode used when opening the session configuration dialog. */
-export type ConfigDialogMode = 'add' | 'edit' | 'duplicate';

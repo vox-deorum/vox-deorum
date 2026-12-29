@@ -23,6 +23,7 @@ vi.mock('../../../../src/agents/mcp/mcp-client.js', async () => {
 
 import sessionRoutes from '../../../../src/web/routes/session.js';
 import { config } from '../../../../src/agents/config/load.js';
+import { voxCivilization } from '../../../../src/game/vox-civilization.js';
 import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
 import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 import { installMockMcpClient, structuredResult, errorResult } from '../../../helpers/mock-mcp-client.js';
@@ -37,6 +38,8 @@ let mcp: ReturnType<typeof installMockMcpClient>;
 
 beforeEach(() => {
   mcp = installMockMcpClient();
+  // Never look for a real Civ V on this computer.
+  vi.spyOn(voxCivilization, 'isOpen').mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -169,6 +172,46 @@ describe('session routes', () => {
       expect(runStrategistLoop).toHaveBeenCalledOnce();
     });
 
+    it('refuses a new game while Civ V is open, but joins it to load one', async () => {
+      (runStrategistLoop as Mock).mockClear();
+      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
+      vi.spyOn(voxCivilization, 'isOpen').mockResolvedValue(true);
+      const start = (gameMode: string) => request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } }, gameMode });
+      expect((await start('start')).status).toBe(409);
+      expect(runStrategistLoop).not.toHaveBeenCalled();
+      expect((await start('wait')).status).toBe(200);
+      expect(runStrategistLoop).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the name of a setup while its games are played, also between two of them', async () => {
+      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
+      let finish!: () => void;
+      (runStrategistLoop as Mock).mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+      const config = { name: 'Friday', llmPlayers: { 1: {} } };
+      await request(app).post('/api/session/start').send({ config, gameMode: 'wait' });
+      const remove = () => request(app).delete('/api/session/config/Friday.json');
+      const rename = () => request(app).post('/api/session/save').send({ filename: 'Saturday', previousName: 'Friday', config });
+      expect([(await remove()).status, (await rename()).status]).toEqual([409, 409]);
+      finish();
+      await new Promise(resolve => setImmediate(resolve));
+      expect((await remove()).status).toBe(404);
+
+      // A followed game's setup is in use too.
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ getStatus: () => ({ config }) } as never);
+      expect((await remove()).status).toBe(409);
+    });
+
+    it('reports why a game failed until the next start', async () => {
+      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
+      const start = () => request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } }, gameMode: 'wait' });
+      const failure = async () => (await request(app).get('/api/session/status')).body.failure;
+      (runStrategistLoop as Mock).mockRejectedValueOnce(new Error('no such model'));
+      await start();
+      expect(await failure()).toBe('no such model');
+      await start();
+      expect(await failure()).toBeUndefined();
+    });
+
     it('starts the strategist loop with the request game mode, not a stored mode', async () => {
       (runStrategistLoop as Mock).mockClear();
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
@@ -218,7 +261,10 @@ describe('session routes', () => {
 
     it('saves a sanitized .json file without launch or list metadata', async () => {
       vi.spyOn(fs, 'access').mockResolvedValue(undefined as never);
+      vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined);
+      vi.spyOn(fs, 'readdir').mockResolvedValue([]);
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
+      vi.spyOn(fs, 'rename').mockResolvedValue(undefined);
 
       const res = await request(app)
         .post('/api/session/save')

@@ -20,6 +20,7 @@ export function buildSeatingManagerOptions(config: StrategistSessionConfig): Sea
     // load/wait modes have no authoritative count at construction time, so we
     // fall back to the highest configured slot index plus one.
     totalSeats: configSlots.length > 0 ? Math.max(...configSlots) + 1 : 1,
+    personPlays: !config.autoPlay,
     seedCount: seedSets.length,
     seedSets,
     randomizeSeating: config.randomizeSeating,

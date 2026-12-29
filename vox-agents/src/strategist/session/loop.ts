@@ -29,6 +29,7 @@ import type { SeatingClaim } from '../../game/seating/types.js';
 import { buildSeatingManagerOptions } from './seating-options.js';
 import { StrategistSession } from './strategist-session.js';
 import { errorMessage } from '../../utils/errors.js';
+import type { SetupLibrary } from './setups.js';
 
 const logger = createLogger('strategist-loop');
 
@@ -40,6 +41,8 @@ export interface StrategistLoopOptions {
   experimentDir?: string;
   /** Caps iterations; pass `Number.POSITIVE_INFINITY` for auto-repetition. */
   maxRepetitions: number;
+  /** The saved setups, for a desktop session that follows the games the player opens in Civ V. */
+  setups?: SetupLibrary;
   /** Stop when the current seating x seed cycle is complete instead of rolling over. */
   stopAfterCurrentCycle?: boolean;
   /**
@@ -99,7 +102,7 @@ export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<vo
 
       let session: StrategistSession;
       try {
-        session = new StrategistSession(opts.config, seatingManager, claim, opts.headless);
+        session = new StrategistSession(opts.config, seatingManager, claim, opts.headless, opts.setups);
       } catch (error) {
         if (experiment && claim) await seatingManager.releaseCell(claim, false);
         throw error;

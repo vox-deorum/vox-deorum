@@ -33,6 +33,7 @@ Sessions are configured by JSON files in `vox-agents/configs/` (type `Strategist
 | `game` | New-game settings: map, size, city-states, difficulty, speed, era, climate, sea level, victories and a civilization per seat. See [Game settings](#game-settings). |
 | `mapScript` | Same as `game.mapScript`, kept for older configs. See [Game settings](#game-settings). |
 | `retention` | What each headless autoplay game keeps. See [Keep selected files per game](#keep-selected-files-per-game). |
+| `formerNames` | Names the setup had before the dashboard renamed it. Games played under them still find it. |
 
 Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat. They are described in [Files](../../workspace/files.md), [Tiers and triage](../../models/tiers-and-triage.md), and [Prompt files](../../framework/prompt-files.md).
 
@@ -51,7 +52,7 @@ Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat
 - **Launch settings.** For a new game, `VoxCivilization` (`src/game/vox-civilization.ts`) writes the configured random seeds and any map script into Civ's `config.ini` before launch. When the config picks civilizations, it also turns on `LoggingEnabled` so it can read a refused pick from `Lua.log`. The session restores the old values as soon as the game is in, so a crash or a killed session after that point does not leave them behind.
 - **Checking seeds.** The session compares the seeds Civ reports with the ones requested, and records both.
 - **No stale seeds.** When a new-game config has no `randomSeeds`, the seeds are written as zero for that launch, so fixed seeds left in the user's `config.ini` do not carry over.
-- **Seating.** Player seats can rotate between runs.
+- **Seating.** Player seats can rotate between runs. When a person plays, player 0 stays theirs and only the rivals' seats rotate, so a cycle has one game per rival seat.
 
 ### Command-line flags
 
@@ -63,6 +64,8 @@ How the game starts is chosen at launch and is not saved in a config:
 | `--load`, `-l` | Load a save.             |
 | `--wait`, `-w` | Wait for a manual start. |
 | `--headless` | Run autoplay in the local VP64 Release server. Supports `--load`; requires AI seats and no visual production. |
+
+From the dashboard, `POST /api/session/start` takes the same choice as `gameMode`. There, `wait` also [follows the player's games](#following-the-players-games), which `--wait` does not.
 
 Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay`/`-a`, `--repetition`/`-r`, and `--seed`.
 
@@ -451,3 +454,28 @@ The player's own launch settings are back in place by then, so a restarted game 
 | --- | --- | --- |
 | No fixed seeds, or all match | `experiment` is the config name, as usual. | Normal completion rules. |
 | Different from the fixed seeds | The session logs a warning and records `seedMismatch`. It writes `experiment` as `none`, so MCP archives the game under `archive/none`. | The cell is released as incomplete, even on victory. |
+
+## Following the player's games
+
+A game started from the dashboard follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a dashboard **Start**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
+
+When a game is bound, the session picks its setup:
+
+| Game | Setup |
+| --- | --- |
+| Played before with a saved setup | That setup, as it is saved now. Editing a setup changes every game that uses it. |
+| New, from before Vox Deorum, or with a deleted setup | The config the session was launched with, such as three LLM leaders from turn 120 on. The game then remembers that choice. |
+
+In `wait` mode the leaders are checked once the game's setup is known, so a missing model in the leaders chosen last does not block a save with a working setup.
+
+The game's `setup` metadata holds the setup's name, or nothing for leaders chosen without a setup. Older games have only `experiment`, which is read when `setup` is empty. `experiment` stays the archive group, and is `none` without a name. A game with a recorded `seedMismatch` stays in `none` when it is loaded again.
+
+**Seats.** The session asks the game which major players it has, then `seatSetup` (`src/strategist/seats/seat-setup.ts`) places the setup on them. A seat keeps the player recorded in `seatingMap`, then takes the player with its own number, then the first free player. Seats without a player are left out. For example, eight LLM leaders in a four-player game lead the three rivals. Computer players beyond the setup get a `none-strategist` seat, so each of them has a diplomat. A config with an empty `llmPlayers` adds no seats, and leader screens then show **Chat is unavailable**.
+
+**What applies.** The setup's leaders, files, prompts and production mode apply, and OBS starts if the setup needs it. Its new-game settings, seeds, per-player difficulty and tactical choices do not, since the game already has its own. The observer mod and skipped animations are fixed when Civ V launches.
+
+**When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the dashboard shows. Civ V stays open, and the game keeps the name of its setup.
+
+**When the player opens another game during a switch,** the session drops the unfinished one and goes on with the open game. Metadata writes, including the seats' own, name their game, so MCP refuses one that arrives late. Any other refused write of the game's setup or seating stops the session.
+
+The dashboard's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the dashboard. Renaming a setup moves its file, seating record and last-played time, and adds the old name to `formerNames`. Deleting one also deletes its seating record. Neither is possible while the setup is being played. If a new setup takes the old name, games played under that name get the new setup.

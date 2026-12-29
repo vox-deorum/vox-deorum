@@ -141,79 +141,12 @@
   padding: 0 var(--vd-pad) var(--vd-pad);
 }
 
-.table-sort-control {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .table-scroll {
   overflow-x: auto;
 }
 
 .table-scroll .data-table {
   min-width: 860px;
-}
-
-/* Expanded details sit on a recessed fill, lined up with the row's first text column. */
-.table-expander-row {
-  padding: var(--vd-pad);
-  border-bottom: 1px solid var(--p-content-border-color);
-  background: var(--vd-well);
-}
-
-.table-expander-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--vd-gap);
-  padding-left: 40px;
-}
-
-.table-seat-summary-header,
-.table-seat-summary-row {
-  display: grid;
-  grid-template-columns: 80px minmax(100px, 1fr) minmax(100px, 1fr) minmax(120px, 1fr);
-  gap: 0.5rem;
-  padding: 0.35rem 0;
-}
-
-.table-seat-summary-scroll {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.table-seat-summary {
-  min-width: 424px;
-}
-
-.table-seat-summary-basic {
-  min-width: 0;
-}
-
-.table-seat-summary-basic > [role="row"] {
-  grid-template-columns: 80px 1fr;
-}
-
-.table-seat-summary-header {
-  border-bottom: 1px solid var(--p-content-border-color);
-  color: var(--vd-panel-title);
-  font-size: var(--vd-font-size-small);
-  font-weight: 700;
-}
-
-.table-seat-summary-row + .table-seat-summary-row {
-  border-top: 1px solid var(--p-content-border-color);
-}
-
-.table-config-file {
-  margin-top: 0.75rem;
-}
-
-.table-config-file pre {
-  overflow-x: auto;
-  padding: 0.75rem;
-  border: 1px solid var(--p-content-border-color);
-  background: var(--p-content-hover-background);
 }
 
 /* Responsive adjustments */
@@ -241,30 +174,6 @@
     overflow: visible;
   }
 
-  .table-expander-content {
-    padding-left: 0;
-  }
-
-  .table-scroll .table-expander-row {
-    position: sticky;
-    left: 0;
-    width: 100cqw;
-    box-sizing: border-box;
-  }
-
-  /* Fit the seat table to the panel and wrap long values instead of scrolling. */
-  .table-seat-summary {
-    min-width: 0;
-  }
-
-  .table-seat-summary-header,
-  .table-seat-summary-row {
-    grid-template-columns: 3rem repeat(3, minmax(0, 1fr));
-  }
-
-  .table-seat-summary [role="cell"] {
-    overflow-wrap: anywhere;
-  }
 }
 
 @media (max-width: 480px) {

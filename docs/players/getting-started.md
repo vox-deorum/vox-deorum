@@ -32,15 +32,18 @@ To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is 
 
 The dashboard opens with a short overview, then asks how you would like to play:
 
-| Choice | What you need |
-| --- | --- |
-| **With LLM leaders (GPT, Claude, etc.)** | A cloud or local model |
-| **With Vox Populi leaders and LLM diplomats** | A cloud or local model |
-| **With Vox Populi leaders** | Nothing else |
+| Choice | What you need | What happens next |
+| --- | --- | --- |
+| **With LLM leaders (GPT, Claude, etc.)** | A cloud or local model | You choose how many leaders use an LLM |
+| **With Vox Populi leaders and LLM diplomats** | A cloud or local model | Civilization V opens |
+| **With Vox Populi leaders** | Nothing else | Civilization V opens |
 
 If your choice needs a model and none is connected, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game. The question returns each time you start Vox Deorum, with your last choice selected.
 
-In game setup, choose whether to play, watch, or direct a civilization's strategy while the game handles its units and cities. With LLM leaders, **Agentic AI civilizations** sets how many computer players use them. Choose **Save & Play**, then **Start New Game**, to launch Civilization V with the mods enabled.
+With LLM leaders, there are two ways to set up the game:
+
+- **Set up in Civ V** opens the game with the mods enabled. Start a new game there, and the first computer players in its list get the LLM leaders. If you asked for more than the game has rivals, the extra ones are left out.
+- **Set up in Vox Deorum** lets you choose the players, map and rules in the dashboard, and save them as a [setup](playing.md#saved-setups) you can start again.
 
 ## Game options
 

@@ -18,6 +18,7 @@ import type {
   // Session management types
   SessionStatusResponse,
   SessionConfigsResponse,
+  MapOptionsResponse,
   StartSessionRequest,
   StartSessionResponse,
   SaveSessionConfigRequest,
@@ -42,7 +43,6 @@ import type {
   Span,
   // Agent chat types
   ListAgentsResponse,
-  ListPacingInterruptionsResponse,
   CreateChatRequest,
   CreateChatResponse,
   ListChatsResponse,
@@ -330,6 +330,11 @@ class ApiClient {
     return this.fetchJson<SessionConfigsResponse>('/api/session/configs');
   }
 
+  /** Get the map scripts a new game can use */
+  async getMaps(): Promise<MapOptionsResponse> {
+    return this.fetchJson<MapOptionsResponse>('/api/session/maps');
+  }
+
   /**
    * Start a new session with configuration
    * @param config Full session configuration object
@@ -348,9 +353,10 @@ class ApiClient {
    * Save a session configuration to file
    * @param filename Name to save the config as (without .json extension)
    * @param config Configuration object to save
+   * @param previousName The current name of the setup being changed. Without it the setup is new.
    */
-  async saveSessionConfig(filename: string, config: SessionConfig): Promise<SaveSessionConfigResponse> {
-    const request: SaveSessionConfigRequest = { filename, config };
+  async saveSessionConfig(filename: string, config: SessionConfig, previousName?: string): Promise<SaveSessionConfigResponse> {
+    const request: SaveSessionConfigRequest = { filename, config, ...(previousName === undefined ? {} : { previousName }) };
     return this.fetchJson<SaveSessionConfigResponse>('/api/session/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -490,15 +496,6 @@ class ApiClient {
   async getAgents(): Promise<ListAgentsResponse> {
     return this.fetchJson<ListAgentsResponse>(
       '/api/agents'
-    );
-  }
-
-  /**
-   * Get registered strategist pacing interruption strategies
-   */
-  async getPacingInterruptions(): Promise<ListPacingInterruptionsResponse> {
-    return this.fetchJson<ListPacingInterruptionsResponse>(
-      '/api/agents/pacing-interruptions'
     );
   }
 

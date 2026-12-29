@@ -10,23 +10,42 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 
 | View | Use |
 | --- | --- |
-| **Play** (`/session`) | Pick or edit a session config, start and stop the game, and watch the session state and player list. The launch dialog (`LaunchDialog.vue`) opens here (see [Launch dialog](#launch-dialog)). The view also has a guided game setup wizard (`GameSetupWizard.vue`), and starting a session opens a game mode dialog (`GameModeDialog.vue`). |
+| **Play** (`/session`) | Start a game, load one, and stop it, watch the session state and player list, and manage saved setups (`SetupList.vue`). See [Starting a game](#starting-a-game). |
 | **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. New chats start from `AgentSelectDialog`, which asks for the agent and then, for a live game, the user identity. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. An envoy chat has **Propose deal**, which opens the deal editor (`components/deal/DealScreen.vue`), and **Close conversation**. The [Diplomacy guide](../diplomacy.md) owns the shared conversation and deal rules for the dashboard and the in-game panel. |
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. Upload a database with **Upload Database**, and when a stored database has a seat workspace, **Files** downloads the seat's workspace files as a zip (see [workspace store](workspace/store.md#reading-the-store-from-outside)). A stored database can also start a telepathist chat. |
 | **Debug** | Logs from every service in one place. |
 | **Settings** (`/config`) | Edit models, per-agent model assignments, API keys, game paths (`PathSettingsSection`), and game launch settings (`GameSettingsSection`), plus open the **Setup wizard** (see [Setup wizard](models/configuration.md#the-setup-wizard)). |
 
-### Launch dialog
+### Starting a game
 
-The console opens the root route `/` at every launch. It redirects to `/session?setup=launch`, which opens the dialog, or to `/session` while a game is running. The browser remembers the last choice, so a returning player starts at the question.
+A **setup** is a saved session config. Games started without one use the leaders the player chose last, which the browser remembers.
+
+**Launch dialog** (`LaunchDialog.vue`). The console opens the root route `/` at every launch. It redirects to `/session?setup=launch`, which opens the dialog, or to `/session` while a game is running. New players see the overview first, and returning players start at the question. **Start a game** on Play opens the same dialog.
 
 | Choice | `setup` value | Next step |
 | --- | --- | --- |
-| LLM leaders | `llm` | `/config?setup=llm` when no model is connected |
-| Vox Populi leaders and LLM diplomats | `diplomats` | `/config?setup=diplomats` when no model is connected |
-| Vox Populi leaders | `vp` | No model check |
+| LLM leaders | `llm` | Asks how many, then **Set up in Civ V** or **Set up in Vox Deorum** |
+| Vox Populi leaders and LLM diplomats | `diplomats` | Civ V opens |
+| Vox Populi leaders | `vp` | Civ V opens |
 
-After that, the player stays on Play if a saved config has the chosen kind of leaders. Otherwise the game setup wizard opens, and it skips the agentic AI questions for both Vox Populi choices. The Setup wizard hands over to it through `/session?setup=<value>`. Both Vox Populi choices save the same seats.
+The first two choices go to `/config?setup=<value>` when no model is connected. The Setup wizard returns to `/session?setup=<value>`, which continues at the next step. When the player was starting a saved setup or loading a game, both addresses also carry `start`, with the setup's name or nothing for a load, and Play goes on with that.
+
+**Civ V's own menu.** **Set up in Civ V**, **Load a game** and both Vox Populi choices start a session in `wait` mode with an unnamed config (`utils/play-style.ts`). The session then [follows the game the player opens](agents/strategists/game-session.md#following-the-players-games), so a loaded save gets its own setup.
+
+**Setup editor** (`SetupEditor.vue`). New, Edit and Duplicate open the same dialog. `utils/setup-form.ts` converts a config to the form and back. These rules keep the file and the form in step:
+
+- Fields without a control, such as `prompts` and `files`, stay as the file has them.
+- The first row decides `autoPlay`: a person there plays the game, and any other leader makes it an observed game.
+- LLM options that most players have are shown once. A row shows only what differs.
+- A player with model assignments beyond `default` shows **Set in the setup file**, and keeps them until another model is chosen.
+- An odd number of players gets one more Vox Populi leader, because Civ V needs an even number.
+- Settings and seats the file leaves out stay out until the player changes them. Changing the leaders or the number of players lists every seat, so each rival has a diplomat.
+- With no victory chosen, Civ V keeps the ones last chosen there.
+- Fixed seeds are listed by game. A dash leaves that game's seed to Civ V.
+- Saving an edited setup sends `previousName`, and a new name renames it, so saved games still find it. Saving without `previousName` creates a setup, and the server refuses a name that is taken.
+- An entry for player 0 in a game the person plays has no effect, and stays as the file has it.
+
+**When a game ends on its own,** for example because its model is gone, `/api/session/status` returns the reason as `failure` until the next start, and Play shows it. **Start** on a setup is refused while Civ V is already open. A setup file that cannot be used, such as one with a seat that is not a number, is left out of the list and named in the log.
 
 ### Look and themes
 
@@ -37,8 +56,6 @@ Play, Chat, and Settings use larger text. Telemetry, Debug, and Writing Desk use
 ### Menu on narrow screens
 
 On wider screens the side menu is open by default and pushes the page to the right. At 768 px and narrower, such as on a phone, it starts closed so the page gets the full width: the **Open menu** button fixed at the top left of the window opens it over a dimmed page. Close it with the **Close menu** button at the top of the menu, a tap on the dimmed page, Escape, or a page choice; keyboard focus returns to the menu button. `App.vue` switches between the two modes when the window crosses 768 px.
-
-- **Tables.** On Play, an expanded configuration's details and seat table fit the screen width, even while the row scrolls sideways to reach Actions.
 
 ### Strategist turn view
 
@@ -78,7 +95,7 @@ Open **Debug → Writing Desk** in a writable source checkout to draft and revie
 | `components/`, `composables/` | Reusable views and behavior. `logging/LogTable.vue` and `chat/ChatMessages.vue` use virtual scrolling; `shared/AIMessagesViewer.vue` displays recorded model messages. |
 | `api/client.ts`, `stores/` | The typed API client and shared reactive state. The browser's `EventSource` reconnects log and live span streams. `stores/logs.ts` retains the newest 1,000 log entries; the stored trace query in the API client defaults to 100 traces per page. |
 | `presentation/`, `utils/` | Display transforms for telemetry, logs, and strategist turns, plus shared helpers and backend type exports. `utils/polling.ts` provides shared polling for the health, session, telemetry, and Writing Desk stores. UI code logs through `utils/logger.ts`, which writes to the browser console because Winston does not run in the browser. |
-| `styles/`, `assets/` | Colors and sizes for both modes in `tokens.css`, mapped onto PrimeVue by the theme preset (`civ5-theme.ts`). General layout is in `global.css`, the side menu in `app-menu.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, and chat in `chat.css`, plus one sheet per feature (chat launch, deal, config, strategist turn, Writing Desk). `App.vue` toggles the `.dark-mode` class on the document root. `assets/hex-map.svg` is the background pattern. |
+| `styles/`, `assets/` | Colors and sizes for both modes in `tokens.css`, mapped onto PrimeVue by the theme preset (`civ5-theme.ts`). General layout is in `global.css`, the side menu in `app-menu.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, and chat in `chat.css`, plus one sheet per feature (chat launch, deal, config, setups, strategist turn, Writing Desk). `App.vue` toggles the `.dark-mode` class on the document root. `assets/hex-map.svg` is the background pattern. |
 
 The [UI contributor guide](../../../vox-agents/ui/AGENTS.md) gives the design rules for new pages.
 

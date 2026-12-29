@@ -178,13 +178,24 @@ export function missingTypeProblem(field: string, type: string): string {
 /** Turn one name into its type key, naming the field and the accepted names on failure. */
 function resolveName(field: NamedGameSetting, value: unknown, label: string = field): string {
   const names: Record<string, string> = namedGameSettings[field].names;
-  if (typeof value === 'string' && Object.hasOwn(names, value)) return names[value];
+  if (typeof value === 'string' && Object.hasOwn(names, value)) return names[value]!;
   throw new Error(`${label.startsWith('llmPlayers[') ? label : `game.${label}`} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
 }
 
 /** The automatic size for a player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. */
 export function automaticMapSize(majors: number): string {
-  return sizeOrder[Math.min(sizeOrder.length - 1, Math.max(0, majors / 2 - 1))];
+  return sizeOrder[Math.min(sizeOrder.length - 1, Math.max(0, majors / 2 - 1))]!;
+}
+
+/** The name of the automatic size for a player count, such as Standard for 8. */
+export function mapSizeName(majors: number): string {
+  const key = automaticMapSize(majors);
+  return Object.entries(namedGameSettings.mapSize.names).find(([, value]) => value === key)![0];
+}
+
+/** Turn a map script's path into the name a player knows, such as `Assets/Maps/InlandSea.lua` into Inland Sea. */
+export function mapName(script: string): string {
+  return script.split(/[\\/]/).pop()!.replace(/\.lua$/i, '').replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 
 /** Major seats for a config: the highest `llmPlayers` seat plus one, rounded up to even; 8 without seats. */

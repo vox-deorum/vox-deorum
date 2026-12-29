@@ -31,13 +31,13 @@ export class SimpleStrategistStaffed extends SimpleStrategistBase {
 
   readonly displayName = "Staffed LLM Strategist";
 
-  /** Offer this staffed strategist style in the game setup wizard. */
+  /** Offer this staffed strategist style when starting a game. */
   public offeredInSetup = true;
 
   /**
    * Human-readable description of what this agent does
    */
-  readonly description = "Uses specialized briefers (Military, Economy, Diplomacy) running in parallel to provide comprehensive multi-dimensional strategic analysis";
+  readonly description = "Three advisers report on war, economy and diplomacy before each decision. Uses more AI calls.";
 
   /**
    * Gets the system prompt for the strategist

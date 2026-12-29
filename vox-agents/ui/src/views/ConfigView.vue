@@ -41,6 +41,8 @@ const playStyle = computed(() => {
   const setup = route.query.setup;
   return isPlayStyle(setup) ? setup : undefined;
 });
+/** What the player was starting when a model was missing. */
+const requestedStart = computed(() => typeof route.query.start === 'string' ? route.query.start : undefined);
 
 // LLM Configuration State
 const agentMappings = ref<AgentMapping[]>([]);
@@ -462,6 +464,7 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
       :apiKeys="apiKeys"
       :config="wizardConfig"
       :playStyle="playStyle"
+      :start="requestedStart"
       @update:apiKeys="apiKeys = $event"
       @update:config="updateWizardConfig"
     />

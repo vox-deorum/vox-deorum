@@ -25,21 +25,14 @@ interface TierChoice {
 /** Judge value that leaves an already configured evaluator in place. */
 const keepJudge = 'keep';
 
-const stepLabels: Record<SetupStep, string> = {
-  path: 'Connection',
-  credentials: 'Account',
-  models: 'Main AI',
-  helpers: 'Helpers',
-  judge: 'Judge',
-  confirm: 'Confirm'
-};
-
 interface Props {
   visible: boolean;
   apiKeys: Record<string, string>;
   config: VoxAgentsConfig | null;
   /** The launch dialog's answer, passed on to game setup after saving. */
   playStyle?: PlayStyle;
+  /** What the player was starting: a setup's name, or '' for loading a game. Play goes on with it. */
+  start?: string;
 }
 
 interface Emits {
@@ -48,7 +41,7 @@ interface Emits {
   (event: 'update:apiKeys', value: Record<string, string>): void;
 }
 
-const props = withDefaults(defineProps<Props>(), { playStyle: 'llm' });
+const props = withDefaults(defineProps<Props>(), { playStyle: 'llm', start: undefined });
 const emit = defineEmits<Emits>();
 const router = useRouter();
 const {
@@ -473,7 +466,7 @@ async function saveSetup(): Promise<void> {
     emit('update:config', updatedConfig);
     emit('update:apiKeys', { ...props.apiKeys, ...savedKeys });
     dialogVisible.value = false;
-    await router.push(`/session?setup=${props.playStyle}`);
+    await router.push(`/session?setup=${props.playStyle}${props.start === undefined ? '' : `&start=${encodeURIComponent(props.start)}`}`);
   } catch (error) {
     saveError.value = errorMessage(error, 'Setup could not be saved.');
   } finally {
@@ -512,24 +505,15 @@ onUnmounted(invalidatePendingWork);
     v-model:visible="dialogVisible"
     modal
     class="setup-wizard-dialog"
+    aria-labelledby="setup-wizard-title"
     :closable="!saving"
     :dismissableMask="!saving"
     @hide="closeWizard"
   >
-    <template #header>
-      <div class="setup-wizard-progress" aria-label="Setup progress">
-        <span
-          v-for="(step, index) in steps"
-          :key="step"
-          :aria-current="currentStep === step ? 'step' : undefined"
-        ><b>{{ index + 1 }}</b>{{ stepLabels[step] }}<small v-if="step === 'judge'">optional</small></span>
-      </div>
-    </template>
-
     <section v-if="currentStep === 'path'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
         <span class="setup-wizard-count">{{ stepPrefix('path') }}</span>
-        <h3>How will you power your AI opponents?</h3>
+        <h3 id="setup-wizard-title">How will you power your AI opponents?</h3>
         <p>Pick the option that matches what you already have. Nothing is selected for you.</p>
       </div>
 
@@ -584,7 +568,7 @@ onUnmounted(invalidatePendingWork);
     <section v-else-if="currentStep === 'credentials'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
         <span class="setup-wizard-count">{{ stepPrefix('credentials') }}</span>
-        <h3>{{ credentialsHeading }}</h3>
+        <h3 id="setup-wizard-title">{{ credentialsHeading }}</h3>
         <p v-if="selectedProvider === 'openai-compatible'">
           Start Ollama or LM Studio first, then enter the address it shows.
         </p>
@@ -641,7 +625,7 @@ onUnmounted(invalidatePendingWork);
     <section v-else-if="currentStep === 'models'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
         <span class="setup-wizard-count">{{ stepPrefix('models') }}</span>
-        <h3>Pick your Main AI</h3>
+        <h3 id="setup-wizard-title">Pick your Main AI</h3>
         <p>It makes most of your rivals' decisions, so choose the best one you're happy to run.</p>
       </div>
       <ModelPickerList
@@ -654,7 +638,7 @@ onUnmounted(invalidatePendingWork);
     <section v-else-if="currentStep === 'judge'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
         <span class="setup-wizard-count">{{ stepPrefix('judge') }}</span>
-        <h3>Add a Judge AI? (optional, experimental)</h3>
+        <h3 id="setup-wizard-title">Add a Judge AI? (optional, experimental)</h3>
         <p>A judge sizes up each moment and hands it to a quicker or deeper AI. We are still testing how well this works.</p>
       </div>
       <TierChoiceCard
@@ -673,7 +657,7 @@ onUnmounted(invalidatePendingWork);
     <section v-else-if="currentStep === 'helpers'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
         <span class="setup-wizard-count">{{ stepPrefix('helpers') }}</span>
-        <h3>Pick the AIs your judge hands work to</h3>
+        <h3 id="setup-wizard-title">Pick the AIs your judge hands work to</h3>
         <p>Your judge sends small jobs to the Quick AI and big moments to the Deep AI.</p>
       </div>
       <div class="setup-tier-ladder" aria-hidden="true">
@@ -712,7 +696,7 @@ onUnmounted(invalidatePendingWork);
     <section v-else class="setup-wizard-step">
       <div class="setup-wizard-heading">
         <span class="setup-wizard-count">{{ stepPrefix('confirm') }}</span>
-        <h3>Ready to play</h3>
+        <h3 id="setup-wizard-title">Ready to play</h3>
         <p>Review these choices before Vox Deorum writes them to this PC.</p>
       </div>
       <div class="setup-wizard-summary">

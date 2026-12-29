@@ -148,17 +148,21 @@ export function pickCell(
  * For rotation `r`, the i-th configured slot (in sorted order) is assigned
  * `basePerm[(r + i) mod N]`. Across rotations 0..N-1 this gives every
  * configured slot a turn at every seat — the Latin-square coverage guarantee.
+ *
+ * With `personPlays`, seat 0 belongs to the person at the keyboard and is not in the cycle: the
+ * slots are the rivals', and `basePerm` numbers the seats from 1.
  */
 export function buildSeatingMap(
   basePerm: number[],
   rotation: number,
-  configSlotsSorted: number[]
+  configSlotsSorted: number[],
+  personPlays = false
 ): Record<string, number> {
   const N = basePerm.length;
   const seatingMap: Record<string, number> = {};
   for (let i = 0; i < configSlotsSorted.length; i++) {
     const seat = basePerm[(rotation + i) % N];
-    seatingMap[String(configSlotsSorted[i])] = seat;
+    seatingMap[String(configSlotsSorted[i])] = personPlays ? seat + 1 : seat;
   }
   return seatingMap;
 }

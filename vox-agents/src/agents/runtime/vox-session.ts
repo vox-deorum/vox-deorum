@@ -17,8 +17,8 @@ export abstract class VoxSession<TConfig extends SessionConfig = SessionConfig> 
   /** Unique session identifier */
   readonly id: string;
 
-  /** Session configuration */
-  readonly config: TConfig;
+  /** Session configuration. A session that follows the player's games replaces it with each game's setup. */
+  config: TConfig;
 
   /** When the session was started */
   readonly startTime: Date;

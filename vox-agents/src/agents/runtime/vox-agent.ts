@@ -103,7 +103,7 @@ export abstract class VoxAgent<TParameters extends AgentParameters, TInput = unk
    */
   public diplomacyOnly = false;
 
-  /** Whether the game setup wizard offers this agent as a strategist style. */
+  /** Whether starting a game offers this agent as a strategist style. */
   public offeredInSetup = false;
 
   /**

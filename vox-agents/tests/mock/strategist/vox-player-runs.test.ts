@@ -201,10 +201,14 @@ describe('VoxPlayer none-strategist seat', () => {
     expect(mcp.calls('set-strategist')).toEqual([]);
     const labels = mcp.calls('set-metadata').map(call => call.args as { Key: string; Value: string })
       .filter(args => /^(strategist|model)-/.test(args.Key));
-    expect(labels).toEqual([
+    expect(labels).toMatchObject([
       { Key: 'strategist-1', Value: 'none-strategist' },
       { Key: 'model-1', Value: 'VPAI' },
     ]);
+    // A seat that stops after the player opened another game must not write into that one.
+    const written = mcp.calls('set-metadata').map(call => call.args);
+    expect(written.some(args => args.Key === 'inputTokens-1')).toBe(true);
+    for (const args of written) expect(args.ExpectedGameID).toEqual(expect.any(String));
   });
 });
 
@@ -242,7 +246,7 @@ describe('VoxPlayer passive strategist declared under another name', () => {
     expect(mcp.calls('set-strategist')).toEqual([]);
     const labels = mcp.calls('set-metadata').map(call => call.args as { Key: string; Value: string })
       .filter(args => /^(strategist|model)-/.test(args.Key));
-    expect(labels).toEqual([
+    expect(labels).toMatchObject([
       { Key: 'strategist-4', Value: 'other-passive-strategist' },
       { Key: 'model-4', Value: 'VPAI' },
     ]);

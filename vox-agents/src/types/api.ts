@@ -236,7 +236,7 @@ export interface AgentInfo {
   modelSize: ModelSize;
   /** When true, this agent only operates in diplomacy mode (no ordinary observer/telepathist chat). */
   diplomacyOnly?: boolean;
-  /** When true, the game setup wizard offers this agent as a strategist style. */
+  /** When true, starting a game offers this agent as a strategist style. */
   offeredInSetup?: boolean;
 }
 
@@ -507,6 +507,8 @@ export interface SessionStatusResponse {
   active: boolean;
   /** Current session details if active */
   session?: SessionStatus;
+  /** Why the last started session ended on its own. Cleared by the next start. */
+  failure?: string;
 }
 
 /**
@@ -517,6 +519,8 @@ export interface SessionConfigEntry extends StrategistSessionConfig {
   filename: string;
   /** File modification time as an ISO 8601 timestamp. */
   updatedAt: string;
+  /** When a desktop game last used this setup, as an ISO 8601 timestamp; absent when none has. */
+  lastPlayed?: string;
 }
 
 export interface SessionConfigsResponse {
@@ -526,13 +530,31 @@ export interface SessionConfigsResponse {
   globalLlms: Record<string, Model | string>;
 }
 
+/** One map script a new game can use. */
+export interface MapOption {
+  /** Path for `game.mapScript`, such as `Assets\\Maps\\Communitu_79a.lua`. */
+  script: string;
+  /** Player-facing name. */
+  name: string;
+}
+
+/** GET /api/session/maps response */
+export interface MapOptionsResponse {
+  /** Installed map scripts sorted by name, or a built-in list when no installation is found. */
+  maps: MapOption[];
+}
+
 /**
  * POST /api/session/start request body
  */
 export interface StartSessionRequest {
-  /** Session configuration object */
+  /** Session configuration object. An empty name marks leaders chosen without a saved setup. */
   config: SessionConfig;
-  /** Launch-time mode, defaulting to a fresh game when omitted by an older client. */
+  /**
+   * Launch-time mode, defaulting to a fresh game when omitted by an older client. `wait` opens
+   * Civ V at its menu and follows the player: a loaded game gets the setup it was last played
+   * with, and any other game gets `config`.
+   */
   gameMode?: 'start' | 'load' | 'wait';
 }
 
@@ -547,6 +569,11 @@ export interface SaveSessionConfigRequest {
   filename: string;
   /** Configuration object to save */
   config: SessionConfig;
+  /**
+   * The current name of the setup being changed. When it differs from `filename` the file is renamed,
+   * and saved games still find it. Without it the setup is new, and a taken name is refused.
+   */
+  previousName?: string;
 }
 
 /**

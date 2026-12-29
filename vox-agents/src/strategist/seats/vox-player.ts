@@ -601,7 +601,7 @@ export class VoxPlayer {
       try {
         // Set the player's AI type (straight to MCP so the label write stays out of telemetry spans)
         try {
-          await setMetadata(`strategist-${this.playerID}`, this.playerConfig.strategist);
+          await setMetadata(`strategist-${this.playerID}`, this.playerConfig.strategist, this.parameters.gameID);
         } catch (error) {
           this.logger.error(`Failed to set strategist label for player ${this.playerID}:`, error);
         }
@@ -899,9 +899,9 @@ export class VoxPlayer {
         try {
           if (!this.cleanupRevoked) {
             await Promise.all([
-              setMetadata(`inputTokens-${this.playerID}`, this.context.inputTokens),
-              setMetadata(`reasoningTokens-${this.playerID}`, this.context.reasoningTokens),
-              setMetadata(`outputTokens-${this.playerID}`, this.context.outputTokens)
+              setMetadata(`inputTokens-${this.playerID}`, this.context.inputTokens, this.parameters.gameID),
+              setMetadata(`reasoningTokens-${this.playerID}`, this.context.reasoningTokens, this.parameters.gameID),
+              setMetadata(`outputTokens-${this.playerID}`, this.context.outputTokens, this.parameters.gameID)
             ]);
           }
         } catch (error) {
@@ -958,7 +958,7 @@ export class VoxPlayer {
     if (this.context.lastModelName === "VPAI") return;
     this.context.lastModelName = "VPAI";
     try {
-      await setMetadata(`model-${this.playerID}`, "VPAI");
+      await setMetadata(`model-${this.playerID}`, "VPAI", this.parameters.gameID);
     } catch (error) {
       this.logger.error(`Failed to update model label for player ${this.playerID}:`, error);
     }

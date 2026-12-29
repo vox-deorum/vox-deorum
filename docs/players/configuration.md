@@ -32,8 +32,8 @@ Leave the optional **Judge AI** off for your first game. If you try it later, th
 You use more of a paid model when the AI makes more decisions or has longer conversations. To spend less:
 
 - Choose a cheaper model.
-- Assign fewer civilizations to the model and let Civilization V's built-in AI handle the rest.
-- Give the strategist more turns between decisions.
+- Choose fewer LLM leaders and let Vox Populi lead the rest.
+- Raise the number of turns under **Change strategy**.
 - Set a spending limit with your provider if it offers one.
 
 Local models have no per-turn API charge. Their speed and quality depend on your hardware.
@@ -42,13 +42,13 @@ Local models have no per-turn API charge. Their speed and quality depend on your
 
 File access lets an AI civilization take notes between turns and refer to past reports. It's off by default and can increase model usage.
 
-To turn it on, set `"files": "write"` in your game configuration. Game notes rewind when you load an earlier save. Shared notes carry across games and don't rewind. Give opponents separate folders if you want them to keep their notes private from each other.
+To turn it on, set `"files": "write"` in your setup's file in `vox-agents/configs/`. Game notes rewind when you load an earlier save. Shared notes carry across games and don't rewind. Give opponents separate folders if you want them to keep their notes private from each other.
 
 You can download notes and records as a zip from the **Telemetry** page. For shared folders and other advanced settings, see [Seat files](../developers/vox-agents/workspace/files.md).
 
 ## Custom prompts
 
-Prompts are the AI's written instructions. To customize them, copy the prompts you want to change from `vox-agents/prompts/` to your own folder, keeping their names and subfolders. Set `"prompts": "my-prompts"` in your game configuration to use `vox-agents/my-prompts/`. The AI still uses the built-in text for prompts you didn't copy.
+Prompts are the AI's written instructions. To customize them, copy the prompts you want to change from `vox-agents/prompts/` to your own folder, keeping their names and subfolders. Set `"prompts": "my-prompts"` in your setup's file to use `vox-agents/my-prompts/`. The AI still uses the built-in text for prompts you didn't copy.
 
 Keep the template placeholders and decision instructions intact. Start a new session after editing. See [Prompt templates](../developers/vox-agents/framework/prompts.md) for the template rules.
 

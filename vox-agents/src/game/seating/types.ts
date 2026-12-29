@@ -92,7 +92,7 @@ export interface SeatingCycleCell {
 
 /** On-disk schema for a config's seating cycle state. */
 export interface SeatingState {
-  /** Total number of seats. */
+  /** Number of seats that rotate. Seat 0 is not one of them when a person plays it. */
   totalSeats: number;
   /** Sorted ascending. The configured `llmPlayers` keys. */
   configSlots: number[];
@@ -154,6 +154,8 @@ export interface SeatingStateManagerOptions {
   configSlots: number[];
   /** N — total game player slots (typically `max(configSlot) + 1`). */
   totalSeats: number;
+  /** Whether a person plays seat 0 themselves, so only the other seats rotate. Defaults to `false`. */
+  personPlays?: boolean;
   /** M — number of seed sets to cycle through (always equal to `seedSets.length`). */
   seedCount: number;
   /**

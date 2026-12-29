@@ -100,9 +100,9 @@ async function clickButton(wrapper: VueWrapper, label: string): Promise<void> {
   await button(wrapper, label).trigger('click');
 }
 
-/** Name the step that the progress marks as current. */
+/** Read the heading of the step on screen. */
 function currentStep(wrapper: VueWrapper): string {
-  return wrapper.get('[aria-current="step"]').text();
+  return wrapper.get('#setup-wizard-title').text();
 }
 
 /** Report whether one radio choice is checked. */
@@ -167,7 +167,7 @@ describe('SetupWizard', () => {
 
   it('marks the current step and requires a door and service before progressing', async () => {
     const wrapper = mountWizard();
-    expect(currentStep(wrapper)).toContain('Connection');
+    expect(currentStep(wrapper)).toContain('power your AI');
     expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
 
     await wrapper.get('input[value="subscription"]').setValue(true);
@@ -176,7 +176,7 @@ describe('SetupWizard', () => {
     expect(button(wrapper, 'Next').attributes('disabled')).toBeUndefined();
 
     await clickButton(wrapper, 'Next');
-    expect(currentStep(wrapper)).toContain('Account');
+    expect(currentStep(wrapper)).toContain('account');
   });
 
   it('opens game setup without discovering or saving models when agentic AI is skipped', async () => {
@@ -249,7 +249,7 @@ describe('SetupWizard', () => {
       expect(guidance[kind]).not.toContain('raw failure');
       for (const other of kinds) expect(cues[other].test(guidance[kind]!)).toBe(other === kind);
     }
-    expect(currentStep(wrapper)).toContain('Account');
+    expect(currentStep(wrapper)).toContain('account');
   });
 
   it('saves discovered and existing definitions, keeping user options and aliases', async () => {
@@ -311,8 +311,7 @@ describe('SetupWizard', () => {
     expect(checked(wrapper, 'input[name="setup-judge"][value=""]')).toBe(true);
     await clickButton(wrapper, 'Next');
 
-    expect(currentStep(wrapper)).toContain('Confirm');
-    expect(wrapper.get('.setup-wizard-progress').text()).not.toContain('Helpers');
+    expect(currentStep(wrapper)).toContain('Ready to play');
     const saved = await save(wrapper);
     expect(saved.default).toBe('openrouter/model-a');
     expect(saved).not.toHaveProperty('small');
@@ -329,12 +328,12 @@ describe('SetupWizard', () => {
     await choose(wrapper, 'setup-judge', 'keep');
     await clickButton(wrapper, 'Next');
 
-    expect(currentStep(wrapper)).toContain('Helpers');
+    expect(currentStep(wrapper)).toContain('judge hands work to');
     expect(checked(wrapper, 'input[name="setup-quick"][value="codex/luna"]')).toBe(true);
     expect(checked(wrapper, 'input[name="setup-deep"][value="codex/sol"]')).toBe(true);
     await clickButton(wrapper, 'Skip: use Main AI for both');
 
-    expect(currentStep(wrapper)).toContain('Confirm');
+    expect(currentStep(wrapper)).toContain('Ready to play');
     const saved = await save(wrapper);
     expect(saved).toMatchObject({ default: 'codex/terra', evaluator: 'existing' });
     expect(saved).not.toHaveProperty('small');
@@ -396,6 +395,20 @@ describe('SetupWizard', () => {
     expect(push).toHaveBeenCalledWith('/session?setup=diplomats');
   });
 
+  it('hands back the setup the player was starting', async () => {
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
+    const wrapper = mountWizard();
+    await wrapper.setProps({ start: 'Friday & friends' });
+    await discoverOpenRouter(wrapper);
+    await choose(wrapper, 'setup-model', 'openrouter/model');
+    await clickButton(wrapper, 'Next');
+    await clickButton(wrapper, 'Next');
+    await save(wrapper);
+
+    const target = new URL(String(push.mock.calls.at(-1)![0]), 'http://localhost');
+    expect(Object.fromEntries(target.searchParams)).toEqual({ setup: 'llm', start: 'Friday & friends' });
+  });
+
   it('keeps the confirmation open when saving fails and completes on a later save', async () => {
     api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
     api.updateCurrentConfig.mockRejectedValueOnce(new Error('The settings file is unavailable.'));
@@ -407,7 +420,7 @@ describe('SetupWizard', () => {
     await save(wrapper);
 
     expect(wrapper.get('.setup-wizard-error-panel').text()).toContain('The settings file is unavailable.');
-    expect(currentStep(wrapper)).toContain('Confirm');
+    expect(currentStep(wrapper)).toContain('Ready to play');
     expect(wrapper.emitted('update:visible')).toBeUndefined();
     expect(push).not.toHaveBeenCalled();
 

@@ -95,7 +95,7 @@ const elapsedTime = computed(() => {
 
     <dl class="panel-facts">
       <div v-if="session.config.name">
-        <dt>Configuration</dt>
+        <dt>Setup</dt>
         <dd>{{ session.config.name }}</dd>
       </div>
       <div>

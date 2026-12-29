@@ -177,9 +177,14 @@ export class SeatingStateManager {
    * `${hostname}#${pid}` otherwise.
    */
   readonly workerId: string;
-  /** Sorted ascending — fixes the "i-th configured slot" ordering used by `buildSeatingMap`. */
+  /** Slots that take part in the cycle, sorted ascending. Fixes the "i-th configured slot" ordering used by `buildSeatingMap`. */
   private readonly configSlotsSorted: number[];
+  /** Seats that take part in the cycle. */
   private readonly totalSeats: number;
+  /** Whether seat 0 is the person's own. It and its slot then take no part in the cycle. */
+  private readonly personPlays: boolean;
+  /** Whether the person's seat has a config slot, which always keeps seat 0. */
+  private readonly personSlot: boolean;
   private readonly seedCount: number;
   private readonly seedSets: SeatingStateManagerOptions['seedSets'];
   private readonly maxCellFailures: number;
@@ -209,7 +214,9 @@ export class SeatingStateManager {
     if (opts.totalSeats <= 0) {
       throw new Error(`SeatingStateManager: totalSeats must be > 0, got ${opts.totalSeats}`);
     }
-    if (opts.configSlots.length === 0) {
+    // Without a cycle there is nothing to seat, and a game without seats is valid.
+    const seatingDisabled = opts.randomizeSeating === undefined || opts.randomizeSeating === false;
+    if (opts.configSlots.length === 0 && (!seatingDisabled || opts.seedCount > 1 || opts.experiment)) {
       throw new Error('SeatingStateManager: configSlots must contain at least one entry');
     }
     if (opts.configSlots.length > opts.totalSeats) {
@@ -245,8 +252,10 @@ export class SeatingStateManager {
     }
 
     this.configName = opts.configName;
-    this.configSlotsSorted = [...opts.configSlots].sort((a, b) => a - b);
-    this.totalSeats = opts.totalSeats;
+    this.personPlays = opts.personPlays ?? false;
+    this.personSlot = this.personPlays && opts.configSlots.includes(0);
+    this.configSlotsSorted = opts.configSlots.filter(slot => slot !== 0 || !this.personPlays).sort((a, b) => a - b);
+    this.totalSeats = this.personPlays ? Math.max(1, opts.totalSeats - 1) : opts.totalSeats;
     this.seedCount = opts.seedCount;
     this.seedSets = opts.seedSets;
     this.maxCellFailures = opts.maxCellFailures ?? DEFAULT_MAX_CELL_FAILURES;
@@ -257,7 +266,6 @@ export class SeatingStateManager {
     this.seatingSeed = typeof opts.randomizeSeating === 'number' ? opts.randomizeSeating : 0;
     // Only literal `false`/`undefined` disable the cycle; `0` is a valid seed
     // that engages the cycle, same as any other number.
-    const seatingDisabled = opts.randomizeSeating === undefined || opts.randomizeSeating === false;
     this.trivial = seatingDisabled && opts.seedCount === 1;
 
     this.experiment = opts.experiment;
@@ -278,6 +286,11 @@ export class SeatingStateManager {
     this.lockPath = `${this.statePath}.lock`;
   }
 
+  /** Whether games are scheduled over seat rotations or several seed sets. */
+  get hasCycle(): boolean {
+    return !this.trivial;
+  }
+
   /**
    * Sentinel `claimedAt` returned for trivial-mode claims. Distinct from any
    * real ISO timestamp so a stray `releaseCell` against a trivial claim would
@@ -291,7 +304,7 @@ export class SeatingStateManager {
    * returned as-is.
    */
   private buildTrivialClaim(): SeatingClaim {
-    const seatingMap: Record<string, number> = {};
+    const seatingMap: Record<string, number> = this.personSlot ? { 0: 0 } : {};
     for (const slot of this.configSlotsSorted) {
       seatingMap[String(slot)] = slot;
     }
@@ -302,6 +315,11 @@ export class SeatingStateManager {
       seeds: this.seedSets[0],
       claimedAt: SeatingStateManager.TRIVIAL_CLAIMED_AT,
     };
+  }
+
+  /** The seat of every configured slot in one rotation, including the person's own. */
+  private seatingMapFor(basePerm: number[], rotation: number): Record<string, number> {
+    return { ...(this.personSlot ? { 0: 0 } : {}), ...buildSeatingMap(basePerm, rotation, this.configSlotsSorted, this.personPlays) };
   }
 
   /**
@@ -383,7 +401,7 @@ export class SeatingStateManager {
         });
         writeStateUnlocked(this.statePath, state);
 
-        const seatingMap = buildSeatingMap(state.basePerm, rotation, this.configSlotsSorted);
+        const seatingMap = this.seatingMapFor(state.basePerm, rotation);
         const seeds = this.seedSets[seedIndex];
 
         logger.info(
@@ -500,7 +518,7 @@ export class SeatingStateManager {
       });
       writeStateUnlocked(this.statePath, state);
 
-      const seatingMap = buildSeatingMap(state.basePerm, rotation, this.configSlotsSorted);
+      const seatingMap = this.seatingMapFor(state.basePerm, rotation);
       const seeds = this.seedSets[seedIndex];
       logger.info(
         `Re-claimed seating cell rotation=${rotation} seedIndex=${seedIndex} for "${this.configName}" ` +
@@ -945,7 +963,7 @@ export class SeatingStateManager {
       attempt,
       rotation,
       seedIndex,
-      seatingMap: buildSeatingMap(cycle.basePerm, rotation, this.configSlotsSorted),
+      seatingMap: this.seatingMapFor(cycle.basePerm, rotation),
       seeds: this.seedSets[seedIndex],
       claimedAt,
     };
@@ -1076,7 +1094,7 @@ export class SeatingStateManager {
     hint: number | undefined,
   ): number {
     const matches = (rotation: number): boolean =>
-      seatingMapsEqual(buildSeatingMap(state.basePerm, rotation, this.configSlotsSorted), observedMap);
+      seatingMapsEqual(this.seatingMapFor(state.basePerm, rotation), observedMap);
     if (hint !== undefined) {
       if (Number.isInteger(hint) && hint >= 0 && hint < state.totalSeats && matches(hint)) {
         return hint;

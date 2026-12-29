@@ -1,20 +1,33 @@
 <script setup lang="ts">
-/** Dialog shown at every launch: what Vox Deorum offers, then how the player would like to play. */
+/** Dialog shown at every launch and from Start a game: what Vox Deorum offers, how to play, and the LLM leaders. */
 
 import { computed, nextTick, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import type { PlayStyle } from '@/utils/play-style';
+import InputNumber from 'primevue/inputnumber';
+import LeaderOptions from './LeaderOptions.vue';
+import type { LeaderChoices } from '@/stores/leader-choices';
+import { maxLlmLeaders, type JumpInLeaders, type PlayStyle } from '@/utils/play-style';
+import type { LeaderOptions as Options } from '@/utils/setup-form';
+
+/** What the dialog shows: the features, how to play, then how many LLM leaders. */
+export type LaunchStep = 'about' | 'choice' | 'leaders';
 
 const props = defineProps<{
   visible: boolean;
-  /** The choice from an earlier launch; null shows the first-launch welcome. */
+  /** The choice from an earlier launch, or null without one. */
   lastStyle: PlayStyle | null;
+  /** The LLM leaders to start from. */
+  leaders: JumpInLeaders;
+  choices: LeaderChoices;
 }>();
 
 const emit = defineEmits<{
   (event: 'update:visible', value: boolean): void;
+  /** How the player would like to play. The Play page decides what comes next. */
   (event: 'choose', style: PlayStyle): void;
+  /** Where the player sets up a game with LLM leaders. */
+  (event: 'setUp', place: 'civ' | 'vd', leaders: JumpInLeaders): void;
 }>();
 
 const features = [
@@ -24,56 +37,58 @@ const features = [
   { icon: 'pi pi-compass', title: 'Smarter tactics', body: 'Computer players choose their battles better.' },
 ];
 
-const choices: Array<{ value: PlayStyle; title: string; body: string; needsModel: boolean }> = [
+const playStyles: Array<{ value: PlayStyle; title: string; body: string; needsModel: boolean }> = [
   { value: 'llm', title: 'With LLM leaders (GPT, Claude, etc.)', body: 'The full Vox Deorum experience.', needsModel: true },
   { value: 'diplomats', title: 'With Vox Populi leaders and LLM diplomats', body: 'Chat with your (least) favorite leaders!', needsModel: true },
   { value: 'vp', title: 'With Vox Populi leaders', body: 'Still with newspapers, better tactical AI, etc.', needsModel: false },
 ];
 
-const step = ref<'about' | 'choice'>('about');
+const step = defineModel<LaunchStep>('step', { required: true });
 const style = ref<PlayStyle | null>(null);
+const count = ref(1);
+const options = ref<Options>({ ...props.leaders.options });
 const heading = ref<HTMLElement | null>(null);
-
-/** Whether this player has chosen before, so the dialog opens on the question. */
-const returning = computed(() => props.lastStyle !== null);
-
-/** Moves to a step and its heading, so keyboard and screen reader users start at the top of it. */
-async function goTo(next: 'about' | 'choice'): Promise<void> {
-  step.value = next;
-  await nextTick();
-  heading.value?.focus();
-}
+/** Vox Populi leaders leave nothing to ask, so their choice opens the game. */
+const opensGame = computed(() => style.value === 'diplomats' || style.value === 'vp');
 
 /** Closes the dialog without a choice. It opens again at the next launch. */
 function close(): void {
   emit('update:visible', false);
 }
 
-/** Hands the choice to the Play page, which decides what opens next. */
+/** Hands the choice to the Play page, which moves to the next step or closes the dialog. */
 function confirmChoice(): void {
-  if (!style.value) return;
-  emit('choose', style.value);
-  close();
+  if (style.value) emit('choose', style.value);
 }
 
+/** Changes the number of LLM leaders within what a game can hold. */
+function setCount(value: number | null): void {
+  count.value = Math.min(maxLlmLeaders, Math.max(1, value ?? 1));
+}
+
+/** Hands the LLM leaders to the Play page with the place to set up the game. */
+function setUp(place: 'civ' | 'vd'): void {
+  emit('setUp', place, { count: count.value, options: { ...options.value } });
+}
+
+/** Starts from what the player chose last. */
 watch(() => props.visible, visible => {
   if (!visible) return;
   style.value = props.lastStyle;
-  step.value = returning.value ? 'choice' : 'about';
+  count.value = props.leaders.count;
+  options.value = { ...props.leaders.options };
 }, { immediate: true });
+
+/** Moves to the new step's heading, so keyboard and screen reader users start at the top of it. */
+watch(step, async () => {
+  await nextTick();
+  heading.value?.focus();
+});
 </script>
 
 <template>
   <Dialog :visible="visible" modal class="setup-wizard-dialog launch-dialog" aria-labelledby="launch-heading" @update:visible="close">
-    <template #header>
-      <div v-if="returning" class="launch-brand"><img src="/favicon.ico" alt="" width="34" height="34"><span>Vox Deorum</span></div>
-      <div v-else class="setup-wizard-progress" role="group" aria-label="Welcome progress">
-        <span :aria-current="step === 'about' ? 'step' : undefined"><b>1</b>Welcome</span>
-        <span :aria-current="step === 'choice' ? 'step' : undefined"><b>2</b>Your game</span>
-      </div>
-    </template>
-
-    <!-- Both steps share one grid cell, so the dialog keeps its height when the step changes. -->
+    <!-- The steps share one grid cell, so the dialog keeps its height when the step changes. -->
     <div class="launch-steps">
       <section class="setup-wizard-step" :class="{ 'launch-step-off': step !== 'about' }">
         <div class="setup-wizard-heading">
@@ -96,7 +111,7 @@ watch(() => props.visible, visible => {
           <p>You can choose differently for your next game.</p>
         </div>
         <div class="setup-wizard-choices" role="radiogroup" aria-label="How would you like to play?">
-          <label v-for="choice in choices" :key="choice.value" class="setup-wizard-choice">
+          <label v-for="choice in playStyles" :key="choice.value" class="setup-wizard-choice">
             <input v-model="style" type="radio" name="play-style" :value="choice.value">
             <span><strong>{{ choice.title }}</strong><span>{{ choice.body }}</span></span>
             <span v-if="choice.needsModel" class="launch-needs" role="img" aria-label="Needs a cloud or local model" title="Cloud or local model">
@@ -105,14 +120,43 @@ watch(() => props.visible, visible => {
           </label>
         </div>
       </section>
+
+      <section class="setup-wizard-step" :class="{ 'launch-step-off': step !== 'leaders' }">
+        <div class="setup-wizard-heading">
+          <h2 v-if="step === 'leaders'" id="launch-heading" ref="heading" tabindex="-1" autofocus>How many LLM leaders?</h2>
+          <h2 v-else>How many LLM leaders?</h2>
+          <p>Vox Populi leads the other rivals.</p>
+        </div>
+        <div class="launch-count">
+          <Button icon="pi pi-minus" severity="secondary" rounded aria-label="One fewer" :disabled="count <= 1" @click="setCount(count - 1)" />
+          <InputNumber :modelValue="count" :min="1" :max="maxLlmLeaders" ariaLabel="LLM leaders" @update:modelValue="setCount" />
+          <Button icon="pi pi-plus" severity="secondary" rounded aria-label="One more" :disabled="count >= maxLlmLeaders" @click="setCount(count + 1)" />
+        </div>
+        <details class="setup-more">
+          <summary><i class="pi pi-chevron-right" aria-hidden="true" />More options</summary>
+          <LeaderOptions v-if="step === 'leaders'" :modelValue="options" :choices="choices" @update:modelValue="options = { ...options, ...$event }" />
+        </details>
+        <div class="launch-ways">
+          <button type="button" class="launch-way" @click="setUp('civ')">
+            <i class="pi pi-play" aria-hidden="true" />
+            <span><strong>Set up in Civ V</strong><span>A new game or a saved one.</span></span>
+            <i class="pi pi-chevron-right" aria-hidden="true" />
+          </button>
+          <button type="button" class="launch-way" @click="setUp('vd')">
+            <i class="pi pi-sliders-h" aria-hidden="true" />
+            <span><strong>Set up in Vox Deorum</strong><span>Save the setup and reuse it.</span></span>
+            <i class="pi pi-chevron-right" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
     </div>
 
     <template #footer>
       <div class="setup-wizard-footer">
         <div class="setup-wizard-footer-next launch-next">
-          <Button v-if="step === 'choice'" label="Back" severity="secondary" @click="goTo('about')" />
-          <Button v-if="step === 'about'" label="Get started" @click="goTo('choice')" />
-          <Button v-else label="Continue" :disabled="!style" @click="confirmChoice" />
+          <Button v-if="step !== 'about'" label="Back" severity="secondary" @click="step = step === 'leaders' ? 'choice' : 'about'" />
+          <Button v-if="step === 'about'" label="Get started" @click="step = 'choice'" />
+          <Button v-else-if="step === 'choice'" :label="opensGame ? 'Open Civ V' : 'Continue'" :disabled="!style" @click="confirmChoice" />
         </div>
       </div>
     </template>

@@ -28,13 +28,13 @@ export class SimpleStrategist extends SimpleStrategistBase {
 
   readonly displayName = "Simple LLM Strategist";
 
-  /** Offer this direct strategist style in the game setup wizard. */
+  /** Offer this direct strategist style when starting a game. */
   public offeredInSetup = true;
 
   /**
    * Human-readable description of what this agent does
    */
-  readonly description = "Analyzes game state and makes strategic decisions for Civ V gameplay including diplomacy, technology, policy, and grand strategy";
+  readonly description = "One AI reads the state of the game and sets the whole strategy.";
   
   /**
    * Gets the system prompt for the strategist

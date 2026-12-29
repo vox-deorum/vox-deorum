@@ -26,6 +26,19 @@ function luaString(value: string): string {
   return `"${bytes.join('')}"`;
 }
 
+/** List every major player the game has had, or return nothing while the live game is not the named one. */
+export function buildMajorPlayersLua(gameID: string): string {
+  return `if not Game.IsFinalInitialized() then return nil end
+for row in Modding.OpenSaveData().Query("SELECT Value FROM Deorum WHERE Key='GameID'") do
+  if row.Value ~= ${JSON.stringify(gameID)} then return nil end
+end
+local majors = {}
+for id = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+  if Players[id] and Players[id]:IsEverAlive() then majors[#majors + 1] = id end
+end
+return majors`;
+}
+
 /** Apply one resolved comparison only to the verified game, before releasing its startup pause. */
 export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, prefix?: string): string | undefined {
   const players = settings.tacticalInferencePlayers;

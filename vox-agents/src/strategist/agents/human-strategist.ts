@@ -236,7 +236,7 @@ export class HumanStrategist extends Strategist {
 
     // Goes straight to MCP so the bookkeeping write stays out of telemetry spans.
     try {
-      await setMetadata(`deliberationMs-${playerID}`, runningTotal);
+      await setMetadata(`deliberationMs-${playerID}`, runningTotal, parameters.gameID);
     } catch (error) {
       this.logger.error(`Failed to record deliberation total for player ${playerID}:`, error);
     }

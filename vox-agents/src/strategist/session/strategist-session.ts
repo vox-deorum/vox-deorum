@@ -30,18 +30,20 @@ import { setTimeout } from 'node:timers/promises';
 import { VoxSession } from "../../agents/runtime/vox-session.js";
 import { sessionRegistry } from "../../agents/runtime/session-registry.js";
 import { processManager } from "../../agents/runtime/process-manager.js";
-import { StrategistSessionConfig, type PlayerConfig, isVisualMode, isObsMode, isHumanControl, modelTiers } from "../../types/config.js";
+import { StrategistSessionConfig, type PlayerConfig, type ProductionMode, isVisualMode, isObsMode, isHumanControl, modelTiers } from "../../types/config.js";
 import { obsManager } from "../../game/recording/obs-manager.js";
 import { ProductionController } from "../../game/recording/production-controller.js";
 import { config } from "../../agents/config/load.js";
 import { SessionStatus, PlayerAssignment } from "../../types/api.js";
 import { SeatingStateManager } from "../../game/seating/state.js";
 import type { ObservedSeating, SeatingClaim } from "../../game/seating/types.js";
-import { getMetadata, setMetadata } from "../../game/metadata.js";
+import { getMetadata, MetadataError, OtherGameError, setMetadata } from "../../game/metadata.js";
 import { unwrapMcpResponse } from "../../agents/mcp/mcp-response.js";
 import { agentRegistry } from '../../agents/runtime/agent-registry.js';
 import { ensureModelsResolved, selectEvaluatorReference, selectModelReference } from '../../agents/models/resolution.js';
 import { triageEnabled } from '../../agents/runtime/triage.js';
+import { seatSetup } from '../seats/seat-setup.js';
+import type { SetupLibrary } from './setups.js';
 import { resolveSeatFiles, resolveSeatPrompts, resolveSeatTriage, seatAgents } from '../seats/seat-config.js';
 import { reloadPromptSets, rootPrompts } from '../../agents/prompts/prompt-files.js';
 import { DEFAULT_NEGOTIATOR } from '../../envoy/agents/resolve-negotiator.js';
@@ -49,6 +51,7 @@ import { writeGameReference } from '../../knowledge/reference.js';
 import { workspaceNodeSupported } from '../../agents/workspace/player-workspace.js';
 import {
   autoPlayTurnLimit,
+  buildMajorPlayersLua,
   buildTacticsLua,
   buildNonFreshTransitionLua,
   buildObserverOverrideLua,
@@ -79,6 +82,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private finishPromise: Promise<void>;
   private victoryResolve?: () => void;
   private lastGameID?: string;
+  /** The game of the latest `GameSwitched`, which a switch still in progress may not be for. */
+  private newestGameID?: string;
   private crashRecoveryAttempts = 0;
   private mcpKillCounter = 0;
   private dllConnected = false;
@@ -139,6 +144,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * launched game against the cycle (see `recoverSeatingClaimFromGame`).
    */
   private seatingClaim?: SeatingClaim;
+  /** The config this session was launched with. `config` becomes a followed game's setup, seated on its players. */
+  private readonly baseConfig: StrategistSessionConfig;
+  /** The claim this session was launched with, for a restart that stays with the launched config. */
+  private readonly baseClaim?: SeatingClaim;
+  /** Whether the current claim only seats a followed game and owns no cell of the seating cycle. */
+  private followedClaim = false;
+  /** The production mode OBS was last started for. */
+  private obsMode?: ProductionMode;
   /** Tracks whether the active claim has already been released, so shutdown() doesn't double-release. */
   private claimReleased = false;
   private claimRenewal?: ReturnType<typeof globalThis.setInterval>;
@@ -177,15 +190,21 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * ([./loop.ts]) for `start` mode; for `load`/`wait` mode it is `null` and is
    * recovered from the launched game on `GameSwitched`. The loop owns the
    * manager and cycle progression; the session just runs the game.
+   *
+   * With `setups`, a desktop session follows the player: see {@link followSetup}.
    */
-  constructor(config: StrategistSessionConfig, seatingManager: SeatingStateManager, seatingClaim: SeatingClaim | null, headless = false) {
+  constructor(
+    config: StrategistSessionConfig, seatingManager: SeatingStateManager, seatingClaim: SeatingClaim | null,
+    headless = false, private readonly setups?: SetupLibrary,
+  ) {
     super(config);
+    this.baseConfig = config;
     this.finishPromise = new Promise((resolve) => {
       this.victoryResolve = resolve;
     });
 
     this.seatingManager = seatingManager;
-    this.seatingClaim = seatingClaim ?? undefined;
+    this.seatingClaim = this.baseClaim = seatingClaim ?? undefined;
 
     if (headless) {
       this.retention = config.retention === undefined
@@ -202,13 +221,13 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     if (!headless) voxCivilization.onGameBound(this.handleGameBound.bind(this));
   }
 
-  /** Configure desktop rendering, capture and observer settings before launch. */
-  private async configureDesktop(): Promise<void> {
-    // Human-control sessions ride the existing visual-mode gating: animations
-    // on, no strategic-view toggle, and the DLL AI-turn cooldown. Normalize an
-    // unset/'none' production to 'test' so all of that engages from one config.
-    // Explicit 'livestream'/'recording' pass through (recording a human session
-    // is legitimate).
+  /**
+   * Human-control sessions ride the existing visual-mode gating: animations on, no strategic-view
+   * toggle, and the DLL AI-turn cooldown. Normalize an unset/'none' production to 'test' so all of
+   * that engages from one config. Explicit 'livestream'/'recording' pass through (recording a human
+   * session is legitimate).
+   */
+  private normalizeProduction(): void {
     if (isHumanControl(this.config) && !isVisualMode(this.config.production)) {
       logger.warn(
         `Human-control session: normalizing production mode from '${this.config.production ?? 'none'}' to 'test' ` +
@@ -216,6 +235,29 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       );
       this.config.production = 'test';
     }
+  }
+
+  /** Start OBS when the config's production mode needs it and it does not already run in that mode. */
+  private async startObs(): Promise<void> {
+    const mode = this.config.production;
+    if (!isObsMode(mode) || (this.production && this.obsMode === mode)) return;
+    const obsReady = await this.obsCall('initialize',
+      () => obsManager.initialize(mode!, config.obs, voxCivilization.getGameExecutable())
+    );
+    if (obsReady) {
+      this.production = new ProductionController(obsManager, mode!);
+      this.obsMode = mode;
+      logger.info('OBS initialized successfully for production mode');
+    } else {
+      // A controller for another mode must not run this one.
+      this.production = undefined;
+      logger.warn('OBS initialization failed; the session will continue without recording');
+    }
+  }
+
+  /** Configure desktop rendering, capture and observer settings before launch. */
+  private async configureDesktop(): Promise<void> {
+    this.normalizeProduction();
 
     // Configure animation skipping based on mode (skip in full-auto mode)
     if (isVisualMode(this.config.production)) {
@@ -235,15 +277,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // Initialize OBS for recording/livestreaming (before game launch so scenes
     // are ready). The executable is a first guess; handleGameBound corrects it
     // once a real process is bound.
-    const obsReady = await this.obsCall('initialize',
-      () => obsManager.initialize(this.config.production!, config.obs, voxCivilization.getGameExecutable())
-    );
-    if (obsReady) {
-      this.production = new ProductionController(obsManager, this.config.production!);
-      logger.info('OBS initialized successfully for production mode');
-    } else if (isObsMode(this.config.production)) {
-      logger.warn('OBS initialization failed — session will continue without recording');
-    }
+    await this.startObs();
 
     // Enable AI Observer mod in non-interactive mode, but never for human
     // control: the human watches the plain client through their civ's fog of
@@ -282,12 +316,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         if (problem) throw new Error(problem);
       }
 
-      // Verify every model reference reachable through each configured seat before launching Civ V.
-      for (const [slot, playerConfig] of Object.entries(this.config.llmPlayers)) {
-        await ensureModelsResolved(this.modelReferencesForPlayer(slot, playerConfig), playerConfig.llms);
-      }
-      // Reload and validate every prompt folder in use, so template edits apply from this session on.
-      reloadPromptSets(this.promptFolders());
+      // With the saved setups, a loaded game brings its own leaders. followSetup checks the ones it gets.
+      if (!this.setups || this.config.gameMode !== 'wait') await this.checkSeats();
       this.retryable = true;
       if (this.namedClaim && this.abortController.signal.aborted) return;
 
@@ -322,6 +352,10 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       const started = await this.launchGame(luaScript, this.gameSettings);
       if (!started) {
         throw new Error('Failed to start Civilization V');
+      }
+      // Joining a game the player already has open would give it this setup.
+      if (this.setups && luaScript === 'StartGame.lua' && voxCivilization.isAttached()) {
+        throw new Error('Civilization V is already open. Close it before you start a new game from a setup.');
       }
       this.armGameRequest(luaScript);
 
@@ -413,6 +447,17 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       sessionRegistry.unregister(this.id);
       throw error;
     }
+  }
+
+  /**
+   * Verify every model reference reachable through each configured seat, and reload and validate
+   * every prompt folder in use, so template edits apply from here on.
+   */
+  private async checkSeats(): Promise<void> {
+    for (const [slot, playerConfig] of Object.entries(this.config.llmPlayers)) {
+      await ensureModelsResolved(this.modelReferencesForPlayer(slot, playerConfig), playerConfig.llms);
+    }
+    reloadPromptSets(this.promptFolders());
   }
 
   /** On a load only the logging request goes to the launcher. */
@@ -1035,6 +1080,7 @@ end`,
       this.heldTurns.push(...incoming);
     }
     if (typeof params.data?.Timeline === 'string') this.acceptReportTimeline(params.data.Timeline);
+    if (params.gameID) this.newestGameID = params.gameID;
     // Hold turns from the moment the notification arrives, including time queued behind a switch.
     this.pendingSwitches++;
     const run = this.switchChain.then(() => this.handleGameSwitchedOnce(params)).finally(() => {
@@ -1071,7 +1117,14 @@ end`,
       this.dllConnected = true;
       this.recoveryPending = false;
     }
-    await this.switchGame({ ...params, gameID: params.gameID }, playerRestart);
+    try {
+      await this.switchGame({ ...params, gameID: params.gameID }, playerRestart);
+    } catch (error) {
+      if (this.standalone || !(error instanceof MetadataError)) throw error;
+      // The player already opened another game. Its own notice follows, so this switch just ends.
+      if (error instanceof OtherGameError || this.superseded(params.gameID)) logger.warn(`Left ${params.gameID}: ${error.message}`);
+      else this.failSession(error);
+    }
   }
 
   /** The body of {@link handleGameSwitched} for a new game ID, with the seed policy already decided. */
@@ -1102,6 +1155,36 @@ end`,
     // session then cannot leave the launch overrides behind.
     if (!this.standalone) await voxCivilization.restoreLaunchSettings();
 
+    // Abort all existing players. Cancel any pending human-decision wait so the
+    // old strategist run rejects cleanly instead of awaiting a bus the new
+    // VoxPlayers no longer drive — the fresh human-strategist re-presents the
+    // decision after recovery.
+    this.humanDecisionBus.cancelAll(new Error("Game context switched; players recreated"));
+    const previousPlayers = [...this.activePlayers.values()];
+    for (const player of previousPlayers) {
+      player.abort(false);
+    }
+    this.activePlayers.clear();
+    // The new seats may open the same telemetry files, so the old ones must close first.
+    await this.waitForPlayersClosed(previousPlayers);
+    if (this.abortController.signal.aborted) return;
+
+    // A session with the saved setups follows the player to this game's own setup.
+    const following = this.setups !== undefined && !this.standalone &&
+      (this.baseConfig.gameMode === 'wait' || (playerRestart && !this.seatingManager.hasCycle));
+    if (following) {
+      try {
+        await this.followSetup(this.setups!, params.gameID);
+      } catch (error) {
+        if (this.superseded(params.gameID)) return;
+        // The game is the player's own, so it stays open without Vox Deorum.
+        const label = this.config.name ? `the setup "${this.config.name}"` : 'the chosen leaders';
+        this.failSession(new Error(`Could not use ${label} for this game: ${errorMessage(error)}`));
+        return;
+      }
+      if (this.abortController.signal.aborted || this.superseded(params.gameID)) return;
+    }
+
     // Load/wait mode binds to a game launched outside our control (typically a
     // resumed controlled save). Its seeds + seating are already baked in, so
     // instead of the loop assigning a fresh cell we recover the matching cell
@@ -1125,7 +1208,7 @@ end`,
     // Bind the gameID to the current seating-cycle attempt so operators can
     // correlate cells to archive files. Idempotent across crash-recoveries:
     // each relaunch overwrites with the new gameID. No-op in trivial mode.
-    if (this.seatingClaim) {
+    if (this.seatingClaim && !this.followedClaim) {
       await this.seatingManager.attachGameID(this.seatingClaim, params.gameID);
     }
 
@@ -1135,27 +1218,13 @@ end`,
     // than in recoverGame: this switch sends the transition after verification.
     if (this.state === 'starting' || this.state === 'recovering') this.onStateChange('running');
 
-    // Abort all existing players. Cancel any pending human-decision wait so the
-    // old strategist run rejects cleanly instead of awaiting a bus the new
-    // VoxPlayers no longer drive — the fresh human-strategist re-presents the
-    // decision after recovery.
-    this.humanDecisionBus.cancelAll(new Error("Game context switched; players recreated"));
-    const previousPlayers = [...this.activePlayers.values()];
-    for (const player of previousPlayers) {
-      player.abort(false);
-    }
-    this.activePlayers.clear();
-    // The new seats may open the same telemetry files, so the old ones must close first.
-    await this.waitForPlayersClosed(previousPlayers);
-    if (this.abortController.signal.aborted) return;
-
     // The MCP store records Civ's authoritative pregame seed values before it
     // emits GameSwitched. Verify before creating players or starting autoplay so
     // a bad experiment never produces usable-looking data.
     if (!await this.verifyRandomSeeds(playerRestart)) return;
 
     if (request && !await this.applyTactics(params.gameID)) return;
-    await this.writeConfiguredSeedMetadata();
+    await this.writeConfiguredSeedMetadata(params.gameID);
     if (request) await this.recordGameRequest(params.gameID, request);
     await this.observeGameSettings();
 
@@ -1164,13 +1233,18 @@ end`,
     // exist here because it was supplied at construction or recovered from the
     // launched game above, before the players are created.
     const seatingMap = this.seatingClaim!.seatingMap;
-    await this.writeSeatingMetadata();
+    await this.writeSeatingMetadata(params.gameID);
 
     // `experiment` key: MCP archives the game under `archive/<experiment>` and
     // the archivist groups runs by it. A player restart with different seeds is
     // not part of the configured experiment, so it goes to MCP's ungrouped
     // `none` folder. Always written so a loaded store never keeps old grouping.
-    await setMetadata("experiment", this.seedMismatch ? "none" : this.config.name);
+    await setMetadata("experiment", this.seedMismatch ? "none" : this.config.name || "none", params.gameID);
+    // `setup` key: the setup to bring back when the player loads this game again. Unlike
+    // `experiment` it is kept after a seed mismatch, and it is empty for leaders without a setup.
+    await setMetadata("setup", this.config.name ?? "", params.gameID);
+    if (this.superseded(params.gameID)) return;
+    if (this.config.name) await this.setups?.recordPlayed(this.config.name);
 
     // Prepare every player using the seating map, write the game reference into the seat stores
     // that lack it, and only then start the loops. A setup failure (a store that cannot open, a failed reference write, or any
@@ -1199,9 +1273,15 @@ end`,
       if (!this.abortController.signal.aborted) await writeGameReference(players.flatMap((player) => player.context.store ?? []));
     } catch (err) {
       await this.disposePlayers(players);
+      if (this.superseded(params.gameID)) return;
       this.retryable = false;
       const message = `Failed to prepare the players: ${errorMessage(err)}`;
       logger.error(message);
+      // A game the player opened stays open without Vox Deorum.
+      if (following) {
+        this.failSession(new Error(message));
+        return;
+      }
       this.onStateChange('error', message);
       this.abortController.abort();
       await this.host.killGame();
@@ -1211,7 +1291,7 @@ end`,
     // A shutdown during preparation found no active players to stop, so these never start.
     // Re-read the state: the guard at the top narrowed it, but a shutdown can change it across awaits.
     const state = this.state as string;
-    if (this.abortController.signal.aborted || state === 'stopping' || state === 'stopped') {
+    if (this.abortController.signal.aborted || state === 'stopping' || state === 'stopped' || this.superseded(params.gameID)) {
       await this.disposePlayers(players);
       return;
     }
@@ -1229,7 +1309,7 @@ end`,
     }
 
     await setTimeout(3000);
-    if (this.abortController.signal.aborted) return;
+    if (this.abortController.signal.aborted || this.superseded(params.gameID)) return;
 
     // For human control, pin the observer UI to the human's civ. The override is
     // what every observer-aware UI surface keys off (EUI's top panel, the
@@ -1285,6 +1365,79 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
     if (freshGame && this.humanPlayerID !== undefined) {
       this.activePlayers.get(this.humanPlayerID)?.notifyTurn(params.turn, 'startup');
     }
+  }
+
+  /**
+   * Whether the player opened another desktop game while the switch to this one was in progress. MCP
+   * serves that game now and its own switch is queued, so this one must not act on it.
+   */
+  private superseded(gameID: string): boolean {
+    return !this.standalone && this.newestGameID !== gameID;
+  }
+
+  /**
+   * Give the game the player opened the setup it was last played with, in its current version. A
+   * new game, a game from before Vox Deorum or one whose setup was deleted gets the launched
+   * config. The seats go to the players the game has, so `config` becomes a seated copy.
+   *
+   * A followed setup did not start this game, so its seeds, tactical and difficulty settings do
+   * not apply. A restart that stays with the launched config keeps its claim's seeds, and with them
+   * the seed check.
+   *
+   * @throws when the setup cannot run, or the game's players cannot be read to seat it
+   */
+  private async followSetup(setups: SetupLibrary, gameID: string): Promise<void> {
+    const name = await getMetadata('setup') || await getMetadata('experiment');
+    const found = name && name !== 'none' ? await setups.find(name) : undefined;
+    const setup = structuredClone(found ?? this.baseConfig);
+    this.config = { ...setup, gameMode: this.baseConfig.gameMode };
+    // A game that left its experiment over other seeds stays out of it.
+    this.seedMismatch = found !== undefined && await getMetadata('seedMismatch') !== '';
+
+    const launched = found ? undefined : this.baseClaim;
+    // A seating map from another setup says nothing about these seats.
+    const recorded = launched ?? (found ? await this.readRecordedSeating() : undefined);
+    const { llmPlayers, seatingMap } = seatSetup(setup, await this.readMajors(gameID), recorded?.seatingMap);
+    this.config.llmPlayers = llmPlayers;
+    this.seatingClaim = launched ? { ...launched, seatingMap } : {
+      rotation: recorded?.rotation ?? 0, seedIndex: recorded?.seedIndex ?? 0, seatingMap, seeds: undefined, claimedAt: 'followed',
+    };
+    this.followedClaim = !launched;
+    await this.checkSeats();
+    logger.info(`Using ${this.config.name ? `the setup "${this.config.name}"` : 'the chosen leaders'} for ${gameID}`, this.seatingClaim.seatingMap);
+
+    // Skipped animations and the observer mod are fixed when Civ V launches. The rest can change now.
+    this.normalizeProduction();
+    await mcpClient.callTool('set-production-mode', { enabled: isVisualMode(this.config.production) }, { emitToolError: false })
+      .catch(error => logger.warn(`Could not set the production mode: ${errorMessage(error)}`));
+    await this.startObs();
+  }
+
+  /** The seating a followed game was last played with. Missing or damaged values are left out. */
+  private async readRecordedSeating(): Promise<{ seatingMap?: Record<string, unknown>; rotation?: number; seedIndex?: number }> {
+    const [map, rotation, seedIndex] = await Promise.all(['seatingMap', 'seatingRotation', 'seatingSeedIndex'].map(getMetadata));
+    let seatingMap: Record<string, unknown> | undefined;
+    try {
+      const parsed: unknown = JSON.parse(map);
+      if (parsed && typeof parsed === 'object') seatingMap = parsed as Record<string, unknown>;
+    } catch {
+      // A game without a readable map is seated from scratch.
+    }
+    return { seatingMap, rotation: Number(rotation) || 0, seedIndex: Number(seedIndex) || 0 };
+  }
+
+  /** The IDs of every major player the game started with, once the live game is the expected one. */
+  private async readMajors(gameID: string): Promise<number[]> {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      if (attempt) await setTimeout(500);
+      if (this.abortController.signal.aborted) break;
+      const response = unwrapMcpResponse(await mcpClient.callTool('lua-executor', {
+        Target: 'client', Script: buildMajorPlayersLua(gameID),
+      }, { emitToolError: false }), 'lua-executor');
+      const players = response.Success ? response.Result as unknown : undefined;
+      if (Array.isArray(players) && players.length > 0 && players.every(Number.isInteger)) return players as number[];
+    }
+    throw new Error('the game did not report its players');
   }
 
   /** Check both the child's launch token and MCP's persisted game ID in the same call that releases the pause. */
@@ -1462,13 +1615,13 @@ return false`,
    * Only explicitly fixed seeds are written. If a seed was omitted, Civ was
    * allowed to choose it and the observed `*RandSeed` metadata is enough.
    */
-  private async writeConfiguredSeedMetadata(): Promise<void> {
+  private async writeConfiguredSeedMetadata(gameID: string): Promise<void> {
     const seeds = this.seatingClaim?.seeds;
     if (seeds?.sync !== undefined) {
-      await setMetadata("configuredSyncRandSeed", seeds.sync);
+      await setMetadata("configuredSyncRandSeed", seeds.sync, gameID);
     }
     if (seeds?.map !== undefined) {
-      await setMetadata("configuredMapRandSeed", seeds.map);
+      await setMetadata("configuredMapRandSeed", seeds.map, gameID);
     }
   }
 
@@ -1560,7 +1713,7 @@ return false`,
         `The game started from inside Civ V uses different random seeds (${mismatches.join('; ')}). ` +
         `Continuing; it will be archived outside the experiment and the scheduled run stays incomplete.`
       );
-      await setMetadata("seedMismatch", mismatches.join('; '));
+      await setMetadata("seedMismatch", mismatches.join('; '), this.lastGameID);
       return true;
     }
 
@@ -1793,12 +1946,12 @@ return false`,
    * telemetry metadata for audit. Replaces the legacy `resolveSeatingMap`
    * write that doubled as scheduling state.
    */
-  private async writeSeatingMetadata(): Promise<void> {
+  private async writeSeatingMetadata(gameID: string): Promise<void> {
     const claim = this.seatingClaim;
     if (!claim) return;
-    await setMetadata("seatingMap", JSON.stringify(claim.seatingMap));
-    await setMetadata("seatingRotation", claim.rotation);
-    await setMetadata("seatingSeedIndex", claim.seedIndex);
+    await setMetadata("seatingMap", JSON.stringify(claim.seatingMap), gameID);
+    await setMetadata("seatingRotation", claim.rotation, gameID);
+    await setMetadata("seatingSeedIndex", claim.seedIndex, gameID);
   }
 
   /**
@@ -1809,7 +1962,7 @@ return false`,
    * victory and shutdown paths).
    */
   private async releaseSeatingClaim(success: boolean): Promise<void> {
-    if (!this.seatingClaim || this.claimReleased) return;
+    if (!this.seatingClaim || this.followedClaim || this.claimReleased) return;
     this.claimReleased = true;
     try {
       await this.seatingManager.releaseCell(this.seatingClaim, success);

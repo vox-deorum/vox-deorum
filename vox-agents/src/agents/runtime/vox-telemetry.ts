@@ -194,7 +194,7 @@ export async function updateModelLabel<TParameters extends AgentParameters>(
       host.lastModelName = shortName;
       // Goes straight to MCP so the label write stays out of telemetry spans.
       try {
-        await setMetadata(`model-${parameters.playerID}`, shortName);
+        await setMetadata(`model-${parameters.playerID}`, shortName, parameters.gameID);
       } catch (error) {
         host.logger.error(`Failed to update model label for player ${parameters.playerID}:`, error);
       }

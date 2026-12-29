@@ -2,6 +2,30 @@
 
 In a Vox Deorum game, a language model acts as the **strategist** for each civilization you assign to it. You can play alongside those civilizations, watch the AIs play, or direct a civilization's strategy yourself. Choose how you want to play when you [start a game](getting-started.md).
 
+## Saved setups
+
+The **Play** page lists your setups. Each one holds the players and the rules of a game, and **Start** always begins a new game from it. If Civilization V is already open, close it first. You can also edit, duplicate or delete it.
+
+In the setup editor, each row is a civilization. Choose who leads it:
+
+| Leader | What it means |
+| --- | --- |
+| **You** | You play it. Only player 1 can be you. |
+| **You set strategy** | You decide its strategy, and the game handles its units and cities. Only player 1 can be this. |
+| **LLM** | A language model sets its strategy. |
+| **Vox Populi** | The built-in AI sets its strategy. |
+
+If no row is you, you watch the game. **LLM leaders** sets the model, thinking style and pace for all of them, and the sliders button on a row changes them for that civilization. **Streaming and repeats** has the options for livestreams and for playing several games in a row.
+
+## Continuing a saved game
+
+Choose **Load a game** on the **Play** page, then load your save in Civilization V. Vox Deorum brings back its leaders:
+
+- **A game you started from a setup** gets that setup as it is now. If you changed the setup since, the game changes too.
+- **Any other game**, including an earlier Vox Populi game, gets the leaders you chose last. For example, choose three LLM leaders and then load your own save from turn 120: its first three computer players use an LLM from that turn on.
+
+If you deleted the setup, its games also get the leaders you chose last.
+
 ## What the AI does
 
 The strategist looks at its cities and military, its neighbors, the victory race, and recent events before setting a direction.
@@ -19,9 +43,7 @@ The strategist looks at its cities and military, its neighbors, the victory race
 3. Choose **Propose Deal**, set the terms, and choose **Propose** to send the offer. Click a pending offer's deal card to accept, reject, or edit the terms and counter. You can also retract your own pending offer.
 4. Choose **Goodbye** to hide the panel. You can return to the conversation on a later turn.
 
-If the message box says **Chat is unavailable** and points you to the VD portal, that leader has no diplomat in this session. Open the [Vox Deorum dashboard](getting-started.md#first-launch) to review your game setup before starting the next session.
-
-If you edit the session file yourself, add the civilization under `llmPlayers` alongside the existing entries. For example, `"4": { "strategist": "none-strategist" }` gives player 4 a diplomat while the built-in AI handles strategy.
+If the message box says **Chat is unavailable** and points you to the VD portal, that leader has no diplomat in this session. This is normal when you chose **With Vox Populi leaders**. To talk to leaders, choose one of the other two ways to play the next time you [open the game from Vox Deorum](getting-started.md#first-launch).
 
 ## Reading the newspaper
 

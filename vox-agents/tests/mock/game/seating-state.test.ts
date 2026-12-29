@@ -533,6 +533,31 @@ describe('SeatingStateManager — no-claim outcomes', () => {
   });
 });
 
+describe('SeatingStateManager when a person plays seat 0', () => {
+  it.each([
+    ['every rival configured', [1, 2, 3]],
+    ['an entry for the person too', [0, 1, 2, 3]],
+    ['some rivals left out', [2, 3]],
+  ])('gives each leader every rival seat once in a cycle, with %s', async (_case, configSlots) => {
+    const cfg = uniqueConfigName('person');
+    const mgr = new SeatingStateManager({
+      configName: cfg, configSlots, totalSeats: 4, personPlays: true, seedCount: 1, seedSets: [undefined],
+      randomizeSeating: true, resetCompletedCycles: false,
+    });
+    const maps: Array<Record<string, number>> = [];
+    for (let claim = await mgr.claimNextCell(); claim; claim = await mgr.claimNextCell()) {
+      maps.push(claim.seatingMap);
+      await mgr.releaseCell(claim, true, true);
+    }
+    expect(maps).toHaveLength(3);
+    for (const slot of configSlots) {
+      const seats = maps.map(map => map[String(slot)]).sort();
+      expect(seats).toEqual(slot === 0 ? [0, 0, 0] : [1, 2, 3]);
+    }
+    for (const map of maps) expect(new Set(Object.values(map)).size).toBe(configSlots.length);
+  });
+});
+
 describe('SeatingStateManager — constructor validation', () => {
   it('rejects totalSeats <= 0', () => {
     expect(() => new SeatingStateManager({
@@ -544,14 +569,26 @@ describe('SeatingStateManager — constructor validation', () => {
     })).toThrow(/totalSeats/);
   });
 
-  it('rejects empty configSlots', () => {
+  it('rejects empty configSlots when there is a cycle to seat', () => {
     expect(() => new SeatingStateManager({
       configName: 'x',
       configSlots: [],
       totalSeats: 8,
       seedCount: 1,
-      seedSets: [undefined]
+      seedSets: [undefined],
+      randomizeSeating: true
     })).toThrow(/configSlots/);
+  });
+
+  it('accepts a game without seats when there is no cycle', () => {
+    const manager = new SeatingStateManager({
+      configName: '',
+      configSlots: [],
+      totalSeats: 1,
+      seedCount: 1,
+      seedSets: [undefined]
+    });
+    expect(manager.hasCycle).toBe(false);
   });
 
   it('rejects configSlot out of range', () => {
