@@ -15,7 +15,8 @@ A game session runs one game of Civilization V from launch to victory. If the pl
    | `PlayerDoneTurn` | Drives each player's [turn loop](player-loop.md) with the recorded event ID, timeline and steered status. Loading a save clears the marks; an unsteered notification tells an active strategist seat to restore its mark before refreshing reports. |
    | `GameSwitched` | Rebinds to the new game ID and replaces the active seats. Outgoing seats stop without clearing marks. This also happens when the player restarts or starts a new game from inside Civ V. See [New game inside Civ V](#new-game-inside-civ-v). |
    | `DLLConnected` | Means the game finished setting up. Ends the hang deadline and reapplies marks for active strategist seats whose strategist controls strategy on a new DLL connection. A mark only counts while the connection that set it is still active. |
-   | `DLLDisconnected` | Starts a three-minute hang deadline. See [Crash recovery](#crash-recovery). |
+   | `DLLDisconnected` | Starts a three-minute hang deadline, unless the player left the game. See [Crash recovery](#crash-recovery). |
+   | `PlayerLeftGame` | The player left for the main menu, another save or the desktop. The session waits for the next game, or ends when Civ V closes. See [When the player leaves the game](#when-the-player-leaves-the-game). |
    | `PlayerVictory` | Shuts down gracefully once the game's archive is safely on disk. With [`retention`](#keep-selected-files-per-game), the game counts as complete only after its summary is published. |
 
 4. **Stop.** The session aborts the active player loops and gives mark clears for seats whose strategist controls strategy up to three seconds before moving on. It logs any failures and continues teardown. Each loop closes its context and workspace store as it exits.
@@ -445,6 +446,8 @@ A failed attempt releases its claim and keeps its local files for inspection. Na
 
 `VoxCivilization` checks the desktop Civ V process ID every three seconds. It reports an exit after three consecutive checks fail to find the process. A successful check resets the count. The standalone host listens for its child process to exit directly. On Windows it allows up to 60 seconds for a graceful shutdown, then requests termination and waits up to five more seconds for confirmation. Without confirmation the game remains unpublished.
 
+The deadline and the relaunch below apply only when there was no [notice that the player left the game](#when-the-player-leaves-the-game).
+
 When the DLL disconnects, the session gives the game three minutes (`reconnectTimeoutMs`) to come back. Only `DLLConnected` ends the deadline. A bridge reconnect or `GameSwitched` alone does not, since MCP still has setup to finish. A newer disconnect replaces the deadline, and a process exit or shutdown cancels it.
 
 If the game is still not ready when the deadline ends, the session kills it. The process-exit handler then relaunches it, with up to three attempts, and play resumes where the strategists left off. A relaunch that loads the same game keeps the existing `VoxPlayer`s: each one treats a repeated turn as a reload and restarts its timeline from there. Players are only recreated when `GameSwitched` reports a different game ID. The relaunch loads the latest save, except in wait mode (`--wait`), where Civ V starts and the user loads the game manually.
@@ -461,9 +464,26 @@ If the MCP transport itself drops, the session cancels every seat's work at once
 
 Each turn notice retains its completion event ID, `Timeline` and `Steered` fields. The session rejects notices from retired connections. Active seats refresh their latest own completion through `get-decision-reports` and require its returned identity to match the notice; passive seats acknowledge notices without report calls. See [Player loop](player-loop.md#one-run-per-turn).
 
+### When the player leaves the game
+
+A closed connection looks the same after a crash and after a player's choice, so VD's mod [reports the choice](../../../civ5-mod/lua-hooks.md#the-leave-notice). MCP passes it on as `PlayerLeftGame` with the reason `menu`, `load` or `quit`. The session keeps the newest reason, and its status shows it as `playerLeft`. Headless games ignore the notice.
+
+| After the notice | The session |
+| --- | --- |
+| The DLL disconnects | Starts no deadline. The player can stay at the main menu for as long as they like. |
+| The next game connects (`GameSwitched` or `DLLConnected`) | Goes on with that game as usual. |
+| After `load`, a later turn arrives from the same game | Forgets the notice, since the save failed to load. |
+| Civ V closes, for whatever reason | Ends without an error and does not open Civ V again. A run of several games ends too. The unfinished game counts like one stopped from the dashboard. |
+| VD's own services restart | Does not wait for the old game or check it. A notice that arrives during such a check ends it. |
+
+- **Late turns.** `PlayerLeftGame` skips MCP's event queue, so turns played before it can arrive later. Only a turn with a higher event ID, from a connection that has not ended, shows that a load failed. After `menu` and `quit` no turn counts, because a computer player can still finish one before the game unloads. The notice names the connection it ended (`Timeline`).
+- **Turns from an unknown connection.** When VD's services or their connections restart meanwhile, a turn can be the first sign of the next game. The session holds it and asks `get-report-context` which game is live. The same game goes on at once, and another game's `GameSwitched` releases the turn.
+- **Quitting after a win.** MCP sends `PlayerVictory` only after its archive attempt, at least 15 seconds after the win. If Civ V closes first, the session waits up to 30 seconds (`victoryNoticeMs`) for it, so the game still counts as won.
+- **Crashes at the menu.** If Civ V crashes while the player loads the next game from the main menu, the session ends as well, and the player opens Civ V again.
+
 ## New game inside Civ V
 
-When the player restarts or starts a new game from inside Civ V, the session follows it: it stops the old seats, binds the new game ID, starts fresh seats and logs the switch. The reload counts as a disconnect, so it gets the same three-minute deadline.
+When the player restarts or starts a new game from inside Civ V, the session follows it: it stops the old seats, binds the new game ID, starts fresh seats and logs the switch. A restart inside a game sends no leave notice, so its disconnect gets the same three-minute deadline.
 
 The session counts a new game ID as the player's when the session is running and has already bound a game in the current Civ V process. The first bind after a process exit is crash recovery until the next `DLLConnected`.
 

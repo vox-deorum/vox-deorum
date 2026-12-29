@@ -1,6 +1,6 @@
 # civ5-mod: Lua Hooks and Scripts
 
-Vox Deorum's Lua hooks turn a strategic decision made outside the game into a Lua event inside the game, and carry the UI's render events back out to the capture pipeline. This page is for developers adding an observer mod or changing that relay.
+Vox Deorum's Lua hooks turn a strategic decision made outside the game into a Lua event inside the game, and carry the UI's render events back out to the capture pipeline. They also report when the player leaves the game. This page is for developers adding an observer mod or changing these hooks.
 
 The relay is built around one addin, `Lua/VoxDeorumTest.lua`, loaded as an `InGameUIAddin` (a Lua script the game loads into the UI runtime). Despite the name, it is the reference seam between the game's Lua world and the external Vox Deorum stack. It reacts to incoming decisions and forwards UI events back to the Bridge Service.
 
@@ -20,11 +20,13 @@ flowchart TB
     BR --> CAP["Capture pipeline<br/>Render:* events"]
 ```
 
-Three Lua files carry the hooks and scripts described here:
+These Lua files carry the hooks and scripts described here:
 
 | Script | Loaded as | Role |
 | --- | --- | --- |
 | `Lua/VoxDeorumTest.lua` | `InGameUIAddin` | Reference observer for the events below, and the forwarder for render events. |
+| `Lua/VoxDeorumLeaveGame.lua` | `InGameUIAddin` | Reports when the player leaves the game. |
+| `UI/ExitConfirm.lua` | Override of Civ V's file | Raises an event when the player confirms quitting to the desktop. |
 | `Lua/VoxDeorumReference.lua` | Client include | Registers `VoxDeorumReferenceTooltips` when the MCP server includes it. |
 | `Mapscripts/Vox_Deorum.lua` | `MapScript` | Reproducible research map. Runs once at world generation. |
 
@@ -63,6 +65,23 @@ Both payloads also carry:
 | `isMinorCiv` | Whether the player is a minor civ. Barbarians count as minor civs because downstream consumers ignore render events for those players. |
 
 The animation event's payload is **normalized** to a fixed shape: event type, plot coordinates, nearest city and distance, and description. Missing or wrongly typed fields are replaced by defaults. Consumers therefore receive the same record regardless of what the raw event supplied. These `Render:*` events feed the [capture and media pipeline](../vox-agents/agents/strategists/recording.md), where they help line up generated video with what was happening on screen.
+
+## The leave notice
+
+A closed connection looks the same whether the player left the game or Civ V crashed. `Lua/VoxDeorumLeaveGame.lua` reports the player's choice by broadcasting `PlayerLeftGame` with a `Reason`:
+
+| The player | Heard through | `Reason` |
+| --- | --- | --- |
+| Exits to the main menu, from the game menu or the end screen | `Events.ExitToMainMenu` | `menu` |
+| Loads another save during a game | `Events.PlayerChoseToLoadGame` | `load` |
+| Confirms quitting to the desktop | `LuaEvents.VoxDeorumQuitGame` | `quit` |
+
+- **Quitting:** Civ V has no event for a confirmed quit, since `Events.UserRequestClose` only opens the question. `UI/ExitConfirm.lua` is therefore a copy of Civ V's file that raises `VoxDeorumQuitGame` before `UI.ExitGame()`. Keep the rest of the copy identical to Civ V's file, including its CRLF line endings.
+- **Failures:** Both files use `pcall`, so an error in the broadcast or in a listener never stops the player from leaving.
+- **Failed loads:** The addin reports the choice, not its outcome. If a save fails to load and the game goes on, a later exit sends another notice.
+- **Several games in one session:** The addin removes its listeners when the game's UI closes. The main menu raises the same load and quit events, and each new game loads the addin again.
+
+Restarting inside a game sends no notice. `scripts/tests/leave-game.lua` runs both files in a simulated Civ V; see [Lua test scripts](../testing.md#lua-test-scripts).
 
 ## The round trip
 
@@ -113,7 +132,7 @@ The script loads Community Patch's `InfoTooltipInclude` and `TechHelpInclude`, w
 
 ## The map script
 
-`Mapscripts/Vox_Deorum.lua` is the mod's other non-UI entry point: a **map generator** that runs once at world generation. It uses **Communitu_79a v3.3.0**, including lake fish, lake salt and the faster path search. For research, it fixes world age, temperature, rainfall, sea level, rift width and land scatter to normal, allows starts everywhere and enables the script's starting plot rules.
+`Mapscripts/Vox_Deorum.lua` is the mod's `MapScript` entry point: a **map generator** that runs once at world generation. It uses **Communitu_79a v3.3.0**, including lake fish, lake salt and the faster path search. For research, it fixes world age, temperature, rainfall, sea level, rift width and land scatter to normal, allows starts everywhere and enables the script's starting plot rules.
 
 It plays no part in the event flow above. Treat it as inherited third-party map-generation code, included for reproducibility; the project does not actively develop it.
 

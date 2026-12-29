@@ -34,7 +34,7 @@ import { StrategistSessionConfig, type PlayerConfig, type ProductionMode, isVisu
 import { obsManager } from "../../game/recording/obs-manager.js";
 import { ProductionController } from "../../game/recording/production-controller.js";
 import { config } from "../../agents/config/load.js";
-import { SessionStatus, PlayerAssignment } from "../../types/api.js";
+import { SessionStatus, PlayerAssignment, type PlayerLeftReason } from "../../types/api.js";
 import { SeatingStateManager } from "../../game/seating/state.js";
 import type { ObservedSeating, SeatingClaim } from "../../game/seating/types.js";
 import { getMetadata, isGameGone, setMetadata } from "../../game/metadata.js";
@@ -81,6 +81,8 @@ const markClearTimeoutMs = 3000;
 const reconnectTimeoutMs = 180_000;
 /** How long the notice of a lost connection or an ended process can trail the call it broke: more than three process checks. */
 const interruptionNoticeMs = 12_000;
+/** How long a victory's notice can trail the player quitting Civ V. MCP sends it after the archive attempt, at least 15 seconds after the win. */
+const victoryNoticeMs = 30_000;
 
 /**
  * Concrete implementation of VoxSession for Strategist game sessions.
@@ -116,6 +118,12 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private recoveryPending = false;
   /** Whether the last relaunch after a crash loads the newest save, which can be another game's. */
   private recoveryLoadsSave = false;
+  /**
+   * How the player left the desktop game, from the mod's latest notice, until a game is played again.
+   * While set, a lost game or an ended Civ V is the player's choice and starts no deadline or recovery.
+   * Only loading a save can fail and leave the player in the game. A turn with an ID above `eventID` then shows it.
+   */
+  private playerLeft?: { reason: PlayerLeftReason; eventID: number; timeline: unknown };
   private resuming?: Promise<void>;
   /** How the seeds of a player restart differ from the claim's fixed seeds, or empty when they do not. */
   private seedMismatch = '';
@@ -408,6 +416,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         // Kill the game on critical MCP tool errors during the session.
         this.removeToolErrorListener = mcpClient.onToolError(async ({ toolName, error }) => {
           if (this.abortController.signal.aborted || mcpKillCounter !== this.mcpKillCounter) return;
+          // A call for a game the player left can only fail. Civ V stays open for the next game.
+          if (this.playerLeft) return;
           this.mcpKillCounter++;
           this.interruptions++;
           logger.error(`Critical MCP tool error in ${toolName}, killing game process`, error);
@@ -421,7 +431,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       this.removeConnectionListener = mcpClient.onConnectionChange({
         lost: () => {
           this.interruptions++;
-          if (process.env.VD_LAUNCH_MODE && this.lastGameID) {
+          // A game the player left does not come back, so nothing waits for it.
+          if (process.env.VD_LAUNCH_MODE && this.lastGameID && !this.playerLeft) {
             this.serviceHold = true;
             this.reconnectEpoch++;
             this.clearReconnectTimer();
@@ -525,6 +536,12 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
   /** Dispatch events after the MCP connection and production mode are ready. */
   private async handleNotification(params: GameEventNotification): Promise<void> {
+    if (params.event === 'PlayerLeftGame') {
+      if (!this.standalone) this.handlePlayerLeft(params);
+      return;
+    }
+    this.checkPlayerReturned(params);
+    if (this.playerLeft && params.event === 'PlayerDoneTurn' && !this.fromEndedGame(params)) return this.identifyNextGame(params);
     if (this.serviceHold) {
       if (params.event === 'PlayerDoneTurn') this.heldTurns.push(params);
       if (params.event === 'GameSwitched' && params.gameID && params.gameID !== this.lastGameID) {
@@ -571,6 +588,77 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   }
 
   /**
+   * Remember that the player chose to leave the game, and stop waiting for it: neither the hang deadline
+   * nor a check after a service restart applies to it. Turns held so far belong to the old game.
+   */
+  private handlePlayerLeft(params: GameEventNotification): void {
+    const reason = params.data?.Reason as PlayerLeftReason;
+    // Learn which connection is being left, so that its late turns are not taken for the next game's.
+    if (typeof params.data?.Timeline === 'string') this.acceptReportTimeline(params.data.Timeline);
+    // The main menu and quitting cannot fail, so a turn that ends meanwhile proves nothing.
+    const eventID = reason === 'load' ? params.latestID : Infinity;
+    this.playerLeft = { reason, eventID, timeline: params.data?.Timeline };
+    logger.info(`The player left the game (${reason})`);
+    this.clearReconnectTimer();
+    this.heldTurns.length = 0;
+    if (this.serviceHold) {
+      this.reconnectEpoch++;
+      this.serviceHold = false;
+    }
+  }
+
+  /**
+   * Forget that the player left once a game connects, or the same connection plays on because a save
+   * failed to load. MCP can still send turns from before the notice, or from a connection that has ended.
+   */
+  private checkPlayerReturned(params: GameEventNotification): void {
+    if (!this.playerLeft || this.retiredReportTimelines.has(params.data?.Timeline as string)) return;
+    const timeline = params.data?.Timeline;
+    if (params.event === 'PlayerDoneTurn') {
+      if (timeline === this.playerLeft.timeline && params.latestID > this.playerLeft.eventID) this.playerLeft = undefined;
+    } else if (params.event === 'GameSwitched' || params.event === 'DLLConnected') {
+      // MCP can still announce the connection that the player is leaving.
+      if (typeof timeline === 'string' && timeline === this.playerLeft.timeline) return;
+      this.playerLeft = undefined;
+      this.keepHeldTurns(timeline);
+    }
+  }
+
+  /** Drop held turns of other connections. Delivering one would retire the live connection. */
+  private keepHeldTurns(timeline: unknown): void {
+    if (typeof timeline === 'string') this.heldTurns = this.heldTurns.filter(turn => turn.data?.Timeline === timeline);
+  }
+
+  /** Whether a turn comes from the connection the player left, or from an earlier one. A chat can make a newer one known first. */
+  private fromEndedGame(params: GameEventNotification): boolean {
+    const timeline = params.data?.Timeline as string;
+    return timeline === this.playerLeft?.timeline || this.retiredReportTimelines.has(timeline);
+  }
+
+  /**
+   * After a service restart, a turn can be the first sign of the next game, and it does not name its game.
+   * Hold it and ask MCP. The same game goes on here, because MCP may send no other notice for it. Another
+   * game's `GameSwitched` releases the turn. If MCP cannot answer, the next turn asks again.
+   */
+  private async identifyNextGame(params: GameEventNotification): Promise<void> {
+    this.heldTurns.push(params);
+    const timeline = params.data?.Timeline;
+    const context = await mcpClient.callTool('get-report-context', {}, { retry: false, emitToolError: false })
+      .then(result => unwrapMcpResponse(result, 'get-report-context')).catch(() => undefined);
+    if (!context || !this.heldTurns.includes(params)) return;
+    this.keepHeldTurns(context.Timeline);
+    if (context.Timeline !== timeline) return;
+    if (context.GameID !== this.lastGameID) {
+      params.gameID = context.GameID as string;
+    } else if (this.playerLeft) {
+      this.playerLeft = undefined;
+      await this.handleDLLConnected(params);
+    } else {
+      this.releaseHeldTurns();
+    }
+  }
+
+  /**
    * Stop the session gracefully (implements VoxSession abstract method).
    * Calls the existing shutdown() method.
    */
@@ -604,6 +692,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       succeeded: this.succeeded,
       paused: this.isPaused(),
       verifyingGame: this.serviceHold,
+      playerLeft: this.playerLeft?.reason,
     };
   }
 
@@ -612,7 +701,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    *
    * Called from three places:
    *   - `handlePlayerVictory` (autoplay): victory observed, drive cleanup.
-   *   - `handleGameExit` (max retries exceeded): crash, no archive expected.
+   *   - `handleGameExit`: the player quit, or a crash used up its retries.
    *   - `console.ts` post-`start()` and process-manager hooks: belt-and-braces.
    *
    * The MCP server sends `PlayerVictory` after its archive attempt ends, so no
@@ -742,6 +831,11 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   /** Whether this attempt's error may be retried once shutdown has confirmed the host stopped. */
   get retryableFailure(): boolean {
     return this.retryable && !this.closeError;
+  }
+
+  /** Whether the player closed Civ V, so that no further game may open it again. */
+  get playerQuit(): boolean {
+    return this.playerLeft?.reason === 'quit';
   }
 
   /** Only a named fresh-start claim has a place number, including place zero. */
@@ -1649,12 +1743,17 @@ return false`,
   /**
    * Start the hang deadline after the DLL drops. A reload or in-game restart
    * reconnects within it; a game still not ready when the latest deadline ends
-   * is killed once, and the process-exit handler relaunches it.
+   * is killed once, and the process-exit handler relaunches it. A player who
+   * left the game gets as long as they like to open the next one.
    */
   private handleDLLDisconnected(): void {
     this.interruptions++;
     this.invalidateReportTimeline();
     this.dllConnected = false;
+    if (this.playerLeft) {
+      logger.info('The DLL disconnected after the player left the game. Waiting for the next game.');
+      return;
+    }
     logger.warn('The DLL disconnected');
     this.armReconnectTimer();
   }
@@ -2035,6 +2134,17 @@ return false`,
     }
   }
 
+  /** After the player quit a game that was just won, wait for MCP to announce the victory, so that the game still counts. */
+  private async waitForVictoryNotice(): Promise<void> {
+    const options = { retry: false, emitToolError: false, signal: AbortSignal.timeout(5000) };
+    // MCP records the winner before it starts the archive.
+    if (!await getMetadata('victoryPlayerID', options).catch(() => '')) return;
+    let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+    const deadline = new Promise<void>(resolve => { timer = globalThis.setTimeout(resolve, victoryNoticeMs); });
+    await Promise.race([this.finishPromise, deadline]);
+    clearTimeout(timer);
+  }
+
   /**
    * Pass the archive result in a PlayerVictory notification to the seats. MCP lists the telemetry
    * databases whose archive copies succeeded and the attempt that made them; each seat keeps only
@@ -2173,6 +2283,7 @@ return false`,
   /**
    * Handles game process exit events (crashes or normal exits).
    * Implements bounded crash recovery with automatic game restart.
+   * After the player left the game, an exit ends the session instead.
    *
    * @private
    * @param exitCode - Exit code from the game process
@@ -2183,6 +2294,13 @@ return false`,
     // Don't attempt recovery if we're shutting down or victory was achieved
     if (this.abortController.signal.aborted || this.state === 'stopping' || this.state === 'stopped') {
       logger.info('Game exited normally during shutdown or after victory');
+      return;
+    }
+    if (this.playerLeft) {
+      logger.info(`The player closed Civilization V (exit code ${exitCode}). Ending the session.`);
+      this.playerLeft.reason = 'quit';
+      await this.waitForVictoryNotice();
+      await this.shutdown();
       return;
     }
     this.interruptions++;

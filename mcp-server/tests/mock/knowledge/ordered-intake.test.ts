@@ -19,9 +19,10 @@ import { enumMappingTables } from '../../../src/database/manager.js';
 import { turnCheckpointCaptureName } from '../../../src/knowledge/turn-checkpoint-capture.js';
 import type { GameEvent } from '../../../src/bridge/manager.js';
 import type { GameIdentity } from '../../../src/knowledge/getters/game-identity.js';
+import { connectNotificationClient } from '../tool-client.js';
 
 /** One notification as MCP sends it. */
-type Notice = { event: string; playerID: number; turn: number; latestID: number };
+type Notice = { event: string; playerID: number; turn: number; latestID: number; data?: Record<string, any> };
 
 let manager: KnowledgeManager;
 let tmpDir: string;
@@ -165,8 +166,8 @@ beforeEach(async () => {
   vi.spyOn(knowledgeManager, 'getTurn').mockImplementation(() => manager.getTurn());
   vi.spyOn(knowledgeManager, 'updateActivePlayer').mockImplementation(id => manager.updateActivePlayer(id));
   vi.spyOn(knowledgeManager, 'isActiveStore').mockImplementation(store => manager.isActiveStore(store));
-  vi.spyOn(MCPServer.getInstance(), 'sendNotification').mockImplementation((event, playerID, turn, latestID) => {
-    const notice = { event, playerID, turn, latestID };
+  vi.spyOn(MCPServer.getInstance(), 'sendNotification').mockImplementation((event, playerID, turn, latestID, data) => {
+    const notice = { event, playerID, turn, latestID, data };
     notices.push(notice);
     onNotice?.(notice);
   });
@@ -337,6 +338,69 @@ describe('capture registration', () => {
     await dllStatus(false);
     await dllStatus(true);
     expect(captureCalls()).toEqual(['register']);
+  });
+});
+
+describe('the player leaving a game', () => {
+  /** Deliver the mod's report that the player is leaving. */
+  const playerLeft = (id: number, Reason: unknown) => receive({ id, type: 'PlayerLeftGame', payload: { Reason } });
+
+  it('announces it before the disconnect and ahead of a slow queue, without storing it', async () => {
+    await dllStatus(true);
+    const connectedOn = notices.at(-1)!.data!.Timeline;
+    expect(connectedOn).toEqual(expect.any(String));
+    const before = notices.length;
+    const release = hold(81_000_001);
+    const queued = [
+      campCleared(81_000_001),
+      receive({ id: 81_000_002, type: 'PlayerDoneTurn', payload: { PlayerID: 0, NextPlayerID: 1 }, snapshot: majorSnapshot(0) }),
+    ];
+    const left = playerLeft(81_000_003, 'menu');
+    const disconnected = dllStatus(false);
+    // Both are out while the slow event still holds back everything queued before them.
+    expect(notices.slice(before).map(n => n.event)).toEqual(['PlayerLeftGame', 'DLLDisconnected']);
+    expect(notices[before]).toEqual({ event: 'PlayerLeftGame', playerID: -1, turn: 81, latestID: 81_000_003, data: { Reason: 'menu', Timeline: connectedOn } });
+
+    release();
+    await Promise.all([...queued, left, disconnected]);
+    // The turn that ended before the player left follows with its own, smaller ID.
+    expect(notices.at(-1)).toMatchObject({ event: 'PlayerDoneTurn', turn: 81, latestID: 81_000_002 });
+    expect(sqlite().prepare('SELECT ID FROM GameEvents ORDER BY ID').pluck().all()).toEqual([81_000_001, 81_000_002]);
+  });
+
+  it('announces it while the first check runs and no store is open, but never after the disconnect', async () => {
+    const identity = holdIdentity();
+    const check = dllStatus(true);
+    await identity.started;
+    await playerLeft(80_000_001, 'quit');
+    const disconnected = dllStatus(false);
+    await playerLeft(80_000_002, 'quit');
+    identity.release();
+    await Promise.all([check, disconnected]);
+    expect(notices.map(n => [n.event, n.latestID])).toEqual([['PlayerLeftGame', 80_000_001], ['DLLDisconnected', -1]]);
+  });
+
+  it('passes on only the known reasons', async () => {
+    await dllStatus(true);
+    const reasons = ['menu', 'load', 'quit', 'restart', undefined];
+    for (const [index, reason] of reasons.entries()) await playerLeft(81_000_001 + index, reason);
+    expect(notices.filter(n => n.event === 'PlayerLeftGame').map(n => n.data)).toMatchObject([{ Reason: 'menu' }, { Reason: 'load' }, { Reason: 'quit' }]);
+  });
+
+  it('reaches a connected client before the disconnect', async () => {
+    vi.mocked(MCPServer.getInstance().sendNotification).mockRestore();
+    const client = await connectNotificationClient();
+    try {
+      await dllStatus(true);
+      await playerLeft(81_000_001, 'load');
+      await dllStatus(false);
+      await vi.waitFor(() => expect(client.notifications.slice(-2)).toEqual([
+        { event: 'PlayerLeftGame', playerID: -1, turn: 81, latestID: 81_000_001, data: { Reason: 'load', Timeline: expect.any(String) } },
+        expect.objectContaining({ event: 'DLLDisconnected' }),
+      ]));
+    } finally {
+      await client.close();
+    }
   });
 });
 

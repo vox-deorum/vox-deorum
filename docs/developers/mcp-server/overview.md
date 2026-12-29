@@ -68,7 +68,7 @@ The write happens inside the `listen` callback and reads the host and port back 
 
 When the game advances, `MCPServer.sendNotification` pushes `vox-deorum/game-event` to connected clients, carrying the event name, player ID, turn, latest event ID (`latestID`), and payload. An agent can react to turns as they happen without polling.
 
-Not every event is broadcast. `server.ts` holds an explicit allow-list, currently covering connection changes (`DLLConnected`, `DLLDisconnected`), game changes (`GameSwitched`), turn and victory (`PlayerDoneTurn`, `PlayerVictory`), the render cues used for session recording (`PlayerPanelSwitch`, `AnimationStarted`), the human-control decision (`HumanDecision`), and the diplomacy panel events. Anything not on that list is recorded but not pushed. A separate `vox-deorum/heartbeat` notification keeps the channel alive across long synchronous work such as the victory archive.
+Not every event is broadcast. `server.ts` holds an explicit allow-list, currently covering connection changes (`DLLConnected`, `DLLDisconnected`), the player leaving a game (`PlayerLeftGame`), game changes (`GameSwitched`), turn and victory (`PlayerDoneTurn`, `PlayerVictory`), the render cues used for session recording (`PlayerPanelSwitch`, `AnimationStarted`), the human-control decision (`HumanDecision`), and the diplomacy panel events. Any other event is recorded but not pushed, while `PlayerLeftGame` is pushed but not recorded. A separate `vox-deorum/heartbeat` notification keeps the channel alive across long synchronous work such as the victory archive.
 
 These notifications originate in the knowledge manager's handling of the event stream; see the [event processing guide](knowledge/events.md).
 

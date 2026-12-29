@@ -8,6 +8,7 @@ flowchart TD
     B --> C["BridgeManager<br/>emits gameEvent"]
     C --> D{"KnowledgeManager<br/>routes by type"}
     D -->|"dll_status"| E["Connection state"]
+    D -->|"PlayerLeftGame"| H["Immediate notification<br/>not stored"]
     D -->|"Render:*"| F["RenderEvents<br/>and notification request"]
     D -->|"ordinary, one at a time"| G["Knowledge store<br/>validates and writes GameEvents<br/>and turn checkpoints"]
 ```
@@ -25,6 +26,7 @@ The [knowledge manager](../../../../mcp-server/src/knowledge/manager.ts) uses `d
 - **Reports after a reload.** While verification is pending or fails, report requests return `NO_PICTURE` without waiting for the check to close the old store. A store waiting to resync still holds the turns a reload may undo. When a check verifies the game, [recorded reports](overview.md#recorded-reports) of that store stop below the first event of the turn the game reports, or of an earlier turn received during the check. A reload to turn 90 therefore hides turns 90 and later from every report, `get-report-context` and both event tools, even before the replayed events arrive and the resync deletes them. The cap only lowers until resync publishes both retained heads together and lifts it. A report reading across a timeline change or newly lowered cap fails with `TIMELINE_MISMATCH`.
 - **If verification fails**, the manager can retry an unsuccessful checksum fetch. If the mappings differ, it closes the game context and pauses the game. Ordinary events stay blocked until the DLL reconnects and the mappings pass.
 - **On disconnect**, if the DLL was connected, the manager forgets the mapping check and registrations and sends `DLLDisconnected` at once. With game data snapshots, it stops new external reads at once. It closes the snapshot and marks the open store for resync only after the events received before the disconnect are recorded.
+- **When the player leaves the game**, VD's mod broadcasts `PlayerLeftGame` with a `Reason`: `menu` (main menu), `load` (another save) or `quit` (desktop). The manager sends it to clients on arrival and does not store it. Like `DLLDisconnected`, it skips the event queue, so it goes out before the disconnect even while MCP works through a backlog. It needs a connection but no open store, so it also goes out while a new connection is being checked. An event without a connection or with another reason is logged and dropped. The notification has player ID `-1`, the event's turn and ID, and `Reason` and the connection's `Timeline` as data. `Timeline` is null while the connection's first check runs. Turn ends queued earlier can arrive after it, with a smaller `latestID`; after `load`, a turn end on the same `Timeline` with a larger one shows that the save failed to load and the game goes on.
 - **On shutdown**, the manager stops taking events, waits for the queued ones, removes the capture with `Game.UnregisterFunction` while the bridge is still running, and closes the store. A failure to remove it is logged. A disconnected DLL clears its registrations when it loads a save anyway.
 
 ## Render events

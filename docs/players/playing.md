@@ -33,6 +33,17 @@ If Civilization V is already open, Vox Deorum connects to it. If you opened it y
 - **Reopen with the mods** closes the game and opens it again. Save your game first.
 - **Keep it open** connects to it as it is. If the mods are off, choose **Mods** in the game's main menu and turn on **(1) Community Patch**, **(2) Vox Populi**, **(3a) VP - EUI Compatibility Files** and **(5) Vox Deorum**. Then choose **Next** and **Single Player**.
 
+## Leaving a game
+
+To play another game, leave for Civilization V's main menu. Vox Deorum waits there for as long as you like, and the next game you play continues the session:
+
+- **A new game** gets the setup or leaders you started the session with.
+- **A saved game** brings back its own setup, as described in [Continuing a saved game](#continuing-a-saved-game).
+
+The mods stay on at the main menu only if Vox Deorum opened Civilization V. If you opened it yourself, turn them on again before the next game.
+
+Quitting Civilization V from a game, or from the main menu after one, ends the session. If the game crashes while you play on Windows, Vox Deorum [opens the game again](troubleshooting.md#the-ai-stops-responding-partway-through-a-game).
+
 ## What the AI does
 
 The strategist looks at its cities and military, its neighbors, the victory race, and recent events before setting a direction.

@@ -67,7 +67,7 @@ While each link stays connected, every event arrives whole and in the order the 
 
 **3. The MCP server consumes and stores it.** The `BridgeManager` subscribes to that feed, preferring the local event pipe when it is enabled and falling back to SSE ([mcp-server/bridge.md](mcp-server/bridge.md)). Apart from a few no-op events it drops, each event is validated against its schema, analyzed for visibility (who could see it), and recorded in the knowledge store. State snapshots that the game captures at turn ends fill in the rest. See [how game events are processed](mcp-server/knowledge/events.md) and [what the knowledge store records](mcp-server/knowledge/overview.md).
 
-**4. The agents are notified (MCP).** A fixed list of events becomes MCP notifications pushed to connected clients: finished turns and victory; `DLLConnected`, `DLLDisconnected` and `GameSwitched`; human-decision, diplomacy and newspaper requests; and render cues. An agent reacts to a turn completing as it happens instead of polling.
+**4. The agents are notified (MCP).** A fixed list of events becomes MCP notifications pushed to connected clients: finished turns and victory; `DLLConnected`, `DLLDisconnected`, `PlayerLeftGame` and `GameSwitched`; human-decision, diplomacy and newspaper requests; and render cues. An agent reacts to a turn completing as it happens instead of polling.
 
 ## Journey 3: the game calls out to a service
 

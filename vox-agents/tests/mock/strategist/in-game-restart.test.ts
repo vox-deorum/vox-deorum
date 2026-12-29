@@ -7,6 +7,8 @@
  * - A new game ID in the same Civ V process is followed. If its seeds differ from the
  *   claim's fixed seeds it keeps playing, archives as `none` and releases the cell as
  *   incomplete. A different ID loaded by crash recovery keeps the strict seed check.
+ * - After `PlayerLeftGame` the session waits for the next game without a deadline, and ends
+ *   when Civ V closes. Without that notice, the deadline and crash recovery apply.
  *
  * MCP keeps one metadata store per game, so the mock does too: the test switches the
  * current store before sending `GameSwitched`, as MCP opens it before notifying. VoxPlayer
@@ -62,6 +64,15 @@ vi.mock('../../../src/game/vox-civilization.js', () => ({
     startGame: vi.fn(async () => true),
     isAttached: vi.fn(() => false),
   },
+}));
+
+/** The headless game server. It has no saved game yet. */
+const server = vi.hoisted(() => ({
+  prefix: 'VD-1', startGame: vi.fn(async () => true), onGameExit: vi.fn(), killGame: vi.fn(async () => true),
+  hasCheckpoint: vi.fn(async () => false), close: vi.fn(async () => {}), destroy: vi.fn(),
+}));
+vi.mock('../../../src/game/standalone-host.js', () => ({
+  StandaloneHost: class { constructor() { Object.assign(this, server); } },
 }));
 
 vi.mock('../../../src/agents/models/resolution.js', () => ({
@@ -687,6 +698,348 @@ describe('new game ID in the same session', () => {
     expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2' });
     expect(seatsFor('G2')[0].executed).toBe(true);
     expect(writesOf('G2', 'experiment')).toEqual(['none']);
+    await s.shutdown();
+    await started;
+  });
+});
+
+describe('a player who leaves the game', () => {
+  /** The mod reports how the player leaves the current game, at turn 5 unless given. */
+  const leave = (reason: 'menu' | 'load' | 'quit', turn = 5) =>
+    notify({ event: 'PlayerLeftGame', playerID: -1, turn, latestID: turn * 1_000_000 + 50,
+      data: { Reason: reason, Timeline: `${currentGame}-${connection}` } });
+
+  /** Leave for the main menu, where the DLL is not connected. */
+  async function goToMenu(turn?: number) {
+    await leave('menu', turn);
+    await notify({ event: 'DLLDisconnected' });
+  }
+
+  /** The turn notices that reached a seat since `from`. */
+  const turnsSince = (from: number) => shared.events.slice(from).filter(event => event.startsWith('turn:'));
+
+  it.each([['a new game', 'G2'], ['the same game', 'G1']])('can stay at the main menu for any time and then play %s', async (_case, next) => {
+    const { s, started } = await startBound();
+    seedGame('G2', 99);
+    useClock();
+
+    await goToMenu();
+    await vi.advanceTimersByTimeAsync(deadlineMs * 10);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    expect(s.getStatus()).toMatchObject({ state: 'running', playerLeft: 'menu' });
+
+    // MCP reports a switch only when the game changed.
+    if (next === 'G2') await switchTo('G2');
+    await notify({ event: 'DLLConnected' });
+    expect(s.getStatus()).toMatchObject({ state: 'running', gameID: next });
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    expect(seatsFor(next)).toEqual([expect.objectContaining({ executed: true, aborted: false })]);
+    const from = shared.events.length;
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
+    expect(turnsSince(from)).toEqual([`turn:${next}:6`]);
+
+    // The notice covered only the game that was left.
+    await notify({ event: 'DLLDisconnected' });
+    await vi.advanceTimersByTimeAsync(deadlineMs);
+    expect(voxCivilization.killGame).toHaveBeenCalledOnce();
+    await s.shutdown();
+    await started;
+  });
+
+  it('can load another save, and a crash after that is recovered', async () => {
+    const { s, started, exit } = await startBound();
+    useClock();
+    await leave('load');
+    await notify({ event: 'DLLDisconnected' });
+    expect(s.getStatus().playerLeft).toBe('load');
+    await vi.advanceTimersByTimeAsync(deadlineMs * 2);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await notify({ event: 'DLLConnected' });
+
+    await exit(1);
+    expect(voxCivilization.startGame).toHaveBeenCalledOnce();
+    expect(s.getStatus().state).toBe('recovering');
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    await s.shutdown();
+    await started;
+  });
+
+  it('stops a deadline that is already running', async () => {
+    const { s, started } = await startBound();
+    useClock();
+    await notify({ event: 'DLLDisconnected' });
+    await leave('menu');
+    await vi.advanceTimersByTimeAsync(deadlineMs * 2);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+
+  it.each([
+    ['a game', () => leave('quit')],
+    ['a game, before the connection drops', async () => { await leave('load'); await leave('quit'); }],
+    ['the main menu', () => goToMenu()],
+  ])('ends the session without an error by quitting from %s', async (_case, go) => {
+    const { s, started, claim, manager, exit } = await startBound();
+    await go();
+    await exit(-1);
+    await started;
+
+    expect(s.getStatus().state).toBe('stopped');
+    expect(s.getStatus().error).toBeUndefined();
+    expect(s.playerQuit).toBe(true);
+    expect(voxCivilization.startGame).not.toHaveBeenCalled();
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(claim, false);
+  });
+
+  it('plays on, with the deadline and recovery, once a later turn shows that a load failed', async () => {
+    const { s, started, exit } = await startBound();
+    useClock();
+    // A connection that came without its timeline, as when Vox Deorum joins a running game.
+    await notify({ event: 'DLLDisconnected' });
+    await notify({ event: 'DLLConnected', data: {} });
+    const from = shared.events.length;
+    await leave('load');
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 5 });
+    expect(s.getStatus().playerLeft).toBe('load');
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    expect(turnsSince(from)).toEqual(['turn:G1:5', 'turn:G1:6']);
+
+    await notify({ event: 'DLLDisconnected' });
+    await vi.advanceTimersByTimeAsync(deadlineMs);
+    expect(voxCivilization.killGame).toHaveBeenCalledOnce();
+    await exit(1);
+    expect(voxCivilization.startGame).toHaveBeenCalledOnce();
+    await s.shutdown();
+    await started;
+  });
+
+  it.each(['menu', 'quit'] as const)('is not taken back by a turn that ends while the game closes after %s', async (reason) => {
+    const { s, started } = await startBound();
+    useClock();
+    await leave(reason);
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
+    await notify({ event: 'DLLDisconnected' });
+    await vi.advanceTimersByTimeAsync(deadlineMs * 2);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    expect(s.getStatus().playerLeft).toBe(reason);
+    await s.shutdown();
+    await started;
+  });
+
+  it('is not taken back by turns that were played before', async () => {
+    const { s, started } = await startBound();
+    useClock();
+    const late = { event: 'PlayerDoneTurn', playerID: 1, data: { Timeline: 'G1-0', Steered: false } };
+    await leave('load');
+    await notify({ ...late, turn: 5 });
+    expect(s.getStatus().playerLeft).toBe('load');
+    await notify({ event: 'DLLDisconnected' });
+    await notify({ ...late, turn: 5 });
+    expect(s.getStatus().playerLeft).toBe('load');
+
+    // The player opens an earlier game and leaves it before MCP has reported it. IDs of the two games do not compare.
+    currentGame = 'G2';
+    await leave('load', 2);
+    await notify({ ...late, turn: 5 });
+    expect(s.getStatus().playerLeft).toBe('load');
+
+    // The same after they load it again and MCP has reported it.
+    await notify({ event: 'DLLDisconnected' });
+    await switchTo('G2', 2);
+    await notify({ event: 'DLLConnected' });
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    await leave('load', 2);
+    await notify({ event: 'DLLDisconnected' });
+    await notify({ ...late, turn: 5 });
+    expect(s.getStatus().playerLeft).toBe('load');
+    await vi.advanceTimersByTimeAsync(deadlineMs * 2);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+
+  it('keeps Civ V open when a call for the game that was left fails', async () => {
+    const { s, started } = await startBound();
+    await goToMenu();
+    mcp.emitToolError({ toolName: 'get-players', error: new Error('request timed out') });
+    await flush();
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+
+  it.each([
+    ['while the services restart at the menu', async () => {
+      await leave('menu');
+      mcp.emitConnectionLost();
+    }],
+    ['by loading its save while the services restart', async () => {
+      await leave('load');
+      mcp.emitConnectionLost();
+    }],
+    ['during the check after a restart', async () => {
+      mcp.emitConnectionLost();
+      await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7, data: { Timeline: 'G1-restarted', Steered: false } });
+      const check = deferred<ReturnType<typeof structuredResult>>();
+      mcp.onTool('get-report-context', () => check.promise);
+      mcp.emitReconnected();
+      await flush();
+      await leave('menu', 7);
+      check.resolve(structuredResult({ GameID: 'G1', Timeline: 'G1-restarted' }));
+    }],
+  ])('goes on with the next game when they left %s', async (_case, go) => {
+    const { s, started } = await startBound();
+    seedGame('G2', 99);
+    vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+    mcp.onTool('get-report-context', () => { throw new Error('No game'); });
+    const from = shared.events.length;
+    await go();
+    await flush();
+    expect(s.getStatus().verifyingGame).toBe(false);
+    mcp.emitReconnected();
+    await flush();
+    expect(s.getStatus()).toMatchObject({ state: 'running', verifyingGame: false, playerLeft: expect.any(String) });
+
+    // The old connection's end was never reported, and a new client learns of the game only through a notice
+    // that a turn can overtake. Turns do not name their game, and this game is further on.
+    currentGame = 'G2';
+    connection++;
+    mcp.onTool('get-report-context', () => structuredResult({ GameID: 'G2', Timeline: `G2-${connection}` }));
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 80, gameID: undefined });
+    expect(turnsSince(from)).toEqual([]);
+    await notify({ event: 'GameSwitched', turn: 0, data: { gameID: 'G2', startTurn: 0 } });
+    expect(s.getStatus()).toMatchObject({ state: 'running', gameID: 'G2', verifyingGame: false });
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    expect(seatsFor('G2')).toEqual([expect.objectContaining({ executed: true, aborted: false })]);
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 81 });
+    expect(turnsSince(from)).toEqual(['turn:G2:80', 'turn:G2:81']);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+
+  it.each(['menu', 'load'] as const)('goes on with the same game after %s when a turn is the only sign of it', async (reason) => {
+    const { s, started } = await startBound();
+    const from = shared.events.length;
+    await leave(reason);
+    await notify({ event: 'DLLDisconnected' });
+    // MCP lost its event stream meanwhile. It verifies the reloaded game without announcing it, and cannot answer at first.
+    const turn = { event: 'PlayerDoneTurn', playerID: 1, gameID: undefined };
+    mcp.onTool('get-report-context', () => { throw new Error('No verified game'); });
+    // A chat can name the connection to the session before a turn does.
+    s.acceptReportTimeline(`G1-${connection}`);
+    await notify({ ...turn, turn: 3 });
+    expect(s.getStatus().playerLeft).toBe(reason);
+    expect(turnsSince(from)).toEqual([]);
+    mcp.onTool('get-report-context', () => structuredResult({ GameID: 'G1', Timeline: `G1-${connection}` }));
+    await notify({ ...turn, turn: 4 });
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    expect(turnsSince(from)).toEqual(['turn:G1:3', 'turn:G1:4']);
+    await s.shutdown();
+    await started;
+  });
+
+  it('is not confused by a turn from a connection that never announced its end', async () => {
+    const { s, started } = await startBound();
+    const from = shared.events.length;
+    await goToMenu();
+    mcp.onTool('get-report-context', () => { throw new Error('No verified game'); });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 3 });
+    connection++;
+    mcp.onTool('get-report-context', () => structuredResult({ GameID: 'G1', Timeline: `G1-${connection}` }));
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 4 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 5 });
+    expect(turnsSince(from)).toEqual(['turn:G1:4', 'turn:G1:5']);
+    await s.shutdown();
+    await started;
+  });
+
+  it.each([
+    ['a lookup of the game', async () => {
+      const lookup = deferred<ReturnType<typeof structuredResult>>();
+      mcp.onTool('get-report-context', () => lookup.promise);
+      await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
+      await leave('menu', 6);
+      lookup.resolve(structuredResult({ GameID: 'G1', Timeline: `G1-${connection}` }));
+      await flush();
+    }],
+    ['the late announcement of its connection', async () => {
+      await leave('menu', 6);
+      await notify({ event: 'DLLConnected' });
+    }],
+  ])('stays at the menu when they leave again before %s arrives', async (_case, go) => {
+    const { s, started } = await startBound();
+    useClock();
+    await leave('load');
+    await notify({ event: 'DLLDisconnected' });
+    await go();
+    expect(s.getStatus().playerLeft).toBe('menu');
+    await notify({ event: 'DLLDisconnected' });
+    await vi.advanceTimersByTimeAsync(deadlineMs * 2);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await s.shutdown();
+    await started;
+  });
+
+  it('drops the turns held for a check when they reload the same game', async () => {
+    const { s, started } = await startBound();
+    vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+    const from = shared.events.length;
+    mcp.emitConnectionLost();
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7, data: { Timeline: 'G1-restarted', Steered: false } });
+    await leave('load', 7);
+    await notify({ event: 'DLLConnected', data: { Timeline: 'G1-reloaded' } });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6, data: { Timeline: 'G1-reloaded', Steered: false } });
+    expect(turnsSince(from)).toEqual(['turn:G1:6']);
+    await s.shutdown();
+    await started;
+  });
+
+  it('still counts a win when they leave the end screen before the archive is done', async () => {
+    const { s, started, claim, manager } = await startBound();
+    await goToMenu();
+    await notify({ event: 'PlayerVictory', playerID: 0, turn: 5 });
+    await started;
+    await s.shutdown();
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(claim, true);
+    expect(s.playerQuit).toBe(false);
+  });
+
+  it.each([['arrives', true], ['never arrives', false]])('waits after quitting a won game for its victory notice, which %s', async (_case, arrives) => {
+    const { s, started, claim, manager, exit } = await startBound();
+    storeOf('G1').values.set('victoryPlayerID', '0');
+    useClock();
+    await leave('quit');
+    await notify({ event: 'DLLDisconnected' });
+    const ended = exit(0);
+    await flush();
+    expect(s.getStatus().state).toBe('running');
+    if (arrives) await notify({ event: 'PlayerVictory', playerID: 0, turn: 5 });
+    else await vi.advanceTimersByTimeAsync(60_000);
+    await ended;
+    await started;
+    await s.shutdown();
+    expect(manager.releaseCell).toHaveBeenCalledExactlyOnceWith(claim, arrives);
+    expect(voxCivilization.startGame).not.toHaveBeenCalled();
+    expect(s.playerQuit).toBe(true);
+  });
+
+  it('changes nothing in a headless game', async () => {
+    const manager = { attachGameID: vi.fn(async () => {}), releaseCell: vi.fn(async () => {}) };
+    const s = new StrategistSession({
+      type: 'strategist', gameMode: 'start', autoPlay: true, llmPlayers: { 1: { strategist: 'none-strategist' } },
+    } as any, manager as any, { seatingMap: {}, rotation: 0, seedIndex: 0 } as any, true);
+    const started = s.start().catch(() => undefined);
+    await flush();
+    await leave('menu');
+    expect(s.getStatus().playerLeft).toBeUndefined();
+    expect(pendingDeadline(s)).toBeDefined();
+    server.startGame.mockClear();
+    await server.onGameExit.mock.calls.at(-1)![0](1);
+    expect(server.startGame).toHaveBeenCalledOnce();
     await s.shutdown();
     await started;
   });

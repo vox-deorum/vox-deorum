@@ -22,8 +22,16 @@ const canTogglePause = computed(() => {
   return props.session.state === 'running' || props.session.state === 'recovering';
 });
 
+/** How the player left the game, while the session waits for the next one. Quitting Civ V ends the session instead. */
+const waitingAfter = computed(() => {
+  const { state, playerLeft } = props.session;
+  const waits = state === 'starting' || state === 'running' || state === 'recovering';
+  return waits && playerLeft !== 'quit' ? playerLeft : undefined;
+});
+
 /** Map the session state to a PrimeVue severity. */
 const stateSeverity = computed(() => {
+  if (waitingAfter.value) return 'info';
   switch (props.session.state) {
     case 'starting': return 'info';
     case 'running': return 'success';
@@ -34,8 +42,11 @@ const stateSeverity = computed(() => {
   }
 });
 
-/** Show the state as a word, such as Running. */
-const stateLabel = computed(() => props.session.state.charAt(0).toUpperCase() + props.session.state.slice(1));
+/** Show the state in words, such as Running, or where the player is between two games. */
+const stateLabel = computed(() => {
+  if (waitingAfter.value) return waitingAfter.value === 'menu' ? 'At the main menu' : 'Loading a game';
+  return props.session.state.charAt(0).toUpperCase() + props.session.state.slice(1);
+});
 
 /** Format the time elapsed since the session started. */
 const elapsedTime = computed(() => {
@@ -88,6 +99,10 @@ const elapsedTime = computed(() => {
         </div>
       </template>
     </Toolbar>
+
+    <Message v-if="waitingAfter === 'menu'" severity="info" :closable="false" class="mx-3 mb-3">
+      Start or load a game in Civ V to continue this session.
+    </Message>
 
     <Message v-if="session.error" severity="error" :closable="false" class="mx-3 mb-3">
       <strong>Error</strong> {{ session.error }}

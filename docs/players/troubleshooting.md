@@ -86,7 +86,9 @@ Translations come from the installed game and mods. Missing translations fall ba
 
 ## The AI stops responding partway through a game
 
-After a brief disconnect, Vox Deorum reconnects and retries on its own. After a crash, it tries up to three times to restart Civilization V with the most recent save. Step in if those attempts fail or the game is set up to wait for you.
+After a brief disconnect, Vox Deorum reconnects and retries on its own. After a crash on Windows, it tries up to three times to restart Civilization V. For a game you began with a setup's **Start**, it loads the newest save. If that save is from another game, the session stops, so open Civilization V again and load yours. If you opened Civilization V to start or load the game there, load your save yourself once the main menu appears. Step in if those attempts fail.
+
+If you quit Civilization V yourself, the session ends and the game stays closed. See [Leaving a game](playing.md#leaving-a-game).
 
 For a Bridge or MCP failure, **Debug** shows which service is restarting. AI decisions wait for Vox Deorum to verify the game and turn. After three automatic restarts in five minutes, use **Retry** on that page or press **R** in the interactive console. You can also [exit this launch](getting-started.md#first-launch). Unattended runs stop with an error instead of waiting for input.
 

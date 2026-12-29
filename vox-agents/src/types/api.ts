@@ -498,7 +498,15 @@ export interface SessionStatus {
   paused?: boolean;
   /** Decisions are held until the reconnected game has been verified. */
   verifyingGame?: boolean;
+  /**
+   * How the player left the game, as Civ V reported it: for the main menu, to load another save, or
+   * by quitting Civ V. Absent while a game is being played and after a crash or a freeze.
+   */
+  playerLeft?: PlayerLeftReason;
 }
+
+/** The ways out of a running game that Vox Deorum's mod reports. */
+export type PlayerLeftReason = 'menu' | 'load' | 'quit';
 
 /**
  * GET /api/session/status response

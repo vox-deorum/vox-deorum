@@ -140,7 +140,8 @@ export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<vo
       if ((!experiment && !opts.config.retention) || session.succeeded) logger.info(`Session ${i} completed successfully`);
       else logger.warn(`Session ${i} ended without a published game; its seating slot did not complete`);
 
-      if (processManager.isShuttingDown || opts.shouldStop?.()) break;
+      // The next game would open the Civ V that the player just closed.
+      if (processManager.isShuttingDown || opts.shouldStop?.() || session.playerQuit) break;
       // Subsequent iterations always start a fresh game (the first iteration may
       // have been `load`/`wait`); mirrors the inline-loop behavior in console.ts.
       opts.config.gameMode = 'start';

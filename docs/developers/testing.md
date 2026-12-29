@@ -150,6 +150,7 @@ lua51 scripts/tests/mcp-deal-gameplay.lua
 lua51 scripts/tests/deal-transport.lua
 lua51 scripts/tests/start-game-settings.lua
 lua51 scripts/tests/keep-mods-active.lua
+lua51 scripts/tests/leave-game.lua
 ```
 
 ## Headless game checks

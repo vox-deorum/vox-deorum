@@ -30,6 +30,19 @@ function makeSession(overrides: Partial<SessionStatus> = {}): SessionStatus {
   };
 }
 
+/** Mount the panel for a session, and read its state tag and whether it asks for the next game. */
+function show(overrides: Partial<SessionStatus>) {
+  const wrapper = mount(ActiveSessionPanel, {
+    props: { session: makeSession(overrides), loading: false },
+    global: { stubs: { Toolbar: ToolbarStub, Tag: TagStub, Button: ButtonStub, Message: { props: ['severity'], template: '<p :data-severity="severity"><slot /></p>' } } },
+  });
+  return {
+    wrapper,
+    tag: () => wrapper.get('.p-tag').text(),
+    asksForGame: () => wrapper.find('[data-severity="info"]').exists(),
+  };
+}
+
 describe('ActiveSessionPanel', () => {
   it('renders elapsed time and swaps Pause for Resume when paused', () => {
     const wrapper = mount(ActiveSessionPanel, {
@@ -40,5 +53,40 @@ describe('ActiveSessionPanel', () => {
     expect(wrapper.text()).toContain('Paused');
     expect(wrapper.text()).toContain('1m 5s');
     expect(wrapper.get('button[data-icon="pi pi-play"]').text()).toBe('Resume');
+  });
+
+  it('asks for the next game at the main menu, until one is played', async () => {
+    const { wrapper, tag, asksForGame } = show({ playerLeft: 'menu' });
+    expect(tag()).toMatch(/main menu/i);
+    expect(asksForGame()).toBe(true);
+
+    await wrapper.setProps({ session: makeSession() });
+    expect(tag()).toBe('Running');
+    expect(asksForGame()).toBe(false);
+  });
+
+  it.each(['starting', 'recovering'] as const)('asks for the next game when the player leaves while it is %s', (state) => {
+    const { tag, asksForGame } = show({ state, playerLeft: 'menu' });
+    expect(tag()).toMatch(/main menu/i);
+    expect(asksForGame()).toBe(true);
+  });
+
+  it('says that another game is loading, with nothing for the player to do', () => {
+    const { tag, asksForGame } = show({ playerLeft: 'load' });
+    expect(tag()).toMatch(/loading/i);
+    expect(asksForGame()).toBe(false);
+  });
+
+  it('keeps the usual display after the player quits, since the session is ending', () => {
+    const { tag, asksForGame } = show({ playerLeft: 'quit' });
+    expect(tag()).toBe('Running');
+    expect(asksForGame()).toBe(false);
+  });
+
+  it.each([['error', 'Error'], ['stopping', 'Stopping']] as const)('never hides the %s state', (state, label) => {
+    const { wrapper, tag, asksForGame } = show({ state, playerLeft: 'menu', error: 'The game did not answer' });
+    expect(tag()).toBe(label);
+    expect(asksForGame()).toBe(false);
+    expect(wrapper.text()).toContain('The game did not answer');
   });
 });

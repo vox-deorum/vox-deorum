@@ -27,6 +27,8 @@ import {
 
 const logger = createLogger('KnowledgeManager');
 const RENDER_PREFIX = 'Render:';
+/** The ways a player can leave a game, as VD's mod reports them in PlayerLeftGame. */
+const playerLeftReasons: unknown[] = ['menu', 'load', 'quit'];
 
 /**
  * Registration, verification and context checks belong to one DLL connection. Loading a save
@@ -237,6 +239,10 @@ export class KnowledgeManager {
     if (data.type == "dll_status") {
       return data.payload.connected === true ? this.onDllConnected() : this.onDllDisconnected();
     }
+    if (data.type === 'PlayerLeftGame') {
+      this.announcePlayerLeft(data);
+      return Promise.resolve();
+    }
     // A known event's turn counts toward the live turn even when no store can take the event
     const connection = this.connection;
     if (connection && typeof data.id === 'number' && data.type in eventSchemas) this.receiveTurn(connection, eventTurn(data.id));
@@ -262,6 +268,21 @@ export class KnowledgeManager {
         renderEvent.payload
       );
     }).then(() => undefined);
+  }
+
+  /**
+   * Tell clients at once that the player is leaving the game, ahead of the events still queued,
+   * since DLLDisconnected skips that queue too. It needs only the connection, because a player can
+   * leave during its check, before a store is open. The notice is not stored.
+   */
+  private announcePlayerLeft(data: BridgeGameEvent): void {
+    const { Reason } = data.payload;
+    if (!this.connection || !playerLeftReasons.includes(Reason)) {
+      logger.warn(`Ignored PlayerLeftGame event ${data.id} with reason ${Reason}`);
+      return;
+    }
+    const id = data.id as number;
+    MCPServer.getInstance().sendNotification('PlayerLeftGame', -1, eventTurn(id), id, { Reason, Timeline: this.connection.timeline ?? null });
   }
 
   /** Verify a newly connected DLL's game, register the capture hooks and announce the connection. */

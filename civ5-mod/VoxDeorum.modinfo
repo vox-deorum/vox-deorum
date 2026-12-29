@@ -33,6 +33,7 @@
     <File md5="EC57063AC2747B932E023B4F53931150" import="1">Mapscripts/Vox_Deorum.lua</File>
     <File md5="5D7335597E59C93C21783DDB3335B80C" import="0">Lua/VoxDeorumTest.lua</File>
     <File md5="82203C7C1AE4CCB19FED6949DC07C089" import="1">Lua/VoxDeorumReference.lua</File>
+    <File md5="BA15EA9ED187DEEEC33291B4CA5B357B" import="0">Lua/VoxDeorumLeaveGame.lua</File>
     <File md5="6A81D25D48634A30D3435A7D2DB35553" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
     <File md5="6452B033FCDA2F344C0E4D046440F5D5" import="0">UI/HumanControl/VoxDeorumHumanPanel.xml</File>
     <File md5="ACFDDB368B9EA8F33794CED7A289F211" import="1">UI/HumanControl/VoxDeorumHumanTrigger.lua</File>
@@ -41,6 +42,7 @@
     <File md5="D9F1BB1DDE0F0A34A8C2A7F67D359167" import="1">UI/Diplomacy/VoxDeorumConverse.lua</File>
     <File md5="99DE86B0F50C42F8D31CDED28DE2FBE7" import="1">UI/LeaderHeadRoot.lua</File>
     <File md5="7652FAC9B88599A6D91376F93A79755F" import="1">UI/LeaderHeadRoot.xml</File>
+    <File md5="31775924083D468CB65BE3D393CB307C" import="1">UI/ExitConfirm.lua</File>
     <File md5="0B35737F8B33D5CA84093D58AB900B46" import="1">UI/Diplomacy/VoxDeorumDiploPanel.lua</File>
     <File md5="56974748230BEF8BA7DF83481084EFDC" import="1">UI/Diplomacy/VoxDeorumDiploTransport.lua</File>
     <File md5="870A7A01442C61B21499506997EDA870" import="1">UI/Diplomacy/VoxDeorumDiploPanelMock.lua</File>
@@ -74,6 +76,10 @@
     <EntryPoint type="InGameUIAddin" file="Lua/VoxDeorumTest.lua">
       <Name>VoxDeorumTest</Name>
       <Description>Test listener for Vox Deorum observer API events</Description>
+    </EntryPoint>
+    <EntryPoint type="InGameUIAddin" file="Lua/VoxDeorumLeaveGame.lua">
+      <Name>VoxDeorumLeaveGame</Name>
+      <Description>Reports when the player leaves the game for the main menu, another save or the desktop</Description>
     </EntryPoint>
     <EntryPoint type="InGameUIAddin" file="UI/HumanControl/VoxDeorumHumanPanel.xml">
       <Name>VoxDeorumHumanPanel</Name>

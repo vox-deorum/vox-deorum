@@ -8,7 +8,7 @@ import type { StrategistSessionConfig } from '../../../../src/types/config.js';
 import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
 
 const events: unknown[] = [];
-const outcomes: Array<'success' | 'retry' | 'fatal' | 'unsafe'> = [];
+const outcomes: Array<'success' | 'retry' | 'fatal' | 'unsafe' | 'quit'> = [];
 let root: string;
 
 beforeEach(async () => {
@@ -28,15 +28,16 @@ vi.mock('../../../../src/strategist/session/strategist-session.js', () => ({
     private readonly outcome = outcomes.shift() ?? 'success';
     succeeded = false;
     retryableFailure = this.outcome === 'retry';
+    playerQuit = this.outcome === 'quit';
 
     /** Capture the launch mode before the loop changes it for the next game. */
     constructor(config: StrategistSessionConfig, private manager: SeatingStateManager, private claim: SeatingClaim | null, headless: boolean) {
       events.push({ mode: config.gameMode, claim, headless });
     }
 
-    /** Simulate a completed game. */
+    /** Simulate a completed game, or one that the player quit. */
     async start() {
-      if (this.outcome !== 'success') throw new Error(this.outcome);
+      if (this.outcome !== 'success' && this.outcome !== 'quit') throw new Error(this.outcome);
     }
 
     /** Mark shutdown so a second launch cannot sneak in before cleanup. */
@@ -154,6 +155,14 @@ it('plays no further game once the player stops the current one', async () => {
   await runStrategistLoop({ ...dashboardGames, shouldStop: () => events.length > 0 });
   expect(events).toHaveLength(2);
   expect(claimNext).toHaveBeenCalledOnce();
+});
+
+it('plays no further game once the player quits Civ V, but goes on after a finished one', async () => {
+  const claimNext = vi.spyOn(SeatingStateManager.prototype, 'claimNextCell').mockResolvedValue(cell);
+  outcomes.push('success', 'quit');
+  await runStrategistLoop(dashboardGames);
+  expect(events.filter(event => event !== 'shutdown')).toHaveLength(2);
+  expect(claimNext).toHaveBeenCalledTimes(2);
 });
 
 it('gives the seats back when the player stops while they are being claimed', async () => {

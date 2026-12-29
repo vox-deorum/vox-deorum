@@ -160,7 +160,7 @@ export class MCPServer {
 
   private eventsForNotification = [
     "GameSwitched", "PlayerDoneTurn", "PlayerVictory",
-    "DLLConnected", "DLLDisconnected",
+    "DLLConnected", "DLLDisconnected", "PlayerLeftGame",
     "PlayerPanelSwitch", "AnimationStarted",
     "HumanDecision",
     "DiplomacyPanelOpened", "DiplomacyChatMessage", "DiplomacyDealAction", "DiplomacyTranscriptRequest",
