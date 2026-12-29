@@ -76,7 +76,7 @@ function actionLabel(row: Row): string {
       <Button v-if="openRow === row.id" icon="pi pi-chevron-up" text rounded size="small" severity="secondary"
         :disabled="saving" aria-label="Close editor" title="Close editor" @click="emit('edit', row.id)" />
       <Button :icon="detail.settled ? 'pi pi-times' : 'pi pi-check'" text rounded size="small"
-        :severity="detail.settled ? 'secondary' : 'success'" :disabled="saving"
+        :severity="detail.settled ? 'secondary' : 'primary'" :disabled="saving"
         :title="actionLabel(row)" :aria-label="actionLabel(row)" @click="emit('save', row.id)" />
     </div>
   </article>

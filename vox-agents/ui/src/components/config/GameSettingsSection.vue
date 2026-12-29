@@ -30,5 +30,5 @@ function updateUseDX11(value: boolean): void {
 
 <style scoped>
 .field-row label { min-width: 170px; }
-.help-icon { color: var(--p-text-muted-color); font-size: 0.875rem; margin-left: 0.25rem; vertical-align: middle; }
+.help-icon { color: var(--p-text-muted-color); margin-left: 0.25rem; vertical-align: middle; }
 </style>

@@ -106,20 +106,20 @@ function formatJson(data: any): string {
 }
 
 .message--system {
-  border-left: 3px solid var(--p-gray-500);
+  border-left: 3px solid var(--vd-control-line);
 }
 
 .message--user,
 .message--state {
-  border-left: 3px solid var(--p-blue-500);
+  border-left: 3px solid var(--vd-info);
 }
 
 .message--assistant {
-  border-left: 3px solid var(--p-green-500);
+  border-left: 3px solid var(--vd-ok);
 }
 
 .message--tool {
-  border-left: 3px solid var(--p-yellow-500);
+  border-left: 3px solid var(--vd-warn);
 }
 
 .message__header {
@@ -128,14 +128,13 @@ function formatJson(data: any): string {
   gap: 0.5rem;
   margin-left: 0.5rem;
   margin-bottom: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--vd-font-size-small);
+  font-weight: 700;
   color: var(--p-text-muted-color);
 }
 
 .message__label {
+  text-transform: capitalize;
   color: var(--p-text-color);
 }
 
@@ -151,7 +150,7 @@ function formatJson(data: any): string {
   padding: 0.5rem;
   background: var(--p-content-background);
   border-radius: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--vd-font-size);
   white-space: pre-wrap;
   word-break: break-word;
   overflow-x: auto;
@@ -182,17 +181,17 @@ function formatJson(data: any): string {
   padding: 0.25rem 0.5rem;
   background: var(--p-content-hover-background);
   border-bottom: 1px solid var(--p-content-border-color);
-  font-size: 0.75rem;
+  font-size: var(--vd-font-size-small);
 }
 
 .tool-label {
   font-weight: 600;
-  color: var(--p-purple-500);
+  color: var(--vd-panel-title);
 }
 
 .tool-id {
   color: var(--p-text-muted-color);
-  font-size: 0.75rem;
+  font-size: var(--vd-font-size-small);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

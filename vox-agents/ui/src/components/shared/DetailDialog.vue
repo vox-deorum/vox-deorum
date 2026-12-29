@@ -3,6 +3,7 @@
     v-model:visible="dialogVisible"
     :header="header"
     modal
+    class="page-dense"
     :style="{ width: '80rem', height }"
     :breakpoints="{ '1400px': '90vw', '960px': '95vw', '640px': '100vw' }"
   >
@@ -119,12 +120,12 @@ function isAIMessageData(value: unknown): boolean {
 .ai-messages-container {
   flex: 1;
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius);
+  border-radius: var(--p-content-border-radius);
 }
 
 .json-container {
   padding: 0.5rem;
-  background: var(--p-content-hover-background);
+  background: var(--vd-well);
   overflow-x: auto;
 }
 
@@ -134,8 +135,8 @@ function isAIMessageData(value: unknown): boolean {
 }
 
 .json-pretty {
-  font-family: monospace;
-  font-size: 0.875rem;
+  font-family: var(--vd-font-code);
+  font-size: var(--vd-font-size-small);
 }
 
 /* Override vue-json-pretty default colors for PrimeVue theme integration */
@@ -143,27 +144,31 @@ function isAIMessageData(value: unknown): boolean {
   color: var(--p-text-color) !important;
 }
 
+:deep(.vjs-tree-node:is(:hover, .is-highlight)) {
+  background-color: var(--p-content-hover-background) !important;
+}
+
 :deep(.vjs-key) {
   color: var(--p-primary-color) !important;
 }
 
-:deep(.vjs-value__string) {
-  color: var(--p-green-500) !important;
+:deep(.vjs-value-string) {
+  color: var(--vd-ok) !important;
 }
 
-:deep(.vjs-value__number) {
-  color: var(--p-blue-500) !important;
+:deep(.vjs-value-number) {
+  color: var(--vd-info) !important;
 }
 
-:deep(.vjs-value__boolean) {
-  color: var(--p-orange-500) !important;
+:deep(.vjs-value-boolean) {
+  color: var(--vd-warn) !important;
 }
 
-:deep(.vjs-value__null) {
-  color: var(--p-gray-500) !important;
+:deep(.vjs-value-null) {
+  color: var(--p-text-muted-color) !important;
 }
 
-:deep(.vjs-tree__brackets) {
+:deep(.vjs-tree-brackets) {
   color: var(--p-text-muted-color) !important;
 }
 

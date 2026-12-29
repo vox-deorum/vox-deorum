@@ -14,22 +14,23 @@
   display: grid;
   grid-template-columns: minmax(280px, 1fr) minmax(360px, 1.4fr) minmax(280px, 1fr);
   gap: 0.75rem;
-  min-width: 1100px;
+  min-width: 1180px;
   align-items: start;
 }
 
 /* A bordered region (inventory panel or the central offer). */
 .deal-panel {
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 6px;
+  border: 1px solid var(--vd-panel-line);
+  border-radius: var(--p-content-border-radius);
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
 .deal-panel-title {
-  font-weight: 600;
-  padding: 0.4rem 0.5rem;
+  color: var(--vd-panel-title);
+  font: 600 1.3125rem/1.2 var(--vd-font-title);
+  padding: 0.5rem var(--vd-gap);
   border-bottom: 1px solid var(--p-content-border-color);
   display: flex;
   align-items: baseline;
@@ -48,11 +49,9 @@
   margin-bottom: 0.35rem;
 }
 .deal-category-title {
-  font-weight: 600;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--p-text-muted-color);
+  font-weight: 700;
+  font-size: var(--vd-font-size-small);
+  color: var(--vd-panel-title);
   padding: 0.2rem 0.25rem;
 }
 /* An inventory row is the primary control: a click adds the term. */
@@ -89,26 +88,28 @@
   white-space: nowrap;
 }
 .deal-row-secondary {
-  font-size: 0.72rem;
+  font-family: var(--vd-font-body);
+  font-weight: 400;
+  font-size: var(--vd-font-size-small);
   color: var(--p-text-muted-color);
   flex-shrink: 0;
 }
 
 /* Structurally impossible candidate: visible, red, with its reason in a tooltip; not addable. */
 .deal-row-illegal {
-  color: var(--p-red-500);
+  color: var(--vd-danger);
   cursor: not-allowed;
 }
 /* A singleton already on the table: shown selected and not addable again. */
-.deal-row-selected {
-  opacity: 0.55;
+.deal-row-selected:not(.deal-row-illegal) {
+  color: var(--p-text-muted-color);
   cursor: default;
 }
 
 /* An expandable row (targeted promises, third-party peace/war): click to reveal its targets. */
 .deal-row-expandable .pi {
   margin-left: 0.25rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--p-text-muted-color);
 }
 /* The indented list of eligible targets revealed under an expandable row. */
@@ -141,10 +142,15 @@
   padding: 0.4rem 0.5rem;
 }
 .deal-offer-col-title {
-  font-weight: 600;
-  font-size: 0.78rem;
+  font-weight: 700;
+  font-size: var(--vd-font-size-small);
   color: var(--p-text-muted-color);
   margin-bottom: 0.25rem;
+}
+.deal-offer-col-title .pi {
+  margin-right: 0.3rem;
+  color: var(--p-primary-color);
+  font-size: 0.75rem;
 }
 .deal-offer-list {
   list-style: none;
@@ -173,7 +179,7 @@
 }
 /* Illegal: red label + a subtle left accent, not a full red border. */
 .deal-offer-row-illegal {
-  box-shadow: inset 2px 0 0 var(--p-red-500);
+  box-shadow: inset 2px 0 0 var(--vd-danger);
 }
 /* The label is a tight prefix for editor rows (the amount lives in the input that follows) and the
    full term for the rest; it shrinks/ellipsizes (never grows) so the editor sits right after it. */
@@ -183,20 +189,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.82rem;
 }
 .deal-offer-label-illegal {
-  color: var(--p-red-500);
+  color: var(--vd-danger);
 }
 .deal-offer-note {
   flex: 0 0 auto;
-  font-size: 0.72rem;
+  font-size: var(--vd-font-size-small);
   color: var(--p-text-muted-color);
 }
 /* Shrink the remove button so it doesn't dominate a tight row, and pin it to the right edge. */
-.deal-offer-x.p-button {
-  width: 1.4rem;
-  height: 1.4rem;
+.deal-offer-row .deal-offer-x.p-button.p-button-icon-only {
+  width: 1.5rem;
+  height: 1.5rem;
   flex: 0 0 auto;
   margin-left: auto;
 }
@@ -204,11 +209,10 @@
 .deal-times,
 .deal-unit {
   flex: 0 0 auto;
-  font-size: 0.72rem;
+  font-size: var(--vd-font-size-small);
   color: var(--p-text-muted-color);
 }
 .deal-offer-empty {
-  font-size: 0.8rem;
   color: var(--p-text-muted-color);
   padding: 0.2rem 0.35rem;
 }
@@ -220,13 +224,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  font-size: 0.82rem;
+  font-size: var(--vd-font-size-small);
 }
 .deal-balance-item {
   color: var(--p-text-muted-color);
 }
-.balance-positive { color: var(--p-green-500); }
-.balance-negative { color: var(--p-red-500); }
+.balance-positive { color: var(--vd-ok); }
+.balance-negative { color: var(--vd-danger); }
 
 /* ---- Status + actions -------------------------------------------------------------------- */
 
@@ -239,7 +243,7 @@
 }
 .deal-muted {
   color: var(--p-text-muted-color);
-  font-size: 0.85rem;
+  font-size: var(--vd-font-size-small);
 }
 .deal-actions {
   display: flex;

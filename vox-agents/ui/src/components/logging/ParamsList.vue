@@ -62,18 +62,20 @@ const renderValue = (value: DisplayValue): VNode => {
 };
 </script>
 
-<style scoped>
-ul {
+<!-- Not scoped: the render function's nested nodes do not get this component's scope id. -->
+<style>
+.param-array,
+.param-object {
   margin: 0 0 0 1rem;
   padding: 0;
   list-style: disc;
 }
 
-ul.param-array {
+.param-array {
   list-style: circle;
 }
 
-li {
+:is(.param-array, .param-object) > li {
   margin: 0.125rem 0;
   line-height: 1.4;
 }
@@ -84,25 +86,25 @@ li {
 }
 
 .param-string {
-  color: var(--p-green-600);
+  color: var(--vd-ok);
 }
 
 .param-number {
-  color: var(--p-blue-600);
+  color: var(--vd-info);
 }
 
 .param-boolean {
-  color: var(--p-orange-600);
+  color: var(--vd-warn);
   font-weight: 600;
 }
 
 .param-null, .param-undefined {
-  color: var(--p-gray-500);
+  color: var(--p-text-muted-color);
   font-style: italic;
 }
 
 .param-empty {
-  color: var(--p-gray-500);
+  color: var(--p-text-muted-color);
 }
 
 </style>

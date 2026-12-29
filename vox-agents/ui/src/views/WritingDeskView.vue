@@ -128,7 +128,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="desk-view">
+  <div class="desk-view page-dense">
     <header class="page-header">
       <div class="page-header-left">
         <h1>Writing Desk</h1>
@@ -148,7 +148,7 @@ onMounted(load);
     <div v-else-if="catalogue && !catalogue.available" class="table-empty">
       {{ catalogue.reason || 'The Writing Desk needs a writable source checkout.' }}
     </div>
-    <section v-else-if="catalogue" class="desk-workspace panel-container" aria-label="Writing workspace">
+    <section v-else-if="catalogue" class="desk-workspace panel-container panel-plain" aria-label="Writing workspace">
       <div class="panel-toolbar desk-toolbar" role="group" aria-label="Variant filters">
         <InputText id="desk-variant-search" v-model="search" class="desk-search" size="small" placeholder="Find a template or variant"
           aria-label="Search templates or variants" />
@@ -205,7 +205,7 @@ onMounted(load);
         </section>
       </div>
     </section>
-    <Dialog v-model:visible="editingStyle" header="Edit variant style" modal :style="{ width: '34rem', maxWidth: '95vw' }"
+    <Dialog v-model:visible="editingStyle" class="page-dense" header="Edit variant style" modal :style="{ width: '34rem', maxWidth: '95vw' }"
       :closable="!saving" :close-on-escape="!saving" @after-hide="styleEdit = undefined">
       <div v-if="styleEdit && catalogue" class="flex flex-column gap-3">
         <div v-if="styleError" class="desk-error" role="alert">{{ styleError }}</div>
@@ -220,11 +220,11 @@ onMounted(load);
         <p v-if="detail && !detail.settled" class="text-sm text-muted m-0">Saving clears generated drafts for this variant.</p>
       </div>
       <template #footer>
-        <Button label="Cancel" severity="secondary" text :disabled="saving" @click="editingStyle = false" />
-        <Button label="Save style" :loading="saving" :disabled="!styleChanged || saving || clearing" @click="confirmStyle" />
+        <Button label="Cancel" size="small" severity="secondary" text :disabled="saving" @click="editingStyle = false" />
+        <Button label="Save style" size="small" :loading="saving" :disabled="!styleChanged || saving || clearing" @click="confirmStyle" />
       </template>
     </Dialog>
-    <Dialog v-model:visible="approving" header="Settle multiple copies" modal :style="{ width: '34rem', maxWidth: '95vw' }"
+    <Dialog v-model:visible="approving" class="page-dense" header="Settle multiple copies" modal :style="{ width: '34rem', maxWidth: '95vw' }"
       :closable="!saving" :close-on-escape="!saving" @after-hide="approval = undefined">
       <p v-if="approval">Approve at least two copies. The copy marked Keep ID keeps the ID
         <strong>{{ approval.target.variantId }}</strong> and stays in its source file.
@@ -256,17 +256,17 @@ onMounted(load);
         </li>
       </ul>
       <template #footer>
-        <Button label="Cancel" severity="secondary" text :disabled="saving" @click="approving = false" />
-        <Button :label="`Settle ${approved.length} copies`" :loading="saving"
+        <Button label="Cancel" size="small" severity="secondary" text :disabled="saving" @click="approving = false" />
+        <Button :label="`Settle ${approved.length} copies`" size="small" :loading="saving"
           :disabled="approved.length < 2 || !primary || !approved.includes(primary) || saving" @click="confirmApproval" />
       </template>
     </Dialog>
-    <Dialog v-model:visible="confirmClear" header="Clear generated drafts?" modal :style="{ maxWidth: '28rem' }"
+    <Dialog v-model:visible="confirmClear" class="page-dense" header="Clear generated drafts?" modal :style="{ maxWidth: '28rem' }"
       @after-hide="finishClearDialog">
       <p>This clears drafts across the Writing Desk, including variants hidden by filters. Current copy and settled examples will stay.</p>
       <template #footer>
-        <Button label="Cancel" severity="secondary" text autofocus @click="confirmClear = false" />
-        <Button label="Clear all drafts" severity="danger" :disabled="busy || saving" @click="confirmClearDrafts" />
+        <Button label="Cancel" size="small" severity="secondary" text autofocus @click="confirmClear = false" />
+        <Button label="Clear all drafts" size="small" severity="danger" :disabled="busy || saving" @click="confirmClearDrafts" />
       </template>
     </Dialog>
   </div>

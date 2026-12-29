@@ -38,7 +38,7 @@ function closeDialog() {
     :visible="visible"
     header="Select Game Mode"
     :modal="true"
-    :style="{ width: '45vw', minWidth: '560px' }"
+    :style="{ width: 'min(40rem, 95vw)' }"
     :closable="!loading"
     :dismissableMask="!loading"
     @update:visible="closeDialog"
@@ -49,7 +49,6 @@ function closeDialog() {
       <div class="mode-options">
         <Button
           label="Start New Game"
-          severity="primary"
           class="mode-button"
           @click="selectMode('start')"
           :disabled="loading"
@@ -57,7 +56,7 @@ function closeDialog() {
           <i class="pi pi-plus mr-2"></i>
           <div class="text-left">
             <div class="font-bold">Start New Game</div>
-            <div class="text-sm">Start Civilization V with Vox Deorum and start a fresh game</div>
+            <div class="mode-detail">Start Civilization V with Vox Deorum and start a fresh game</div>
           </div>
         </Button>
 
@@ -71,13 +70,13 @@ function closeDialog() {
           <i class="pi pi-folder-open mr-2"></i>
           <div class="text-left">
             <div class="font-bold">Load Last Save</div>
-            <div class="text-sm">Start Civilization V with Vox Deorum and load the latest save</div>
+            <div class="mode-detail">Start Civilization V with Vox Deorum and load the latest save</div>
           </div>
         </Button>
 
         <Button
           label="Wait for Game"
-          severity="info"
+          severity="secondary"
           class="mode-button"
           @click="selectMode('wait')"
           :disabled="loading"
@@ -85,7 +84,7 @@ function closeDialog() {
           <i class="pi pi-clock mr-2"></i>
           <div class="text-left">
             <div class="font-bold">Manual Start</div>
-            <div class="text-sm opacity-80">Start the game with Vox Deorum (mods loaded <strong>automatically</strong>) and load your game manually</div>
+            <div class="mode-detail">Start the game with Vox Deorum (mods loaded <strong>automatically</strong>) and load your game manually</div>
           </div>
         </Button>
       </div>
@@ -95,6 +94,7 @@ function closeDialog() {
       <Button
         label="Cancel"
         severity="secondary"
+        text
         @click="closeDialog"
         :disabled="loading"
       />
@@ -103,24 +103,21 @@ function closeDialog() {
 </template>
 
 <style scoped>
-.mode-selection {
-  padding: 1rem 0;
-}
-
 .mode-options {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--vd-gap);
 }
 
 .mode-button {
   width: 100%;
-  padding: 1rem;
+  padding: var(--vd-pad);
   justify-content: flex-start;
   text-align: left;
 }
 
-.mode-button :deep(.p-button-label) {
-  flex: 1;
+.mode-detail {
+  font-size: var(--vd-font-size-small);
+  font-weight: 400;
 }
 </style>

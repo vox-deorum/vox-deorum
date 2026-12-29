@@ -106,7 +106,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="telemetry-session-view">
+  <div class="telemetry-session-view page-dense">
     <TelemetrySpanPage
       :title="`Session ${sessionId}`"
       :loading="loading"
@@ -131,7 +131,6 @@ onUnmounted(() => {
           icon="pi pi-comment"
           @click="openAgentDialog"
           label="Chat"
-          severity="primary"
           size="small"
           class="mr-1"
         />

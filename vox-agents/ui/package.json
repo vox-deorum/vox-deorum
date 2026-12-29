@@ -20,6 +20,8 @@
     "purgecss": "node ./purgecss.run.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource/lato": "^5.3.1",
     "@primeuix/themes": "^2.0.2",
     "dompurify": "^3.3.1",
     "marked": "^17.0.1",

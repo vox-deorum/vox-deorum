@@ -58,7 +58,7 @@ function toggleExpanded(): void {
         v-tooltip="expanded ? 'Collapse run controls' : 'Expand run controls'" @click="toggleExpanded"
         @keydown.enter.prevent="toggleExpanded" @keydown.space.prevent="toggleExpanded">
         <span class="run-controls-title">
-          <i class="pi pi-sliders-h" /><span>Run Controls</span>
+          <i class="pi pi-sliders-h run-controls-icon" /><span>Run Controls</span>
           <span v-if="validationError" class="run-control-badge">Invalid</span>
         </span>
         <i :class="[expanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down', 'run-controls-chevron']" />
@@ -101,12 +101,12 @@ function toggleExpanded(): void {
 <style scoped>
 .run-controls-section.collapsed :deep(.p-card-content) { display: none; }
 .run-controls-section :deep(.p-card-title) { width: 100%; }
-.run-controls-header { align-items: center; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; margin: -0.25rem; padding: 0.25rem; width: calc(100% + 0.5rem); }
+.run-controls-header { align-items: center; border-radius: var(--p-content-border-radius); cursor: pointer; display: flex; justify-content: space-between; margin: -0.25rem; padding: 0.25rem; width: calc(100% + 0.5rem); }
 .run-controls-header:hover { background: var(--p-content-hover-background); }
-.run-controls-header:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
 .run-controls-title { align-items: center; display: flex; gap: 0.5rem; min-width: 0; }
+.run-controls-icon { color: var(--p-primary-color); }
 .run-controls-chevron { color: var(--p-primary-color); font-size: 0.9rem; margin-left: auto; }
-.run-control-badge { background: var(--p-red-500); border-radius: 4px; color: var(--p-primary-contrast-color); font-size: 0.7rem; font-weight: 600; padding: 0.2rem 0.35rem; }
+.run-control-badge { background: color-mix(in srgb, var(--vd-danger) 14%, transparent); border-radius: 1rem; color: var(--vd-danger); font: 700 var(--vd-font-size-small)/1.5 var(--vd-font-body); padding: 0.0625rem 0.625rem; }
 .run-controls-grid { align-items: end; display: grid; gap: 0.7rem 0.85rem; grid-template-areas: "production seating repetition" "map map game" "error error error"; grid-template-columns: minmax(14rem, 1.4fr) 13rem minmax(16rem, 1fr); }
 .production-field { grid-area: production; }
 .seating-field { grid-area: seating; }
@@ -117,10 +117,10 @@ function toggleExpanded(): void {
 .seating-field :deep(.p-inputnumber-input) { width: 8.5rem; }
 .map-seed-field { grid-area: map; }
 .game-seed-field { grid-area: game; }
-.field-error { color: var(--p-red-500); font-size: 0.8rem; }
+.field-error { color: var(--vd-danger); font-size: var(--vd-font-size-small); }
 .run-control-error { grid-area: error; }
 .detail-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
-.detail-field label { color: var(--p-text-color); font-weight: 500; }
+.detail-field label { font-weight: 700; }
 .detail-input { width: 100%; }
 
 @media (max-width: 760px) {

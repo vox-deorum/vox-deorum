@@ -108,7 +108,7 @@ function deleteMapping(index: number): void {
   <Card class="config-card">
     <template #title>
       <i class="pi pi-link" /> Agent-Model Assignments
-      <Button label="Add Mapping" icon="pi pi-plus" text size="small" style="margin-left: auto" @click="addMapping" />
+      <Button label="Add Mapping" icon="pi pi-plus" severity="secondary" class="ml-auto" @click="addMapping" />
     </template>
     <template #subtitle>Main AI makes most decisions. Quick AI takes small jobs and Deep AI takes big moments; both use Main AI when empty.</template>
     <template #content>

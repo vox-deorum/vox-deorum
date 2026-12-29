@@ -3,12 +3,72 @@
  */
 
 .panel-container {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid var(--vd-panel-line);
   border-radius: var(--p-content-border-radius);
+}
+
+/* Panel title and actions */
+.panel-container > .p-toolbar {
+  padding: var(--vd-pad);
+  gap: 0.5rem 0.75rem;
+}
+
+.panel-container > .p-toolbar h3 {
+  margin: 0;
+}
+
+/* Gold corner details on panels and dialogs. */
+.panel-container::before,
+.p-dialog::before {
+  --tick: linear-gradient(var(--p-primary-color), var(--p-primary-color)) no-repeat;
+
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.75;
+  background:
+    var(--tick) 0 0 / 13px 1px, var(--tick) 0 0 / 1px 13px,
+    var(--tick) 100% 0 / 13px 1px, var(--tick) 100% 0 / 1px 13px,
+    var(--tick) 0 100% / 13px 1px, var(--tick) 0 100% / 1px 13px,
+    var(--tick) 100% 100% / 13px 1px, var(--tick) 100% 100% / 1px 13px;
+}
+
+/* Panels that end in rows keep only the top pair, so the details never sit over text. */
+.panel-container:has(.data-table, .log-pane, .desk-panes)::before {
+  bottom: auto;
+  height: 13px;
+  background:
+    var(--tick) 0 0 / 13px 1px, var(--tick) 0 0 / 1px 13px,
+    var(--tick) 100% 0 / 13px 1px, var(--tick) 100% 0 / 1px 13px;
+}
+
+/* Panels that open with tabs or filters have controls in the corners, so they stay plain. */
+.panel-plain::before {
+  display: none;
+}
+
+/* Labeled facts, each with its label above the value. */
+.panel-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--vd-gap) var(--vd-pad);
+  padding: 0 var(--vd-pad) var(--vd-pad);
+}
+
+.panel-facts dt {
+  color: var(--p-text-muted-color);
+  font-size: var(--vd-font-size-small);
+}
+
+.panel-facts dd {
+  overflow-wrap: anywhere;
 }
 
 /* Log panes on the Debug page: a slim filter row above a table that fills the rest */
@@ -25,9 +85,15 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
+  padding: 0.5rem var(--vd-pad);
 }
 
 .toolbar-spacer {
   flex: 1;
+}
+
+@media (max-width: 768px) {
+  .panel-facts {
+    grid-template-columns: 1fr 1fr;
+  }
 }

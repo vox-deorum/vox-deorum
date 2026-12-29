@@ -272,6 +272,7 @@ onMounted(() => {
         label="Cancel"
         icon="pi pi-times"
         @click="handleClose"
+        severity="secondary"
         text
       />
       <Button
@@ -290,18 +291,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.config-dialog-content :deep(.p-card-body) {
-  padding: 0.8rem 1rem;
-}
-
-.config-dialog-content :deep(.p-card-content) {
-  padding-top: 0.4rem;
-}
-
-.config-dialog-content :deep(.p-card-title) {
-  line-height: 1.2;
 }
 
 .settings-grid {

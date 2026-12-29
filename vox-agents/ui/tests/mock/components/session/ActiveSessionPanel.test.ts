@@ -37,7 +37,7 @@ describe('ActiveSessionPanel', () => {
       global: { stubs: { Toolbar: ToolbarStub, Tag: TagStub, Button: ButtonStub } },
     });
 
-    expect(wrapper.text()).toContain('PAUSED');
+    expect(wrapper.text()).toContain('Paused');
     expect(wrapper.text()).toContain('1m 5s');
     expect(wrapper.get('button[data-icon="pi pi-play"]').text()).toBe('Resume');
   });

@@ -53,7 +53,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="telemetry-trace-view">
+  <div class="telemetry-trace-view page-dense">
     <TelemetrySpanPage
       :title="rootSpan?.name || 'Trace View'"
       :loading="loading"
@@ -68,7 +68,6 @@ onMounted(() => {
           icon="pi pi-comment"
           @click="openAgentDialog"
           label="Chat with Telepathist"
-          severity="primary"
           size="small"
         />
       </template>

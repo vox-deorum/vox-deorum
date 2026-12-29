@@ -390,16 +390,16 @@ watch(
     modal
     :closable="true"
     :dismissableMask="true"
-    :style="{ width: '60vw', minWidth: '640px' }"
+    :style="{ width: 'min(60rem, 95vw)' }"
     @hide="closeDialog"
   >
     <template #header>
       <h2>{{ dialogTitle }}</h2>
       <div class="context-tags">
-        <Tag :value="contextType" severity="info" />
+        <Tag :value="contextType" severity="secondary" />
         <Tag v-if="!props.contextId && contextName" :value="contextName" />
         <Tag v-if="resolvedTurn !== undefined" :value="`Turn ${resolvedTurn}`" severity="secondary" />
-        <Tag v-if="contextSpanName" :value="contextSpanName" severity="contrast" />
+        <Tag v-if="contextSpanName" :value="contextSpanName" severity="secondary" />
       </div>
     </template>
 
@@ -444,7 +444,7 @@ watch(
       />
 
       <!-- Agent Table (observer chat) -->
-      <div v-else class="data-table">
+      <div v-else class="data-table agent-table">
         <!-- Header row -->
         <div class="table-header">
           <div class="col-fixed-150">Name</div>
@@ -504,6 +504,7 @@ watch(
         <Button
           label="Cancel"
           severity="secondary"
+          text
           @click="closeDialog"
         />
         <Button
@@ -543,18 +544,21 @@ watch(
 <style scoped>
 .context-tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Database and span names can be long. */
+.context-tags :deep(.p-tag) {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .mode-toggle {
   display: flex;
   justify-content: center;
   margin-bottom: 1rem;
-}
-
-.selected {
-  font-weight: bold;
-  background-color: var(--p-content-hover-background);
 }
 
 </style>

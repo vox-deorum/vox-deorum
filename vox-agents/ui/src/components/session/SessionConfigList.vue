@@ -146,19 +146,18 @@ onUnmounted(() => {
         <h3>Game Configurations</h3>
       </template>
       <template #end>
-        <div class="flex gap-2">
-          <Button
-            icon="pi pi-sparkles"
-            label="Setup Wizard"
-            text
-            @click="$emit('create')"
-          />
+        <div class="flex flex-wrap gap-2">
           <Button
             icon="pi pi-plus"
             label="New Configuration"
-            severity="success"
-            size="small"
+            severity="secondary"
             @click="$emit('advancedCreate')"
+          />
+          <Button
+            icon="pi pi-sparkles"
+            label="Setup Wizard"
+            :severity="configs.length ? undefined : 'secondary'"
+            @click="$emit('create')"
           />
         </div>
       </template>
@@ -197,12 +196,12 @@ onUnmounted(() => {
         <div class="table-header" role="row">
           <div class="col-fixed-40" role="columnheader" aria-label="Details" />
           <div class="col-expand" role="columnheader">Name</div>
-          <div class="col-fixed-80" role="columnheader">Mode</div>
+          <div class="col-fixed-100" role="columnheader">Mode</div>
           <div class="col-fixed-60" role="columnheader">Civs</div>
           <div class="col-fixed-100" role="columnheader">Map</div>
-          <div class="col-fixed-150" role="columnheader">Agentic AI</div>
+          <div class="col-fixed-250" role="columnheader">Agentic AI</div>
           <div class="col-fixed-80" role="columnheader">Pace</div>
-          <div class="col-fixed-80" role="columnheader">Actions</div>
+          <div class="col-fixed-100" role="columnheader">Actions</div>
         </div>
 
         <div class="table-body" role="rowgroup">
@@ -213,26 +212,27 @@ onUnmounted(() => {
                   :icon="expandedConfigNames.has(config.name) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
                   text
                   rounded
-                  size="small"
+                  severity="secondary"
+                  class="row-button"
                   :aria-controls="detailsId(config)"
                   :aria-expanded="expandedConfigNames.has(config.name)"
                   :aria-label="`${expandedConfigNames.has(config.name) ? 'Hide' : 'Show'} details for ${config.name}`"
                   @click="toggleExpanded(config)"
                 />
               </div>
-              <div class="col-expand text-truncate" role="cell">{{ config.name }}</div>
-              <div class="col-fixed-80" role="cell"><Tag :value="modeLabel(summary, config)" severity="info" /></div>
+              <div class="col-expand text-truncate font-bold" role="cell">{{ config.name }}</div>
+              <div class="col-fixed-100" role="cell"><Tag :value="modeLabel(summary, config)" severity="secondary" /></div>
               <div class="col-fixed-60" role="cell">{{ summary.civCount }}</div>
               <div class="col-fixed-100" role="cell">{{ summary.mapSize }}</div>
-              <div class="col-fixed-150 text-truncate" role="cell">{{ summary.styleLabel }}</div>
+              <div class="col-fixed-250 text-truncate" role="cell">{{ summary.styleLabel }}</div>
               <div class="col-fixed-80" role="cell" v-tooltip="summary.paceTooltip">{{ summary.paceLabel }}</div>
-              <div class="col-fixed-80" role="cell">
+              <div class="col-fixed-100" role="cell">
                 <div class="flex gap-1">
                   <Button
                     icon="pi pi-play"
-                    severity="success"
-                    size="small"
+                    :outlined="config.name !== highlightedConfigName"
                     rounded
+                    class="row-button"
                     v-tooltip="'Start Session'"
                     :disabled="sessionActive || startingSession"
                     :loading="startingSession"
@@ -242,8 +242,9 @@ onUnmounted(() => {
                   <Button
                     icon="pi pi-ellipsis-v"
                     severity="secondary"
-                    size="small"
+                    text
                     rounded
+                    class="row-button"
                     v-tooltip="'Configuration actions'"
                     aria-label="Configuration actions"
                     @click="openActionMenu($event, config)"
@@ -274,3 +275,11 @@ onUnmounted(() => {
     <Menu ref="actionMenu" :model="actionItems" popup />
   </div>
 </template>
+
+<style scoped>
+/* Round row buttons leave a little air inside a 40px row. */
+.row-button {
+  width: 2rem;
+  height: 2rem;
+}
+</style>

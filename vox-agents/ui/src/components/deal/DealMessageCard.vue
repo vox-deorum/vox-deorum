@@ -11,7 +11,7 @@ in-game: the enactment route transfers its trade items and applies its promise
 commitments, then records the agreement.
 -->
 <template>
-  <div class="deal-card" :class="{ 'deal-card-mine': mine }">
+  <div class="deal-card" :class="{ 'deal-card-mine': mine, 'deal-card-settled': superseded || status !== 'open' }">
     <div class="deal-card-head">
       <i class="pi" :class="headIcon" />
       <span class="deal-card-title">{{ headline }}</span>
@@ -23,7 +23,9 @@ commitments, then records the agreement.
          offer: each side lists the items it gives then the promises it pledges. -->
     <div class="deal-card-columns">
       <div v-for="col in columns" :key="col.sideID" class="deal-card-col">
-        <div class="deal-card-col-title">{{ col.label }} give</div>
+        <div class="deal-card-col-title">
+          <i class="pi" :class="col.sideID === youID ? 'pi-arrow-up-right' : 'pi-arrow-down-left'" aria-hidden="true" />{{ col.label }} give
+        </div>
         <ul class="deal-card-list">
           <li v-for="(label, i) in col.itemLabels" :key="`item-${i}`">{{ label }}</li>
           <li v-for="(label, i) in col.promiseLabels" :key="`promise-${i}`" class="deal-card-promise">{{ label }}</li>
@@ -31,25 +33,28 @@ commitments, then records the agreement.
         </ul>
       </div>
     </div>
-    <div v-if="valueText" class="deal-card-value">value to {{ youLabel }}: {{ valueText }}</div>
-
     <!-- The answering side's own words. `deal-enacted` is boilerplate the status label already
          says, so only accept/reject lines appear here. -->
     <div v-for="line in outcomeLines" :key="line.id" class="deal-card-outcome">{{ line.text }}</div>
 
-    <div v-if="canAct" class="deal-card-actions">
-      <template v-if="mine">
-        <Button label="Counter" size="small" outlined icon="pi pi-replay" :disabled="busy" @click="$emit('counter', deal.ID)" />
-        <Button label="Retract" size="small" text severity="danger" icon="pi pi-times-circle" :disabled="busy" @click="$emit('reject', deal.ID)" />
-      </template>
-      <template v-else>
-        <Button label="Accept" size="small" severity="success" icon="pi pi-check" :disabled="busy" @click="$emit('accept', deal.ID)" />
-        <Button label="Counter" size="small" outlined icon="pi pi-replay" :disabled="busy" @click="$emit('counter', deal.ID)" />
-        <Button label="Reject" size="small" text severity="danger" icon="pi pi-times-circle" :disabled="busy" @click="$emit('reject', deal.ID)" />
-      </template>
+    <div v-if="valueText || canAct || statusNote || superseded" class="deal-card-foot">
+      <span v-if="valueText" class="deal-card-value">value to {{ youLabel }}: {{ valueText }}</span>
+      <div v-if="canAct" class="deal-card-actions">
+        <template v-if="mine">
+          <Button label="Retract" text severity="danger" icon="pi pi-times-circle" :disabled="busy" @click="$emit('reject', deal.ID)" />
+          <Button label="Counter" severity="secondary" icon="pi pi-replay" :disabled="busy" @click="$emit('counter', deal.ID)" />
+        </template>
+        <template v-else>
+          <Button label="Reject" text severity="danger" icon="pi pi-times-circle" :disabled="busy" @click="$emit('reject', deal.ID)" />
+          <Button label="Counter" severity="secondary" icon="pi pi-replay" :disabled="busy" @click="$emit('counter', deal.ID)" />
+          <Button label="Accept" icon="pi pi-check" :disabled="busy" @click="$emit('accept', deal.ID)" />
+        </template>
+      </div>
+      <div v-else-if="statusNote" class="deal-card-status" :class="statusClass">
+        <i class="pi" :class="status === 'rejected' ? 'pi-times-circle' : 'pi-check-circle'" aria-hidden="true" />{{ statusNote }}
+      </div>
+      <div v-else-if="superseded" class="deal-card-superseded">superseded</div>
     </div>
-    <div v-else-if="statusNote" class="deal-card-status" :class="statusClass">{{ statusNote }}</div>
-    <div v-else-if="superseded" class="deal-card-superseded">superseded</div>
   </div>
 </template>
 
@@ -152,32 +157,32 @@ const valueText = computed(() => {
 
 <style scoped>
 .deal-card {
-  border: 1px solid var(--p-content-border-color);
-  border-left: 3px solid var(--p-primary-color);
-  border-radius: 6px;
-  padding: 0.5rem 0.65rem;
-  margin: 0.35rem 0;
+  border: 1px solid var(--vd-panel-line);
+  border-radius: var(--p-content-border-radius);
   background: var(--p-content-background);
-  font-size: 0.9rem;
 }
-.deal-card-mine { border-left-color: var(--p-surface-400); }
-.deal-card-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; }
-.deal-card-title { font-weight: 600; }
-.deal-card-turn { margin-left: auto; font-size: 0.75rem; color: var(--p-text-muted-color); }
-/* You give | They give — the compact two-column mirror of the deal screen's central offer. */
-.deal-card-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.2rem 0; }
-.deal-card-col { min-width: 0; }
-.deal-card-col-title { color: var(--p-text-muted-color); font-size: 0.78rem; font-weight: 600; margin-bottom: 0.2rem; }
-.deal-card-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.1rem; }
-.deal-card-list li { font-size: 0.85rem; word-break: break-word; }
-.deal-card-promise { color: var(--p-text-muted-color); }
-.deal-card-empty { color: var(--p-text-muted-color); font-size: 0.8rem; }
-.deal-card-message { font-style: italic; margin-bottom: 0.3rem; }
-.deal-card-value { font-size: 0.8rem; color: var(--p-text-muted-color); margin-top: 0.25rem; }
-.deal-card-outcome { font-size: 0.85rem; font-style: italic; margin-top: 0.3rem; }
-.deal-card-actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
-.deal-card-superseded { font-size: 0.75rem; color: var(--p-text-muted-color); margin-top: 0.35rem; font-style: italic; }
-.deal-card-status { font-size: 0.8rem; font-weight: 600; margin-top: 0.35rem; }
-.status-rejected { color: var(--p-red-500); }
-.status-done { color: var(--p-green-500); }
+/* An answered or replaced proposal steps back so the open one stands out. */
+.deal-card-settled { border-color: var(--p-content-border-color); background: var(--vd-well); }
+.deal-card-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.625rem var(--vd-pad); border-bottom: 1px solid var(--p-content-border-color); }
+.deal-card-head > .pi { color: var(--p-primary-color); }
+.deal-card-title { flex: 1; min-width: 0; color: var(--vd-panel-title); font: 600 1.3125rem/1.2 var(--vd-font-title); }
+.deal-card-turn { font-size: var(--vd-font-size-small); color: var(--p-text-muted-color); }
+.deal-card-message { padding: 0.625rem var(--vd-pad) 0; font: italic 1.1875rem/1.45 var(--vd-font-title); }
+/* You give | They give: the compact two-column mirror of the deal screen's central offer. */
+.deal-card-columns { display: grid; grid-template-columns: 1fr 1fr; padding: 0.625rem 0; }
+.deal-card-col { min-width: 0; padding: 0 var(--vd-pad); }
+.deal-card-col + .deal-card-col { border-left: 1px solid var(--p-content-border-color); }
+.deal-card-col-title { color: var(--p-text-muted-color); font-size: var(--vd-font-size-small); font-weight: 700; margin-bottom: 0.25rem; }
+.deal-card-col-title .pi { margin-right: 0.3rem; color: var(--p-primary-color); font-size: 0.75rem; }
+.deal-card-list { list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
+.deal-card-list li { overflow-wrap: anywhere; }
+.deal-card-promise, .deal-card-empty { color: var(--p-text-muted-color); }
+.deal-card-outcome { padding: 0 var(--vd-pad) 0.625rem; font: italic 1.125rem/1.45 var(--vd-font-title); }
+.deal-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem var(--vd-pad); border-top: 1px solid var(--p-content-border-color); }
+.deal-card-value, .deal-card-superseded { font-size: var(--vd-font-size-small); color: var(--p-text-muted-color); }
+.deal-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
+.deal-card-status { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: var(--vd-font-size-small); font-weight: 700; }
+.deal-card-superseded { margin-left: auto; }
+.status-rejected { color: var(--vd-danger); }
+.status-done { color: var(--vd-ok); }
 </style>

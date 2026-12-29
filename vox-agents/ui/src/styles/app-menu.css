@@ -1,0 +1,100 @@
+/** The side menu: a PrimeVue Drawer holding a Menu, styled here because the Drawer renders outside App.vue. */
+
+/* PrimeVue adds its styles later, so this needs one more class than its own width and border rules. */
+.app-menu.p-drawer.p-component {
+  width: var(--vd-menu-width);
+  border-width: 0 1px 0 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* The hex map fades up from the footer, below the last entry. */
+.app-menu::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 5.5rem;
+  height: 16rem;
+  pointer-events: none;
+  background: var(--p-primary-color);
+  mask: url('../assets/hex-map.svg') left bottom no-repeat, linear-gradient(0deg, #000, transparent);
+  mask-composite: intersect;
+  opacity: var(--vd-hex-opacity);
+}
+
+.app-menu .p-drawer-header {
+  padding: 1rem;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+}
+
+.app-brand img {
+  border-radius: 9px;
+}
+
+.app-brand h2 {
+  margin: 0;
+  color: var(--p-primary-color);
+  font-size: 1.5625rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-menu .p-drawer-content {
+  padding: 0 0.625rem;
+}
+
+.app-menu .p-menu {
+  background: transparent;
+}
+
+.app-menu .p-menu-submenu-label {
+  padding-top: 0.75rem;
+  font-size: var(--vd-font-size-small);
+  font-weight: 400;
+}
+
+.app-menu .p-menu-item-content {
+  border-radius: 0;
+}
+
+.app-menu .p-menu-item[aria-current] > .p-menu-item-content {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--p-primary-color) 18%, transparent), transparent);
+  box-shadow: inset 2px 0 var(--p-primary-color);
+  font-weight: 700;
+}
+
+.app-menu .p-menu-item[aria-current] :is(.p-menu-item-label, .p-menu-item-icon) {
+  color: var(--p-primary-color);
+}
+
+.app-menu .menu-external .p-menu-item-link::after {
+  content: '\e93c';
+  margin-left: auto;
+  color: var(--p-text-muted-color);
+  font-family: primeicons;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.app-menu .p-drawer-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--p-content-border-color);
+  background: var(--vd-menu);
+}
+
+.app-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--vd-ok);
+  font-weight: 700;
+}
+
+.app-status.offline {
+  color: var(--vd-danger);
+}

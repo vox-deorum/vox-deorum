@@ -12,6 +12,7 @@
         :turn="metadata?.turn"
         :user-label="userLabel"
         :agent-label="agentLabel"
+        :agent-initial="agentInitial"
       />
       <ToolCallMessage
         v-if="part.type === 'tool-call'"
@@ -46,6 +47,7 @@ interface Props {
   };
   userLabel?: string;
   agentLabel?: string;
+  agentInitial?: string;
 }
 
 const props = defineProps<Props>();

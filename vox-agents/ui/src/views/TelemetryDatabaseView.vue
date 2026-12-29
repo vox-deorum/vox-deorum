@@ -174,7 +174,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="telemetry-database-view">
+  <div class="telemetry-database-view page-dense">
     <!-- Header with navigation -->
     <div class="page-header">
       <div class="page-header-left">
@@ -187,7 +187,7 @@ onMounted(() => {
         <h1>{{ filename }}</h1>
       </div>
       <div class="page-header-controls">
-        <Button label="Refresh" icon="pi pi-refresh" severity="secondary" outlined :loading="loading" aria-label="Refresh traces"
+        <Button label="Refresh" icon="pi pi-refresh" size="small" severity="secondary" :loading="loading" aria-label="Refresh traces"
           @click="loadTraces()" />
       </div>
     </div>
@@ -206,7 +206,7 @@ onMounted(() => {
     </div>
 
     <!-- Traces List -->
-    <div v-else class="panel-container">
+    <div v-else class="panel-container panel-plain">
       <Toolbar>
         <template #start>
           <Tag :value="`${filteredTraces.length} ${hasOlder ? 'loaded ' : ''}traces`" />
@@ -217,6 +217,7 @@ onMounted(() => {
             <InputText
               v-model="searchQuery"
               placeholder="Search traces..."
+              size="small"
               class="search-input"
             />
           </span>
@@ -365,7 +366,7 @@ onMounted(() => {
 }
 
 .traces-paginator {
-  border-top: 1px solid var(--p-surface-border);
+  border-top: 1px solid var(--p-content-border-color);
 }
 
 /* Responsive adjustments */

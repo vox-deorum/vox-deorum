@@ -11,12 +11,14 @@ Purpose: Main chat interface for interacting with agents
           icon="pi pi-arrow-left"
           text
           rounded
+          severity="secondary"
+          aria-label="Back"
           @click="goBack"
         />
         <h1>{{ thread?.title || `${thread?.agent || 'Loading'} Chat` }}</h1>
-        <div v-if="thread" class="flex align-items-center gap-2" style="margin-left: 1rem">
-          <Tag :value="thread.contextType" :severity="thread.contextType === 'live' ? 'success' : 'info'" />
-          <Tag v-if="thread.diplomacy" value="Diplomacy" severity="contrast" />
+        <div v-if="thread" class="flex flex-wrap align-items-center gap-2">
+          <Tag :value="thread.contextType" :severity="thread.contextType === 'live' ? 'success' : 'secondary'" />
+          <Tag v-if="thread.diplomacy" value="Diplomacy" severity="secondary" />
           <Tag
             v-if="isClosed"
             :value="closedThisTurn ? 'Closed this turn' : 'Closed (reopenable)'"
@@ -37,6 +39,7 @@ Purpose: Main chat interface for interacting with agents
           label="Close conversation"
           icon="pi pi-times-circle"
           text
+          severity="secondary"
           :loading="isClosing"
           :disabled="isStreaming"
           @click="closeConversation"
@@ -61,6 +64,7 @@ Purpose: Main chat interface for interacting with agents
         :empty-hint="emptyHint"
         :user-label="userLabel"
         :agent-label="agentLabel"
+        :agent-initial="agentInitial"
         :you-i-d="audiencePlayerID"
         :them-i-d="thread.agent"
         :deal-outcomes="dealOutcomes"
@@ -200,6 +204,13 @@ const userLabel = computed(() => {
 const agentLabel = computed(() => {
   const name = capitalize(agentName.value) || 'Agent';
   return voicedCiv.value ? `${name} of ${voicedCiv.value}` : name;
+});
+
+/** Letter for the badge beside the agent's messages: its civilization's initial, or its own. */
+const agentInitial = computed(() => {
+  const t = thread.value;
+  const identity = t?.player1ID === t?.agent ? t?.player1Identity : t?.player2Identity;
+  return capitalize(identity?.name || agentName.value).charAt(0);
 });
 
 /** Canned greeting shown on an empty live thread; the agent itself only speaks once addressed. */
@@ -415,15 +426,3 @@ onUnmounted(() => {
   }
 });
 </script>
-
-<style scoped>
-.closed-notice {
-  padding: 0.5rem 1rem;
-  margin: 0 1rem;
-  border-radius: 6px;
-  background-color: var(--p-content-hover-background);
-  color: var(--p-text-muted-color);
-  font-size: 0.875rem;
-  text-align: center;
-}
-</style>

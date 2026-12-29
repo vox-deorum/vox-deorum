@@ -1,7 +1,7 @@
 <template>
   <div class="chat-messages-container">
     <div v-if="messages.length === 0" class="empty-state">
-      <i class="pi pi-comments" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5"></i>
+      <i class="pi pi-comments"></i>
       <p>{{ emptyHint }}</p>
     </div>
 
@@ -14,21 +14,21 @@
       @scroll="handleScroll"
     >
       <template #default="{ item, index }">
-        <DealMessageCard
-          v-if="item.deal"
-          :key="`deal-${item.deal.ID}`"
-          :deal="item.deal"
-          :you-i-d="youID"
-          :them-i-d="themID"
-          :you-label="userLabel"
-          :them-label="agentLabel"
-          :outcome="dealOutcomes?.get(item.deal.ID)"
-          :locked="dealLocked"
-          :busy="dealActionBusy"
-          @accept="$emit('deal-accept', $event)"
-          @reject="$emit('deal-reject', $event)"
-          @counter="$emit('deal-counter', $event)"
-        />
+        <div v-if="item.deal" :key="`deal-${item.deal.ID}`" class="chat-message">
+          <DealMessageCard
+            :deal="item.deal"
+            :you-i-d="youID"
+            :them-i-d="themID"
+            :you-label="userLabel"
+            :them-label="agentLabel"
+            :outcome="dealOutcomes?.get(item.deal.ID)"
+            :locked="dealLocked"
+            :busy="dealActionBusy"
+            @accept="$emit('deal-accept', $event)"
+            @reject="$emit('deal-reject', $event)"
+            @counter="$emit('deal-counter', $event)"
+          />
+        </div>
         <ChatMessage
           v-else
           :key="`${item.message.role}-${index}`"
@@ -36,6 +36,7 @@
           :metadata="item.metadata"
           :user-label="userLabel"
           :agent-label="agentLabel"
+          :agent-initial="agentInitial"
         />
       </template>
     </VList>
@@ -57,6 +58,8 @@ interface Props {
   emptyHint?: string;
   userLabel: string;
   agentLabel: string;
+  /** Letter for the round badge beside the other side's messages. */
+  agentInitial?: string;
   /** Deal-card context: the viewer ("you") and the voiced ("them") endpoint IDs. */
   youID: number;
   themID: number;

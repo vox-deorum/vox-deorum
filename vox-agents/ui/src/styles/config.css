@@ -1,39 +1,31 @@
 /** Global stylesheet for configuration and session forms. */
 
 /* Card Styles */
-.config-card,
-.config-section {
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-}
-
 .config-card {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--vd-pad);
 }
 
 .config-card .p-card-title,
 .config-section .p-card-title {
-  font-size: 1rem;
-  font-weight: 600;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.config-card .p-card-title > .pi,
+.config-section .p-card-title > .pi {
+  color: var(--p-primary-color);
 }
 
 .config-card .p-card-subtitle,
 .config-section .p-card-subtitle {
   color: var(--p-text-muted-color);
-  font-size: 0.875rem;
-}
-
-.config-card .p-card-body,
-.config-section .p-card-body {
-  padding: 1rem;
 }
 
 .config-card .p-card-content,
 .config-section .p-card-content {
-  padding-top: 0.75rem;
+  padding-top: 0.25rem;
 }
 
 /* List Layouts */
@@ -59,7 +51,7 @@
 
 :is(.config-card, .config-section, .model-options-content) .field-row label {
   min-width: 120px;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--p-text-color);
 }
 
@@ -92,7 +84,7 @@
 /* Mapping rows use one fixed grid so the agent, model, and delete columns start at the same offset in every row */
 .config-card .mappings-list .field-row {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(200px, 1.5fr) 2.5rem;
+  grid-template-columns: minmax(150px, 1fr) minmax(200px, 1.5fr) 2.125rem;
   align-items: center;
 }
 
@@ -105,7 +97,7 @@
 /* Labels */
 :is(.config-card, .config-section, .model-options-content) .player-label {
   min-width: 80px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 /* Static label for the fixed embedder and evaluator rows, sized like the dropdowns it sits beside */
@@ -113,15 +105,13 @@
   align-items: center;
   color: var(--p-text-muted-color);
   display: flex;
-  font-size: 0.875rem;
-  font-weight: 500;
-  padding: 0.5rem 0.75rem;
+  font-weight: 700;
 }
 
 /* Buttons */
 :is(.config-card, .config-section, .model-options-content) .delete-btn {
   flex-shrink: 0;
-  width: 2.5rem; /* Match PrimeVue icon-only button so the delete column lines up across rows */
+  width: 2.125rem; /* Match PrimeVue icon-only button so the delete column lines up across rows */
 }
 
 /* Checkbox Styles */
@@ -176,8 +166,16 @@
 }
 
 .setup-wizard-dialog .p-dialog-header {
-  padding-right: 0;
-  padding-bottom: 0;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.setup-wizard-dialog .p-dialog-content {
+  padding-top: 1rem;
+}
+
+.setup-wizard-dialog .p-dialog-footer {
+  border-top: 1px solid var(--p-content-border-color);
 }
 
 .setup-wizard-dialog .p-dialog-content {
@@ -190,31 +188,63 @@
   margin-top: 0;
 }
 
+/* Numbered steps joined by a line, with the current one filled. */
 .setup-wizard-progress {
   flex: 1;
   min-width: 0;
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
-  gap: 0.5rem;
   color: var(--p-text-muted-color);
-  font-size: 0.8rem;
+  font-size: var(--vd-font-size-small);
+  line-height: 1.2;
+  text-align: center;
 }
 
-.setup-wizard-progress span {
-  padding-bottom: 0.4rem;
-  border-bottom: 2px solid var(--p-content-border-color);
+.setup-wizard-progress > span {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.setup-wizard-progress > span + span::before {
+  content: '';
+  position: absolute;
+  top: 0.875rem;
+  right: calc(50% + 1.25rem);
+  left: calc(-50% + 1.25rem);
+  height: 1px;
+  background: var(--vd-control-line);
+}
+
+.setup-wizard-progress b {
+  display: grid;
+  place-items: center;
+  width: 1.8125rem;
+  height: 1.8125rem;
+  border: 1px solid var(--vd-control-line);
+  border-radius: 50%;
+  font-size: var(--vd-font-size);
+  font-weight: 400;
 }
 
 .setup-wizard-progress small {
-  display: block;
-  font-size: 0.7rem;
+  font-size: inherit;
+  font-weight: 400;
 }
 
-.setup-wizard-progress span[aria-current='step'] {
-  border-color: var(--p-primary-color);
+.setup-wizard-progress > span[aria-current='step'] {
   color: var(--p-text-color);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.setup-wizard-progress > span[aria-current='step'] b {
+  border-color: var(--vd-main-line);
+  background: var(--vd-main);
+  color: var(--vd-main-text);
+  font-weight: 700;
 }
 
 .setup-wizard-step,
@@ -242,11 +272,19 @@
 
 .setup-wizard-heading :is(h2, h3) {
   margin-bottom: 0;
+  color: var(--p-text-color);
+  font-size: 1.75rem;
+  font-weight: 500;
+}
+
+.setup-wizard-heading .setup-wizard-count {
+  font-size: var(--vd-font-size-small);
 }
 
 .setup-wizard-heading p,
 .setup-wizard-choice small,
 .setup-wizard-model small,
+.setup-wizard-count,
 .setup-wizard-login p {
   color: var(--p-text-muted-color);
 }
@@ -259,19 +297,26 @@
 .setup-wizard-model {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 0.75rem;
-  padding: 0.85rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  background: var(--p-content-background);
+  min-height: 2.875rem;
+  padding: 0.5rem var(--vd-pad);
+  border: 1px solid var(--vd-control-line);
+  border-radius: var(--p-content-border-radius);
   cursor: pointer;
+  transition: background-color 0.14s, border-color 0.14s;
+}
+
+.setup-wizard-choice:hover,
+.setup-wizard-model:hover {
+  background: var(--p-content-hover-background);
 }
 
 .setup-wizard-choice:has(input:checked),
 .setup-wizard-model:has(input:checked) {
   border-color: var(--p-primary-color);
   background: var(--p-highlight-background);
-  color: var(--p-highlight-color);
+  box-shadow: inset 0 0 0 1px var(--p-primary-color);
 }
 
 .setup-wizard-choice > label,
@@ -281,6 +326,8 @@
   flex: 1;
   flex-direction: column;
   gap: 0.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .setup-wizard-choice > label {
@@ -295,20 +342,21 @@
 
 .setup-wizard-choice input,
 .setup-wizard-model input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
   accent-color: var(--p-primary-color);
 }
 
 .setup-wizard-info {
   flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
   border: 0;
   background: transparent;
   color: var(--p-text-muted-color);
   cursor: help;
-}
-
-.setup-wizard-info:focus-visible {
-  outline: 2px solid var(--p-primary-color);
-  outline-offset: 2px;
 }
 
 .setup-wizard-field {
@@ -318,7 +366,7 @@
 }
 
 .setup-wizard-field > label {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .setup-wizard-field select,
@@ -329,12 +377,16 @@
 }
 
 .setup-wizard-field select {
-  min-height: 2.5rem;
+  min-height: 2.125rem;
   padding: 0 0.75rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  background: var(--p-content-background);
-  color: var(--p-text-color);
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+  color: var(--p-form-field-color);
+}
+
+.setup-wizard-field select:hover {
+  border-color: var(--p-form-field-hover-border-color);
 }
 
 .setup-wizard-label-row,
@@ -347,7 +399,7 @@
 }
 
 .setup-wizard-label-row label {
-  font-weight: 600;
+  font-weight: 700;
   margin-right: auto;
 }
 
@@ -359,7 +411,7 @@
   align-items: center;
   padding: 1.25rem;
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
+  border-radius: var(--p-content-border-radius);
   background: var(--p-content-background);
   text-align: center;
 }
@@ -372,21 +424,21 @@
 .setup-wizard-code {
   padding: 0.75rem 1rem;
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
+  border-radius: var(--p-content-border-radius);
   background: var(--p-content-hover-background);
   font-size: 1.8rem;
   letter-spacing: 0.12em;
 }
 
 .setup-wizard-error {
-  color: var(--p-red-700);
+  color: var(--vd-danger);
 }
 
 .setup-wizard-error-panel {
   color: var(--p-text-color);
   padding: 0.85rem;
-  border: 1px solid var(--p-red-500);
-  border-radius: var(--p-border-radius-md);
+  border: 1px solid var(--vd-danger);
+  border-radius: var(--p-content-border-radius);
   background: var(--p-content-background);
 }
 
@@ -407,8 +459,8 @@
 .setup-wizard-summary {
   padding: 1rem;
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  background: var(--p-content-background);
+  border-radius: var(--p-content-border-radius);
+  background: var(--vd-well);
 }
 
 .setup-wizard-empty {
@@ -430,11 +482,11 @@
 .setup-wizard-model > .setup-wizard-badge {
   flex: 0 0 auto;
   padding: 0.15rem 0.5rem;
-  border-radius: var(--p-border-radius-sm);
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
-  font-size: 0.75rem;
-  font-weight: 600;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+  color: var(--vd-panel-title);
+  font-size: var(--vd-font-size-small);
+  font-weight: 700;
 }
 
 .setup-tier-ladder {
@@ -449,7 +501,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .setup-tier-ladder small {
@@ -474,12 +526,13 @@
   margin: 0;
   padding: 0.85rem;
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
+  border-radius: var(--p-content-border-radius);
 }
 
 .setup-tier-card-title {
   padding: 0 0.35rem;
-  font-weight: 600;
+  color: var(--vd-panel-title);
+  font: 600 1.3125rem/1.2 var(--vd-font-title);
 }
 
 .setup-tier-card-purpose,
@@ -512,7 +565,7 @@
 }
 
 .setup-wizard-tier-row dt {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .setup-wizard-tier-row dd {
@@ -524,9 +577,13 @@
 }
 
 @media (max-width: 640px) {
-  .setup-wizard-progress {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(3, 1fr);
+  /* Six labels do not fit, so only the current step shows its name. The rest stay readable to assistive technology. */
+  .setup-wizard-progress > span:not([aria-current='step']) {
+    font-size: 0;
+  }
+
+  .setup-wizard-progress > span[aria-current='step'] {
+    white-space: nowrap;
   }
 
   .setup-tier-cards {
@@ -542,4 +599,9 @@
   .setup-wizard-footer-next {
     justify-content: flex-end;
   }
+}
+
+/* Secondary lines under a label read at the smallest text size. */
+:is(.setup-wizard-step, .setup-tier-card) small {
+  font-size: var(--vd-font-size-small);
 }

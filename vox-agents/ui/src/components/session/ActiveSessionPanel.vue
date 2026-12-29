@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Button from 'primevue/button';
+import Message from 'primevue/message';
 import Tag from 'primevue/tag';
 import Toolbar from 'primevue/toolbar';
 import type { SessionStatus } from '@/utils/types';
@@ -27,11 +28,14 @@ const stateSeverity = computed(() => {
     case 'starting': return 'info';
     case 'running': return 'success';
     case 'recovering':
-    case 'stopping': return 'warning';
+    case 'stopping': return 'warn';
     case 'error': return 'danger';
     default: return undefined;
   }
 });
+
+/** Show the state as a word, such as Running. */
+const stateLabel = computed(() => props.session.state.charAt(0).toUpperCase() + props.session.state.slice(1));
 
 /** Format the time elapsed since the session started. */
 const elapsedTime = computed(() => {
@@ -50,84 +54,81 @@ const elapsedTime = computed(() => {
 </script>
 
 <template>
-  <div class="panel-container mb-4">
+  <div class="panel-container mb-3">
     <Toolbar>
       <template #start>
         <h3>Active Session</h3>
-        <Tag class="ml-2" :severity="stateSeverity" :value="session.state.toUpperCase()" />
-        <Tag v-if="session.paused" class="ml-2" severity="warning" value="PAUSED" />
+        <Tag class="ml-2" :severity="stateSeverity" :value="stateLabel" />
+        <Tag v-if="session.paused" class="ml-2" severity="warn" icon="pi pi-pause" value="Paused" />
       </template>
       <template #end>
-        <Button
-          label="View Players"
-          icon="pi pi-users"
-          severity="info"
-          size="small"
-          class="mr-2"
-          :disabled="loading"
-          @click="$emit('viewPlayers')"
-        />
-        <Button
-          :label="session.paused ? 'Resume' : 'Pause'"
-          :icon="session.paused ? 'pi pi-play' : 'pi pi-pause'"
-          severity="secondary"
-          size="small"
-          class="mr-2"
-          :disabled="!canTogglePause"
-          :loading="loading"
-          @click="$emit('togglePause')"
-        />
-        <Button
-          label="Stop Session"
-          icon="pi pi-stop"
-          severity="danger"
-          size="small"
-          :loading="loading"
-          @click="$emit('stop')"
-        />
+        <div class="flex flex-wrap gap-2">
+          <Button
+            label="View Players"
+            icon="pi pi-users"
+            severity="secondary"
+            :disabled="loading"
+            @click="$emit('viewPlayers')"
+          />
+          <Button
+            :label="session.paused ? 'Resume' : 'Pause'"
+            :icon="session.paused ? 'pi pi-play' : 'pi pi-pause'"
+            severity="secondary"
+            :disabled="!canTogglePause"
+            :loading="loading"
+            @click="$emit('togglePause')"
+          />
+          <Button
+            label="Stop Session"
+            icon="pi pi-stop"
+            severity="danger"
+            :loading="loading"
+            @click="$emit('stop')"
+          />
+        </div>
       </template>
     </Toolbar>
 
-    <div class="data-table">
-      <div v-if="session.config.name" class="table-row">
-        <div class="col-fixed-150">Configuration</div>
-        <div class="col-expand">{{ session.config.name }}</div>
+    <Message v-if="session.error" severity="error" :closable="false" class="mx-3 mb-3">
+      <strong>Error</strong> {{ session.error }}
+    </Message>
+
+    <dl class="panel-facts">
+      <div v-if="session.config.name">
+        <dt>Configuration</dt>
+        <dd>{{ session.config.name }}</dd>
       </div>
-      <div class="table-row">
-        <div class="col-fixed-150">Session ID</div>
-        <div class="col-expand">{{ session.id }}</div>
+      <div>
+        <dt>Session ID</dt>
+        <dd>{{ session.id }}</dd>
       </div>
-      <div v-if="session.gameID" class="table-row">
-        <div class="col-fixed-150">Game ID</div>
-        <div class="col-expand">{{ session.gameID }}</div>
+      <div v-if="session.gameID">
+        <dt>Game ID</dt>
+        <dd>{{ session.gameID }}</dd>
       </div>
-      <div v-if="session.turn !== undefined" class="table-row">
-        <div class="col-fixed-150">Current Turn</div>
-        <div class="col-expand">{{ session.turn }}</div>
+      <div v-if="session.turn !== undefined">
+        <dt>Current Turn</dt>
+        <dd>{{ session.turn }}</dd>
       </div>
-      <div v-if="elapsedTime" class="table-row">
-        <div class="col-fixed-150">Duration</div>
-        <div class="col-expand">{{ elapsedTime }}</div>
+      <div v-if="elapsedTime">
+        <dt>Duration</dt>
+        <dd>{{ elapsedTime }}</dd>
       </div>
-      <div class="table-row">
-        <div class="col-fixed-150">Observe</div>
-        <div class="col-expand">
-          <i :class="session.config.autoPlay ? 'pi pi-check text-green-500' : 'pi pi-times text-red-500'"></i>
+      <div>
+        <dt>Observe</dt>
+        <dd>
+          <i :class="session.config.autoPlay ? 'pi pi-check' : 'pi pi-times'"></i>
           {{ session.config.autoPlay ? 'Yes' : 'No' }}
-        </div>
+        </dd>
       </div>
-      <div class="table-row">
-        <div class="col-fixed-150">Game Mode</div>
-        <div class="col-expand">{{ session.config.gameMode }}</div>
+      <div>
+        <dt>Game Mode</dt>
+        <dd>{{ session.config.gameMode }}</dd>
       </div>
-      <div v-if="session.config.repetition" class="table-row">
-        <div class="col-fixed-150">Repetitions</div>
-        <div class="col-expand">{{ session.config.repetition }}</div>
+      <div v-if="session.config.repetition">
+        <dt>Repetitions</dt>
+        <dd>{{ session.config.repetition }}</dd>
       </div>
-      <div v-if="session.error" class="table-row error">
-        <div class="col-fixed-150">Error</div>
-        <div class="col-expand text-wrap">{{ session.error }}</div>
-      </div>
-    </div>
+    </dl>
   </div>
 </template>

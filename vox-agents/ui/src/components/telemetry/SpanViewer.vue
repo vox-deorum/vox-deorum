@@ -1,5 +1,5 @@
 <template>
-  <div class="panel-container">
+  <div class="panel-container panel-plain">
     <Toolbar>
       <template #start>
         <Tag

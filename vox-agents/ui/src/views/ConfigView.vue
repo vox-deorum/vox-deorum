@@ -375,13 +375,14 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
         <Button
           label="Setup wizard"
           icon="pi pi-sparkles"
-          text
+          severity="secondary"
           @click="setupWizardVisible = true"
           :disabled="loading || saving"
         />
         <Button
           label="Reload"
           icon="pi pi-refresh"
+          severity="secondary"
           text
           @click="loadConfig"
           :disabled="loading || saving"
@@ -389,7 +390,6 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
         <Button
           label="Save All"
           icon="pi pi-save"
-          severity="success"
           @click="saveConfig"
           :loading="saving"
           :disabled="loading"
@@ -463,6 +463,6 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
 
 <style scoped>
 .status-messages {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--vd-pad);
 }
 </style>

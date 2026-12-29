@@ -295,10 +295,10 @@ watch(offeredStrategists, options => {
   <Dialog :visible="visible" modal class="setup-wizard-dialog" @update:visible="close">
     <template #header>
       <div class="setup-wizard-progress" aria-label="Game setup progress">
-        <span :aria-current="step === 1 ? 'step' : undefined">1. Your role</span>
-        <span :aria-current="step === 2 ? 'step' : undefined">2. The world</span>
-        <span v-if="agenticCount > 0" :aria-current="step === 3 ? 'step' : undefined">3. The minds</span>
-        <span :aria-current="step === confirmStep ? 'step' : undefined">{{ confirmStep }}. Confirm</span>
+        <span :aria-current="step === 1 ? 'step' : undefined"><b>1</b>Your role</span>
+        <span :aria-current="step === 2 ? 'step' : undefined"><b>2</b>The world</span>
+        <span v-if="agenticCount > 0" :aria-current="step === 3 ? 'step' : undefined"><b>3</b>The minds</span>
+        <span :aria-current="step === confirmStep ? 'step' : undefined"><b>{{ confirmStep }}</b>Confirm</span>
       </div>
     </template>
 
@@ -384,7 +384,7 @@ watch(offeredStrategists, options => {
 
     <template #footer>
       <div class="setup-wizard-footer">
-        <Button label="Cancel" severity="secondary" :disabled="saving" @click="close" />
+        <Button label="Cancel" severity="secondary" text :disabled="saving" @click="close" />
         <div class="setup-wizard-footer-next">
           <Button v-if="step > 1" label="Back" severity="secondary" :disabled="saving" @click="goTo(step - 1)" />
           <Button v-if="step < confirmStep" label="Next" :disabled="!!numericValidationError || (step === 3 && !strategist)" @click="goTo(step + 1)" />

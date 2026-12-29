@@ -19,7 +19,9 @@ re-inspects live, keeping the per-row legality/value index-aligned).
 
     <div class="deal-offer-columns">
       <div v-for="col in columns" :key="col.sideID" class="deal-offer-col">
-        <div class="deal-offer-col-title">{{ col.label }} give</div>
+        <div class="deal-offer-col-title">
+          <i class="pi" :class="col.sideID === youID ? 'pi-arrow-up-right' : 'pi-arrow-down-left'" aria-hidden="true" />{{ col.label }} give
+        </div>
         <ul class="deal-offer-list">
           <!-- Trade items the side gives, each on ONE line: a prefix label, an optional inline
                `[number] × [turns] turns` editor for the amount/duration-bearing types, then the
@@ -200,16 +202,15 @@ const balanceClass = (sideID: number) => {
 <style scoped>
 .deal-offer-col { min-width: 0; }
 /* One-time advisory caption above the value balance (the values never gate the deal). */
-.deal-balance-caption { flex: 0 0 100%; font-size: 0.72rem; opacity: 0.7; margin-bottom: 0.15rem; }
+.deal-balance-caption { flex: 0 0 100%; color: var(--p-text-muted-color); }
 
 /* Narrow inline number cells: pin the inline-flex wrapper AND the inner input PrimeVue renders
    (the row is a flex container, so an un-pinned wrapper would stretch). Mirrors the proven
    `.compact-number-field :deep(.p-inputnumber-input)` idiom in ConfigDialog.vue. */
-.deal-num.p-inputnumber { width: 3.4rem; }
+.deal-num.p-inputnumber { width: 4rem; }
 .deal-num :deep(.p-inputnumber-input) {
-  width: 3.4rem;
-  padding: 0.15rem 0.3rem;
-  font-size: 0.78rem;
+  width: 4rem;
+  padding: 0.15rem 0.375rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

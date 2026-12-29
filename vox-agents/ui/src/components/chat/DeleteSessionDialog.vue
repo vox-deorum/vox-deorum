@@ -6,13 +6,14 @@ Purpose: Reusable delete confirmation dialog for chat sessions
   <Dialog
     v-model:visible="visible"
     header="Confirm Delete"
-    :style="{ width: '450px' }"
+    :style="{ width: 'min(28rem, 95vw)' }"
     modal
   >
     <p>{{ message }}</p>
     <template #footer>
       <Button
         label="Cancel"
+        severity="secondary"
         text
         @click="handleCancel"
       />

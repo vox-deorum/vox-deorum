@@ -40,14 +40,15 @@ function getSessionTitle(session: EnvoyThread): string {
     :count="sessions.length"
     empty-message="No active chat sessions"
     empty-icon="pi pi-comments"
-    count-severity="info"
+    count-severity="secondary"
+    min-width="54rem"
   >
     <template #header>
         <div class="col-expand">Session</div>
         <div class="col-fixed-120">Agent</div>
         <div class="col-fixed-250">Game</div>
-        <div class="col-fixed-60">Player</div>
-        <div class="col-fixed-150">Actions</div>
+        <div class="col-fixed-80">Player</div>
+        <div class="col-fixed-200">Actions</div>
     </template>
 
     <div v-for="session in sessions" :key="session.id"
@@ -62,13 +63,13 @@ function getSessionTitle(session: EnvoyThread): string {
       <div class="col-fixed-250">
         {{ session.gameID }}
       </div>
-      <div class="col-fixed-60">
+      <div class="col-fixed-80">
         {{ session.agent }}
       </div>
-      <div class="col-fixed-150">
-        <Button label="Resume" icon="pi pi-play" text size="small"
+      <div class="col-fixed-200 flex align-items-center gap-1">
+        <Button label="Resume" icon="pi pi-play" text
                 @click.stop="emit('session-resume', session.id)" />
-        <Button icon="pi pi-trash" text size="small"
+        <Button icon="pi pi-trash" text rounded aria-label="Delete chat"
                 severity="danger"
                 @click.stop="emit('session-delete', session.id)" />
       </div>

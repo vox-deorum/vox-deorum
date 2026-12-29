@@ -126,7 +126,7 @@ function pacingSummary(player: PlayerConfig): string {
   <Card class="config-section">
     <template #title>
       <i class="pi pi-users" /> LLM Players
-      <Button label="Add Player" icon="pi pi-plus" text size="small" style="margin-left: auto" @click="addPlayer" />
+      <Button label="Add Player" icon="pi pi-plus" severity="secondary" class="ml-auto" @click="addPlayer" />
     </template>
     <template #content>
       <div v-if="Object.keys(players).length === 0" class="empty-state">
@@ -141,7 +141,7 @@ function pacingSummary(player: PlayerConfig): string {
             @keydown.enter="selectPlayer(entry.id)" @keydown.space.prevent="selectPlayer(entry.id)">
             <span class="player-row-main">
               <span class="player-label">Player {{ entry.id }}</span>
-              <Button icon="pi pi-trash" severity="danger" text rounded size="small" v-tooltip="'Remove player'" @click.stop="removePlayer(entry.id)" />
+              <Button icon="pi pi-trash" severity="danger" text rounded aria-label="Remove player" v-tooltip="'Remove player'" @click.stop="removePlayer(entry.id)" />
             </span>
             <span class="player-strategist text-truncate">{{ strategistLabel(entry.player.strategist) }}</span>
             <span class="player-pacing">{{ pacingSummary(entry.player) }}</span>
@@ -186,21 +186,22 @@ function pacingSummary(player: PlayerConfig): string {
 <style scoped>
 .player-master-detail { display: grid; gap: 0.75rem; grid-template-columns: minmax(16rem, 0.9fr) minmax(20rem, 1.4fr); }
 .player-list { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
-.player-list-item { background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: 6px; color: var(--p-text-color); cursor: pointer; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.7rem; text-align: left; transition: background 0.2s, border-color 0.2s; width: 100%; }
-.player-list-item:hover, .player-list-item.active { background: var(--p-content-hover-background); border-color: var(--p-primary-color); }
+.player-list-item { background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); color: var(--p-text-color); cursor: pointer; display: flex; flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.7rem; text-align: left; transition: background 0.2s, border-color 0.2s; width: 100%; }
+.player-list-item:hover { background: var(--p-content-hover-background); }
+.player-list-item.active { background: var(--p-highlight-background); border-color: var(--p-primary-color); }
 .player-row-main { align-items: center; display: flex; gap: 0.5rem; justify-content: space-between; }
-.player-strategist { color: var(--p-text-color); font-weight: 500; }
-.player-pacing { color: var(--p-text-muted-color); font-size: 0.875rem; }
-.player-detail { border: 1px solid var(--p-content-border-color); border-radius: 6px; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 0.85rem; }
-.player-detail-header h4 { font-size: 1rem; margin: 0; }
+.player-strategist { color: var(--p-text-color); }
+.player-pacing { color: var(--p-text-muted-color); font-size: var(--vd-font-size-small); }
+.player-detail { border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius); display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 0.85rem; }
+.player-detail-header h4 { font-size: 1.25rem; margin: 0; }
 .detail-grid { align-items: end; display: grid; gap: 0.75rem; grid-template-columns: 7.5rem minmax(12rem, 1fr); }
 .detail-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
-.detail-field label { color: var(--p-text-color); font-weight: 500; }
+.detail-field label { font-weight: 700; }
 .detail-input { width: 100%; }
 .cadence-field, .cadence-input { max-width: 7.5rem; }
 .cadence-input :deep(.p-inputnumber-input) { width: 4rem; }
 .dropdown-option { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.dropdown-option small { color: var(--p-text-muted-color); white-space: normal; }
+.dropdown-option small { font-size: var(--vd-font-size-small); color: var(--p-text-muted-color); white-space: normal; }
 
 @media (max-width: 760px) {
   .player-master-detail, .detail-grid { grid-template-columns: 1fr; }

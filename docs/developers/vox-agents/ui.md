@@ -1,6 +1,6 @@
 # Web UI
 
-Vox Agents ships a web dashboard for developers. From it you can start and stop games, chat with agents, read logs, and browse telemetry. The strategist, telepathist, Oracle, and Archivist consoles start the dashboard automatically; the main service (`npm run dev` in `vox-agents/`) starts it when `webui.enabled` is true in the config.
+Vox Agents ships a web dashboard for players and power users. From it you can start and stop games, chat with agents, read logs, and browse telemetry. The strategist, telepathist, Oracle, and Archivist consoles start the dashboard automatically; the main service (`npm run dev` in `vox-agents/`) starts it when `webui.enabled` is true in the config.
 
 The dashboard uses the [Web API](web-api.md) for requests and live updates. The player-facing tool for rewatching a finished game is a separate project, the Vox Deorum Replayer (`vox-deorum-replay`), covered in the players' documentation.
 
@@ -15,6 +15,12 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. Upload a database with **Upload Database**, and when a stored database has a seat workspace, **Files** downloads the seat's workspace files as a zip (see [workspace store](workspace/store.md#reading-the-store-from-outside)). A stored database can also start a telepathist chat. |
 | **Debug** | Logs from every service in one place. |
 | **Settings** (`/config`) | Edit models, per-agent model assignments, API keys, game paths (`PathSettingsSection`), and game launch settings (`GameSettingsSection`), plus open the **Setup wizard** (see [Setup wizard](models/configuration.md#the-setup-wizard)). On a fresh install, the root route `/` redirects to `/config?setup=1` until setup is done. |
+
+### Look and themes
+
+The dashboard opens in dark mode. The **Light Mode** button in the side menu switches it, and the browser remembers the choice. A short script in `index.html` applies the mode before the first paint. Fonts are bundled, so the page needs no outside requests.
+
+Play, Chat, and Settings use larger text. Telemetry, Debug, and Writing Desk use the `.page-dense` class for smaller text and tighter rows.
 
 ### Menu on narrow screens
 
@@ -60,7 +66,7 @@ Open **Debug → Writing Desk** in a writable source checkout to draft and revie
 | `components/`, `composables/` | Reusable views and behavior. `logging/LogTable.vue` and `chat/ChatMessages.vue` use virtual scrolling; `shared/AIMessagesViewer.vue` displays recorded model messages. |
 | `api/client.ts`, `stores/` | The typed API client and shared reactive state. The browser's `EventSource` reconnects log and live span streams. `stores/logs.ts` retains the newest 1,000 log entries; the stored trace query in the API client defaults to 100 traces per page. |
 | `presentation/`, `utils/` | Display transforms for telemetry, logs, and strategist turns, plus shared helpers and backend type exports. `utils/polling.ts` provides shared polling for the health, session, telemetry, and Writing Desk stores. UI code logs through `utils/logger.ts`, which writes to the browser console because Winston does not run in the browser. |
-| `styles/` | The Civ V theme preset (`civ5-theme.ts`), general layout in `global.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, chat in `chat.css`, plus one sheet per feature (chat launch, deal, config, strategist turn, Writing Desk). `App.vue` toggles the preset's `.dark-mode` class on the document root. |
+| `styles/`, `assets/` | Colors and sizes for both modes in `tokens.css`, mapped onto PrimeVue by the theme preset (`civ5-theme.ts`). General layout is in `global.css`, the side menu in `app-menu.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, and chat in `chat.css`, plus one sheet per feature (chat launch, deal, config, strategist turn, Writing Desk). `App.vue` toggles the `.dark-mode` class on the document root. `assets/hex-map.svg` is the background pattern. |
 
 The [UI contributor guide](../../../vox-agents/ui/AGENTS.md) gives the design rules for new pages.
 

@@ -1,11 +1,11 @@
 <template>
-  <div class="tool-status" :class="{ 'tool-failed': failed }" @click="showDetails = true">
+  <button type="button" class="tool-status" :class="{ 'tool-failed': failed }" @click="showDetails = true">
     <i v-if="!completed" class="pi pi-spin pi-spinner tool-status-icon" />
     <i v-else-if="failed" class="pi pi-times-circle tool-status-icon tool-error-icon" />
     <i v-else class="pi pi-check-circle tool-status-icon tool-success-icon" />
     <span class="tool-status-name">{{ toolName }}</span>
-    <span v-if="providerExecuted" class="text-muted text-small">Provider tool</span>
-  </div>
+    <span v-if="providerExecuted">Provider tool</span>
+  </button>
   <DetailDialog
     v-model:visible="showDetails"
     :header="toolName"
@@ -56,13 +56,3 @@ const detailEntries = computed<DetailEntry[]>(() => {
   return entries;
 });
 </script>
-
-<style scoped>
-.tool-status {
-  cursor: pointer;
-}
-
-.tool-status:hover {
-  opacity: 0.85;
-}
-</style>

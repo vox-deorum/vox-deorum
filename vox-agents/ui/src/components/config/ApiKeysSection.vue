@@ -43,9 +43,17 @@ function updateKey(key: string, value: string): void {
 
 <style scoped>
 .api-keys-table { vertical-align: middle; width: 100%; }
-.api-keys-table .label-cell { font-size: 0.875rem; padding-right: 1rem; white-space: nowrap; }
+.api-keys-table .label-cell { padding-right: 1rem; white-space: nowrap; }
 .api-keys-table .label-cell label { margin-right: 0.5rem; }
-.api-keys-table .help-link, .api-keys-table .help-icon { color: var(--p-text-muted-color); font-size: 0.875rem; transition: color 0.2s; vertical-align: middle; }
+.api-keys-table .help-link, .api-keys-table .help-icon { color: var(--p-text-muted-color); transition: color 0.2s; vertical-align: middle; }
 .api-keys-table .help-link:hover { color: var(--p-primary-color); }
-.api-keys-table .input-cell input, .api-keys-table .input-cell :deep(.p-password input), .api-keys-table .input-cell :deep(.p-inputtext) { width: 28rem !important; }
+.api-keys-table .input-cell input, .api-keys-table .input-cell :deep(.p-password input), .api-keys-table .input-cell :deep(.p-inputtext) { width: 28rem !important; max-width: 100%; }
+.api-keys-table td { padding-block: 0.25rem; }
+
+/* The labels and 28rem fields need about 50rem beside the open menu. */
+@media (max-width: 1180px) {
+  .api-keys-table, .api-keys-table :is(tbody, tr, td) { display: block; }
+  .api-keys-table .label-cell { white-space: normal; }
+  .api-keys-table .input-cell :deep(.p-password) { width: min(100%, 28rem); }
+}
 </style>

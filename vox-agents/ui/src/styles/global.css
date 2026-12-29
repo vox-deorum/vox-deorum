@@ -1,11 +1,9 @@
-/* Global styles for Vox Deorum UI */
+/* Global styles for the Vox Deorum dashboard */
 
 /* Base styles */
 * {
   margin: 0;
   padding: 0;
-  line-height: 150%;
-  font-family: Lato, Segoe UI, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
 }
 
 html, body, #app {
@@ -13,90 +11,150 @@ html, body, #app {
   width: 100%;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'EB Garamond', Georgia, 'Times New Roman', Times, serif;
+body {
+  background-color: var(--vd-page);
+  color: var(--p-text-color);
+  font-family: var(--vd-font-body);
+  font-size: var(--vd-font-size);
+  line-height: 1.5;
+}
+
+/* Browsers do not inherit type into native form controls. */
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+pre, code {
+  font-family: var(--vd-font-code);
+  font-size: var(--vd-font-size-small);
+}
+
+a { color: var(--p-primary-color); }
+a.p-button { text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6,
+.p-dialog-title,
+.p-card-title {
+  font-family: var(--vd-font-title);
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 h1 {
   margin-bottom: 1rem;
+  font-size: var(--vd-page-title-size);
+  font-weight: 500;
 }
 
 h2, h3 {
   margin-bottom: 0.5rem;
 }
 
-h3 {
-  font-size: 1.4rem;
-}
-
-/* Dark mode support */
-.dark-mode {
-  color-scheme: dark;
-}
-
-/* Smooth transitions for theme changes */
-body {
-  transition: background-color 0.3s, color 0.3s;
-  background-color: var(--p-surface-ground);
-  color: var(--p-text-color);
+h2, h3,
+.p-dialog-title,
+.p-card-title {
+  font-size: var(--vd-panel-title-size);
+  color: var(--vd-panel-title);
 }
 
 .h-full {
   min-height: 100%;
 }
 
-/* Custom scrollbar styles */
+/* Scrollbars */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--p-surface-section);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--p-surface-border);
+  background: var(--vd-control-line);
+  background-clip: padding-box;
+  border: 2px solid transparent;
   border-radius: 5px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--p-surface-hover);
+  background-color: var(--p-primary-color);
 }
 
 /* Section layout styles */
 .section-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--vd-pad);
 }
 
-/* Page header with controls */
+/* Page header with controls: a gold rule below and the hex map fading in from the right. */
 .page-header {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: var(--vd-pad);
+  padding-bottom: 0.625rem;
+}
+
+.page-header::before,
+.page-header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.page-header::before {
+  top: calc(-1 * var(--vd-page-pad));
+  width: min(34rem, 60%);
+  background: var(--p-primary-color);
+  mask: url('../assets/hex-map.svg') right top no-repeat, linear-gradient(90deg, transparent, #000 75%);
+  mask-composite: intersect;
+  opacity: var(--vd-hex-opacity);
+}
+
+.page-header::after {
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--p-primary-color), color-mix(in srgb, var(--p-primary-color) 12%, transparent) 65%, transparent);
 }
 
 .page-header h1 {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .page-header-left {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
-.main-content:not(.drawer-open) .page-header-left,
-.main-content:not(.drawer-open) .chat-view > h1 {
+.main-content:not(.drawer-open) .page-header-left {
   padding-left: 2.5rem;
 }
 
 .page-header-controls {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -111,16 +169,46 @@ body {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--p-text-color-secondary);
+  color: var(--p-text-muted-color);
   z-index: 1;
 }
 
 .p-input-icon-left > i:first-child { left: 0.75rem; }
 .p-input-icon-right > i:last-child { right: 0.75rem; }
-.p-input-icon-left > .p-inputtext { padding-left: 2.5rem; }
-.p-input-icon-right > .p-inputtext { padding-right: 2.5rem; }
+.p-input-icon-left > .p-inputtext { padding-left: 2.25rem; }
+.p-input-icon-right > .p-inputtext { padding-right: 2.25rem; }
+
+/* PrimeVue parts without a token for these details */
+.p-button.p-component { font-family: var(--vd-font-body); }
+.page-dense .p-dialog-title { font-size: var(--vd-panel-title-size); }
+/* A menu keeps focus on its list and marks the active entry. */
+.p-menu-list:focus-visible .p-focus > .p-menu-item-content {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+.p-card { border: 1px solid var(--vd-panel-line); }
+.p-tooltip-text { border: 1px solid var(--vd-panel-line); font-size: var(--vd-font-size-small); }
+.p-tag { white-space: nowrap; }
 
 /* Common text utilities used across components */
 .text-muted { color: var(--p-text-muted-color); }
-.text-secondary { color: var(--p-text-secondary-color); }
-.text-small { font-size: 0.75rem; }
+.text-small { font-size: var(--vd-font-size-small); }
+
+@media (max-width: 768px) {
+  :root {
+    --vd-page-pad: 0.875rem;
+  }
+
+  :root, .page-dense {
+    --vd-page-title-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

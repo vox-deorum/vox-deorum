@@ -1,6 +1,6 @@
 <!-- DealScreen renders the diplomatic trade board. useDealEditor owns its state machine. -->
 <template>
-  <div class="deal-screen">
+  <div class="min-w-0">
     <Message v-if="error" severity="error" :closable="true" @close="error = ''">{{ error }}</Message>
     <Message v-if="!inspection && !error" severity="secondary">Loading the tradable range...</Message>
 
@@ -48,7 +48,7 @@
       <template v-else>
         <Button v-if="!hasOpenProposal" label="Propose" icon="pi pi-send" :loading="busy" :disabled="!canPropose" @click="doPropose" />
         <Button v-if="hasOpenProposal" label="Counter" icon="pi pi-replay" severity="secondary" :loading="busy" :disabled="!canCounter" @click="doCounter" />
-        <Button v-if="hasOpenProposal && !activeAuthoredByViewer && !isEdited" label="Accept" icon="pi pi-check" severity="success" :loading="busy" :disabled="!canAccept" @click="doAccept" />
+        <Button v-if="hasOpenProposal && !activeAuthoredByViewer && !isEdited" label="Accept" icon="pi pi-check" :loading="busy" :disabled="!canAccept" @click="doAccept" />
         <Button v-if="hasOpenProposal && isEdited" label="Reset" icon="pi pi-undo" severity="secondary" text :disabled="blocked" @click="resetToActiveProposal" v-tooltip.bottom="'Discard edits and restore the original proposal'" />
         <Button
           v-if="hasOpenProposal"
@@ -77,7 +77,7 @@
           icon="pi pi-refresh"
           text
           rounded
-          size="small"
+          severity="secondary"
           :disabled="blocked"
           @click="reloadDeals"
           v-tooltip.bottom="'Reload proposals and re-evaluate'"
@@ -135,9 +135,3 @@ const {
   reloadDeals, resetToActiveProposal, workingDeal, youCategories, youID, youLabel,
 } = editor;
 </script>
-
-<style scoped>
-.deal-screen {
-  min-width: 0;
-}
-</style>

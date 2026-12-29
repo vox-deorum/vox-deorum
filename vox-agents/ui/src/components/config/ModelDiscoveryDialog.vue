@@ -185,7 +185,7 @@ onUnmounted(invalidate);
 
     <template #footer>
       <div class="setup-wizard-footer">
-        <Button label="Cancel" severity="secondary" @click="closeDialog" />
+        <Button label="Cancel" severity="secondary" text @click="closeDialog" />
         <div class="setup-wizard-footer-next">
           <Button
             v-if="phase === 'connect'"

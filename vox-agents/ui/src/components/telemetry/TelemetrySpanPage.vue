@@ -25,7 +25,7 @@ defineEmits<{ back: [] }>();
   <div class="telemetry-span-page">
     <div class="page-header">
       <div class="page-header-left">
-        <Button icon="pi pi-arrow-left" text rounded @click="$emit('back')" />
+        <Button icon="pi pi-arrow-left" text rounded severity="secondary" aria-label="Back" @click="$emit('back')" />
         <h1>{{ title }}</h1>
         <slot name="status" />
       </div>

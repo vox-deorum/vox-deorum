@@ -96,16 +96,16 @@ watch(filteredLogs, (newLogs, oldLogs) => {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.8125rem;
-  color: var(--p-text-secondary-color);
+  font-size: var(--vd-font-size-small);
+  color: var(--p-text-muted-color);
 }
 
 .stream-state .pi {
   font-size: 0.5rem;
-  color: var(--p-green-500);
+  color: var(--vd-ok);
 }
 
 .stream-state.offline .pi {
-  color: var(--p-orange-500);
+  color: var(--vd-warn);
 }
 </style>

@@ -1,22 +1,23 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Menu from 'primevue/menu'
 import { RouterView } from 'vue-router'
-import Tag from 'primevue/tag'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Toast from 'primevue/toast'
 import { healthStatus, startHealthPolling } from './stores/health'
 
+const route = useRoute()
 const router = useRouter()
 
 // At phone widths the menu starts closed and opens over the page instead of pushing it.
 const phoneQuery = window.matchMedia('(max-width: 768px)')
 const isPhone = ref(phoneQuery.matches)
 const drawerVisible = ref(!isPhone.value)
-const isDarkMode = ref(false)
+// index.html sets the starting mode before the first paint: dark unless the user chose light.
+const isDarkMode = ref(document.documentElement.classList.contains('dark-mode'))
 const menuToggle = ref<{ $el: HTMLElement } | null>(null)
 // The phone menu's own close button; the Drawer focuses it when the menu opens.
 const closeMenuButton = { 'aria-label': 'Close menu', text: true, rounded: true, severity: 'secondary' }
@@ -45,71 +46,55 @@ const toggleDarkMode = () => {
   localStorage.setItem('darkMode', isDarkMode.value.toString())
 }
 
-// Start health polling for the life of the page and restore the saved dark mode preference on mount.
+// Start health polling for the life of the page.
 onMounted(() => {
   startHealthPolling()
-  if (localStorage.getItem('darkMode') === 'true') {
-    isDarkMode.value = true
-    document.documentElement.classList.add('dark-mode')
-  }
 })
 
+/** Build a menu entry for a page, marking it while that page or one below it is open. */
+const pageItem = (label: string, icon: string, path: string) => ({
+  label,
+  icon,
+  current: route.path === path || route.path.startsWith(`${path}/`),
+  command: () => go(path)
+})
+
+/** Build a menu entry that opens an outside page in a new tab. */
+const linkItem = (label: string, icon: string, url: string) => ({
+  label,
+  icon,
+  class: 'menu-external',
+  command: () => window.open(url, '_blank')
+})
+
+/** Expose the current page to styles and assistive technology. */
+const menuPassThrough = {
+  item: ({ context }: { context: { item: { current?: boolean } } }) => ({
+    'aria-current': context.item.current ? 'page' : undefined
+  })
+}
+
 // Navigation menu items formatted for PrimeVue Menu component
-const menuItems = [
+const menuItems = computed(() => [
   {
     label: 'System',
     items: [
-      {
-        label: 'Play',
-        icon: 'pi pi-play',
-        command: () => go('/session')
-      },
-      {
-        label: 'Chat',
-        icon: 'pi pi-comments',
-        command: () => go('/chat')
-      },
-      {
-        label: 'Telemetry',
-        icon: 'pi pi-chart-line',
-        command: () => go('/telemetry')
-      },
-      {
-        label: 'Debug',
-        icon: 'pi pi-wrench',
-        command: () => go('/debug')
-      },
-      {
-        label: 'Settings',
-        icon: 'pi pi-cog',
-        command: () => go('/config')
-      }
+      pageItem('Play', 'pi pi-play', '/session'),
+      pageItem('Chat', 'pi pi-comments', '/chat'),
+      pageItem('Telemetry', 'pi pi-chart-line', '/telemetry'),
+      pageItem('Debug', 'pi pi-wrench', '/debug'),
+      pageItem('Settings', 'pi pi-cog', '/config')
     ]
-  },
-  {
-    separator: true
   },
   {
     label: 'Links',
     items: [
-      {
-        label: 'Documentation',
-        icon: 'pi pi-question-circle',
-        command: () => window.open('https://github.com/vox-deorum/vox-deorum/blob/main/README.md', '_blank')
-      },
-      {
-        label: 'Report Issues',
-        icon: 'pi pi-exclamation-triangle',
-        command: () => window.open('https://github.com/CIVITAS-John/vox-deorum/issues/new', '_blank')
-      },
-      {
-        label: 'Replay Viewer',
-        icon: 'pi pi-video',
-        command: () => window.open('https://vox-deorum.github.io/vox-deorum-replay/', '_blank')
-      }
+      linkItem('Documentation', 'pi pi-question-circle', 'https://github.com/vox-deorum/vox-deorum/blob/main/README.md'),
+      linkItem('Report Issues', 'pi pi-exclamation-triangle', 'https://github.com/CIVITAS-John/vox-deorum/issues/new'),
+      linkItem('Replay Viewer', 'pi pi-video', 'https://vox-deorum.github.io/vox-deorum-replay/')
     ]
   }
-]
+])
 
 const toggleDrawer = () => {
   drawerVisible.value = !drawerVisible.value
@@ -147,27 +132,27 @@ const toggleDrawer = () => {
       :close-button-props="closeMenuButton"
       id="app-menu"
       :aria-label="isPhone ? 'Menu' : undefined"
-      class="w-16rem"
+      class="app-menu"
       @hide="onDrawerHide"
     >
       <template #header>
-        <div class="flex align-items-center gap-2 w-full">
-          <i class="pi pi-globe text-primary text-2xl"></i>
-          <h2 class="text-primary font-bold m-0">Vox Deorum</h2>
+        <div class="app-brand">
+          <img src="/favicon.ico" alt="" width="36" height="36" />
+          <h2>Vox Deorum</h2>
         </div>
       </template>
 
       <!-- PrimeVue Menu Component -->
-      <Menu :model="menuItems" class="w-full border-none" />
+      <Menu :model="menuItems" :pt="menuPassThrough" class="w-full border-none" />
 
       <template #footer>
         <div class="flex flex-column gap-2">
-          <div class="flex align-items-center justify-content-between mb-2">
-            <Tag :severity="healthStatus ? 'success' : 'danger'" class="text-xs">
-              <i class="pi pi-circle-fill mr-1" style="font-size: 0.5rem;"></i>
+          <div class="flex align-items-center justify-content-between text-small">
+            <span class="app-status" :class="{ offline: !healthStatus }">
+              <i :class="healthStatus ? 'pi pi-check-circle' : 'pi pi-times-circle'"></i>
               {{ healthStatus ? 'Connected' : 'Disconnected' }}
-            </Tag>
-            <span class="text-sm text-500">v{{ healthStatus?.version || 'Unknown' }}</span>
+            </span>
+            <span class="text-muted">v{{ healthStatus?.version || 'Unknown' }}</span>
           </div>
           <Button
             :icon="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"
@@ -183,7 +168,7 @@ const toggleDrawer = () => {
 
     <!-- Main Content Area -->
     <main class="main-content" :class="{ 'drawer-open': drawerVisible && !isPhone }">
-      <div class="surface-section h-full p-4">
+      <div class="page-content h-full">
         <RouterView />
       </div>
     </main>
@@ -198,8 +183,8 @@ const toggleDrawer = () => {
 
 .menu-toggle {
   position: fixed;
-  top: 1.75rem;
-  left: 1rem;
+  top: calc(var(--vd-page-pad) + 0.125rem);
+  left: calc(var(--vd-page-pad) - 0.5rem);
   z-index: 1100;
 }
 
@@ -211,6 +196,16 @@ const toggleDrawer = () => {
 }
 
 .main-content.drawer-open {
-  margin-left: 16rem;
+  margin-left: var(--vd-menu-width);
+}
+
+.page-content {
+  padding: var(--vd-page-pad);
+}
+
+/* Player pages keep a readable width on large screens. */
+.page-content > :deep(:not(.page-dense, .chat-detail-container)) {
+  max-width: 80rem;
+  margin-inline: auto;
 }
 </style>

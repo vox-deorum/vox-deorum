@@ -108,7 +108,11 @@ onUnmounted(() => {
 
 <template>
   <div class="chat-view">
-    <h1>Chat with Agents</h1>
+    <div class="page-header">
+      <div class="page-header-left">
+        <h1>Chat with Agents</h1>
+      </div>
+    </div>
 
     <div v-if="loading || loadingChats" class="loading-container">
       <ProgressSpinner />
@@ -138,8 +142,7 @@ onUnmounted(() => {
           <Button
             label="Start Game"
             icon="pi pi-play"
-            @click="goToSessionView"
-            severity="primary" />
+            @click="goToSessionView" />
           <Button
             label="Browse Archives"
             icon="pi pi-history"
@@ -172,9 +175,7 @@ onUnmounted(() => {
 <style scoped>
 .empty-action-container {
   display: flex;
-  gap: 1rem;
-  text-align: center;
-  margin-top: 1rem;
+  gap: 0.5rem;
   justify-content: center;
   flex-wrap: wrap;
 }
@@ -190,6 +191,7 @@ onUnmounted(() => {
 }
 
 .section-margin {
-  margin-bottom: 1.5rem;
+  height: auto;
+  margin-bottom: var(--vd-pad);
 }
 </style>

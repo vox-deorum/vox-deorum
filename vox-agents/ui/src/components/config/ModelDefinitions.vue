@@ -72,7 +72,7 @@ function modelOptionsSummary(model: LLMConfig): string {
   <Card class="config-card">
     <template #title>
       <i class="pi pi-box" /> Model Configurations
-      <Button label="Add Model" icon="pi pi-plus" text size="small" style="margin-left: auto" @click="addModel" />
+      <Button label="Add Model" icon="pi pi-plus" severity="secondary" class="ml-auto" @click="addModel" />
     </template>
     <template #subtitle>Make sure to configure API keys above for providers you want to use</template>
     <template #content>
@@ -82,7 +82,7 @@ function modelOptionsSummary(model: LLMConfig): string {
             placeholder="Select provider" class="provider-dropdown" @update:modelValue="updateModel(index, { provider: $event })" />
           <InputText :modelValue="model.name" placeholder="Model name" class="model-name"
             @update:modelValue="updateModel(index, { name: $event })" />
-          <Button icon="pi pi-sliders-h" text :severity="hasModelOptions(model) ? 'info' : 'secondary'"
+          <Button icon="pi pi-sliders-h" text :severity="hasModelOptions(model) ? 'primary' : 'secondary'"
             v-tooltip.top="modelOptionsSummary(model)" class="delete-btn" @click="$emit('open-options', model)" />
           <Button icon="pi pi-copy" text severity="secondary" v-tooltip.top="'Duplicate model'"
             class="delete-btn" @click="duplicateModel(model)" />

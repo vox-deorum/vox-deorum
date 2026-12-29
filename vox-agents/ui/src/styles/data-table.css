@@ -9,21 +9,31 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  font-size: 0.875rem;
+  font-size: var(--vd-font-size);
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius);
+  border-radius: var(--p-content-border-radius);
   background: var(--p-content-background);
   overflow: hidden;
+}
+
+/* The panel already draws the outline around a table inside it. */
+.panel-container .data-table {
+  border-width: 1px 0 0;
+  border-radius: 0 0 var(--p-content-border-radius) var(--p-content-border-radius);
 }
 
 /* Table header row */
 .table-header {
   display: flex;
   align-items: center;
-  padding: 0.75rem 0.5rem;
-  background: var(--p-content-hover-background);
-  border-bottom: 2px solid var(--p-content-border-color);
-  font-weight: 600;
+  flex-shrink: 0;
+  min-height: calc(var(--vd-row) * 0.8);
+  padding: 0 var(--vd-pad);
+  background: var(--vd-well);
+  border-bottom: 1px solid var(--p-content-border-color);
+  color: var(--vd-panel-title);
+  font-size: var(--vd-font-size-small);
+  font-weight: 700;
   user-select: none;
 }
 
@@ -37,10 +47,10 @@
 .table-row {
   display: flex;
   align-items: center;
-  padding: 0.1rem 0.5rem;
+  padding: 0.1rem var(--vd-pad);
   border-bottom: 1px solid var(--p-content-border-color);
-  transition: background-color 0.2s;
-  min-height: 2.5rem;
+  transition: background-color 0.14s;
+  min-height: var(--vd-row);
 }
 
 .table-row:last-child {
@@ -91,33 +101,20 @@
   word-wrap: break-word;
 }
 
-/* Note: .text-muted defined in chat.css */
 /* Note: text alignment classes available in PrimeFlex */
 
 /* Special row states */
 .table-row.selected {
-  background: var(--p-primary-100);
+  background: var(--p-highlight-background);
+  box-shadow: inset 3px 0 var(--p-primary-color);
 }
 
 .table-row.error {
-  background: var(--p-red-50);
+  background: color-mix(in srgb, var(--vd-danger) 12%, transparent);
 }
 
 .table-row.warning {
-  background: var(--p-yellow-50);
-}
-
-/* Dark mode styles for row states */
-.dark-mode .table-row.selected {
-  background: var(--p-primary-900);
-}
-
-.dark-mode .table-row.error {
-  background: var(--p-red-900);
-}
-
-.dark-mode .table-row.warning {
-  background: var(--p-yellow-900);
+  background: color-mix(in srgb, var(--vd-warn) 12%, transparent);
 }
 
 /* Note: .table-empty styles defined in states.css */
@@ -128,7 +125,7 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  color: var(--p-text-secondary-color);
+  color: var(--p-text-muted-color);
 }
 
 /* Optional controls that refine a table without taking space from its title toolbar. */
@@ -138,6 +135,10 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.5rem 0;
+}
+
+.panel-container > .table-toolbar {
+  padding: 0 var(--vd-pad) var(--vd-pad);
 }
 
 .table-sort-control {
@@ -151,29 +152,21 @@
 }
 
 .table-scroll .data-table {
-  min-width: 720px;
+  min-width: 860px;
 }
 
-/* Expanded table details preserve the same card treatment as their parent table. */
+/* Expanded details sit on a recessed fill, lined up with the row's first text column. */
 .table-expander-row {
-  padding: 0 0.5rem 0.5rem;
+  padding: var(--vd-pad);
   border-bottom: 1px solid var(--p-content-border-color);
-  background: var(--p-content-hover-background);
+  background: var(--vd-well);
 }
 
 .table-expander-content {
-  padding: 0.75rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius);
-  background: var(--p-content-background);
-}
-
-.table-expander-content > p:first-child {
-  margin-top: 0;
-}
-
-.table-expander-content > p:last-child {
-  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vd-gap);
+  padding-left: 40px;
 }
 
 .table-seat-summary-header,
@@ -203,7 +196,13 @@
 
 .table-seat-summary-header {
   border-bottom: 1px solid var(--p-content-border-color);
-  font-weight: 600;
+  color: var(--vd-panel-title);
+  font-size: var(--vd-font-size-small);
+  font-weight: 700;
+}
+
+.table-seat-summary-row + .table-seat-summary-row {
+  border-top: 1px solid var(--p-content-border-color);
 }
 
 .table-config-file {
@@ -219,12 +218,6 @@
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
-  .table-header,
-  .table-row {
-    padding: 0.5rem;
-    font-size: 0.8rem;
-  }
-
   .col-fixed-150,
   .col-fixed-200 {
     flex: 0 0 100px;
@@ -246,6 +239,10 @@
 
   .table-scroll .table-body {
     overflow: visible;
+  }
+
+  .table-expander-content {
+    padding-left: 0;
   }
 
   .table-scroll .table-expander-row {

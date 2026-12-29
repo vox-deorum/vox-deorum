@@ -85,7 +85,7 @@ onMounted(loadStatus);
 </script>
 
 <template>
-  <div class="debug-view">
+  <div class="debug-view page-dense">
     <div class="page-header">
       <div class="page-header-left">
         <h1>Debug</h1>
@@ -108,7 +108,7 @@ onMounted(loadStatus);
     </div>
 
     <LaunchStatus @exiting="exiting = true" @refresh="loadStatus" />
-    <Tabs v-if="!exiting" v-model:value="activeTab" lazy class="logs-card panel-container mt-3">
+    <Tabs v-if="!exiting" v-model:value="activeTab" lazy class="logs-card panel-container panel-plain mt-3">
       <div class="tab-bar">
         <TabList class="tab-list">
           <Tab value="live">Live</Tab>
@@ -170,11 +170,10 @@ onMounted(loadStatus);
 .debug-view {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 3rem);
+  height: calc(100vh - 2 * var(--vd-page-pad));
 }
 
 .switch-label {
-  font-size: 0.9375rem;
   cursor: pointer;
 }
 
@@ -183,8 +182,7 @@ onMounted(loadStatus);
   align-items: center;
   gap: 0.375rem;
   margin-right: 0.75rem;
-  font-size: 0.875rem;
-  color: var(--p-orange-500);
+  color: var(--vd-warn);
 }
 
 .logs-card {

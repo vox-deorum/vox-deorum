@@ -86,9 +86,9 @@ defineExpose({ scrollToIndex });
 }
 
 .params-list {
-  color: var(--p-text-secondary-color);
+  color: var(--p-text-muted-color);
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--vd-font-size-small);
   margin-top: 0.25rem;
 }
 </style>

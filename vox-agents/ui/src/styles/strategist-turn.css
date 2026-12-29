@@ -135,7 +135,7 @@
 }
 
 .decision-confidence.low {
-  color: var(--p-red-500);
+  color: var(--vd-danger);
   font-weight: 700;
 }
 

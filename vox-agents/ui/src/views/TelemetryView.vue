@@ -83,7 +83,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="telemetry-view">
+  <div class="telemetry-view page-dense">
     <div class="page-header">
       <div class="page-header-left">
         <h1>Telemetry Viewer</h1>
@@ -119,7 +119,7 @@ onUnmounted(() => {
               customUpload
               @uploader="onUpload"
               chooseLabel="Upload Database"
-              size="small"
+              :chooseButtonProps="{ severity: 'secondary', size: 'small' }"
               :chooseIcon="uploadProgress ? 'pi pi-spin pi-spinner' : 'pi pi-upload'"
               :disabled="uploadProgress"
             />

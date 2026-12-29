@@ -1,10 +1,11 @@
 <template>
   <div :class="`msg msg-${role}`">
-    <div class="flex justify-content-between align-items-center text-sm">
-      <span class="font-semibold text-secondary">{{ displayRole }}</span>
-      <span v-if="turn" class="text-muted text-xs ml-2">Turn {{ turn }}</span>
+    <span v-if="role === 'assistant' && agentInitial" class="msg-initial" aria-hidden="true">{{ agentInitial }}</span>
+    <div class="msg-meta">
+      <span class="msg-speaker font-semibold">{{ displayRole }}</span>
+      <span v-if="turn" class="text-muted">Turn {{ turn }}</span>
     </div>
-    <MarkdownText :content="cleanedContent" />
+    <MarkdownText class="msg-bubble" :content="cleanedContent" />
   </div>
 </template>
 
@@ -18,6 +19,8 @@ interface Props {
   turn?: number;
   userLabel?: string;
   agentLabel?: string;
+  /** Letter shown in a round badge beside the other side's messages. */
+  agentInitial?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {

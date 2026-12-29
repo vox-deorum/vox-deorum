@@ -150,7 +150,7 @@ function handleClose() {
     </div>
 
     <template #footer>
-      <Button label="Cancel" icon="pi pi-times" text @click="handleClose" />
+      <Button label="Cancel" icon="pi pi-times" severity="secondary" text @click="handleClose" />
       <Button label="Apply" icon="pi pi-check" @click="handleApply" />
     </template>
   </Dialog>

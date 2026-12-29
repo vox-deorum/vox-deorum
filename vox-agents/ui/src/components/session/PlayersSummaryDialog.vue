@@ -6,6 +6,7 @@
 
 import { ref, computed, watch, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
+import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import ProgressSpinner from 'primevue/progressspinner';
 import { api } from '@/api/client';
@@ -178,7 +179,7 @@ onUnmounted(stopPolling);
     modal
     :closable="true"
     :dismissableMask="true"
-    :style="{ width: '80vw', minWidth: '900px' }"
+    :style="{ width: 'min(80rem, 95vw)' }"
     @hide="closeDialog"
   >
     <template #header>
@@ -198,16 +199,16 @@ onUnmounted(stopPolling);
     <div v-else-if="error" class="error-container">
       <i class="pi pi-exclamation-triangle"></i>
       <p>{{ error }}</p>
-      <button @click="loadPlayers">Retry</button>
+      <Button label="Retry" severity="secondary" @click="loadPlayers" />
     </div>
 
     <!-- Players Table -->
-    <div v-else class="data-table">
+    <div v-else class="table-scroll"><div class="data-table players-table">
       <!-- Header row -->
       <div class="table-header">
         <div class="col-fixed-150">Civilization</div>
         <div class="col-fixed-80">Score</div>
-        <div class="col-fixed-120">Era</div>
+        <div class="col-fixed-150">Era</div>
         <div class="col-fixed-100">Cities / Pop</div>
         <div class="col-fixed-120">Gold</div>
         <div class="col-fixed-150">Military</div>
@@ -238,7 +239,7 @@ onUnmounted(stopPolling);
             </div>
           </div>
           <div class="col-fixed-80">{{ player.Score ?? 'N/A' }}</div>
-          <div class="col-fixed-120">{{ formatEra(player.Era) }}</div>
+          <div class="col-fixed-150">{{ formatEra(player.Era) }}</div>
           <div class="col-fixed-100">{{ player.Cities ?? 0 }} / {{ player.Population ?? 0 }}</div>
           <div class="col-fixed-120">{{ formatGold(player.Gold, player.GoldPerTurn) }}</div>
           <div class="col-fixed-150">{{ formatMilitary(player.MilitaryStrength, player.MilitaryUnits, player.MilitarySupply) }}</div>
@@ -246,7 +247,7 @@ onUnmounted(stopPolling);
           <div class="col-expand">{{ formatPolicies(player.PolicyBranches) }}</div>
         </div>
       </div>
-    </div>
+    </div></div>
   </Dialog>
 </template>
 
@@ -264,9 +265,14 @@ onUnmounted(stopPolling);
 }
 
 .last-updated {
+  margin-right: 0.75rem;
   font-size: 0.875rem;
-  color: var(--p-text-secondary-color);
+  color: var(--p-text-muted-color);
   font-weight: normal;
+}
+
+.table-scroll .players-table {
+  min-width: 68rem;
 }
 
 .player-heading {

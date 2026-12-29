@@ -24,11 +24,11 @@
 .loading-container {
   min-height: 400px;
   gap: 1rem;
-  color: var(--p-text-secondary-color);
+  color: var(--p-text-muted-color);
 }
 
 .loading-container p {
-  font-size: 1rem;
+  font-size: var(--vd-font-size);
 }
 
 /* Error State */
@@ -39,11 +39,11 @@
 
 .error-container i {
   font-size: 3rem;
-  color: var(--p-red-500);
+  color: var(--vd-danger);
 }
 
 .error-container p {
-  font-size: 1.1rem;
+  font-size: var(--vd-font-size);
   color: var(--p-text-color);
   text-align: center;
   max-width: 500px;
@@ -52,40 +52,40 @@
 /* Empty State */
 .empty-state {
   padding: 4rem 2rem;
-  color: var(--p-text-secondary-color);
+  color: var(--p-text-muted-color);
   gap: 1rem;
 }
 
 .empty-state i {
   font-size: 3rem;
-  color: var(--p-surface-400);
+  color: var(--vd-control-line);
 }
 
 .empty-state p {
-  font-size: 1rem;
+  font-size: var(--vd-font-size);
   text-align: center;
 }
 
 /* Table Empty State (smaller variant) */
 .table-empty {
   padding: 3rem 2rem;
-  color: var(--p-text-secondary-color);
+  color: var(--p-text-muted-color);
   gap: 0.75rem;
 }
 
 .table-empty i {
   font-size: 2.5rem;
-  color: var(--p-surface-400);
+  color: var(--vd-control-line);
 }
 
 .table-empty p {
-  font-size: 0.95rem;
+  font-size: var(--vd-font-size);
   text-align: center;
 }
 
 .table-empty .text-muted {
-  font-size: 0.85rem;
-  color: var(--p-surface-500);
+  font-size: var(--vd-font-size-small);
+  color: var(--p-text-muted-color);
   margin-top: -0.25rem;
 }
 

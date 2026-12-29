@@ -1,0 +1,115 @@
+/**
+ * Design tokens: every raw color, and the text and spacing sizes.
+ * civ5-theme.ts maps the colors onto PrimeVue. Prefer a `--p-*` name when PrimeVue has one for the
+ * purpose, and use `--vd-*` for the rest (status colors, recessed fills, panel outlines, sizes).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --vd-page: #F4EFE1;
+  --vd-menu: #EDE6D3;
+  --vd-panel: #FCF9F0;
+  --vd-raised: #F3ECDA;
+  --vd-well: #F7F2E5;
+
+  /* Text */
+  --vd-text: #1E2322;
+  --vd-text-muted: #5F6058;
+  --vd-panel-title: #6B5115;
+
+  /* Gold: links, focus, selection */
+  --vd-accent: #80611A;
+
+  /* Lines */
+  --vd-line: #E3DAC3;
+  --vd-panel-line: #CDB987;
+  --vd-control-line: #857C62;
+
+  /* Teal: the one main button in an area */
+  --vd-main: #17605C;
+  --vd-main-hover: #104A47;
+  --vd-main-text: #FFFFFF;
+  --vd-main-line: #17605C;
+
+  /* The user's own chat messages */
+  --vd-own-message: #E0EBE5;
+
+  /* Status */
+  --vd-ok: #25683F;
+  --vd-warn: #8A5200;
+  --vd-danger: #A8322A;
+  --vd-info: #285E93;
+
+  --vd-scrim: rgb(30 28 22 / 0.42);
+  --vd-shadow: 0 18px 50px rgb(30 28 22 / 0.22);
+  --vd-shadow-popup: 0 6px 20px rgb(30 28 22 / 0.2);
+  --vd-hex-opacity: 0.42;
+
+  /* Type */
+  --vd-font-title: 'EB Garamond Variable', Georgia, 'Times New Roman', serif;
+  --vd-font-body: 'Lato', 'Segoe UI', system-ui, sans-serif;
+  --vd-font-code: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  --vd-font-size: 1rem;
+  --vd-font-size-small: 0.875rem;
+  --vd-page-title-size: 2.25rem;
+  --vd-panel-title-size: 1.4375rem;
+
+  /* Spacing */
+  --vd-row: 2.5rem;
+  --vd-gap: 0.75rem;
+  --vd-pad: 0.875rem;
+  --vd-page-pad: 1.5rem;
+  --vd-menu-width: 16rem;
+}
+
+.dark-mode {
+  color-scheme: dark;
+
+  --vd-page: #0B0D0E;
+  --vd-menu: #101314;
+  --vd-panel: #14181A;
+  --vd-raised: #1C2123;
+  --vd-well: #0E1112;
+
+  --vd-text: #F3EBD3;
+  --vd-text-muted: #A9A48F;
+  --vd-panel-title: #E2C988;
+
+  --vd-accent: #C9A656;
+
+  --vd-line: #2B2E2B;
+  --vd-panel-line: #5B4E2E;
+  --vd-control-line: #857B5C;
+
+  --vd-main: #17605C;
+  --vd-main-hover: #1D7570;
+  --vd-main-text: #F6F0DC;
+  --vd-main-line: #C9A656;
+
+  --vd-own-message: #14302F;
+
+  --vd-ok: #7FC29B;
+  --vd-warn: #E8B45A;
+  --vd-danger: #F0958A;
+  --vd-info: #8FBCE6;
+
+  --vd-scrim: rgb(0 0 0 / 0.62);
+  --vd-shadow: 0 18px 50px rgb(0 0 0 / 0.5);
+  --vd-shadow-popup: 0 6px 20px rgb(0 0 0 / 0.4);
+  --vd-hex-opacity: 0.5;
+}
+
+/* Power-user pages and dialogs: smaller text and tighter rows. Pair with size="small" controls. */
+.page-dense {
+  --vd-font-size: 0.875rem;
+  --vd-font-size-small: 0.8125rem;
+  --vd-page-title-size: 2rem;
+  --vd-panel-title-size: 1.3125rem;
+  --vd-row: 2rem;
+  --vd-gap: 0.625rem;
+  --vd-pad: 0.75rem;
+
+  font-size: var(--vd-font-size);
+}

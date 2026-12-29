@@ -239,8 +239,8 @@ watch(selectedFile, () => void loadFile(), { immediate: true });
 
 .text-line {
   padding: 0.0625rem 0.75rem;
-  font-family: Consolas, 'Cascadia Mono', Menlo, monospace;
-  font-size: 0.8125rem;
+  font-family: var(--vd-font-code);
+  font-size: var(--vd-font-size-small);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -250,6 +250,6 @@ watch(selectedFile, () => void loadFile(), { immediate: true });
 }
 
 .text-line.error {
-  color: var(--p-red-500);
+  color: var(--vd-danger);
 }
 </style>

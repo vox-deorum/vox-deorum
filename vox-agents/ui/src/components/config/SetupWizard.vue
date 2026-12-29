@@ -519,13 +519,14 @@ onUnmounted(invalidatePendingWork);
           v-for="(step, index) in steps"
           :key="step"
           :aria-current="currentStep === step ? 'step' : undefined"
-        >{{ index + 1 }}. {{ stepLabels[step] }}<small v-if="step === 'judge'">optional</small></span>
+        ><b>{{ index + 1 }}</b>{{ stepLabels[step] }}<small v-if="step === 'judge'">optional</small></span>
       </div>
     </template>
 
     <section v-if="currentStep === 'path'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
-        <h3>{{ stepPrefix('path') }} · How will you power your AI opponents?</h3>
+        <span class="setup-wizard-count">{{ stepPrefix('path') }}</span>
+        <h3>How will you power your AI opponents?</h3>
         <p>Pick the option that matches what you already have. Nothing is selected for you.</p>
       </div>
 
@@ -579,7 +580,8 @@ onUnmounted(invalidatePendingWork);
 
     <section v-else-if="currentStep === 'credentials'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
-        <h3>{{ stepPrefix('credentials') }} · {{ credentialsHeading }}</h3>
+        <span class="setup-wizard-count">{{ stepPrefix('credentials') }}</span>
+        <h3>{{ credentialsHeading }}</h3>
         <p v-if="selectedProvider === 'openai-compatible'">
           Start Ollama or LM Studio first, then enter the address it shows.
         </p>
@@ -608,7 +610,7 @@ onUnmounted(invalidatePendingWork);
             <a :href="codexLogin.verificationUrl" target="_blank" rel="noopener noreferrer" class="p-button">
               Open sign-in page
             </a>
-            <Button :label="codeCopied ? 'Copied' : 'Copy code'" icon="pi pi-copy" @click="copyCodexCode" />
+            <Button :label="codeCopied ? 'Copied' : 'Copy code'" icon="pi pi-copy" severity="secondary" @click="copyCodexCode" />
           </div>
           <p>Waiting for sign-in. This will continue automatically.</p>
           <p v-if="codexError" class="setup-wizard-error">{{ codexError }}</p>
@@ -635,7 +637,8 @@ onUnmounted(invalidatePendingWork);
 
     <section v-else-if="currentStep === 'models'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
-        <h3>{{ stepPrefix('models') }} · Pick your Main AI</h3>
+        <span class="setup-wizard-count">{{ stepPrefix('models') }}</span>
+        <h3>Pick your Main AI</h3>
         <p>It makes most of your rivals' decisions, so choose the best one you're happy to run.</p>
       </div>
       <ModelPickerList
@@ -647,7 +650,8 @@ onUnmounted(invalidatePendingWork);
 
     <section v-else-if="currentStep === 'judge'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
-        <h3>{{ stepPrefix('judge') }} · Add a Judge AI? (optional, experimental)</h3>
+        <span class="setup-wizard-count">{{ stepPrefix('judge') }}</span>
+        <h3>Add a Judge AI? (optional, experimental)</h3>
         <p>A judge sizes up each moment and hands it to a quicker or deeper AI. We are still testing how well this works.</p>
       </div>
       <TierChoiceCard
@@ -665,7 +669,8 @@ onUnmounted(invalidatePendingWork);
 
     <section v-else-if="currentStep === 'helpers'" class="setup-wizard-step">
       <div class="setup-wizard-heading">
-        <h3>{{ stepPrefix('helpers') }} · Pick the AIs your judge hands work to</h3>
+        <span class="setup-wizard-count">{{ stepPrefix('helpers') }}</span>
+        <h3>Pick the AIs your judge hands work to</h3>
         <p>Your judge sends small jobs to the Quick AI and big moments to the Deep AI.</p>
       </div>
       <div class="setup-tier-ladder" aria-hidden="true">
@@ -703,7 +708,8 @@ onUnmounted(invalidatePendingWork);
 
     <section v-else class="setup-wizard-step">
       <div class="setup-wizard-heading">
-        <h3>{{ stepPrefix('confirm') }} · Ready to play</h3>
+        <span class="setup-wizard-count">{{ stepPrefix('confirm') }}</span>
+        <h3>Ready to play</h3>
         <p>Review these choices before Vox Deorum writes them to this PC.</p>
       </div>
       <div class="setup-wizard-summary">
@@ -724,7 +730,7 @@ onUnmounted(invalidatePendingWork);
 
     <template #footer>
       <div class="setup-wizard-footer">
-        <Button label="Cancel" severity="secondary" :disabled="saving" @click="closeWizard" />
+        <Button label="Cancel" severity="secondary" text :disabled="saving" @click="closeWizard" />
         <div class="setup-wizard-footer-next">
           <Button
             v-if="currentStep === 'path'"
