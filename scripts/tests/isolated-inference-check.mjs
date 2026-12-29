@@ -12,7 +12,7 @@ const bin = join(root, 'temp/vp64/release/bin');
 const target = join(bin, 'inference');
 const cleanup = { recursive: true, force: true, maxRetries: 5 };
 
-/** Ignore incomplete writes and normal background loading, but never skip a failed startup. */
+/** Ignore incomplete writes. Even a temporary fallback means the engagement missed the policy. */
 function ready(log, selection) {
   for (const line of log.split(/\r?\n/).slice(0, -1)) {
     if (line.startsWith('Tactical scorer ready:')) {
@@ -20,7 +20,7 @@ function ready(log, selection) {
       assert.ok(line.endsWith(expected), 'Expected' + expected + '; got ' + line);
       return line;
     }
-    if (line.startsWith('Tactical scorer unusable:') || /attempt \d+ native (?!loading$)/.test(line)) {
+    if (line.startsWith('Tactical scorer unusable:') || /attempt \d+ native\b/.test(line)) {
       throw new Error('Scorer fallback: ' + line);
     }
   }

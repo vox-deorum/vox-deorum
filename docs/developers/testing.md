@@ -187,7 +187,9 @@ After the same Release build, run **`sloth run vd-isolated-inference`** in a wor
 
 The local Windows machine also needs a DirectML GPU, Git Bash, CMake, the sibling VDRL checkout with its [simulator toolchain and Python export dependencies](../../../vox-deorum-rl/docs/clients/inference.md#stage-for-vp64), and the shared headers, Python packages and DirectML DLLs under `F:/vox-deorum/vox-deorum-rl/build/vp64-runtime`.
 
-The check builds the scorer and runtime targets in the worker copy, exports a tiny synthetic policy and stages it beside the Release server. Each Duel stops at the first scorer ready line in `TacticalInference.log` (four-minute startup limit per launch). Three launches expect width eight with `beamSelection=quality` when the package is left alone, `beamSelection=quality-diversity` with an explicit width-eight override, then `beamSelection=quality` when that override also sets `tacticalBeamSelection`. The check removes its temporary package and configs without deploying.
+The check builds the scorer and runtime targets in the worker copy, exports a tiny synthetic policy and stages it beside the Release server. Each Duel stops at the first scorer ready line in `TacticalInference.log` (four-minute startup limit per launch). Any earlier native fallback, including `native loading`, fails the check. Three launches expect width eight with `beamSelection=quality` when the package is left alone, `beamSelection=quality-diversity` with an explicit width-eight override, then `beamSelection=quality` when that override also sets `tacticalBeamSelection`. The check removes its temporary package and configs without deploying.
+
+This checks package initialization and decoder selection. To verify execution, let an [inference game](civ5-dll/building.md#optional-tactical-scorer) reach a battle, then check the device log and a `policy` row in `TacticalPredictions.csv`. Include the first use of each graph in cold turn timings.
 
 ### Game data comparison
 

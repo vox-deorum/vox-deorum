@@ -56,7 +56,9 @@ For Strategist, [configure one comparison](../vox-agents/agents/strategists/game
 
 For a game-wide default, in `(1) Community Patch/Database Changes/NewCustomModOptions.xml` used to build the game database, set `VOX_TACTICAL_INFERENCE` to 1 for major AI civilizations or 2 to include city-states (0 disables it). Also tick Vox Deorum Tactical Search or set `VOX_TACTICAL_OPERATIONAL_LOOP` to 1. Rebuild any reused standalone database after changing settings.
 
-When enabled, VP64 starts loading in the background at game start or reload. Engagements use native search while loading. Check `TacticalInference.log` for the selected adapter and fallback reasons. Start the standalone server with `--dll-logs` to save this log.
+When enabled, VP64 starts checking the package in the background at game start or reload. The first eligible engagement waits for that check. Each new graph size or batch width can pause the turn while the scorer builds its session. The scorer reuses those sessions for the rest of the game. A failed load or a position too large for the package still allows native search.
+
+Start the standalone server with `--dll-logs` to save `TacticalInference.log`. The `Tactical scorer ready:` line confirms the package and decoder. DirectML can still show a pending device at this point. The first successful score logs `Tactical scorer device:` with the selected adapter. Check `TacticalPredictions.csv` for `policy` rows to confirm actual play.
 
 For a game-wide decoder override, add `VOX_TACTICAL_DECODER` to the same file: `1` greedy, `2` outcome, `4` sampled or `5` outcome-beam. `0` or no row keeps the scorer package's choice. `VOX_TACTICAL_CANDIDATES` and `VOX_TACTICAL_TEMPERATURE` rows go with it, under the same [rules as a Strategist override](../vox-agents/agents/strategists/game-session.md#decoder-override-checks), which replaces all three rows when present. An invalid row, such as decoder `3`, width `2.5` or a width without a decoder, keeps native search, and so does a scorer package this gamecore cannot play. The log gives the reason.
 
@@ -67,6 +69,8 @@ To check batching, run `outcome-beam` with four candidates. Look for `decoder=ou
 Use the same game settings and ONNX export. For a separate Wine installation, build `vox_scorer_proxy` on Windows and copy `vox_scorer_proxy.dll` to `(1) Community Patch/VP64/inference/vox_scorer.dll` with the game closed. Skip Windows `--inference` staging here: it replaces that directory with the DirectML distribution. Keep the model and Core ML runtime on the Mac.
 
 Follow [launch and check live VP64](../../../../vox-deorum-rl/docs/clients/inference.md#launch-and-check-live-vp64) to build the arm64 helper and wrap the existing Wine command. The installer can use this same entry point. With inference disabled, launch as usual without the wrapper.
+
+Upgrade the gamecore and scorer together. For Wine, rebuild the proxy and native helper too. The proxy allows five minutes for loading and five minutes per scoring request, including any first-use session builds. An older proxy can disconnect after three seconds. Compatible ONNX packages work without re-export or manual preparation.
 
 ## Live deployment
 
