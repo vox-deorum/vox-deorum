@@ -567,7 +567,7 @@ describe('resolveHandoffTarget', () => {
 });
 
 describe('getInitialMessages task determination', () => {
-  /** Minimal game state so buildGameContextMessages does not throw. */
+  /** A recorded state adds a user message before the deal details. */
   const params = {
     playerID: 3,
     gameID: 'g',
@@ -586,6 +586,7 @@ describe('getInitialMessages task determination', () => {
     const messages = await negotiator.getInitialMessages(params, input, {} as any);
 
     expect(input.activeProposal).toMatchObject({ messageID: 7 });
+    expect(messages.map(m => m.role)).toEqual(['system', 'system', 'user', 'user']);
     expect(content(messages)).toContain('Deal On The Table');
     // The upfront inspection is stashed for the propose-deal tool to resolve names against.
     expect(input.upfrontInspection).toBeDefined();
@@ -825,10 +826,11 @@ describe('getInitialMessages task determination', () => {
       const contextMessages = buildGameContextMessages(params);
       const directions = recordsDirections(fake.asContext());
 
-      const boundary = plain.findIndex((m) => m.role !== 'system');
-
       expect(messages.filter((m) => m.content === directions)).toHaveLength(1);
-      expect(plain.slice(0, boundary)).toEqual(contextMessages.slice(0, boundary));
+      expect(plain[0]).toEqual(contextMessages[0]);
+      expect(plain.map(m => m.role)).toEqual(['system', 'system', 'user', 'user']);
+      expect(plain[1].content).toContain(params.metadata.YouAre.Leader);
+      expect(plain[2]).toEqual(contextMessages[1]);
       // The directions lead, ahead of the game-context system messages; nothing else moves.
       expect(messages).toEqual([{ role: 'system', content: directions, providerOptions: cacheBreakpoint }, ...plain]);
     });

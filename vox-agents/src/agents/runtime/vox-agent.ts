@@ -443,7 +443,8 @@ export abstract class VoxAgent<TParameters extends AgentParameters, TInput = unk
 
   /**
    * Gets the initial messages to include in the conversation.
-   * These messages will be added after the system prompt.
+   * These messages follow the system prompt. Keep all system messages together at the
+   * start, before any user, assistant or tool messages.
    *
    * @param parameters - The execution parameters
    * @param input - The input passed to the agent

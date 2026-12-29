@@ -229,9 +229,8 @@ export class Diplomat extends LiveEnvoy {
   }
 
   /**
-   * The diplomat's normal-mode nudge, concatenated onto the always-last hint: gather and relay
-   * intelligence, and speak through send-message. When a deal is OPEN, the on-the-table block (which
-   * lands right before this hint, see getExtraContext) states the action for that state directly.
+   * Name the tools for speaking and proposing deals in the opening hint. The deal block
+   * after the conversation gives the specific action for an open proposal.
    */
   protected override getDefaultAddon(): string {
     return "When you need to speak directly to the counterpart, use the `send-message` tool. When you need to propose a deal, use the `call-negotiator` tool.";

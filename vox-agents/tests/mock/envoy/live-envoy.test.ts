@@ -4,13 +4,11 @@
  * hazard of importing the abstract module directly). LiveEnvoy's lifecycle hooks are public
  * or protected; we reach them through a loosely-typed handle (as in diplomat-prompts.test.ts).
  *
- * Covered: getInitialMessages (shared game context, hint append, file-mode records directions),
+ * Covered: getInitialMessages (shared game context, hint placement, file-mode records directions),
  * getRunTools (full tool list, plus bash with files on), and getExtraTools (exposes get-briefing).
- * Identity/context derive from the typed
- * parameters; buildGameContextMessages requires a seeded game state near parameters.turn.
  */
 
-import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { agentRegistry } from '../../../src/agents/runtime/agent-registry.js';
 import type { EnvoyThread, MessageWithMetadata } from '../../../src/types/index.js';
 import { speakerLabel } from '../../../src/diplomacy/transcript/transcript-utils.js';
@@ -47,10 +45,7 @@ function textMessage(content: string): MessageWithMetadata {
   return { message: { role: 'user', content }, metadata: { datetime: new Date(0), turn: 5 } };
 }
 
-/**
- * Parameters with a seeded game state near turn 5, so buildGameContextMessages (used by the
- * shared game context) has a state to render and does not throw.
- */
+/** Supply a recorded state at turn 5 unless the test overrides it. */
 function liveParams(overrides: Record<string, unknown> = {}) {
   return {
     playerID: 3,
@@ -69,7 +64,7 @@ function liveParams(overrides: Record<string, unknown> = {}) {
 }
 
 describe('LiveEnvoy.getInitialMessages', () => {
-  it('uses the shared game context and appends the hint', async () => {
+  it('keeps the spokesperson hint ahead of the game state and chat', async () => {
     const params = liveParams();
     const input = thread({ messages: [textMessage('What are your intentions?')] });
     const ctx = createFakeVoxContext().asContext();
@@ -80,16 +75,10 @@ describe('LiveEnvoy.getInitialMessages', () => {
     const expectedContext = buildGameContextMessages(params as any)[0];
     expect(messages[0]).toEqual(expectedContext);
 
-    // Normal mode appends the hint (anchors on identity/audience/turn) followed by the
-    // agent's default add-on as the last message — delivered as a system (operator) message.
-    const last = messages[messages.length - 1];
-    expect(last.role).toBe('system');
-    expect(last.content.startsWith(spokesperson.getHint(params, input))).toBe(true);
-    expect(last.content).toContain(spokesperson.getDefaultAddon(params, input));
-
-    // The audience text turn is preserved between context and hint.
-    const joined = messages.map((m: any) => (typeof m.content === 'string' ? m.content : '')).join('\n');
-    expect(joined).toContain('What are your intentions?');
+    expect(messages.map((m: any) => m.role)).toEqual(['system', 'system', 'user', 'user']);
+    expect(messages[1].content).toContain(spokesperson.getHint(params, input));
+    expect(messages[1].content).toContain(spokesperson.getDefaultAddon(params, input));
+    expect(messages.at(-1).content).toContain('What are your intentions?');
   });
 });
 
@@ -156,6 +145,29 @@ describe('LiveEnvoy.getInitialMessages file mode', () => {
   });
   afterEach(() => temp.dispose());
 
+  it('keeps the diplomat hint and notes before chat and an open deal without a recorded state', async () => {
+    temp.store.commit({ kind: 'notes', turn: 5, author: 'diplomat', changes: [
+      { path: 'game/trade.md', type: 'file', content: 'Trade plans' },
+    ] });
+    const ctx = enableFileMode(createFakeVoxContext(), temp.store, undefined, { game: 'read' }).asContext();
+    const diplomat = agentRegistry.get('diplomat') as any;
+    const params = liveParams({ gameStates: {}, liveTurn: 6 });
+    const input = thread({ messages: [textMessage('Trade?')] });
+    const turn = vi.spyOn(diplomat, 'readTurnContext').mockResolvedValue({
+      deal: { text: 'Trade proposal', openProposalID: 7 },
+    });
+    try {
+      const messages = await diplomat.getInitialMessages(params, input, ctx);
+      expect(messages.map((m: any) => m.role)).toEqual(['system', 'system', 'system', 'system', 'user', 'user']);
+      expect(messages[2].content).toContain(diplomat.getHint(params, input));
+      expect(messages[3].content).toContain('game/trade.md');
+      expect(messages[4].content).toContain('Trade?');
+      expect(messages[5].content).toBe('Trade proposal');
+    } finally {
+      turn.mockRestore();
+    }
+  });
+
   /** A thread with one settled past row (store id 1) and one ongoing question. */
   function chat(): EnvoyThread {
     return thread({
@@ -183,15 +195,12 @@ describe('LiveEnvoy.getInitialMessages file mode', () => {
   it('adds the directions once, as the first system message ahead of the game context', async () => {
     const { plain, messages, directions } = await both();
     const contextMessages = buildGameContextMessages(liveParams() as any);
-    const boundary = plain.findIndex((m: any) => m.role !== 'system');
 
     expect(messages.filter((m: any) => m.content === directions)).toHaveLength(1);
     expect(messages[0]).toEqual({ role: 'system', content: directions, providerOptions: cacheBreakpoint });
-    // Everything else rides along unchanged: the game context with its breakpoint, the game state,
-    // the compiled past block and its anchor, the ongoing rows, then the always-last hint.
     expect(messages.slice(1)).toEqual(plain);
-    expect(messages.slice(1, 1 + boundary)).toEqual(contextMessages.slice(0, boundary));
-    expect(messages[messages.length - 1].role).toBe('system');
+    expect(messages[1]).toEqual(contextMessages[0]);
+    expect(messages.map(m => m.role)).toEqual(['system', 'system', 'system', 'user', 'user', 'user']);
     // The directions carry a breakpoint of their own, and the request stays within the ceiling.
     expect(countCacheBreakpoints(messages)).toBe(countCacheBreakpoints(plain) + 1);
     expect(countCacheBreakpoints(messages)).toBeLessThanOrEqual(MAX_CACHE_BREAKPOINTS);

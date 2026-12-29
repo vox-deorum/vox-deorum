@@ -227,13 +227,13 @@ export class Negotiator extends VoxAgent<StrategistParameters, NegotiatorInput, 
           "(options unavailable)")
     );
 
-    const messages = buildGameContextMessages(parameters);
+    const hint = `You are the negotiator for ${civName}, serving ${leader}. Once you are confidence in your decision, use exactly *one* tool in the provided format to ${(input.activeProposal ? "negotiate" : "propose")} ${civName}'s diplomatic deals and terms.`;
+    const messages = buildGameContextMessages(parameters, hint);
     insertRecordsDirections(messages, context);
     return [
       ...messages,
       ...(background.text ? [{ role: "user" as const, content: background.text }] : []),
       { role: "user", content: sections.join("\n\n") },
-      { role: "system", content: `You are the negotiator for ${civName}, serving ${leader}. Once you are confidence in your decision, use exactly *one* tool in the provided format to ${(input.activeProposal ? "negotiate" : "propose")} ${civName}'s diplomatic deals and terms.` },
     ];
   }
 

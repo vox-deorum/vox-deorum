@@ -9,6 +9,7 @@ import type { Model, EnvoyThread } from "../types/index.js";
 import { audienceID, identityOf } from "../diplomacy/transcript/transcript-utils.js";
 import { reportCategories, type ReportCategory } from "../knowledge/events/event-filters.js";
 import { isFailedToolResult } from "../agents/tools/mcp-tools.js";
+import { isRecord } from "../utils/guards.js";
 import type { PreparedAgentState } from "../agents/runtime/vox-agent.js";
 import type { ExecuteTokenOutput } from "../agents/runtime/vox-run.js";
 import { Analyst, AnalystInput, AnalystReport } from "./analyst.js";
@@ -24,9 +25,11 @@ const historyTurns = 30;
  * Drop events already listed for an earlier player, so an event shared by the source and a subject
  * appears once. Turns left without events are removed; `seen` carries the keys across players.
  */
-function dropSeenEvents(events: Record<string, unknown[]>, seen: Set<string>): Record<string, unknown[]> {
+function dropSeenEvents(events: Record<string, unknown>, seen: Set<string>): Record<string, unknown[]> {
   const kept: Record<string, unknown[]> = {};
   for (const [turn, list] of Object.entries(events)) {
+    // The MCP wrapper also attaches rendering metadata such as _markdownConfig.
+    if (!Array.isArray(list)) continue;
     const fresh = list.filter(event => {
       const key = `${turn}:${JSON.stringify(event)}`;
       if (seen.has(key)) return false;
@@ -182,9 +185,9 @@ export class DiplomaticAnalyst extends Analyst {
     const seen = new Set<string>();
     const history = playerIDs.map((playerID, index) => {
       const events = results[index];
-      return isFailedToolResult(events) || !events || typeof events !== "object"
+      return isFailedToolResult(events) || !isRecord(events)
         ? { PlayerID: playerID, status: "unavailable" }
-        : { PlayerID: playerID, status: "available", events: dropSeenEvents(events as Record<string, unknown[]>, seen) };
+        : { PlayerID: playerID, status: "available", events: dropSeenEvents(events, seen) };
     });
     const reportMessage = {
       role: "user" as const,

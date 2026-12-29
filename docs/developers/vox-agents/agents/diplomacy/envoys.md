@@ -45,7 +45,7 @@ Live envoys never greet first. An empty live chat shows a fixed greeting line in
 - **Its own run.** Each chat message has a separate [run](../../framework/runs.md) and uses `get-report-context` to verify the connection and establish its starting recorded turn, even if no turn notification has reached the seat. Ordinary report and diplomatic history calls read the latest safe recorded data.
 - **Opening context.** The civilization's identity, the players it knows, and its current strategy.
 - **Briefings on demand.** A `get-briefing` tool fetches fresh military, economic, or diplomatic [briefings](../strategists/support-agents.md#briefers) instead of carrying the whole game state.
-- **A hint.** Each subclass supplies `getHint()`, a standing reminder of who it is and who it is talking to.
+- **A hint.** The opening system messages identify the envoy, its audience, and the live turn before the game reports and chat.
 - **Retry reply.** A run that neither speaks nor closes the conversation sends a shared retry line, in observer chats and diplomacy.
 - An observer chat cannot name the voiced civilization itself as the caller.
 

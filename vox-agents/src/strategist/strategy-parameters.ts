@@ -433,32 +433,34 @@ export function getGameState(
 }
 
 /**
- * Builds the shared game context system message: situation, civilization identity,
- * visible players, and current strategies. Used by LiveEnvoy and Analyst subclasses
- * so both have the same baseline information access.
+ * Keep the shared situation and identity cacheable, then add any agent hint to the
+ * system messages before the first user message, even when a game state is available.
  * @param parameters - The strategy parameters containing metadata and game states
- * @returns A single system message with the assembled game context
+ * @param hint - Instructions specific to this conversation or deal
  */
-export function buildGameContextMessages(parameters: StrategistParameters): ModelMessage[] {
+export function buildGameContextMessages(parameters: StrategistParameters, hint?: string): ModelMessage[] {
   const state = getGameState(parameters, parameters.turn);
   const { YouAre, ...SituationData } = parameters.metadata || {};
   const { Options: _Options, ...Strategy } = state?.options || {};
 
-  return [{
-      role: "system",
-      content: [
-        renderSection("situation", SituationData),
-        renderSection("civilization", YouAre),
-      ].join("\n\n").trim(),
-      providerOptions: { ...cacheBreakpoint }
-    }, ...(state ? [{
-      role: "user",
-      content: [
-        renderSection("victory", state.victory),
-        renderSection("players", state.players),
-        renderSection("strategies", Strategy, { description: "Strategies: existing strategic decisions from your leader." }),
-      ].join("\n\n").trim()
-  } as ModelMessage] : [])];
+  const messages: ModelMessage[] = [{
+    role: "system",
+    content: [
+      renderSection("situation", SituationData),
+      renderSection("civilization", YouAre),
+    ].join("\n\n").trim(),
+    providerOptions: { ...cacheBreakpoint }
+  }];
+  if (hint) messages.push({ role: "system", content: hint });
+  if (state) messages.push({
+    role: "user",
+    content: [
+      renderSection("victory", state.victory),
+      renderSection("players", state.players),
+      renderSection("strategies", Strategy, { description: "Strategies: existing strategic decisions from your leader." }),
+    ].join("\n\n").trim()
+  });
+  return messages;
 }
 
 /**

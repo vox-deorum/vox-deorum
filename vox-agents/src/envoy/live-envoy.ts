@@ -25,7 +25,7 @@ const logger = createLogger("live-envoy");
 /**
  * Agent-specific context a live envoy layers around the chat record. `preamble`
  * messages sit BEFORE the chat record (grounding the transcript); `postscript` messages sit AFTER it
- * but before the always-last hint; `dealRenderer` expands deal transcript rows inline within the chat
+ * and `dealRenderer` expands deal transcript rows inline within the chat
  * record (or is omitted to leave their stored one-line Content). All fields are optional; base live
  * envoys supply none. Returned as a unit so a subclass can derive them from a single, consistent
  * reduction instead of recomputing the same fact from divergent sources.
@@ -71,10 +71,8 @@ export abstract class LiveEnvoy extends Envoy<StrategistParameters> {
   public override maxSteps: number = 10;
 
   /**
-   * Orchestrates initial messages. The always-present hint anchors identity, audience and turn, and
-   * is ALWAYS the final message for a live envoy, the last thing the model reads before it acts,
-   * followed by the agent's default nudge. The agent's grounding brackets the conversation and its
-   * deal rows render inline, both assembled together by {@link getExtraContext}.
+   * Put identity, audience and turn in the opening system messages. The agent's grounding
+   * brackets the conversation and its deal rows render inline, both from {@link getExtraContext}.
    */
   public async getInitialMessages(
     parameters: StrategistParameters,
@@ -89,9 +87,7 @@ export abstract class LiveEnvoy extends Envoy<StrategistParameters> {
     // brings this assemble to the ceiling of four.
     insertRecordsDirections(messages, context);
 
-    // Layer the agent's grounding around the chat record (see {@link LiveEnvoyContext}
-    // for the bracket ordering and rationale) — `preamble` before it, `dealRenderer` inline within
-    // it, `postscript` after it but still before the always-last hint.
+    // Build the background and deal details from the same conversation snapshot.
     const extra = await this.getExtraContext(parameters, input, context);
     if (extra.preamble?.length) messages.push(...extra.preamble);
 
@@ -110,10 +106,6 @@ export abstract class LiveEnvoy extends Envoy<StrategistParameters> {
     markBreakpointOnLast(ongoingMessages); // rides the last ongoing row; no-op when there are none
     messages.push(...ongoingMessages);
     if (extra.postscript?.length) messages.push(...extra.postscript);
-    messages.push({
-      role: "system",
-      content: `${this.getHint(parameters, input)} ${this.getDefaultAddon(parameters, input)}`.trim()
-    });
 
     // The Anthropic prompt cache rejects a request carrying more than MAX_CACHE_BREAKPOINTS
     // cache-control anchors. This assemble sets up to four (records directions in file mode, game
@@ -238,8 +230,9 @@ export abstract class LiveEnvoy extends Envoy<StrategistParameters> {
    * Returns the game context messages: civilization identity, players, and strategies.
    * Briefings are fetched on-demand via the get-briefing tool rather than injected here.
    */
-  protected getContextMessages(parameters: StrategistParameters, _input: EnvoyThread): ModelMessage[] {
-    return buildGameContextMessages(parameters);
+  protected getContextMessages(parameters: StrategistParameters, input: EnvoyThread): ModelMessage[] {
+    const hint = `${this.getHint(parameters, input)} ${this.getDefaultAddon(parameters, input)}`.trim();
+    return buildGameContextMessages(parameters, hint);
   }
 
   /**

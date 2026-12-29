@@ -108,8 +108,7 @@ export function formatDealContext(
 
   const blocks = [ledger];
   if (reduction.status === "open") {
-    // This block lands right before the always-last turn hint, and the author is known here — so
-    // state the open-deal ask directly instead of leaving the model an if-else.
+    // The proposal's author determines which action to request after the conversation.
     blocks.push(
       ownAuthored
         ? "Your proposal awaits the counterpart's reply. Call the negotiator again only if their response makes you want to revise or retract it."

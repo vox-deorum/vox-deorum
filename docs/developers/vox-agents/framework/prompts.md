@@ -27,6 +27,8 @@ The prepared prompt is reused across steps. Later history can be changed by [com
 
 For a native tool-calling model, the request contains the run's tool schemas, agent instructions, opening context, previous exchanges, any rescue message, and the closing reminder. Middleware adapts that request for the provider. [Prompt mode](../models/middleware.md#prompt-mode-tool-calling) moves the tool protocol into text.
 
+Keep all system messages together at the start of the request. For example, a diplomat's identity hint comes before the game reports and chat. This lets the step loop append a user reminder without putting a user message directly after a mid-conversation system message, which Anthropic rejects.
+
 The closing reminder comes after any empty-reply rescue. It asks for independent calls together and, on continuation steps, asks the model to finish through its completion tools. A finishing call ends the run, so information gathering belongs on earlier steps. When bash is available and a workspace folder is writable, the reminder allows notes to be written in the finishing response, including on the first step.
 
 ## File mode

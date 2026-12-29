@@ -55,7 +55,7 @@ The diplomat files the content, the context, and its memo. It may also name the 
 
 ### 2. Evidence
 
-The analyst inherits the diplomat's verified connection, even when running detached. It reads the latest available diplomatic history with the source and each subject, starting 30 turns before the message's recorded turn, from the receiving civilization's perspective. An event involving several of them is listed once. History that cannot be read is marked unavailable.
+The analyst inherits the diplomat's verified connection, even when running detached. It reads the latest available diplomatic history with the source and each subject, starting 30 turns before the message's recorded turn, from the receiving civilization's perspective. It reads only the event lists for each turn, skips rendering metadata, and lists shared events once. History that cannot be read is marked unavailable.
 
 ### 3. One evaluation
 

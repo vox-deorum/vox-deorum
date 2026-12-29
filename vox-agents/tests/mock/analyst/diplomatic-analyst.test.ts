@@ -38,7 +38,7 @@ function setup() {
   fake.setBaseParameters(parameters);
   const context = fake.asContext();
   const evaluate = vi.fn().mockResolvedValue(evaluation());
-  const callTool = vi.fn(async (name: string, _args?: unknown, _parameters?: unknown) =>
+  const callTool = vi.fn(async (name: string, _args?: unknown, _parameters?: unknown): Promise<unknown> =>
     name === 'get-diplomatic-events' ? { '4': ['recent event'] } : { Success: true });
   Object.assign(context, { evaluate, callTool, currentSignal: () => new AbortController().signal });
   return { context, evaluate, callTool, parameters };
@@ -128,8 +128,12 @@ describe('DiplomaticAnalyst evaluation', () => {
     }, parameters);
   });
 
-  it('should list an event shared by the source and a subject only once', async () => {
-    const { context, parameters } = setup();
+  it('should ignore rendering metadata and list a shared event only once', async () => {
+    const { context, parameters, callTool } = setup();
+    callTool.mockResolvedValue({
+      '4': ['recent event'],
+      _markdownConfig: { configs: [{ format: 'Turn {key}' }] },
+    });
     const messages = await analyst.getInitialMessages(parameters, input, context);
     expect(JSON.parse(messages.at(-1).content).diplomaticHistory).toEqual([
       { PlayerID: 1, status: 'available', events: { '4': ['recent event'] } },
@@ -147,7 +151,7 @@ describe('DiplomaticAnalyst evaluation', () => {
 
   it('should mark missing history as unavailable', async () => {
     const { context, parameters, callTool } = setup();
-    callTool.mockResolvedValueOnce(undefined as any);
+    callTool.mockResolvedValueOnce(undefined);
     const messages = await analyst.getInitialMessages(parameters, input, context);
     expect(JSON.parse(messages.at(-1).content).diplomaticHistory[0]).toEqual({ PlayerID: 1, status: 'unavailable' });
   });
@@ -177,7 +181,7 @@ describe('DiplomaticAnalyst evaluation', () => {
 
     Object.assign(context, { currentSignal: () => new AbortController().signal });
     for (const failure of [undefined, null, { isError: true }, { Success: false }]) {
-      callTool.mockResolvedValueOnce(failure as any);
+      callTool.mockResolvedValueOnce(failure);
       await expect(analyst.executeEvaluation(parameters, input, context, { messages: [] }, {})).rejects.toThrow();
     }
   });
