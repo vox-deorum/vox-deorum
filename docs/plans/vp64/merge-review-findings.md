@@ -14,14 +14,14 @@ Findings come from reading code. None has been reproduced in a game. The one exc
 | --- | --- | --- | --- |
 | [1](#1-caused-by-this-merge) | This merge | 8 (5 fixed) | 0 |
 | [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 0 |
-| [3a](#3a-new-in-this-pull) | VP64, new in this pull | 14 | 13 |
-| [3b](#3b-older-vp64-code) | VP64, older code | 8 | 8 |
+| [3a](#3a-new-in-this-pull) | VP64, new in this pull | 14 | 0 |
+| [3b](#3b-older-vp64-code) | VP64, older code | 8 | 0 |
 | [4](#4-vox-populi-vp32) | Vox Populi itself (VP32) | 6 | 5 |
 
 The decisions that matter most to VD:
 
 1. **V1:** a tie between two cities at the same distance goes to the wrong owner, which can change the AI's tactical zones along borders.
-2. **O2:** a timing bug in VP64's unit drawing could crash the desktop game. It should be very rare, but it is the most serious VP64 finding to report.
+2. **O2:** a timing bug in VP64's unit drawing could crash the desktop game. It should be very rare, but it is the most serious VP64 finding. Reported as [#129](https://github.com/VoxPopuliTeam/VP64/issues/129).
 3. **V2 and V3:** the linked unit bugs belong to Vox Populi and are small to fix there.
 
 ## 1. Caused by this merge
@@ -153,26 +153,28 @@ Closed [PR #127](https://github.com/VoxPopuliTeam/VP64/pull/127) because VP64 [c
 
 ## 3. VP64
 
+**Decision (2026-12-29):** all open findings in this section were reported to VP64 as issues [#129](https://github.com/VoxPopuliTeam/VP64/issues/129) to [#134](https://github.com/VoxPopuliTeam/VP64/issues/134), after checking each one against VP64's own code at `702d8704c`. N9 was left out because it was already marked as is.
+
 Every commit in this section is by artemigkh. VP64 publishes its `64bit/` folder as large export commits, so blame can only show which export brought a line in.
 
 ### 3a. New in this pull
 
 | ID | Finding | Who notices | Commit | Fix size | Suggested | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| N1 | Switching the squad arrival setting back quickly is lost | Multiplayer squad users | `42a8b81cc`, 2026-12-19 | Small | Report to VP64 | Open |
-| N2 | A background report can outlive the proxy DLL | Desktop players, very rarely | `4b2f6ce03`, 2026-12-28 | Small | Report to VP64 | Open |
-| N3 | In hot seat, the game and the server disagree on held option changes | Hot seat players who edit the options file by hand | `4b2f6ce03` | Small | Report to VP64 | Open |
-| N4 | VP64's full installer build looks for three files in the wrong folder | VP64 release builders | `4b2f6ce03` | One line | Report to VP64 | Open |
-| N5 | The options writer can exceed its own 64 KB limit | Almost nobody | `4b2f6ce03` | Small | Leave | Open |
-| N6 | Two related values are read separately during a unit drawing switch | One wrong frame at most | `4b2f6ce03` | Small | Leave | Open |
-| N7 | Up to two system handles are lost for each reload of the proxy | Nobody | `4b2f6ce03` | Small | Leave | Open |
-| N8 | The game is told twice that bridges are available | Nobody | `7d07ab9c5`, 2026-12-18 | Small | Report to VP64 | Open |
+| N1 | Switching the squad arrival setting back quickly is lost | Multiplayer squad users | `42a8b81cc`, 2026-12-19 | Small | Report to VP64 | **Reported**, [#132](https://github.com/VoxPopuliTeam/VP64/issues/132) |
+| N2 | A background report can outlive the proxy DLL | Desktop players, very rarely | `4b2f6ce03`, 2026-12-28 | Small | Report to VP64 | **Reported**, [#131](https://github.com/VoxPopuliTeam/VP64/issues/131) |
+| N3 | In hot seat, the game and the server disagree on held option changes | Hot seat players who edit the options file by hand | `4b2f6ce03` | Small | Report to VP64 | **Reported**, [#131](https://github.com/VoxPopuliTeam/VP64/issues/131) |
+| N4 | VP64's full installer build looks for three files in the wrong folder | VP64 release builders | `4b2f6ce03` | One line | Report to VP64 | **Reported**, [#134](https://github.com/VoxPopuliTeam/VP64/issues/134) |
+| N5 | The options writer can exceed its own 64 KB limit | Almost nobody | `4b2f6ce03` | Small | Leave | **Reported**, [#131](https://github.com/VoxPopuliTeam/VP64/issues/131) |
+| N6 | Two related values are read separately during a unit drawing switch | One wrong frame at most | `4b2f6ce03` | Small | Leave | **Reported**, [#130](https://github.com/VoxPopuliTeam/VP64/issues/130) |
+| N7 | Up to two system handles are lost for each reload of the proxy | Nobody | `4b2f6ce03` | Small | Leave | **Reported**, [#131](https://github.com/VoxPopuliTeam/VP64/issues/131) |
+| N8 | The game is told twice that bridges are available | Nobody | `7d07ab9c5`, 2026-12-18 | Small | Report to VP64 | **Reported**, [#133](https://github.com/VoxPopuliTeam/VP64/issues/133) |
 | N9 | Unit supply may be out of date after a save goes through an older build | Almost nobody | `bef6b7b9a`, 2026-12-20 | Small | Leave | **Leave as is**, same reason as M1 |
-| N10 | A release check misreads builds named `No-Tag` | VP64 release builders | `4b2f6ce03` | One line | Leave | Open |
-| N11 | Three installer tests and one release check need files that were not published | Developers running them | `4b2f6ce03` | VP64 only | Report to VP64 | Open |
-| N12 | A release test passes when its fight log is missing | VP64 release builders | `4b2f6ce03` | Small | Leave | Open |
-| N13 | Release tools contain folders from one developer's PC | VP64 release builders | `4b2f6ce03` | VP64 only | Leave | Open |
-| N14 | The squad move preview can show the squad from before the last change | Squads players, for a moment; longer in multiplayer | `42a8b81cc` | Small | Report to VP64 with N1 | Open |
+| N10 | A release check misreads builds named `No-Tag` | VP64 release builders | `4b2f6ce03` | One line | Leave | **Reported**, [#134](https://github.com/VoxPopuliTeam/VP64/issues/134) |
+| N11 | Eight installer tests and one release check need files that were not published | Developers running them | `4b2f6ce03` | VP64 only | Report to VP64 | **Reported**, [#134](https://github.com/VoxPopuliTeam/VP64/issues/134) |
+| N12 | A release test passes when its fight log is missing | VP64 release builders | `4b2f6ce03` | Small | Leave | **Reported**, [#134](https://github.com/VoxPopuliTeam/VP64/issues/134) |
+| N13 | Release tools contain folders from one developer's PC | VP64 release builders | `4b2f6ce03` | VP64 only | Leave | **Reported**, [#134](https://github.com/VoxPopuliTeam/VP64/issues/134) |
+| N14 | The squad move preview can show the squad from before the last change | Squads players, for a moment; longer in multiplayer | `42a8b81cc` | Small | Report to VP64 with N1 | **Reported**, [#132](https://github.com/VoxPopuliTeam/VP64/issues/132) |
 
 - **N1.** A player changes "end of movement" from A to B and back to A before the network answers. `ChooseSquadEndMovementType` (`gamecore/CvUnit.cpp:16114`) compares with the old confirmed value A, sends nothing, and B stays. The next squad move sends the right value again.
 - **N2.** `UnitsRefusedStep` and `UnitsRefusedThread` (`64bit/proxy/src/proxy_ui_bridge_rt.cpp:693` and `:830`) start a thread without keeping the DLL loaded. The game could crash if live unit drawing fails and the player changes mods within about a second. The background save thread in the same proxy already does this correctly and is the pattern to copy.
@@ -183,7 +185,7 @@ Every commit in this section is by artemigkh. VP64 publishes its `64bit/` folder
 - **N9.** `RestoreUnitSupply` (`gamecore/CvPlayer.cpp:46087`) recognizes old numbers by comparing part of a time counter, which repeats every 512 steps. After saving in an older build, an old number is accepted if that part happens to match. It lasts until the next recount.
 - **N10 to N13.** VD uses none of these steps for its releases.
   - N10: `smoke_major_problem` (`64bit/tools/x64-dll/build_all.py:100`).
-  - N11: `test_rebuilt_proxy.py`, `test_vp_clone_explicit.py` and `test_vpfix_courthouse.py` in `64bit/tools/installer/tests/`, and `dllgate.py` in `64bit/tools/release/stages/`, which needs `series/dllgate-listed.tsv`.
+  - N11: `test_arm64.py`, `test_rebuilt_proxy.py`, `test_remember_folders.py`, `test_vp551.py`, `test_vp_clone_explicit.py`, `test_vp_dev_data.py`, `test_vpfix_courthouse.py` and `test_vpui.py` in `64bit/tools/installer/tests/`, and `dllgate.py` in `64bit/tools/release/stages/`, which needs `series/dllgate-listed.tsv`.
   - N12: `lost_fights` (`64bit/tools/release/stages/hi_journey.py:1147`).
   - N13: `proxytests.py` and `proxysuites.py` in the same `stages` folder.
 - **N14.** After a unit joins or leaves a squad, the interface shows the new squad at once (`GetSquadNumberShown`), and the move order uses it too. The preview (`DoSquadPlotAssignments`, `gamecore/CvUnit.cpp:15777`) still uses the confirmed squad. Example: create a squad and preview a move before the assignment comes back. The preview is empty, but the move itself works.
@@ -194,19 +196,19 @@ These were in VD before this merge. "First export" is `886cf218b`, 2026-11-27. O
 
 | ID | Finding | Who notices | Commit | Fix size | Suggested | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| O1 | The world picture can stop until the window is resized | Mainly Wine players | First export | Small | Report to VP64 | Open |
-| O2 | Two threads can use the same unit model lists at once | Desktop players, very rarely: a wrong frame or a crash | `3cecd3cd3`, 2026-12-01 | Small | Report to VP64 | Open |
-| O3 | Units can be drawn twice for one frame | Almost nobody | First export | Small | Leave | Open |
-| O5 | `run_server.py` can delete its own control script | Developers | First export | Small | Leave | Open |
-| O6 | The server can crash if its turn log cannot be opened | Almost nobody | First export | One line | Leave | Open |
-| O7 | The game speed is set twice | Nobody | First export | One line | Leave | Open |
-| O8 | `run_server.py` prints "not a failure" for a failed run that ended in victory | Developers | First export | One line | Leave | Open |
-| O9 | A system handle can be lost during quick resizes | Nobody | First export | Small | Leave | Open |
+| O1 | The world picture can stop until the window is resized | Mainly Wine players | First export | Small | Report to VP64 | **Reported**, [#130](https://github.com/VoxPopuliTeam/VP64/issues/130) |
+| O2 | Two threads can use the same unit model lists at once | Desktop players, very rarely: a wrong frame or a crash | `3cecd3cd3`, 2026-12-01 | Small | Report to VP64 | **Reported**, [#129](https://github.com/VoxPopuliTeam/VP64/issues/129) |
+| O3 | Units can be drawn twice for one frame | Almost nobody | First export | Small | Leave | **Reported**, [#130](https://github.com/VoxPopuliTeam/VP64/issues/130) |
+| O5 | `run_server.py` can delete its own input files | Developers | First export | Small | Leave | **Reported**, [#133](https://github.com/VoxPopuliTeam/VP64/issues/133) |
+| O6 | The server can crash if its turn log cannot be opened | Almost nobody | First export | One line | Leave | **Reported**, [#133](https://github.com/VoxPopuliTeam/VP64/issues/133) |
+| O7 | The game speed is set twice | Nobody | First export | One line | Leave | **Reported**, [#133](https://github.com/VoxPopuliTeam/VP64/issues/133) |
+| O8 | `run_server.py` prints "not a failure" for a failed run that ended in victory | Developers | First export | One line | Leave | **Reported**, [#133](https://github.com/VoxPopuliTeam/VP64/issues/133) |
+| O9 | A system handle can be lost during quick resizes | Nobody | First export | Small | Leave | **Reported**, [#130](https://github.com/VoxPopuliTeam/VP64/issues/130) |
 
 - **O1.** The server draws into shared textures that the desktop game reads. If opening one fails once, `ensureRing` (`64bit/shell/frame/ring_source.cpp:184`) does not ask again in **CPU sync** mode, where the two sides wait for each other without the graphics card. Windows normally uses the other mode, which does ask again.
 - **O2.** `64bit/shell/composite/unit_filter.cpp:4312` marks a background worker as free just before it signals that it finished. If the next job starts between the two, the old signal makes the drawing thread think that job is done too. It can then replace the lists the worker is still reading, which can corrupt memory. The worker is on by default, but the thread must be interrupted at exactly that point. Both steps need to share one lock or one state value; swapping them only moves the gap. **Report:** the chance is small, but the result can be a crash.
 - **O3.** The same file, near line 4962, checks a value and then clears it. This pull made the gap much shorter.
-- **O5.** This needs `--lua-probe` to point inside the `--run` folder, which the script empties (`64bit/server/run_server.py:401`). VD starts its headless games without this script.
+- **O5.** This needs `--lua-probe`, `--db` or `--loc-db` to point inside the `--run` folder, which the script empties (`64bit/server/run_server.py:401`). VD starts its headless games without this script.
 - **O6 to O9.** `srv_main.cpp:2092` and `:785`, `run_server.py:505`, and `64bit/shell/frame/ring_sink.cpp:587`. VD uses a new folder for every run, so O6 is very unlikely. The exit code in O8 is correct. In O9, one handle is lost each time a new size replaces the last one before the game has opened it.
 
 ## 4. Vox Populi (VP32)
