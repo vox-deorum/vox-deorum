@@ -131,6 +131,7 @@ local function run(settings, slots, saved)
   }
 
   local source = template
+    :gsub("{{KEEP_MODS_ACTIVE}}", "local function keepModsActive() end")
     :gsub("{{GAME_SETTINGS}}", function() return "{\n" .. settings .. common .. "}" end)
     :gsub("{{PLAYER_SLOTS}}", function() return slots end)
     :gsub("{{REQUIRED_MODS}}", "{}")

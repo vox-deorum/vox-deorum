@@ -3,6 +3,8 @@ local modActivated = -1
 
 print("LoadGame automation started!")
 
+{{KEEP_MODS_ACTIVE}}
+
 -- Access FrontEnd thread environment for direct API calls
 local function getFrontEndEnv()
   local G = debug.getregistry()._LOADED._G
@@ -122,7 +124,9 @@ Events.AfterModsActivate.Add(function()
     modActivating = os.time();
     Automation.SetEventFunction("EndFrame", onEndFrame);
     return
-  elseif (modActivated == -1) then
+  end
+  keepModsActive();
+  if (modActivated == -1) then
     print("Custom mods activated!");
     modActivated = os.time();
   end

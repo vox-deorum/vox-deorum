@@ -273,7 +273,8 @@ export class VoxCivilization {
   }
 
   /**
-   * Generates a Lua file from a template by replacing placeholders.
+   * Generates a Lua file from a template by replacing placeholders. Every template also gets the
+   * shared KeepModsActive.lua, which keeps the mods on when the player returns to the main menu.
    *
    * @private
    * @param templateName - Template filename in scripts/
@@ -290,7 +291,8 @@ export class VoxCivilization {
 
     try {
       let content = await readFile(templatePath, 'utf-8');
-      for (const [key, value] of Object.entries(replacements)) {
+      const keepModsActive = await readFile(join('scripts', 'KeepModsActive.lua'), 'utf-8');
+      for (const [key, value] of Object.entries({ KEEP_MODS_ACTIVE: keepModsActive, ...replacements })) {
         content = content.replace(`{{${key}}}`, () => value);
       }
       await writeFile(outputPath, content, 'utf-8');

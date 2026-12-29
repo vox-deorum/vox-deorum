@@ -769,6 +769,24 @@ describe('VoxCivilization new-game settings (mock tier)', () => {
     expect(lua).not.toContain('{{');
   });
 
+  it.each(['StartGame', 'LoadGame', 'LoadMods'])('puts the shared main menu protection into %s', async name => {
+    const { readFile } = await vi.importActual<typeof import('fs/promises')>('fs/promises');
+    const script = (file: string) => readFile(new URL(`../../../scripts/${file}`, import.meta.url), 'utf-8');
+    const [source, shared] = await Promise.all([script(`${name}.template.lua`), script('KeepModsActive.lua')]);
+    mReadFile.mockImplementation(async file => {
+      const path = String(file);
+      if (path.endsWith(`${name}.template.lua`)) return source;
+      if (path.endsWith('KeepModsActive.lua')) return shared;
+      return path === CONFIG_PATH ? configText : '';
+    });
+
+    await expect(civ.startGame(`${name}.lua`, false, undefined, name === 'StartGame' ? newGame(2) : undefined)).resolves.toBe(true);
+
+    const lua = String(mWriteFile.mock.calls.findLast(([file]) => String(file).endsWith(`${name}.temp.lua`))![1]);
+    expect(lua).toContain(shared);
+    expect(lua).not.toContain('{{');
+  });
+
   it('asks the generated Lua to set every seat with a game block, so a saved LastCiv cannot fill an unpicked seat', async () => {
     await civ.startGame('StartGame.lua', false, undefined, newGame(4, { civilizations: { 1: 'CIVILIZATION_ROME' } }));
 

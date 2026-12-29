@@ -63,6 +63,7 @@ const copied: { path: string; files?: RegExp; optional?: boolean }[] = [
   { path: 'vox-agents/scripts/StartGame.template.lua' },
   { path: 'vox-agents/scripts/LoadGame.template.lua' },
   { path: 'vox-agents/scripts/LoadMods.template.lua' },
+  { path: 'vox-agents/scripts/KeepModsActive.lua' },
   { path: 'docs/developers/vox-agents/newspaper/writing.md' },
   { path: 'scripts/maintenance/archive-raw.mjs' },
 ];

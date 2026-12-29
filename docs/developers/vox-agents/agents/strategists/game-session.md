@@ -474,6 +474,14 @@ The player's own launch settings are back in place by then, so a restarted game 
 | No fixed seeds, or all match | `experiment` is the config name, as usual. | Normal completion rules. |
 | Different from the fixed seeds | The session logs a warning and records `seedMismatch`. It writes `experiment` as `none`, so MCP archives the game under `archive/none`. | The cell is released as incomplete, even on victory. |
 
+### Leaving a game for the main menu
+
+Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **Start**, **Open Civ V**, **Load a game** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
+
+The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works.
+
+To check it in the game, open Civ V from Vox Deorum, leave a game for the main menu and look in `Lua.log` for `[VDProxy] skipped MainMenu reset`. A line with `[VDProxy] failed` names the problem.
+
 ## Following the player's games
 
 A game started from the dashboard follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a dashboard **Start**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.

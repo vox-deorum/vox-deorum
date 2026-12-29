@@ -73,6 +73,7 @@ export async function buildFixture(base: string): Promise<ExportSources> {
     'vox-agents/dist/portable/supervisor.js', 'vox-agents/dist/portable/validate.js',
     'vox-agents/prompts/a.md', 'vox-agents/cache/mcp-tools.json',
     'vox-agents/scripts/StartGame.template.lua', 'vox-agents/scripts/LoadGame.template.lua', 'vox-agents/scripts/LoadMods.template.lua',
+    'vox-agents/scripts/KeepModsActive.lua',
     'docs/developers/vox-agents/newspaper/writing.md', 'scripts/maintenance/archive-raw.mjs', 'scripts/linux/self-play.json']) {
     await put(join(repo, file));
   }
