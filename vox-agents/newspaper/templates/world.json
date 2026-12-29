@@ -306,40 +306,44 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The {{era}} Era ends across the known world",
+        "headline": "{{nextEra}} standards now universal among powers",
         "body": [
-          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
-        ]
+          "The entry of {{lastCivilizations}} into the {{nextEra}} Era removes the last remaining holdouts of {{era}} Era methodology. Engineers can now assume a global minimum of technical literacy when drafting international treaties or trade agreements. However, the speed of this final migration varies wildly between nations. The {{terms.civic.government}} must now calculate how to compete in a world where the most basic industrial advantages are now universal."
+        ],
+        "settled": true
       },
       {
         "id": "known-world-leaves-era-chronicle-report",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The {{era}} Era ends across the known world",
+        "headline": "The end of the {{era}} age",
         "body": [
-          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
-        ]
+          "With the progress of {{lastCivilizations}}, the world has officially left the {{era}} Era behind. Every known power now dwells within the {{nextEra}} Era or a later one. The scholars note that the world has grown wiser, yet further from its origins."
+        ],
+        "settled": true
       },
       {
         "id": "known-world-leaves-era-gazette-obituary",
         "voice": "gazette",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "The {{era}} Era ends across the known world",
+        "headline": "The Final Departure from the {{era}} Era",
         "body": [
-          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
-        ]
+          "We observe with a heavy heart that {{lastCivilizations}} have finally departed the {{era}} Era. For centuries, the wisdom and customs of that age defined the very spirit of civilization, providing a foundation of enduring order. Now, the sun sets on those old ways, leaving us only with the memories of a simpler world."
+        ],
+        "settled": true
       },
       {
         "id": "known-world-leaves-era-crier-notice",
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "The {{era}} Era ends across the known world",
+        "headline": "The Old Ways Fade",
         "body": [
-          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
-        ]
+          "Hear it, {{terms.civic.people}}! {{lastCivilizations}} have left the {{era}} behind! The old ways are gone, the new ways rise! We must step boldly into the {{nextEra}}!"
+        ],
+        "settled": true
       },
       {
         "id": "known-world-leaves-era-pamphlet-editorial",
@@ -363,30 +367,36 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{warCount|war|wars}} rage across the known world",
+        "headline": "{{belligerentCount}} major powers descend into war",
         "body": [
-          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
-        ]
+          "The same period has seen {{warCount}} wars break out, involving over half of the known major civilizations. While the {{terms.civic.government}} assesses our own security, the sheer volume of combatants increases the risk of accidental escalation. In a world where so many are fighting, neutrality may soon become a luxury that {{terms.civilization}} can no longer afford."
+        ],
+        "settled": true
       },
       {
         "id": "world-at-war-gazette-ledger",
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "{{warCount|war|wars}} rage across the known world",
+        "headline": "The State of International Peace",
         "body": [
-          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
-        ]
+          "Active Major Wars: {{warCount}}",
+          "Involved Powers: {{belligerentCount}}",
+          "Total Global Powers: {{majorCount}}",
+          "With more than half of the great civilizations engaged in strife, the era of diplomacy has given way to the sword."
+        ],
+        "settled": true
       },
       {
         "id": "world-at-war-chronicle-report",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{warCount|war|wars}} rage across the known world",
+        "headline": "The Great Slaughter of the Nations",
         "body": [
-          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
-        ]
+          "A contagion of war has spread, with {{belligerentCount}} civilizations now locked in {{warCount|a war|wars}}. More than half of the known world is consumed by fire and steel. The chronicles will remember this as the age when the world turned against itself."
+        ],
+        "settled": true
       },
       {
         "id": "world-at-war-pamphlet-editorial",
@@ -401,12 +411,13 @@
       {
         "id": "world-at-war-tabloid-report",
         "voice": "tabloid",
-        "stance": "populist",
+        "stance": "devout",
         "genre": "report",
-        "headline": "{{warCount|war|wars}} rage across the known world",
+        "headline": "MADNESS UNBOUND!",
         "body": [
-          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
-        ]
+          "{{warCount|war is|wars are}} currently erupting across the map, involving {{belligerentCount}} of our neighbors. It is a season of steel and fire. God help the families who have sons in the ranks."
+        ],
+        "settled": true
       }
     ]
   }
