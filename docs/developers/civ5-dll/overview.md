@@ -83,3 +83,4 @@ Version 1 requires the tag. Early VD development saves used a different version 
 4. **Building and deploying:** [building.md](building.md).
 5. **Contributing back upstream:** [upstream-contributions.md](upstream-contributions.md).
 6. **Rules that differ from Vox Populi:** [vp-differences.md](vp-differences.md).
+7. **Merging VP64 or VP32:** [merge-ownership.md](merge-ownership.md).

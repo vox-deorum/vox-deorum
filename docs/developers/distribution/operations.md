@@ -8,7 +8,7 @@ Script paths are relative to the repository root.
 
 ### Getting a working checkout
 
-Install Python 3.11+ and standard 22-civ VP 5.5.1 with VP64 0.1b9 and EUI first. Close Civilization V. For a bundled installation without build tools, use the [Windows installer](../../players/getting-started.md).
+Install Python 3.11+ and standard 22-civ VP 5.5.1 with VP64 0.1b10 and EUI first. Close Civilization V. For a bundled installation without build tools, use the [Windows installer](../../players/getting-started.md).
 
 #### `scripts/bootstrap.cmd`
 

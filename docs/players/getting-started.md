@@ -22,7 +22,7 @@ Then install:
 1. Download the installer from the [releases page](https://github.com/CIVITAS-John/vox-deorum/releases).
 2. Close Civilization V. Run the installer and confirm your Civilization V folder when asked. It sets up the mods and AI services for you.
 
-The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b9 patch. If you previously switched VP64 off, run `vp64helper.exe on` from `MODS\(1) Community Patch` before playing. If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
+The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b10 patch. If you previously switched VP64 off, run `vp64helper.exe on` from `MODS\(1) Community Patch` before playing. If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
 
 ## First launch
 
@@ -50,6 +50,8 @@ Right after installing, Vox Deorum needs a moment to read your game's maps and c
 ## Game options
 
 In **Advanced Setup**, **Vox Deorum Tactical Search** is on by default. It lets every AI civilization include aircraft in ground and naval plans, guard or raid trade routes, and send units to the battles it considers most important. Leaders' military preferences also shape their combat decisions. Turn the setting off for standard Vox Populi combat behavior. Saves made before the option existed load with it off.
+
+During a game, press **Esc** and choose **VP64 OPTIONS** to change the 64-bit patch's settings, such as its animation options. Each change is saved at once, and the screen says when it takes effect. Some settings are locked in network and hot seat games.
 
 ## Next steps
 

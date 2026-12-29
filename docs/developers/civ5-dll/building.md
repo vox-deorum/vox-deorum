@@ -75,11 +75,11 @@ Upgrade the gamecore and scorer together. For Wine, rebuild the proxy and native
 
 ## Live deployment
 
-Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
+Close the game and start with VP64 0.1b10 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
 
 For a copy installed by the VD installer, use `python -B scripts\packaging\prepare-vp64.py --deploy --debug` from the repository root. It updates the recorded helper hash so Windows can restore settings during an upgrade or uninstall. Direct `build_vd.cmd --deploy` replaces the helper without updating the record. If you already ran it, run the Python command before upgrading or uninstalling.
 
-Desktop builds support **Steam 4390913 and 26577625**. The server, renderer and x86 compositor use the same address tables. The [header generator](../../../civ5-dll/64bit/tools/exebuild/emit_header.py) reads 4390913 from the committed catalogue and 26577625 from the standard server in the verified VP64 0.1b9 installer. It checks the combined header against `VD_HEADER_SHA256`. When updating VP64, verify the stock server offsets and generated header against both Steam builds before changing that digest. Keep generated tables local.
+Desktop builds support **Steam 4390913 and 26577625**. The server, renderer and x86 compositor use the same address tables. The [header generator](../../../civ5-dll/64bit/tools/exebuild/emit_header.py) reads 4390913 from the committed catalogue and 26577625 from the standard server in the verified VP64 0.1b10 installer. It checks the combined header against `VD_HEADER_SHA256`. When updating VP64, verify the stock server offsets and generated header against both Steam builds before changing that digest. Keep generated tables local.
 
 `--deploy` checks `CivilizationV_DX11.exe` before building. A missing or incompatible EXE stops deployment. The stock installer supplies the proxy, helper, libraries and package defaults. Deployment installs the three binaries from `desktop/bin`, records the server and gamecore hashes in `VP64/manifest.json` and pairs the proxy with the new compositor in `shell_composite.sha256`.
 

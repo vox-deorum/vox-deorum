@@ -9,7 +9,7 @@ The [stack](../architecture.md) has five components: a C++ game DLL, a Civ V mod
 | Requirement | Why |
 | --- | --- |
 | **Windows 10 or 11** | Desktop play and live deployment in this guide. For portable headless play, see [Linux and WSL](linux.md). |
-| **Civilization V** with both expansions, standard 22-civ VP 5.5.1, VP64 0.1b9 and EUI | Required for live deployment and desktop play ([Operations](operations.md#getting-a-working-checkout)). |
+| **Civilization V** with both expansions, standard 22-civ VP 5.5.1, VP64 0.1b10 and EUI | Required for live deployment and desktop play ([Operations](operations.md#getting-a-working-checkout)). |
 | **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. |
 | **Git** | Cloning the repository and its submodules. |
 | **Python 3.11+** | Source installs, DLL builds and mod tools. |
@@ -39,7 +39,7 @@ From `civ5-dll`, run `.\build_vd.cmd` to build the Debug x64 gamecore and standa
 
 ## Installing into your game
 
-These commands write to an existing VP64 0.1b9 installation of standard 22-civ VP 5.5.1. Close Civilization V first.
+These commands write to an existing VP64 0.1b10 installation of standard 22-civ VP 5.5.1. Close Civilization V first.
 
 | Command | What it does | Needs, besides Git and Python 3.11+ |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Differences from Vox Populi
 
-This page lists where the Vox Deorum (VD) DLL deliberately plays by different rules than Vox Populi (VP) 5.5.1, the upstream it is merged from. Read it before merging a new upstream version, so a deliberate difference is kept and an accidental one is caught.
+This page lists where the Vox Deorum (VD) DLL deliberately plays by different rules than Vox Populi (VP) 5.5.1, the upstream it is merged from. Read it before merging a new upstream version, so a deliberate difference is kept and an accidental one is caught. [Who owns what in an upstream merge](merge-ownership.md) covers which files keep VD's version, and logs the VP64 changes VD has left out.
 
 Add a row whenever a change makes the game behave differently from VP for the same inputs: under Game rules when the difference is deliberate, and under Fixes waiting for upstream when VP has a bug. Remove a row when upstream adopts the VD behavior or VD returns to the VP rule. Additions that leave VP's rules alone, such as the bridge connection, Lua functions for the agents and recording hooks, belong in the [DLL overview](overview.md).
 

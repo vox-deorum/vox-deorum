@@ -1,6 +1,6 @@
 # Rebase Vox Deorum on VP64
 
-`civ5-dll` now uses [VP64](https://github.com/VoxPopuliTeam/VP64) as its base on `vox-deorum-vp64`. Use the [pinned upstream integration process](upstream-integration.md) to pull from either VP64 or merged [VP32](https://github.com/VoxPopuliTeam/Vox-Populi) history directly into VD. Each source has its own checkpoint; the integration preserves VD adaptations and newer gameplay already present. Keep our upstream submissions in VD until an incoming range accounts for them.
+`civ5-dll` now uses [VP64](https://github.com/VoxPopuliTeam/VP64) as its base on `vox-deorum-vp64`. Use the [pinned upstream integration process](upstream-integration.md) to pull from either VP64 or merged [VP32](https://github.com/VoxPopuliTeam/Vox-Populi) history directly into VD. The [findings from the 0.1b10 merge review](merge-review-findings.md) list what is still to decide, by who is responsible. Each source has its own checkpoint; the integration preserves VD adaptations and newer gameplay already present. Keep our upstream submissions in VD until an incoming range accounts for them.
 
 ```mermaid
 flowchart LR
