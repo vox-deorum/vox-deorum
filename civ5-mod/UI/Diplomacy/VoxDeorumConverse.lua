@@ -4,9 +4,10 @@
 -- LeaderHeadRoot context and drives Controls.ConverseButton and its debug twin
 -- Controls.ConverseMockButton (both declared in our LeaderHeadRoot.xml) directly
 -- -- no cross-context lookups. The buttons sit in the native action stack
--- (VoxDeorumDiploStack) beside Discuss/Trade/War and are shown together when the
--- leader on screen is a met, living, major civilization.
--- Clicking it keeps the animated leader scene up; the conversation panel
+-- (VoxDeorumDiploStack) beside Discuss/Trade/War. Converse is shown when the leader
+-- on screen is a met, living, major civilization. The debug twin also needs the
+-- game's debug flag (DebugPanel = 1 in Civ's config.ini).
+-- Clicking either keeps the animated leader scene up; the conversation panel
 -- overlays it as a higher-priority popup (the trade-screen pattern).
 
 include("VoxDeorumSeat")
@@ -25,12 +26,12 @@ local function canConverse(playerID)
 	return Teams[activePlayer:GetTeam()]:IsHasMet(otherPlayer:GetTeam())
 end
 
--- Toggle both launchers and reflow the native action stack around them. The two
--- buttons share one visibility rule: the sandbox opens the same conversation
--- surface, only against the offline mock drivers.
+-- Toggle the launchers and reflow the native action stack around them. The mock
+-- launcher follows Converse only while the game's debug flag is on, so players
+-- never see it.
 local function setConverseHidden(isHidden)
 	Controls.ConverseButton:SetHide(isHidden)
-	Controls.ConverseMockButton:SetHide(isHidden)
+	Controls.ConverseMockButton:SetHide(isHidden or not UI:DebugFlag())
 	Controls.VoxDeorumDiploStack:CalculateSize()
 	Controls.VoxDeorumDiploStack:ReprocessAnchoring()
 end

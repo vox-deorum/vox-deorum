@@ -93,6 +93,6 @@ To add a field, touch both files:
 
 ## The mock driver
 
-`UI/Diplomacy/VoxDeorumDiploPanelMock.lua` is an offline sandbox retained from the panel's first build stage. It is dormant until `LuaEvents.VoxDeorumUseMockDrivers(true)` selects it, which the leader screen's debug Converse button does. It cycles the panel through every phase on a timer with scripted rows, a word-by-word streamed reply, and a smoke notification, so the presentation can be exercised with no backend at all.
+`UI/Diplomacy/VoxDeorumDiploPanelMock.lua` is an offline sandbox retained from the panel's first build stage. It is dormant until `LuaEvents.VoxDeorumUseMockDrivers(true)` selects it, which the leader screen's **Converse (Mock)** button does. That button is hidden unless Civ's own debug flag is on: set `DebugPanel = 1` in the game's `config.ini` and restart the game. The mock cycles the panel through every phase on a timer with scripted rows, a word-by-word streamed reply, and a smoke notification, so the presentation can be exercised with no backend at all. Closing the panel does not leave the sandbox. Click **Converse** to return to the live conversation.
 
 While the mock owns the panel, six otherwise hidden buttons appear in the action stack: Author, Incoming, Own, Unavailable, Coop War, and Error. Each opens the deal screen's mock scenario of that name for the panel's current counterpart. These controls are mock-only and never appear in a live conversation.
