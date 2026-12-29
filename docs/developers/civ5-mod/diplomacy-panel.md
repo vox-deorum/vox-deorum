@@ -15,18 +15,26 @@ The panel then presents itself in one of three states, tracked in `m_presentatio
 
 | State | What it looks like |
 | --- | --- |
-| `leader` | Queued as a popup at `PopupPriority.LeaderTrade`, so the band renders over the live animated leaderhead scene. |
-| `static` | The dimmed full-screen fallback, used for pure observers, the mock sandbox, and when no leader scene is up. |
+| `leader` | Queued as a popup at `PopupPriority.LeaderTrade`, so the panel renders over the live animated leaderhead scene. |
+| `static` | The same panel over the map, used when that leader's scene is not up, as for pure observers and failed attempts to raise it. |
 | `pending` | A transient state after a notification open. The panel asks the engine to raise the leaderhead (`DoBeginDiploWithHuman`) and waits a few seconds for the matching `AILeaderMessage`, falling back to `static` on failure or timeout. |
 
+In both `leader` and `static`, the conversation is an opaque, full-height panel, 700 wide, docked to one side of the screen. The action buttons take the opposite bottom corner. The full-screen `MainGrid` behind them consumes the mouse, so the map cannot be clicked while the panel is open.
+
 The panel steps aside politely: it demotes to `static` if a different leader takes the scene, and again when the deal screen mounts over it.
+
+## Which side it docks on
+
+Leaders stand in different places in their scenes, so the side depends on the counterpart's leader. `dockSide` looks up the leader type in `RIGHT_DOCK_LEADERS`, a table near the top of `VoxDeorumDiploPanel.lua`. A listed leader gets the panel on the right. Every other leader, including modded ones, gets it on the left. For example, Alexander is listed because he stands on the left of his scene.
+
+To move a leader to the right, add its `Leaders.Type` to the table, such as `LEADER_ALEXANDER = true`. Remove the entry to move it back. The side never changes during a conversation, even when the panel moves between `leader` and `static`.
 
 ## Files
 
 | File | Role |
 | --- | --- |
 | `UI/Diplomacy/VoxDeorumDiploPanel.lua` | Presentation, transcript state, and the `VoxDeorumDiploUI` surface every driver talks to. |
-| `UI/Diplomacy/VoxDeorumDiploPanel.xml` | Layout: the row instances and the docked band. |
+| `UI/Diplomacy/VoxDeorumDiploPanel.xml` | Layout: the row instances and the side panel. |
 | `UI/Diplomacy/VoxDeorumDiploTransport.lua` | The live driver. Carries real traffic to and from the bridge. |
 | `UI/Diplomacy/VoxDeorumDiploPanelMock.lua` | The offline sandbox driver. |
 | `UI/Diplomacy/VoxDeorumConverse.lua` | The leader-screen launcher, included by the `LeaderHeadRoot` override. |
@@ -42,13 +50,13 @@ Both the transport and the mock register themselves by name (`real` and `mock`) 
 
 **Transcript rows.** `m_rows` is the append-ordered list of durable rows, deduplicated by `ID` through `m_rowByID`. Each row carries at least `ID`, `Turn`, `SpeakerID`, `MessageType`, `Content`, and an optional `Payload`. `buildRowInstance` builds one bubble per row plus a turn separator when the turn changes, and skips two kinds of row entirely: hidden trigger tokens (content wrapped in triple braces) and deal outcome rows, which belong inside the card they answer.
 
-**Proposal cards.** `deriveActiveProposal` and `deriveProposalOutcomes` port the reducers used by the Web transcript viewer. Every `deal-proposal` and `deal-counter` row keeps its own outcome, derived from the `deal-accept`, `deal-reject`, and `deal-enacted` rows that name it, so a proposal that was accepted still says so after a later proposal supersedes it. The card shows a status line (open, accepted, rejected, enacted, superseded), two columns of terms built by `dealColumns`, and the answering side's own words folded in as an outcome line. A card is clickable only when it is the newest unanswered proposal, nothing is pending on it, the seat still matches, and input is not locked. Clicking one opens the [deal screen](deal-screen.md) in `incoming` or `own` mode.
+**Proposal cards.** `deriveActiveProposal` and `deriveProposalOutcomes` port the reducers used by the Web transcript viewer. Every `deal-proposal` and `deal-counter` row keeps its own outcome, derived from the `deal-accept`, `deal-reject`, and `deal-enacted` rows that name it, so a proposal that was accepted still says so after a later proposal supersedes it. The card shows the proposal's message, two columns of terms built by `dealColumns`, the answering side's own words as an outcome line, and a status row (open, accepted, rejected, enacted, superseded). The card is clickable, with a visible Review button, only when it is the newest unanswered proposal, nothing is pending on it, the seat still matches, and input is not locked. Clicking the card or its button opens the [deal screen](deal-screen.md) in `incoming` or `own` mode.
 
 **Conversation phase.** `m_phase` drives the transcript tail and input row: `loading`, `no-envoy`, `normal`, `sending`, `thinking`, `streaming`, `deal-pending`, `ack-timeout`, and `reply-timeout`. A separate check, `isClosedThisTurn`, locks input after a `close` row for the current turn. Three pooled tail instances render the optimistic outgoing bubble, the streaming reply, and a status line.
 
 When the leader has no session assignment, the bridge answers the open request with `VoxDeorumDiploBegin` carrying `hasEnvoy: false` and `unassigned: true`. In this `no-envoy` state, `refreshInput` shows a placeholder inside the input frame and disables Send and Propose Deal. A configured leader missing a live context still gets an error status. Other input locks replace the box and Send with a reason row. Timeouts add Retry.
 
-**Counterpart and seat.** `m_counterpartID` is the other civ; `m_activePlayerID` is `VoxDeorumSeat.EffectiveSeat()` captured at open, and `isBoundActorCurrent()` re-checks that the seat has not moved before offering any action. A pure observer sees its own side labelled as the observer and drawn with barbarian artwork, since it has no civ of its own.
+**Counterpart and seat.** `m_counterpartID` is the other civ; `m_activePlayerID` is `VoxDeorumSeat.EffectiveSeat()` captured at open, and `isBoundActorCurrent()` re-checks that the seat has not moved before offering any action. A pure observer's own side is drawn with barbarian artwork, since it has no civ of its own.
 
 **Other surfaces.** The panel also tracks diplomacy notifications in both directions so it can dismiss a pair's notifications when that conversation opens, and offers a War button that mirrors `LeaderHeadRoot`'s own gating. Declaring war hands off to the native `BUTTONPOPUP_DECLAREWARMOVE` popup, which carries the consequence dossier an inline confirmation could not. The outcome comes back through `Events.WarStateChanged`.
 
@@ -68,18 +76,19 @@ Because the engine stops ticking the game core while the leaderhead scene is up,
 
 ## The XML side
 
-`VoxDeorumDiploPanel.xml` holds three reusable instances and the docked band itself:
+`VoxDeorumDiploPanel.xml` holds three reusable instances, one hidden measuring label and the panel itself:
 
-- `TurnInstance`, the turn and year separator pill.
-- `MessageInstance`, one bubble: left and right text labels, the two head frames and civ icons, the deal-card labels (`TheyHeader`, `YouHeader`, `TheyGive`, `YouGive`, `DealDivider`), an `Outcome` line, and a `Pending` line.
-- `StatusInstance`, the single-line tail status row.
-- `MainGrid` and `ContentColumn`, containing the header bar with both speakers and the Load Earlier button, the `TranscriptScroll` holding `TranscriptStack` and `TailStack`, the input frame with its Send button, the alternate `InputStatusSlot` with its reason label and Retry button, and the right-hand `ActionStack` with Goodbye, Propose Deal, War, and the six hidden mock buttons.
+- `TurnInstance`, the turn and year between two thin rules.
+- `MessageInstance`, one row: a portrait (`HeadFrame`) beside a bubble (`CardButton`, `Border`, `Bubble`) with one `Text` label. `sizeBubble` puts both on the right for the player's own messages. `Pending` is the "sending" line. Deal cards also show `Terms`, `Outcome` and `StatusRow` with its `ReviewButton`.
+- `StatusInstance`, the tail status row.
+- `MeasureLabel`, which is never shown and has no wrap width. `fitBubbleWidth` reads the natural width of a message from it, so a short message gets a narrow bubble. Its font must match the `Text` label.
+- `MainGrid`, containing `ContentColumn` (the panel) and `ActionStack` (Goodbye, Propose Deal, War, and the six hidden mock buttons). `ContentColumn` holds the header with the counterpart's portrait and name and the Load Earlier button, the `TranscriptScroll` with `TranscriptStack` and `TailStack`, and the footer. The footer shows either the input box with Send, or `InputStatusSlot` with its reason label and Retry button.
 
 To add a field, touch both files:
 
-1. Declare the control in the XML with an `ID`, inside the instance or the band where it belongs.
+1. Declare the control in the XML with an `ID`, inside the instance or the part of the panel where it belongs.
 2. Bind it in the Lua. Row content belongs in `bindStaticRow` for anything static and `refreshDealRow` for anything that depends on later rows. Gating and visibility belong in `refreshInput` or `refreshState`.
-3. Give it a size. The panel recomputes almost every dimension at runtime from the screen size in `layoutPanel`, and bubble heights are summed by hand in `sizeBubble` and `resizeDealBubble`, so a new control that adds height needs a line there or it will overlap its neighbour.
+3. Give it a size. Widths are fixed in the XML, and the few that the Lua needs are repeated as constants at the top of the panel, so change both together. `layoutPanel` sets only the side and the height. Bubble heights are summed by hand in `bindStaticRow` and `resizeDealBubble`, so a new control that adds height needs a line there or it will overlap its neighbour.
 4. Put user-facing text in `Text/VoxDeorum_Text.xml` under a `TXT_KEY_VD_DIPLO_*` key rather than inline English.
 
 ## The mock driver

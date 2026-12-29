@@ -361,6 +361,7 @@
 		<Row Tag="TXT_KEY_VD_DIPLO_RETRY"><Text>Retry</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_THEY_GIVE"><Text>THEY GIVE</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_YOU_GIVE"><Text>YOU GIVE</Text></Row>
+		<Row Tag="TXT_KEY_VD_DIPLO_REVIEW"><Text>Review</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_NOTHING"><Text>Nothing</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_LOADING"><Text>Loading conversation</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_LOADING_EARLIER"><Text>Loading earlier messages</Text></Row>
@@ -379,10 +380,9 @@
 		<Row Tag="TXT_KEY_VD_DIPLO_NOTIFICATION_SUMMARY"><Text>Diplomatic message</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_NOTIFICATION_MESSAGE"><Text>Your envoy has opened a correspondence. Click to return to the conversation.</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_SPEAKER_TITLE"><Text>{1_Leader} of {2_Civ}</Text></Row>
-		<Row Tag="TXT_KEY_VD_DIPLO_OBSERVER"><Text>Observer</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_UNKNOWN_LEADER"><Text>Unknown leader</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_UNKNOWN_CIV"><Text>Unknown civilization</Text></Row>
-		<Row Tag="TXT_KEY_VD_DIPLO_DEAL_PREFIX"><Text>{1_Status} deal:</Text></Row>
+		<Row Tag="TXT_KEY_VD_DIPLO_DEAL_STATUS"><Text>{1_Status} deal</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_STATUS_OPEN"><Text>Proposed</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_STATUS_SUPERSEDED"><Text>Expired</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_STATUS_ACCEPTED"><Text>Accepted</Text></Row>

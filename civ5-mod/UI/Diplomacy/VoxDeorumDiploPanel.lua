@@ -6,8 +6,40 @@ include("IconSupport")
 include("VoxDeorumSeat")
 include("VoxDeorumDealUtils")
 
-local RESERVED_RIGHT = 264
-local OUTER_GUTTER = 12
+-- Leaders who stand on the left of their scene, or whose pose a left panel would cut, so
+-- the panel docks right for them. Every other leader, including modded ones, gets the left.
+local RIGHT_DOCK_LEADERS = {
+	LEADER_ALEXANDER = true,
+	LEADER_ATTILA = true,
+	LEADER_BISMARCK = true,
+	LEADER_CASIMIR = true,
+	LEADER_CATHERINE = true,
+	LEADER_DIDO = true,
+	LEADER_GENGHIS_KHAN = true,
+	LEADER_HARALD = true,
+	LEADER_HARUN_AL_RASHID = true,
+	LEADER_HIAWATHA = true,
+	LEADER_MONTEZUMA = true,
+	LEADER_ODA_NOBUNAGA = true,
+	LEADER_PACHACUTI = true,
+	LEADER_PEDRO = true,
+	LEADER_SELASSIE = true,
+	LEADER_SHAKA = true,
+	LEADER_SULEIMAN = true,
+	LEADER_THEODORA = true,
+	LEADER_WASHINGTON = true,
+	LEADER_WILLIAM = true,
+}
+
+-- Panel and bubble dimensions shared with the fixed sizes in the XML.
+local HEADER_HEIGHT, FOOTER_HEIGHT, TRANSCRIPT_MARGIN = 72, 76, 8
+local ROW_WIDTH, PORTRAIT_SIZE, PORTRAIT_SPAN = 650, 64, 72
+local BUBBLE_MIN_WIDTH, BUBBLE_MAX_WIDTH, BUBBLE_PADDING = 120, 520, 36
+local STATUS_ROW_HEIGHT, PENDING_LINE_HEIGHT = 42, 22
+-- Bubble colors as red, green, blue and alpha from 0 to 1, the range SetColorVal takes.
+local THEIR_BODY, THEIR_BORDER = { 31/255, 37/255, 39/255, 1 }, { 58/255, 63/255, 60/255, 1 }
+local OWN_BODY, OWN_BORDER = { 23/255, 64/255, 61/255, 1 }, { 44/255, 102/255, 97/255, 1 }
+local DEAL_BORDER = { 140/255, 118/255, 65/255, 1 }
 local STATUS_KEYS = {
 	open = "TXT_KEY_VD_DIPLO_STATUS_OPEN", accepted = "TXT_KEY_VD_DIPLO_STATUS_ACCEPTED",
 	rejected = "TXT_KEY_VD_DIPLO_STATUS_REJECTED", enacted = "TXT_KEY_VD_DIPLO_STATUS_ENACTED",
@@ -17,11 +49,6 @@ local STATUS_COLORS = {
 	open = "COLOR_YELLOW",
 	accepted = "COLOR_POSITIVE_TEXT", rejected = "COLOR_NEGATIVE_TEXT",
 	enacted = "COLOR_POSITIVE_TEXT", superseded = "COLOR_GREY",
-}
-local m_geometry = {
-	contentWidth = 1004, transcriptWidth = 924, rowWidth = 894, bubbleWidth = 754,
-	textWrapWidth = 666, inputWidth = 684, inputStatusWidth = 884,
-	dealColumnWidth = 316, dealYouX = 378, dealDividerX = 368,
 }
 local m_counterpartID, m_activePlayerID = -1, -1
 local m_rows, m_rowByID, m_rowInstances = {}, {}, {}
@@ -56,34 +83,27 @@ local function isHumanStrategist()
 	return activePlayer ~= nil and activePlayer:IsObserver() and not VoxDeorumSeat.IsPureObserver() and activePlayerID ~= m_activePlayerID
 end
 
--- Size the panel and record the shared geometry used by every row instance.
+-- Return the side of the screen, "L" or "R", where a leader's panel docks.
+local function dockSide(playerID)
+	local player = Players[playerID]
+	local leader = player ~= nil and GameInfo.Leaders[player:GetLeaderType()] or nil
+	return leader ~= nil and RIGHT_DOCK_LEADERS[leader.Type] and "R" or "L"
+end
+
+-- Dock the full-height panel on its leader's side and the actions in the opposite corner.
 local function layoutPanel()
 	local screenW, screenH = UIManager:GetScreenSizeVal()
-	local targetH = math.max(520, math.floor(screenH * 0.70))
-	local columnW = math.max(760, screenW - RESERVED_RIGHT - OUTER_GUTTER)
-	local columnX = math.max(12, math.floor((screenW - RESERVED_RIGHT - columnW) / 2))
-	local transcriptW, transcriptH = columnW - 80, math.max(260, targetH - 136)
-	local rowW, bubbleW = transcriptW - 30, math.min(1120, transcriptW - 170)
-	local inputW = math.max(400, columnW - 320)
-	local inputStatusW = columnW - 120
-	local dealColumnW = math.floor((bubbleW - 42 - 60 - 20) / 2)
-	local headerTitleW = math.max(120, math.min(270, math.floor(transcriptW / 2) - 150))
-	m_geometry = {
-		contentWidth = columnW, transcriptWidth = transcriptW, rowWidth = rowW,
-		bubbleWidth = bubbleW, textWrapWidth = bubbleW - 88, inputWidth = inputW,
-		inputStatusWidth = inputStatusW, dealColumnWidth = dealColumnW,
-		dealYouX = 42 + dealColumnW + 20, dealDividerX = 42 + dealColumnW + 10,
-	}
-	Controls.MainGrid:SetSizeVal(screenW, targetH); Controls.ContentColumn:SetSizeVal(columnW, targetH); Controls.ContentColumn:SetOffsetVal(columnX, 0)
-	Controls.TranscriptScroll:SetSizeVal(transcriptW, transcriptH); Controls.TranscriptBar:SetSizeY(math.max(200, transcriptH - 42))
-	Controls.TranscriptStack:SetSizeX(rowW); Controls.TailStack:SetSizeX(rowW); Controls.FooterDivider:SetSizeX(transcriptW)
-	Controls.HeaderBar:SetSizeX(transcriptW); Controls.HeaderRule:SetSizeX(transcriptW)
-	Controls.HeaderLeftTitle:SetTruncateWidth(headerTitleW); Controls.HeaderRightTitle:SetTruncateWidth(headerTitleW)
-	Controls.HeaderBar:ReprocessAnchoring()
-	Controls.InputFrame:SetSizeX(inputW); Controls.InputFrameBorder:SetSizeVal(inputW + 4, 42); Controls.InputBox:SetSizeX(inputW - 20)
-	Controls.InputPlaceholder:SetWrapWidth(inputW - 20)
-	Controls.InputStatusSlot:SetSizeVal(inputStatusW, 38); Controls.InputReason:SetWrapWidth(math.max(320, inputStatusW - 160))
-	Controls.MainGrid:ReprocessAnchoring(); Controls.ContentColumn:ReprocessAnchoring(); Controls.TranscriptScroll:CalculateInternalSize()
+	local side = dockSide(m_counterpartID)
+	local otherSide = side == "L" and "R" or "L"
+	local transcriptH = screenH - HEADER_HEIGHT - FOOTER_HEIGHT - 2 * TRANSCRIPT_MARGIN
+	Controls.MainGrid:SetSizeVal(screenW, screenH)
+	Controls.ContentColumn:SetSizeY(screenH); Controls.ContentColumn:SetAnchor(side .. ",T")
+	Controls.PanelEdge:SetSizeY(screenH); Controls.PanelEdge:SetAnchor(otherSide .. ",T")
+	Controls.ActionStack:SetAnchor(otherSide .. ",B")
+	Controls.TranscriptScroll:SetSizeY(transcriptH); Controls.TranscriptBar:SetSizeY(transcriptH - 42)
+	Controls.MainGrid:ReprocessAnchoring(); Controls.ContentColumn:ReprocessAnchoring()
+	Controls.PanelEdge:ReprocessAnchoring(); Controls.ActionStack:ReprocessAnchoring()
+	Controls.TranscriptScroll:CalculateInternalSize()
 end
 
 -- Strip the named-pipe delimiter from text and fold punctuation the Civ 5 font cannot
@@ -103,12 +123,10 @@ local function colorText(value, color)
 	return "[" .. color .. "]" .. tostring(value or "") .. "[ENDCOLOR]"
 end
 
--- Combine a deal's current status and message into one summary line.
-local function dealSummary(row, status)
+-- Return the colored status line of a deal card.
+local function dealStatusText(status)
 	local statusText = Locale.ConvertTextKey(STATUS_KEYS[status] or STATUS_KEYS.superseded)
-	local prefix = colorText(Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_DEAL_PREFIX", statusText), STATUS_COLORS[status] or "COLOR_GREY")
-	local content = sanitizeText(row.Content)
-	return prefix .. (string.match(content, "^%s*$") == nil and (" " .. content) or "")
+	return colorText(Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_DEAL_STATUS", statusText), STATUS_COLORS[status] or "COLOR_GREY")
 end
 
 -- Return whether a transcript row is a hidden trigger token.
@@ -193,7 +211,6 @@ end
 
 -- Return a localized speaker title.
 local function speakerTitle(playerID)
-	if m_isPureObserver and playerID == m_activePlayerID then return Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_OBSERVER") end
 	local player = Players[playerID]
 	local leaderName, civName = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_UNKNOWN_LEADER"), Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_UNKNOWN_CIV")
 	if player ~= nil then
@@ -210,27 +227,24 @@ local function speakerIconPlayerID(playerID)
 	return playerID
 end
 
--- Hook a leader portrait and civilization badge into a bubble.
-local function hookSpeaker(playerID, controls, ownSide)
+-- Hook a leader portrait and civilization badge into a bubble or the header.
+local function hookSpeaker(playerID, controls)
 	local iconPlayerID = speakerIconPlayerID(playerID)
 	local player = Players[iconPlayerID]
 	if player == nil then return end
-	local leader, head = GameInfo.Leaders[player:GetLeaderType()], ownSide and controls.RightHead or controls.LeftHead
-	if leader ~= nil and IconHookup ~= nil then IconHookup(leader.PortraitIndex, 64, leader.IconAtlas, head) end
-	if CivIconHookup ~= nil then
-		if ownSide then CivIconHookup(iconPlayerID, 32, controls.RightCivIcon, controls.RightCivIconBG, controls.RightCivIconShadow, false, true)
-		else CivIconHookup(iconPlayerID, 32, controls.LeftCivIcon, controls.LeftCivIconBG, controls.LeftCivIconShadow, false, true) end
-	end
+	local leader = GameInfo.Leaders[player:GetLeaderType()]
+	-- A failed hookup leaves the previous leader's texture in place, so hide the portrait instead.
+	controls.Head:SetHide(leader == nil or IconHookup == nil or not IconHookup(leader.PortraitIndex, 64, leader.IconAtlas, controls.Head))
+	if CivIconHookup ~= nil then CivIconHookup(iconPlayerID, 32, controls.CivIcon, controls.CivIconBG, controls.CivIconShadow, false, true) end
 end
 
--- Bind both conversation sides into the compact header bar above the transcript.
+-- Show the counterpart in the header bar above the transcript.
 local function populateHeader()
-	Controls.HeaderLeftTitle:SetText(speakerTitle(m_counterpartID))
-	Controls.HeaderRightTitle:SetText(speakerTitle(m_activePlayerID))
-	if CivIconHookup ~= nil then CivIconHookup(m_counterpartID, 32, Controls.HeaderLeftCivIcon, Controls.HeaderLeftCivIconBG, Controls.HeaderLeftCivIconShadow, false, true) end
-	local ownIconPlayerID = speakerIconPlayerID(m_activePlayerID)
-	if CivIconHookup ~= nil then CivIconHookup(ownIconPlayerID, 32, Controls.HeaderRightCivIcon, Controls.HeaderRightCivIconBG, Controls.HeaderRightCivIconShadow, false, true) end
-	Controls.HeaderRightCivIconBG:SetHide(false)
+	Controls.HeaderTitle:SetText(speakerTitle(m_counterpartID))
+	hookSpeaker(m_counterpartID, {
+		Head = Controls.HeaderHead, CivIcon = Controls.HeaderCivIcon,
+		CivIconBG = Controls.HeaderCivIconBG, CivIconShadow = Controls.HeaderCivIconShadow,
+	})
 end
 
 -- Capitalize one schema word.
@@ -335,73 +349,75 @@ local function openDeal(row, mode)
 	})
 end
 
--- Apply the shared bubble geometry for one message instance.
-local function sizeBubble(instance, height)
-	instance.Row:SetSizeVal(m_geometry.rowWidth, height + 4)
-	instance.CardButton:SetSizeVal(m_geometry.bubbleWidth, height); instance.Bubble:SetSizeVal(m_geometry.bubbleWidth, height); instance.Border:SetSizeVal(m_geometry.bubbleWidth + 4, height + 4)
+-- Place one portrait and bubble, on the right for the player's own messages.
+local function sizeBubble(instance, own, width, height)
+	-- The civilization badge hangs slightly below its portrait, so short rows keep room for it.
+	instance.Row:SetSizeVal(ROW_WIDTH, math.max(height, PORTRAIT_SIZE + 4) + 4)
+	instance.HeadFrame:SetOffsetX(own and ROW_WIDTH - PORTRAIT_SIZE or 0)
+	instance.CardButton:SetOffsetX(own and ROW_WIDTH - PORTRAIT_SPAN - width or PORTRAIT_SPAN)
+	instance.CardButton:SetSizeVal(width, height); instance.Border:SetSizeVal(width, height); instance.Bubble:SetSizeVal(width - 2, height - 2)
 end
 
--- Reposition deal terms and size the card after its summary or pending state changes.
-local function resizeDealBubble(instance, pending)
-	local textControl = instance.LeftText:IsHidden() and instance.RightText or instance.LeftText
-	local dealTop = 18 + textControl:GetSizeY()
-	instance.TheyHeader:SetOffsetY(dealTop + 2); instance.YouHeader:SetOffsetY(dealTop + 2)
-	instance.TheyGive:SetOffsetY(dealTop + 24); instance.YouGive:SetOffsetY(dealTop + 24); instance.DealDivider:SetOffsetY(dealTop - 2)
+-- Return the bubble width that fits a message, up to the width where its text wraps.
+local function fitBubbleWidth(content)
+	Controls.MeasureLabel:SetText(content)
+	return math.max(BUBBLE_MIN_WIDTH, math.min(BUBBLE_MAX_WIDTH, Controls.MeasureLabel:GetSizeX() + BUBBLE_PADDING))
+end
+
+-- Stack a deal card's message, terms, outcome and status row, then size the card.
+local function resizeDealBubble(instance, own)
+	local y = instance.Text:IsHidden() and 0 or 9 + instance.Text:GetSizeY() + 11
 	local termsHeight = math.max(instance.TheyGive:GetSizeY(), instance.YouGive:GetSizeY())
-	instance.DealDivider:SetSizeY(termsHeight + 28)
-	-- The outcome line sits under the terms, above the pending strip.
-	local termsBottom = dealTop + 24 + termsHeight
-	local outcomeHeight = 0
+	instance.Terms:SetOffsetY(y); instance.Terms:SetSizeY(termsHeight + 46); instance.DealDivider:SetSizeY(termsHeight + 26)
+	y = y + termsHeight + 46
 	if not instance.Outcome:IsHidden() then
-		instance.Outcome:SetOffsetY(termsBottom + 6)
-		outcomeHeight = instance.Outcome:GetSizeY() + 8
+		instance.Outcome:SetOffsetY(y); y = y + instance.Outcome:GetSizeY() + 12
 	end
-	sizeBubble(instance, termsBottom + outcomeHeight + (pending and 30 or 14))
+	instance.StatusRow:SetOffsetY(y)
+	sizeBubble(instance, own, BUBBLE_MAX_WIDTH, y + STATUS_ROW_HEIGHT + 2)
 end
 
--- Bind all bubble details that do not depend on later rows.
-local function bindStaticRow(row, instance)
+-- Bind all bubble details that do not depend on later rows. A deal card gets its status,
+-- outcome and size from refreshDealRow. hasPending leaves room for a line under the text.
+local function bindStaticRow(row, instance, hasPending)
 	local own = row.SpeakerID == m_activePlayerID
-	local isDeal, deal = row.MessageType == "deal-proposal" or row.MessageType == "deal-counter", row.Payload and row.Payload.Deal
-	local content = isDeal and dealSummary(row, "open") or sanitizeText(row.Content)
+	local isDeal = row.MessageType == "deal-proposal" or row.MessageType == "deal-counter"
+	local content = sanitizeText(row.Content)
 	local hasContent = string.match(content, "^%s*$") == nil
-	instance.LeftText:SetHide(own or not hasContent); instance.LeftHeadFrame:SetHide(own)
-	instance.RightText:SetHide(not own or not hasContent); instance.RightHeadFrame:SetHide(not own)
-	instance.CardButton:SetOffsetX(own and (m_geometry.rowWidth - m_geometry.bubbleWidth - 48) or 48)
-	instance.LeftText:SetWrapWidth(m_geometry.textWrapWidth); instance.RightText:SetWrapWidth(m_geometry.textWrapWidth)
-	local textControl = own and instance.RightText or instance.LeftText
-	textControl:SetText(content); hookSpeaker(row.SpeakerID, instance, own)
-	instance.TheyHeader:SetHide(not isDeal); instance.YouHeader:SetHide(not isDeal); instance.TheyGive:SetHide(not isDeal); instance.YouGive:SetHide(not isDeal)
-	instance.DealDivider:SetHide(not isDeal); instance.Pending:SetHide(true); instance.Outcome:SetHide(true)
-	local measuredTextHeight = hasContent and textControl:GetSizeY() or 0
-	local height = 10 + math.max(24, measuredTextHeight) + 12
+	hookSpeaker(row.SpeakerID, instance)
+	instance.Bubble:SetColorVal(unpack(own and OWN_BODY or THEIR_BODY))
+	instance.Border:SetColorVal(unpack(isDeal and DEAL_BORDER or own and OWN_BORDER or THEIR_BORDER))
+	instance.Text:SetText(content); instance.Text:SetHide(not hasContent)
+	instance.Terms:SetHide(not isDeal); instance.StatusRow:SetHide(not isDeal)
+	instance.Pending:SetHide(not hasPending)
 	if isDeal then
-		local they, you = dealColumns(deal)
-		instance.TheyHeader:SetText(colorText(Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_THEY_GIVE"), "COLOR_POSITIVE_TEXT"))
-		instance.YouHeader:SetText(colorText(Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_YOU_GIVE"), "COLOR_NEGATIVE_TEXT"))
+		local they, you = dealColumns(row.Payload and row.Payload.Deal)
 		instance.TheyGive:SetText(they); instance.YouGive:SetText(you)
-		instance.TheyHeader:SetOffsetX(42); instance.TheyGive:SetOffsetX(42); instance.TheyGive:SetWrapWidth(m_geometry.dealColumnWidth)
-		instance.YouHeader:SetOffsetX(m_geometry.dealYouX); instance.YouGive:SetOffsetX(m_geometry.dealYouX); instance.YouGive:SetWrapWidth(m_geometry.dealColumnWidth)
-		instance.DealDivider:SetOffsetX(m_geometry.dealDividerX)
-		resizeDealBubble(instance, false)
 	else
-		sizeBubble(instance, height)
+		local textBottom = 9 + math.max(24, hasContent and instance.Text:GetSizeY() or 0)
+		instance.Pending:SetOffsetY(textBottom + 2)
+		sizeBubble(instance, own, fitBubbleWidth(content), textBottom + (hasPending and PENDING_LINE_HEIGHT or 0) + 13)
 	end
 	instance.CardButton:SetDisabled(true); instance.CardButton:SetAlpha(row.Pending and 0.55 or 1)
-	return isDeal
+end
+
+-- Build one separator line with rules that stop short of its centered text.
+local function buildTurnSeparator(turn)
+	local instance = {}; ContextPtr:BuildInstanceForControl("TurnInstance", instance, Controls.TranscriptStack)
+	instance.Text:SetText(turnLabel(turn))
+	local ruleWidth = math.max(0, math.floor((ROW_WIDTH - instance.Text:GetSizeX()) / 2) - 12)
+	instance.LeftRule:SetSizeX(ruleWidth); instance.RightRule:SetSizeX(ruleWidth); instance.RightRule:SetOffsetX(ROW_WIDTH - ruleWidth)
 end
 
 -- Build one durable row and at most one turn separator. Outcome rows are skipped the same way
 -- hidden trigger tokens are: refreshDealRow folds their text into the proposal card instead.
 local function buildRowInstance(row)
 	if isSpecialRow(row.Content) or isDealOutcomeRow(row) then return end
-	if m_lastBuiltTurn ~= row.Turn then
-		local turn = {}; ContextPtr:BuildInstanceForControl("TurnInstance", turn, Controls.TranscriptStack); turn.Row:SetSizeX(m_geometry.rowWidth); turn.Text:SetText(turnLabel(row.Turn))
-	end
+	if m_lastBuiltTurn ~= row.Turn then buildTurnSeparator(row.Turn) end
 	m_lastBuiltTurn = row.Turn
 	local instance = {}; ContextPtr:BuildInstanceForControl("MessageInstance", instance, Controls.TranscriptStack)
-	local record = { row = row, controls = instance, mode = nil }; bindStaticRow(row, instance)
-	m_rowInstances[row.ID] = record
+	bindStaticRow(row, instance)
+	m_rowInstances[row.ID] = { row = row, controls = instance, mode = nil }
 end
 
 -- Return whether text and deal input are currently locked.
@@ -446,20 +462,20 @@ local function refreshDealRow(row, reduction, outcomes)
 	local status = outcome.status
 	if status == "open" and outcome.superseded then status = "superseded" end
 	local pending = pendingProposalID(reduction) == row.ID
-	local textControl = row.SpeakerID == m_activePlayerID and instance.RightText or instance.LeftText
-	textControl:SetText(dealSummary(row, status))
+	local own = row.SpeakerID == m_activePlayerID
 	local outcomeLine = outcomeText(outcome)
-	instance.Outcome:SetHide(outcomeLine == nil)
-	if outcomeLine ~= nil then
-		instance.Outcome:SetWrapWidth(m_geometry.textWrapWidth); instance.Outcome:SetText(outcomeLine)
-	end
-	resizeDealBubble(instance, pending)
-	instance.Pending:SetHide(not pending)
-	if pending then addAnimated(instance.Pending, Locale.ConvertTextKey(pendingLabelKey()) .. " ") end
+	instance.Outcome:SetHide(outcomeLine == nil); instance.Outcome:SetText(outcomeLine or "")
+	resizeDealBubble(instance, own)
+	if pending then addAnimated(instance.Status, Locale.ConvertTextKey(pendingLabelKey()) .. " ")
+	else instance.Status:SetText(dealStatusText(status)) end
 	local canRespond = not outcome.superseded and outcome.status == "open" and not pending and isBoundActorCurrent() and not inputIsLocked()
-	record.mode = canRespond and (row.SpeakerID == m_activePlayerID and "own" or "incoming") or nil
-	instance.CardButton:SetDisabled(pending or not canRespond); instance.CardButton:SetAlpha((pending or row.Pending) and 0.55 or 1)
-	if canRespond then instance.CardButton:RegisterCallback(Mouse.eLClick, function() openDeal(record.row, record.mode) end) end
+	record.mode = canRespond and (own and "own" or "incoming") or nil
+	instance.CardButton:SetDisabled(not canRespond); instance.CardButton:SetAlpha((pending or row.Pending) and 0.55 or 1)
+	instance.ReviewButton:SetHide(not canRespond)
+	if canRespond then
+		local function review() openDeal(record.row, record.mode) end
+		instance.CardButton:RegisterCallback(Mouse.eLClick, review); instance.ReviewButton:RegisterCallback(Mouse.eLClick, review)
+	end
 end
 
 -- Refresh every proposal after a row or phase change.
@@ -468,23 +484,15 @@ local function refreshDealRows(reduction)
 	for _, row in ipairs(reduction.proposals) do refreshDealRow(row, reduction, outcomes) end
 end
 
--- Size a transient bubble after changing wrapped text.
-local function resizeTailMessage(instance, extraBottom)
-	local textControl = instance.LeftText:IsHidden() and instance.RightText or instance.LeftText
-	local height = 10 + math.max(24, textControl:GetSizeY()) + 12 + (extraBottom or 0)
-	sizeBubble(instance, height)
-end
-
 -- Configure one pooled transient message.
-local function bindTailMessage(instance, speakerID, text)
-	bindStaticRow({ SpeakerID = speakerID, MessageType = "text", Content = text }, instance); instance.CardButton:SetDisabled(true); resizeTailMessage(instance)
+local function bindTailMessage(instance, speakerID, text, hasPending)
+	bindStaticRow({ SpeakerID = speakerID, MessageType = "text", Content = text }, instance, hasPending)
 end
 
 -- Build the three transient tail rows once.
 local function buildTailPool()
 	ContextPtr:BuildInstanceForControl("MessageInstance", m_tail.sending, Controls.TailStack); ContextPtr:BuildInstanceForControl("MessageInstance", m_tail.streaming, Controls.TailStack)
 	ContextPtr:BuildInstanceForControl("StatusInstance", m_tail.status, Controls.TailStack)
-	m_tail.status.Row:SetSizeX(m_geometry.rowWidth); m_tail.status.Text:SetWrapWidth(m_geometry.rowWidth - 60)
 	for _, instance in pairs(m_tail) do instance.Row:SetHide(true) end
 end
 
@@ -496,20 +504,17 @@ local function refreshTail(reduction)
 	Controls.TranscriptScroll:SetHide(bodyHidden)
 	if m_phase == "sending" then
 		local text = type(m_phaseArg) == "string" and sanitizeText(m_phaseArg) or ""
-		bindTailMessage(m_tail.sending, m_activePlayerID, text); m_tail.sending.Row:SetHide(false)
-		m_tail.sending.Pending:SetHide(false)
+		bindTailMessage(m_tail.sending, m_activePlayerID, text, true); m_tail.sending.Row:SetHide(false)
 		addAnimated(m_tail.sending.Pending, Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_SENDING") .. " ")
-		resizeTailMessage(m_tail.sending, 22)
 	elseif m_phase == "streaming" and m_streamingText ~= "" then
 		bindTailMessage(m_tail.streaming, m_counterpartID, m_streamingText); m_tail.streaming.Row:SetHide(false)
 	end
 	if m_inlineError ~= nil then
-		m_tail.status.Row:SetSizeX(m_geometry.rowWidth); m_tail.status.Text:SetWrapWidth(m_geometry.rowWidth - 60)
 		m_tail.status.Row:SetHide(false); m_tail.status.Text:SetText(m_inlineError)
 	elseif m_loadingEarlier then
-		m_tail.status.Row:SetSizeX(m_geometry.rowWidth); m_tail.status.Text:SetWrapWidth(m_geometry.rowWidth - 60)
 		m_tail.status.Row:SetHide(false); addAnimated(m_tail.status.Text, Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_LOADING_EARLIER") .. " ")
 	end
+	m_tail.status.Row:SetSizeY(math.max(40, m_tail.status.Text:GetSizeY() + 20))
 	refreshDealRows(reduction)
 end
 
@@ -706,12 +711,12 @@ local function setPhase(phase, arg)
 	refreshState(stick)
 end
 
--- Update streaming text and reflow only when the bubble height changes.
+-- Update streaming text and reflow only when the bubble appears or changes height.
 local function setStreamingText(text)
-	local oldHeight, stick = m_tail.streaming.Row:GetSizeY(), isAtBottom(); m_streamingText = sanitizeText(text)
+	local wasHidden, oldHeight, stick = m_tail.streaming.Row:IsHidden(), m_tail.streaming.Row:GetSizeY(), isAtBottom(); m_streamingText = sanitizeText(text)
 	if m_phase == "streaming" and m_streamingText ~= "" then
 		bindTailMessage(m_tail.streaming, m_counterpartID, m_streamingText); m_tail.streaming.Row:SetHide(false)
-		if oldHeight ~= m_tail.streaming.Row:GetSizeY() then reflowTranscript(stick) end
+		if wasHidden or oldHeight ~= m_tail.streaming.Row:GetSizeY() then reflowTranscript(stick) end
 	end
 end
 
@@ -735,7 +740,7 @@ end
 -- Mock-only seam: present the offline sandbox as a pure observer would see it.
 local function setMockPureObserver(flag)
 	m_isPureObserver = flag == true
-	populateHeader(); rebuildRows(isAtBottom())
+	rebuildRows(isAtBottom())
 end
 
 -- Drain the bridge's incoming Lua queue on the game core's behalf.
@@ -806,8 +811,8 @@ end
 
 -- Show the panel in an explicit presentation mode: "leader" overlays the live
 -- animated leaderhead as a popup above LeaderHeadRoot (the TradeLogic pattern);
--- "static" is the dimmed full-screen fallback for mocks, pure observers, and
--- failed pokes. The mode is passed explicitly rather than sniffed from
+-- "static" shows the same panel over the map when that leader's scene is not up, as
+-- for pure observers and failed pokes. The mode is passed explicitly rather than sniffed from
 -- UI.GetLeaderHeadRootUp() to avoid event-ordering races.
 local function presentPanel(counterpartID, mode)
 	if not isValidCounterpart(counterpartID) then return end
@@ -819,7 +824,7 @@ local function presentPanel(counterpartID, mode)
 	local wasQueued = m_presentation == "leader"
 	m_activePlayerID, m_counterpartID, m_currentTurn = VoxDeorumSeat.EffectiveSeat(), counterpartID, Game.GetGameTurn()
 	m_isPureObserver = VoxDeorumSeat.IsPureObserver()
-	populateHeader()
+	populateHeader(); layoutPanel()
 	m_presentation = mode
 	Controls.MainGrid:SetHide(false)
 	reset(nil)

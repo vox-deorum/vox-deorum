@@ -1,100 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Diplomacy conversation panel: a full-width translucent band docked to the
-  bottom of the screen so the engine-rendered animated leaderhead stays visible
-  above it. The static fallback (no leader scene) uses the same band over the
-  map. Message bubbles adapt @schnetziomi5's diplomacy-message-log design:
-  GridBlackIndent8 body, Grid9Frame gold edge, and an outside-corner portrait.
+  Diplomacy conversation panel: an opaque, full-height side panel, 700 wide. It
+  docks left or right per leader, so the animated leaderhead stays in view beside
+  it, and the action buttons take the opposite bottom corner. The static fallback
+  (no leader scene) uses the same panel over the map.
+
+  The Lua owns the panel's side and height, and each bubble's position and size.
+  Every other width here is final: message text wraps at 484 and the Lua only
+  shrinks a bubble below that. One-pixel borders are a colored Box with a slightly
+  smaller Box inside it.
 -->
-<Context Font="TwCenMT16" FontStyle="Shadow" ColorSet="Beige_Black_Alpha">
+<Context Font="TwCenMT16" FontStyle="Shadow" Color0="243.235.211.255" Color1="0.0.0.160">
+	<!-- Turn and year between two rules. The Lua fits the rules to the text. -->
 	<Instance Name="TurnInstance">
-		<Container ID="Row" Size="894,38">
-			<Grid ID="Pill" Anchor="C,C" Size="190,28" Style="GridBlackIndent8">
-				<Grid Anchor="C,C" Size="194,32" Style="Grid9Frame"/>
-				<Label ID="Text" Anchor="C,C" Font="TwCenMT16"/>
-			</Grid>
+		<Container ID="Row" Size="650,34">
+			<Box ID="LeftRule" Anchor="L,C" Size="250,1" Color="74,66,41,255"/>
+			<Label ID="Text" Anchor="C,C" Font="TwCenMT16" Color0="179.173.151.255" Color1="0.0.0.160"/>
+			<Box ID="RightRule" Anchor="L,C" Offset="400,0" Size="250,1" Color="74,66,41,255"/>
 		</Container>
 	</Instance>
+	<!-- One message or deal card: a portrait beside a bubble. The Lua mirrors both for
+	     the player's own messages. Terms and StatusRow appear on deal cards only. -->
 	<Instance Name="MessageInstance">
-		<Container ID="Row" Size="894,50">
-			<Button ID="CardButton" Anchor="L,T" Offset="48,0" Size="754,46" StateOffsetIncrement="0,0">
-				<Grid ID="Bubble" Anchor="L,T" Size="754,46" Style="GridBlackIndent8">
-					<Grid ID="Border" Anchor="C,C" Size="758,50" Style="Grid9Frame"/>
-					<Label ID="LeftText" Anchor="L,T" Offset="42,10" WrapWidth="666" LeadingOffset="-5" Font="TwCenMT18"/>
-					<Label ID="RightText" Anchor="R,T" Offset="42,10" WrapWidth="666" LeadingOffset="-5" Font="TwCenMT18"/>
-					<Label ID="TheyHeader" Anchor="L,T" Offset="42,40" Font="TwCenMT16" FontStyle="Shadow" String="TXT_KEY_VD_DIPLO_THEY_GIVE"/>
-					<Label ID="YouHeader" Anchor="L,T" Offset="378,40" Font="TwCenMT16" FontStyle="Shadow" String="TXT_KEY_VD_DIPLO_YOU_GIVE"/>
-					<Label ID="TheyGive" Anchor="L,T" Offset="42,64" WrapWidth="316" LeadingOffset="-5" Font="TwCenMT16"/>
-					<Label ID="YouGive" Anchor="L,T" Offset="378,64" WrapWidth="316" LeadingOffset="-5" Font="TwCenMT16"/>
-					<Box ID="DealDivider" Anchor="L,T" Offset="368,38" Size="1,80" Color="204,170,90,140"/>
-					<Label ID="Outcome" Hidden="1" Anchor="L,T" Offset="42,64" WrapWidth="666" LeadingOffset="-5" Font="TwCenMT16"/>
-					<Label ID="Pending" Anchor="L,B" Offset="42,10" Font="TwCenMT16" Color="128,128,128,255"/>
-				</Grid>
-				<Image ID="LeftHeadFrame" Anchor="L,T" Offset="-32,-18" Texture="IconFrame64.dds" Size="64,64">
-					<Image ID="LeftHead" Anchor="C,C" Size="64,64">
-						<Image ID="LeftCivIconBG" Size="32,32" Anchor="C,C" Offset="0,18" TextureOffset="32,0" Texture="CivIconBGSizes.dds">
-							<Image ID="LeftCivIconShadow" Size="24,24" Anchor="C,C" Offset="1,1" Color="Black.128"/>
-							<Image ID="LeftCivIcon" Size="24,24" Anchor="C,C"/>
-						</Image>
-					</Image>
+		<Container ID="Row" Size="650,72">
+			<Image ID="HeadFrame" Anchor="L,T" Texture="IconFrame64.dds" Size="64,64">
+				<Image ID="Head" Anchor="C,C" Size="64,64"/>
+				<Image ID="CivIconBG" Size="32,32" Anchor="C,C" Offset="0,18" TextureOffset="32,0" Texture="CivIconBGSizes.dds">
+					<Image ID="CivIconShadow" Size="24,24" Anchor="C,C" Offset="1,1" Color="Black.128"/>
+					<Image ID="CivIcon" Size="24,24" Anchor="C,C"/>
 				</Image>
-				<Image ID="RightHeadFrame" Anchor="R,T" Offset="-32,-18" Texture="IconFrame64.dds" Size="64,64">
-					<Image ID="RightHead" Anchor="C,C" Size="64,64">
-						<Image ID="RightCivIconBG" Size="32,32" Anchor="C,C" Offset="0,18" TextureOffset="32,0" Texture="CivIconBGSizes.dds">
-							<Image ID="RightCivIconShadow" Size="24,24" Anchor="C,C" Offset="1,1" Color="Black.128"/>
-							<Image ID="RightCivIcon" Size="24,24" Anchor="C,C"/>
-						</Image>
-					</Image>
-				</Image>
+			</Image>
+			<Button ID="CardButton" Anchor="L,T" Offset="72,0" Size="520,46" StateOffsetIncrement="0,0">
+				<Box ID="Border" Anchor="L,T" Size="520,46" Color="58,63,60,255">
+					<Box ID="Bubble" Anchor="L,T" Offset="1,1" Size="518,44" Color="31,37,39,255">
+						<Label ID="Text" Anchor="L,T" Offset="17,9" WrapWidth="484" LeadingOffset="-3" Font="TwCenMT20"/>
+						<Label ID="Pending" Hidden="1" Anchor="L,T" Offset="17,34" Font="TwCenMT16" Color0="179.173.151.255" Color1="0.0.0.160"/>
+						<Container ID="Terms" Hidden="1" Anchor="L,T" Offset="0,44" Size="518,80">
+							<Box Anchor="L,T" Size="518,1" Color="74,66,41,255"/>
+							<Label Anchor="L,T" Offset="17,10" Font="TwCenMT16" Color0="143.208.168.255" Color1="0.0.0.160" String="TXT_KEY_VD_DIPLO_THEY_GIVE"/>
+							<Label Anchor="L,T" Offset="269,10" Font="TwCenMT16" Color0="240.160.143.255" Color1="0.0.0.160" String="TXT_KEY_VD_DIPLO_YOU_GIVE"/>
+							<Label ID="TheyGive" Anchor="L,T" Offset="17,34" WrapWidth="232" LeadingOffset="-3" Font="TwCenMT18"/>
+							<Label ID="YouGive" Anchor="L,T" Offset="269,34" WrapWidth="232" LeadingOffset="-3" Font="TwCenMT18"/>
+							<Box ID="DealDivider" Anchor="L,T" Offset="258,10" Size="1,60" Color="74,66,41,255"/>
+						</Container>
+						<Label ID="Outcome" Hidden="1" Anchor="L,T" Offset="17,124" WrapWidth="484" LeadingOffset="-3" Font="TwCenMT18"/>
+						<Container ID="StatusRow" Hidden="1" Anchor="L,T" Offset="0,124" Size="518,42">
+							<Box Anchor="L,T" Size="518,1" Color="74,66,41,255"/>
+							<Label ID="Status" Anchor="L,C" Offset="17,0" Font="TwCenMT18"/>
+							<GridButton ID="ReviewButton" Hidden="1" Anchor="R,C" Offset="8,0" Size="120,28" Style="SmallButton" StateOffsetIncrement="0,0">
+								<Label Anchor="C,C" String="TXT_KEY_VD_DIPLO_REVIEW" Font="TwCenMT16"/>
+							</GridButton>
+						</Container>
+					</Box>
+				</Box>
 			</Button>
 		</Container>
 	</Instance>
 	<Instance Name="StatusInstance">
-		<Container ID="Row" Size="894,40">
-			<Label ID="Text" Anchor="L,C" Offset="30,0" WrapWidth="834" Font="TwCenMT18"/>
+		<Container ID="Row" Size="650,40">
+			<Label ID="Text" Anchor="L,T" Offset="17,10" WrapWidth="616" Font="TwCenMT18"/>
 		</Container>
 	</Instance>
-	<Box ID="MainGrid" Anchor="C,B" Size="1050,620" Color="0,0,0,0" ConsumeMouse="1">
-		<Box ID="ContentColumn" Anchor="L,B" Size="1004,620" Color="0,0,0,0">
-			<Grid ID="HeaderBar" Anchor="C,T" Offset="0,6" Size="924,36" Style="GridBlackIndent8">
-				<Image ID="HeaderLeftCivIconBG" Size="32,32" Anchor="L,C" Offset="10,0" TextureOffset="32,0" Texture="CivIconBGSizes.dds">
-					<Image ID="HeaderLeftCivIconShadow" Size="24,24" Anchor="C,C" Offset="1,1" Color="Black.128"/>
-					<Image ID="HeaderLeftCivIcon" Size="24,24" Anchor="C,C"/>
+	<!-- Never shown. It has no wrap width, so its size is the natural width of a message.
+	     Its font must match the message Text label above. -->
+	<Container Hidden="1" Size="1,1">
+		<Label ID="MeasureLabel" Anchor="L,T" Font="TwCenMT20"/>
+	</Container>
+	<!-- Transparent and full screen, so clicks beside the panel do not reach the map. -->
+	<Box ID="MainGrid" Anchor="L,T" Size="1920,1080" Color="0,0,0,0" ConsumeMouse="1">
+		<Box ID="ContentColumn" Anchor="L,T" Size="700,1080" Color="20,24,26,255">
+			<Box ID="HeaderBar" Anchor="L,T" Size="700,72" Color="16,19,20,255">
+				<Image Anchor="L,T" Offset="16,3" Texture="IconFrame64.dds" Size="64,64">
+					<Image ID="HeaderHead" Anchor="C,C" Size="64,64"/>
+					<Image ID="HeaderCivIconBG" Size="32,32" Anchor="C,C" Offset="0,18" TextureOffset="32,0" Texture="CivIconBGSizes.dds">
+						<Image ID="HeaderCivIconShadow" Size="24,24" Anchor="C,C" Offset="1,1" Color="Black.128"/>
+						<Image ID="HeaderCivIcon" Size="24,24" Anchor="C,C"/>
+					</Image>
 				</Image>
-				<Label ID="HeaderLeftTitle" Anchor="L,C" Offset="50,0" TruncateWidth="270" Font="TwCenMT20" FontStyle="Shadow"/>
-				<GridButton ID="LoadEarlierButton" Anchor="C,C" Size="180,28" Style="SmallButton" StateOffsetIncrement="0,0">
+				<Label ID="HeaderTitle" Anchor="L,C" Offset="94,0" TruncateWidth="420" Font="TwCenMT24"/>
+				<GridButton ID="LoadEarlierButton" Anchor="R,C" Offset="20,0" Size="150,28" Style="SmallButton" StateOffsetIncrement="0,0">
 					<Label Anchor="C,C" String="TXT_KEY_VD_DIPLO_LOAD_EARLIER" Font="TwCenMT16"/>
 				</GridButton>
-				<Label ID="HeaderRightTitle" Anchor="R,C" Offset="50,0" TruncateWidth="270" Font="TwCenMT20" FontStyle="Shadow"/>
-				<Image ID="HeaderRightCivIconBG" Size="32,32" Anchor="R,C" Offset="10,0" TextureOffset="32,0" Texture="CivIconBGSizes.dds">
-					<Image ID="HeaderRightCivIconShadow" Size="24,24" Anchor="C,C" Offset="1,1" Color="Black.128"/>
-					<Image ID="HeaderRightCivIcon" Size="24,24" Anchor="C,C"/>
-				</Image>
-			</Grid>
-			<Box ID="HeaderRule" Anchor="C,T" Offset="0,44" Size="924,1" Color="204,170,90,160"/>
-			<ScrollPanel ID="TranscriptScroll" Anchor="C,T" Offset="0,50" Size="924,512" Vertical="1" AutoScrollBar="1">
-				<Stack ID="TranscriptStack" Anchor="L,T" Offset="0,0" Size="894,0" Padding="4" StackGrowth="Bottom"/>
-				<Stack ID="TailStack" Anchor="L,T" Offset="0,0" Size="894,0" Padding="4" StackGrowth="Bottom"/>
-				<ScrollBar ID="TranscriptBar" Anchor="R,C" AnchorSide="O,I" Offset="2,0" Style="VertSlider" Length="430"/>
+				<Box Anchor="L,B" Size="700,1" Color="140,118,65,255"/>
+			</Box>
+			<ScrollPanel ID="TranscriptScroll" Anchor="L,T" Offset="16,80" Size="650,916" Vertical="1" AutoScrollBar="1">
+				<Stack ID="TranscriptStack" Anchor="L,T" Offset="0,0" Size="650,0" Padding="4" StackGrowth="Bottom"/>
+				<Stack ID="TailStack" Anchor="L,T" Offset="0,0" Size="650,0" Padding="4" StackGrowth="Bottom"/>
+				<ScrollBar ID="TranscriptBar" Anchor="R,C" AnchorSide="O,I" Offset="2,0" Style="VertSlider" Length="874"/>
 				<UpButton Anchor="R,T" AnchorSide="O,I" Offset="2,0" Style="ScrollBarUp"/>
 				<DownButton Anchor="R,B" AnchorSide="O,I" Offset="2,0" Style="ScrollBarDown"/>
 			</ScrollPanel>
-			<Box ID="FooterDivider" Anchor="C,B" Offset="0,74" Size="924,1" Color="204,170,90,160"/>
-			<Grid ID="InputFrame" Anchor="L,B" Offset="60,24" Size="684,38" Style="GridBlackIndent8">
-				<Grid ID="InputFrameBorder" Anchor="C,C" Size="688,42" Style="Grid9Frame"/>
-				<EditBox ID="InputBox" Anchor="L,C" Offset="10,0" Size="664,28" Font="TwCenMT18" MaxLength="2000" CallOnChar="1"/>
-				<Label ID="InputPlaceholder" Hidden="1" Anchor="L,C" Offset="10,0" Font="TwCenMT18" String="TXT_KEY_VD_DIPLO_UNASSIGNED"/>
-			</Grid>
-			<GridButton ID="SendButton" Anchor="R,B" Offset="60,26" Size="180,34" Style="SmallButton" StateOffsetIncrement="0,0">
-				<Label Anchor="C,C" String="TXT_KEY_VD_DIPLO_SEND" Font="TwCenMT18"/>
-			</GridButton>
-			<Grid ID="InputStatusSlot" Hidden="1" Anchor="L,B" Offset="60,24" Size="884,38" Style="GridBlackIndent8">
-				<Label ID="InputReason" Hidden="1" Anchor="L,C" Offset="10,0" WrapWidth="724" Font="TwCenMT18"/>
-				<GridButton ID="InputRetryButton" Hidden="1" Anchor="R,C" Offset="10,0" Size="120,30" Style="SmallButton" StateOffsetIncrement="0,0">
-					<Label Anchor="C,C" String="TXT_KEY_VD_DIPLO_RETRY" Font="TwCenMT16"/>
+			<!-- The input row and the status row share this bar; the Lua shows one of them. -->
+			<Box ID="FooterBar" Anchor="L,B" Size="700,76" Color="16,19,20,255">
+				<Box Anchor="L,T" Size="700,1" Color="140,118,65,255"/>
+				<Box ID="InputFrame" Anchor="L,C" Offset="20,0" Size="528,42" Color="140,118,65,255">
+					<Box Anchor="C,C" Size="526,40" Color="11,13,14,255">
+						<EditBox ID="InputBox" Anchor="L,C" Offset="10,0" Size="506,28" Font="TwCenMT18" MaxLength="2000" CallOnChar="1"/>
+						<Label ID="InputPlaceholder" Hidden="1" Anchor="L,C" Offset="10,0" WrapWidth="506" Font="TwCenMT18" String="TXT_KEY_VD_DIPLO_UNASSIGNED"/>
+					</Box>
+				</Box>
+				<GridButton ID="SendButton" Anchor="R,C" Offset="20,0" Size="120,34" Style="SmallButton" StateOffsetIncrement="0,0">
+					<Label Anchor="C,C" String="TXT_KEY_VD_DIPLO_SEND" Font="TwCenMT18"/>
 				</GridButton>
-			</Grid>
+				<Container ID="InputStatusSlot" Hidden="1" Anchor="L,T" Size="700,76">
+					<Label ID="InputReason" Hidden="1" Anchor="L,C" Offset="20,0" WrapWidth="528" Font="TwCenMT18"/>
+					<GridButton ID="InputRetryButton" Hidden="1" Anchor="R,C" Offset="20,0" Size="120,34" Style="SmallButton" StateOffsetIncrement="0,0">
+						<Label Anchor="C,C" String="TXT_KEY_VD_DIPLO_RETRY" Font="TwCenMT16"/>
+					</GridButton>
+				</Container>
+			</Box>
+			<!-- The edge facing the leader. The Lua anchors it opposite the docked side. -->
+			<Box ID="PanelEdge" Anchor="R,T" Size="2,1080" Color="140,118,65,255"/>
 		</Box>
+		<!-- Grows upward from the bottom corner opposite the panel. -->
 		<Stack ID="ActionStack" Anchor="R,B" Offset="40,40" Padding="10" StackGrowth="Top">
 			<GridButton ID="GoodbyeButton" Style="FrameButton200" Offset="0,0" String="TXT_KEY_VD_DIPLO_GOODBYE" ToolTip="TXT_KEY_VD_DIPLO_GOODBYE_TT"/>
 			<GridButton ID="ProposeButton" Style="FrameButton200" Offset="0,0" String="TXT_KEY_VD_DIPLO_PROPOSE_DEAL"/>
