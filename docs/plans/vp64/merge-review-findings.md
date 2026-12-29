@@ -37,7 +37,7 @@ VP64's change was fine in VP64 but broke something in VD, or the first merge res
 | M5 | One new VP64 test looked at a fixed place in the save, which is different in VD | Developers | Fixed | Done |
 | M6 | City connections can be out of date for part of one turn after a save goes new build, old build, new build | Almost nobody | Not changed | **Leave as is** |
 | M7 | Asking for the best settlement sites outside a game update is slower | Nobody today; VD no longer asks at such a moment | Not changed | **Leave as is** |
-| M8 | The `vox-deorum-rl` simulator no longer built against the merged DLL, and missed two of its changes | Developers who build the simulator | Fixed | Done |
+| M8 | The `vox-deorum-rl` simulator no longer built against the merged DLL, and missed one of its changes | Developers who build the simulator | Fixed | Done |
 
 ### M1. New saves crashing an older VD build
 
@@ -64,9 +64,7 @@ VD builds released before this merge do not remove it. If one opens a new save w
   - **Why nobody notices:** its only caller is `mcp-server/lua/get-player-summary.lua`, which VD runs when a turn ends. That is inside a game update, so the scores are still kept. The separate live request, `getPlayerSummaries`, is now called only by tests.
   - **When it would matter:** if a new feature asks for settlement sites while a headless game is paused or a leader screen is open.
   - **Decision (2026-12-29):** leave. VP64's change also stops such a request from influencing the AI's own scores, so it is worth keeping. If a feature needs a live request later, scan the map once per request.
-- **M8.** The simulator finds one block of `CvHomelandAI::ExecuteWorkerMoves` by its exact text, `#line` numbers included, and the merge moved those numbers by two. `simulator/extract/manifest/homeland/builders.json` in `vox-deorum-rl` now has the new numbers. The simulator also writes some game functions by hand, and two of them lacked changes from the merge:
-  - `CvCity::setDamage` did not reset cached enemy reach when a city reached or left full damage, so the simulator could miss that a melee unit can now enter the city.
-  - `CvPlot::setOwner` did not update the closest city. The owner decides which city counts for a plot halfway between two (see V1), so after a citadel took such a plot, the simulator kept the old answer and the game changed it.
+- **M8.** The simulator finds one block of `CvHomelandAI::ExecuteWorkerMoves` by its exact text, `#line` numbers included, and the merge moved those numbers by two. `simulator/extract/manifest/homeland/builders.json` in `vox-deorum-rl` now has the new numbers. The simulator also writes some game functions by hand, and its `CvPlot::setOwner` did not update the closest city as the merged game does. The owner decides which city counts for a plot halfway between two (see V1), so after a citadel took such a plot, the simulator kept the old answer.
 
 ## 2. VD's own code and packaging
 
