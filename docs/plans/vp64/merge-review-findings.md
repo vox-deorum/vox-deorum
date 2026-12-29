@@ -213,7 +213,7 @@ These were in VD before this merge. "First export" is `886cf218b`, 2026-11-27. O
 
 ## 4. Vox Populi (VP32)
 
-VP64 and VD both inherit these, except half of V6. **Decision (2026-12-29):** fix V1, V2, V3, V5 and V6 in VD. [Fixes waiting for upstream](../../developers/civ5-dll/vp-differences.md#fixes-waiting-for-upstream) lists them for later merges. None has been reported to [VoxPopuliTeam/Vox-Populi](https://github.com/VoxPopuliTeam/Vox-Populi) yet. V7 and V8 turned up in the review of these fixes.
+VP64 and VD both inherit these, except half of V6. **Decision (2026-12-29):** fix V1, V2, V3, V5 and V6 in VD. [Fixes waiting for upstream](../../developers/civ5-dll/vp-differences.md#fixes-waiting-for-upstream) lists them for later merges. Pull requests were opened on 2026-12-29: [V1](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13988), [V2 and V3](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13989), [V5](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13990) and [the crash report thread of V6](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13991) in Vox Populi, and [the window thread of V6](https://github.com/VoxPopuliTeam/VP64/pull/135) in VP64. V7 and V8 have not been reported. V7 and V8 turned up in the review of these fixes.
 
 | ID | Finding | Who notices | Commit | Fix size | Suggested | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
