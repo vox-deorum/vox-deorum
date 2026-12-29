@@ -221,7 +221,8 @@ onMounted(loadStatus);
   background: transparent;
 }
 
-.tab-panel {
+/* TabPanel does not pass the scope attribute to its root, so a plain scoped selector never matches. */
+.tab-panels :deep(.tab-panel) {
   flex: 1;
   min-height: 0;
   display: flex;
