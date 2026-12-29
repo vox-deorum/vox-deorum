@@ -30,19 +30,54 @@
   },
   {
     "id": "city-project-completed",
+    "summary": "Our civilization completed a project other than Public Works.",
     "subject": "event",
     "event": "CityProjectComplete",
     "when": [
-      "event.get('project')",
-      "event.project !== 'Public Works' || event.get('player.self') === true"
+      "event.get('player.self') === true",
+      "event.get('project') && event.project !== 'Public Works'"
     ],
     "values": {
       "project": "event.project",
       "place": "event.get('cityName') ?? event.get('city.name') ?? null"
     },
-    "tier": "project === 'Public Works' ? 'routine' : 'major'",
-    "adjust": ["project === 'Public Works' ? -5 : 5", "event.get('access.score') ?? 0"],
+    "tier": "major",
+    "adjust": ["5", "event.get('access.score') ?? 0"],
     "tags": ["science", "domestic"]
+  },
+  {
+    "id": "foreign-city-project-completed",
+    "summary": "A known foreign civilization completed a project other than Public Works. The city may be unknown.",
+    "subject": "event",
+    "event": "CityProjectComplete",
+    "when": [
+      "event.get('player.self') === false && event.get('player.name')",
+      "event.get('project') && event.project !== 'Public Works'"
+    ],
+    "values": {
+      "project": "event.project",
+      "place": "event.get('cityName') ?? event.get('city.name') ?? null"
+    },
+    "tier": "major",
+    "adjust": ["5", "event.get('access.score') ?? 0"],
+    "tags": ["science", "international"]
+  },
+  {
+    "id": "public-works-completed",
+    "summary": "One of our cities completed Public Works.",
+    "subject": "event",
+    "event": "CityProjectComplete",
+    "when": [
+      "event.get('player.self') === true",
+      "event.get('project') === 'Public Works'"
+    ],
+    "values": {
+      "project": "event.project",
+      "place": "event.get('cityName') ?? event.get('city.name') ?? null"
+    },
+    "tier": "routine",
+    "adjust": ["-5", "event.get('access.score') ?? 0"],
+    "tags": ["cities", "domestic"]
   },
   {
     "id": "natural-wonder-first-discovered",

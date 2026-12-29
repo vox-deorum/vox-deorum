@@ -11,7 +11,48 @@ const check = (...args: Parameters<typeof storyCheck> extends [EditorialConfig, 
 describe('culture, discovery and science stories', () => {
   beforeAll(async () => {
     config = await stockRules(['our-great-work-created', 'great-works-added', 'great-person-expended',
+      'city-project-completed', 'foreign-city-project-completed', 'public-works-completed',
       'natural-wonder-discovered', 'natural-wonder-first-discovered', 'our-team-loses-technology']);
+  });
+
+  describe('city projects', () => {
+    const home = 'city-project-completed', foreign = 'foreign-city-project-completed', works = 'public-works-completed';
+
+    it.each([false, true])('credits the rival builder with city revealed: %s', async revealed => {
+      const story = await check([event('CityProjectComplete', {
+        PlayerID: 1, Project: 'Manhattan Project', ...(revealed && { CityID: 11, CityX: 12, CityY: 2 }),
+      })], revealed ? [city(1, 10)] : []);
+      expect(story.outcome(home)).toBe('false');
+      const article = story.article(foreign);
+      expect(article.tags).toContain('international');
+      expect(article.tags).not.toContain('domestic');
+      expect(article.headline).toContainEqual(expect.objectContaining({
+        text: 'Brazil', target: { type: 'civilization', civilizationId: '1' },
+      }));
+      expect(JSON.stringify(article.headline)).toContain('Manhattan Project');
+      expect(JSON.stringify(article).includes('Recife')).toBe(revealed);
+    });
+
+    it('credits our civilization when our project has no city label', async () => {
+      const story = await check([event('CityProjectComplete', { PlayerID: 0, Project: 'Manhattan Project' })]);
+      expect(story.outcome(foreign)).toBe('false');
+      expect(story.article(home).tags).toContain('domestic');
+      expect(JSON.stringify(story.article(home).headline)).toContain('France');
+    });
+
+    it.each([false, true])('reports only our Public Works as a separate city story with city known: %s', async known => {
+      const story = await check([
+        event('CityProjectComplete', { PlayerID: 0, Project: 'Public Works', ...(known && { CityID: 10, CityX: 10, CityY: 2 }) }),
+        event('CityProjectComplete', { PlayerID: 1, Project: 'Public Works' }, 10, 101),
+      ], known ? [city(0, 10)] : []);
+      expect(story.outcome(home)).toBe('false');
+      expect(story.outcome(foreign, 'event/101')).toBe('false');
+      expect(story.outcome(works, 'event/101')).toBe('false');
+      const article = story.article(works);
+      expect(article.tags).toEqual(expect.arrayContaining(['cities', 'domestic']));
+      expect(JSON.stringify(article)).toContain('Public Works');
+      expect(JSON.stringify(article)).toContain(known ? 'Tours' : 'France');
+    });
   });
 
   describe('great works and great people', () => {

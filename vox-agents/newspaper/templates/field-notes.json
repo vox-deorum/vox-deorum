@@ -136,20 +136,11 @@
     ],
     "variants": [
       {
-        "id": "city-project-completed-city",
-        "when": "place && project === 'Public Works'",
-        "headline": "{{place}} completes Public Works project",
-        "body": [
-          "On {{observedTurn}}, {{place}} finished its Public Works project. The completion of these essential improvements enhances the city's development capacity. Workers have now cleared the construction sites."
-        ],
-        "settled": true
-      },
-      {
         "id": "city-project-completed-report",
-        "when": "place && project !== 'Public Works'",
-        "headline": "{{place}} completes {{project}}",
+        "when": "place",
+        "headline": "{{city}} completes {{project}}",
         "body": [
-          "The {{project}} in {{place}} was completed on {{observedTurn}}. The project is now fully operational, adding a new capability to the city. Residents have noted the completion of the final construction phase."
+          "The {{project}} in {{city}} was completed on {{observedTurn}}. The project is now fully operational, adding a new capability to the city. Residents have noted the completion of the final construction phase."
         ],
         "settled": true
       },
@@ -163,26 +154,14 @@
         "settled": true
       },
       {
-        "id": "city-project-completed-tabloid-joke",
-        "voice": "tabloid",
-        "stance": "traditional",
-        "genre": "joke",
-        "when": "place && project === 'Public Works'",
-        "headline": "{{place}} FINISHES {{project}}!",
-        "body": [
-          "On {{observedTurn}}, the {{project}} in {{place}} was finally completed. A retired stonemason says the old way was faster. He also says he can't find the entrance."
-        ],
-        "settled": true
-      },
-      {
         "id": "city-project-completed-crier-proverb",
         "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
-        "when": "place && project !== 'Public Works'",
-        "headline": "{{place}} completes {{project}}",
+        "when": "place",
+        "headline": "{{city}} completes {{project}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{place}} has finished the {{project}}. Finished! The valley is stripped of its green. As you sow, so shall you reap."
+          "Hear it, {{terms.civic.people}}! {{city}} has finished the {{project}}. Finished! The valley is stripped of its green. As you sow, so shall you reap."
         ],
         "settled": true
       },
@@ -191,10 +170,10 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "notice",
-        "when": "place && project !== 'Public Works'",
-        "headline": "{{project}} now operational in {{place}}",
+        "when": "place",
+        "headline": "{{project}} now operational in {{city}}",
         "body": [
-          "Breaking news tonight: the {{project}} in {{place}} was finished on {{observedTurn}}. The {{terms.civic.government}} confirms the site is now fully operational. Stay with us for more."
+          "Breaking news tonight: the {{project}} in {{city}} was finished on {{observedTurn}}. The {{terms.civic.government}} confirms the site is now fully operational. Stay with us for more."
         ],
         "settled": true
       },
@@ -203,10 +182,10 @@
         "voice": "tabloid",
         "stance": "neutral",
         "genre": "notice",
-        "when": "place && project !== 'Public Works'",
-        "headline": "{{place}} FINISHES {{project}}",
+        "when": "place",
+        "headline": "{{city}} FINISHES {{project}}",
         "body": [
-          "Workers packed up their tools in {{place}} on {{observedTurn}} after finishing the {{project}}. The site is officially complete. The last of the scaffolding has been cleared."
+          "Workers packed up their tools in {{city}} on {{observedTurn}} after finishing the {{project}}. The site is officially complete. The last of the scaffolding has been cleared."
         ],
         "settled": true
       },
@@ -215,12 +194,152 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "when": "place && project !== 'Public Works'",
-        "headline": "{{place}} finishes {{project}}",
+        "when": "place",
+        "headline": "{{city}} finishes {{project}}",
         "body": [
-          "JUST IN: {{place}} has completed the {{project}} as of {{observedTurn}}. The facility is now entering its trial phase to ensure all systems are operational. Local administrators say the project will be fully integrated into the city's infrastructure by next month."
+          "JUST IN: {{city}} has completed the {{project}} as of {{observedTurn}}. The facility is now entering its trial phase to ensure all systems are operational. Local administrators say the project will be fully integrated into the city's infrastructure by next month."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "foreign-city-project-completed-account",
+    "triggers": ["foreign-city-project-completed"],
+    "tags": ["science", "international"],
+    "names": ["player", "city", "project"],
+    "links": [
+      { "placeholder": "player", "label": "{{player}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "project", "label": "{{project}}", "target": { "type": "pedia", "entry": "{{project}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-city-project-completed-report",
+        "when": "place",
+        "headline": "{{player}} completes the {{project}} in {{city}}",
+        "body": [
+          "On {{observedTurn}}, {{player}} finished the {{project}} in {{city}}. The builders put the city's name first on the dedication plaque, above the names of the ministers."
+        ]
+      },
+      {
+        "id": "foreign-city-project-completed-brief",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "!place",
+        "headline": "{{player}} completes the {{project}}",
+        "body": [
+          "{{player}} finished the {{project}} on {{observedTurn}}. Our correspondents have confirmed the date but have yet to learn which city did the work."
+        ]
+      },
+      {
+        "id": "foreign-city-project-completed-gazette-letter",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "letter",
+        "when": "place",
+        "headline": "{{player}} finishes the {{project}} in {{city}}",
+        "body": [
+          "Editor, you gave us the names of the ministers who saw {{player}} finish the {{project}} in {{city}}. Could you spare a line for the firms that supplied the tools? I should like to see their prices."
+        ]
+      },
+      {
+        "id": "foreign-city-project-completed-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "place",
+        "headline": "{{player}} announces the completion of the {{project}}",
+        "body": [
+          "That cheering comes from {{city}}, where {{player}} finished the {{project}} on {{observedTurn}}. Our correspondent says the foreman has tried three times to read out the names of his crew."
+        ]
+      },
+      {
+        "id": "foreign-city-project-completed-feed-report",
+        "voice": "feed",
+        "stance": "rationalist",
+        "genre": "report",
+        "when": "!place",
+        "headline": "JUST IN: {{player}} finishes the {{project}}",
+        "body": [
+          "{{player}} completed the {{project}} on {{observedTurn}}. Several maps of the site are circulating. So far, no two put it in the same city."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "public-works-completed-account",
+    "triggers": ["public-works-completed"],
+    "tags": ["cities", "domestic"],
+    "names": ["city", "project"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "project", "label": "{{project}}", "target": { "type": "pedia", "entry": "{{project}}" } }
+    ],
+    "variants": [
+      {
+        "id": "public-works-completed-report",
+        "when": "place",
+        "headline": "{{city}} completes {{project}}",
+        "body": [
+          "{{city}} finished its {{project}} program on {{observedTurn}}. The improvements ease the strain on local services. The city will pay for their upkeep out of its regular budget."
+        ]
+      },
+      {
+        "id": "public-works-completed-gazette-notice",
+        "voice": "gazette",
+        "stance": "local",
+        "genre": "notice",
+        "when": "place",
+        "headline": "{{city}} closes the books on {{project}}",
+        "body": [
+          "{{city}} completed its {{project}} program on {{observedTurn}}. Suppliers should bring their final bills to the town clerk. Please give the name of the street where the crew took delivery."
+        ]
+      },
+      {
+        "id": "public-works-completed-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "traditional",
+        "genre": "joke",
+        "when": "place",
+        "headline": "{{city}} FINISHES {{project}}!",
+        "body": [
+          "On {{observedTurn}}, the {{project}} in {{city}} was finally completed. A retired stonemason says the old way was faster. He also says he can't find the entrance."
+        ]
+      },
+      {
+        "id": "public-works-completed-press-anecdote",
+        "voice": "press",
+        "stance": "populist",
+        "genre": "anecdote",
+        "when": "place",
+        "headline": "{{city}} finishes {{project}} in time for market day",
+        "body": [
+          "The first person across the square was a woman with a cart full of eggs. {{city}} had just finished its {{project}} program. She counted the eggs at her stall and, for once, sold the whole dozen."
+        ]
+      },
+      {
+        "id": "public-works-completed-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "when": "place",
+        "headline": "{{city}} finishes {{project}} and the bills begin",
+        "body": [
+          "{{city}} completed its {{project}} program on {{observedTurn}}. We welcome the repairs. Before the council orders another round, let it publish what we must pay each year to keep this one in good order."
+        ]
+      },
+      {
+        "id": "public-works-completed-press-report",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "!place",
+        "headline": "{{terms.civilization}} completes a {{project}} program",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} finished a round of {{project}} in one of our cities. The improvements will ease the burden on local services and add to the cost of upkeep."
+        ]
       }
     ]
   },

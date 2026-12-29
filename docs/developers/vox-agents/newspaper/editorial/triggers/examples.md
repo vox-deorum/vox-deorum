@@ -40,6 +40,8 @@ For a change within the same city, compare two snapshots under the same owner. I
 
 For two dated events that tell the same story, check identity and order. Stock [`foreign-building-investment-made`](../../../../../../vox-agents/newspaper/triggers/cities-construction.json) reads an investment in a named foreign city whose owner matches the event's player. A later `CityConstructed` record for the same player, city and building suppresses the investment, including a completion or purchase with a higher event ID on the same turn. In replay, compare a matching completion with one for a different building.
 
+The [project rules](../../../../../../vox-agents/newspaper/triggers/field-notes.json) use `event.player` to identify the builder even when the city is hidden. If Brazil completes the Manhattan Project in an unrevealed city, `foreign-city-project-completed` names Brazil in international news. Our projects go to `city-project-completed`, except for Public Works. Only our own Public Works completions appear, as routine city news under `public-works-completed`.
+
 ## National affairs
 
 In [`cities-share-grievance`](../../../../../../vox-agents/newspaper/triggers/cities-civic.json), a shared complaint can coexist with high national happiness. The group names a city with negative local happiness when it can, and reports every member in balance only if all have readable, nonnegative figures. Repeat rules can exclude cities, so the count describes the group.
