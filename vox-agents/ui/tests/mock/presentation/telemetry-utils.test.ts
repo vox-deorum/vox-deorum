@@ -9,6 +9,24 @@ describe('formatDuration', () => {
     expect(formatDuration(1500)).toBe('1.50s')
     expect(formatDuration(65000)).toBe('1m 5.0s')
   })
+
+  it('carries rounded seconds into minutes', () => {
+    expect(formatDuration(59900)).toBe('59.90s')
+    expect(formatDuration(60000)).toBe('1m 0.0s')
+    expect(formatDuration(119949)).toBe('1m 59.9s')
+    expect(formatDuration(119951)).toBe('2m 0.0s')
+    expect(formatDuration(119960)).toBe('2m 0.0s')
+    expect(formatDuration(119999)).toBe('2m 0.0s')
+    expect(formatDuration(120000)).toBe('2m 0.0s')
+    expect(formatDuration(120100)).toBe('2m 0.1s')
+    expect(formatDuration(3599960)).toBe('60m 0.0s')
+    expect(formatDuration(7199960)).toBe('120m 0.0s')
+  })
+
+  it('keeps other durations unchanged', () => {
+    expect(formatDuration(125678)).toBe('2m 5.7s')
+    expect(formatDuration(-1)).toBe('-1000000ns')
+  })
 })
 
 describe('formatFileSize', () => {
