@@ -10,11 +10,14 @@ import { createServer, connect, type AddressInfo, type Server } from 'node:net';
 import { resolve } from 'node:path';
 import { desktopTarget, type CommandRunner } from '../../game/windows-process.js';
 import { spawnWriter } from '../../game/instance.js';
+import { voxCivilization } from '../../game/vox-civilization.js';
 
 const claimName = 'vox-deorum-desktop-controller';
 const claimPipe = '\\\\.\\pipe\\' + claimName;
 const mode = process.env.VD_LAUNCH_MODE;
 const host = '127.0.0.1';
+/** How long a player gets to answer Civ V's own quit or save question. */
+const closeWaitMs = 30_000;
 let dashboard: string;
 let version = 'unknown';
 const eventPipe = 'events_' + randomUUID();
@@ -43,7 +46,7 @@ let launching: ServiceName | undefined;
 let startupFailure: ServiceName | 'Game connection' | undefined;
 let ownerUrl: string | undefined;
 
-/** A different controller is an expected outcome when opening a second dashboard. */
+/** This dashboard does not control the desktop game. Expected when opening a second dashboard. */
 export class DesktopControlledError extends Error {}
 
 /** Only the release, platform and fixed failure category go to GitHub. */
@@ -134,13 +137,32 @@ function desktopId(): string {
     || 'vox-deorum-bridge';
 }
 
+/** The game's pipe exists only while a game with Vox Deorum's mods is in. */
+function hasGamePipe(pipes: string[]): boolean {
+  const name = 'tmp-app.' + desktopId().toLowerCase();
+  return pipes.some(pipe => pipe.toLowerCase() === name);
+}
+
+/**
+ * What the player's desktop Civ V is doing: `closed`, `inGame` with Vox Deorum's mods, `launched` by
+ * Vox Deorum and outside a game, or `other`, for example opened from Steam without the mods.
+ */
+export type OpenGameState = 'closed' | 'inGame' | 'launched' | 'other';
+
+/** Look at the open Civ V, and name its process, without starting services or claiming the desktop. */
+export async function openGameState(): Promise<{ state: OpenGameState; pid?: number }> {
+  const game = await voxCivilization.findOpenGame();
+  if (!game) return { state: 'closed' };
+  const inGame = hasGamePipe(await readdir('\\\\.\\pipe\\'));
+  return { state: inGame ? 'inGame' : game.launched ? 'launched' : 'other', pid: game.pid };
+}
+
 /** Only the main dashboard waits for a game. Other publishers connect immediately. */
 export async function publisherAwake() {
   if (!mode || mode === 'strategist' || starting) return true;
   if (mode !== 'webui' && mode !== 'start') return false;
-  const name = 'tmp-app.' + desktopId().toLowerCase();
   const pipes = await readdir('\\\\.\\pipe\\');
-  const present = pipes.some(pipe => pipe.toLowerCase() === name);
+  const present = hasGamePipe(pipes);
   // A failed start needs a fresh game signal or an explicit action. A contender
   // can take over as soon as the first dashboard releases its claim.
   if (!present) failedOnPipe = false;
@@ -408,8 +430,29 @@ export function dashboardBound(url: string, onFailure: (reason: string) => void,
 
 /** Capture K's target before the session forgets its binding. Keep the claim through termination. */
 export async function desktopCloser(bound: number | null, run?: CommandRunner) {
-  if (!claim) throw new Error('This dashboard does not control Civilization V.');
+  if (!claim) throw new DesktopControlledError('This dashboard does not control Civilization V. Close the game yourself.');
   return desktopTarget(bound, bridge.connected, run);
+}
+
+/**
+ * Ask the Civ V the player agreed to close, `agreed`, to do so, never forcing it. Returns whether no
+ * Civ V is open afterwards. Starting services takes a while, so `cancelled` is asked right before.
+ * Call it only without an active session, which would relaunch the closed game.
+ * Throws DesktopControlledError, closing nothing, when this dashboard does not control the desktop.
+ */
+export async function closeOpenGame(agreed: number, cancelled: () => boolean, run?: CommandRunner): Promise<boolean> {
+  await ensureDesktop();
+  const game = await voxCivilization.findOpenGame();
+  if (!game) return true;
+  if (game.pid !== agreed) return false;
+  try {
+    const close = await desktopCloser(game.pid, run);
+    await close(closeWaitMs, cancelled);
+  } catch (error) {
+    if (error instanceof DesktopControlledError) throw error;
+    logger.warn('Could not close Civilization V', error);
+  }
+  return await voxCivilization.findOpenGame() === null;
 }
 
 /** Finish session work before draining MCP and then Bridge. */

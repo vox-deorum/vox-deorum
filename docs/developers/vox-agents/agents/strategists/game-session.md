@@ -49,10 +49,10 @@ Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat
 
 `repetition` plays several games in sequence. Combined with fixed seeds and seat rotation, this makes experiments repeatable.
 
-- **Launch settings.** For a new game, `VoxCivilization` (`src/game/vox-civilization.ts`) writes the configured random seeds and any map script into Civ's `config.ini` before launch. When the config picks civilizations, it also turns on `LoggingEnabled` so it can read a refused pick from `Lua.log`. The session restores the old values as soon as the game is in, so a crash or a killed session after that point does not leave them behind.
+- **Launch settings.** For a new game, `VoxCivilization` (`src/game/vox-civilization.ts`) writes the configured random seeds and any map script into Civ's `config.ini` before launch. When the config has a `game` block, it also turns on `LoggingEnabled` so it can read a refused setting from `Lua.log`. The session restores the old values as soon as the game is in, so a crash or a killed session after that point does not leave them behind.
 - **Checking seeds.** The session compares the seeds Civ reports with the ones requested, and records both.
 - **No stale seeds.** When a new-game config has no `randomSeeds`, the seeds are written as zero for that launch, so fixed seeds left in the user's `config.ini` do not carry over.
-- **Seating.** Player seats can rotate between runs. When a person plays, player 0 stays theirs and only the rivals' seats rotate, so a cycle has one game per rival seat.
+- **Seating.** Player seats can rotate between runs. When a person plays, player 0 stays theirs and only the rivals' seats rotate, so a cycle has one game per rival seat. A game always has an even number of players, and the cycle includes the one added to make it even. Named experiments cycle only through the seats up to the highest one in the config.
 
 ### Command-line flags
 
@@ -93,11 +93,11 @@ The optional `game` block describes the new game. Both hosts read it the same wa
 }
 ```
 
-Every field is optional. Names are matched exactly, with one spelling each:
+Every field is optional. A field with named values accepts either the game's type key, such as `HANDICAP_EMPEROR`, or the short name in the table below, such as `Emperor`. Both give the same game. The dashboard stores type keys, read from [the player's own game data](#game-options-in-the-dashboard), so a mod's era such as `ERA_ENLIGHTENMENT` works too. Short names are matched exactly, with one spelling each:
 
 | Field | Accepted values |
 | --- | --- |
-| `mapScript` | A script path as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). The top-level `mapScript` means the same. An empty value counts as unset. If both are set they must be equal. |
+| `mapScript` | A script path as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). This short form picks a mod's version of the map first, see [Desktop map script paths](#desktop-map-script-paths). The top-level `mapScript` means the same. An empty value counts as unset. If both are set they must be equal. |
 | `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
 | `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
 | `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
@@ -115,7 +115,7 @@ Every field is optional. Names are matched exactly, with one spelling each:
 | `victories` | A nonempty list of `Time`, `Science`, `Domination`, `Culture`, `Diplomatic`. Victories left out are turned off. |
 | `civilizations` | Civilization type keys such as `"CIVILIZATION_ROME"`, keyed by the game's player index. A seat left out gets a random civilization. |
 
-The session checks the block before it launches anything. A `game` value that is not an object, a map script that is not a string, an unknown name, a city-state count out of range, an empty victory list, a seat outside the player count or a civilization picked twice stops the session with a message naming the field, for example `game.speed "Fast" is not one of Quick, Standard, Epic, Marathon`. Each host then checks every picked civilization against the game data it actually loaded: it must exist, be a playable major civilization the AI can play, and have a leader. A refused pick stops the session, for example `game.civilizations[1]: CIVILIZATION_RMOE is unknown`. It is never replaced by a random civilization.
+The session checks the block before it launches anything. A `game` value that is not an object, a map script that is not a string, an unknown name, a city-state count out of range, an empty victory list, a seat outside the player count or a civilization picked twice stops the session with a message naming the field, for example `game.speed "Fast" is not one of Quick, Standard, Epic, Marathon`. Any value with the form of a type key passes this check. Each host then looks up every key in the game data it actually loaded and refuses one that is missing, for example `game.era: ERA_ENLIGHTENMENT is not in the game data`. It also checks every picked civilization: it must exist, be a playable major civilization the AI can play, and have a leader. The person's own seat may take a civilization the AI cannot play. A refused pick stops the session, for example `game.civilizations[1]: CIVILIZATION_RMOE is unknown`. It is never replaced by a random civilization.
 
 ### Decoder override checks
 
@@ -211,7 +211,7 @@ The retained summary's `settings.requested.tacticalInferencePlayers` lists actua
 | --- | --- | --- |
 | `mapScript` | Civ V's saved selection | `Communitu_79a` |
 | `mapSize` | From the player count | Same |
-| `cityStates` | Civ V's choice for the size | The size's default: Duel 4, Tiny 8, Small 12, Standard 16, Large 20, Huge 24 |
+| `cityStates` | Civ V's choice for the size | The size's default: Duel 4, Tiny 8, Small 12, Standard 16, Large 20, Huge 24. A size from a mod uses its `DefaultMinorCivs`. |
 | `difficulty`, `speed`, `victories` | Civ V's saved setup choice | Prince, Standard, all five |
 | `era`, `climate`, `seaLevel` | Ancient, Temperate, Medium | Same |
 | `civilizations` | Random. A config without a `game` block can also inherit Civ V's saved civilization (`LastCiv`) on an unseeded run, as before. | Random |
@@ -243,11 +243,14 @@ Civ V finds a map script's default options (for example Continental Drift's map 
 
 Before a new desktop game starts, the `StartGame` Lua therefore looks up the configured `mapScript` among the registered scripts and selects the registered path:
 
-1. A registered path equal to the configured one wins. Case and slash direction are ignored.
-2. Otherwise a script with the same file name is used, preferring one from an activated mod.
-3. A path with no match, such as a `.Civ5Map` file, stays as written.
+1. The short path `Assets\Maps\<file>` picks an activated mod's script with that file name, even when the game registered an original under the same path. For example, `Assets\Maps\Highlands.lua` starts Vox Populi's Highlands.
+2. Otherwise a registered path equal to the configured one wins, so `Assets\DLC\Expansion\Maps\Boreal.lua` starts the original. Case and slash direction are ignored.
+3. Otherwise a script with the same file name is used, preferring one from an activated mod.
+4. A path with no match, such as a `.Civ5Map` file, stays as written.
 
-Options already chosen for that script are kept. Without a `mapScript`, the saved selection stays untouched, including a map picked by hand on the setup screen, which already has the registered path.
+The headless server finds a script by its file name alone, and the scripts of Community Patch and Vox Populi come first. The short path therefore gives the same map on both hosts, unless another activated mod replaces it on the desktop. An absolute path to a file that exists is used as written there. A full path to an original that one of them replaces also gives the mod's version there.
+
+Options already chosen for that script are kept. When a mod's script replaces a registered original, it starts with its own defaults. Without a `mapScript`, the saved selection stays untouched, including a map picked by hand on the setup screen, which already has the registered path.
 
 ### Recorded settings
 
@@ -325,6 +328,16 @@ If game data cannot be built, the launch prints one `Game data:` line naming the
 
 After a change to the builder or to VP or VD's database files, compare a fresh build with desktop Civ V's cache using `npm run gamedata -w vox-agents -- --compare`, as described in [Game data comparison](../../../testing.md#game-data-comparison). Headless play does not need this check.
 
+#### Game options in the dashboard
+
+The setup editor offers only what the player's own game has. `src/game/game-options.ts` reads civilizations, maps, sizes, difficulties and the other lists, with their English names, as soon as the dashboard starts:
+
+1. It reads `Civ5DebugDatabase.db` and `Localization-Merged.db` in Civ V's `cache` folder. A cache without Vox Deorum's data, left by a game without the mods, is not used.
+2. Without a usable cache on Windows, a worker thread builds the same databases with the steps above. It uses the checkout's `temp\vp64\release\bin`, or the `VP64` folder inside the installed Community Patch. It builds the mods in `VD_GAMEDATA_MODS`, or the four mods Vox Deorum needs when that is unset.
+3. When neither works, the reason is logged and kept for the editor. The dashboard keeps running, and the next start tries again.
+
+This build has its own store in `temp\gamedata-options`, because a store keeps only its newest build and headless games may use other mods. Vox Deorum checks the cache again whenever the editor asks for the options, so opening Civ V with the mods once is enough after a failed build. Shutdown stops a build in progress.
+
 #### Choosing the mods
 
 By default a build uses the mods enabled in Civ V's Mods menu, which Civ V records in `cache/Civ5ModsDatabase.db` in the Civ V user folder and rewrites whenever it runs. Automated work that must not depend on the desktop session, such as an image refresh, can name the mods itself in `VD_GAMEDATA_MODS`. With the setting present, a build takes exactly those mods from the installed `MODS` folder and never opens the activation database, so Civ V can be closed, open or set to other mods. Unset or empty means the Mods menu, as before.
@@ -359,7 +372,7 @@ To add an optional mod, append its ID. For example, append `,3645dbca-bdfb-4d86-
 | Malformed list | An empty entry, a repeated ID or an entry that matches no installed mod is refused with the entry's position and the expected form. |
 | Declared files | Every file a listed mod's `.modinfo` declares under `<Files>` must be installed; a missing one stops the build with its path and `Reinstall the mod`. With VP - EUI Compatibility Files listed, files under the top-level `LUA/` folders of Community Patch and Vox Populi may be absent, because the EUI installer leaves those folders out. Files present there are still read, and database action files are always required. A Mods menu build keeps building from the declared files that are present. |
 
-The setting belongs to game data resolution, so every build in a process that has it set follows it: `--fingerprint`, `--compare`, `npm run package:linux` and Windows headless games. Desktop Civ V games are not affected, since Civ V keeps using its own Mods menu.
+The setting belongs to game data resolution, so every build in a process that has it set follows it: `--fingerprint`, `--compare`, `npm run package:linux`, Windows headless games and the dashboard's [game options](#game-options-in-the-dashboard). Desktop Civ V games are not affected, since Civ V keeps using its own Mods menu.
 
 A build from the list records it in its fingerprint and `manifest.json`, so it never shares a fingerprint with a Mods menu build, even for the same mods. Changing the list, its order, the installed version of a listed mod or any byte of a listed mod's files gives a new fingerprint. The store keeps one build, so a checkout that alternates between the two modes builds again on each switch, which added 42 seconds per build in the December 2026 verification on the [testing page](../../../testing.md#real-tier-tests-with-a-private-headless-game).
 
@@ -436,7 +449,13 @@ When the DLL disconnects, the session gives the game three minutes (`reconnectTi
 
 If the game is still not ready when the deadline ends, the session kills it. The process-exit handler then relaunches it, with up to three attempts, and play resumes where the strategists left off. A relaunch that loads the same game keeps the existing `VoxPlayer`s: each one treats a repeated turn as a reload and restarts its timeline from there. Players are only recreated when `GameSwitched` reports a different game ID. The relaunch loads the latest save, except in wait mode (`--wait`), where Civ V starts and the user loads the game manually.
 
-A relaunch must reproduce the claim's fixed seeds. If it loads a different game whose seeds differ, the session stops with the seed verification error, as it does on first launch. Until play is confirmed, the session holds turn events instead of passing them to the seats: after a process exit it waits for `DLLConnected`, and during a switch to a different game it waits until the seeds are verified and the new seats have started. It then delivers the latest held turn for each seat. For a different game, play resumes only from the game switch after that check, so `DLLConnected` or a turn arriving earlier does not restart autoplay.
+The latest save on disk can belong to another game. The relaunch therefore goes on only with the game that crashed, or with a game without Vox Deorum's records that has the same seeds and is as old as its first autosave: the same start turn, and at most one turn later. That autosave can predate the game's ID. Any other game stops the session and keeps its own records. The relaunched Civ V is closed, unless the player had already opened it. In wait mode the player loads the game, so any game is followed.
+
+A relaunch must also reproduce the claim's fixed seeds. If they differ, the session stops with the seed verification error, as it does on first launch.
+
+A crash or lost connection can also cut off a switch to a new game, before its seats are playing. The switch then runs again once the game is back, with the seed policy decided when the game first arrived. The notice of a crash can come after the call it broke, so the session waits up to 12 seconds (`interruptionNoticeMs`) for one. Any other failure during a switch ends the session, except that a failed script to start play is only logged.
+
+Until play is confirmed, the session holds turn events instead of passing them to the seats: after a process exit it waits for `DLLConnected`, and during a switch to a different game it waits until the seeds are verified and the new seats have started. It then delivers the latest held turn for each seat. For a different game, play resumes only from the game switch after that check, so `DLLConnected` or a turn arriving earlier does not restart autoplay.
 
 If the MCP transport itself drops, the session cancels every seat's work at once, including calls that would retry a game action such as `set-research`. The seats keep their timeline. When the transport reconnects, the session asks `get-report-context` for the current timeline. If it is the same verified timeline, play carries on and later notices from it are accepted. Otherwise the session waits for the new connection's own DLL notices. In both cases, a hold left by a cancelled turn is released only after the connection is verified, after any held turn is delivered.
 
@@ -470,12 +489,14 @@ In `wait` mode the leaders are checked once the game's setup is known, so a miss
 
 The game's `setup` metadata holds the setup's name, or nothing for leaders chosen without a setup. Older games have only `experiment`, which is read when `setup` is empty. `experiment` stays the archive group, and is `none` without a name. A game with a recorded `seedMismatch` stays in `none` when it is loaded again.
 
-**Seats.** The session asks the game which major players it has, then `seatSetup` (`src/strategist/seats/seat-setup.ts`) places the setup on them. A seat keeps the player recorded in `seatingMap`, then takes the player with its own number, then the first free player. Seats without a player are left out. For example, eight LLM leaders in a four-player game lead the three rivals. Computer players beyond the setup get a `none-strategist` seat, so each of them has a diplomat. A config with an empty `llmPlayers` adds no seats, and leader screens then show **Chat is unavailable**.
+**Seats.** The session asks the game which major players it has, then `seatSetup` (`src/strategist/seats/seat-setup.ts`) places the setup on them. A seat keeps the player recorded in `seatingMap`, then takes the player with its own number, then the first free player. Seats without a player are left out. For example, eight LLM leaders in a four-player game lead the three rivals. Computer players beyond the setup get a `none-strategist` seat, so each of them has a diplomat. While a person plays seat 0, a leader configured for that seat does not run. A config with an empty `llmPlayers` adds no seats, and leader screens then show **Chat is unavailable**.
 
 **What applies.** The setup's leaders, files, prompts and production mode apply, and OBS starts if the setup needs it. Its new-game settings, seeds, per-player difficulty and tactical choices do not, since the game already has its own. The observer mod and skipped animations are fixed when Civ V launches.
 
 **When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the dashboard shows. Civ V stays open, and the game keeps the name of its setup.
 
-**When the player opens another game during a switch,** the session drops the unfinished one and goes on with the open game. Metadata writes, including the seats' own, name their game, so MCP refuses one that arrives late. Any other refused write of the game's setup or seating stops the session.
+**When the game's records change.** The session writes the setup, seating, seeds and archive group only after every seat is prepared. A game whose setup could not start keeps what it had.
 
-The dashboard's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the dashboard. Renaming a setup moves its file, seating record and last-played time, and adds the old name to `formerNames`. Deleting one also deletes its seating record. Neither is possible while the setup is being played. If a new setup takes the old name, games played under that name get the new setup.
+**When the player opens another game during a switch,** or is leaving the game for the menu, the session drops the unfinished switch and goes on with the next game. Metadata writes, including the seats' own, name their game, so MCP refuses one that arrives late. Any other refused write of the game's setup or seating stops the session.
+
+The dashboard's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the dashboard. Renaming a setup moves its file, seating record and last-played time, and adds the old name to `formerNames`. Deleting one also deletes its seating record. Neither is possible while the setup is being played. Saving a renamed setup is refused when the setup it came from no longer exists. If a new setup takes the old name, games played under that name get the new setup.

@@ -9,7 +9,8 @@
  * `claimNextCell` returns `null` when the cycle is finished (every cell
  * terminal, can't auto-reset); the loop exits cleanly on that signal. Wait
  * cases (peers still mid-game) are handled inside `claimNextCell` itself, so
- * the loop body stays trivial.
+ * the loop body stays trivial. The dashboard sets `waitForSeats: false`, and
+ * the loop then fails instead of waiting.
  *
  * Only `start` mode claims a cell up front. `load`/`wait` bind to a game
  * launched outside our control (a resumed controlled save), so the cell is
@@ -46,6 +47,11 @@ export interface StrategistLoopOptions {
   /** Stop when the current seating x seed cycle is complete instead of rolling over. */
   stopAfterCurrentCycle?: boolean;
   /**
+   * Whether to wait while other processes play every remaining game of a seating × seed cycle.
+   * Defaults to true. With false the loop fails at once, so a player at the dashboard learns why.
+   */
+  waitForSeats?: boolean;
+  /**
    * Optional hook so the embedding layer (console or web) can track the
    * currently-active session — e.g. so SIGINT or `/api/session/stop` can call
    * `shutdown()` on the in-flight session. Receives `null` between iterations.
@@ -68,7 +74,7 @@ export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<vo
     repetition: opts.config.repetition === 'auto' ? 'auto' as const : opts.maxRepetitions,
   } : undefined;
   const seatingManager = new SeatingStateManager({
-    ...buildSeatingManagerOptions(opts.config),
+    ...buildSeatingManagerOptions(opts.config, experiment !== undefined),
     resetCompletedCycles: !opts.stopAfterCurrentCycle,
     experiment,
   });
@@ -93,9 +99,18 @@ export async function runStrategistLoop(opts: StrategistLoopOptions): Promise<vo
       // stays null here.
       let claim: SeatingClaim | null = null;
       if (opts.config.gameMode === 'start') {
-        claim = await seatingManager.claimNextCell();
+        claim = await seatingManager.claimNextCell(opts.waitForSeats);
         if (!claim) {
           if (!experiment) logger.info(`Seating × seed cycle finished after ${i} session(s); exiting loop`);
+          // A player who just pressed Start would otherwise see nothing happen.
+          if (i === 0 && opts.waitForSeats === false && !processManager.isShuttingDown && !opts.shouldStop?.()) {
+            throw new Error('Every game of this setup has been played or has failed too often. Duplicate the setup to play it again.');
+          }
+          break;
+        }
+        // A stop during the claim must not launch another game.
+        if (!experiment && opts.shouldStop?.()) {
+          await seatingManager.cancelClaim(claim);
           break;
         }
       }

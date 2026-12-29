@@ -12,21 +12,31 @@
  * that should be written once per game regardless of which player is active.
  */
 
-import { mcpClient } from '../agents/mcp/mcp-client.js';
+import { mcpClient, type MCPToolCallOptions } from '../agents/mcp/mcp-client.js';
+import { errorMessage } from '../utils/errors.js';
+
+/** How mcp-server's KnowledgeManager refuses any call while one game closes and the next one opens. */
+const closedGameRefusal = /game is closing|No knowledge store was open|KnowledgeStore not initialized/;
 
 /** MCP answered, but refused to read or write a game's record. */
 export class MetadataError extends Error {}
 
-/** MCP refused a write because it already serves another game than the one the value belongs to. */
+/** MCP refused because the game is closing or it already serves another one. */
 export class OtherGameError extends MetadataError {}
 
+/** Whether a call failed only because MCP no longer serves its game, as when the player opens another one. */
+export function isGameGone(error: unknown): boolean {
+  return error instanceof OtherGameError || closedGameRefusal.test(errorMessage(error));
+}
+
 /** Call a metadata tool and return its text, or throw what it answered when it refused. */
-async function callMetadata(tool: 'get-metadata' | 'set-metadata', args: { Key: string } & Record<string, unknown>): Promise<string> {
-  const result = await mcpClient.callTool(tool, args) as { isError?: boolean; content?: Array<{ text?: string }> } | undefined;
+async function callMetadata(tool: 'get-metadata' | 'set-metadata', args: { Key: string } & Record<string, unknown>, options?: MCPToolCallOptions): Promise<string> {
+  const result = await (options ? mcpClient.callTool(tool, args, options) : mcpClient.callTool(tool, args)) as { isError?: boolean; content?: Array<{ text?: string }> } | undefined;
   const text = result?.content?.[0]?.text;
   if (result?.isError) {
     // assertExpectedGame and set-metadata in mcp-server word this refusal the same way.
-    const Refusal = args.ExpectedGameID && text?.includes(`expected game ${args.ExpectedGameID}`) ? OtherGameError : MetadataError;
+    const otherGame = args.ExpectedGameID !== undefined && text?.includes(`expected game ${args.ExpectedGameID}`);
+    const Refusal = otherGame || closedGameRefusal.test(text ?? '') ? OtherGameError : MetadataError;
     throw new Refusal(`Could not use the game's ${args.Key} record: ${text ?? `${tool} failed`}`);
   }
   return text ?? '';
@@ -38,10 +48,13 @@ async function callMetadata(tool: 'get-metadata' | 'set-metadata', args: { Key: 
  * or the response shape is unexpected — callers that need to distinguish
  * missing from empty must check the length themselves.
  *
- * @throws {MetadataError} when MCP refuses, so its error text is never taken for a value
+ * @param options - How to call the tool. A value the session can do without sets `emitToolError: false`,
+ *   since a reported tool error ends the game
+ * @throws {OtherGameError} when the game is closing, or {@link MetadataError} for any other refusal, so
+ *   error text is never taken for a value
  */
-export async function getMetadata(key: string): Promise<string> {
-  return callMetadata('get-metadata', { Key: key });
+export async function getMetadata(key: string, options?: MCPToolCallOptions): Promise<string> {
+  return callMetadata('get-metadata', { Key: key }, options);
 }
 
 /**
@@ -50,7 +63,7 @@ export async function getMetadata(key: string): Promise<string> {
  * `String(...)` today.
  *
  * @param gameID - The game the value belongs to. MCP then refuses the write once it serves another game.
- * @throws {OtherGameError} when MCP serves another game, or {@link MetadataError} for any other refusal
+ * @throws {OtherGameError} when the game is closing or MCP serves another one, or {@link MetadataError} for any other refusal
  */
 export async function setMetadata(key: string, value: string | number, gameID?: string): Promise<void> {
   await callMetadata('set-metadata', { Key: key, Value: String(value), ...(gameID === undefined ? {} : { ExpectedGameID: gameID }) });

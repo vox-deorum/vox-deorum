@@ -18,8 +18,6 @@ vi.mock('../../../../src/agents/mcp/mcp-client.js', async () => {
   return helper.mockMcpClientModule();
 });
 
-vi.mock('../../../../src/game/map-options.js', () => ({ listMaps: async () => [{ script: 'Assets/Maps/Lakes.lua', name: 'Lakes' }] }));
-
 import sessionRoutes from '../../../../src/web/routes/session.js';
 import { savedSetups } from '../../../../src/strategist/session/setups.js';
 
@@ -31,8 +29,8 @@ app.use('/api/session', sessionRoutes);
 const write = (name: string, strategist: string, extra = {}) => writeFile(
   join(folder.dir, `${name}.json`), JSON.stringify({ type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra }));
 /** Save through the API. */
-const save = (filename: string, strategist = 'new', previousName?: string) => request(app).post('/api/session/save')
-  .send({ filename, previousName, config: { type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } } } });
+const save = (filename: string, strategist = 'new', previousName?: string, extra: object = {}) => request(app).post('/api/session/save')
+  .send({ filename, previousName, config: { type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra } });
 /** The strategist of the setup a game name finds. */
 const leaderOf = async (name: string) => (await savedSetups.find(name))?.llmPlayers[1].strategist;
 /** The setups the dashboard lists, by name. */
@@ -73,6 +71,22 @@ describe('saved setups', () => {
     expect(await leaderOf('Friday')).toBe('edited');
   });
 
+  it.each([
+    ['renamed', () => save('Saturday', 'renamed', 'Friday')],
+    ['deleted', () => request(app).delete('/api/session/config/Friday.json')],
+  ])('does not bring back a setup that another tab %s meanwhile', async (_case, change) => {
+    await write('Friday', 'old');
+    await change();
+    const before = await readdir(folder.dir);
+    for (const name of ['Friday', 'Sunday']) {
+      const res = await save(name, 'stale', 'Friday');
+      expect(res.status).toBe(404);
+      expect(res.body.error).toContain('Friday');
+    }
+    expect(await readdir(folder.dir)).toEqual(before);
+    expect((await save('Friday', 'fresh')).status).toBe(200);
+  });
+
   it.each([['the same name', 'Friday'], ['a new name', 'Saturday']])('keeps the setup as it was when saving under %s fails', async (_case, name) => {
     await write('Friday', 'old');
     await writeFile(join(folder.dir, 'Friday.seating.json'), '{}');
@@ -111,11 +125,21 @@ describe('saved setups', () => {
     ['a seat without a player', { llmPlayers: { 1: null } }],
     ['game settings of another kind', { game: null }],
     ['a map that is not a path', { game: { mapScript: 5 } }],
+    ['a difficulty that is not a name', { game: { difficulty: 5 } }],
+    ['a civilization that is not a name', { game: { civilizations: { 1: 7 } } }],
+    ['civilizations without seats', { game: { civilizations: ['CIVILIZATION_ROME'] } }],
+    ['victories that are not a list', { game: { victories: 'Science' } }],
   ])('leaves out a file with %s and lists the others', async (_case, extra) => {
     await write('Broken', 'x', extra);
     await write('Friday', 'old');
     expect(Object.keys(await listed())).toEqual(['Friday']);
     await expect(savedSetups.find('Broken')).rejects.toThrow('Broken');
+  });
+
+  it('does not replace a setup with one the list would leave out', async () => {
+    await write('Friday', 'old');
+    expect((await save('Friday', 'new', 'Friday', { game: { civilizations: { 1: 7 } } })).status).toBe(400);
+    expect(await leaderOf('Friday')).toBe('old');
   });
 
   it('does not take a damaged setup for a deleted one', async () => {
@@ -187,11 +211,5 @@ describe('saved setups', () => {
     await request(app).post('/api/session/save').send({ filename: 'Friday', config: { type: 'strategist', llmPlayers: {}, lastPlayed: 'x', updatedAt: 'x', filename: 'x' } });
     const file = JSON.parse(await readFile(join(folder.dir, 'Friday.json'), 'utf8'));
     for (const field of ['lastPlayed', 'updatedAt', 'filename']) expect(file).not.toHaveProperty(field);
-  });
-
-  it('lists maps for a new game', async () => {
-    const res = await request(app).get('/api/session/maps');
-    expect(res.status).toBe(200);
-    expect(res.body.maps).toEqual([{ script: 'Assets/Maps/Lakes.lua', name: 'Lakes' }]);
   });
 });

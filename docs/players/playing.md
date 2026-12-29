@@ -4,7 +4,7 @@ In a Vox Deorum game, a language model acts as the **strategist** for each civil
 
 ## Saved setups
 
-The **Play** page lists your setups. Each one holds the players and the rules of a game, and **Start** always begins a new game from it. If Civilization V is already open, close it first. You can also edit, duplicate or delete it.
+The **Play** page lists your setups. Each one holds the players and the rules of a game, and **Start** always begins a new game from it. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game. You can also edit, duplicate or delete it.
 
 In the setup editor, each row is a civilization. Choose who leads it:
 
@@ -17,6 +17,8 @@ In the setup editor, each row is a civilization. Choose who leads it:
 
 If no row is you, you watch the game. **LLM leaders** sets the model, thinking style and pace for all of them, and the sliders button on a row changes them for that civilization. **Streaming and repeats** has the options for livestreams and for playing several games in a row.
 
+The civilizations, maps and rules come from your own game, including what your mods add. If a setup uses something your game no longer has, such as an era from a mod you removed, the editor marks it "Not in your game". Choose something else before you start it.
+
 ## Continuing a saved game
 
 Choose **Load a game** on the **Play** page, then load your save in Civilization V. Vox Deorum brings back its leaders:
@@ -25,6 +27,11 @@ Choose **Load a game** on the **Play** page, then load your save in Civilization
 - **Any other game**, including an earlier Vox Populi game, gets the leaders you chose last. For example, choose three LLM leaders and then load your own save from turn 120: its first three computer players use an LLM from that turn on.
 
 If you deleted the setup, its games also get the leaders you chose last.
+
+If Civilization V is already open, Vox Deorum connects to it. If you opened it yourself, for example from Steam, the mods may be off, so Vox Deorum asks first:
+
+- **Reopen with the mods** closes the game and opens it again. Save your game first.
+- **Keep it open** connects to it as it is. If the mods are off, choose **Mods** in the game's main menu and turn on **(1) Community Patch**, **(2) Vox Populi**, **(3a) VP - EUI Compatibility Files** and **(5) Vox Deorum**. Then choose **Next** and **Single Player**.
 
 ## What the AI does
 

@@ -4,6 +4,7 @@
  * The one place that turns a session config's new-game settings into a checked list both hosts
  * apply. Names such as "Emperor" become game type keys such as `HANDICAP_EMPEROR`; each host
  * then looks the keys up in its own game data to get numeric IDs, so no ID is written here.
+ * The dashboard also imports this file, so it must stay free of Node imports.
  */
 
 import type { GameSettingsConfig, StrategistSessionConfig } from '../types/config.js';
@@ -67,8 +68,8 @@ export interface ResolvedGameSettings {
   climate: string;
   seaLevel: string;
   victories?: string[];
-  /** Civilization type key per seat, in seat order. */
-  civilizations: { seat: number; type: string }[];
+  /** Civilization type key per seat, in seat order. `human` marks the person's own seat, which may take one no computer player can. */
+  civilizations: { seat: number; type: string; human?: true }[];
 }
 
 /** Whether a launch overrides the decoder. Any one field counts, so the game can check all four. */
@@ -77,7 +78,11 @@ export function hasDecoderOverride(settings: ResolvedGameSettings): boolean {
     settings.tacticalTemperature !== undefined || settings.tacticalBeamSelection !== undefined;
 }
 
-/** Settings written as one short name, and the game table each name's type key lives in. */
+/**
+ * Settings written as one value, the game table their type keys live in, and the short names a
+ * hand-written setup may use instead of a key. The names are shorthand only. What a player can
+ * choose comes from the game's data, see {@link GameOptions}.
+ */
 export const namedGameSettings = {
   mapSize: {
     table: 'Worlds',
@@ -141,9 +146,69 @@ export const headlessDefaults = {
   victories: Object.values(namedGameSettings.victories.names) as string[],
 };
 
-/** The headless city-state count for a size: Duel 4, Tiny 8, up to Huge 24. */
-export function defaultCityStates(mapSize: string): number {
-  return 4 * (sizeOrder.indexOf(mapSize) + 1);
+/** The headless city-state count for a size: Duel 4, Tiny 8, up to Huge 24. A size added by a mod has none here. */
+export function defaultCityStates(mapSize: string): number | undefined {
+  const index = sizeOrder.indexOf(mapSize);
+  return index < 0 ? undefined : 4 * (index + 1);
+}
+
+/** One choice from the game's data: the value a setup stores and the name the game shows. */
+export interface GameOption {
+  key: string;
+  name: string;
+}
+
+/** A map size with the player and city-state counts the game suggests for it. */
+export interface SizeOption extends GameOption {
+  players: number;
+  cityStates: number;
+}
+
+/** A civilization a person may play. */
+export interface CivilizationOption extends GameOption {
+  /** Whether a computer player may take it too. */
+  computer: boolean;
+}
+
+/** Everything a setup can choose, read from the player's own game data by `game/game-options.ts`. */
+export interface GameOptions {
+  /** Sorted by name, like the maps. The other lists keep the game's order. */
+  civilizations: CivilizationOption[];
+  /**
+   * Maps to offer, one per script file. A mod's map has the short key `Assets\\Maps\\<file>`, which
+   * works on every computer. Any other map has the path the game registered it under.
+   */
+  maps: GameOption[];
+  /** Other paths the game registered, such as an original that a mod replaces. A setup may name one; {@link findMap} knows them. */
+  otherMaps: GameOption[];
+  sizes: SizeOption[];
+  difficulties: GameOption[];
+  speeds: GameOption[];
+  eras: GameOption[];
+  climates: GameOption[];
+  seaLevels: GameOption[];
+  victories: GameOption[];
+  maxPlayers: number;
+  maxCityStates: number;
+  /** Keys for a new setup. Each is present only when the lists above have it. */
+  defaults: Partial<Record<'mapScript' | 'difficulty' | 'speed' | 'era' | 'climate' | 'seaLevel', string>>;
+}
+
+/** Write a map script path one way, since Civ V ignores case and slash direction. */
+export function normalizeMapScript(script: string): string {
+  return script.replaceAll('/', '\\').toLowerCase();
+}
+
+/** Find the map a setup's path names, including one the lists do not offer. */
+export function findMap(options: Pick<GameOptions, 'maps' | 'otherMaps'>, script: string): GameOption | undefined {
+  const wanted = normalizeMapScript(script);
+  return [...options.maps, ...options.otherMaps].find(map => normalizeMapScript(map.key) === wanted);
+}
+
+/** The size to suggest for a player count: the smallest that seats everyone, or the largest there is. */
+export function suggestedSize(sizes: SizeOption[], players: number): SizeOption | undefined {
+  const ordered = [...sizes].sort((a, b) => a.players - b.players);
+  return ordered.find(size => size.players >= players) ?? ordered.at(-1);
 }
 
 /** Why a civilization cannot fill a seat. Both hosts report these exact reasons. */
@@ -175,22 +240,30 @@ export function missingTypeProblem(field: string, type: string): string {
   return `game.${field}: ${type} is not in the game data`;
 }
 
-/** Turn one name into its type key, naming the field and the accepted names on failure. */
-function resolveName(field: NamedGameSetting, value: unknown, label: string = field): string {
+/**
+ * The type key a setting's value stands for: "Emperor" and `HANDICAP_EMPEROR` both give the key.
+ * Any other key passes, since a mod may add it and each host checks it against its own game data.
+ * Type keys go into generated Lua, so only plain identifiers count. The underscore tells a key
+ * from a misspelled name, which gives undefined.
+ */
+export function gameSettingKey(field: NamedGameSetting, value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
   const names: Record<string, string> = namedGameSettings[field].names;
-  if (typeof value === 'string' && Object.hasOwn(names, value)) return names[value]!;
+  if (Object.hasOwn(names, value)) return names[value];
+  return /^[A-Za-z]\w*_\w+$/.test(value) ? value : undefined;
+}
+
+/** Turn one name or type key into its type key, naming the field and the short names on failure. */
+function resolveName(field: NamedGameSetting, value: unknown, label: string = field): string {
+  const key = gameSettingKey(field, value);
+  if (key) return key;
+  const names = namedGameSettings[field].names;
   throw new Error(`${label.startsWith('llmPlayers[') ? label : `game.${label}`} ${JSON.stringify(value)} is not one of ${Object.keys(names).join(', ')}`);
 }
 
 /** The automatic size for a player count: 2 Duel, 4 Tiny, 6 Small, 8 Standard, 10 Large, 12 or more Huge. */
 export function automaticMapSize(majors: number): string {
   return sizeOrder[Math.min(sizeOrder.length - 1, Math.max(0, majors / 2 - 1))]!;
-}
-
-/** The name of the automatic size for a player count, such as Standard for 8. */
-export function mapSizeName(majors: number): string {
-  const key = automaticMapSize(majors);
-  return Object.entries(namedGameSettings.mapSize.names).find(([, value]) => value === key)![0];
 }
 
 /** Turn a map script's path into the name a player knows, such as `Assets/Maps/InlandSea.lua` into Inland Sea. */
@@ -366,8 +439,12 @@ export function resolveGameSettings(
     settings.civilizations.sort((a, b) => a.seat - b.seat);
   }
   // Interactive desktop seat 0 belongs to the person, even after a seating swap.
-  if (!headless && config.autoPlay === false && settings.seatDifficulties) {
-    settings.seatDifficulties[0] = { difficulty: world, searchDifficulty: settings.tacticalSearchDifficulty ?? world };
+  if (!headless && config.autoPlay === false) {
+    if (settings.seatDifficulties) {
+      settings.seatDifficulties[0] = { difficulty: world, searchDifficulty: settings.tacticalSearchDifficulty ?? world };
+    }
+    const own = settings.civilizations.find(pick => pick.seat === 0);
+    if (own) own.human = true;
   }
   return settings;
 }

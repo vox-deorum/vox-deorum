@@ -87,7 +87,7 @@ local function resolveSettings(GameInfo)
       problem = problems.unknown
     elseif not isTrue(civ.Playable) then
       problem = problems.notMajor
-    elseif not isTrue(civ.AIPlayable) then
+    elseif not pick.human and not isTrue(civ.AIPlayable) then
       problem = problems.notAI
     else
       problem = problems.noLeader
@@ -111,28 +111,32 @@ end
 -- Point the game at the registered script behind the configured map path. Civ V looks up map
 -- option defaults by the exact registered FileName, and a mod's script is registered under its
 -- installed path, so "Assets\Maps\Continental_Drift.lua" loads the script without its defaults.
--- An exact path wins. Otherwise the file name decides, preferring an activated mod's script.
+-- The short path "Assets\Maps\<file>" picks an activated mod's script with that file name before the
+-- original. Any other registered path, such as "Assets\DLC\...", wins as written.
 local function applyMapScript(PreGame, GameInfo)
   if not gameSettings.mapScript then return end
   local function normalize(path) return (string.lower(path):gsub("/", "\\")) end
   local function fileName(path) return normalize(path):match("[^\\]*$") end
   local wanted = normalize(gameSettings.mapScript)
-  local match
+  local current = PreGame.GetMapScript()
+  local exact, mod, other, selected
   for row in GameInfo.MapScripts() do
-    if normalize(row.FileName) == wanted then
-      match = row.FileName
-      break
-    end
-    if fileName(row.FileName) == fileName(wanted) and (not match or normalize(row.FileName):find("\\mods\\", 1, true)) then
-      match = row.FileName
+    local path = normalize(row.FileName)
+    if path == normalize(current) then selected = row.FileName end
+    if path == wanted then
+      exact = row.FileName
+    elseif fileName(path) == fileName(wanted) then
+      if path:find("\\mods\\", 1, true) then mod = row.FileName else other = other or row.FileName end
     end
   end
-  local current = PreGame.GetMapScript()
+  local match = exact or mod or other
+  if wanted == "assets\\maps\\" .. fileName(wanted) then match = mod or match end
   -- An unregistered path, such as a .Civ5Map, stays as config.ini set it.
   if not match or match == current then return end
-  -- Changing the script resets its options, so carry over the ones already chosen for it.
+  -- Changing the script resets its options, so carry over the ones already chosen for it. A script
+  -- registered on its own, such as the original a mod replaces, has its own options and defaults.
   local chosen = {}
-  if fileName(current) == fileName(match) then
+  if fileName(current) == fileName(match) and (not selected or selected == match) then
     for option in GameInfo.MapScriptOptions{ FileName = match } do
       chosen[option.OptionID] = PreGame.GetMapOption(option.OptionID)
     end

@@ -79,6 +79,14 @@ describe('ApiClient REST methods', () => {
     expect(options.method).toBe('POST')
     expect(options.headers['Content-Type']).toBe('application/json')
     expect(JSON.parse(options.body)).toEqual({ config, gameMode: 'start' })
+    await api.startSession(config as never, 'wait', 'join')
+    expect(JSON.parse((fetchFn.mock.calls[1] as unknown as [string, any])[1].body)).toEqual({ config, gameMode: 'wait', openGame: 'join' })
+  })
+
+  it('keeps the whole answer of a refused request beside its message', async () => {
+    const answer = { error: 'It is open.', reason: 'open' }
+    mockFetch(() => new Response(JSON.stringify(answer), { status: 409 }))
+    await expect(api.startSession({} as never, 'start')).rejects.toMatchObject({ message: answer.error, body: answer })
   })
 
   it('DELETEs a session config at the encoded filename', async () => {

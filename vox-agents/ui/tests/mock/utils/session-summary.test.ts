@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { countLlmLeaders, describeGame, describePlayers, plainConfig } from '@/utils/session-summary';
 import { mapName } from '@vox/game/game-settings';
 import type { StrategistSessionConfig } from '@/utils/types';
+import { gameOptions } from '../../helpers/game-options.js';
 
 /** Builds a setup from the strategist of each seat. */
 function setup(autoPlay: boolean, strategists: Record<number, string>, rest: Partial<StrategistSessionConfig> = {}): StrategistSessionConfig {
@@ -12,6 +13,8 @@ function setup(autoPlay: boolean, strategists: Record<number, string>, rest: Par
 describe('setup summaries', () => {
   it('counts only the players an LLM leads', () => {
     expect(countLlmLeaders(setup(true, { 0: 'human-strategist', 1: 'none-strategist', 2: 'null-strategist', 3: 'simple-strategist' }))).toBe(1);
+    // The person plays seat 0, so its entry leads nobody.
+    expect(countLlmLeaders(setup(false, { 0: 'simple-strategist' }))).toBe(0);
   });
 
   it('says whether the person plays, sets strategy or watches, and against how many', () => {
@@ -31,6 +34,14 @@ describe('setup summaries', () => {
     expect(describeGame(setup(false, seats, { game: { mapScript: 'Assets\\Maps\\InlandSea.lua', mapSize: 'Huge', difficulty: 'King', speed: 'Epic' }, production: 'livestream', repetition: 3 })))
       .toBe('Inland Sea, Huge, King, Epic speed, Livestream, 3 games');
     expect(describeGame(setup(false, seats))).toContain('Small');
+  });
+
+  it('uses the names of the player\'s game once they are known, for keys and short names alike', () => {
+    const game = (difficulty: string, speed: string) => setup(false, { 7: 'none-strategist' }, { game: { mapScript: 'Assets/Maps/Lakes.lua', mapSize: 'WORLDSIZE_GIANT', difficulty, speed } });
+    expect(describeGame(game('HANDICAP_EMPEROR', 'GAMESPEED_QUICK'))).toBe('Lakes, Giant, Emperor, Quick speed');
+    for (const written of [game('HANDICAP_EMPEROR', 'GAMESPEED_QUICK'), game('Emperor', 'Quick')]) {
+      expect(describeGame(written, gameOptions())).toBe('Great Lakes, Giant, Emperor, Quick speed');
+    }
   });
 
   it('reads a map name from either kind of path', () => {

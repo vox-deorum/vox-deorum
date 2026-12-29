@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /** The player's saved setups. Each one starts a new game. */
 
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
 import ProgressSpinner from 'primevue/progressspinner';
 import Toolbar from 'primevue/toolbar';
+import { gameOptions, watchGameOptions } from '@/stores/game-options';
 import { describeGame, describePlayers } from '@/utils/session-summary';
 import type { SessionConfigEntry } from '@/utils/types';
 
@@ -46,6 +47,11 @@ function played({ lastPlayed }: SessionConfigEntry): string {
   const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
   return `Last played ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year })}`;
 }
+
+// The summaries use the names of the player's game.
+let releaseOptions: (() => void) | undefined;
+onMounted(() => { releaseOptions = watchGameOptions(); });
+onUnmounted(() => releaseOptions?.());
 </script>
 
 <template>
@@ -63,7 +69,7 @@ function played({ lastPlayed }: SessionConfigEntry): string {
         <div class="setup-facts">
           <h4>{{ setup.name }}</h4>
           <p>{{ describePlayers(setup) }}</p>
-          <p class="text-muted">{{ describeGame(setup) }}</p>
+          <p class="text-muted">{{ describeGame(setup, gameOptions) }}</p>
           <p v-if="setup.lastPlayed" class="text-muted text-small">{{ played(setup) }}</p>
         </div>
         <div class="setup-actions">

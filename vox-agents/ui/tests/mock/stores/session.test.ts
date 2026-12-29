@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
 import {
   fetchSessionStatus,
+  fetchStatusAfterStart,
   pauseSession,
   sessionStatus,
   startSessionPolling
@@ -35,6 +36,34 @@ afterEach(() => {
 });
 
 describe('session polling', () => {
+  it('keeps looking while a game is starting, until it has a session or failed', async () => {
+    const request = vi.spyOn(api, 'getSessionStatus').mockResolvedValue({ active: false, starting: true });
+    const release = startSessionPolling();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(request.mock.calls.length).toBeGreaterThan(1);
+    request.mockResolvedValue({ active: false, failure: 'No model' });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(sessionStatus.value?.failure).toBe('No model');
+    request.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(request).not.toHaveBeenCalled();
+    release();
+  });
+
+  it('finds a game that started although the first status after it failed', async () => {
+    const earlier = deferred<SessionStatusResponse>();
+    const request = vi.spyOn(api, 'getSessionStatus').mockReturnValueOnce(earlier.promise);
+    const release = startSessionPolling();
+    request.mockRejectedValueOnce(new Error('timed out')).mockResolvedValue(createStatus(true));
+    // The page still waits for the status from before the start.
+    const status = fetchStatusAfterStart();
+    earlier.resolve({ active: false });
+    expect(await status).toBeNull();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(sessionStatus.value?.active).toBe(true);
+    release();
+  });
+
   it('issues a new status read after a mutation instead of reusing an older poll', async () => {
     const beforePause = deferred<SessionStatusResponse>();
     const afterPause = createStatus(true);

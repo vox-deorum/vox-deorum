@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Creates or changes a saved setup: the players, how LLM leaders think, the game and its streaming options. */
 
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
 import Dialog from 'primevue/dialog';
@@ -9,19 +9,21 @@ import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { useConfirm } from 'primevue/useconfirm';
-import { civilizationNames } from '@vox/game/civilizations';
-import { mapName, maxCityStates, maxMajors, namedGameSettings, type NamedGameSetting } from '@vox/game/game-settings';
+import { maxCityStates, maxMajors } from '@vox/game/game-settings';
 import LeaderOptions from './LeaderOptions.vue';
+import SetupOption from './SetupOption.vue';
 import SetupSelect from './SetupSelect.vue';
 import { api } from '@/api/client';
+import { choicesOf, mapChoices, mapOf } from '@/presentation/game-options';
+import { gameOptions, gameOptionsState, watchGameOptions } from '@/stores/game-options';
 import type { LeaderChoices } from '@/stores/leader-choices';
 import { errorMessage } from '@/utils/errors';
 import { plural, type PlayerLead } from '@/utils/session-summary';
 import {
-  customModel, mapKey, optionKeys, readSetup, seedProblem, victoryNames, writeSetup,
+  applyDefaults, changeLead, customModel, optionKeys, readSetup, seedProblem, writeSetup,
   type LeaderOptions as Options, type PlayerRow, type SetupForm,
 } from '@/utils/setup-form';
-import type { MapOption, StrategistSessionConfig } from '@/utils/types';
+import type { SelectOption, StrategistSessionConfig } from '@/utils/types';
 
 const props = defineProps<{
   visible: boolean;
@@ -29,6 +31,8 @@ const props = defineProps<{
   setup: StrategistSessionConfig;
   /** Whether this changes a saved setup. Otherwise it saves a new one. */
   editing: boolean;
+  /** Whether the setup starts from scratch, so its rules are the defaults of the player's game. */
+  fresh?: boolean;
   /** Names of the other setups. */
   otherNames: readonly string[];
   choices: LeaderChoices;
@@ -40,61 +44,63 @@ const emit = defineEmits<{
 
 const confirm = useConfirm();
 const form = ref<SetupForm>(readSetup(props.setup));
+/** The setup the form started from. A fresh one gets the defaults of the player's game once they are known. */
+const loaded = shallowRef(props.setup);
+/** The form as it opened. The values it had stay among the choices. */
+const first = shallowRef(readSetup(props.setup));
 /** The setup as it would be saved before any change, to notice changes on closing. */
 const original = ref('');
 const openRows = ref(new Set<number>());
-const maps = ref<MapOption[]>([]);
-const mapProblem = ref('');
 const saving = ref(false);
 const saveError = ref('');
 const table = ref<HTMLElement | null>(null);
 
-/** Options that use the same text as label and value. */
-const named = (setting: NamedGameSetting) => Object.keys(namedGameSettings[setting].names).map(name => ({ label: name, value: name }));
 const lastUsed = { label: 'Last used in Civ V', value: '' };
 const productions = [
   { label: 'Default', value: 'none' }, { label: 'Test', value: 'test' },
   { label: 'Livestream', value: 'livestream' }, { label: 'Recording', value: 'recording' },
 ];
 
-/** The installed maps, plus the setup's own when it is not among them. */
-const mapOptions = computed(() => {
-  const options = maps.value.map(({ name, script }) => ({ label: name, value: script }));
-  const current = form.value.game.map;
-  if (current && !options.some(option => option.value === current)) options.push({ label: mapName(current), value: current });
-  return [lastUsed, ...options.sort((left, right) => left.label.localeCompare(right.label))];
+/** The list of the player's game that each rule chooses from. */
+const ruleLists = { size: 'sizes', difficulty: 'difficulties', speed: 'speeds', era: 'eras', climate: 'climates', seaLevel: 'seaLevels' } as const;
+
+/** The choices of a rule. */
+function ruleChoices(rule: keyof typeof ruleLists): SelectOption[] {
+  return choicesOf(gameOptions.value?.[ruleLists[rule]], [first.value.game[rule], form.value.game[rule]]);
+}
+const maps = computed(() => [lastUsed, ...mapChoices(gameOptions.value, [first.value.game.map, form.value.game.map])]);
+const victories = computed(() => choicesOf(gameOptions.value?.victories, [...first.value.game.victories, ...form.value.game.victories]));
+/** The chosen map as the list has it. The form keeps the path as the setup wrote it until another map is chosen. */
+const map = computed({
+  get: () => (gameOptions.value && mapOf(gameOptions.value, form.value.game.map)?.key) ?? form.value.game.map,
+  set: script => { form.value.game.map = script; },
 });
 
-/** Load the installed maps once, and use the listed path for the setup's map so it shows as chosen. */
-async function loadMaps(): Promise<void> {
-  if (!maps.value.length) {
-    mapProblem.value = '';
-    try {
-      maps.value = (await api.getMaps()).maps;
-    } catch (caught) {
-      mapProblem.value = errorMessage(caught, 'Could not load the list of maps.');
-    }
-  }
-  const listed = maps.value.find(({ script }) => mapKey(script) === mapKey(form.value.game.map));
-  if (!listed || listed.script === form.value.game.map) return;
-  const unchanged = snapshot() === original.value;
-  form.value.game.map = listed.script;
-  if (unchanged) original.value = snapshot();
+/** Fill a fresh setup with the defaults of the player's game, again when newer ones arrive. The player's own choices stay. */
+function fillDefaults(): void {
+  if (!props.fresh || !gameOptions.value) return;
+  loaded.value = applyDefaults(form.value, loaded.value, gameOptions.value);
+  first.value = readSetup(loaded.value);
+  original.value = snapshot(first.value);
 }
 
-/** The setup as it would be saved now. */
-function snapshot(): string {
-  return JSON.stringify(writeSetup(form.value, props.setup));
+/** The setup as it would be saved from a form. */
+function snapshot(from: SetupForm): string {
+  return JSON.stringify(writeSetup(from, loaded.value));
 }
 
-watch(() => props.visible, visible => {
+watch(() => props.visible, (visible, _before, onCleanup) => {
   if (!visible) return;
+  loaded.value = props.setup;
   form.value = readSetup(props.setup);
-  original.value = snapshot();
+  first.value = readSetup(props.setup);
+  original.value = snapshot(first.value);
   openRows.value = new Set();
   saveError.value = '';
-  void loadMaps();
+  fillDefaults();
+  onCleanup(watchGameOptions());
 }, { immediate: true });
+watch(gameOptions, () => { if (props.visible) fillDefaults(); });
 
 /* ---- Players ---- */
 
@@ -107,19 +113,25 @@ function leads(row: PlayerRow, index: number): Array<{ label: string; value: Pla
   ];
 }
 
-/** The civilizations for a row. One that another row has cannot be picked twice. */
-function civilizations(row: PlayerRow): Array<{ label: string; value: string; taken: boolean }> {
+/** The civilizations for a row. One that another row has cannot be picked twice, and some only a person can play. */
+function civilizations(row: PlayerRow): Array<SelectOption & { taken: boolean }> {
   const taken = new Set(form.value.players.filter(other => other !== row).map(other => other.civilization));
-  const options = Object.entries(civilizationNames).map(([value, label]) => ({ label, value, taken: taken.has(value) }));
-  // A mod may add civilizations that only the setup file can name.
-  if (row.civilization && !civilizationNames[row.civilization]) options.push({ label: row.civilization, value: row.civilization, taken: false });
-  return [{ label: 'Random', value: '', taken: false }, ...options];
+  const all = gameOptions.value?.civilizations;
+  const own = [first.value.players.find(({ id }) => id === row.id)?.civilization ?? '', row.civilization];
+  /** Whether a computer player cannot have this civilization. */
+  const personOnly = (value: string): boolean => row.lead !== 'you' && !!all?.some(({ key, computer }) => key === value && !computer);
+  return [{ label: 'Random', value: '' }, ...choicesOf(all, own)]
+    // The current choice stays visible with a note until another one is picked.
+    .filter(({ value }) => !personOnly(value) || value === row.civilization)
+    .map(option => ({
+      ...option, ...(personOnly(option.value) ? { description: 'Only you can play it' } : {}),
+      taken: !!option.value && taken.has(option.value),
+    }));
 }
 
-/** Change who leads a row. Options for the last kind of leader do not carry over. */
-function setLead(row: PlayerRow, lead: PlayerLead): void {
-  row.lead = lead;
-  row.own = {};
+/** What to know about a row's civilization, such as that the player's game lacks it. */
+function civilizationNote(row: PlayerRow): string | undefined {
+  return civilizations(row).find(({ value }) => value === row.civilization)?.description;
 }
 
 /** Say what a row does differently from the shared options. */
@@ -162,6 +174,7 @@ async function focusRow(index: number): Promise<void> {
   table.value?.querySelectorAll('.setup-player')[index]?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
 }
 
+const maxPlayers = computed(() => gameOptions.value?.maxPlayers ?? maxMajors);
 const total = computed(() => form.value.players.length + form.value.players.length % 2);
 const hasLlm = computed(() => form.value.players.some(row => row.lead === 'llm'));
 const hasDirect = computed(() => form.value.players.some(row => row.lead === 'direct'));
@@ -183,7 +196,9 @@ const nameProblem = computed(() => {
   return props.otherNames.some(other => fileName(other) === name) ? 'Another setup has this name.' : '';
 });
 const seedsProblem = computed(() => seedProblem(form.value.run));
-const canSave = computed(() => !nameProblem.value && !seedsProblem.value && !saving.value);
+const playersProblem = computed(() => total.value > maxPlayers.value ? `Your game allows at most ${maxPlayers.value} players.` : '');
+const problem = computed(() => nameProblem.value || playersProblem.value || seedsProblem.value);
+const canSave = computed(() => !problem.value && !saving.value);
 
 /** Save the setup, then hand it to the Play page to list and maybe start. */
 async function save(start: boolean): Promise<void> {
@@ -191,7 +206,7 @@ async function save(start: boolean): Promise<void> {
   saving.value = true;
   saveError.value = '';
   try {
-    const setup = writeSetup(form.value, props.setup);
+    const setup = writeSetup(form.value, loaded.value);
     const { filename } = await api.saveSessionConfig(setup.name, setup, props.editing ? props.setup.name : undefined);
     // The server may replace characters a file name cannot have.
     setup.name = filename.replace(/\.json$/, '');
@@ -207,7 +222,7 @@ async function save(start: boolean): Promise<void> {
 /** Close the editor, asking first when changes would be lost. */
 function close(): void {
   if (saving.value) return;
-  if (snapshot() === original.value) {
+  if (snapshot(form.value) === original.value) {
     emit('update:visible', false);
     return;
   }
@@ -234,10 +249,27 @@ function close(): void {
     </template>
 
     <div class="setup-editor-body">
+      <div v-if="!gameOptions" class="setup-notice" role="status">
+        <template v-if="gameOptionsState?.state === 'unavailable'">
+          <i class="pi pi-info-circle" aria-hidden="true" />
+          <div>
+            <p>Open Civ V once from the Play page, so Vox Deorum can read its maps and civilizations. You can still save this setup: what you leave open is random or as last used in Civ V.</p>
+            <details class="setup-more">
+              <summary><i class="pi pi-chevron-right" aria-hidden="true" />Details</summary>
+              <p class="setup-help">{{ gameOptionsState.reason }}</p>
+            </details>
+          </div>
+        </template>
+        <template v-else>
+          <i class="pi pi-spinner pi-spin" aria-hidden="true" />
+          <p>Reading your game's maps and civilizations.</p>
+        </template>
+      </div>
+
       <section aria-labelledby="setup-players">
         <div class="setup-section-head">
           <h3 id="setup-players">Players</h3>
-          <Button label="Add player" icon="pi pi-plus" severity="secondary" :disabled="form.players.length >= maxMajors" @click="addPlayer" />
+          <Button label="Add player" icon="pi pi-plus" severity="secondary" :disabled="form.players.length >= maxPlayers" @click="addPlayer" />
         </div>
         <p class="setup-role" role="status">{{ role }}</p>
         <ol ref="table" class="setup-players">
@@ -245,12 +277,14 @@ function close(): void {
             <b>{{ index + 1 }}</b>
             <Select
               :modelValue="row.lead" :options="leads(row, index)" optionLabel="label" optionValue="value"
-              :ariaLabel="`Who leads player ${index + 1}`" @update:modelValue="setLead(row, $event)"
+              :ariaLabel="`Who leads player ${index + 1}`" @update:modelValue="changeLead(row, $event)"
             />
             <Select
               v-model="row.civilization" class="setup-player-civ" :options="civilizations(row)" optionLabel="label" optionValue="value" optionDisabled="taken" placeholder="Random"
               :ariaLabel="`Civilization of player ${index + 1}`"
-            />
+            >
+              <template #option="{ option }"><SetupOption :option="option" /></template>
+            </Select>
             <Button
               v-if="optionKeys(row.lead).length" icon="pi pi-sliders-h" severity="secondary" text title="How this leader thinks"
               :aria-label="`How player ${index + 1} thinks`" :aria-expanded="openRows.has(row.id)" @click="toggleOptions(row)"
@@ -260,6 +294,7 @@ function close(): void {
               icon="pi pi-times" severity="danger" text title="Remove" :aria-label="`Remove player ${index + 1}`"
               :disabled="form.players.length <= 2" @click="removePlayer(index)"
             />
+            <span v-if="civilizationNote(row)" class="setup-note setup-player-note">{{ civilizationNote(row) }}</span>
             <div v-if="openRows.has(row.id) && optionKeys(row.lead).length" class="setup-player-own">
               <LeaderOptions v-model="row.own" :choices="choices" :shared="form.shared" :paceOnly="row.lead === 'direct'" />
             </div>
@@ -280,27 +315,26 @@ function close(): void {
         <section aria-labelledby="setup-game">
           <div class="setup-section-head"><h3 id="setup-game">Game</h3></div>
           <div class="setup-fields">
-            <SetupSelect v-model="form.game.map" label="Map" :options="mapOptions" />
-            <SetupSelect v-model="form.game.size" label="Size" :options="named('mapSize')" />
-            <SetupSelect v-model="form.game.difficulty" label="Difficulty" :options="[lastUsed, ...named('difficulty')]" />
-            <SetupSelect v-model="form.game.speed" label="Speed" :options="[lastUsed, ...named('speed')]" />
-            <p v-if="mapProblem" class="setup-help setup-field-wide" role="status">{{ mapProblem }}</p>
+            <SetupSelect v-model="map" label="Map" :options="maps" />
+            <SetupSelect v-model="form.game.size" label="Size" :options="ruleChoices('size')" />
+            <SetupSelect v-model="form.game.difficulty" label="Difficulty" :options="[lastUsed, ...ruleChoices('difficulty')]" />
+            <SetupSelect v-model="form.game.speed" label="Speed" :options="[lastUsed, ...ruleChoices('speed')]" />
           </div>
           <details class="setup-more">
             <summary><i class="pi pi-chevron-right" aria-hidden="true" />More rules</summary>
             <div class="setup-fields">
-              <SetupSelect v-model="form.game.era" label="Starting era" :options="named('era')" />
-              <SetupSelect v-model="form.game.climate" label="Climate" :options="named('climate')" />
-              <SetupSelect v-model="form.game.seaLevel" label="Sea level" :options="named('seaLevel')" />
+              <SetupSelect v-model="form.game.era" label="Starting era" :options="ruleChoices('era')" />
+              <SetupSelect v-model="form.game.climate" label="Climate" :options="ruleChoices('climate')" />
+              <SetupSelect v-model="form.game.seaLevel" label="Sea level" :options="ruleChoices('seaLevel')" />
               <div class="setup-field">
                 <label for="setup-city-states">City-states</label>
-                <InputNumber inputId="setup-city-states" v-model="form.game.cityStates" :min="0" :max="maxCityStates" placeholder="Civ V decides" />
+                <InputNumber inputId="setup-city-states" v-model="form.game.cityStates" :min="0" :max="gameOptions?.maxCityStates ?? maxCityStates" placeholder="Civ V decides" />
               </div>
               <fieldset class="setup-field setup-field-wide setup-victories">
                 <legend>Victories</legend>
-                <div v-for="victory in victoryNames" :key="victory" class="setup-check">
-                  <Checkbox v-model="form.game.victories" :inputId="`setup-victory-${victory}`" :value="victory" />
-                  <label :for="`setup-victory-${victory}`">{{ victory }}</label>
+                <div v-for="{ label, value, description } in victories" :key="value" class="setup-check">
+                  <Checkbox v-model="form.game.victories" :inputId="`setup-victory-${value}`" :value="value" />
+                  <label :for="`setup-victory-${value}`"><SetupOption :option="{ label, value, description }" /></label>
                 </div>
                 <p v-if="!form.game.victories.length" class="setup-help">With none chosen, the game uses the ones last chosen in Civ V.</p>
               </fieldset>
@@ -342,8 +376,8 @@ function close(): void {
 
     <template #footer>
       <div class="setup-editor-footer">
-        <p id="setup-editor-note" :class="{ 'setup-problem': saveError || nameProblem || seedsProblem }" role="status">
-          {{ saveError || nameProblem || seedsProblem || (editing ? 'Saved games from this setup will change too.' : '') }}
+        <p id="setup-editor-note" :class="{ 'setup-problem': saveError || problem }" role="status">
+          {{ saveError || problem || (editing ? 'Saved games from this setup will change too.' : '') }}
         </p>
         <Button label="Save" severity="secondary" :disabled="!canSave" @click="save(false)" />
         <Button label="Save and start" :disabled="!canSave" :loading="saving" @click="save(true)" />

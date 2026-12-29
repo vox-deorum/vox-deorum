@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import SetupEditor from '@/components/session/SetupEditor.vue';
 import { defaultLeaderOptions, newSetup } from '@/utils/setup-form';
-import type { AgentInfo, StrategistSessionConfig } from '@/utils/types';
+import { gameOptionsState } from '@/stores/game-options';
+import type { AgentInfo, GameOptionsState, StrategistSessionConfig } from '@/utils/types';
+import { deferred } from '../../../helpers/async.js';
+import { gameOptions } from '../../../helpers/game-options.js';
 import { ButtonStub, InputNumberStub, InputTextStub } from '../../../helpers/stubs.js';
 
 const { api, confirm } = vi.hoisted(() => ({
-  api: { getMaps: vi.fn(), saveSessionConfig: vi.fn() },
+  api: { getGameOptions: vi.fn(), saveSessionConfig: vi.fn() },
   confirm: { require: vi.fn() },
 }));
 vi.mock('@/api/client', () => ({ api }));
@@ -46,9 +49,9 @@ const choices = {
 };
 
 /** Open the editor on a setup. */
-async function open(setup: StrategistSessionConfig, props: { editing?: boolean; otherNames?: string[] } = {}): Promise<VueWrapper> {
+async function open(setup: StrategistSessionConfig, props: { editing?: boolean; fresh?: boolean; otherNames?: string[] } = {}): Promise<VueWrapper> {
   const wrapper = mount(SetupEditor, {
-    props: { visible: true, setup, editing: false, otherNames: [], choices, ...props },
+    props: { visible: true, setup, editing: false, fresh: !props.editing, otherNames: [], choices, ...props },
     attachTo: document.body,
     global: {
       stubs: { Dialog: DialogStub, Button: ButtonStub, Select: SelectStub, Checkbox: CheckboxStub, InputNumber: InputNumberStub, InputText: InputTextStub },
@@ -78,9 +81,8 @@ describe('SetupEditor', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     document.body.innerHTML = '';
-    api.getMaps.mockResolvedValue({ maps: [
-      { script: 'Assets\\Maps\\Communitu_79a.lua', name: 'Communitu 79a' }, { script: 'Assets\\Maps\\Lakes.lua', name: 'Lakes' },
-    ] });
+    gameOptionsState.value = null;
+    api.getGameOptions.mockResolvedValue({ state: 'ready', options: gameOptions() });
     api.saveSessionConfig.mockImplementation(async (name: string) => ({ success: true, filename: `${name.replace(/[?]/g, '_')}.json`, path: '' }));
   });
 
@@ -88,15 +90,15 @@ describe('SetupEditor', () => {
     const wrapper = await open(setup());
     await labelled(wrapper, 'Who leads player 4').setValue('llm');
     await labelled(wrapper, 'Civilization of player 2').setValue('CIVILIZATION_ROME');
-    await field(wrapper, 'Map').setValue('Assets\\Maps\\Lakes.lua');
-    await field(wrapper, 'Size').setValue('Huge');
+    await field(wrapper, 'Map').setValue('Assets\\Maps\\Highlands.lua');
+    await field(wrapper, 'Size').setValue('WORLDSIZE_GIANT');
     await labelled(wrapper, 'Setup name').setValue('Rome?');
     const [name, saved, previousName] = await save(wrapper, 'Save and start');
 
     expect(name).toBe('Rome?');
     expect(previousName).toBeUndefined();
     expect(Object.values(saved.llmPlayers).filter(player => player.strategist === 'simple-strategist')).toHaveLength(3);
-    expect(saved.game).toMatchObject({ mapScript: 'Assets\\Maps\\Lakes.lua', mapSize: 'Huge', civilizations: { 1: 'CIVILIZATION_ROME' } });
+    expect(saved.game).toMatchObject({ mapScript: 'Assets\\Maps\\Highlands.lua', mapSize: 'WORLDSIZE_GIANT', difficulty: 'HANDICAP_PRINCE', civilizations: { 1: 'CIVILIZATION_ROME' } });
     // The Play page starts the setup under the name its file got.
     expect(wrapper.emitted('saved')![0]).toMatchObject([{ name: 'Rome_' }, true]);
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
@@ -104,7 +106,7 @@ describe('SetupEditor', () => {
 
   it('offers a size but never an automatic one', async () => {
     const wrapper = await open(setup());
-    expect(field(wrapper, 'Size').findAll('option').map(option => option.text())).toEqual(['Duel', 'Tiny', 'Small', 'Standard', 'Large', 'Huge']);
+    expect(field(wrapper, 'Size').findAll('option').map(option => option.text())).toEqual(['Tiny', 'Standard', 'Giant']);
   });
 
   it('does not offer a civilization twice', async () => {
@@ -176,7 +178,7 @@ describe('SetupEditor', () => {
 
   it('leaves the victories to Civ V when none is chosen', async () => {
     const wrapper = await open(setup());
-    for (const victory of ['Time', 'Science', 'Domination', 'Culture', 'Diplomatic']) await field(wrapper, victory).setValue(false);
+    for (const victory of ['Time', 'Science']) await field(wrapper, victory).setValue(false);
     expect((await save(wrapper))[1].game).not.toHaveProperty('victories');
   });
 
@@ -203,24 +205,126 @@ describe('SetupEditor', () => {
   });
 
   it('asks before it loses changes, and only then', async () => {
-    const untouched = await open({ ...setup(), game: { mapScript: 'assets/maps/lakes.lua' } });
+    const untouched = await open({ ...setup(), game: { mapScript: 'assets/maps/lakes.lua', difficulty: 'Emperor' } }, { fresh: false });
     await untouched.get('.close').trigger('click');
     expect(untouched.emitted('update:visible')).toEqual([[false]]);
     expect(confirm.require).not.toHaveBeenCalled();
     untouched.unmount();
 
     const changed = await open(setup());
-    await field(changed, 'Speed').setValue('Epic');
+    await field(changed, 'Speed').setValue('GAMESPEED_EPIC');
     await changed.get('.close').trigger('click');
     expect(changed.emitted('update:visible')).toBeUndefined();
     confirm.require.mock.calls[0]![0].accept();
     expect(changed.emitted('update:visible')).toEqual([[false]]);
   });
 
-  it('keeps the map of a setup when the list of maps cannot load', async () => {
-    api.getMaps.mockRejectedValue(new Error('offline'));
+  /** The labels a select offers. */
+  const offered = (select: { findAll: VueWrapper['findAll'] }) => select.findAll('option').map(option => option.text());
+  const value = (wrapper: VueWrapper, label: string) => (field(wrapper, label).element as HTMLSelectElement).value;
+  /** A setup made for another game, with short names and values this one lacks. */
+  const saved = (): StrategistSessionConfig => ({
+    ...newSetup('stream', 2, { ...defaultLeaderOptions }),
+    game: {
+      mapScript: 'C:/Games/MODS/(2) Vox Populi/Mapscripts/Communitu_79a.lua', mapSize: 'WORLDSIZE_GIANT', difficulty: 'Emperor', speed: 'GAMESPEED_LOST',
+      victories: ['Science', 'VICTORY_LOST'], civilizations: { 1: 'CIVILIZATION_LOST', 2: 'CIVILIZATION_ROME' },
+    },
+  });
+  const savedKeys = { ...saved().game, difficulty: 'HANDICAP_EMPEROR', victories: ['VICTORY_SPACE_RACE', 'VICTORY_LOST'] };
+
+  it('shows a saved setup in the game\'s lists and marks what the game lacks', async () => {
+    const wrapper = await open(saved(), { editing: true });
+    expect(value(wrapper, 'Map')).toBe('Assets\\Maps\\Communitu_79a.lua');
+    expect(value(wrapper, 'Difficulty')).toBe('HANDICAP_EMPEROR');
+    expect(value(wrapper, 'Speed')).toBe('GAMESPEED_LOST');
+    // The speed, a victory and the civilization of player 2.
+    expect(wrapper.findAll('.setup-note').map(note => note.text())).toEqual(Array(3).fill('Not in your game'));
+    expect(wrapper.findAll('.setup-player')[1]!.find('.setup-note').exists()).toBe(true);
+    expect((await save(wrapper))[1].game).toEqual(savedKeys);
+  });
+
+  it.each<GameOptionsState>([{ state: 'building' }, { state: 'unavailable', reason: 'ENOENT cache' }])('saves everything a setup had while the options are $state', async state => {
+    api.getGameOptions.mockResolvedValue(state);
+    const wrapper = await open(saved(), { editing: true });
+    expect(wrapper.text()).not.toContain('Not in your game');
+    expect((await save(wrapper))[1].game).toEqual(savedKeys);
+  });
+
+  it('asks for Civ V when the game cannot be read, and still saves a new setup with random civilizations', async () => {
+    api.getGameOptions.mockResolvedValue({ state: 'unavailable', reason: 'ENOENT cache' });
     const wrapper = await open(setup());
-    expect(wrapper.text()).toContain('offline');
-    expect((await save(wrapper))[1].game!.mapScript).toBe('Assets\\Maps\\Communitu_79a.lua');
+    expect(wrapper.get('.setup-notice > div > p').text()).toContain('Open Civ V');
+    expect(wrapper.get('.setup-notice > div > p').text()).not.toContain('ENOENT');
+    // The empty block also makes every civilization random.
+    expect((await save(wrapper))[1].game).toEqual({});
+  });
+
+  it('fills a new setup when the options arrive, without touching what the player chose', async () => {
+    const answer = deferred<GameOptionsState>();
+    api.getGameOptions.mockReturnValue(answer.promise);
+    const wrapper = await open(setup());
+    expect(wrapper.find('.setup-notice').exists()).toBe(true);
+    await labelled(wrapper, 'Setup name').setValue('mine too');
+    await wrapper.get('[inputid="setup-city-states"]').setValue('3');
+    answer.resolve({ state: 'ready', options: gameOptions() });
+    await flushPromises();
+
+    expect(wrapper.find('.setup-notice').exists()).toBe(false);
+    expect(value(wrapper, 'Map')).toBe('Assets\\Maps\\Communitu_79a.lua');
+    await field(wrapper, 'Speed').setValue('GAMESPEED_EPIC');
+    // Options that come again, such as after a game with other mods, do not bring the defaults back.
+    gameOptionsState.value = { state: 'ready', options: gameOptions() };
+    await flushPromises();
+    expect((await save(wrapper))[1]).toMatchObject({
+      name: 'mine too', game: { mapScript: 'Assets\\Maps\\Communitu_79a.lua', difficulty: 'HANDICAP_PRINCE', speed: 'GAMESPEED_EPIC', cityStates: 3 },
+    });
+  });
+
+  it('does not take late defaults for a change, nor give them to a copy of another setup', async () => {
+    const answer = deferred<GameOptionsState>();
+    api.getGameOptions.mockReturnValue(answer.promise);
+    const [fresh, copy] = [await open(setup()), await open({ ...setup(), game: {} }, { fresh: false })];
+    await labelled(fresh, 'Setup name').setValue('another');
+    answer.resolve({ state: 'ready', options: gameOptions() });
+    await flushPromises();
+    expect([value(fresh, 'Difficulty'), value(copy, 'Difficulty')]).toEqual(['HANDICAP_PRINCE', '']);
+    await labelled(fresh, 'Setup name').setValue('mine');
+    for (const wrapper of [fresh, copy]) await wrapper.get('.close').trigger('click');
+    expect(confirm.require).not.toHaveBeenCalled();
+  });
+
+  it('offers a civilization that only a person can play to the person alone', async () => {
+    const wrapper = await open(setup());
+    const civilizations = (player: number) => labelled(wrapper, `Civilization of player ${player}`);
+    expect(offered(civilizations(1)).join()).toContain('Atlantis');
+    expect(offered(civilizations(2)).join()).not.toContain('Atlantis');
+
+    // A choice made as a person stays visible after the seat changes hands.
+    await civilizations(1).setValue('CIVILIZATION_ATLANTIS');
+    await labelled(wrapper, 'Who leads player 1').setValue('llm');
+    expect(offered(civilizations(1))).toContain('Atlantis');
+    expect(wrapper.findAll('.setup-note')).toHaveLength(1);
+    expect(wrapper.get('.setup-note').text()).not.toContain('Not in your game');
+
+    // Once it is given up, a computer player cannot get it back.
+    await civilizations(1).setValue('');
+    expect(offered(civilizations(1))).not.toContain('Atlantis');
+  });
+
+  it('starts a new setup from the game as it is now, not from an earlier look at it', async () => {
+    const before = gameOptions();
+    before.victories.push({ key: 'VICTORY_REMOVED', name: 'Removed' });
+    gameOptionsState.value = { state: 'ready', options: before };
+    const [, saved] = await save(await open(setup()));
+    expect(saved.game!.victories).toEqual(['VICTORY_TIME', 'VICTORY_SPACE_RACE']);
+  });
+
+  it('does not save more players than the game allows', async () => {
+    const wrapper = await open(newSetup('crowded', gameOptions().maxPlayers, { ...defaultLeaderOptions }));
+    expect(button(wrapper, 'Save and start').attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).toContain(`${gameOptions().maxPlayers} players`);
+    // The person, 16 leaders and the rival that makes the count even.
+    for (let extra = 0; extra < 2; extra++) await labelled(wrapper, 'Remove player 2').trigger('click');
+    expect(button(wrapper, 'Save and start').attributes('disabled')).toBeUndefined();
   });
 });

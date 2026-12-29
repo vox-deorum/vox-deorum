@@ -4,14 +4,14 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { installMockMcpClient, textResult } from '../../helpers/mock-mcp-client.js';
+import { errorResult, installMockMcpClient, textResult } from '../../helpers/mock-mcp-client.js';
 
 vi.mock('../../../src/agents/mcp/mcp-client.js', async () => {
   const helper = await import('../../helpers/mock-mcp-client.js');
   return helper.mockMcpClientModule();
 });
 
-import { getMetadata, setMetadata } from '../../../src/game/metadata.js';
+import { getMetadata, isGameGone, MetadataError, setMetadata } from '../../../src/game/metadata.js';
 
 let mcp: ReturnType<typeof installMockMcpClient>;
 beforeEach(() => {
@@ -39,5 +39,24 @@ describe('setMetadata', () => {
     await setMetadata('seed', 12345);
 
     expect(mcp.calls('set-metadata')[0].args).toEqual({ Key: 'seed', Value: '12345' });
+  });
+});
+
+describe('a refusal', () => {
+  it.each([
+    ['The game is closing; try again once the next game is loaded.', true],
+    ['No knowledge store was open when the operation began', true],
+    ['set-metadata expected game G1, but the store belongs to game G2', true],
+    ['database is read-only', false],
+  ])('"%s" tells whether the game itself is gone', async (message, gone) => {
+    mcp.respondWith('set-metadata', errorResult(message));
+    const error = await setMetadata('setup', 'Friday', 'G1').catch((refusal: unknown) => refusal);
+    expect(error).toBeInstanceOf(MetadataError);
+    expect(isGameGone(error)).toBe(gone);
+  });
+
+  it('is recognized from any other tool while the game closes', () => {
+    expect(isGameGone(new Error('lua-executor failed: The game is closing; try again once the next game is loaded.'))).toBe(true);
+    expect(isGameGone(new Error('Not connected to MCP server'))).toBe(false);
   });
 });

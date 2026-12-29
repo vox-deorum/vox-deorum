@@ -61,6 +61,15 @@ describe('LaunchDialog', () => {
     wrapper.unmount();
   });
 
+  it('takes no second choice while Civ V is being opened', async () => {
+    const wrapper = open('choice', 'vp');
+    await wrapper.setProps({ busy: true });
+    expect(button(wrapper, 'Open Civ V').attributes('disabled')).toBeDefined();
+    await wrapper.setProps({ step: 'leaders' });
+    expect(wrapper.findAll('.launch-way').map(way => way.attributes('disabled') !== undefined)).toEqual([true, true]);
+    wrapper.unmount();
+  });
+
   it('says that both kinds of Vox Populi leaders open the game right away', async () => {
     const wrapper = open('choice', 'llm');
     for (const style of ['diplomats', 'vp']) {

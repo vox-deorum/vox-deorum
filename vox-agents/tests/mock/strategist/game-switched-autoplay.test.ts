@@ -233,7 +233,11 @@ describe('strategist session startup', () => {
   it('continues listening after a desktop transition fails', async () => {
     const { s, started } = await launch(false);
     try {
-      mcp.failWith('lua-executor', 'desktop disconnected');
+      mcp.onTool('lua-executor', () => {
+        const error = new Error('desktop disconnected');
+        mcp.emitToolError({ toolName: 'lua-executor', error });
+        throw error;
+      });
       mcp.emitNotification({ event: 'GameSwitched', gameID: 'G1', turn: 0 });
       await vi.waitFor(() => expect(luaScripts()).toHaveLength(1));
       mcp.respondWith('lua-executor', structuredResult({ Success: true }));
@@ -471,7 +475,7 @@ describe('model preflight', () => {
       type: 'strategist',
       autoPlay: false,
       gameMode: 'start',
-      llmPlayers: { 0: { strategist: 'selected-strategist', llms: overrides } },
+      llmPlayers: { 1: { strategist: 'selected-strategist', llms: overrides } },
     }, {} as never, null);
 
     await expect(s.start()).rejects.toThrow('Failed to start Civilization V');
@@ -509,7 +513,7 @@ describe('model preflight', () => {
       autoPlay: false,
       gameMode: 'start',
       triage: true,
-      llmPlayers: { 0: { strategist: 'selected-strategist', llms } },
+      llmPlayers: { 1: { strategist: 'selected-strategist', llms } },
     }, {} as never, null);
 
     await expect(s.start()).rejects.toThrow('Failed to start Civilization V');
@@ -545,7 +549,7 @@ describe('model preflight', () => {
       gameMode: 'start',
       // The seat setting wins over the session's, so only this seat's diplomat triages.
       triage: false,
-      llmPlayers: { 0: { strategist: 'null-strategist', triage: ['diplomat'], llms } },
+      llmPlayers: { 1: { strategist: 'null-strategist', triage: ['diplomat'], llms } },
     }, {} as never, null);
 
     await expect(s.start()).rejects.toThrow('Failed to start Civilization V');
@@ -578,7 +582,7 @@ describe('model preflight', () => {
       autoPlay: false,
       gameMode: 'start',
       triage: ['diplomat'],
-      llmPlayers: { 0: { strategist: 'null-strategist', llms } },
+      llmPlayers: { 1: { strategist: 'null-strategist', llms } },
     }, {} as never, null);
 
     await expect(s.start()).rejects.toThrow('Failed to start Civilization V');
@@ -604,10 +608,10 @@ describe('model preflight', () => {
       type: 'strategist',
       autoPlay: false,
       gameMode: 'start',
-      llmPlayers: { 0: { strategist: 'null-strategist', diplomat: { options: { triage: true } } as never } },
+      llmPlayers: { 1: { strategist: 'null-strategist', diplomat: { options: { triage: true } } as never } },
     }, {} as never, null);
 
-    await expect(s.start()).rejects.toThrow('llmPlayers.0.diplomat');
+    await expect(s.start()).rejects.toThrow('llmPlayers.1.diplomat');
     expect(voxCivilization.startGame).not.toHaveBeenCalled();
   });
 
@@ -619,10 +623,10 @@ describe('model preflight', () => {
       type: 'strategist',
       autoPlay: false,
       gameMode: 'start',
-      llmPlayers: { 0: { strategist: 'null-strategist', triage: 'diplomat' as never } },
+      llmPlayers: { 1: { strategist: 'null-strategist', triage: 'diplomat' as never } },
     }, {} as never, null);
 
-    await expect(s.start()).rejects.toThrow('llmPlayers.0.triage');
+    await expect(s.start()).rejects.toThrow('llmPlayers.1.triage');
     expect(voxCivilization.startGame).not.toHaveBeenCalled();
   });
 
@@ -637,7 +641,7 @@ describe('model preflight', () => {
         type: 'strategist',
         autoPlay: false,
         gameMode: 'start',
-        llmPlayers: { 0: { strategist: 'null-strategist', prompts: dir } },
+        llmPlayers: { 1: { strategist: 'null-strategist', prompts: dir } },
       }, {} as never, null);
 
       await expect(s.start()).rejects.toThrow('not-a-built-in.md');
@@ -1018,7 +1022,8 @@ describe('handleGameSwitched player preparation', () => {
       name: 'prepare',
       type: 'strategist',
       production: 'none',
-      autoPlay: false,
+      // Only a watched game or the human strategist has a leader on seat 0.
+      autoPlay: strategist !== 'human-strategist',
       gameMode: 'start',
       files: files ? 'write' : false,
       llmPlayers: { 0: { strategist }, 1: { strategist: 'simple-strategist' } },

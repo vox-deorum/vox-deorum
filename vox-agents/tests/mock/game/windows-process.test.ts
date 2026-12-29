@@ -3,6 +3,7 @@ import {
   findProcessByImageName,
   isProcessRunning,
   killProcess,
+  processStartTime,
   type CommandRunner
 } from '../../../src/game/windows-process.js';
 
@@ -54,5 +55,12 @@ describe.skipIf(process.platform !== 'win32')('Windows process utilities', () =>
     await killProcess(1234, runner);
 
     expect(runner).toHaveBeenCalledWith('taskkill /F /PID 1234');
+  });
+});
+
+describe('process start time', () => {
+  it('reads the time Windows prints and rejects anything else', async () => {
+    await expect(processStartTime(1234, async () => ({ stdout: '134112345678901234\r\n' }))).resolves.toBe('134112345678901234');
+    await expect(processStartTime(1234, async () => ({ stdout: '\r\n' }))).rejects.toThrow();
   });
 });

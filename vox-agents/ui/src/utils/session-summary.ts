@@ -1,6 +1,7 @@
 /** Says in words what a saved setup is: who leads the players, and which game it starts. */
 
-import { majorSeats, mapName, mapSizeName } from '@vox/game/game-settings';
+import { automaticMapSize, majorSeats, type GameOptions } from '@vox/game/game-settings';
+import { mapTitle, optionName, settingKey } from '@/presentation/game-options';
 import type { PlayerConfig, StrategistSessionConfig } from '@/utils/types';
 
 /** Who leads a civilization: the person, an LLM, Vox Populi, or the person setting only its strategy. */
@@ -12,9 +13,9 @@ export function leadOf({ strategist }: PlayerConfig): Exclude<PlayerLead, 'you'>
   return strategist === 'none-strategist' || strategist === 'null-strategist' ? 'vp' : 'llm';
 }
 
-/** Counts the players an LLM leads. */
-export function countLlmLeaders(config: Pick<StrategistSessionConfig, 'llmPlayers'>): number {
-  return Object.values(config.llmPlayers).filter(player => leadOf(player) === 'llm').length;
+/** Counts the players an LLM leads. An entry for the seat a person plays does not count. */
+export function countLlmLeaders(config: StrategistSessionConfig): number {
+  return Object.entries(config.llmPlayers).filter(([seat, player]) => (config.autoPlay || seat !== '0') && leadOf(player) === 'llm').length;
 }
 
 /** Puts a number before a noun, as in "1 rival" and "7 rivals". */
@@ -38,13 +39,15 @@ export function describePlayers(config: StrategistSessionConfig): string {
   return `Watch ${plural(total, 'civilization')}, ${leaders}`;
 }
 
-/** Says which game starts: "Communitu 79a, Standard, Prince, Standard speed". */
-export function describeGame(config: StrategistSessionConfig): string {
+/** Says which game starts: "Communitu 79a, Standard, Prince, Standard speed". Names come from the player's game once known. */
+export function describeGame(config: StrategistSessionConfig, options?: GameOptions): string {
   const { game = {}, production, repetition } = config;
   const script = game.mapScript || config.mapScript;
   const parts = [
-    script ? mapName(script) : 'Last map used', game.mapSize ?? mapSizeName(majorSeats(config)),
-    game.difficulty ?? 'last difficulty', `${game.speed ?? 'last'} speed`,
+    script ? mapTitle(options, script) : 'Last map used',
+    optionName(options?.sizes, game.mapSize ? settingKey('mapSize', game.mapSize) : automaticMapSize(majorSeats(config))),
+    game.difficulty ? optionName(options?.difficulties, settingKey('difficulty', game.difficulty)) : 'last difficulty',
+    `${game.speed ? optionName(options?.speeds, settingKey('speed', game.speed)) : 'last'} speed`,
   ];
   if (production && production !== 'none') parts.push(production.charAt(0).toUpperCase() + production.slice(1));
   if (repetition === 'auto') parts.push('repeats');

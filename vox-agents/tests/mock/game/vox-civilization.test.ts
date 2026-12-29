@@ -190,8 +190,16 @@ describe('VoxCivilization (mock tier)', () => {
   });
 
   describe('missing config.ini (Civ V never started)', () => {
+    const missing = Object.assign(new Error('no such file'), { code: 'ENOENT' });
+
+    it('leaves the settings alone when the file cannot be read for another reason', async () => {
+      mReadFile.mockRejectedValue(Object.assign(new Error('in use'), { code: 'EBUSY' }));
+      await expect(new VoxCivilization().applyLaunchSettings({ sync: 5, map: 9 })).rejects.toThrow('in use');
+      expect(mWriteFile).not.toHaveBeenCalled();
+    });
+
     it('skips an unseeded run without throwing or writing', async () => {
-      mReadFile.mockRejectedValue(new Error('ENOENT'));
+      mReadFile.mockRejectedValue(missing);
       const civ = new VoxCivilization();
 
       await expect(civ.applyLaunchSettings()).resolves.toBeUndefined();
@@ -202,7 +210,7 @@ describe('VoxCivilization (mock tier)', () => {
     });
 
     it('creates config.ini for a seeded run and restores zeros afterwards', async () => {
-      mReadFile.mockRejectedValue(new Error('ENOENT'));
+      mReadFile.mockRejectedValue(missing);
       mReadConfigSeeds.mockReturnValue({});
       const civ = new VoxCivilization();
 
@@ -475,7 +483,7 @@ describe('VoxCivilization (mock tier)', () => {
     });
 
     it('should create config.ini for an override when Civ V never started', async () => {
-      mReadFile.mockRejectedValueOnce(new Error('ENOENT'));
+      mReadFile.mockRejectedValueOnce(Object.assign(new Error('no such file'), { code: 'ENOENT' }));
 
       await civ.applyLaunchSettings(undefined, 'override.lua');
 
@@ -548,8 +556,9 @@ describe('VoxCivilization (mock tier)', () => {
       civ.destroy();
     });
 
-    it('asks for the default build and searches only that name when DX11 is off', async () => {
-      mFindProcess.mockResolvedValueOnce(null).mockResolvedValue(7003);
+    it('launches the default build when DX11 is off', async () => {
+      mFindProcess.mockImplementation(async imageName =>
+        imageName === 'CivilizationV.exe' && mSpawn.mock.calls.length > 0 ? 7003 : null);
       const child = new FakeChild();
       mSpawn.mockReturnValue(child as never);
       const civ = new VoxCivilization();
@@ -557,10 +566,23 @@ describe('VoxCivilization (mock tier)', () => {
 
       await expect(civ.startGame('LoadMods.lua')).resolves.toBe(true);
 
-      expect(mFindProcess).toHaveBeenCalledWith('CivilizationV.exe');
-      expect(mFindProcess).not.toHaveBeenCalledWith('CivilizationV_DX11.exe');
       const args = mSpawn.mock.calls[0][1] as string[];
       expect(args[args.length - 1]).toBe('CivilizationV.exe');
+      expect(civ.getProcessId()).toBe(7003);
+
+      civ.destroy();
+    });
+
+    it('joins an open DX11 game when DX11 is off, without launching another', async () => {
+      mFindProcess.mockImplementation(async imageName => imageName === 'CivilizationV_DX11.exe' ? 7004 : null);
+      const civ = new VoxCivilization();
+      civ.setUseDX11(false);
+
+      await expect(civ.startGame('LoadMods.lua')).resolves.toBe(true);
+
+      expect(civ.isAttached()).toBe(true);
+      expect(civ.getProcessId()).toBe(7004);
+      expect(mSpawn).not.toHaveBeenCalled();
 
       civ.destroy();
     });
@@ -809,8 +831,8 @@ describe('VoxCivilization new-game settings (mock tier)', () => {
     expect(configText).not.toMatch(/LoggingEnabled/);
   });
 
-  it('leaves logging alone without civilization picks or when it is already on', async () => {
-    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { difficulty: 'King' }));
+  it('leaves logging alone without game settings or when it is already on', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4));
     expect(configText).toMatch(/LoggingEnabled\s*=\s*0/);
     await civ.restoreLaunchSettings();
     civ.destroy();
@@ -879,8 +901,19 @@ describe('VoxCivilization new-game settings (mock tier)', () => {
     expect(mReadFile).not.toHaveBeenCalledWith(expect.stringContaining('Lua.log'), 'utf-8');
   });
 
-  it('does not watch Lua.log without civilization picks', async () => {
-    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { speed: 'Quick' }));
+  it('reports any other setting the game refuses, such as an era of a missing mod', async () => {
+    const onExit = vi.fn();
+    civ.onGameExit(onExit);
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4, { era: 'ERA_ENLIGHTENMENT' }));
+
+    luaLog = `${launchMarker()} game.era: ERA_ENLIGHTENMENT is unknown\n`;
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(onExit.mock.calls[0]?.[1]?.message).toBe('game.era: ERA_ENLIGHTENMENT is unknown');
+  });
+
+  it('does not watch Lua.log without game settings', async () => {
+    await civ.startGame('StartGame.lua', false, undefined, newGame(4));
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(mReadFile).not.toHaveBeenCalledWith(expect.stringContaining('Lua.log'), 'utf-8');

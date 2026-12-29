@@ -68,6 +68,11 @@ h2, h3,
   min-height: 100%;
 }
 
+/* Messages are 25rem wide and 20px from the right, which is too wide for a phone. */
+.p-toast {
+  max-width: calc(100vw - 40px);
+}
+
 /* Scrollbars */
 ::-webkit-scrollbar {
   width: 10px;

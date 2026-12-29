@@ -18,7 +18,7 @@ import type {
   // Session management types
   SessionStatusResponse,
   SessionConfigsResponse,
-  MapOptionsResponse,
+  GameOptionsState,
   StartSessionRequest,
   StartSessionResponse,
   SaveSessionConfigRequest,
@@ -96,6 +96,15 @@ export class ModelDiscoveryError extends Error {
   }
 }
 
+/** A request the server refused, with its whole answer for fields beyond the message. */
+export class RequestError extends Error {
+  /** Create a failure from the server's message and answer. */
+  constructor(message: string, public readonly body?: ErrorResponse) {
+    super(message);
+    this.name = 'RequestError';
+  }
+}
+
 /** The `connected` SSE event payload: fired post-commit; for a deal turn it carries the committed row. */
 type ConnectedData = Omit<ChatConnectedEvent, 'rows'>;
 
@@ -170,14 +179,15 @@ class ApiClient {
     if (!response.ok) {
       const errorText = await response.text();
       let errorMessage = `Request failed: ${response.statusText}`;
+      let body: ErrorResponse | undefined;
       try {
-        const error: ErrorResponse = JSON.parse(errorText);
-        errorMessage = error.error || errorMessage;
+        body = JSON.parse(errorText) as ErrorResponse;
+        errorMessage = body.error || errorMessage;
       } catch {
         // If not JSON, use the text directly
         errorMessage = errorText || errorMessage;
       }
-      throw new Error(errorMessage);
+      throw new RequestError(errorMessage, body);
     }
     return response.json();
   }
@@ -330,18 +340,23 @@ class ApiClient {
     return this.fetchJson<SessionConfigsResponse>('/api/session/configs');
   }
 
-  /** Get the map scripts a new game can use */
-  async getMaps(): Promise<MapOptionsResponse> {
-    return this.fetchJson<MapOptionsResponse>('/api/session/maps');
+  /** Get what a new game can use from the player's own game, or why that is not known yet */
+  async getGameOptions(): Promise<GameOptionsState> {
+    return this.fetchJson<GameOptionsState>('/api/session/options');
   }
 
   /**
-   * Start a new session with configuration
+   * Start a new session with configuration. When Civ V is already open and the player has to decide, the
+   * server refuses with a `StartSessionRefusal`. Closing Civ V can take a minute, so this has no time limit.
    * @param config Full session configuration object
    * @param gameMode Launch mode selected for this session run
+   * @param openGame The player's answer about the open Civ V
+   * @param openGamePid The process they were asked about
    */
-  async startSession(config: SessionConfig, gameMode: StartSessionRequest['gameMode']): Promise<StartSessionResponse> {
-    const request: StartSessionRequest = { config, gameMode };
+  async startSession(
+    config: SessionConfig, gameMode: StartSessionRequest['gameMode'], openGame?: StartSessionRequest['openGame'], openGamePid?: number
+  ): Promise<StartSessionResponse> {
+    const request: StartSessionRequest = { config, gameMode, ...(openGame && { openGame, openGamePid }) };
     return this.fetchJson<StartSessionResponse>('/api/session/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

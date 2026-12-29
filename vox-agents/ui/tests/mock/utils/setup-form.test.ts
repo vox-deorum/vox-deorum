@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveGameSettings } from '@vox/game/game-settings';
-import { defaultLeaderOptions, newSetup, readSetup, seedProblem, writeSetup, type SetupForm } from '@/utils/setup-form';
+import { applyDefaults, changeLead, defaultLeaderOptions, newSetup, readSetup, seedProblem, writeSetup, type SetupForm } from '@/utils/setup-form';
 import type { StrategistSessionConfig } from '@/utils/types';
+import { gameOptions } from '../../helpers/game-options.js';
 
 /** A hand-written setup with fields the editor has no control for. */
 function handWritten(): StrategistSessionConfig {
@@ -25,9 +26,30 @@ function edit(config: StrategistSessionConfig, change: (form: SetupForm) => void
   return writeSetup(form, config);
 }
 
+/** Save a new setup with the defaults of the player's game. */
+function fresh(llmLeaders: number, change: (form: SetupForm) => void = () => {}): StrategistSessionConfig {
+  const setup = newSetup('new', llmLeaders, defaultLeaderOptions);
+  const form = readSetup(setup);
+  const filled = applyDefaults(form, setup, gameOptions());
+  change(form);
+  return writeSetup(form, filled);
+}
+
 describe('setup form', () => {
-  it('saves an unchanged setup with everything its file says', () => {
-    expect(edit(handWritten(), () => {})).toEqual(handWritten());
+  it('saves an unchanged setup with everything its file says, with the game\'s keys for short names', () => {
+    const { game, ...rest } = handWritten();
+    expect(edit(handWritten(), () => {})).toEqual({
+      ...rest, game: { ...game, mapSize: 'WORLDSIZE_LARGE', era: 'ERA_MODERN', victories: ['VICTORY_SPACE_RACE'] },
+    });
+    expect(resolveGameSettings(edit(handWritten(), () => {}))).toEqual(resolveGameSettings(handWritten()));
+  });
+
+  it('keeps values it does not know as they are written', () => {
+    const setup: StrategistSessionConfig = {
+      name: 'modded', type: 'strategist', autoPlay: false, llmPlayers: { 3: { strategist: 'simple-strategist' } },
+      game: { mapScript: 'D:/MODS/Lost.lua', mapSize: 'WORLDSIZE_LOST', difficulty: 'Emporer', era: 'ERA_LOST', victories: ['VICTORY_LOST'], civilizations: { 1: 'CIVILIZATION_LOST' } },
+    };
+    expect(edit(setup, () => {})).toEqual(setup);
   });
 
   it.each<[string, Partial<StrategistSessionConfig>]>([
@@ -35,8 +57,9 @@ describe('setup form', () => {
     ['no seats in a watched game', { llmPlayers: {}, autoPlay: true }],
     ['seats left out', { llmPlayers: { 2: { strategist: 'simple-strategist' }, 5: { strategist: 'none-strategist' } } }],
     ['an old top-level map', { llmPlayers: { 3: { strategist: 'simple-strategist' } }, mapScript: 'Assets/Maps/Lakes.lua' }],
-    ['some game settings', { llmPlayers: { 3: { strategist: 'simple-strategist' } }, game: { speed: 'Quick' } }],
+    ['some game settings', { llmPlayers: { 3: { strategist: 'simple-strategist' } }, game: { speed: 'GAMESPEED_QUICK' } }],
     ['an empty game block', { llmPlayers: { 3: { strategist: 'simple-strategist' } }, game: {} }],
+    ['several games without fixed seeds', { llmPlayers: { 3: { strategist: 'simple-strategist' } }, repetition: 'auto', randomSeeds: [{}, {}, {}] }],
     ['seeds for different games', { llmPlayers: { 3: { strategist: 'simple-strategist' } }, randomSeeds: [{ map: 1 }, { sync: 2 }] }],
   ])('changes only the name of a setup with %s', (_case, fields) => {
     const setup: StrategistSessionConfig = { name: 'old', type: 'strategist', autoPlay: false, llmPlayers: {}, ...fields };
@@ -52,19 +75,35 @@ describe('setup form', () => {
   });
 
   it('saves the size it shows when the number of players no longer fits it', () => {
-    const setup = edit(newSetup('new', 1, defaultLeaderOptions), form => { form.players.length = 4; });
-    expect(setup.game!.mapSize).toBe('Standard');
+    expect(fresh(1, form => { form.players.length = 4; }).game!.mapSize).toBe('WORLDSIZE_STANDARD');
     const automatic: StrategistSessionConfig = { name: 'a', type: 'strategist', autoPlay: false, llmPlayers: { 7: { strategist: 'none-strategist' } } };
-    expect(edit(automatic, form => { form.players.length = 4; }).game!.mapSize).toBe('Standard');
+    expect(edit(automatic, form => { form.players.length = 4; }).game!.mapSize).toBe('WORLDSIZE_STANDARD');
   });
 
   it('starts a new setup with the person, the LLM leaders and Vox Populi, in a game Civ V accepts', () => {
-    const setup = newSetup('three', 3, { ...defaultLeaderOptions, model: 'openai/a' });
+    const setup = fresh(3);
     expect(readSetup(setup).players.map(row => row.lead)).toEqual(['you', 'llm', 'llm', 'llm', 'vp', 'vp', 'vp', 'vp']);
     expect(resolveGameSettings(setup)).toMatchObject({
       majors: 8, mapScript: 'Assets\\Maps\\Communitu_79a.lua', mapSize: 'WORLDSIZE_STANDARD', difficulty: 'HANDICAP_PRINCE', speed: 'GAMESPEED_STANDARD',
     });
-    expect(resolveGameSettings(newSetup('many', 14, defaultLeaderOptions))).toMatchObject({ majors: 16, mapSize: 'WORLDSIZE_HUGE' });
+    expect(fresh(14).game).toMatchObject({ mapSize: 'WORLDSIZE_GIANT', victories: ['VICTORY_TIME', 'VICTORY_SPACE_RACE'] });
+  });
+
+  it('gives late defaults only to rules the player has not changed', () => {
+    const setup = newSetup('late', 3, defaultLeaderOptions);
+    const form = readSetup(setup);
+    Object.assign(form.game, { map: 'Assets/Maps/Terra.lua', era: 'ERA_MODERN', cityStates: 3 });
+    form.players.length = 4;
+    expect(writeSetup(form, applyDefaults(form, setup, gameOptions())).game).toMatchObject({
+      mapScript: 'Assets/Maps/Terra.lua', era: 'ERA_MODERN', cityStates: 3, mapSize: 'WORLDSIZE_TINY', difficulty: 'HANDICAP_PRINCE',
+    });
+  });
+
+  it('leaves out defaults that the game lacks', () => {
+    const setup = newSetup('bare', 3, defaultLeaderOptions);
+    const form = readSetup(setup);
+    const { game } = writeSetup(form, applyDefaults(form, setup, { ...gameOptions(), defaults: {}, sizes: [], victories: [] }));
+    expect(game).toEqual({});
   });
 
   it('shares the most common LLM options and changes only the players that follow them', () => {
@@ -105,6 +144,52 @@ describe('setup form', () => {
     expect(llmPlayers[0]).toEqual({ strategist: 'none-strategist', difficulty: 'Deity' });
   });
 
+  it.each(['vp', 'direct'] as const)('keeps the models of the diplomat and negotiator when an LLM leader changes to %s and back', lead => {
+    const speakers = { diplomat: 'openai/d', 'negotiator.large': 'openai/n' };
+    const setup: StrategistSessionConfig = {
+      name: 'voices', type: 'strategist', autoPlay: true,
+      llmPlayers: {
+        0: { strategist: 'simple-strategist', llms: { default: 'openai/a', 'simple-strategist': 'openai/s', ...speakers } },
+        1: { strategist: 'simple-strategist', llms: { default: 'openai/b' } },
+      },
+    };
+    const changed = edit(setup, form => changeLead(form.players[0]!, lead));
+    expect(changed.llmPlayers[0]!.llms).toEqual(speakers);
+
+    // Without saving in between, nothing changed. Afterwards the leader follows the shared model.
+    expect(edit(setup, form => {
+      changeLead(form.players[0]!, lead);
+      changeLead(form.players[0]!, 'llm');
+    }).llmPlayers[0]!.llms).toEqual(setup.llmPlayers[0]!.llms);
+    expect(edit(changed, form => changeLead(form.players[0]!, 'llm')).llmPlayers[0]).toMatchObject({
+      strategist: 'simple-strategist', llms: { default: 'openai/b', ...speakers },
+    });
+  });
+
+  it('keeps the model of a diplomat that shares the one of the strategist', () => {
+    const setup = handWritten();
+    setup.llmPlayers[0]!.llms = { default: 'openai/a', 'simple-strategist': 'default', diplomat: 'simple-strategist', negotiator: 'large', large: 'openai/l' };
+    expect(edit(setup, form => changeLead(form.players[0]!, 'vp')).llmPlayers[0]!.llms)
+      .toEqual({ diplomat: 'openai/a', negotiator: 'large', large: 'openai/l' });
+  });
+
+  it('gives a new LLM leader the chosen model, whatever its Vox Populi entry had for that strategist', () => {
+    const setup = handWritten();
+    setup.llmPlayers[3]!.llms = { 'simple-strategist': 'openai/old', diplomat: 'openai/d' };
+    expect(edit(setup, form => changeLead(form.players[3]!, 'llm')).llmPlayers[3]!.llms).toEqual({ default: 'openai/a', diplomat: 'openai/d' });
+  });
+
+  it('accepts a player whose models are null', () => {
+    const setup = handWritten();
+    setup.llmPlayers[0]!.llms = null as never;
+    expect(edit(setup, form => changeLead(form.players[0]!, 'vp')).llmPlayers[0]).toEqual({ strategist: 'none-strategist', difficulty: 'Deity' });
+  });
+
+  it('replaces models set by hand when another model is chosen for the leader', () => {
+    const { llmPlayers } = edit(handWritten(), form => { form.players[2]!.own = { model: 'openai/b' }; });
+    expect(llmPlayers[2]!.llms).toEqual({ default: 'openai/b' });
+  });
+
   it('moves civilizations with their rows and fills an odd table up with a Vox Populi leader', () => {
     const setup = edit(handWritten(), form => { form.players.splice(0, 1); });
     expect(setup.game!.civilizations).toEqual({ 0: 'CIVILIZATION_ROME' });
@@ -115,7 +200,7 @@ describe('setup form', () => {
   it('reads seats a file leaves out as Vox Populi leaders, and always names a size', () => {
     const form = readSetup({ name: 'sparse', type: 'strategist', autoPlay: false, mapScript: 'Assets/Maps/Lakes.lua', llmPlayers: { 5: { strategist: 'simple-strategist' } } });
     expect(form.players.map(row => row.lead)).toEqual(['you', 'vp', 'vp', 'vp', 'vp', 'llm']);
-    expect(form.game).toMatchObject({ map: 'Assets/Maps/Lakes.lua', size: 'Small', difficulty: '', speed: '' });
+    expect(form.game).toMatchObject({ map: 'Assets/Maps/Lakes.lua', size: 'WORLDSIZE_SMALL', difficulty: '', speed: '' });
   });
 
   it('moves an old top-level map into the game settings, where only one may be set', () => {
@@ -126,7 +211,7 @@ describe('setup form', () => {
 
   it('leaves out settings that Civ V decides and options that are off', () => {
     const setup = edit(handWritten(), form => {
-      Object.assign(form.game, { era: 'Ancient', cityStates: null });
+      Object.assign(form.game, { era: 'ERA_ANCIENT', cityStates: null });
       Object.assign(form.run, { production: 'none', untilDone: false, repeats: 1, rotate: false, mapSeeds: '', gameSeeds: '9' });
     });
     for (const key of ['production', 'repetition', 'randomizeSeating']) expect(setup).not.toHaveProperty(key);

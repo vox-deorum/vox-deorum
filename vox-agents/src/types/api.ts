@@ -8,6 +8,7 @@
 import type { Span, TelemetryMetadata, TelemetrySession } from './telemetry.js';
 import type { EnvoyThread, ParticipantIdentity } from './chat.js';
 import type { LLMConfig, Model, ModelSize, SessionConfig, StrategistSessionConfig, VoxAgentsConfig } from './config.js';
+import type { GameOptions } from '../game/game-settings.js';
 import type { PlayersReport } from '../../../mcp-server/dist/tools/knowledge/get-players.js';
 // Pinned deal contract shared by the clients and MCP server.
 import type { DealPayload, DealTranscriptMessage } from '../../../mcp-server/dist/diplomacy/deals/deal-schema.js';
@@ -507,6 +508,8 @@ export interface SessionStatusResponse {
   active: boolean;
   /** Current session details if active */
   session?: SessionStatus;
+  /** Whether a game is being started, or the next one of several, and has no session yet. */
+  starting?: boolean;
   /** Why the last started session ended on its own. Cleared by the next start. */
   failure?: string;
 }
@@ -530,19 +533,11 @@ export interface SessionConfigsResponse {
   globalLlms: Record<string, Model | string>;
 }
 
-/** One map script a new game can use. */
-export interface MapOption {
-  /** Path for `game.mapScript`, such as `Assets\\Maps\\Communitu_79a.lua`. */
-  script: string;
-  /** Player-facing name. */
-  name: string;
-}
-
-/** GET /api/session/maps response */
-export interface MapOptionsResponse {
-  /** Installed map scripts sorted by name, or a built-in list when no installation is found. */
-  maps: MapOption[];
-}
+/** GET /api/session/options response: what a new game can use, or where reading the player's game stands. */
+export type GameOptionsState =
+  | { state: 'ready'; options: GameOptions }
+  | { state: 'building' }
+  | { state: 'unavailable'; reason: string };
 
 /**
  * POST /api/session/start request body
@@ -556,10 +551,36 @@ export interface StartSessionRequest {
    * with, and any other game gets `config`.
    */
   gameMode?: 'start' | 'load' | 'wait';
+  /**
+   * The player's answer when Civ V is already open: `close` asks it to close first, and `join` keeps it
+   * open. `join` works only for `load` and `wait`.
+   */
+  openGame?: OpenGameAnswer;
+  /** With `close`, the `pid` from the refusal, so a game opened since then is not closed. */
+  openGamePid?: number;
 }
 
-/** POST /api/session/start response; empty, so poll `/api/session/status` for the live state. */
-export type StartSessionResponse = Record<string, never>;
+/** What to do with a Civ V that is already open. */
+export type OpenGameAnswer = 'close' | 'join';
+
+/**
+ * Why a start needs the player's answer first: Civ V is `open`, so a new game cannot start, or it is
+ * open and may lack Vox Deorum's mods.
+ */
+export type OpenGameReason = 'open' | 'openWithoutMods';
+
+/** POST /api/session/start response. Poll `/api/session/status` for the live state. */
+export interface StartSessionResponse {
+  /** Whether the session joined a Civ V that was already open. */
+  joined: boolean;
+}
+
+/** POST /api/session/start refusal. With `reason`, ask the player and repeat the request with `openGame`. */
+export interface StartSessionRefusal extends ErrorResponse {
+  reason?: OpenGameReason;
+  /** The process the question is about. Send it back as `openGamePid`. */
+  pid?: number;
+}
 
 /**
  * POST /api/session/save request body
@@ -571,7 +592,8 @@ export interface SaveSessionConfigRequest {
   config: SessionConfig;
   /**
    * The current name of the setup being changed. When it differs from `filename` the file is renamed,
-   * and saved games still find it. Without it the setup is new, and a taken name is refused.
+   * and saved games still find it. A setup that no longer has this name is refused. Without it the
+   * setup is new, and a taken name is refused.
    */
   previousName?: string;
 }

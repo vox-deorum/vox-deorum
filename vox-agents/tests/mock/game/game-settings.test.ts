@@ -1,6 +1,6 @@
 import { buildTacticsLua } from '../../../src/game/control-lua.js';
 import { describe, expect, it } from 'vitest';
-import { majorSeats, resolveGameSettings, tacticalInferenceProblem } from '../../../src/game/game-settings.js';
+import { gameSettingKey, majorSeats, resolveGameSettings, suggestedSize, tacticalInferenceProblem } from '../../../src/game/game-settings.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
 
 /** Seats 0..n-1 assigned to the built-in AI. */
@@ -83,6 +83,38 @@ describe('resolveGameSettings', () => {
     ['seaLevel', 'Low', 'SEALEVEL_LOW'], ['seaLevel', 'High', 'SEALEVEL_HIGH'],
   ] as const)('maps %s %s to %s', (field, name, key) => {
     expect(resolve({ [field]: name })[field]).toBe(key);
+  });
+
+  it('gives a setup written with type keys the same settings as one written with short names', () => {
+    const names = {
+      mapSize: 'Huge', difficulty: 'Emperor', tacticalSearchDifficulty: 'Deity', speed: 'Quick', era: 'Atomic', climate: 'Cold',
+      seaLevel: 'Low', victories: ['Science', 'Culture'],
+    };
+    const keys = {
+      mapSize: 'WORLDSIZE_HUGE', difficulty: 'HANDICAP_EMPEROR', tacticalSearchDifficulty: 'HANDICAP_DEITY', speed: 'GAMESPEED_QUICK',
+      era: 'ERA_POSTMODERN', climate: 'CLIMATE_COLD', seaLevel: 'SEALEVEL_LOW', victories: ['VICTORY_SPACE_RACE', 'VICTORY_CULTURAL'],
+    };
+    expect(resolve(keys)).toEqual(resolve(names));
+    const player = (difficulty: string) => resolveGameSettings({ llmPlayers: { 0: { strategist: 'none-strategist', difficulty } } });
+    expect(player('HANDICAP_KING')).toEqual(player('King'));
+    expect(resolve({ victories: ['Science', 'VICTORY_SPACE_RACE'] }).victories).toEqual(['VICTORY_SPACE_RACE']);
+  });
+
+  it('passes on a key only a mod has, for the host to check against its game data', () => {
+    expect(resolve({ era: 'ERA_ENLIGHTENMENT' }).era).toBe('ERA_ENLIGHTENMENT');
+    expect(gameSettingKey('era', 'ERA_ENLIGHTENMENT')).toBe('ERA_ENLIGHTENMENT');
+    expect(gameSettingKey('era', 'Atomic')).toBe('ERA_POSTMODERN');
+    expect(gameSettingKey('era', 'Enlightenment')).toBeUndefined();
+    expect(() => resolve({ era: 'ERA_"] os.exit()' })).toThrow(/game\.era/);
+  });
+
+  it("marks only the person's own seat as human", () => {
+    const config = { llmPlayers: seats(4), game: { civilizations: { 0: 'CIVILIZATION_ROME', 1: 'CIVILIZATION_EGYPT' } } };
+    const humans = (autoPlay: boolean, headless = false) =>
+      resolveGameSettings({ ...config, autoPlay }, undefined, headless).civilizations.filter(pick => pick.human).map(pick => pick.seat);
+    expect(humans(false)).toEqual([0]);
+    expect(humans(true)).toEqual([]);
+    expect(humans(false, true)).toEqual([]);
   });
 
   it('maps victory names to their keys and drops repeats', () => {
@@ -276,4 +308,11 @@ describe('resolveGameSettings', () => {
         .toThrow(/game\.civilizations\[3\]: seat must be a player index from 0 to 1/);
     });
   });
+});
+
+it('suggests the smallest size that seats everyone, or the largest', () => {
+  const size = (key: string, players: number) => ({ key, name: key, players, cityStates: 4 });
+  const sizes = [size('HUGE', 12), size('DUEL', 2), size('TINY', 4)];
+  expect([2, 3, 4, 5, 22].map(players => suggestedSize(sizes, players)?.key)).toEqual(['DUEL', 'TINY', 'TINY', 'HUGE', 'HUGE']);
+  expect(suggestedSize([], 4)).toBeUndefined();
 });

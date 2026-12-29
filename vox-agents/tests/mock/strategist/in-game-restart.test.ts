@@ -141,7 +141,8 @@ function storeOf(gameID: string): GameStore {
 }
 
 /** Give a game the pregame sync seed Civ rolled for it. */
-const seedGame = (gameID: string, sync: number) => storeOf(gameID).values.set('syncRandSeed', String(sync));
+const seedGame = (gameID: string, seed: number) =>
+  storeOf(gameID).values.set('syncRandSeed', String(seed)).set('mapRandSeed', String(seed));
 
 /** Every value written to `key` in a game's store, in order. */
 const writesOf = (gameID: string, key: string) =>
@@ -180,6 +181,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Answer reads of the observed seeds only once `seeds` settles. */
+const holdSeeds = (seeds: Promise<unknown>) => mcp.onTool('get-metadata', (args) =>
+  String(args.Key).endsWith('RandSeed') ? seeds : textResult(storeOf(currentGame).values.get(String(args.Key)) ?? ''));
+
 /** Let every pending notification handler run to completion. setImmediate is never faked here. */
 const flush = async () => {
   for (let i = 0; i < 3; i++) await new Promise((resolve) => setImmediate(resolve));
@@ -216,7 +221,7 @@ async function startBound(options: { autoPlay?: boolean } = {}) {
     gameMode: 'start',
     production: 'none',
     autoPlay: options.autoPlay ?? false,
-    llmPlayers: { 0: { strategist: 'none-strategist' } },
+    llmPlayers: { 1: { strategist: 'none-strategist' } },
   } as any, manager as any, claim as any);
   const started = s.start().catch(() => undefined);
   await flush();
@@ -256,7 +261,7 @@ describe('reconnect deadline', () => {
     const { s, started } = await startBound();
     vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
     mcp.emitConnectionLost();
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7 });
     mcp.respondWith('get-report-context', structuredResult({ GameID: 'G2', Timeline: 'new' }));
     mcp.emitReconnected();
     await flush();
@@ -271,10 +276,10 @@ describe('reconnect deadline', () => {
     const { s, started } = await startBound();
     vi.stubEnv('VD_LAUNCH_MODE', 'strategist');
     mcp.emitConnectionLost();
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7 });
     expect(shared.events).not.toContain('turn:G1:7');
     mcp.respondWith('get-report-context', structuredResult({ GameID: 'G1', Timeline: 'G1-0' }));
-    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: { turn: 7, paused: false, alive: { 0: true } } }));
+    mcp.respondWith('lua-executor', structuredResult({ Success: true, Result: { turn: 7, paused: false, alive: { 1: true } } }));
     mcp.emitReconnected();
     await flush();
     expect(shared.events.filter(event => event === 'turn:G1:7')).toHaveLength(1);
@@ -386,7 +391,7 @@ describe('reconnect deadline', () => {
     await exit(1);
     expect(pendingDeadline(s)).toBeUndefined();
     expect(voxCivilization.startGame).toHaveBeenCalledTimes(1);
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 6 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
     await notify({ event: 'DLLConnected' });
     expect(s.getStatus().state).toBe('running');
     await vi.advanceTimersByTimeAsync(deadlineMs * 2);
@@ -400,13 +405,13 @@ describe('reconnect deadline', () => {
 describe('report timelines', () => {
   it('should not deliver a late turn notice from the connection a reconnect replaced', async () => {
     const { s, started } = await startBound();
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 6 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
     await notify({ event: 'DLLDisconnected' });
     await notify({ event: 'DLLConnected' });
     const from = shared.events.length;
 
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7, data: { Timeline: 'G1-0', Steered: false } });
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7, data: { Timeline: 'G1-0', Steered: false } });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7 });
 
     expect(shared.events.slice(from).filter((e) => e.startsWith('turn:'))).toEqual(['turn:G1:7']);
     await s.shutdown();
@@ -434,7 +439,7 @@ describe('report timelines', () => {
     mcp.emitReconnected();
     await flush();
     expect(seat.releases).toBe(releases + 1);
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 7 });
     expect(shared.events.slice(from).filter((e) => e.startsWith('turn:'))).toEqual(['turn:G1:7']);
 
     await s.shutdown();
@@ -484,7 +489,6 @@ describe('new game ID in the same session', () => {
     await switchTo('G2');
 
     expect(s.getStatus().state).toBe('error');
-    expect(s.getStatus().error).toMatch(/sync expected 42, observed 99/);
     expect(seatsFor('G2')).toHaveLength(0);
     expect(voxCivilization.killGame).toHaveBeenCalledTimes(1);
     await started;
@@ -496,11 +500,11 @@ describe('new game ID in the same session', () => {
     await exit(1);
     // The relaunched seed-99 autosave was already autoplaying: MCP forwards a turn
     // before it has checked the game ID. It must neither resume play nor reach the old seat.
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 6 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
     expect(s.getStatus().state).toBe('recovering');
     expect(shared.events.slice(mark)).toEqual([]);
     const seeds = deferred<ReturnType<typeof textResult>>();
-    mcp.respondWith('get-metadata', seeds.promise);
+    holdSeeds(seeds.promise);
 
     currentGame = 'G2';
     mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 0 });
@@ -519,28 +523,22 @@ describe('new game ID in the same session', () => {
   });
 
   it('should send no autoplay transition when readiness arrives before a different-seed recovery is verified', async () => {
-    const { s, started, exit, manager } = await startBound({ autoPlay: true });
+    const { s, started, exit } = await startBound({ autoPlay: true });
     const mark = shared.events.length;
     await exit(1);
     expect(s.getStatus().state).toBe('recovering');
-    // Hold the switch early, while the session is still recovering, and again at the seed read.
-    const attached = deferred();
-    manager.attachGameID.mockImplementationOnce(() => attached.promise);
+    // Hold the switch at the seed read, while the session is still recovering.
     const seeds = deferred<ReturnType<typeof textResult>>();
-    mcp.respondWith('get-metadata', seeds.promise);
+    holdSeeds(seeds.promise);
 
     currentGame = 'G2';
-    mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 7 });
-    await flush();
-    expect(manager.attachGameID).toHaveBeenLastCalledWith(expect.anything(), 'G2');
-    // A turn arrives while the old seat is still in place, then readiness, both before verification.
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
-    await notify({ event: 'DLLConnected' });
-    attached.resolve();
+    mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 1 });
     await flush();
     expect(mcp.calls('get-metadata').length).toBeGreaterThan(0);
-    // A turn arrives while the seed read is still pending.
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    // A turn arrives, then readiness, then another turn, all before verification.
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 1 });
+    await notify({ event: 'DLLConnected' });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 1 });
     expect(shared.events.slice(mark).filter((e) => e.startsWith('lua:') || e.startsWith('turn:'))).toEqual([]);
     seeds.resolve(textResult(99));
     await flush();
@@ -558,14 +556,14 @@ describe('new game ID in the same session', () => {
     const mark = shared.events.length;
     await exit(1);
     const seeds = deferred<ReturnType<typeof textResult>>();
-    mcp.respondWith('get-metadata', seeds.promise);
+    holdSeeds(seeds.promise);
 
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 7 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 1 });
     currentGame = 'G2';
-    mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 7 });
+    mcp.emitNotification({ event: 'GameSwitched', gameID: 'G2', turn: 1 });
     await flush();
     await notify({ event: 'DLLConnected' });
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 8 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 2 });
     expect(shared.events.slice(mark).filter((e) => e.startsWith('lua:') || e.startsWith('turn:'))).toEqual([]);
     seeds.resolve(textResult(42));
     await flush();
@@ -577,8 +575,8 @@ describe('new game ID in the same session', () => {
     expect(after.filter((e) => e === 'lua:autoplay')).toHaveLength(1);
     expect(after.indexOf('execute:G2')).toBeLessThan(after.indexOf('lua:autoplay'));
     // The latest held turn goes to the new seat after the switch finishes, none to the old one.
-    expect(after.filter((e) => e.startsWith('turn:'))).toEqual(['turn:G2:8']);
-    expect(after.indexOf('lua:autoplay')).toBeLessThan(after.indexOf('turn:G2:8'));
+    expect(after.filter((e) => e.startsWith('turn:'))).toEqual(['turn:G2:2']);
+    expect(after.indexOf('lua:autoplay')).toBeLessThan(after.indexOf('turn:G2:2'));
     expect(voxCivilization.killGame).not.toHaveBeenCalled();
     await s.shutdown();
     await started;
@@ -589,7 +587,7 @@ describe('new game ID in the same session', () => {
     await exit(1);
     const mark = shared.events.length;
 
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 5 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 5 });
     await switchTo('G1', 5);
     expect(shared.events.slice(mark)).toEqual([]);
     expect(s.getStatus().state).toBe('recovering');
@@ -601,7 +599,7 @@ describe('new game ID in the same session', () => {
     expect(after.filter((e) => e.startsWith('turn:'))).toEqual(['turn:G1:5']);
     expect(after.indexOf('lua:autoplay')).toBeLessThan(after.indexOf('turn:G1:5'));
     // Later turns pass straight through.
-    await notify({ event: 'PlayerDoneTurn', playerID: 0, turn: 6 });
+    await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });
     expect(shared.events.at(-1)).toBe('turn:G1:6');
     await s.shutdown();
     await started;
@@ -611,7 +609,7 @@ describe('new game ID in the same session', () => {
     const manager = { attachGameID: vi.fn(async () => {}), releaseCell: vi.fn(async () => {}) };
     const s = new StrategistSession({
       name: 'seed-42-experiment', type: 'strategist', gameMode: 'start', production: 'none', autoPlay: false,
-      llmPlayers: { 0: { strategist: 'none-strategist' } },
+      llmPlayers: { 1: { strategist: 'none-strategist' } },
     } as any, manager as any, { seatingMap: {}, rotation: 0, seedIndex: 0, seeds: { sync: 42 } } as any);
     const started = s.start().catch(() => undefined);
     await flush();
@@ -629,7 +627,7 @@ describe('new game ID in the same session', () => {
     seedGame('G2', 99);
     await switchTo('G2');
 
-    await notify({ event: 'PlayerVictory', playerID: 0, turn: 300 });
+    await notify({ event: 'PlayerVictory', playerID: 1, turn: 300 });
     await started;
 
     expect(s.getStatus().state).toBe('stopped');
@@ -652,7 +650,7 @@ describe('new game ID in the same session', () => {
     expect(seat.aborted).toBe(false);
     expect(seatsFor('G2')).toHaveLength(1);
 
-    await notify({ event: 'PlayerVictory', playerID: 0, turn: 300 });
+    await notify({ event: 'PlayerVictory', playerID: 1, turn: 300 });
     await started;
 
     expect(writesOf('G2', 'experiment')).toEqual(['none']);
@@ -668,7 +666,7 @@ describe('new game ID in the same session', () => {
     await switchTo('G3');
 
     expect(writesOf('G3', 'experiment')).toEqual(['seed-42-experiment']);
-    await notify({ event: 'PlayerVictory', playerID: 0, turn: 300 });
+    await notify({ event: 'PlayerVictory', playerID: 1, turn: 300 });
     await started;
 
     expect(manager.releaseCell).toHaveBeenCalledTimes(1);

@@ -59,6 +59,7 @@ local GameInfoFake = {
     { ID = 0, Type = "", CivilizationType = "CIVILIZATION_ENGLAND", LeaderheadType = "LEADER_ELIZABETH" },
     { ID = 1, Type = "", CivilizationType = "CIVILIZATION_ROME", LeaderheadType = "LEADER_AUGUSTUS" },
     { ID = 2, Type = "", CivilizationType = "CIVILIZATION_LEADERLESS", LeaderheadType = "LEADER_MISSING" },
+    { ID = 3, Type = "", CivilizationType = "CIVILIZATION_HUMAN_ONLY", LeaderheadType = "LEADER_AUGUSTUS" },
   }),
 }
 
@@ -237,6 +238,46 @@ started = startOn(nil, { script = driftUser, options = { [12] = 1 } })
 assert(started.map == driftUser and started.option(12) == 1)
 started = startOn([[Assets\Maps\Earth.Civ5Map]], { script = [[Assets\Maps\Earth.Civ5Map]] })
 assert(started.map == [[Assets\Maps\Earth.Civ5Map]], started.map)
+
+-- An original registered under the short path does not win over the mod's script with that file name,
+-- and a full path still names an original, wherever the game registered it.
+local highlands = [[Assets\Maps\Highlands.lua]]
+local boreal = [[Assets\DLC\Expansion\Maps\Boreal.lua]]
+local modFolder = [[D:\Documents\My Games\Sid Meier's Civilization 5\MODS\(2) Vox Populi\Mapscripts/]]
+GameInfoFake.MapScripts = infoTable({
+  { ID = 0, Type = "", FileName = continents },
+  { ID = 1, Type = "", FileName = highlands },
+  { ID = 2, Type = "", FileName = boreal },
+  { ID = 3, Type = "", FileName = modFolder .. "Highlands.lua" },
+  { ID = 4, Type = "", FileName = modFolder .. "Boreal.lua" },
+})
+for script, expected in pairs({
+  [highlands] = modFolder .. "Highlands.lua",
+  ["assets/maps/highlands.lua"] = modFolder .. "Highlands.lua",
+  [ [[Assets\Maps\Boreal.lua]] ] = modFolder .. "Boreal.lua",
+  [boreal] = boreal,
+  [continents] = continents,
+}) do
+  started = startOn(script)
+  assert(started.map == expected, script .. " -> " .. started.map)
+end
+
+-- The mod's script keeps its own option defaults when it replaces a registered original.
+GameInfoFake.MapScriptOptions = infoTable({
+  { ID = 0, Type = "", FileName = highlands, OptionID = 21, DefaultValue = 1 },
+  { ID = 1, Type = "", FileName = modFolder .. "Highlands.lua", OptionID = 21, DefaultValue = 4 },
+})
+started = startOn(highlands, { script = highlands })
+assert(started.map == modFolder .. "Highlands.lua" and started.option(21) == 4, started.option(21))
+
+-- The person's own seat may take a civilization no computer player can.
+do
+  local calls = run([[
+  majors = 2, mapSize = "WORLDSIZE_DUEL", era = "ERA_ANCIENT", climate = "CLIMATE_TEMPERATE", seaLevel = "SEALEVEL_MEDIUM",
+  assignCivilizations = true, civilizations = { { seat = 0, type = "CIVILIZATION_HUMAN_ONLY", human = true } },
+]], "{ 2, 2 }")
+  assert(sequence(calls):find("SetCivilization(0,40)", 1, true), sequence(calls))
+end
 
 -- Refused settings print this launch's marker with the field and never start the game.
 local refusals = {

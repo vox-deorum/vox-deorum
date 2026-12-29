@@ -1,7 +1,8 @@
 /**
  * @module gamedata/store
  *
- * The Windows store of complete game data builds under `temp/gamedata`. One process at a time
+ * The Windows store of complete game data builds under `temp/gamedata`, or under a folder of the
+ * caller's own such as `temp/gamedata-options` for the dashboard's game options. One process at a time
  * resolves the inputs, builds or reuses the matching build, copies it to its caller and prunes
  * obsolete builds, holding a write transaction on a separate SQLite lock database. The OS
  * releases that lock when a process dies, so an interrupted build never leaves the store locked.
@@ -47,10 +48,15 @@ export class GameDataError extends Error {
 
 export { snapshotGameAssets } from './assets.js';
 
-/** Store options for tests: another store folder and fixture installation folders. */
+/** Where to build and from what. Every field has the headless games' default. */
 interface GameDataStoreOptions {
+  /** Another store folder. A store keeps one build, so callers with different inputs need their own. */
   store?: string;
   folders?: GameDataFolders;
+  /** Mod IDs to build, in place of `VD_GAMEDATA_MODS` or Civ V's Mods menu. */
+  selection?: string[];
+  /** Aborting stops waiting for the store and ends the server a build started. */
+  signal?: AbortSignal;
   /** Also copy build.log into the destination, as the Linux export needs it. */
   includeBuildLog?: boolean;
 }
@@ -62,7 +68,7 @@ const lockFile = 'lock.db';
 const lockRetryMs = 250;
 
 /** Run `work` while this process holds the store lock. A waiter retries without blocking the event loop. */
-async function withStoreLock<T>(store: string, work: () => Promise<T>): Promise<T> {
+async function withStoreLock<T>(store: string, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   await mkdir(store, { recursive: true });
   const lock = new Database(join(store, lockFile), { timeout: 0 });
   try {
@@ -73,7 +79,7 @@ async function withStoreLock<T>(store: string, work: () => Promise<T>): Promise<
       } catch (error) {
         if ((error as { code?: string }).code !== 'SQLITE_BUSY') throw error;
         if (!waiting) logger.info('Game data: waiting for another launch to finish with the game data store');
-        await delay(lockRetryMs);
+        await delay(lockRetryMs, undefined, { signal });
       }
     }
     try {
@@ -112,11 +118,11 @@ async function publishedBuild(folder: string, fingerprint: string): Promise<Game
 }
 
 /** Build into a unique temporary folder, then rename it into place once it is complete. */
-async function publishBuild(store: string, inputs: GameDataInputs, folder: string): Promise<GameDataManifest> {
+async function publishBuild(store: string, inputs: GameDataInputs, folder: string, signal?: AbortSignal): Promise<GameDataManifest> {
   logger.info(`Game data: building for ${inputs.mods.map(mod => mod.name).join(', ')}`);
   const start = Date.now();
   const temporary = await mkdtemp(join(store, 'build-'));
-  const { errors } = await buildGameData(inputs, temporary);
+  const { errors } = await buildGameData(inputs, temporary, signal);
   // The native run folder holds staged game files and binaries the published build does not need.
   for (const entry of await readdir(temporary)) {
     if (entry.startsWith('native-')) await rm(join(temporary, entry), { recursive: true, force: true, maxRetries: 3 });
@@ -165,16 +171,16 @@ export async function ensureGameData(destination: string, options: GameDataStore
   const store = options.store ?? join(packageRoot, 'temp', 'gamedata');
   try {
     return await withStoreLock(store, async () => {
-      const inputs = await resolveGameDataInputs(options.folders);
+      const inputs = await resolveGameDataInputs(options.folders, options.selection);
       const folder = join(store, inputs.fingerprint);
       let manifest = await publishedBuild(folder, inputs.fingerprint);
       if (manifest) logger.info(`Game data: up to date (${folder})`);
-      else manifest = await publishBuild(store, inputs, folder);
+      else manifest = await publishBuild(store, inputs, folder, options.signal);
       await writePointer(store, inputs.fingerprint);
       await copySnapshot(folder, destination, options.includeBuildLog);
       await pruneStore(store, inputs.fingerprint);
       return { fingerprint: inputs.fingerprint, manifest };
-    });
+    }, options.signal);
   } catch (error) {
     throw new GameDataError(`Game data: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }

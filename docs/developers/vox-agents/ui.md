@@ -41,11 +41,32 @@ The first two choices go to `/config?setup=<value>` when no model is connected. 
 - An odd number of players gets one more Vox Populi leader, because Civ V needs an even number.
 - Settings and seats the file leaves out stay out until the player changes them. Changing the leaders or the number of players lists every seat, so each rival has a diplomat.
 - With no victory chosen, Civ V keeps the ones last chosen there.
+- Rules are saved as the game's own keys. A file with a short name such as `Emperor` gets `HANDICAP_EMPEROR` when it is saved here, which starts the same game. A map path stays as written until another map is chosen.
 - Fixed seeds are listed by game. A dash leaves that game's seed to Civ V.
 - Saving an edited setup sends `previousName`, and a new name renames it, so saved games still find it. Saving without `previousName` creates a setup, and the server refuses a name that is taken.
 - An entry for player 0 in a game the person plays has no effect, and stays as the file has it.
 
-**When a game ends on its own,** for example because its model is gone, `/api/session/status` returns the reason as `failure` until the next start, and Play shows it. **Start** on a setup is refused while Civ V is already open. A setup file that cannot be used, such as one with a seat that is not a number, is left out of the list and named in the log.
+**Game options.** The editor's civilizations, maps, sizes and rules, and the names in the setups list, come from [the player's own game](agents/strategists/game-session.md#game-options-in-the-dashboard) through `GET /api/session/options`. `stores/game-options.ts` holds the answer while Play is open, and `presentation/game-options.ts` turns keys into names.
+
+| State | The editor shows |
+| --- | --- |
+| `ready` | The game's lists. A new setup starts with Communitu, Prince, Standard speed and the size for its number of players, each only when the game has it. |
+| `building` | "Reading your game's maps and civilizations." The store asks again every three seconds. The lists then fill in, and a new setup gets the defaults for every rule the player has not changed. |
+| `unavailable` | A request to open Civ V once, with the reason under **Details**. The store asks again when the editor opens or the window regains focus. |
+
+In every state the setup can be saved, and it keeps the values it had. Without options, a new setup has random civilizations, the size for its number of players, the Ancient era, a temperate climate and a medium sea level. The map, difficulty and speed are the ones last used in Civ V. A saved value the game lacks stays selected, marked "Not in your game". A computer player is offered only the civilizations the AI can play.
+
+**When Civ V is already open,** every start goes through `startGame` in `SessionView.vue`. The [server's answer](web-api.md#starting-while-civ-v-is-open) decides what happens:
+
+| Answer | Play shows |
+| --- | --- |
+| `reason: "open"` | `OpenGameDialog.vue` with **Close Civ V and start** and **Cancel** |
+| `reason: "openWithoutMods"` | The same dialog with **Reopen with the mods** and **Keep it open**. Keeping it open shows the steps to turn the mods on. |
+| `joined: true` | "Connected to your open Civ V" |
+
+The dialog stays open while the answer is carried out, and shows a failure there so the player can try again. The launch dialog behind it closes only when the start goes on.
+
+**When a game ends on its own,** for example because its model is gone, `/api/session/status` returns the reason as `failure` until the next start, and Play shows it. A setup file that cannot be used, such as one with a seat that is not a number, is left out of the list and named in the log.
 
 ### Look and themes
 

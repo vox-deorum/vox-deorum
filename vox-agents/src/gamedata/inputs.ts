@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import Database from 'better-sqlite3';
 import { getStandaloneFolders } from '../game/standalone-config.js';
-import { portableLayout, serverFiles } from '../portable/layout.js';
+import { portableLayout, serverFilesIn } from '../portable/layout.js';
 import { coreFiles } from './core-files.js';
 import { packedMembers, readPackedMember, type PackedMember } from './fpk.js';
 import { child, descendants, readXml, value, type Element } from './xml.js';
@@ -113,15 +113,16 @@ const euiCompatibilityId = '24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2';
 /** The environment setting that selects the game data mods in place of Civ V's Mods menu. */
 export const modSelectionSetting = 'VD_GAMEDATA_MODS';
 
-const expectedSelection = 'Expected comma-separated mod IDs from the mods\' .modinfo files, such as ' +
-  'd1b6328c-ff44-4b0d-aad7-c657f83610cd,8411a7a8-dad3-4622-a18e-fcc18324c799,' +
-  '24923240-e4fb-4bf6-8f0e-6e5b6cf4d3c2,04c67ca5-d408-4b9e-be1b-bbc00e67fd8e';
+/** The mods every Vox Deorum game runs with, in load order. */
+export const voxDeorumMods = [communityPatchId, voxPopuliId, euiCompatibilityId, voxDeorumId];
+
+const expectedSelection = `Expected comma-separated mod IDs from the mods' .modinfo files, such as ${voxDeorumMods.join(',')}`;
 
 /**
  * Read the ordered mod IDs of `VD_GAMEDATA_MODS`, lowercased and trimmed. Unset or blank returns
  * null, which selects the mods enabled in Civ V's Mods menu.
  */
-function readModSelection(): string[] | null {
+export function readModSelection(): string[] | null {
   const text = process.env[modSelectionSetting];
   if (!text?.trim()) return null;
   const ids = text.split(',').map(entry => entry.trim().toLowerCase());
@@ -262,7 +263,11 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
       pathOrder(normalized(relative(modRoot, a.path)), normalized(relative(modRoot, b.path))));
   const activated = menu ?? selection!.map((id, index) => {
     const best = installed(id)[0];
-    if (!best) throw new Error(`${modSelectionSetting} entry ${index + 1}: no installed mod has ID "${id}" in ${modRoot}. ${expectedSelection}`);
+    if (!best) {
+      throw new Error(process.env[modSelectionSetting]?.trim()
+        ? `${modSelectionSetting} entry ${index + 1}: no installed mod has ID "${id}" in ${modRoot}. ${expectedSelection}`
+        : `Mod ${id} is missing from ${modRoot}. Install Vox Deorum again.`);
+    }
     return { id, version: best.version, name: modName(best.manifest) || id };
   });
   if (selection) requireMods(activated, true);
@@ -434,7 +439,7 @@ export async function resolveGameDataInputs(folders?: GameDataFolders,
     const alias = 'Assets\\Maps\\' + basename(file.path);
     if (!mapScripts.includes(alias)) mapScripts.push(alias);
   }
-  const binaries = [...new Set([...Object.values(serverFiles).map(name => join(folders!.binDir, name)),
+  const binaries = [...new Set([...Object.values(serverFilesIn(folders.binDir)).map(name => join(folders!.binDir, name)),
     ...files(folders.binDir, true).filter(path => /\.dll$/i.test(path))])].map(path => record('binDir', path));
   const require = createRequire(import.meta.url);
   const parserDir = dirname(require.resolve('fast-xml-parser'));

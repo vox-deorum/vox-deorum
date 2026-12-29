@@ -23,7 +23,7 @@ const activeSessionStates = new Set(['starting', 'running', 'recovering', 'stopp
 /** Keep the interval aligned with current status and mounted polling owners. */
 function syncPolling(response: SessionStatusResponse): void {
   const active = !!response.active && !!response.session && activeSessionStates.has(response.session.state);
-  if (active) {
+  if (active || response.starting) {
     sessionPoller.start();
   } else {
     sessionPoller.stop();
@@ -61,6 +61,14 @@ export async function fetchFreshSessionStatus(): Promise<SessionStatusResponse> 
     }
   }
   return requestSessionStatus();
+}
+
+/** Fetch status after the server accepted a start. Keeps asking when it does not answer, and returns null then. */
+export async function fetchStatusAfterStart(): Promise<SessionStatusResponse | null> {
+  return fetchFreshSessionStatus().catch(() => {
+    sessionPoller.start();
+    return null;
+  });
 }
 
 const sessionPoller = createPoller(() => {

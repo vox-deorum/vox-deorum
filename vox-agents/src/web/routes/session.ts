@@ -10,6 +10,8 @@ import { Router, Request, Response } from 'express';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
 import { resolveMaxRepetitions } from '../../strategist/session/repetition.js';
+import { buildSeatingManagerOptions } from '../../strategist/session/seating-options.js';
+import { SeatingStateManager } from '../../game/seating/state.js';
 import { retentionProblem } from '../../game/retention.js';
 import { tacticalInferenceProblem } from '../../game/game-settings.js';
 import { Model, SessionConfig, StrategistSessionConfig } from '../../types/config.js';
@@ -17,14 +19,15 @@ import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../http-utils.js';
 import { config } from '../../agents/config/load.js';
-import { voxCivilization } from '../../game/vox-civilization.js';
-import { listMaps } from '../../game/map-options.js';
+import { closeOpenGame, DesktopControlledError, ensureDesktop, openGameState } from '../../agents/runtime/services.js';
+import { getGameOptionsState } from '../../game/game-options.js';
 import { cleanSessionConfig, deleteSetup, isSameSetup, loadSetups, savedSetups, saveSetup, SetupError } from '../../strategist/session/setups.js';
 import type {
   SessionStatusResponse,
   SessionConfigsResponse,
   StartSessionRequest,
   StartSessionResponse,
+  StartSessionRefusal,
   SaveSessionConfigRequest,
   SaveSessionConfigResponse,
   DeleteSessionConfigResponse,
@@ -34,7 +37,7 @@ import type {
   PlayersSummaryResponse,
   ErrorResponse,
   PlayersReport,
-  MapOptionsResponse
+  GameOptionsState
 } from '../../types/api.js';
 import { mcpClient } from '../../agents/mcp/mcp-client.js';
 import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
@@ -66,12 +69,16 @@ const router = Router();
 /** Why the last started session ended on its own, until the next start. */
 let lastFailure: string | undefined;
 
-/** The setup whose games are being played, including between two of them. */
-let runningSetup: string | undefined;
+/**
+ * The start in progress or the games being played, including between two of them, with their setup's name.
+ * Set before a start first waits for anything, so of two dashboard tabs only one can start.
+ * `stopped` is set when the player stops it, so no further game starts.
+ */
+let running: { setup?: string; stopped: boolean } | undefined;
 
 /** Refuse to rename or delete a setup in use: its games and seating cycle go on under its name. */
 function checkNotInUse(name: string): void {
-  const inUse = [runningSetup, sessionRegistry.getActive()?.getStatus().config?.name];
+  const inUse = [running?.setup, sessionRegistry.getActive()?.getStatus().config?.name];
   if (inUse.some(used => used && isSameSetup(used, name))) {
     throw new SetupError(409, 'This setup is being played. Stop the game before you rename or delete the setup.');
   }
@@ -88,6 +95,7 @@ router.get('/status', (_req: Request, res: Response<SessionStatusResponse | Erro
     res.json({
       active: !!session,
       session: session?.getStatus(),
+      ...(!session && running ? { starting: true } : {}),
       ...(lastFailure === undefined ? {} : { failure: lastFailure })
     });
   } catch (error) {
@@ -111,24 +119,25 @@ router.get('/configs', async (_req: Request, res: Response<SessionConfigsRespons
 });
 
 /**
- * GET /api/session/maps
- * List the map scripts a new game can use.
+ * GET /api/session/options
+ * Report what a new game can use, read from the player's own game, or why that is not known yet.
  */
-router.get('/maps', async (_req: Request, res: Response<MapOptionsResponse | ErrorResponse>) => {
+router.get('/options', async (_req: Request, res: Response<GameOptionsState | ErrorResponse>) => {
   try {
-    res.json({ maps: await listMaps() });
+    res.json(await getGameOptionsState());
   } catch (error) {
-    logger.error('Failed to list maps', { error });
-    sendError(res, 500, 'Failed to list maps');
+    logger.error('Failed to read the game options', { error });
+    sendError(res, 500, `Failed to read the game options: ${errorMessage(error)}`);
   }
 });
 
 /**
  * POST /api/session/start
- * Start a new game session with the specified configuration.
+ * Start a new game session with the specified configuration. When Civ V is already open and the player
+ * has to decide what happens to it, answers 409 with a `reason` and starts nothing.
  */
-router.post('/start', async (req: Request<object, object, StartSessionRequest>, res: Response<StartSessionResponse | ErrorResponse>) => {
-  const { config: requestedConfig, gameMode = 'start' } = req.body;
+router.post('/start', async (req: Request<object, object, StartSessionRequest>, res: Response<StartSessionResponse | StartSessionRefusal>) => {
+  const { config: requestedConfig, gameMode = 'start', openGame, openGamePid } = req.body;
 
   if (!requestedConfig) {
     sendError(res, 400, 'Config object required');
@@ -140,16 +149,38 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
     return;
   }
 
-  if (sessionRegistry.hasActiveSession()) {
+  if (openGame !== undefined && !['close', 'join'].includes(openGame)) {
+    sendError(res, 400, 'openGame must be close or join');
+    return;
+  }
+
+  // Joining the open game would replace its setup.
+  if (openGame === 'join' && gameMode === 'start') {
+    sendError(res, 400, 'A new game from a setup cannot join an open Civilization V');
+    return;
+  }
+
+  if (running || sessionRegistry.hasActiveSession()) {
     sendError(res, 400, 'A session is already active');
     return;
   }
 
+  const reservation = running = { setup: requestedConfig.name, stopped: false };
+  let started = false;
+  /** Give way to a stop, or to the strategist console, which serves this route too and has sessions of its own. */
+  const refused = (): boolean => {
+    if (reservation.stopped) sendError(res, 409, 'The start was stopped.');
+    else if (sessionRegistry.hasActiveSession()) sendError(res, 400, 'A session is already active');
+    else return false;
+    return true;
+  };
   try {
     const config = { ...cleanSessionConfig(requestedConfig), gameMode };
 
-    if (!config.type) {
-      config.type = 'strategist';
+    config.type ||= 'strategist';
+    if (config.type !== 'strategist') {
+      sendError(res, 400, 'The dashboard starts only strategist configs');
+      return;
     }
 
     const strategistConfig = config as StrategistSessionConfig;
@@ -166,42 +197,72 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
       return;
     }
 
-    // A new game cannot start in an open Civ V, and joining the game there would replace its setup.
-    if (gameMode === 'start' && await voxCivilization.isOpen()) {
-      sendError(res, 409, 'Civilization V is already open. Close it before you start a new game from a setup.');
+    const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(strategistConfig);
+
+    // Find what cannot be played before Civ V is closed for it.
+    try {
+      const { repetition = 1 } = strategistConfig;
+      if (repetition !== 'auto' && !(Number.isInteger(repetition) && repetition >= 1)) {
+        throw new Error('repetition must be "auto" or a whole number from 1');
+      }
+      new SeatingStateManager(buildSeatingManagerOptions(strategistConfig));
+    } catch (error) {
+      sendError(res, 400, `This setup cannot start: ${errorMessage(error)}`);
       return;
     }
 
-    const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(strategistConfig);
-
-    if (process.env.VD_LAUNCH_MODE) {
-      const { ensureDesktop } = await import('../../agents/runtime/services.js');
-      await ensureDesktop();
-      if (sessionRegistry.hasActiveSession()) {
-        sendError(res, 400, 'A session is already active');
-        return;
-      }
+    const { state: open, pid } = await openGameState();
+    if (refused()) return;
+    // An answer to close counts only for the game it was given about.
+    const unanswered = !openGame || (openGame === 'close' && pid !== openGamePid);
+    if (unanswered && gameMode === 'start' && open !== 'closed') {
+      sendError(res, 409, 'Civilization V is open. Close it before you start a new game from a setup.', { reason: 'open', pid });
+      return;
     }
+    if (unanswered && open === 'other') {
+      sendError(res, 409, 'Civilization V may be open without the mods.', { reason: 'openWithoutMods', pid });
+      return;
+    }
+    // A replaced game that needs no question, for one with the mods, is joined instead of closed.
+    const closing = !unanswered && openGame === 'close' && pid !== undefined;
+    const closed = !closing || await closeOpenGame(pid, () => reservation.stopped || sessionRegistry.hasActiveSession());
+    if (refused()) return;
+    if (!closed) {
+      sendError(res, 409, 'Civilization V is still open, so nothing was started. Close it yourself, or try again.');
+      return;
+    }
+
+    if (process.env.VD_LAUNCH_MODE) await ensureDesktop();
+    if (refused()) return;
 
     // Kick off the loop in the background — sessions appear in
     // `sessionRegistry` as the loop creates them (the session lifecycle
     // self-registers/unregisters), so the client polls `/api/session/status`.
     lastFailure = undefined;
-    runningSetup = strategistConfig.name;
     runStrategistLoop({
       config: strategistConfig,
       maxRepetitions,
       stopAfterCurrentCycle: isAutoRepetition && cycleEnabled,
       setups: savedSetups,
+      waitForSeats: false,
+      shouldStop: () => reservation.stopped,
     }).catch(error => {
       logger.error('Strategist loop failed', { error });
-      lastFailure = errorMessage(error);
-    }).finally(() => { runningSetup = undefined; });
+      if (!reservation.stopped) lastFailure = errorMessage(error);
+    }).finally(() => { running = undefined; });
+    started = true;
 
-    res.json({});
+    res.json({ joined: open !== 'closed' && !closing });
   } catch (error) {
+    if (error instanceof DesktopControlledError) {
+      sendError(res, 409, error.message);
+      return;
+    }
     logger.error('Failed to start session', { error });
     sendError(res, 500, `Failed to start session: ${errorMessage(error)}`);
+  } finally {
+    // Once the loop runs, it stays reserved until its last game ends.
+    if (!started) running = undefined;
   }
 });
 
@@ -261,20 +322,22 @@ router.delete('/config/:filename', async (req: Request<{ filename: string }>, re
 
 /**
  * POST /api/session/stop
- * Stop the currently active session.
+ * Stop the currently active session and the games that would follow it. Also stops a start in progress,
+ * and the next game between two of them.
  */
 router.post('/stop', async (_req: Request, res: Response<StopSessionResponse | ErrorResponse>) => {
   const session = sessionRegistry.getActive();
 
-  if (!session) {
+  if (!session && !running) {
     sendError(res, 404, 'No active session');
     return;
   }
 
+  if (running) running.stopped = true;
   try {
-    logger.info(`Stopping session ${session.id}`);
+    logger.info(session ? `Stopping session ${session.id}` : 'Stopping before the next game starts');
 
-    await session.stop();
+    await session?.stop();
 
     res.json({
       success: true,

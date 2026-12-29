@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, writeFileSync, appendFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { basename, dirname, join, resolve, win32 } from 'node:path';
 import { checkGameDatabases } from '../game/standalone-config.js';
-import { gameplayFile, localizationFile, serverFiles } from '../portable/layout.js';
+import { gameplayFile, localizationFile, serverFilesIn } from '../portable/layout.js';
 import { snapshotGameAssets } from './assets.js';
 import { loadArt } from './art.js';
 import { applyXml, ident, readXml } from './xml.js';
@@ -119,8 +119,9 @@ function applyActions(inputs: GameDataInputs, gameplay: string, localization: st
   } finally { db.close(); }
 }
 
-/** Run the native post-processor with its own private binary and asset tree. */
-export async function postProcess(inputs: GameDataInputs, folder: string, gameplay: string, localization: string): Promise<void> {
+/** Run the native post-processor with its own private binary and asset tree. Aborting stops the server. */
+export async function postProcess(inputs: GameDataInputs, folder: string, gameplay: string, localization: string,
+  signal?: AbortSignal): Promise<void> {
   const run = mkdtempSync(join(folder, 'native-'));
   const game = join(run, 'game');
   const bin = join(run, 'bin');
@@ -139,6 +140,7 @@ export async function postProcess(inputs: GameDataInputs, folder: string, gamepl
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, readInput(inputs, file));
   }
+  const serverFiles = serverFilesIn(bin);
   const maps = join(run, 'maps.txt');
   writeFileSync(maps, inputs.mapScripts.join('\n') + '\n');
   const config = join(run, 'server.cfg');
@@ -153,7 +155,7 @@ export async function postProcess(inputs: GameDataInputs, folder: string, gamepl
   const output = join(run, 'output.log');
   let stderr = '';
   const code = await new Promise<number | null>((accept, reject) => {
-    const process = spawn(executable, ['--build-database', config], { cwd: run, windowsHide: true });
+    const process = spawn(executable, ['--build-database', config], { cwd: run, windowsHide: true, signal });
     process.stdout.on('data', bytes => appendFileSync(output, bytes));
     process.stderr.on('data', bytes => {
       stderr += bytes.toString();
@@ -168,7 +170,7 @@ export async function postProcess(inputs: GameDataInputs, folder: string, gamepl
 }
 
 /** Build both databases in an empty folder and publish a manifest only after validation. */
-export async function buildGameData(inputs: GameDataInputs, folder: string): Promise<{ errors: number }> {
+export async function buildGameData(inputs: GameDataInputs, folder: string, signal?: AbortSignal): Promise<{ errors: number }> {
   folder = resolve(folder);
   mkdirSync(folder, { recursive: true });
   if (readdirSync(folder).length) throw new Error(`Game data build folder must be empty: ${folder}`);
@@ -183,7 +185,7 @@ export async function buildGameData(inputs: GameDataInputs, folder: string): Pro
     buildCore(inputs, gameplay, onError);
     buildLocalization(inputs, localization, onError);
     applyActions(inputs, gameplay, localization, onError);
-    await postProcess(inputs, folder, gameplay, localization);
+    await postProcess(inputs, folder, gameplay, localization, signal);
     checkGameDatabases(gameplay, localization,
       `Check that Vox Deorum's database files in MODS still add it (file errors, if any, are in ${log}), then launch again.`);
     await verifyGameDataInputs(inputs);

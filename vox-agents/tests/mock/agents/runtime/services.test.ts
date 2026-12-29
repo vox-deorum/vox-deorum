@@ -22,7 +22,34 @@ class Child extends EventEmitter {
   }
 }
 
+/** Let this dashboard take the desktop claim, with services that start at once. */
+function mockControlledDesktop() {
+  vi.doMock('node:net', async importOriginal => ({
+    ...await importOriginal<typeof import('node:net')>(),
+    createServer: () => Object.assign(new EventEmitter(), {
+      listen: (_pipe: string, accept: () => void) => accept(), close: vi.fn(),
+    }),
+  }));
+  let port = 8100;
+  forks.mockImplementation(() => {
+    const child = new Child();
+    queueMicrotask(() => child.emit('message', { ready: ++port }));
+    return child;
+  });
+}
+
+type OpenGame = { pid: number; launched: boolean } | null;
+
+/** Load the services with the given Civ V open, or with what `game` finds at each look. */
+async function withOpenGame(game: OpenGame | (() => OpenGame)) {
+  const runtime = await import('../../../../src/agents/runtime/services.js');
+  const { voxCivilization } = await import('../../../../src/game/vox-civilization.js');
+  vi.spyOn(voxCivilization, 'findOpenGame').mockImplementation(async () => typeof game === 'function' ? game() : game);
+  return runtime;
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.doUnmock('node:net');
@@ -55,6 +82,7 @@ it('directs a contender to the controlling dashboard until the claim and game di
   expect(await runtime.publisherAwake()).toBe(true);
   await expect(runtime.ensureDesktop()).rejects.toBeInstanceOf(runtime.DesktopControlledError);
   expect(await runtime.publisherAwake()).toBe(false);
+  await expect(runtime.closeOpenGame(100, () => false)).rejects.toThrow(owner);
   const contender = runtime.launchServices(false);
   expect(contender.ownerUrl).toBe(owner);
   expect(contender.failure).toBeUndefined();
@@ -148,4 +176,77 @@ it('keeps the desktop close bound to one PID across shutdown', async () => {
   const close = await desktopTarget(100, true, run);
   await close();
   expect([...desktop]).toEqual([200]);
+});
+
+it.each([
+  ['closed', null, []],
+  ['inGame', { pid: 100, launched: false }, ['TMP-APP.fixture']],
+  ['launched', { pid: 100, launched: true }, ['tmp-app.another']],
+  ['other', { pid: 100, launched: false }, []],
+])('tells that Civ V is %s', async (state, game, pipes) => {
+  vi.stubEnv('gamepipe_ID', 'fixture');
+  vi.doMock('node:fs/promises', async importOriginal => ({
+    ...await importOriginal<typeof import('node:fs/promises')>(), readdir: async () => pipes,
+  }));
+  const runtime = await withOpenGame(game);
+  expect(await runtime.openGameState()).toEqual(game ? { state, pid: 100 } : { state });
+});
+
+it.each(['closes', 'stays open'])('asks Civ V to close and reports that it %s', async outcome => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+  mockControlledDesktop();
+  let open = true;
+  const runtime = await withOpenGame(() => open ? { pid: 100, launched: false } : null);
+  const run = vi.fn(async (command: string) => {
+    // A player who takes a while to answer Civ V's own question.
+    if (command.startsWith('taskkill') && outcome === 'closes') setTimeout(() => { open = false; }, 10_000);
+    return { stdout: open ? '"CivilizationV.exe","100"' : 'INFO: No tasks are running.' };
+  });
+  vi.useFakeTimers();
+  const closing = runtime.closeOpenGame(100, () => false, run);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(await closing).toBe(outcome === 'closes');
+  const kills = run.mock.calls.map(([command]) => command).filter(command => command.startsWith('taskkill'));
+  expect(kills).toHaveLength(1);
+  expect(kills[0]).not.toMatch(/\/F\b/);
+  await runtime.stopServices();
+});
+
+it('leaves alone a Civ V that replaced the one the player agreed to close', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+  mockControlledDesktop();
+  const runtime = await withOpenGame({ pid: 200, launched: false });
+  const run = vi.fn(async () => ({ stdout: '"CivilizationV.exe","200"' }));
+  expect(await runtime.closeOpenGame(100, () => false, run)).toBe(false);
+  expect(run).not.toHaveBeenCalled();
+  await runtime.stopServices();
+});
+
+it('closes nothing once the player stopped the start', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+  mockControlledDesktop();
+  const runtime = await withOpenGame({ pid: 100, launched: false });
+  const run = vi.fn(async (_command: string) => ({ stdout: '"CivilizationV.exe","100"' }));
+  expect(await runtime.closeOpenGame(100, () => true, run)).toBe(false);
+  expect(run.mock.calls.filter(([command]) => command.startsWith('taskkill'))).toEqual([]);
+  await runtime.stopServices();
+});
+
+it('closes nothing when the start is stopped while the game is being checked', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+  mockControlledDesktop();
+  const runtime = await withOpenGame({ pid: 100, launched: false });
+  let checks = 0;
+  const run = vi.fn(async (_command: string) => { checks++; return { stdout: '"CivilizationV.exe","100"' }; });
+  expect(await runtime.closeOpenGame(100, () => checks >= 2, run)).toBe(false);
+  expect(run.mock.calls.filter(([command]) => command.startsWith('taskkill'))).toEqual([]);
+  await runtime.stopServices();
+});
+
+it('closes nothing without control of the desktop', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', undefined);
+  const runtime = await withOpenGame({ pid: 100, launched: true });
+  const run = vi.fn(async () => ({ stdout: '"CivilizationV.exe","100"' }));
+  await expect(runtime.closeOpenGame(100, () => false, run)).rejects.toBeInstanceOf(runtime.DesktopControlledError);
+  expect(run).not.toHaveBeenCalled();
 });

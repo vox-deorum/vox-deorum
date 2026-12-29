@@ -8,6 +8,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { getConfigsDir } from '../../agents/config/load.js';
+import { namedGameSettings, type NamedGameSetting } from '../../game/game-settings.js';
 import type { SessionConfigEntry } from '../../types/api.js';
 import type { SessionConfig, StrategistSessionConfig } from '../../types/config.js';
 import { errorMessage } from '../../utils/errors.js';
@@ -98,6 +99,14 @@ function setupProblem({ llmPlayers, game, mapScript }: StrategistSessionConfig):
   }
   if (game !== undefined && (!game || typeof game !== 'object' || Array.isArray(game))) return 'game is not a list of settings';
   if ([mapScript, game?.mapScript].some(script => script !== undefined && typeof script !== 'string')) return 'mapScript is not a path';
+  for (const field of Object.keys(namedGameSettings) as NamedGameSetting[]) {
+    const value: unknown = game?.[field];
+    const usable = field === 'victories' ? Array.isArray(value) && value.every(name => typeof name === 'string') : typeof value === 'string';
+    if (value !== undefined && !usable) return `game.${field} is not a name`;
+  }
+  const civilizations: unknown = game?.civilizations;
+  if (civilizations !== undefined && (!civilizations || typeof civilizations !== 'object' || Array.isArray(civilizations) ||
+      Object.values(civilizations).some(name => typeof name !== 'string'))) return 'game.civilizations is not a list of names';
   return undefined;
 }
 
@@ -186,7 +195,8 @@ function inOrder<T>(change: () => Promise<T>): Promise<T> {
 
 /**
  * Save a session config under a name. `previousName` is the name of the setup being changed, whose
- * file is renamed when the name differs. Without it the setup is new and never replaces another.
+ * file must still exist and is renamed when the name differs. Without it the setup is new and never
+ * replaces another.
  *
  * @returns the file name and full path written
  * @throws {SetupError} for a reserved name, a missing previous setup or a name another setup has
@@ -203,11 +213,14 @@ async function writeSetupFile(name: string, config: SessionConfig, previousName?
   await fs.mkdir(dir, { recursive: true });
 
   const saved = { ...cleanSessionConfig(config), name: setupName(filename) } as StrategistSessionConfig;
+  // The list would leave such a file out, and its saved games would lose their setup.
+  const problem = (saved.type ?? 'strategist') === 'strategist' ? setupProblem(saved) : undefined;
+  if (problem) throw new SetupError(400, `This setup cannot be saved: ${problem}`);
   const previous = previousName === undefined ? undefined : configFileName(previousName);
   const renamed = previous !== undefined && previous !== filename;
   const files: string[] = await fs.readdir(dir);
-  if (renamed && (!files.includes(previous) || isRecordFile(previous))) {
-    throw new SetupError(404, `Setup not found: ${setupName(previous)}`);
+  if (previous !== undefined && (!files.includes(previous) || isRecordFile(previous))) {
+    throw new SetupError(404, `"${setupName(previous)}" was renamed or deleted after you opened it, so your changes were not saved. Reload the page to see your current setups.`);
   }
   // Windows treats names that differ only in case as one file, so only the setup itself may match.
   if (files.some(file => file !== previous && file.toLowerCase() === filename.toLowerCase())) {

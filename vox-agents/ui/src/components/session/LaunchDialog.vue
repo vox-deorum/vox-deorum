@@ -20,6 +20,8 @@ const props = defineProps<{
   /** The LLM leaders to start from. */
   leaders: JumpInLeaders;
   choices: LeaderChoices;
+  /** Whether Civ V is being opened from here. */
+  busy?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -87,7 +89,7 @@ watch(step, async () => {
 </script>
 
 <template>
-  <Dialog :visible="visible" modal class="setup-wizard-dialog launch-dialog" aria-labelledby="launch-heading" @update:visible="close">
+  <Dialog :visible="visible" modal class="setup-wizard-dialog launch-dialog" :closeOnEscape="!busy" aria-labelledby="launch-heading" @update:visible="close">
     <!-- The steps share one grid cell, so the dialog keeps its height when the step changes. -->
     <div class="launch-steps">
       <section class="setup-wizard-step" :class="{ 'launch-step-off': step !== 'about' }">
@@ -137,12 +139,12 @@ watch(step, async () => {
           <LeaderOptions v-if="step === 'leaders'" :modelValue="options" :choices="choices" @update:modelValue="options = { ...options, ...$event }" />
         </details>
         <div class="launch-ways">
-          <button type="button" class="launch-way" @click="setUp('civ')">
-            <i class="pi pi-play" aria-hidden="true" />
+          <button type="button" class="launch-way" :disabled="busy" @click="setUp('civ')">
+            <i class="pi" :class="busy ? 'pi-spinner pi-spin' : 'pi-play'" aria-hidden="true" />
             <span><strong>Set up in Civ V</strong><span>A new game or a saved one.</span></span>
             <i class="pi pi-chevron-right" aria-hidden="true" />
           </button>
-          <button type="button" class="launch-way" @click="setUp('vd')">
+          <button type="button" class="launch-way" :disabled="busy" @click="setUp('vd')">
             <i class="pi pi-sliders-h" aria-hidden="true" />
             <span><strong>Set up in Vox Deorum</strong><span>Save the setup and reuse it.</span></span>
             <i class="pi pi-chevron-right" aria-hidden="true" />
@@ -154,9 +156,9 @@ watch(step, async () => {
     <template #footer>
       <div class="setup-wizard-footer">
         <div class="setup-wizard-footer-next launch-next">
-          <Button v-if="step !== 'about'" label="Back" severity="secondary" @click="step = step === 'leaders' ? 'choice' : 'about'" />
+          <Button v-if="step !== 'about'" label="Back" severity="secondary" :disabled="busy" @click="step = step === 'leaders' ? 'choice' : 'about'" />
           <Button v-if="step === 'about'" label="Get started" @click="step = 'choice'" />
-          <Button v-else-if="step === 'choice'" :label="opensGame ? 'Open Civ V' : 'Continue'" :disabled="!style" @click="confirmChoice" />
+          <Button v-else-if="step === 'choice'" :label="opensGame ? 'Open Civ V' : 'Continue'" :disabled="!style || busy" :loading="busy" @click="confirmChoice" />
         </div>
       </div>
     </template>

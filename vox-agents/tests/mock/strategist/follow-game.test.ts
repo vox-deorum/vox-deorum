@@ -5,10 +5,13 @@
  * MCP is mocked with one metadata store per game. Seats are stand-ins that record who leads whom.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { errorResult, installMockMcpClient, structuredResult, textResult } from '../../helpers/mock-mcp-client.js';
 
-const seats = vi.hoisted(() => [] as Array<{ gameID: string; playerID: number; strategist: string; aborted: boolean }>);
+const seats = vi.hoisted(() => [] as Array<{ gameID: string; playerID: number; strategist: string; aborted: boolean; turns: number[] }>);
 
 vi.mock('../../../src/agents/mcp/mcp-client.js', async () => {
   const helper = await import('../../helpers/mock-mcp-client.js');
@@ -50,6 +53,7 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
   VoxPlayer: class {
     playerID: number;
     aborted = false;
+    turns: number[] = [];
     context = { registerTools: async () => {}, store: undefined, resetModelIdentity: () => {} };
     constructor(options: { playerID: number; gameID: string; playerConfig: { strategist: string } }) {
       this.playerID = options.playerID;
@@ -59,9 +63,10 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
     }
     async execute() {}
     abort() { this.aborted = true; }
-    async dispose() {}
+    async dispose() { this.aborted = true; }
     async whenClosed() {}
-    notifyTurn() {}
+    notifyTurn(turn: number, kind: string) { if (kind === 'done') this.turns.push(turn); }
+    restoreQueuedTurn() {}
     async setStrategistMark() {}
     setReportTimeline() {}
     async releaseOwedResume() {}
@@ -73,6 +78,7 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
 
 vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));
 
+import rootConfig from '../../../src/agents/config/load.js';
 import { ensureModelsResolved } from '../../../src/agents/models/resolution.js';
 import { writeGameReference } from '../../../src/knowledge/reference.js';
 import { obsManager } from '../../../src/game/recording/obs-manager.js';
@@ -90,6 +96,7 @@ let currentGame: string;
 let majors: number[] | undefined;
 let saved: Record<string, StrategistSessionConfig>;
 let played: string[];
+let launched: StrategistSession[] = [];
 
 const llm: PlayerConfig = { strategist: 'simple-strategist' };
 const builtIn: PlayerConfig = { strategist: 'none-strategist' };
@@ -113,6 +120,19 @@ beforeEach(() => {
   majors = [0, 1, 2, 3];
   saved = {};
   played = [];
+  answerTools();
+  vi.mocked(voxCivilization.killGame).mockClear();
+  vi.mocked(obsManager.initialize).mockClear();
+  vi.mocked(ensureModelsResolved).mockReset().mockResolvedValue(undefined);
+});
+
+afterEach(async () => {
+  for (const session of launched.splice(0)) await session.shutdown();
+  vi.unstubAllEnvs();
+});
+
+/** Answer MCP's tools from the open game and its metadata. */
+function answerTools(): void {
   mcp.respondWith('set-production-mode', textResult(true));
   mcp.onTool('lua-executor', args => structuredResult({
     Success: true, ...(String(args.Script).includes('IsEverAlive') ? { Result: majors } : {}),
@@ -123,10 +143,10 @@ beforeEach(() => {
     return textResult(true);
   });
   mcp.onTool('get-metadata', args => textResult(store(currentGame).get(String(args.Key)) ?? ''));
-  vi.mocked(voxCivilization.killGame).mockClear();
-  vi.mocked(obsManager.initialize).mockClear();
-  vi.mocked(ensureModelsResolved).mockReset().mockResolvedValue(undefined);
-});
+}
+
+/** MCP's answer to every call while it closes one game for the next. */
+const closing = () => errorResult('The game is closing; try again once the next game is loaded.');
 
 /** One game's metadata, created empty on first use. */
 function store(gameID: string): Map<string, string> {
@@ -134,14 +154,22 @@ function store(gameID: string): Map<string, string> {
   return stores.get(gameID)!;
 }
 
+/** Set the seeds MCP reads from a game. */
+const seed = (gameID: string, sync: string, map = '7') => store(gameID).set('syncRandSeed', sync).set('mapRandSeed', map);
+
 /** Let every pending notification handler finish. */
 const flush = async () => { for (let i = 0; i < 4; i++) await new Promise(resolve => setImmediate(resolve)); };
 
-/** The player opens a game in Civ V. */
-async function open(gameID: string, turn = 0) {
+/** MCP announces a game, before it is ready for play. */
+async function announce(gameID: string, turn = 0, startTurn = 0) {
   currentGame = gameID;
-  mcp.emitNotification({ event: 'GameSwitched', gameID, turn, latestID: turn, data: { Timeline: gameID } });
+  mcp.emitNotification({ event: 'GameSwitched', gameID, turn, latestID: turn, data: { Timeline: gameID, startTurn } });
   await flush();
+}
+
+/** The player opens a game in Civ V. */
+async function open(gameID: string, turn = 0, startTurn = 0) {
+  await announce(gameID, turn, startTurn);
   mcp.emitNotification({ event: 'DLLConnected', gameID, turn, latestID: turn, data: { Timeline: gameID } });
   await flush();
 }
@@ -151,9 +179,19 @@ async function launch(config: StrategistSessionConfig, setups: SetupLibrary | nu
   const manager = new SeatingStateManager(buildSeatingManagerOptions(config));
   const claim = config.gameMode === 'start' ? await manager.claimNextCell() : null;
   const session = new StrategistSession(config, manager, claim, false, setups ?? undefined);
+  launched.push(session);
   const failure = session.start().then(() => undefined, (error: Error) => error);
   await flush();
   return { session, failure };
+}
+
+/** Hold the next write of a game's reference, the last step before its seats are ready. */
+function holdPreparation() {
+  let release!: (error?: Error) => void;
+  vi.mocked(writeGameReference).mockImplementationOnce(() => new Promise((resolve, reject) => {
+    release = error => error ? reject(error) : resolve(undefined as never);
+  }));
+  return (error?: Error) => release(error);
 }
 
 /** Who leads each player in a game, for the seats still running. */
@@ -312,6 +350,58 @@ describe('following the game a player opens', () => {
     await session.shutdown();
   });
 
+  it('leaves the record of a game alone when its players cannot be prepared', async () => {
+    store('old').set('setup', 'Deleted').set('experiment', 'Deleted').set('seatingMap', '{"1":3}').set('seatingRotation', '2');
+    const before = new Map(store('old'));
+    const { session, failure } = await launch(jumpIn(2));
+    vi.mocked(writeGameReference).mockRejectedValueOnce(new Error('store is locked'));
+    await open('old', 84);
+    expect(await failure).toBeInstanceOf(Error);
+    expect(store('old')).toEqual(before);
+    await session.shutdown();
+  });
+
+  it.each([
+    ['with unused seats', { 1: llm, 3: llm }, 0],
+    ['with an entry for the person', { 0: llm, 1: llm, 3: llm }, 0],
+    ['with an odd player count', { 1: llm, 2: llm }, 7],
+  ])('keeps the seating of a rotating setup %s, so its cycle still recognizes the game', async (_case, llmPlayers, randomizeSeating) => {
+    const name = `Rotating ${_case}`;
+    saved[name] = setup(name, llmPlayers, { randomizeSeating });
+    const { configsDir } = rootConfig;
+    rootConfig.configsDir = await mkdtemp(join(tmpdir(), 'vd-follow-'));
+    try {
+      const manager = new SeatingStateManager(buildSeatingManagerOptions(saved[name]));
+      const claim = (await manager.claimNextCell())!;
+      store('old').set('setup', name).set('seatingMap', JSON.stringify(claim.seatingMap))
+        .set('seatingRotation', String(claim.rotation)).set('seatingSeedIndex', '0');
+      const { session } = await launch(jumpIn(1));
+      await open('old', 84);
+      for (const [slot, playerID] of Object.entries(claim.seatingMap)) {
+        if (playerID !== 0) expect(leaders('old')[playerID]).toBe(llmPlayers[Number(slot) as 1].strategist);
+      }
+      await session.shutdown();
+
+      const seatingMap = JSON.parse(store('old').get('seatingMap')!) as Record<string, number>;
+      expect(await manager.claimMatchingCell({ seatingMap, rotation: Number(store('old').get('seatingRotation')) }))
+        .toMatchObject({ rotation: claim.rotation, seatingMap: claim.seatingMap });
+    } finally {
+      await rm(rootConfig.configsDir, { recursive: true, force: true });
+      rootConfig.configsDir = configsDir;
+    }
+  });
+
+  it('gives each seat its own player when a watched setup is changed to one the person plays', async () => {
+    saved.Friday = setup('Friday', { 0: llm, 1: { strategist: 'friday' } });
+    majors = [0, 1];
+    store('old').set('setup', 'Friday').set('seatingMap', '{"0":1,"1":0}');
+    const { session } = await launch(jumpIn(1));
+    await open('old', 84);
+    expect(leaders('old')).toEqual({ 1: 'friday' });
+    expect(JSON.parse(store('old').get('seatingMap')!)).toEqual({ 0: 0, 1: 1 });
+    await session.shutdown();
+  });
+
   it('stops and leaves the game open when the game never reports its players', async () => {
     majors = undefined;
     const { session, failure } = await launch(jumpIn(1));
@@ -377,6 +467,38 @@ describe('a player who is quicker than Vox Deorum', () => {
     await session.shutdown();
   });
 
+  it.each([
+    ['its setup is looked up', () => mcp.onTool('get-metadata', closing)],
+    ['its players are read', () => mcp.onTool('lua-executor', closing)],
+    ['its reference is written', () => {
+      vi.mocked(writeGameReference).mockRejectedValueOnce(new Error('get-unit failed: No knowledge store was open when the operation began'));
+    }],
+    ['its setup is recorded', () => mcp.onTool('set-metadata', closing)],
+  ])('waits for the next game when the first one closes while %s', async (_case, close) => {
+    const { session } = await launch(jumpIn(1));
+    close();
+    await announce('first');
+    expect(session.getStatus().state).not.toBe('error');
+    expect(leaders('first')).toEqual({});
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+
+    answerTools();
+    await open('second');
+    expect(session.getStatus().state).toBe('running');
+    expect(leaders('second')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+
+  it('brings back the leaders when the player reopens a game that closed during its switch', async () => {
+    const { session } = await launch(jumpIn(1));
+    mcp.onTool('get-metadata', closing);
+    await announce('first');
+    answerTools();
+    await open('first');
+    expect(leaders('first')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+
   it('retires the last game\'s leaders before it looks up the next setup', async () => {
     const { session } = await launch(jumpIn(1));
     await open('first');
@@ -390,6 +512,25 @@ describe('a player who is quicker than Vox Deorum', () => {
 });
 
 describe('a session started from a setup', () => {
+  it('stops when its place in the cycle cannot be stored, since nothing would try again', async () => {
+    const attach = vi.spyOn(SeatingStateManager.prototype, 'attachGameID').mockRejectedValueOnce(new Error('lock timed out'));
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await open('first');
+    expect((await failure)?.message).toContain('lock timed out');
+    await session.shutdown();
+    attach.mockRestore();
+  });
+
+  it('records only the seats a smaller game has', async () => {
+    const { session } = await launch(setup('Weekend', { 1: llm, 2: llm, 7: llm }, { gameMode: 'start' }));
+    majors = [0, 1, 2, 3, 4, 5, 6, 7];
+    await open('first');
+    majors = [0, 1, 2];
+    await open('second');
+    expect(JSON.parse(store('second').get('seatingMap')!)).toEqual({ 1: 1, 2: 2 });
+    await session.shutdown();
+  });
+
   it('follows a game the player loads from inside Civ V, then returns to its own setup', async () => {
     saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });
     store('old').set('setup', 'Friday');
@@ -438,6 +579,474 @@ describe('a session started from a setup', () => {
     expect(session.getStatus().state).toBe('running');
     await session.shutdown();
     vi.mocked(voxCivilization.isAttached).mockReturnValue(false);
+  });
+});
+
+describe('a crash', () => {
+  /** End the game process the way a crash does. The session then relaunches Civ V. */
+  async function crash() {
+    const exit = vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0] as (code: number | null) => Promise<void>;
+    await exit(1);
+    await flush();
+  }
+
+  it.each([
+    ['a setup', 60, { setup: 'Friday', experiment: 'Friday', seatingMap: '{"1":3}', seatingRotation: '0' }],
+    ['a setup and just as new', 0, { setup: 'Friday', experiment: 'Friday' }],
+    ['leaders without a setup and just as new', 0, { setup: '', experiment: 'none', seatingMap: '{"1":1}' }],
+    ['an older version and just as new', 1, { experiment: 'Friday' }],
+  ])('leaves another game alone when the relaunch loads it, played with %s', async (_case, turn, record) => {
+    saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });
+    for (const [key, value] of Object.entries(record)) store('other').set(key, value);
+    // Only the record tells these games apart.
+    seed('first', '5');
+    seed('other', '5');
+    const before = new Map(store('other'));
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await open('first');
+    await crash();
+    await open('other', turn);
+    expect(await failure).toBeInstanceOf(Error);
+    expect(store('other')).toEqual(before);
+    expect(leaders('other')).toEqual({});
+    expect(voxCivilization.killGame).toHaveBeenCalledOnce();
+    expect(played).toEqual(['Weekend']);
+    await session.shutdown();
+  });
+
+  it.each([
+    ['in the middle', 120, 0],
+    ['at the start of a later era', 100, 100],
+  ])('leaves a game without a record alone when the relaunch loads it %s', async (_case, turn, startTurn) => {
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await open('first');
+    await crash();
+    await open('other', turn, startTurn);
+    expect(await failure).toBeInstanceOf(Error);
+    expect(store('other').size).toBe(0);
+    expect(leaders('other')).toEqual({});
+    expect(voxCivilization.killGame).toHaveBeenCalledOnce();
+    await session.shutdown();
+  });
+
+  it('leaves another game alone when the crash came while the first one was being set up', async () => {
+    store('other').set('setup', 'Friday');
+    const before = new Map(store('other'));
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    const release = holdPreparation();
+    await open('first');
+    await crash();
+    await open('other', 60);
+    release();
+    expect(await failure).toBeInstanceOf(Error);
+    expect(store('other')).toEqual(before);
+    expect(leaders('other')).toEqual({});
+    await session.shutdown();
+  });
+
+  it('seats the leaders when the relaunch is ready before the switch it cut off ends', async () => {
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    const release = holdPreparation();
+    await announce('first');
+    await crash();
+    mcp.emitNotification({ event: 'DLLConnected', turn: -1, latestID: -1, data: { Timeline: 'relaunched' } });
+    await flush();
+    release(new Error('the game ended'));
+    await flush();
+    expect(session.getStatus().state).toBe('running');
+    expect(leaders('first')).toEqual({ 1: 'simple-strategist' });
+    await session.shutdown();
+  });
+
+  it.each([
+    ['other seeds', undefined, () => seed('other', '6')],
+    ['another map than the setup leaves open', [{ sync: 5 }], () => seed('other', '5', '8')],
+    ['other seeds than the setup fixes', [{ sync: 5, map: 7 }], () => seed('other', '6')],
+    ['unknown seeds', undefined, () => undefined],
+  ])('leaves a game without a record alone when it is just as new but has %s', async (_case, randomSeeds, record) => {
+    seed('first', '5');
+    record();
+    const before = new Map(store('other'));
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start', randomSeeds }));
+    await open('first');
+    await crash();
+    await open('other');
+    expect(await failure).toBeInstanceOf(Error);
+    expect(store('other')).toEqual(before);
+    expect(leaders('other')).toEqual({});
+    await session.shutdown();
+  });
+
+  it('tries again when the connection drops while it checks which game came back', async () => {
+    seed('first', '5');
+    seed('again', '5');
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await open('first');
+    await crash();
+    mcp.onTool('get-metadata', () => { mcp.emitConnectionLost(); throw new Error('Not connected to MCP server'); });
+    await announce('again');
+    expect(session.getStatus().state).not.toBe('error');
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    answerTools();
+    await open('again');
+    expect(leaders('again')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+
+  it('plays the new game that replaces one that crashed while it was first being set up', async () => {
+    seed('first', '5');
+    seed('retry', '6');
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    let answer!: (result: unknown) => void;
+    mcp.onTool('get-metadata', () => new Promise(resolve => { answer = resolve; }));
+    await announce('first');
+    vi.mocked(voxCivilization.startGame).mockClear();
+    await crash();
+    expect(vi.mocked(voxCivilization.startGame).mock.calls[0]![0]).toBe('StartGame.lua');
+    answerTools();
+    answer(textResult('5'));
+    await open('retry');
+    expect(session.getStatus()).toMatchObject({ state: 'running', gameID: 'retry' });
+    expect(leaders('retry')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+
+  let restoreTools: (() => void) | undefined;
+  afterEach(() => {
+    restoreTools?.();
+    restoreTools = undefined;
+  });
+
+  /** Fail every seed read until the test ends, and report it as the MCP client does. Returns how many reads failed. */
+  function failSeedReads(): () => number {
+    let failed = 0;
+    const answer = mcp.callTool.getMockImplementation()!;
+    restoreTools = () => { mcp.callTool.mockImplementation(answer); };
+    mcp.callTool.mockImplementation(async (name: string, args: Record<string, unknown> = {}, options?: { emitToolError?: boolean }) => {
+      if (name !== 'get-metadata' || !String(args.Key).endsWith('RandSeed')) return answer(name, args);
+      failed++;
+      const error = new Error('request timed out');
+      if (options?.emitToolError !== false) mcp.emitToolError({ toolName: name, error });
+      throw error;
+    });
+    return () => failed;
+  }
+
+  it('keeps playing when the seeds of a game cannot be read', async () => {
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    const failedReads = failSeedReads();
+    await open('first');
+    expect(failedReads()).toBeGreaterThan(0);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    expect(session.getStatus()).toMatchObject({ state: 'running', gameID: 'first' });
+    expect(leaders('first')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+
+  it('closes the relaunched game to try again when it cannot tell which game came back', async () => {
+    seed('first', '5');
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await open('first');
+    await crash();
+    const failedReads = failSeedReads();
+    await announce('again');
+    expect(failedReads()).toBeGreaterThan(0);
+    expect(voxCivilization.killGame).toHaveBeenCalled();
+    expect(leaders('again')).toEqual({});
+    await session.shutdown();
+  });
+
+  it('leaves a game alone when the player opened Civ V before a crashed new game was started again', async () => {
+    seed('first', '5');
+    seed('other', '6');
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    let answer!: (result: unknown) => void;
+    mcp.onTool('get-metadata', () => new Promise(resolve => { answer = resolve; }));
+    await announce('first');
+    const before = new Map(store('other'));
+    vi.mocked(voxCivilization.isAttached).mockReturnValue(true);
+    try {
+      await crash();
+      answerTools();
+      answer(textResult('5'));
+      await open('other');
+      expect(await failure).toBeInstanceOf(Error);
+      expect(voxCivilization.killGame).not.toHaveBeenCalled();
+      expect(store('other')).toEqual(before);
+      expect(leaders('other')).toEqual({});
+    } finally {
+      vi.mocked(voxCivilization.isAttached).mockReturnValue(false);
+    }
+    await session.shutdown();
+  });
+
+  it('does not close a Civ V the player opened again before the relaunch', async () => {
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await open('first');
+    vi.mocked(voxCivilization.isAttached).mockReturnValue(true);
+    await crash();
+    await open('other', 60);
+    expect(await failure).toBeInstanceOf(Error);
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    vi.mocked(voxCivilization.isAttached).mockReturnValue(false);
+    await session.shutdown();
+  });
+
+  it('goes on when the crashed game comes back from a save without its ID', async () => {
+    seed('first', '5');
+    seed('again', '5');
+    const { session } = await launch(setup('Weekend', { 0: llm, 1: llm }, { gameMode: 'start', autoPlay: true }));
+    await open('first');
+    await crash();
+    await open('again');
+    expect(session.getStatus()).toMatchObject({ state: 'running', gameID: 'again' });
+    expect(leaders('again')).toEqual({ 0: 'simple-strategist', 1: 'simple-strategist' });
+    expect(store('again').get('setup')).toBe('Weekend');
+    await session.shutdown();
+  });
+
+  it('follows whatever game the player loads afterwards in wait mode', async () => {
+    saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });
+    store('other').set('setup', 'Friday');
+    const { session } = await launch(jumpIn(1));
+    await open('first');
+    await crash();
+    await open('other', 60);
+    expect(leaders('other')[1]).toBe('friday');
+    expect(store('other').get('setup')).toBe('Friday');
+    await session.shutdown();
+  });
+
+  it('seats the leaders after the relaunch when it cut off their switch', async () => {
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    mcp.onTool('set-metadata', () => {
+      const error = new Error('request timed out');
+      mcp.emitToolError({ toolName: 'set-metadata', error });
+      throw error;
+    });
+    await announce('first');
+    expect(leaders('first')).toEqual({});
+    await crash();
+    answerTools();
+    // MCP still has the game open, so it only announces the new connection.
+    mcp.emitNotification({ event: 'DLLConnected', turn: -1, latestID: -1, data: { Timeline: 'relaunched' } });
+    await flush();
+    expect(session.getStatus().state).toBe('running');
+    expect(leaders('first')).toEqual({ 1: 'simple-strategist' });
+    expect(store('first').get('setup')).toBe('Weekend');
+    await session.shutdown();
+  });
+});
+
+describe('stopping before Civ V has started', () => {
+  it('counts no failed attempt for a rotating setup', async () => {
+    vi.mocked(ensureModelsResolved).mockReturnValueOnce(new Promise(() => {}) as never);
+    const { configsDir } = rootConfig;
+    rootConfig.configsDir = await mkdtemp(join(tmpdir(), 'vd-follow-'));
+    try {
+      const { session } = await launch(setup('Weekend', { 1: llm, 2: llm, 3: llm }, { gameMode: 'start', randomizeSeating: true }));
+      await session.shutdown();
+      const { cells } = JSON.parse(await readFile(join(rootConfig.configsDir, 'Weekend.seating.json'), 'utf-8'));
+      expect(Object.values(cells).flatMap(row => Object.values(row as object))).toEqual([{ status: 'pending' }]);
+    } finally {
+      await rm(rootConfig.configsDir, { recursive: true });
+      rootConfig.configsDir = configsDir;
+    }
+  });
+
+  it('does not launch it once the session was stopped while its models were checked', async () => {
+    let checked!: () => void;
+    vi.mocked(ensureModelsResolved).mockReturnValueOnce(new Promise<undefined>(resolve => { checked = () => resolve(undefined); }) as never);
+    vi.mocked(voxCivilization.startGame).mockClear();
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    await session.shutdown();
+    checked();
+    expect(await failure).toBeUndefined();
+    expect(voxCivilization.startGame).not.toHaveBeenCalled();
+  });
+
+  it('lets a launch under way finish before it restores Civ V\'s settings', async () => {
+    let started!: (bound: boolean) => void;
+    vi.mocked(voxCivilization.startGame).mockReturnValueOnce(new Promise(resolve => { started = resolve; }));
+    const { session, failure } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start' }));
+    vi.mocked(voxCivilization.restoreLaunchSettings).mockClear();
+    const stopped = session.shutdown();
+    await flush();
+    expect(voxCivilization.restoreLaunchSettings).not.toHaveBeenCalled();
+    started(true);
+    await stopped;
+    expect(voxCivilization.restoreLaunchSettings).toHaveBeenCalled();
+    expect(await failure).toBeUndefined();
+  });
+});
+
+describe('a DLL that disconnects during a switch', () => {
+  /** The DLL's pipe drops, as when the player leaves the game. */
+  const drop = () => mcp.emitNotification({ event: 'DLLDisconnected', turn: -1, latestID: -1 });
+
+  it('starts play again when the drop kept the first try from running', async () => {
+    const { session } = await launch(setup('Weekend', { 0: llm, 1: llm }, { gameMode: 'start', autoPlay: true }));
+    let started = 0;
+    mcp.onTool('lua-executor', args => {
+      if (!String(args.Script).includes('LoadScreenClose')) return structuredResult({ Success: true });
+      if (++started > 1) return structuredResult({ Success: true });
+      drop();
+      return structuredResult({ Success: false });
+    });
+    await announce('first');
+    expect(started).toBe(1);
+    mcp.emitNotification({ event: 'DLLConnected', turn: -1, latestID: -1, data: { Timeline: 'reconnected' } });
+    await flush();
+    expect(started).toBe(2);
+    expect(session.getStatus().state).toBe('running');
+    expect(leaders('first')).toEqual({ 0: 'simple-strategist', 1: 'simple-strategist' });
+    await session.shutdown();
+  });
+
+  it('waits for the next game when the player left while the seats were being prepared', async () => {
+    const { session } = await launch(jumpIn(1));
+    const release = holdPreparation();
+    await open('first', 30);
+    drop();
+    await flush();
+    mcp.onTool('set-metadata', () => errorResult('the DLL is not connected'));
+    release(new Error('the DLL is not connected'));
+    await flush();
+    expect(session.getStatus().state).not.toBe('error');
+
+    answerTools();
+    await open('second', 12);
+    expect(leaders('second')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+});
+
+describe('a lost MCP connection during a switch', () => {
+  /** Every call fails the way it does while the client is disconnected. */
+  const drop = () => {
+    mcp.emitConnectionLost();
+    for (const tool of ['get-metadata', 'set-metadata', 'lua-executor']) mcp.failWith(tool, 'Not connected to MCP server');
+    throw new Error('Not connected to MCP server');
+  };
+
+  const moments: Array<[string, () => void]> = [
+    ['its setup is looked up', () => mcp.onTool('get-metadata', drop)],
+    ['its players are read', () => mcp.onTool('lua-executor', drop)],
+    ['its reference is written', () => { vi.mocked(writeGameReference).mockImplementationOnce(async () => drop()); }],
+    ['its setup is recorded', () => mcp.onTool('set-metadata', drop)],
+  ];
+
+  it.each(moments)('seats the leaders once MCP announces the game again, when lost while %s', async (_case, breakIt) => {
+    const { session } = await launch(jumpIn(2));
+    breakIt();
+    await announce('game', 30);
+    expect(leaders('game')).toEqual({});
+    expect(session.getStatus().state).not.toBe('error');
+
+    answerTools();
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'game', Timeline: 'game' }));
+    mcp.emitReconnected();
+    mcp.emitNotification({ event: 'GameSwitched', gameID: 'game', turn: 30, latestID: 30, data: { startTurn: 0 } });
+    await flush();
+    expect(session.getStatus().state).toBe('running');
+    expect(leaders('game')).toEqual({ 1: 'simple-strategist', 2: 'simple-strategist', 3: 'none-strategist' });
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await session.shutdown();
+  });
+
+  it.each(moments)('seats the leaders after Vox Deorum restarts its services, when lost while %s', async (_case, breakIt) => {
+    vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+    const { session } = await launch(jumpIn(1));
+    breakIt();
+    await announce('game', 30);
+    expect(leaders('game')).toEqual({});
+
+    answerTools();
+    const answer = (args: Record<string, unknown>) => structuredResult({
+      Success: true, Result: String(args.Script).includes('IsEverAlive') ? majors : { turn: 31, paused: false, alive: {} },
+    });
+    mcp.onTool('lua-executor', answer);
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'game', Timeline: 'restarted' }));
+    mcp.emitReconnected();
+    await flush();
+    expect(session.getStatus()).toMatchObject({ state: 'running', verifyingGame: false });
+    expect(leaders('game')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+
+  it.each([
+    ['before', 'finishes', undefined],
+    ['before', 'fails', new Error('Not connected to MCP server')],
+    ['after', 'finishes', undefined],
+    ['after', 'fails', new Error('Not connected to MCP server')],
+  ])('delivers a turn held %s the loss once when the switch then %s', async (moment, _ending, error) => {
+    vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+    const { session } = await launch(jumpIn(1));
+    const release = holdPreparation();
+    await announce('game', 31);
+    const endTurn = () => mcp.emitNotification({
+      event: 'PlayerDoneTurn', gameID: 'game', playerID: 1, turn: 31, latestID: 31_000_042, data: { Timeline: 'game' },
+    });
+    if (moment === 'before') endTurn();
+    await flush();
+    mcp.emitConnectionLost();
+    if (moment === 'after') endTurn();
+    await flush();
+    mcp.onTool('lua-executor', args => structuredResult({
+      Success: true, Result: String(args.Script).includes('IsEverAlive') ? majors : { turn: 31, paused: false, alive: {} },
+    }));
+    mcp.respondWith('get-report-context', structuredResult({ GameID: 'game', Timeline: 'game' }));
+    mcp.emitReconnected();
+    await flush();
+    release(error);
+    await flush();
+    expect(session.getStatus().state).toBe('running');
+    expect(seats.filter(seat => seat.playerID === 1 && !seat.aborted).map(seat => seat.turns)).toEqual([[31]]);
+    expect(seats.flatMap(seat => seat.turns)).toEqual([31]);
+    await session.shutdown();
+  });
+
+  it('keeps the policy of a game the player opened, whose seeds may differ', async () => {
+    const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start', randomSeeds: { sync: 42 } }));
+    store('first').set('syncRandSeed', '42');
+    await open('first');
+    store('second').set('syncRandSeed', '7');
+    mcp.onTool('lua-executor', drop);
+    await announce('second');
+    expect(store('second').has('setup')).toBe(false);
+
+    answerTools();
+    await open('second');
+    expect(session.getStatus().state).toBe('running');
+    expect(store('second').get('experiment')).toBe('none');
+    expect(leaders('second')[1]).toBe('simple-strategist');
+    await session.shutdown();
+  });
+});
+
+describe('the seat of a person who plays', () => {
+  it('gets no leader in a new game, even when the setup has an entry for it', async () => {
+    const { session } = await launch(setup('Weekend', { 0: llm, 1: llm, 2: builtIn }, { gameMode: 'start' }));
+    await open('new');
+    expect(leaders('new')).toEqual({ 1: 'simple-strategist', 2: 'none-strategist' });
+    expect(session.getPlayerAssignments()).not.toHaveProperty('0');
+    await session.shutdown();
+  });
+
+  it('counts as a player when the game is set up', async () => {
+    const { session } = await launch(setup('Weekend', { 0: llm }, { gameMode: 'start' }));
+    expect(vi.mocked(voxCivilization.startGame).mock.calls.at(-1)![3]).toMatchObject({ majors: 2 });
+    await session.shutdown();
+  });
+
+  it.each([
+    ['a watched game', { 0: llm, 1: llm }, true, 'simple-strategist'],
+    ['a person who sets strategy', { 0: { strategist: 'human-strategist' }, 1: llm }, false, 'human-strategist'],
+  ])('keeps its leader in %s', async (_case, llmPlayers, autoPlay, expected) => {
+    const { session } = await launch(setup('Weekend', llmPlayers, { gameMode: 'start', autoPlay }));
+    await open('new');
+    expect(leaders('new')[0]).toBe(expected);
+    await session.shutdown();
   });
 });
 

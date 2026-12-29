@@ -40,6 +40,13 @@ const examples: [string, Pick<StrategistSessionConfig, 'llmPlayers' | 'mapScript
   ['late era, rocky climate and low sea level', {
     llmPlayers: seats(4), game: { era: 'Information', climate: 'Rocky', seaLevel: 'Low', difficulty: 'Deity', speed: 'Marathon' },
   }],
+  ['type keys, as the dashboard stores them', {
+    llmPlayers: seats(8),
+    game: {
+      mapSize: 'WORLDSIZE_LARGE', difficulty: 'HANDICAP_KING', speed: 'GAMESPEED_EPIC', era: 'ERA_MODERN', climate: 'CLIMATE_ARID',
+      seaLevel: 'SEALEVEL_HIGH', victories: ['VICTORY_TIME', 'VICTORY_CULTURAL'],
+    },
+  }],
   ['an empty game block', { llmPlayers: seats(6), game: {} }],
 ];
 
@@ -127,6 +134,17 @@ describe.each(examples)('%s', (_, config) => {
     expect(desktop().mapScript).toBe(script);
     expect(headless().map_script).toBe((script || 'Assets/Maps/Communitu_79a.lua').replaceAll('/', '\\'));
   });
+});
+
+it('gives a headless game on a size from a mod the city-states the size suggests, and refuses a size the data lacks', () => {
+  const modded = join(root, 'modded.db');
+  const handle = new Database(modded);
+  handle.exec(`${gameDataSql}; ALTER TABLE Worlds ADD COLUMN DefaultMinorCivs INTEGER;
+    INSERT INTO Worlds(ID, Type, DefaultMinorCivs) VALUES (6, 'WORLDSIZE_GIANT', 30);`);
+  handle.close();
+  const settings = resolveGameSettings({ llmPlayers: seats(8), game: { mapSize: 'WORLDSIZE_GIANT' } });
+  expect(newGameSettings(modded, settings)).toMatchObject({ world_size: 6, city_states: 30 });
+  expect(() => newGameSettings(db, settings)).toThrow('game.mapSize: WORLDSIZE_GIANT is not in the game data');
 });
 
 it('reads every field the generator writes in the StartGame template', async () => {

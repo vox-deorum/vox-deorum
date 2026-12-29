@@ -45,6 +45,8 @@ With LLM leaders, there are two ways to set up the game:
 - **Set up in Civ V** opens the game with the mods enabled. Start a new game there, and the first computer players in its list get the LLM leaders. If you asked for more than the game has rivals, the extra ones are left out.
 - **Set up in Vox Deorum** lets you choose the players, map and rules in the dashboard, and save them as a [setup](playing.md#saved-setups) you can start again.
 
+Right after installing, Vox Deorum needs a moment to read your game's maps and civilizations. The setup editor fills in its lists when that is done. If it asks you to open Civ V instead, choose **Load a game** on the **Play** page once, wait for the game's menu, and return to the editor.
+
 ## Game options
 
 In **Advanced Setup**, **Vox Deorum Tactical Search** is on by default. It lets every AI civilization include aircraft in ground and naval plans, guard or raid trade routes, and send units to the battles it considers most important. Leaders' military preferences also shape their combat decisions. Turn the setting off for standard Vox Populi combat behavior. Saves made before the option existed load with it off.

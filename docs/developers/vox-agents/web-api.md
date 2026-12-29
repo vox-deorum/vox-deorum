@@ -30,12 +30,33 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 
 | Group | Code | What it does |
 | --- | --- | --- |
-| Session control | `src/web/routes/session.ts` | List, save, and delete session configs; start a [game session](agents/strategists/game-session.md) in the background (start, load, or wait for a game); report its status; pause, resume, or stop it; list the players and their AI assignments. |
+| Session control | `src/web/routes/session.ts` | List, save, and delete session configs; report [what a new game can use](ui.md#starting-a-game) (`GET /api/session/options`), which never starts a build; start a [game session](agents/strategists/game-session.md) in the background (start, load, or wait for a game), asking first [when Civ V is already open](#starting-while-civ-v-is-open); report its status; pause, resume, or stop it; list the players and their AI assignments. |
 | Agent chat | `src/web/chat/` | List agents, create threads, and run `POST /api/agents/message`, which streams the agent's reply over SSE. |
 | Telemetry | `src/web/routes/telemetry.ts` | Find telemetry databases, accept uploads, list live contexts, stream new spans, page through stored traces, and [export a seat's workspace](workspace/store.md#reading-the-store-from-outside). |
 | Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. A save returns a 400 naming the key, and writes nothing, when `.env` cannot hold its value as entered. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
 | Debug | `src/web/routes/debug.ts` | Log files, the Civ 5 logging switch, and the log bundle. See [Debug routes](#debug-routes) and [Debug page](ui.md#debug-page). |
 | Newspaper | `src/newspaper/` | Mounted by `server.ts`: the reader at `/newspaper` and `POST /api/newspaper/export` ([reader and renderer](newspaper/reader/renderer.md#service-and-cache)), `/api/newspaper/replay` ([replay](newspaper/editorial/replay.md#source-storage-and-api)), `/api/newspaper/desk` ([Writing Desk](newspaper/editorial/writing-desk.md)), and `POST /api/debug/newspaper/show`. |
+
+### Starting while Civ V is open
+
+`POST /api/session/start` takes the setup as `config`, a `gameMode` (`start`, `load` or `wait`), and the player's answer about an open Civ V as `openGame`. Without an answer, it looks at the game first:
+
+| Civ V | `start` | `load` or `wait` |
+| --- | --- | --- |
+| Closed | Starts | Starts |
+| In a game with VD's mods, or opened by VD | 409, `reason: "open"` | Joins it |
+| Open otherwise, for example from Steam | 409, `reason: "open"` | 409, `reason: "openWithoutMods"` |
+
+A setup whose settings, seats, seeds or repetition cannot be played gets a 400 before any of this. Models and prompts are checked only once the session starts, after Civ V has closed. A 409 with a `reason` starts nothing. Ask the player, then repeat the request with one of these:
+
+- `openGame: "close"` asks Civ V to close and waits up to 30 seconds, never forcing it. Send the refusal's `pid` back as `openGamePid`. If another Civ V has opened since, the player is asked again. If it stays open, the answer is a 409 without a `reason`.
+- `openGame: "join"` keeps it open. A `start` cannot join, so it gets a 400.
+
+A successful start answers `{ "joined": true }` when it joined an open game. When another dashboard controls the game, the 409 names that dashboard. A second start gets a 400 until the first one's last game ends.
+
+`POST /api/session/stop` ends the current game and the ones that would follow it. It also stops a start in progress and the next game between two of them, and answers 404 only when nothing is running. A game of a rotating setup stopped before Civ V launches counts as no failed attempt. While a started game has no session yet, `/api/session/status` reports `starting: true`, and Play shows a notice with a **Stop** button.
+
+In a rotating setup, other VD processes can hold every remaining game. The console waits for one, and a start from this route fails at once with that reason as `failure` in `/api/session/status`. It first takes back games held by a VD process on this computer that no longer exists, without counting a failed attempt.
 
 ### Agent chat
 

@@ -32,7 +32,8 @@ import { civilizationProblems, hasDecoderOverride, namedGameSettings, type Resol
 import {
   findProcessByImageName,
   isProcessRunning as isWindowsProcessRunning,
-  killProcess
+  killProcess,
+  processStartTime
 } from './windows-process.js';
 import {
   civ5ExecutableCandidates,
@@ -105,6 +106,9 @@ export class VoxCivilization {
   private attached = false;
   // The Lua.log poll for the current launch's failure marker, while it runs.
   private launchWatch?: NodeJS.Timeout;
+  // The process the last successful launch opened and when it started. destroy() keeps it, since
+  // Civ V can stay open at its menu after the session stops.
+  private launched?: { pid: number; startedAt: Promise<string | null> };
   // A launch failure found in Lua.log, passed to the exit callbacks once the game is stopped.
   private launchError?: Error;
 
@@ -112,10 +116,11 @@ export class VoxCivilization {
    * Looks for a running Civilization V process, preferred build first.
    *
    * @private
+   * @param imageNames - Image names to look for, by default those the next launch can run under
    * @returns The process ID and the image name it was found under, or null
    */
-  private async findGameProcess(): Promise<{ pid: number; imageName: string } | null> {
-    for (const imageName of civ5ExecutableCandidates(this.useDX11)) {
+  private async findGameProcess(imageNames = civ5ExecutableCandidates(this.useDX11)): Promise<{ pid: number; imageName: string } | null> {
+    for (const imageName of imageNames) {
       const pid = await findProcessByImageName(imageName);
       if (pid) return { pid, imageName };
     }
@@ -129,7 +134,8 @@ export class VoxCivilization {
    * @returns True if found and bound successfully, false otherwise
    */
   private async bindToExistingProcess(): Promise<boolean> {
-    const found = await this.findGameProcess();
+    // The player may have opened the other build than the one the next launch asks for.
+    const found = await this.findGameProcess(civ5ExecutableCandidates());
     if (found) {
       this.bindProcess(found.pid, found.imageName);
       return true;
@@ -170,6 +176,7 @@ export class VoxCivilization {
         const found = await this.findGameProcess();
         if (launchError) throw launchError;
         if (found) {
+          this.launched = { pid: found.pid, startedAt: this.readStartTime(found.pid) };
           this.bindProcess(found.pid, found.imageName);
           return true;
         }
@@ -180,6 +187,16 @@ export class VoxCivilization {
     } finally {
       cmdProcess.removeListener('exit', onExit);
       cmdProcess.removeListener('error', onError);
+    }
+  }
+
+  /** Reads when a process started, or null when Windows cannot tell. */
+  private async readStartTime(pid: number): Promise<string | null> {
+    try {
+      return await processStartTime(pid);
+    } catch (error) {
+      logger.warn(`Could not read when process ${pid} started`, error);
+      return null;
     }
   }
 
@@ -423,7 +440,9 @@ export class VoxCivilization {
     let content: string;
     try {
       content = await readFile(configPath, 'utf-8');
-    } catch {
+    } catch (error) {
+      // Writing after any other failure, such as a file in use, would replace the player's settings.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       if (!seeded && !mapScript && !enableLogging) {
         logger.warn(`config.ini not found at ${configPath}, skipping launch settings`);
         return;
@@ -528,9 +547,15 @@ export class VoxCivilization {
     return this.boundImageName ?? resolveCiv5Executable(this.useDX11);
   }
 
-  /** Whether Civilization V is open now, whoever started it. */
-  async isOpen(): Promise<boolean> {
-    return await this.findGameProcess() !== null;
+  /**
+   * Finds the open Civilization V in either build, since the player may have opened the other one.
+   * `launched` tells whether Vox Deorum opened it, also when that session has stopped.
+   */
+  async findOpenGame(): Promise<{ pid: number; launched: boolean } | null> {
+    const found = await this.findGameProcess(civ5ExecutableCandidates());
+    if (!found) return null;
+    const startedAt = this.launched?.pid === found.pid ? await this.launched.startedAt : null;
+    return { pid: found.pid, launched: startedAt !== null && startedAt === await this.readStartTime(found.pid) };
   }
 
   /** Whether the last startGame bound to an already running game instead of launching one. */
@@ -569,8 +594,8 @@ export class VoxCivilization {
       if (luaName === 'StartGame.lua') {
         if (!settings) throw new Error('A new game requires resolved game settings');
         failureMarker = `VoxDeorumLaunchFailure ${randomUUID()}:`;
-        // Civilization picks need Lua.log even without an explicit logging request.
-        const watch = settings.civilizations.length > 0 || settings.seatDifficulties?.some(row => row.overrideAI);
+        // The game can refuse a setting its mods lack, and says so only in Lua.log.
+        const watch = settings.configured || settings.civilizations.length > 0 || settings.seatDifficulties?.some(row => row.overrideAI);
         await this.applyLaunchSettings(randomSeeds, settings.mapScript, dllLogging || watch);
         await this.generateStartGameLua(settings, failureMarker);
         actualLuaName = 'StartGame.temp.lua';

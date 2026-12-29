@@ -1,6 +1,7 @@
 /** The setup editor's form, and its conversion from and to a saved setup. */
 
-import { headlessDefaults, majorSeats, mapSizeName, namedGameSettings } from '@vox/game/game-settings';
+import { automaticMapSize, majorSeats, normalizeMapScript, suggestedSize, type GameOptions } from '@vox/game/game-settings';
+import { settingKey } from '@/presentation/game-options';
 import { leadOf, type PlayerLead } from '@/utils/session-summary';
 import type { PlayerConfig, ProductionMode, RandomSeedsConfig, StrategistSessionConfig } from '@/utils/types';
 
@@ -40,12 +41,13 @@ export interface PlayerRow {
   unlisted?: number;
 }
 
-/** Everything the setup editor can change. An empty choice leaves the setting to Civ V. */
+/** Everything the setup editor can change. Rules are the game's own keys, and an empty choice leaves the setting to Civ V. */
 export interface SetupForm {
   name: string;
   players: PlayerRow[];
   shared: LeaderOptions;
   game: {
+    /** The map script's path as the setup has it. */
     map: string;
     size: string;
     difficulty: string;
@@ -69,15 +71,7 @@ export interface SetupForm {
 }
 
 /** The game's own value for a rule the setup leaves out. */
-const ruleDefaults = { era: 'Ancient', climate: 'Temperate', seaLevel: 'Medium' };
-
-/** Every victory type by name. */
-export const victoryNames = Object.keys(namedGameSettings.victories.names);
-
-/** Compares map scripts whichever slashes and case their paths use. */
-export function mapKey(script: string): string {
-  return script.replaceAll('/', '\\').toLowerCase();
-}
+const ruleDefaults = { era: 'ERA_ANCIENT', climate: 'CLIMATE_TEMPERATE', seaLevel: 'SEALEVEL_MEDIUM' };
 
 /** The player entry for an LLM leader with these options. */
 function llmPlayer({ model, style, everyTurns, interruption }: LeaderOptions): PlayerConfig {
@@ -93,7 +87,10 @@ export function llmPlayers(count: number, options: LeaderOptions): Record<number
   return Object.fromEntries(Array.from({ length: count }, (_, index) => [index + 1, llmPlayer(options)]));
 }
 
-/** A new setup: the player, their LLM leaders, then Vox Populi leaders up to at least 8 players. */
+/**
+ * A new setup: the player, their LLM leaders, then Vox Populi leaders up to at least 8 players.
+ * Its rules come from {@link applyDefaults}. Without them, Civ V picks random civilizations and uses its last settings.
+ */
 export function newSetup(name: string, count: number, options: LeaderOptions): StrategistSessionConfig {
   const total = Math.max(8, count + 1 + (count + 1) % 2);
   const players = llmPlayers(count, options);
@@ -103,13 +100,7 @@ export function newSetup(name: string, count: number, options: LeaderOptions): S
     type: 'strategist',
     autoPlay: false,
     llmPlayers: players,
-    game: {
-      mapScript: headlessDefaults.mapScript.replaceAll('/', '\\'),
-      mapSize: mapSizeName(total),
-      difficulty: 'Prince',
-      speed: 'Standard',
-      victories: [...victoryNames],
-    },
+    game: {},
   };
 }
 
@@ -170,23 +161,27 @@ export function readSetup(config: StrategistSessionConfig): SetupForm {
   }
 
   const seeds = config.randomSeeds === undefined ? [] : [config.randomSeeds].flat();
+  /** Whether any game fixes this kind of seed. */
+  const fixes = (key: keyof RandomSeedsConfig): boolean => seeds.some(set => set[key] !== undefined);
+  // A list without any fixed seed still counts games, so its dashes show as map seeds.
+  const onlyCounts = seeds.length > 1 && !fixes('map') && !fixes('sync');
   /** Lists one kind of fixed seed as text, with a dash for a game that leaves it to Civ V. */
   const seedText = (key: keyof RandomSeedsConfig): string =>
-    seeds.some(set => set[key] !== undefined) ? seeds.map(set => set[key] ?? '-').join(', ') : '';
+    fixes(key) || (onlyCounts && key === 'map') ? seeds.map(set => set[key] ?? '-').join(', ') : '';
   return {
     name: config.name,
     players,
     shared,
     game: {
       map: game.mapScript || config.mapScript || '',
-      size: game.mapSize ?? mapSizeName(total),
-      difficulty: game.difficulty ?? '',
-      speed: game.speed ?? '',
-      era: game.era ?? ruleDefaults.era,
-      climate: game.climate ?? ruleDefaults.climate,
-      seaLevel: game.seaLevel ?? ruleDefaults.seaLevel,
+      size: game.mapSize ? settingKey('mapSize', game.mapSize) : automaticMapSize(total),
+      difficulty: settingKey('difficulty', game.difficulty ?? ''),
+      speed: settingKey('speed', game.speed ?? ''),
+      era: game.era ? settingKey('era', game.era) : ruleDefaults.era,
+      climate: game.climate ? settingKey('climate', game.climate) : ruleDefaults.climate,
+      seaLevel: game.seaLevel ? settingKey('seaLevel', game.seaLevel) : ruleDefaults.seaLevel,
       cityStates: game.cityStates ?? null,
-      victories: [...(game.victories ?? [])],
+      victories: [...new Set((game.victories ?? []).map(victory => settingKey('victories', victory)))],
     },
     run: {
       production: config.production ?? 'none',
@@ -199,9 +194,55 @@ export function readSetup(config: StrategistSessionConfig): SetupForm {
   };
 }
 
+/**
+ * Give a new setup the defaults of the player's game, which may arrive after the editor opened. The form
+ * keeps every rule the player already changed. Returns the setup the form now starts from.
+ */
+export function applyDefaults(form: SetupForm, setup: StrategistSessionConfig, options: GameOptions): StrategistSessionConfig {
+  const filled: StrategistSessionConfig = {
+    ...setup,
+    game: withoutUnset({
+      ...options.defaults,
+      mapSize: suggestedSize(options.sizes, form.players.length + form.players.length % 2)?.key,
+      victories: options.victories.map(victory => victory.key),
+    }),
+  };
+  const [before, after] = [readSetup(setup).game, readSetup(filled).game];
+  /** Fill one rule unless the player changed it since the editor opened. */
+  const fill = <K extends keyof SetupForm['game']>(rule: K): void => {
+    if (JSON.stringify(form.game[rule]) === JSON.stringify(before[rule])) form.game[rule] = after[rule];
+  };
+  (Object.keys(after) as Array<keyof SetupForm['game']>).forEach(fill);
+  return filled;
+}
+
 /** Whether two leaders think the same way. */
 function sameOptions(left: LeaderOptions, right: LeaderOptions): boolean {
   return left.model === right.model && left.style === right.style && left.everyTurns === right.everyTurns && left.interruption === right.interruption;
+}
+
+/**
+ * The models set for a player's diplomat, negotiator and their helpers, who speak for every kind of leader.
+ * Leaves out the player's default model and those of the last and the next strategist.
+ */
+function speakerModels({ strategist, llms }: PlayerConfig, next?: string): PlayerConfig['llms'] {
+  const all = llms ?? {};
+  const keys = Object.keys(all);
+  const isLeft = (key: string): boolean => key === 'default' || [strategist, next].includes(key.split('.')[0]);
+  const models = keys.filter(key => !isLeft(key)).map(key => {
+    let model = all[key]!;
+    // An entry may name one that is left out, so it takes over that one's model. The limit ends a circle.
+    for (let step = 0; step < keys.length && typeof model === 'string' && isLeft(model) && all[model]; step++) model = all[model]!;
+    return [key, model] as const;
+  });
+  return models.length ? Object.fromEntries(models) : undefined;
+}
+
+/** Change who leads a row. Only models set by hand return with the LLM leader they were set for. */
+export function changeLead(row: PlayerRow, lead: PlayerLead): void {
+  row.lead = lead;
+  const byHand = lead === 'llm' && row.loaded && leadOf(row.loaded) === 'llm' && optionsOf(row.loaded).model === customModel;
+  row.own = byHand ? { model: customModel } : {};
 }
 
 /** The player entry a row saves, or undefined for a person playing the game themselves. */
@@ -210,16 +251,21 @@ function writePlayer({ lead, own, loaded }: PlayerRow, shared: LeaderOptions): P
   const unchanged = loaded && leadOf(loaded) === lead ? loaded : undefined;
   if (lead === 'vp' && unchanged) return unchanged;
   // How the last leader thought does not carry over to another kind of leader.
-  const { strategist: _strategist, mode: _mode, pacing: _pacing, llms: _llms, ...kept }: Partial<PlayerConfig> = loaded ?? {};
+  const { strategist: _strategist, mode: _mode, pacing: _pacing, llms: _llms, ...others }: Partial<PlayerConfig> = loaded ?? {};
+  const options = { ...shared, ...own };
+  const speakers = loaded && speakerModels(loaded, lead === 'llm' ? options.style : undefined);
+  const kept: Partial<PlayerConfig> = speakers ? { ...others, llms: speakers } : others;
   if (lead === 'vp') return { ...kept, strategist: 'none-strategist' };
 
-  const options = { ...shared, ...own };
   if (unchanged && sameOptions(options, optionsOf(unchanged))) return unchanged;
   const { pacing } = llmPlayer(options);
   if (lead === 'direct') return { mode: 'Flavor', ...(unchanged ?? kept), strategist: 'human-strategist', pacing };
   if (options.model === customModel) return { ...unchanged, ...llmPlayer({ ...options, model: '' }) };
-  const { llms: _replaced, ...rest }: Partial<PlayerConfig> = unchanged ?? kept;
-  return { ...rest, ...llmPlayer(options) };
+  const player = llmPlayer(options);
+  if (!unchanged) return { ...kept, ...player, ...(speakers ? { llms: { ...player.llms, ...speakers } } : {}) };
+  // Choosing another model for a leader replaces the ones set by hand.
+  const { llms: _replaced, ...rest } = unchanged;
+  return { ...rest, ...player };
 }
 
 /** Parse a list of seeds separated by commas, where a dash is no seed. Returns null when one is not usable. */
@@ -279,9 +325,9 @@ function writePlayers({ players: rows, shared }: SetupForm, loaded: StrategistSe
 export function writeSetup(form: SetupForm, loaded: StrategistSessionConfig): StrategistSessionConfig {
   const { game, run } = form;
   const oldMap = loaded.game?.mapScript || loaded.mapScript || '';
-  const sameMap = mapKey(game.map) === mapKey(oldMap);
+  const sameMap = normalizeMapScript(game.map) === normalizeMapScript(oldMap);
   // What the form shows for a setting the file leaves out is not a choice until it differs.
-  const automaticSize = loaded.game?.mapSize === undefined && game.size === mapSizeName(form.players.length + form.players.length % 2);
+  const automaticSize = loaded.game?.mapSize === undefined && game.size === automaticMapSize(form.players.length + form.players.length % 2);
   const picked = form.players.flatMap((row, seat) => row.civilization ? [[seat, row.civilization]] : []);
 
   const settings = withoutUnset({

@@ -42,6 +42,17 @@
   font-size: var(--vd-font-size-small);
 }
 
+/* What to know about a choice, such as that the game lacks it */
+.setup-note {
+  margin: 0;
+  color: var(--vd-warn);
+  font-size: var(--vd-font-size-small);
+}
+
+.setup-note-inline {
+  margin-left: 0.5rem;
+}
+
 .setup-turns,
 .setup-check {
   display: flex;
@@ -146,6 +157,11 @@
   background: var(--p-content-hover-background);
 }
 
+.launch-way:disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .launch-way > .pi:first-child {
   color: var(--p-primary-color);
   font-size: 1.5rem;
@@ -161,6 +177,46 @@
   flex: 1;
   flex-direction: column;
   gap: 0.2rem;
+}
+
+/* The question about a Civ V that is already open */
+.open-game-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+.open-game-dialog h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+/* Focus starts on the title only so it is read out, so it needs no ring. */
+.open-game-dialog h2:focus-visible {
+  outline: none;
+}
+
+.open-game-dialog p {
+  margin: 0 0 0.75rem;
+}
+
+.open-game-dialog .p-message {
+  margin-bottom: 0.75rem;
+}
+
+.open-game-dialog .open-game-wait {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* Its own height, so it turns around its center beside several lines. */
+.open-game-wait > .pi {
+  align-self: flex-start;
+  color: var(--vd-info);
+  line-height: inherit;
+}
+
+.open-game-dialog .p-dialog-footer {
+  flex-wrap: wrap;
 }
 
 /* Setups list */
@@ -283,6 +339,34 @@
   gap: 1.5rem;
 }
 
+/* Why the lists are still empty */
+.setup-notice {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  padding: 0.75rem var(--vd-pad);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+}
+
+.setup-notice > .pi {
+  color: var(--vd-info);
+  line-height: inherit;
+}
+
+.setup-notice > div {
+  min-width: 0;
+}
+
+.setup-notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.setup-notice .setup-more {
+  margin-top: 0.5rem;
+}
+
 .setup-editor-wide {
   padding-top: 1rem;
   border-top: 1px solid var(--p-content-border-color);
@@ -335,6 +419,11 @@
 .setup-player-own,
 .setup-player-difference {
   grid-column: 2 / -1;
+}
+
+/* Under the civilization */
+.setup-player-note {
+  grid-column: 3 / -1;
 }
 
 .setup-player-own {
@@ -398,6 +487,10 @@
     gap: 0.625rem;
   }
 
+  .setup-player > .setup-player-note {
+    grid-column: 2 / -1;
+  }
+
   /* The civilization goes under who leads it. */
   .setup-player {
     grid-template-columns: 1.25rem minmax(0, 1fr) 2.25rem 2.25rem;
@@ -407,4 +500,12 @@
     grid-column: 2;
     grid-row: 2;
   }
+}
+
+/* The notice while a game has no session yet */
+.starting-game .p-message-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }

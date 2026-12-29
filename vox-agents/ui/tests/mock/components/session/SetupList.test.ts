@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
 import SetupList from '@/components/session/SetupList.vue';
 import type { SessionConfigEntry } from '@/utils/types';
+import { gameOptions } from '../../../helpers/game-options.js';
 import { ButtonStub, ToolbarStub } from '../../../helpers/stubs.js';
+
+const { api } = vi.hoisted(() => ({ api: { getGameOptions: vi.fn(async (): Promise<unknown> => ({ state: 'building' })) } }));
+vi.mock('@/api/client', () => ({ api }));
 
 /** Build a saved setup. */
 function entry(name: string, updatedAt: string, lastPlayed?: string): SessionConfigEntry {
@@ -41,6 +45,15 @@ describe('SetupList', () => {
     const wrapper = mountList([entry('one', '2026-05-02T00:00:00Z')], { busy: true });
     expect(wrapper.get('[aria-label="Start one"]').attributes('disabled')).toBeDefined();
     expect(wrapper.get('[aria-label="Edit one"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('names a setup\'s map as the player\'s game does once that is known', async () => {
+    api.getGameOptions.mockResolvedValueOnce({ state: 'ready', options: gameOptions() });
+    const wrapper = mountList([{ ...entry('one', '2026-05-02T00:00:00Z'), game: { mapScript: 'Assets\\Maps\\Lakes.lua' } }]);
+    expect(wrapper.text()).toContain('Lakes');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Great Lakes');
+    wrapper.unmount();
   });
 
   it('shows a failed load instead of saying there are no setups', () => {

@@ -18,6 +18,7 @@ vi.mock('../../../src/agents/config/load.js', async (importOriginal) => {
 // Imports come AFTER vi.mock so the mocked module is used by SeatingStateManager.
 import { SeatingStateManager } from '../../../src/game/seating/state.js';
 import { buildSeatingMap, seatingMapsEqual } from '../../../src/game/seating/cells.js';
+import { buildSeatingManagerOptions } from '../../../src/strategist/session/seating-options.js';
 import type { ExperimentState, SeatingClaim, SeatingState, SeatingStateManagerOptions } from '../../../src/game/seating/types.js';
 
 let testCounter = 0;
@@ -533,6 +534,79 @@ describe('SeatingStateManager — no-claim outcomes', () => {
   });
 });
 
+describe('SeatingStateManager without waiting, for a player at the dashboard', () => {
+  const deadPid = 999_999, alivePid = 999_998, protectedPid = 999_997;
+
+  beforeEach(() => {
+    vi.spyOn(process, 'kill').mockImplementation(pid => {
+      if (pid === alivePid) return true;
+      throw Object.assign(new Error('no signal'), { code: pid === deadPid ? 'ESRCH' : 'EPERM' });
+    });
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  /** Hold both cells of a two-seat cycle, each by the given process, and return its manager. */
+  async function heldBy(...holders: string[]) {
+    const cfg = uniqueConfigName('held');
+    const mgr = new SeatingStateManager({
+      configName: cfg, configSlots: [0, 1], totalSeats: 2, seedCount: 1, seedSets: [undefined], randomizeSeating: true,
+    });
+    await mustClaim(mgr);
+    const state = readState(cfg);
+    holders.forEach((claimedBy, index) => {
+      const { rotation, seedIndex } = state.consumeOrder[index]!;
+      state.cells[String(rotation)] = {
+        [String(seedIndex)]: { status: 'in-progress', claimedBy, claimedAt: new Date().toISOString(), gameID: `g${index}`, failureCount: 4 },
+      };
+    });
+    if (holders.length < 2) delete state.cells[String(state.consumeOrder[1]!.rotation)];
+    writeStateFile(cfg, state);
+    return { mgr, order: state.consumeOrder, cell: (index: number) => readState(cfg).cells[String(state.consumeOrder[index]!.rotation)]!['0']! };
+  }
+
+  it.each([
+    ['live processes', `${os.hostname()}#${alivePid}`, `${os.hostname()}#${protectedPid}`],
+    ['processes on another computer', `other-computer#${deadPid}`, `other-computer#${alivePid}`],
+  ])('fails at once while %s hold every remaining cell', async (_who, ...holders) => {
+    const { mgr, cell } = await heldBy(...holders);
+    await expect(mgr.claimNextCell(false)).rejects.toThrow(/another Vox Deorum/i);
+    expect([cell(0), cell(1)]).toMatchObject([{ status: 'in-progress' }, { status: 'in-progress' }]);
+  });
+
+  it('takes over a cell that a crashed process on this computer left, without charging it', async () => {
+    const { mgr, order, cell } = await heldBy('other-computer#1', `${os.hostname()}#${deadPid}`);
+    expect(await mgr.claimNextCell(false)).toMatchObject(order[1]!);
+    expect(cell(1)).toMatchObject({ status: 'in-progress', claimedBy: `${os.hostname()}#${process.pid}`, failureCount: 4 });
+    expect(cell(0)).toMatchObject({ claimedBy: 'other-computer#1' });
+  });
+
+  it('counts no failed attempt for a game that was cancelled before its launch', async () => {
+    const { mgr, order, cell } = await heldBy(`${os.hostname()}#${deadPid}`, `${os.hostname()}#${alivePid}`);
+    const claim = await mgr.claimNextCell(false) as SeatingClaim;
+    expect(claim).toMatchObject(order[0]!);
+    await mgr.cancelClaim(claim);
+    expect(cell(0)).toEqual({ status: 'pending', gameID: 'g0', failureCount: 4 });
+    // A cell that someone else took meanwhile is theirs.
+    await mgr.cancelClaim({ ...claim, ...order[1]!, claimedAt: 'earlier' });
+    expect(cell(1)).toMatchObject({ status: 'in-progress' });
+  });
+
+  it('charges nothing for a game of a dead process that is days old', async () => {
+    const { mgr, order, cell } = await heldBy(`${os.hostname()}#${deadPid}`, `${os.hostname()}#${alivePid}`);
+    const state = readState(mgr['configName']);
+    state.cells[String(order[0]!.rotation)]!['0']!.claimedAt = '2020-01-01T00:00:00.000Z';
+    writeStateFile(mgr['configName'], state);
+    expect(await mgr.claimNextCell(false)).toMatchObject(order[0]!);
+    expect(cell(0)).toMatchObject({ status: 'in-progress', failureCount: 4 });
+  });
+
+  it('leaves the cell of a crashed game alone while another one is free', async () => {
+    const { mgr, order, cell } = await heldBy(`${os.hostname()}#${deadPid}`);
+    expect(await mgr.claimNextCell(false)).toMatchObject(order[1]!);
+    expect(cell(0)).toMatchObject({ status: 'in-progress', claimedBy: `${os.hostname()}#${deadPid}` });
+  });
+});
+
 describe('SeatingStateManager when a person plays seat 0', () => {
   it.each([
     ['every rival configured', [1, 2, 3]],
@@ -555,6 +629,35 @@ describe('SeatingStateManager when a person plays seat 0', () => {
       expect(seats).toEqual(slot === 0 ? [0, 0, 0] : [1, 2, 3]);
     }
     for (const map of maps) expect(new Set(Object.values(map)).size).toBe(configSlots.length);
+  });
+});
+
+describe('the seats a setup rotates', () => {
+  it.each([
+    ['a person and two rivals, whose game has a third', false, [1, 2], [1, 2, 3]],
+    ['three watched leaders, whose game has a fourth player', true, [0, 1, 2], [0, 1, 2, 3]],
+    ['an even count', false, [1, 2, 3], [1, 2, 3]],
+  ])('covers every rival seat of the game for %s', async (_case, autoPlay, slots, expected) => {
+    const manager = new SeatingStateManager({
+      ...buildSeatingManagerOptions({
+        name: uniqueConfigName('rounded'), type: 'strategist', autoPlay, randomizeSeating: true,
+        llmPlayers: Object.fromEntries(slots.map(slot => [slot, { strategist: 'none-strategist' }])),
+      }),
+      resetCompletedCycles: false,
+    });
+    const seatings: Array<Record<string, number>> = [];
+    for (let claim = await manager.claimNextCell(); claim; claim = await manager.claimNextCell()) {
+      seatings.push(claim.seatingMap);
+      await manager.releaseCell(claim, true);
+    }
+    for (const slot of slots) expect(seatings.map(seating => seating[String(slot)]).sort()).toEqual(expected);
+  });
+
+  it('keeps the numbering of a named experiment', () => {
+    const config = { name: 'odd', type: 'strategist' as const, autoPlay: true,
+      llmPlayers: Object.fromEntries([0, 1, 2].map(slot => [slot, { strategist: 'none-strategist' }])) };
+    expect(buildSeatingManagerOptions(config, true).totalSeats).toBe(3);
+    expect(buildSeatingManagerOptions(config).totalSeats).toBe(4);
   });
 });
 

@@ -45,6 +45,18 @@ export async function isProcessRunning(
   }
 }
 
+/** Read when a process started, which together with its PID tells it from a later process with the same PID. */
+export async function processStartTime(
+  pid: number,
+  commandRunner: CommandRunner = runCommand
+): Promise<string> {
+  const { stdout } = await commandRunner(
+    `powershell -NoProfile -Command "(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToFileTimeUtc()"`);
+  const started = stdout.trim();
+  if (!/^\d+$/.test(started)) throw new Error(`Could not read when process ${pid} started.`);
+  return started;
+}
+
 /** Kill a Windows process by PID using taskkill. */
 export async function killProcess(
   pid: number,
@@ -62,14 +74,15 @@ export async function desktopTarget(bound: number | null, connected: boolean, ru
   if (games.length !== 1) throw new Error('Could not identify one controlled Civilization V process.');
   const [image, pid] = games[0];
   // Keep the original PID across session shutdown. Never switch to another game.
-  return async () => {
+  // `cancelled` is asked last, right before the game is told to close.
+  return async (waitMs = 5000, cancelled?: () => boolean) => {
     const stillRunning = async () => {
       const result = await run(`tasklist /FI "PID eq ${pid}" /FO CSV`);
       return parseTasklistCsv(result.stdout).some(row => row[1] === pid && row[0] === image);
     };
-    if (!await stillRunning()) return;
+    if (!await stillRunning() || cancelled?.()) return;
     await run(`taskkill /PID ${pid} /FI "IMAGENAME eq ${image}"`);
-    for (let attempt = 0; attempt < 10; attempt++) {
+    for (let attempt = 0; attempt < waitMs / 500; attempt++) {
       if (!await stillRunning()) return;
       await new Promise(resolve => setTimeout(resolve, 500));
     }

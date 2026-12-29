@@ -105,7 +105,8 @@ export async function readSaveMods(file: string): Promise<string[]> {
 
 /** Detect game data without Vox Deorum's IPC channel or text before launching a server without IPC. */
 function checkDatabase(file: string, query: string, fix: string): void {
-  const db = new Database(file, { readonly: true });
+  // No waiting for a lock: Civ V may be writing its cache, and this can run on the dashboard's thread.
+  const db = new Database(file, { readonly: true, timeout: 0 });
   try {
     if (!db.prepare(query).get()) throw new Error(`Missing Vox Deorum data in ${file}. ${fix}`);
   } finally {
@@ -160,11 +161,14 @@ export function newGameSettings(dbPath: string, settings: ResolvedGameSettings):
       seats[`gameoption_VD_AI_${seat}_${difficulty}`] = 1;
     });
     const worldSize = id('mapSize', settings.mapSize);
+    // A size from a mod brings its own city-state count.
+    const cityStates = settings.cityStates ?? defaultCityStates(settings.mapSize) ??
+      db.prepare('SELECT DefaultMinorCivs FROM Worlds WHERE ID = ?').pluck().get(worldSize) as number;
     return {
       // A VFS-relative name, never converted at the Wine boundary.
       map_script: (settings.mapScript ?? headlessDefaults.mapScript).replaceAll('/', '\\'),
       world_size: worldSize, majors: settings.majors,
-      city_states: settings.cityStates ?? defaultCityStates(settings.mapSize),
+      city_states: cityStates,
       speed: id('speed', settings.speed ?? headlessDefaults.speed),
       era: id('era', settings.era),
       handicap: id('difficulty', settings.difficulty ?? headlessDefaults.difficulty),

@@ -6,6 +6,7 @@
  * move and the launcher can be called from any directory.
  */
 
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 /** Package or checkout root: vox-agents/{src,dist}/portable sits three levels below it. */
@@ -66,6 +67,14 @@ export const serverFiles = {
   db_dll: 'CvGameDatabase_x64.dll',
   loc_dll: 'CvLocalization_x64.dll',
 } as const;
+
+/** The gamecore in an installed VP64 folder, where the proxy beside that folder has the usual name. */
+const installedGamecore = 'CvGameCore_Expansion2_x64.dll';
+
+/** Name the server binaries of a folder, which is either a build's output or an installed VP64 folder. */
+export function serverFilesIn(folder: string): Record<keyof typeof serverFiles, string> {
+  return existsSync(join(folder, installedGamecore)) ? { ...serverFiles, dll: installedGamecore } : serverFiles;
+}
 
 /** Strategy tables MCP reads from mcp-server/docs/strategies (and Vox Agents reads event-categories.json). */
 export const strategyFiles = [

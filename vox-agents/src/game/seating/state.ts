@@ -44,7 +44,9 @@
  * State lives in `<CONFIGS_DIR>/<configName>.seating.json`. Multiple processes
  * pointed at the same shared `CONFIGS_DIR` cooperate via an exclusive-create
  * lock file (`*.seating.json.lock`). All read-modify-write is atomic under the
- * lock. Stale-lock recovery and stale-claim reclaim handle dead processes.
+ * lock. Stale-lock recovery and stale-claim reclaim handle dead processes. A
+ * caller that does not wait also takes over what a dead process on this computer
+ * left behind (see {@link SeatingStateManager.claimNextCell}).
  *
  * # Named experiments
  *
@@ -126,6 +128,27 @@ const SEATING_WAIT_RETRY_MS = 60_000;
 /** Identifier embedded in `claimedBy` so we can distinguish our own crashes from others'. */
 function runnerId(): string {
   return `${os.hostname()}#${process.pid}`;
+}
+
+/**
+ * Whether a claim belongs to a process on this computer that no longer exists, such as a Vox Deorum
+ * that crashed. A reused process number counts as alive, so that claim is only kept longer.
+ */
+function isAbandoned({ status, claimedBy }: CellEntry): boolean {
+  const thisHost = `${os.hostname()}#`;
+  if (status !== 'in-progress' || !claimedBy?.startsWith(thisHost)) return false;
+  try {
+    process.kill(Number(claimedBy.slice(thisHost.length)), 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ESRCH';
+  }
+}
+
+/** Return a claimed cell to `pending` with its other fields unchanged. */
+function freeCell(state: SeatingState, { rotation, seedIndex }: SeatingCycleCell, cell: CellEntry): void {
+  const { claimedAt: _claimedAt, claimedBy: _claimedBy, ...rest } = cell;
+  setCell(state, rotation, seedIndex, { ...rest, status: 'pending' });
 }
 
 /** Ensure a folder name selects a single directory within its parent. */
@@ -347,13 +370,21 @@ export class SeatingStateManager {
    * The wait short-circuits when `processManager.isShuttingDown` flips, in
    * which case we also return `null` so the caller exits cleanly.
    *
+   * With `wait` false, a player is at the dashboard and must not wait for days.
+   * Instead of sleeping, cells left by a dead process on this computer go back
+   * to `pending` and one is claimed. They come last, so a crashed game keeps its
+   * cell while others are free, and they cost no failure: the player starts each
+   * game, and a spent budget would close the setup to them for good. Loading the
+   * crashed game's save still re-owns its cell through {@link claimMatchingCell}.
+   *
    * In a named experiment the claim is a numbered place instead (see
    * {@link claimPlace}), and `null` means no place is free to start right now.
    *
    * @returns A {@link SeatingClaim} carrying everything the session needs to
    *   start the game, or `null` if the cycle is finished / we're shutting down.
+   * @throws if `wait` is false and live peers hold every remaining cell.
    */
-  async claimNextCell(): Promise<SeatingClaim | null> {
+  async claimNextCell(wait = true): Promise<SeatingClaim | null> {
     if (this.experiment) return processManager.isShuttingDown ? null : this.claimPlace();
     if (this.trivial) {
       // No persistent state in trivial mode — every call returns the same
@@ -375,6 +406,12 @@ export class SeatingStateManager {
           seatingSeed: this.seatingSeed,
         });
         const now = Date.now();
+        if (!wait) {
+          // Free a dead process's cells before one could be taken over as stale, which counts as a failure.
+          const next = pickCell(state, ourId, now);
+          const cell = next && getCell(state, next.rotation, next.seedIndex);
+          if (!cell || (cell.status === 'in-progress' && cell.claimedBy !== ourId)) this.releaseAbandoned(state);
+        }
         const selected = this.selectClaimable(state, ourId, now);
 
         if (!selected) {
@@ -420,6 +457,7 @@ export class SeatingStateManager {
         return null;
       }
       // outcome.kind === 'wait'
+      if (!wait) throw new Error('Another Vox Deorum is playing the remaining games of this setup. Start it again when one of them ends.');
       if (!loggedWait) {
         logger.info(
           `No claimable seating cell for "${this.configName}" yet (peers active); ` +
@@ -616,6 +654,19 @@ export class SeatingStateManager {
         `Released cell rotation=${claim.rotation} seedIndex=${claim.seedIndex} for "${this.configName}" ` +
         `as ${newStatus} (failureCount=${newFailureCount}/${this.maxCellFailures})`
       );
+    });
+  }
+
+  /** Give back a claim whose game was never launched, without counting a failed attempt. */
+  async cancelClaim(claim: SeatingClaim): Promise<void> {
+    if (this.experiment || this.trivial) return;
+    return withLock(this.lockPath, runnerId(), this.configName, () => {
+      const state = readStateUnlocked(this.statePath);
+      if (!state) return;
+      const cell = getCell(state, claim.rotation, claim.seedIndex);
+      if (cell.status !== 'in-progress' || cell.claimedAt !== claim.claimedAt) return;
+      freeCell(state, claim, cell);
+      writeStateUnlocked(this.statePath, state);
     });
   }
 
@@ -1013,6 +1064,19 @@ export class SeatingStateManager {
   private withExperimentLock<T>(fn: () => T): Promise<T> {
     fs.mkdirSync(this.experiment!.dir, { recursive: true });
     return withLock(this.lockPath, this.workerId, this.label, fn);
+  }
+
+  /** Return cells left by a dead process on this computer to `pending`, uncharged. */
+  private releaseAbandoned(state: SeatingState): void {
+    for (const { rotation, seedIndex } of state.consumeOrder) {
+      const cell = getCell(state, rotation, seedIndex);
+      if (!isAbandoned(cell)) continue;
+      logger.warn(
+        `Taking back seating cell rotation=${rotation} seedIndex=${seedIndex} for "${this.configName}": ` +
+        `${cell.claimedBy} no longer runs`
+      );
+      freeCell(state, { rotation, seedIndex }, cell);
+    }
   }
 
   /**
