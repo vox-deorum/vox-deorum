@@ -223,8 +223,10 @@ describe('Bridge HTTP startup lifecycle', () => {
 
         await fetch(`${published.origin}/external/pause`, { method: 'POST' });
         const paused = await (await fetch(`${published.origin}/external/paused-players`)).json();
-        expect(paused.result.isGamePaused).toBe(true);
-        expect(mutex).toMatchObject({ name: mutexName, held: true });
+        // Only a Windows bridge can acquire the game's manual pause mutex.
+        const supportsPause = process.platform === 'win32';
+        expect(paused.result.isGamePaused).toBe(supportsPause);
+        expect(mutex).toEqual({ name: supportsPause ? mutexName : '', held: supportsPause });
 
         await fetch(`${published.origin}/external/resume`, { method: 'POST' });
         const resumed = await (await fetch(`${published.origin}/external/paused-players`)).json();
@@ -232,7 +234,7 @@ describe('Bridge HTTP startup lifecycle', () => {
         expect(mutex.held).toBe(false);
 
         await fetch(`${published.origin}/external/pause`, { method: 'POST' });
-        expect(mutex.held).toBe(true);
+        expect(mutex.held).toBe(supportsPause);
         const shutdown = await fetch(shutdownUrl, { method: 'POST' });
         expect(shutdown.status).toBe(202);
         await vi.waitFor(() => expect(mutex.held).toBe(false));

@@ -112,7 +112,7 @@ function holdVictory(): { reached: Promise<void>; release: () => void } {
 }
 
 beforeEach(async () => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-store-archive-'));
+  root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'vox-store-archive-'));
   workDir = path.join(root, 'work');
   fs.mkdirSync(workDir, { recursive: true });
   // The manager reads its Lua scripts relative to the working folder.
@@ -350,7 +350,7 @@ it('includes only reported game settings in the retained victory recording', asy
   await victory(10_000_001);
   const report = victories()[0][4] as { recordingPath: string };
   expect(report).toMatchObject({ archiveSucceeded: true });
-  const settings = execFileSync('python', ['-c',
+  const settings = execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c',
     'import sys, zipfile; print(zipfile.ZipFile(sys.argv[1]).read("game-one/settings.json").decode())',
     report.recordingPath], { encoding: 'utf8' });
   expect(JSON.parse(settings)).toEqual({ mapType: 'Vox_Deorum', mapSize: 'Standard' });

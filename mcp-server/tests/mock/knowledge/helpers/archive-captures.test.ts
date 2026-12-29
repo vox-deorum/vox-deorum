@@ -84,7 +84,7 @@ describe('archiveGameData capture wiring', () => {
   let zipPath: string;
 
   beforeEach(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), 'vox-archive-captures-'));
+    root = await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()), 'vox-archive-captures-'));
     workDir = path.join(root, 'work');
     await fs.mkdir(workDir, { recursive: true });
     process.chdir(workDir);
@@ -116,7 +116,7 @@ describe('archiveGameData capture wiring', () => {
 
     expect(result).not.toBeNull();
     const member = `${gameId}/${streamPath}`;
-    const stdout = execFileSync('python', ['-c', [
+    const stdout = execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', [
       'import json, sys, zipfile',
       'with zipfile.ZipFile(sys.argv[1]) as z:',
       '    stream = z.getinfo(sys.argv[2])',

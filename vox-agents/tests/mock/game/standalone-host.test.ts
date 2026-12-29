@@ -28,11 +28,15 @@ vi.mock('../../../src/gamedata/store.js', async importOriginal => ({
   ...await importOriginal<typeof import('../../../src/gamedata/store.js')>(),
   ensureGameData: vi.fn(),
 }));
-// Keep the hosts' game data snapshots out of the repository's temp folder.
+// Exercise the desktop host on every OS. standalone-host-wine.test.ts covers the portable host.
 vi.mock('../../../src/portable/layout.js', async importOriginal => {
   const layout = await importOriginal<typeof import('../../../src/portable/layout.js')>();
   const { tmpdir: temp } = await import('node:os');
-  return { ...layout, portableLayout: (root?: string) => ({ ...layout.portableLayout(root), runs: join(temp(), 'vd-host-test-runs') }) };
+  return {
+    ...layout,
+    isPortable: () => false,
+    portableLayout: (root?: string) => ({ ...layout.portableLayout(root), runs: join(temp(), `vd-host-test-runs-${process.pid}`) }),
+  };
 });
 
 const communityPatch = 'd1b6328c-ff44-4b0d-aad7-c657f83610cd';
@@ -501,17 +505,28 @@ describe('StandaloneHost', () => {
     expect(existsSync(join(portableLayout().runs, host.prefix))).toBe(false);
   });
 
-  it('removes the snapshot only after a reader such as MCP closes it', async () => {
+  it('cleans up the snapshot without interrupting an open MCP reader', async () => {
     await host.startGame('StartGame.lua');
     const dir = join(portableLayout().runs, host.prefix);
     const reader = new Database(join(dir, 'Civ5DebugDatabase.db'), { readonly: true });
     reader.prepare('SELECT count(*) FROM Units').get();
     let closed = false;
     const closing = host.close(async () => child.emit('close', 0)).then(() => { closed = true; });
-    await new Promise(resolve => globalThis.setTimeout(resolve, 300));
-    expect(closed).toBe(false);
-    expect(existsSync(join(dir, 'Civ5DebugDatabase.db'))).toBe(true);
-    reader.close();
+    try {
+      if (process.platform === 'win32') {
+        // Windows holds the file until the reader closes it, so cleanup must retry.
+        await new Promise(resolve => globalThis.setTimeout(resolve, 300));
+        expect(closed).toBe(false);
+        expect(existsSync(join(dir, 'Civ5DebugDatabase.db'))).toBe(true);
+      } else {
+        // Unix unlinks the file while the reader still has a valid handle.
+        await closing;
+        expect(existsSync(dir)).toBe(false);
+        expect(reader.prepare('SELECT count(*) FROM Units').pluck().get()).toBe(0);
+      }
+    } finally {
+      reader.close();
+    }
     await closing;
     expect(existsSync(dir)).toBe(false);
   });

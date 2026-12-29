@@ -70,7 +70,7 @@ function archive(options: { guardTimeoutMs?: number } = {}) {
 const exists = (file: string) => fs.existsSync(file);
 
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'vox-archive-cleanup-'));
+  root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'vox-archive-cleanup-'));
   workDir = path.join(root, 'work');
   fs.mkdirSync(workDir, { recursive: true });
   process.chdir(workDir);

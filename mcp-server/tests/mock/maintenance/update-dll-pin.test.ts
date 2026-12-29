@@ -17,10 +17,13 @@ const tag = `vd-x64-${commit}`;
 const sha256 = 'a'.repeat(64);
 const serverSha256 = 'd'.repeat(64);
 const compositorSha256 = 'e'.repeat(64);
+const bundleSha256 = 'f'.repeat(64);
+const expectedPin = { commit, sha256, serverSha256, compositorSha256, bundleSha256 };
+const bundle = { name: 'VD64-desktop.zip', size: 400, digest: `sha256:${bundleSha256}` };
 const compositor = { name: 'shell_composite.dll', size: 300, digest: `sha256:${compositorSha256}` };
 const asset = { name: 'CvGameCore_Expansion2.dll', size: 100, digest: `sha256:${sha256}` };
 const server = { name: 'VP64Server.exe', size: 200, digest: `sha256:${serverSha256}` };
-const release = { tag_name: tag, target_commitish: commit, assets: [asset, server, compositor] };
+const release = { tag_name: tag, target_commitish: commit, assets: [asset, server, compositor, bundle] };
 const oldPin = JSON.stringify({ commit: '9'.repeat(40), sha256: 'b'.repeat(64) });
 let root: string;
 let pin: string;
@@ -53,19 +56,22 @@ afterEach(async () => {
 
 describe('updateDllPin', () => {
   it('pins all release digests and detects an unchanged pin', async () => {
-    expect(updateDllPin(root)).toMatchObject({ tag, changed: true, sha256, serverSha256, compositorSha256 });
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
+    expect(updateDllPin(root)).toMatchObject({ tag, changed: true, ...expectedPin });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(expectedPin);
     expect(updateDllPin(root).changed).toBe(false);
 
-    await writeFile(pin, JSON.stringify({ commit: '8'.repeat(40), sha256, serverSha256, compositorSha256 }));
+    await writeFile(pin, JSON.stringify({ ...expectedPin, commit: '8'.repeat(40) }));
     expect(updateDllPin(root).changed).toBe(true);
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(expectedPin);
   });
 
-  it('adds the server and compositor digests to a matching pin that only has the DLL', async () => {
-    await writeFile(pin, JSON.stringify({ commit, sha256 }));
+  it.each([
+    { commit, sha256 },
+    { commit, sha256, serverSha256, compositorSha256 },
+  ])('adds missing digests to an older matching pin %#', async previous => {
+    await writeFile(pin, JSON.stringify(previous));
     expect(updateDllPin(root).changed).toBe(true);
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(expectedPin);
   });
 
   const invalidBinaries = release.assets.flatMap(broken => {
@@ -113,21 +119,20 @@ describe('updateDllPin', () => {
     const assets = release.assets.map(item => item === file ? { ...item, digest: `sha256:${'c'.repeat(64)}` } : item);
     candidate = { ...release, assets };
     expect(() => updateDllPin(root)).toThrow();
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual({ commit, sha256, serverSha256, compositorSha256 });
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(expectedPin);
   });
 
   it('pins a local build only when all published digests match it', async () => {
-    const built = { commit, sha256, serverSha256, compositorSha256 };
-    for (const field of ['sha256', 'serverSha256', 'compositorSha256']) {
-      expect(() => updateDllPin(root, false, { ...built, [field]: 'c'.repeat(64) })).toThrow();
+    for (const field of ['sha256', 'serverSha256', 'compositorSha256', 'bundleSha256']) {
+      expect(() => updateDllPin(root, false, { ...expectedPin, [field]: 'c'.repeat(64) })).toThrow();
     }
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
-    updateDllPin(root, false, built);
-    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(built);
+    updateDllPin(root, false, expectedPin);
+    expect(JSON.parse(await readFile(pin, 'utf8'))).toEqual(expectedPin);
   });
 
   it('reports all digests and leaves the pin untouched on dry runs', async () => {
-    expect(updateDllPin(root, true)).toMatchObject({ changed: true, sha256, serverSha256, compositorSha256 });
+    expect(updateDllPin(root, true)).toMatchObject({ changed: true, ...expectedPin });
     expect(await readFile(pin, 'utf8')).toBe(oldPin);
   });
 });

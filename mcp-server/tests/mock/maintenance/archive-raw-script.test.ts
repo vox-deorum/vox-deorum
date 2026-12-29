@@ -28,7 +28,7 @@ function runArchive(source: string, output: string, settings?: Record<string, st
 
 /** Read every entry of a ZIP package with one Python launch, keeping duplicates: name, UTF-8 text and stored flag. */
 async function readZip(archive: string): Promise<{ name: string; text: string; stored: boolean }[]> {
-  const { stdout } = await execFileAsync('python', ['-c',
+  const { stdout } = await execFileAsync(process.platform === 'win32' ? 'python' : 'python3', ['-c',
     'import json, sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); print(json.dumps(['
     + '{"name": i.filename, "text": z.read(i).decode("utf-8"), "stored": i.compress_type == zipfile.ZIP_STORED}'
     + ' for i in z.infolist()]))', archive]);

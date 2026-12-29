@@ -18,9 +18,8 @@ import { sections, type SectionKey } from '../../../src/knowledge/sections.js';
 import { renderStrategistReports } from '../../../src/strategist/strategy-parameters.js';
 import { splitEntries } from '../../../src/knowledge/records.js';
 import { cacheBreakpoint, countCacheBreakpoints, hasCacheBreakpoint } from '../../../src/agents/models/cache-breakpoint.js';
-import type { StrategistParameters } from '../../../src/strategist/strategy-parameters.js';
-import { createFakeVoxContext, type FakeVoxContext } from '../../helpers/fake-vox-context.js';
-import { makeFixtureGameState, makeFixtureParameters } from '../../fixtures/game-state/index.js';
+import type { GameState, StrategistParameters } from '../../../src/strategist/strategy-parameters.js';
+import { createFakeVoxContext, makeStrategistParameters, type FakeVoxContext } from '../../helpers/fake-vox-context.js';
 import { enableFileMode, openTempRecords, recordableState, recordParameters, type TempRecords } from '../knowledge/directions-fixtures.js';
 
 // Replace episode retrieval with a canned result; formatting stays the real implementation.
@@ -83,14 +82,37 @@ function withoutDirections(messages: ModelMessage[], directions: string): ModelM
   return messages.filter((m) => m.content !== directions);
 }
 
+/** Give Rome a neighbor, a flavor choice and two turns of ordinary events. */
+function makeFixtureGameState(): GameState {
+  return {
+    ...recordableState(100),
+    players: {
+      '0': { Civilization: 'Rome', Leader: 'Caesar', IsMajor: true },
+      '1': { Civilization: 'Greece', Leader: 'Alexander', IsMajor: true },
+    },
+    cities: {
+      Rome: { Roma: { Population: 5 } },
+      Greece: { Athens: { Population: 4 } },
+      _markdownConfig: { configs: [{ format: 'Player: {key}' }, { format: '{key}' }] },
+    },
+    options: {
+      Options: { GrandStrategies: ['Conquest'], Flavors: { Military: { Defense: 'Defend cities' } } },
+      Strategy: { GrandStrategy: 'Conquest', Flavors: { Military: { Defense: 50 } } },
+    },
+    events: { '99': [{ Type: 'UnitMoved' }], '100': [{ Type: 'TileRevealed' }] },
+  } as unknown as GameState;
+}
+
 /** Fresh fixture parameters for one builder call. */
 function freshParameters(): StrategistParameters {
-  return makeFixtureParameters();
+  const state = makeFixtureGameState();
+  // Both prompt modes name the previous decision when the strategist skipped a turn.
+  return makeStrategistParameters({ playerID: 0, turn: state.turn, lastDecisionTurn: 98, gameStates: { [state.turn]: state } });
 }
 
 /** Fixture parameters with the combined briefing pre-filled, so no briefer is called. */
 function briefedParameters(): StrategistParameters {
-  const parameters = makeFixtureParameters();
+  const parameters = freshParameters();
   parameters.gameStates[parameters.turn].reports['briefing'] = 'Combined briefing: the island empire grows, the peace holds.';
   return parameters;
 }

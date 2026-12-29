@@ -77,10 +77,11 @@ export function serviceEnvironment(root: string, port: number, id: string): Node
 }
 
 /**
- * Socket name that locks one folder: an abstract Unix socket on Linux (a named pipe on
- * Windows, for tests). The OS frees it when the launcher dies, so no stale lock is left.
+ * Linux releases the abstract socket when the launcher dies. Tests use a named pipe
+ * on Windows and a socket in the temporary package folder on macOS.
  */
 export function lockAddress(root: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'darwin') return resolve(root, '.launcher.sock');
   const id = createHash('sha256').update(resolve(root)).digest('hex').slice(0, 16);
   return platform === 'win32' ? `\\\\.\\pipe\\vox-deorum-launcher-${id}` : `\0vox-deorum-launcher-${id}`;
 }

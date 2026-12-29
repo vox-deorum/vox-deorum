@@ -11,6 +11,7 @@
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import net from 'node:net';
+import ipc from 'node-ipc';
 import { EventPipe, eventPipe } from '../../../src/services/event-pipe.js';
 import { dllConnector } from '../../../src/services/dll-connector.js';
 import '../../../src/routes/events.js';
@@ -289,10 +290,14 @@ describe('EventPipe', () => {
       occupied.listen(pipePath(config.eventpipe.name), resolve);
     });
 
+    // Keep node-ipc from unlinking the occupied Unix socket before it tries to bind.
+    const unlink = ipc.config.unlink;
     try {
+      ipc.config.unlink = false;
       pipe = new EventPipe();
       await expect(pipe.start()).rejects.toBeInstanceOf(Error);
     } finally {
+      ipc.config.unlink = unlink;
       await new Promise<void>(resolve => occupied.close(() => resolve()));
     }
   });

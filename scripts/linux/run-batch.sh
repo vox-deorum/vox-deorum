@@ -28,7 +28,6 @@ config_path=''
 config_name=''
 image=''
 recordings=''
-providers=()
 args=()
 named=0
 if [[ $1 == --* ]]; then
@@ -43,9 +42,6 @@ if [[ $1 == --* ]]; then
       --recordings) [[ $# -ge 2 && -n $2 ]] || { usage; exit 2; }; recordings=$2; shift 2 ;;
       *) usage; exit 2 ;;
     esac
-  done
-  for setting in "${provider_settings[@]}"; do
-    if [[ -n ${!setting:-} ]]; then providers+=("$setting"); fi
   done
   if [[ -z $config || ! -f $config || ! -r $config ]]; then
     echo "Named runs require a readable --config file: ${config:-missing}" >&2
@@ -101,12 +97,8 @@ check_recordings() {
 }
 
 # Named workers publish recordings straight into this folder when the caller gives one.
-mounts=()
-binds=()
 if [[ -n $recordings ]]; then
   check_recordings
-  mounts=(-v "$recordings:/recordings")
-  binds=(--bind "$recordings:/recordings")
   args+=(--recordings /recordings)
 fi
 
@@ -114,17 +106,19 @@ mkdir -p results
 if [[ $runtime == docker ]]; then
   if [[ $named == 1 ]]; then
     # A nonempty API key or compatible URL means a seat may call its model provider, so the worker goes online.
-    network=(--network none)
-    forward=()
-    for setting in "${providers[@]}"; do
-      forward+=(-e "$setting")
-      if [[ $setting == *_API_KEY || $setting == OPENAI_COMPATIBLE_URL ]]; then network=(); fi
+    online=0
+    options=(-e "VD_CONFIG_NAME=$config_name")
+    for setting in "${provider_settings[@]}"; do
+      if [[ -z ${!setting:-} ]]; then continue; fi
+      options+=(-e "$setting")
+      if [[ $setting == *_API_KEY || $setting == OPENAI_COMPATIBLE_URL ]]; then online=1; fi
     done
+    if [[ $online == 0 ]]; then options+=(--network none); fi
+    if [[ -n $recordings ]]; then options+=(-v "$recordings:/recordings"); fi
     # Stay attached so a stop signal reaches the container and the launcher exits only after it does.
-    exec docker run --rm --init "${network[@]}" --stop-timeout 60 \
-      --user "$(id -u):$(id -g)" -v "$PWD/results:/results" "${mounts[@]}" \
-      -v "$config_path:/opt/vd-config.json:ro" \
-      -e "VD_CONFIG_NAME=$config_name" "${forward[@]}" \
+    exec docker run --rm --init --stop-timeout 60 \
+      --user "$(id -u):$(id -g)" -v "$PWD/results:/results" \
+      -v "$config_path:/opt/vd-config.json:ro" "${options[@]}" \
       "${image:-vd-auto:local}" "${args[@]}"
   fi
   exec docker run --rm --init --network none --stop-timeout 60 \
@@ -140,13 +134,17 @@ if [[ $named == 1 ]]; then
   # --cleanenv still passes APPTAINERENV_ and legacy SINGULARITYENV_ variables, without the values appearing in the
   # arguments. Any set for other work are dropped, so the worker receives only the listed nonempty settings.
   for setting in ${!APPTAINERENV_@} ${!SINGULARITYENV_@}; do unset "$setting"; done
-  for setting in "${providers[@]}"; do export "APPTAINERENV_$setting=${!setting}"; done
+  for setting in "${provider_settings[@]}"; do
+    if [[ -n ${!setting:-} ]]; then export "APPTAINERENV_$setting=${!setting}"; fi
+  done
+  binds=(--bind "$PWD/results:/results")
+  if [[ -n $recordings ]]; then binds+=(--bind "$recordings:/recordings"); fi
   # A stop signal to the process group also reaches apptainer. Bash runs these traps after apptainer exits, and the
   # EXIT trap then removes the scratch before the launcher ends.
   trap 'exit 143' TERM
   trap 'exit 130' INT
   apptainer run --containall --cleanenv --workdir "$scratch" \
-    --bind "$PWD/results:/results" "${binds[@]}" \
+    "${binds[@]}" \
     --bind "$config_path:/opt/vd-config.json:ro" \
     --env "VD_CONFIG_NAME=$config_name" \
     "${image:-vd-auto.sif}" "${args[@]}"
