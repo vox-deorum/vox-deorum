@@ -12,20 +12,17 @@ Findings come from reading code. None has been reproduced in a game. The one exc
 
 | Section | Responsible | Findings | Still undecided |
 | --- | --- | --- | --- |
-| [1](#1-caused-by-this-merge) | This merge | 7 (4 fixed) | 1 |
-| [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 10 |
+| [1](#1-caused-by-this-merge) | This merge | 7 (4 fixed) | 0 |
+| [2](#2-vds-own-code-and-packaging) | VD's own code and packaging | 12 | 7 |
 | [3a](#3a-new-in-this-pull) | VP64, new in this pull | 14 | 13 |
 | [3b](#3b-older-vp64-code) | VP64, older code | 8 | 8 |
 | [4](#4-vox-populi-vp32) | Vox Populi itself (VP32) | 6 | 5 |
 
 The decisions that matter most to VD:
 
-1. **D1:** VD's installer leaves out nine Lua fixes that VP64 players get, including one for a crash.
-2. **D3:** new game recordings do not say which Vox Populi version they were played on.
-3. **V1:** a tie between two cities at the same distance goes to the wrong owner, which can change the AI's tactical zones along borders.
-4. **D4:** one preset in the new options screen turns on the save option you chose to leave off.
-5. **O2:** a timing bug in VP64's unit drawing could crash the desktop game. It should be very rare, but it is the most serious VP64 finding to report.
-6. **V2 and V3:** the linked unit bugs belong to Vox Populi and are small to fix there.
+1. **V1:** a tie between two cities at the same distance goes to the wrong owner, which can change the AI's tactical zones along borders.
+2. **O2:** a timing bug in VP64's unit drawing could crash the desktop game. It should be very rare, but it is the most serious VP64 finding to report.
+3. **V2 and V3:** the linked unit bugs belong to Vox Populi and are small to fix there.
 
 ## 1. Caused by this merge
 
@@ -39,7 +36,7 @@ VP64's change was fine in VP64 but broke something in VD, or the first merge res
 | M4 | VP64's new save marker constant might not link in every build | Developers | Fixed | Done |
 | M5 | One new VP64 test looked at a fixed place in the save, which is different in VD | Developers | Fixed | Done |
 | M6 | City connections can be out of date for part of one turn after a save goes new build, old build, new build | Almost nobody | Not changed | **Leave as is** |
-| M7 | Asking for the best settlement sites can be much slower while the game is paused | Paused headless games and open leader screens with an LLM player | Not changed, not measured | Open |
+| M7 | Asking for the best settlement sites outside a game update is slower | Nobody today; VD no longer asks at such a moment | Not changed | **Leave as is** |
 
 ### M1. New saves crashing an older VD build
 
@@ -62,19 +59,19 @@ VD builds released before this merge do not remove it. If one opens a new save w
 - **M4.** VP64's `6a3396c63` declares the `-1` from M1 as a constant inside the class and passes it by reference, which can need a separate definition that VP64 does not have. VD keeps VP64's `-1` entry in `m_plotIdsToConnect` and makes the constant, `SAVED_AS_COUNTED` in `gamecore/CvCityConnections.h`, an enum value. That needs no definition.
 - **M5.** `64bit/server/tests/tools/test_save_continuable.py` now works out the position from the save header.
 - **M6.** An old VD build keeps the note from M1 without understanding it. The new build can then trust an old list until that player's next turn starts. This also needs an old build to open a newer save, so the M1 decision covers it.
-- **M7.** An LLM player's summary asks for its five best settlement sites (`GetBestSettlementInfo`, called by `mcp-server/lua/get-player-summary.lua`). VD used to score the whole map once and keep the scores for the turn. Since VP64's `537cd7daa`, only a game update may keep them. Any other caller goes through `getPlotFoundValueNoStore` (`gamecore/CvPlayer.cpp:52097`), which scans the whole map again for **each** candidate site.
-  - **When:** only if the scores are not yet filled for that player this turn, and the request is answered outside a game update. That happens in a paused headless game (`PollConnection`) and while a leader screen is open (`ProcessConnectionMessages`). Requests answered during normal play are not affected.
-  - **Upside:** VP64's change also stops such a request from influencing the AI's own scores, so it should stay.
-  - **Suggested:** time one paused request on a huge map first. If it is slow, prepare the map scan once per request and reuse it for all candidates. This is a small fix in VD.
+- **M7.** VD's `GetBestSettlementInfo` lists a player's best settlement sites. VD used to score the whole map once and keep the scores for the turn, whoever asked. Since VP64's `537cd7daa`, only a game update may fill them. Any other caller goes through `getPlotFoundValueNoStore` (`gamecore/CvPlayer.cpp:52097`), which scans the whole map again for **each** candidate site.
+  - **Why nobody notices:** its only caller is `mcp-server/lua/get-player-summary.lua`, which VD runs when a turn ends. That is inside a game update, so the scores are still kept. The separate live request, `getPlayerSummaries`, is now called only by tests.
+  - **When it would matter:** if a new feature asks for settlement sites while a headless game is paused or a leader screen is open.
+  - **Decision (2026-12-29):** leave. VP64's change also stops such a request from influencing the AI's own scores, so it is worth keeping. If a feature needs a live request later, scan the map once per request.
 
 ## 2. VD's own code and packaging
 
 | ID | Finding | Who notices | Origin | Fix size | Suggested | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | VD installs Lua files without nine of VP64's fixes | Desktop players and observers | `3243ec579e`, and `6570c11e` in the VD repository, John Chen, 2026-12-17 | Small to medium | Fix in VD | Open |
+| D1 | VD installs Lua files without nine of VP64's fixes | Desktop players and observers | `3243ec579e`, and `6570c11e` in the VD repository, John Chen, 2026-12-17 | Small to medium | Fix in VP32 | **Backlog** |
 | D2 | GitHub release builds call themselves `No-Tag` | Developers reading crash reports | `3243ec579e`, John Chen, 2026-12-17 | One line | Fix in VD | **Fixed**, to be confirmed by the next GitHub build |
-| D3 | Recordings give the Vox Populi version as "unknown" | Anyone preparing training data | `10210f5ed`, John Chen, 2026-12-17 | Small | Fix in VD | Open |
-| D4 | "Vern's Recommended" turns on block save writing | Desktop players who confirm it | VP64 `4b2f6ce03`; VD's choice differs | One word and a test | Fix in VD, or leave until the save checks pass | Open |
+| D3 | Recordings give the Vox Populi version as "unknown" | Anyone preparing training data | `10210f5ed`, John Chen, 2026-12-17 | Small | Fix in VD | **Fixed**, to be confirmed by a new recording |
+| D4 | "Vern's Recommended" turns on block save writing | Desktop players who confirm it | VP64 `4b2f6ce03`; VD's choice differs | One word and a test | Leave | **Leave as is** |
 | D5 | VD's PR #127 is no longer needed | VP64 maintainers | `89265c914`, John Chen, 2026-12-28 | None | Close the PR | Open |
 | D6 | VP64's hand-started x64 workflow fails in VD | A developer who starts it | VP64 `6d71d3d60` with VD `813dc3340b` | Tiny | Fix in VD (delete it) | Open |
 | D7 | The frame probe instructions name the wrong proxy | Developers measuring slow frames | `7dab5d924`, John Chen, 2026-12-28 | One sentence | Fix in VD | Open |
@@ -85,6 +82,8 @@ VD builds released before this merge do not remove it. If one opens a new save w
 | D12 | A finished game loaded while paused does not report its end | Headless runs that load a renamed victory save | `e1cab1cb0`, John Chen, 2026-12-17 | Small | Leave | Open |
 
 ### D1. VP64's own Lua fixes missing from VD
+
+**Decision (2026-12-29):** backlog. Fix Vox Populi's own files properly and review each change, instead of copying VP64's packaging step. See the [backlog entry](README.md#vox-populi-lua-fixes-backlog). Until then VD ships without these fixes.
 
 **Background.** Much of the interface is written in Lua files that belong to Vox Populi, including its copy of the Enhanced User Interface (**EUI**). VP64 is installed on top of a normal Vox Populi, and its Windows installer then edits seven of the installed Lua and text files. The edits are listed in `64bit/tools/installer/vp_own_fixes.py`. The files stored in VP64's Git repository stay unedited.
 
@@ -114,12 +113,7 @@ These are all seven files. Nine fixes are missing. A tenth, `eui-courthouse` (yo
 
 VP64's installer also adds the map generation speedup from the open Vox Populi PR #13759 to `MapmakerUtilities.lua`. VD's package leaves that out too. It affects speed only.
 
-**What porting involves.** There are two ways:
-
-1. **Apply the edits while packaging (suggested).** After `copy_assets` copies the files, make the same text replacements from `vp_own_fixes.py`. Each missing edit matches VD's file exactly once today. `CityView.lua` has VD changes, so VP64's whole-file checksum will not match there. Match the edited text instead. Future VP64 fixes then arrive with each pull. Add a test to `test_build_vd.py` that fails when an edit no longer matches.
-2. **Edit VD's copies in Git.** This is simpler to read, but every later pull has to merge seven more changed files, and new VP64 fixes must be copied by hand.
-
-**Why fix it:** this is the finding VD players are most likely to meet, and VD's observer and takeover features change seats often. If you want less, take `eui-traits-query` and the two seat fixes first.
+**What the backlog work involves.** Six of the nine can be proposed to Vox Populi as they are: the crash fix, the two seat fixes and the three speed fixes. Once merged there, they are in the Git files, so VP64 and VD both get them. The three `highlight-bonuses` edits suit only the 64-bit game, because the option can crash the 32-bit one. They need a separate decision.
 
 ### D2. Release builds named No-Tag
 
@@ -129,17 +123,17 @@ The fix fetches the full history. It is untested until the workflow runs on GitH
 
 ### D3. Recordings without a rules version
 
-Each recording stores `rulesVersion`, the Vox Populi version it was played on. `RulesVersion` in `gamecore/VoxDeorumRL/VoxRlCapture.cpp:2433` takes it from the DLL's name, and only understands names like `Release-5.5.1` or `build-5.5.1`. VD's names are now `vd-x64-<commit>`, so it writes "unknown". The D2 fix does not help, because the new tags contain no version number.
+Each recording stores `rulesVersion`, the Vox Populi version it was played on. The recorder took it from the DLL's name and only understood names like `Release-5.5.1`. VD's names are now `vd-x64-<commit>`, so it wrote "unknown". A dataset made from recordings on 5.5.1 and a later version would have listed "unknown" for both.
 
-The simulator and the training data tools in `vox-deorum-rl` carry the value into each dataset's list of rules versions. Nothing found there rejects or filters on it. A dataset made from recordings on 5.5.1 and a later version would simply list "unknown" for both.
+**Fixed (2026-12-29):** `64bit/tools/x64-dll/build.py` reads the version from `VPSetupData.iss`, which Vox Populi updates at each release, and writes it into the DLL. `VoxRlCapture.cpp` records that value. The build stops if it finds the script but no version in it.
 
-**Suggested fix:** have the build write the Vox Populi version (5.5.1) into the DLL as its own value and record that. Update the simulator's copy of `VoxRlCapture.cpp` too. **Why:** the version cannot be added to recordings later, though the commit in the DLL name still allows a manual lookup.
+Recordings already made with a `vd-x64-*` build keep "unknown". The commit in their build name still allows a manual lookup. A 32-bit build also records "unknown".
 
 ### D4. The "Vern's Recommended" preset
 
 The new options screen has preset buttons. "Vern's Recommended" sets `SaveWriteBlocks` to 1 (`64bit/options/include/vp64_presets.h:74`). That is the new way of writing saves in blocks, about 5% faster, which you chose to leave off. It also turns on several other options that VP64 marks as experimental. The player must confirm the preset first. Block writing then starts the next time the game is started, in single player only.
 
-**Suggested fix:** use `kKeep` for this row in VD, so the preset leaves the option alone. Update the preset test with it. If the save checks in the [last section](#windows-checks-still-to-do) pass with the option on, leaving VP64's preset as it is would also be reasonable.
+**Decision (2026-12-29):** leave VP64's preset as it is. The player has to choose it, and the option is meant to write the same save files.
 
 ### D5. PR #127 on VP64
 
@@ -286,7 +280,6 @@ The merge has only been checked on a Mac, which cannot build it. See [building](
 6. **Saves in a [headless game](../../developers/testing.md#isolated-windows-headless-checks), with recording on:**
    - Load a save from the current VD release in the new build, play some turns, save, and load it again in a new process.
    - Repeat this with `SaveWriteBlocks` on if you want to keep VP64's preset (D4).
-   - Pause at the start of a turn on a huge map, request a player summary, and time it (M7).
 7. **Desktop game:** move a squad and change its arrival setting, make one deal with an LLM player, look at polar ice on a wrapping map, and open the options screen.
 
 The merge also led to corrections on the [ownership page](../../developers/civ5-dll/merge-ownership.md), which need no decision.

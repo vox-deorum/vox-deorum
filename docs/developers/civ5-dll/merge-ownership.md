@@ -21,7 +21,7 @@ In the shared files below, VD's version wins for the named part. Merge the rest 
 | Every gamecore file that reports danger changes, such as `CvUnit.cpp`, `CvPlot.cpp`, `CvCity.cpp` and `CvTeam.cpp` | Calls to `CvDangerReachCache`. |
 | `CvPlayerAI.*`, `CvGame.h` | The removal of the citadel plot scan (`GetTopCitadelPlotsCached`) and its helper `VP64IsClosestCityPlotsMapDirty`. |
 | `64bit/server/src/srv_ifaces.cpp` | Early flushing of `TacticalInference.log`. |
-| `64bit/tools/x64-dll/build.py` | The removal of the rows for the [removed packages](#renamed-and-removed-code). |
+| `64bit/tools/x64-dll/build.py` | The removal of the rows for the [removed packages](#renamed-and-removed-code), and `VOX_POPULI_VERSION`, which recordings store. It comes from `MyAppVersion` in `VPSetupData.iss`. |
 
 ## Upstream's version wins
 
