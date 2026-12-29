@@ -52,6 +52,8 @@ For a worked authoring rule, use a `short` window with `pair.involvesSelf && pai
 
 War score measures damage balance for one pair of major civilizations. The stock `war-advantage-stalls` rule instead looks for a score of at least 25 in the current phase of its `long` history and checks that each `short` span sample is within 5 points of the cutoff score. See [dated comparisons](facts.md#reading-the-past) and the [stock guards](../../../../../../vox-agents/newspaper/triggers/war.json).
 
+`war-duration-milestone` and `foreign-war-duration-milestone` mark a war at 20, 40 and 80 Standard turns. The count starts when we first see the war, so a foreign war that began before we met either side may be older. Its copy says "at least". These rules and `foreign-war-turns` need both sides on `game.world.livingMajors`, since a side that falls can leave a last summary that still lists the war. `foreign-war-turns` reports a score that passes 25 or 50 for either side since the last issue. A foreign pair's score is recorded from `pair.a`, so −55 favors `pair.b`. `foreign-coalition-war` counts a major's known major opponents and leaves out any whose master is also in the war: Brazil fighting India, the Iroquois and India's vassal Byzantium has two opponents.
+
 `postwar-army-recovery` needs continued peace between the receiver and another major, lasting at least `recent` turns and fewer than `long` turns. It requires a `MakePeace` call matching the pair and settlement date and a readable positive military strength at peace. Growth of at least 25% qualifies, with publication memory allowing one report per peace with that opponent.
 
 ## Unit reports

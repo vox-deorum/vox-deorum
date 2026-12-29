@@ -1,5 +1,231 @@
 [
   {
+    "id": "army-exceeds-supply",
+    "summary": "We have more military units than we can supply.",
+    "subject": "world",
+    "when": [
+      "self.militarySupply >= 0 && self.militaryUnits > self.militarySupply"
+    ],
+    "values": {
+      "units": "self.militaryUnits",
+      "supply": "self.militarySupply",
+      "excess": "units - supply"
+    },
+    "tier": "notable",
+    "tags": ["military", "domestic"]
+  },
+  {
+    "id": "army-nears-supply-limit",
+    "summary": "Our military units have reached 90% of the number we can supply.",
+    "subject": "world",
+    "when": [
+      "self.militarySupply > 0 && self.militaryUnits <= self.militarySupply",
+      "self.militaryUnits >= 0.9 * self.militarySupply"
+    ],
+    "values": {
+      "units": "self.militaryUnits",
+      "supply": "self.militarySupply",
+      "spare": "supply - units"
+    },
+    "tier": "routine",
+    "tags": ["military", "domestic"]
+  },
+  {
+    "id": "culture-milestone",
+    "summary": "Our culture per turn passed a milestone between 50 and 5,000.",
+    "subject": "world",
+    "when": [
+      "[50, 100, 250, 500, 1000, 2500, 5000].some(mark => crossed(self.culturePerTurn, self.before.culturePerTurn, mark))"
+    ],
+    "values": {
+      "output": "Math.round(self.culturePerTurn)",
+      "previousOutput": "Math.round(self.before.culturePerTurn)",
+      "milestone": "[50, 100, 250, 500, 1000, 2500, 5000].findLast(mark => output >= mark)"
+    },
+    "tier": "routine",
+    "repeat": "medium",
+    "tags": ["culture", "domestic"]
+  },
+  {
+    "id": "faith-milestone",
+    "summary": "Our faith per turn passed a milestone between 50 and 5,000.",
+    "subject": "world",
+    "when": [
+      "[50, 100, 250, 500, 1000, 2500, 5000].some(mark => crossed(self.faithPerTurn, self.before.faithPerTurn, mark))"
+    ],
+    "values": {
+      "output": "Math.round(self.faithPerTurn)",
+      "previousOutput": "Math.round(self.before.faithPerTurn)",
+      "milestone": "[50, 100, 250, 500, 1000, 2500, 5000].findLast(mark => output >= mark)"
+    },
+    "tier": "routine",
+    "repeat": "medium",
+    "tags": ["religion", "domestic"]
+  },
+  {
+    "id": "foreign-merchants-arrive",
+    "summary": "Incoming foreign trade routes went from none to at least one.",
+    "subject": "world",
+    "when": [
+      "self.get('incomingTradeRoutes') && self.get('before.incomingTradeRoutes')",
+      "Object.keys(self.incomingTradeRoutes).length > 0 && Object.keys(self.before.incomingTradeRoutes).length === 0"
+    ],
+    "values": {
+      "routes": "Object.keys(self.incomingTradeRoutes).length"
+    },
+    "tier": "routine",
+    "repeat": "medium",
+    "tags": ["economy", "trade"]
+  },
+  {
+    "id": "foreign-merchants-depart",
+    "summary": "Incoming foreign trade routes went from two or more to none.",
+    "subject": "world",
+    "when": [
+      "self.get('incomingTradeRoutes') && self.get('before.incomingTradeRoutes')",
+      "Object.keys(self.incomingTradeRoutes).length === 0 && Object.keys(self.before.incomingTradeRoutes).length >= 2"
+    ],
+    "values": {
+      "routes": "Object.keys(self.before.incomingTradeRoutes).length"
+    },
+    "tier": "notable",
+    "tags": ["economy", "trade"]
+  },
+  {
+    "id": "idle-trade-capacity",
+    "summary": "We have had at least one unused trade route for several turns.",
+    "subject": "world",
+    "when": [
+      "self.get('outgoingTradeRoutes.Available') > 0",
+      "held(self, day => day.get('outgoingTradeRoutes.Available') > 0, short)"
+    ],
+    "values": {
+      "idleRoutes": "self.outgoingTradeRoutes.Available",
+      "idleTurns": "short"
+    },
+    "tier": "filler",
+    "tags": ["economy", "trade"]
+  },
+  {
+    "id": "income-milestone",
+    "summary": "Our net gold per turn passed a milestone between 50 and 5,000.",
+    "subject": "world",
+    "when": [
+      "[50, 100, 250, 500, 1000, 2500, 5000].some(mark => crossed(self.goldPerTurn, self.before.goldPerTurn, mark))"
+    ],
+    "values": {
+      "output": "Math.round(self.goldPerTurn)",
+      "previousOutput": "Math.round(self.before.goldPerTurn)",
+      "milestone": "[50, 100, 250, 500, 1000, 2500, 5000].findLast(mark => output >= mark)"
+    },
+    "tier": "routine",
+    "repeat": "medium",
+    "tags": ["economy", "domestic"]
+  },
+  {
+    "id": "luxury-supply-ends",
+    "summary": "A luxury resource we had is no longer available to us.",
+    "subject": "world",
+    "when": [
+      "self.get('resources') && self.get('before.resources')",
+      "Object.keys(self.resources).filter(name => typeof self.resources[name] === 'number' && self.resources[name] <= 0 && self.before.resources.get(name) > 0).length > 0"
+    ],
+    "values": {
+      "resource": "Object.keys(self.resources).filter(name => typeof self.resources[name] === 'number' && self.resources[name] <= 0 && self.before.resources.get(name) > 0).join(' and ')",
+      "resourceEntry": "self.resources.knows(resource) ? resource : null"
+    },
+    "tier": "routine",
+    "repeat": 1,
+    "tags": ["economy", "domestic"]
+  },
+  {
+    "id": "national-output-slumps",
+    "summary": "Our science or combined city production fell by at least a quarter from 50 or more per turn.",
+    "subject": "world",
+    "window": "short",
+    "when": [
+      "self.knows('before')",
+      "[{ product: 'science', now: self.get('sciencePerTurn'), before: self.get('before.sciencePerTurn') }, { product: 'production', now: self.cities.every(city => city.knows('productionPerTurn')) ? self.cities.reduce((sum, city) => sum + city.productionPerTurn, 0) : undefined, before: self.cities.length === self.get('cityCount') && self.cities.filter(city => city.get('before.owner.self') === true).length === self.get('before.cityCount') ? self.cities.filter(city => city.get('before.owner.self') === true).reduce((sum, city) => sum + city.get('before.productionPerTurn'), 0) : undefined }].filter(line => line.before >= 50 && line.now <= (1 - minority) * line.before).sort((a, b) => a.now / a.before - b.now / b.before).length > 0"
+    ],
+    "values": {
+      "product": "[{ product: 'science', now: self.get('sciencePerTurn'), before: self.get('before.sciencePerTurn') }, { product: 'production', now: self.cities.every(city => city.knows('productionPerTurn')) ? self.cities.reduce((sum, city) => sum + city.productionPerTurn, 0) : undefined, before: self.cities.length === self.get('cityCount') && self.cities.filter(city => city.get('before.owner.self') === true).length === self.get('before.cityCount') ? self.cities.filter(city => city.get('before.owner.self') === true).reduce((sum, city) => sum + city.get('before.productionPerTurn'), 0) : undefined }].filter(line => line.before >= 50 && line.now <= (1 - minority) * line.before).sort((a, b) => a.now / a.before - b.now / b.before)[0].product",
+      "output": "Math.round(product === 'science' ? self.sciencePerTurn : self.cities.reduce((sum, city) => sum + city.productionPerTurn, 0))",
+      "previousOutput": "Math.round(product === 'science' ? self.before.sciencePerTurn : self.cities.filter(city => city.get('before.owner.self') === true).reduce((sum, city) => sum + city.before.productionPerTurn, 0))",
+      "dropPercentage": "Math.round(100 * (1 - output / previousOutput))"
+    },
+    "group": {"by": "product", "min": 1},
+    "tier": "notable",
+    "repeat": {"groupChangeAfter": 1},
+    "tags": ["economy", "domestic"]
+  },
+  {
+    "id": "production-milestone",
+    "summary": "Our combined city production per turn passed a milestone between 50 and 5,000.",
+    "subject": "world",
+    "when": [
+      "self.cities.length === self.cityCount && self.cities.filter(city => city.get('before.owner.self') === true).length === self.before.cityCount",
+      "[50, 100, 250, 500, 1000, 2500, 5000].some(mark => crossed(self.cities.reduce((sum, city) => sum + city.productionPerTurn, 0), self.cities.filter(city => city.get('before.owner.self') === true).reduce((sum, city) => sum + city.before.productionPerTurn, 0), mark))"
+    ],
+    "values": {
+      "output": "Math.round(self.cities.reduce((sum, city) => sum + city.productionPerTurn, 0))",
+      "previousOutput": "Math.round(self.cities.filter(city => city.get('before.owner.self') === true).reduce((sum, city) => sum + city.before.productionPerTurn, 0))",
+      "milestone": "[50, 100, 250, 500, 1000, 2500, 5000].findLast(mark => output >= mark)"
+    },
+    "tier": "routine",
+    "repeat": "medium",
+    "tags": ["economy", "domestic"]
+  },
+  {
+    "id": "science-milestone",
+    "summary": "Our science per turn passed a milestone between 50 and 5,000.",
+    "subject": "world",
+    "when": [
+      "[50, 100, 250, 500, 1000, 2500, 5000].some(mark => crossed(self.sciencePerTurn, self.before.sciencePerTurn, mark))"
+    ],
+    "values": {
+      "output": "Math.round(self.sciencePerTurn)",
+      "previousOutput": "Math.round(self.before.sciencePerTurn)",
+      "milestone": "[50, 100, 250, 500, 1000, 2500, 5000].findLast(mark => output >= mark)"
+    },
+    "tier": "routine",
+    "repeat": "medium",
+    "tags": ["science", "domestic"]
+  },
+  {
+    "id": "strategic-resource-secured",
+    "summary": "We went from no supply of a strategic resource to some, without a deal that brought it in.",
+    "subject": "world",
+    "when": [
+      "self.get('resources') && self.get('before.resources')",
+      "Object.entries(self.resources).filter(([, now]) => typeof now === 'string').map(([name, now]) => ({ name, now: now.split('/').map(Number), before: (self.before.resources.get(name) ?? '0 / 0').split('/').map(Number) })).filter(({ name, now, before }) => now[1] > 0 && before[1] === 0 && !findEvent('DealMade', e => (e.get('fromPlayer.self') || e.get('toPlayer.self')) && [].concat(e.get(e.get('fromPlayer.self') ? 'toGives' : 'fromGives') ?? []).some(term => typeof term === 'string' && term.replace(/^\\d+ /, '') === name))).length > 0"
+    ],
+    "values": {
+      "resource": "Object.entries(self.resources).filter(([, now]) => typeof now === 'string').map(([name, now]) => ({ name, now: now.split('/').map(Number), before: (self.before.resources.get(name) ?? '0 / 0').split('/').map(Number) })).filter(({ name, now, before }) => now[1] > 0 && before[1] === 0 && !findEvent('DealMade', e => (e.get('fromPlayer.self') || e.get('toPlayer.self')) && [].concat(e.get(e.get('fromPlayer.self') ? 'toGives' : 'fromGives') ?? []).some(term => typeof term === 'string' && term.replace(/^\\d+ /, '') === name))).map(entry => entry.name).join(' and ')",
+      "resourceEntry": "self.resources.knows(resource) ? resource : null",
+      "supply": "resourceEntry === null ? null : Number(self.resources[resourceEntry].split('/')[1])"
+    },
+    "tier": "routine",
+    "repeat": 1,
+    "tags": ["economy", "domestic"]
+  },
+  {
+    "id": "strategic-resource-shortage",
+    "summary": "We began using more of a strategic resource than we have.",
+    "subject": "world",
+    "when": [
+      "self.get('resources') && self.get('before.resources')",
+      "Object.entries(self.resources).filter(([, now]) => typeof now === 'string').map(([name, now]) => ({ name, now: now.split('/').map(Number), before: (self.before.resources.get(name) ?? '0 / 0').split('/').map(Number) })).filter(({ now, before }) => now[0] < 0 && before[0] >= 0).length > 0"
+    ],
+    "values": {
+      "resource": "Object.entries(self.resources).filter(([, now]) => typeof now === 'string').map(([name, now]) => ({ name, now: now.split('/').map(Number), before: (self.before.resources.get(name) ?? '0 / 0').split('/').map(Number) })).filter(({ now, before }) => now[0] < 0 && before[0] >= 0).map(entry => entry.name).join(' and ')",
+      "resourceEntry": "self.resources.knows(resource) ? resource : null",
+      "shortfall": "resourceEntry === null ? null : -parseInt(self.resources[resourceEntry])"
+    },
+    "tier": "notable",
+    "repeat": 1,
+    "tags": ["economy", "domestic"]
+  },
+  {
     "id": "treasury-falls-into-deficit",
     "subject": "world",
     "window": "recent",
@@ -11,7 +237,7 @@
       "sinceDeficitTurns": "(() => { const last = printed('treasury-falls-into-deficit'); return last ? turn - last.turn : null; })()"
     },
     "tier": "notable",
-    "tags": ["politics", "domestic"]
+    "tags": ["economy", "domestic"]
   },
   {
     "id": "treasury-milestone",
@@ -24,7 +250,7 @@
     },
     "tier": "routine",
     "repeat": "once",
-    "tags": ["politics", "domestic"]
+    "tags": ["economy", "domestic"]
   },
   {
     "id": "treasury-reserve-recovers",
@@ -74,6 +300,27 @@
       "goldPerTurn": "self.goldPerTurn"
     },
     "tier": "routine",
-    "tags": ["politics", "domestic"]
+    "tags": ["economy", "domestic"]
+  },
+  {
+    "id": "workshop-city-changes",
+    "summary": "A different one of our cities became our top producer since the last issue.",
+    "subject": "world",
+    "when": [
+      "self.cities.length >= 2 && self.knows('before')",
+      "self.cities.length === self.cityCount && self.cities.filter(city => city.get('before.owner.self') === true).length === self.before.cityCount",
+      "(() => { const now = self.cities.toSorted((a, b) => b.productionPerTurn - a.productionPerTurn); const was = self.cities.filter(city => city.get('before.owner.self') === true).toSorted((a, b) => b.before.productionPerTurn - a.before.productionPerTurn); return was.length > 0 && now[0].id !== was[0].id && now[0].productionPerTurn > now[1].productionPerTurn && (was.length < 2 || was[0].before.productionPerTurn > was[1].before.productionPerTurn); })()"
+    ],
+    "values": {
+      "topCityId": "self.cities.toSorted((a, b) => b.productionPerTurn - a.productionPerTurn)[0].id",
+      "topCity": "cities.find(city => city.id === topCityId).name",
+      "production": "Math.round(cities.find(city => city.id === topCityId).productionPerTurn)",
+      "formerCityId": "self.cities.filter(city => city.get('before.owner.self') === true).toSorted((a, b) => b.before.productionPerTurn - a.before.productionPerTurn)[0].id",
+      "formerCity": "cities.find(city => city.id === formerCityId).name",
+      "formerCityProduction": "Math.round(cities.find(city => city.id === formerCityId).productionPerTurn)"
+    },
+    "tier": "routine",
+    "repeat": 1,
+    "tags": ["economy", "domestic"]
   }
 ]

@@ -89,6 +89,19 @@ function religionSeries() {
   return { advance, lostFromKnownCities };
 }
 
+/**
+ * Find majors left out of the newest national summaries at a date. The recorder summarizes every
+ * living major together, so a missing one was eliminated unless a gap explains it.
+ */
+function leftOutMajors({ evidence, players }: FactBuildContext, isMajor: (id: number) => boolean): Set<number> {
+  const { history } = evidence;
+  if (!history) return new Set();
+  const newest = Math.max(...players.map(row => row.source.turn));
+  const unread = new Set(history.gaps.filter(gap => gap.table === 'PlayerSummaries').map(gap => gap.subjectID));
+  return new Set(players.filter(row => row.source.turn < newest && isMajor(row.subjectID) && !unread.has(row.subjectID))
+    .map(row => row.subjectID));
+}
+
 /** Track met majors by national city counts and dated evidence of a city changing hands. */
 function civilizationSeries(cutoff: FactBuildContext) {
   const observed = new Map<number, CivilizationReading>();
@@ -163,9 +176,15 @@ function civilizationSeries(cutoff: FactBuildContext) {
     } : {};
     return fields;
   }
+  /** List the majors not known to be eliminated at the last date, including one whose city count is unknown. */
+  function living(): FactObject {
+    const rows = [...observed].filter(([id, reading]) => reading.count !== 0 && !lost.has(id));
+    return rows.length ? { livingMajors: fact(rows.map(([id]) => reference('player', id)),
+      uniqueSources(rows.flatMap(([, { row }]) => rowSources(row)))) } : {};
+  }
   /** Read evidence that a previously met major had lost its last city by this date. */
   function lastCityLoss(id: number) { return lost.get(id)?.row.source; }
-  return { advance, obituaries, lastCityLoss };
+  return { advance, obituaries, lastCityLoss, living, isMajor };
 }
 
 /** Build a world reading per loaded turn and windowed lists of dated losses. */
@@ -186,7 +205,10 @@ export function buildWorldFact(contextAt: (turn: number) => FactBuildContext, cu
   const readings: DatedEntries = [];
   let current: FactObject = {};
   for (let turn = start; turn <= cutoff.turn; turn++) {
-    const context = contextAt(turn);
+    const dated = contextAt(turn);
+    // An eliminated civilization stays out until a new summary brings it back.
+    const leftOut = leftOutMajors(dated, civilizations.isMajor);
+    const context = { ...dated, players: dated.players.filter(row => !leftOut.has(row.subjectID)) };
     const events = eventsByTurn.get(turn) ?? [];
     const state = {
       ...civilizations.advance(context, events), ...religions.advance(context, events),
@@ -197,7 +219,7 @@ export function buildWorldFact(contextAt: (turn: number) => FactBuildContext, cu
   }
   if (!readings.length) return undefined;
   return fact({
-    ...current, history: windowFacts(readings),
+    ...current, ...civilizations.living(), history: windowFacts(readings),
     ...(wars.firstWarSeen ? { firstWarSeen: wars.firstWarSeen } : {}),
     religionsLostFromKnownCities: windowFacts(religions.lostFromKnownCities),
     civilizationObituaries: windowFacts(civilizations.obituaries),

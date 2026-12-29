@@ -52,9 +52,31 @@ Stock [`technology-leader-changes`](../../../../../../vox-agents/newspaper/trigg
 
 Stock [`civilization-obituary` and `civilization-restored`](../../../../../../vox-agents/newspaper/triggers/politics.json) separate a loss of the last city from a return. A restoration needs a published obituary, evidence that the civilization holds a city again, and the first matching `PlayerLiberated` event in the reporting window after the obituary. Check that the restoration takes the place of an ordinary liberation report. A city count or liberation record supports the change in status; an explanation such as a governor's decision needs its own evidence. See the [culture rules](../../../../../../vox-agents/newspaper/triggers/culture.json) for wonders and cultural milestones.
 
+The rest of the [economy rules](../../../../../../vox-agents/newspaper/triggers/economy.json) read only our own figures:
+
+- Output stories fire when gold, science, culture, faith or combined city production per turn passes 50, 100, 250, 500, 1,000, 2,500 or 5,000. A jump from 90 to 260 science reports the 250 milestone. After one prints, the same rule waits `medium` turns, so a second milestone reached in that time is not reported.
+- `production-milestone`, `workshop-city-changes` and the production half of `national-output-slumps` need a reading for every city we hold, and every city from the earlier reading must still be ours. After losing a city they stay silent, since the change would come from the lost city. `national-output-slumps` tracks science and production separately, so a fall in one can print right after a fall in the other.
+- `workshop-city-changes` compares our top producer with the one at the last issue.
+- Resource stories fire on a change since the last issue. `strategic-resource-secured` skips a supply that a recorded deal brought us. Iron we export does not hide a new domestic source.
+
 Stock Vox Populi does not emit `PlayerSecularizes`. To exercise [`state-religion-dropped`](../../../../../../vox-agents/newspaper/triggers/religion.json) in a replay, use a recording from a Lua mod that calls `SetHasSecularized(true)` for a known major civilization.
 
+## State of the world
+
+The [world rules](../../../../../../vox-agents/newspaper/triggers/world.json) read [`game.world`](facts.md#world-history) and visible cities. Their copy says "known", since the paper cannot see civilizations we have not met. They count civilizations through `game.world.livingMajors`, which leaves out the eliminated ones.
+
+| Rule | Check in replay |
+| --- | --- |
+| `first-war-seen` | The incident matches `game.world.firstWarSeen` by turn `long`, while loaded history still reaches the start. A war with a city-state can come first and keep the rule silent. The war must still be on. One seen only in the national summaries also counts. It shares a conflict key with `foreign-war-nearby`, so one of them prints. |
+| `world-at-war` | At least three wars between known majors, two of them without us, involve half of known majors. City-state wars do not count. |
+| `known-world-at-peace` | At least three known majors, a war between majors within `medium`, and none for the last `recent` turns. Each of those wars needs a recorded peace or an eliminated side, so a war that only drops out of our records does not count as peace. |
+| `faith-leads-known-world` | One religion holds more than half of at least eight known cities. A city that converted after its last reading does not count for its old religion. While the same religion leads, the story does not repeat. A new leader can print `recent` turns after the last story. |
+| `few-civilizations-remain` | Two or three known civilizations still hold a city, each with a readable count, and `civilization-obituary` has already printed. |
+| `known-world-leaves-era` | Every living known major has a readable era, and the last of them in an era moved on during the window. Eliminated civilizations are ignored, even if one of them was still in that era. If only an elimination emptied the era, the rule stays silent. |
+
 ## Foreign affairs and war
+
+In the [diplomacy rules](../../../../../../vox-agents/newspaper/triggers/diplomacy.json), relations between two other civilizations come from their recorded state. If India and Brazil become friends and sign a pact between issues, the pact story runs alone. If they stop being friends and Brazil denounces India, `foreign-denunciation` covers both. If both denounce each other between issues, one story from `foreign-mutual-denunciation-account` reports both. India's answer in the next issue can print as its own story, with `mutual` set. `foreign-voluntary-vassalage` leaves surrenders to `peace-capitulation`. A vassal that moves straight to another master gets one `foreign-vassal-breaks-free` story that names both, from its own template `foreign-vassal-changes-master-account`.
 
 When a city-state changes sides twice in one reporting period, [`city-state-ally-reversal`](../../../../../../vox-agents/newspaper/triggers/city-states.json) covers the last two changes involving us in one story. For example, Samarkand leaves Japan for Brazil and returns three turns later. Japan reports winning Samarkand back. Brazil reports how briefly the alliance lasted. Changes to different city-states can still share a roundup.
 

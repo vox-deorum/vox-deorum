@@ -1,0 +1,139 @@
+[
+  {
+    "id": "faith-leads-known-world",
+    "summary": "One religion holds the majority in more than half of the cities we know, with at least eight on record.",
+    "subject": "world",
+    "when": [
+      "cities.filter(city => city.knows('majorityReligion')).length >= 8",
+      "Object.entries(cities.filter(city => city.get('majorityReligion') && eventsOf('CityConvertsReligion').filter(e => e.turn === turn && e.get('city.id') === city.id).slice(-1).every(e => e.get('religion') === city.majorityReligion)).reduce((tally, city) => ({ ...tally, [city.majorityReligion]: (tally[city.majorityReligion] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0]?.[1] > majority * cities.filter(city => city.knows('majorityReligion')).length",
+      "game.get('world.religionsAlive')?.includes(Object.entries(cities.filter(city => city.get('majorityReligion') && eventsOf('CityConvertsReligion').filter(e => e.turn === turn && e.get('city.id') === city.id).slice(-1).every(e => e.get('religion') === city.majorityReligion)).reduce((tally, city) => ({ ...tally, [city.majorityReligion]: (tally[city.majorityReligion] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0][0])"
+    ],
+    "values": {
+      "faith": "Object.entries(cities.filter(city => city.get('majorityReligion') && eventsOf('CityConvertsReligion').filter(e => e.turn === turn && e.get('city.id') === city.id).slice(-1).every(e => e.get('religion') === city.majorityReligion)).reduce((tally, city) => ({ ...tally, [city.majorityReligion]: (tally[city.majorityReligion] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0][0]",
+      "faithCities": "Object.entries(cities.filter(city => city.get('majorityReligion') && eventsOf('CityConvertsReligion').filter(e => e.turn === turn && e.get('city.id') === city.id).slice(-1).every(e => e.get('religion') === city.majorityReligion)).reduce((tally, city) => ({ ...tally, [city.majorityReligion]: (tally[city.majorityReligion] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0][1]",
+      "knownCities": "cities.filter(city => city.knows('majorityReligion')).length",
+      "cityPercentage": "Math.round(100 * faithCities / knownCities)",
+      "ours": "self.get('foundedReligion') === faith"
+    },
+    "group": {"by": "faith", "min": 1},
+    "tier": "notable",
+    "repeat": {"groupChangeAfter": "recent"},
+    "tags": ["religion", "international"]
+  },
+  {
+    "id": "faith-loses-last-known-city",
+    "summary": "A religion lost its last majority among the cities we know and has not regained one.",
+    "subject": "world",
+    "when": [
+      "game.get('world.religionsLostFromKnownCities')?.length > 0 && game.world.knows('religionsAlive')",
+      "[...new Set(game.world.religionsLostFromKnownCities.map(loss => loss.name))].filter(name => !game.world.religionsAlive.includes(name) && !eventsOf('CityConvertsReligion').some(e => e.get('religion') === name && e.turn > game.world.religionsLostFromKnownCities.findLast(loss => loss.name === name).turn)).length > 0"
+    ],
+    "values": {
+      "faiths": "[...new Set(game.world.religionsLostFromKnownCities.map(loss => loss.name))].filter(name => !game.world.religionsAlive.includes(name) && !eventsOf('CityConvertsReligion').some(e => e.get('religion') === name && e.turn > game.world.religionsLostFromKnownCities.findLast(loss => loss.name === name).turn)).join(' and ')",
+      "ours": "faiths.split(' and ').includes(self.get('foundedReligion'))"
+    },
+    "tier": "ours ? 'major' : 'notable'",
+    "repeat": 1,
+    "tags": ["religion", "international"]
+  },
+  {
+    "id": "few-civilizations-remain",
+    "summary": "Three or fewer major civilizations we know still hold a city, after this paper printed an obituary for another.",
+    "subject": "world",
+    "when": [
+      "printed('civilization-obituary') !== null",
+      "game.get('world.livingMajors')?.length >= 2 && game.world.livingMajors.length <= 3",
+      "game.world.livingMajors.every(p => p.get('cityCount') > 0 && p.get('name'))"
+    ],
+    "values": {
+      "remainingCount": "game.world.livingMajors.length",
+      "remaining": "(() => { const names = game.world.livingMajors.map(p => p.name); return names.length === 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names.at(-1); })()"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "first-war-seen",
+    "summary": "The earliest war in our records is between two other major civilizations, and it is still being fought.",
+    "subject": "incident",
+    "when": [
+      "turn <= long",
+      "incident.kind === 'war' && incident.get('role') === 'none' && incident.knows('pair')",
+      "incident.pair.majors && incident.pair.a.get('name') && incident.pair.b.get('name')",
+      "(() => { const first = game.get('world.firstWarSeen'); return !!first && first.turn === incident.turn && [first.a.id, first.b.id].sort().join() === [incident.pair.a.id, incident.pair.b.id].sort().join(); })()",
+      "game.get('world.activeWars')?.some(war => [war.a.id, war.b.id].sort().join() === [incident.pair.a.id, incident.pair.b.id].sort().join())"
+    ],
+    "values": {
+      "first": "incident.pair.a.name",
+      "firstId": "incident.pair.a.id",
+      "second": "incident.pair.b.name",
+      "secondId": "incident.pair.b.id",
+      "direct": "incident.directDeclaration"
+    },
+    "tier": "notable",
+    "adjust": ["incident.pair.stake.relation", "5"],
+    "tags": ["politics", "military", "international"]
+  },
+  {
+    "id": "known-world-at-peace",
+    "summary": "No major civilizations we know have been at war for several turns, after at least one recent war.",
+    "subject": "world",
+    "window": "medium",
+    "when": [
+      "game.get('world.livingMajors')?.length >= 3",
+      "game.knows('world') && game.world.knows('activeWars')",
+      "!game.world.activeWars.filter(war => war.a.get('major') && war.b.get('major')).length",
+      "game.world.history.filter(day => day.turn > turn - recent).every(day => day.knows('activeWars') && !day.activeWars.filter(war => war.a.get('major') && war.b.get('major')).length)",
+      "game.world.history.some(day => day.knows('activeWars') && day.activeWars.filter(war => war.a.get('major') && war.b.get('major')).length > 0)",
+      "game.world.history.filter(day => day.knows('activeWars')).flatMap(day => day.activeWars.filter(war => war.a.get('major') && war.b.get('major'))).every(war => [[war.a.id, war.b.id], [war.b.id, war.a.id]].some(([one, other]) => !game.world.livingMajors.some(p => p.id === one) || players.find(p => p.id === one)?.get('relationships')?.some(tie => tie.player.id === other && tie.state === 'peace')))"
+    ],
+    "values": {
+      "quietTurns": "turn - game.world.history.findLast(day => day.knows('activeWars') && day.activeWars.filter(war => war.a.get('major') && war.b.get('major')).length > 0).turn",
+      "majorCount": "game.world.livingMajors.length"
+    },
+    "tier": "notable",
+    "repeat": "medium",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "known-world-leaves-era",
+    "summary": "The last major civilization we know in an era has moved on, with at least three known.",
+    "subject": "world",
+    "when": [
+      "game.get('world.livingMajors')?.length >= 3 && game.world.livingMajors.every(p => typeof p.get('era') === 'string' && eras.findIndex(name => p.era.startsWith(name)) >= 0)",
+      "(() => { const closed = Math.min(...game.world.livingMajors.map(p => eras.findIndex(name => p.era.startsWith(name)))) - 1; return game.world.livingMajors.filter(p => typeof p.get('before.era') === 'string' && eras.findIndex(name => p.before.era.startsWith(name)) >= 0 && eras.findIndex(name => p.before.era.startsWith(name)) <= closed).length > 0; })()"
+    ],
+    "values": {
+      "era": "eras[Math.min(...game.world.livingMajors.map(p => eras.findIndex(name => p.era.startsWith(name)))) - 1]",
+      "nextEra": "eras[eras.indexOf(era) + 1]",
+      "lastIds": "game.world.livingMajors.filter(p => typeof p.get('before.era') === 'string' && eras.findIndex(name => p.before.era.startsWith(name)) >= 0 && eras.findIndex(name => p.before.era.startsWith(name)) <= eras.indexOf(era)).map(p => p.id).join()",
+      "lastId": "lastIds.includes(',') ? null : Number(lastIds)",
+      "lastCivilizations": "lastIds.split(',').map(id => players.find(p => p.id === Number(id)).name).join(' and ')",
+      "ours": "lastIds.split(',').includes(String(self.id))"
+    },
+    "tier": "notable",
+    "repeat": 1,
+    "tags": ["science", "international"]
+  },
+  {
+    "id": "world-at-war",
+    "summary": "At least three wars, two of them without us, involve at least half of the major civilizations we know.",
+    "subject": "world",
+    "when": [
+      "game.get('world.activeWars')?.length >= 3",
+      "(() => { const wars = game.world.activeWars.filter(war => war.a.get('major') && war.b.get('major')); return wars.length >= 3 && wars.filter(war => !war.a.self && !war.b.self).length >= 2; })()",
+      "game.get('world.livingMajors')",
+      "(() => { const fighting = new Set(game.world.activeWars.filter(war => war.a.get('major') && war.b.get('major')).flatMap(war => [war.a.id, war.b.id])); return fighting.size >= majority * game.world.livingMajors.length; })()"
+    ],
+    "values": {
+      "warCount": "game.world.activeWars.filter(war => war.a.get('major') && war.b.get('major')).length",
+      "belligerentCount": "new Set(game.world.activeWars.filter(war => war.a.get('major') && war.b.get('major')).flatMap(war => [war.a.id, war.b.id])).size",
+      "majorCount": "game.world.livingMajors.length",
+      "involved": "self.get('wars')?.some(p => p.get('major')) ?? false"
+    },
+    "tier": "major",
+    "repeat": "medium",
+    "tags": ["politics", "military", "international"]
+  }
+]

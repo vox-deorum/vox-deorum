@@ -316,7 +316,7 @@
   {
     "id": "last-trade-route-ends-account",
     "triggers": ["last-trade-route-ends"],
-    "tags": ["politics", "domestic"],
+    "tags": ["economy", "domestic"],
     "variants": [
       {
         "id": "last-trade-route-ends-account-report",

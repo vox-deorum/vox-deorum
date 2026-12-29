@@ -1,8 +1,818 @@
 [
   {
+    "id": "army-exceeds-supply-account",
+    "triggers": ["army-exceeds-supply"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "army-exceeds-supply-gazette-ledger",
+        "voice": "gazette",
+        "stance": "government-critical",
+        "genre": "ledger",
+        "headline": "Army exceeds its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+        ]
+      },
+      {
+        "id": "army-exceeds-supply-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "Army exceeds its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+        ]
+      },
+      {
+        "id": "army-exceeds-supply-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "Army exceeds its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+        ]
+      },
+      {
+        "id": "army-exceeds-supply-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "Army exceeds its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+        ]
+      },
+      {
+        "id": "army-exceeds-supply-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "Army exceeds its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "army-nears-supply-limit-account",
+    "triggers": ["army-nears-supply-limit"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "army-nears-supply-limit-gazette-ledger",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "ledger",
+        "headline": "Army nears its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+        ]
+      },
+      {
+        "id": "army-nears-supply-limit-press-analysis",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "Army nears its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+        ]
+      },
+      {
+        "id": "army-nears-supply-limit-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "Army nears its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+        ]
+      },
+      {
+        "id": "army-nears-supply-limit-chronicle-report",
+        "voice": "chronicle",
+        "stance": "pro-government",
+        "genre": "report",
+        "headline": "Army nears its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+        ]
+      },
+      {
+        "id": "army-nears-supply-limit-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "Army nears its supply limit",
+        "body": [
+          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "culture-milestone-account",
+    "triggers": ["culture-milestone"],
+    "tags": ["culture", "domestic"],
+    "variants": [
+      {
+        "id": "culture-milestone-gazette-ledger",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "National culture passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "culture-milestone-press-analysis",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "analysis",
+        "headline": "National culture passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "culture-milestone-crier-notice",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "headline": "National culture passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "culture-milestone-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "letter",
+        "headline": "National culture passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "culture-milestone-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "National culture passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "faith-milestone-account",
+    "triggers": ["faith-milestone"],
+    "tags": ["religion", "domestic"],
+    "variants": [
+      {
+        "id": "faith-milestone-gazette-ledger",
+        "voice": "gazette",
+        "stance": "devout",
+        "genre": "ledger",
+        "headline": "National faith passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "faith-milestone-press-analysis",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "analysis",
+        "headline": "National faith passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "faith-milestone-crier-notice",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "notice",
+        "headline": "National faith passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "faith-milestone-spoken-proverb",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "proverb",
+        "headline": "National faith passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "faith-milestone-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "National faith passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-merchants-arrive-account",
+    "triggers": ["foreign-merchants-arrive"],
+    "tags": ["economy", "trade"],
+    "variants": [
+      {
+        "id": "foreign-merchants-arrive-gazette-notice",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "notice",
+        "headline": "Foreign traders reach our cities",
+        "body": [
+          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-arrive-press-analysis",
+        "voice": "press",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "headline": "Foreign traders reach our cities",
+        "body": [
+          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-arrive-crier-notice",
+        "voice": "crier",
+        "stance": "conciliatory",
+        "genre": "notice",
+        "headline": "Foreign traders reach our cities",
+        "body": [
+          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-arrive-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "Foreign traders reach our cities",
+        "body": [
+          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-arrive-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "Foreign traders reach our cities",
+        "body": [
+          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-merchants-depart-account",
+    "triggers": ["foreign-merchants-depart"],
+    "tags": ["economy", "trade"],
+    "variants": [
+      {
+        "id": "foreign-merchants-depart-gazette-obituary",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "obituary",
+        "headline": "Foreign trade routes to our cities end",
+        "body": [
+          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-depart-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "Foreign trade routes to our cities end",
+        "body": [
+          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-depart-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "Foreign trade routes to our cities end",
+        "body": [
+          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-depart-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "Foreign trade routes to our cities end",
+        "body": [
+          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+        ]
+      },
+      {
+        "id": "foreign-merchants-depart-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "letter",
+        "headline": "Foreign trade routes to our cities end",
+        "body": [
+          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "idle-trade-capacity-account",
+    "triggers": ["idle-trade-capacity"],
+    "tags": ["economy", "trade"],
+    "variants": [
+      {
+        "id": "idle-trade-capacity-gazette-letter",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "Trade routes stand idle",
+        "body": [
+          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+        ]
+      },
+      {
+        "id": "idle-trade-capacity-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "Trade routes stand idle",
+        "body": [
+          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+        ]
+      },
+      {
+        "id": "idle-trade-capacity-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "ambitious",
+        "genre": "editorial",
+        "headline": "Trade routes stand idle",
+        "body": [
+          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+        ]
+      },
+      {
+        "id": "idle-trade-capacity-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "joke",
+        "headline": "Trade routes stand idle",
+        "body": [
+          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+        ]
+      },
+      {
+        "id": "idle-trade-capacity-spoken-proverb",
+        "voice": "spoken",
+        "stance": "local",
+        "genre": "proverb",
+        "headline": "Trade routes stand idle",
+        "body": [
+          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "income-milestone-account",
+    "triggers": ["income-milestone"],
+    "tags": ["economy", "domestic"],
+    "variants": [
+      {
+        "id": "income-milestone-gazette-ledger",
+        "voice": "gazette",
+        "stance": "elitist",
+        "genre": "ledger",
+        "headline": "National income passes {{milestone}} gold per turn",
+        "body": [
+          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "income-milestone-press-analysis",
+        "voice": "press",
+        "stance": "pro-government",
+        "genre": "analysis",
+        "headline": "National income passes {{milestone}} gold per turn",
+        "body": [
+          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "income-milestone-crier-notice",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "headline": "National income passes {{milestone}} gold per turn",
+        "body": [
+          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "income-milestone-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "National income passes {{milestone}} gold per turn",
+        "body": [
+          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "income-milestone-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "National income passes {{milestone}} gold per turn",
+        "body": [
+          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "luxury-supply-ends-account",
+    "triggers": ["luxury-supply-ends"],
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "links": [
+      { "placeholder": "resource", "label": "{{resource}}", "target": { "type": "pedia", "entry": "{{resourceEntry}}" } }
+    ],
+    "variants": [
+      {
+        "id": "luxury-supply-ends-gazette-obituary",
+        "voice": "gazette",
+        "stance": "elitist",
+        "genre": "obituary",
+        "headline": "No more {{resource}} in our stores",
+        "body": [
+          "We no longer have any {{resource}} available. There was some at the last count."
+        ]
+      },
+      {
+        "id": "luxury-supply-ends-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "No more {{resource}} in our stores",
+        "body": [
+          "We no longer have any {{resource}} available. There was some at the last count."
+        ]
+      },
+      {
+        "id": "luxury-supply-ends-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "anecdote",
+        "headline": "No more {{resource}} in our stores",
+        "body": [
+          "We no longer have any {{resource}} available. There was some at the last count."
+        ]
+      },
+      {
+        "id": "luxury-supply-ends-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "joke",
+        "headline": "No more {{resource}} in our stores",
+        "body": [
+          "We no longer have any {{resource}} available. There was some at the last count."
+        ]
+      },
+      {
+        "id": "luxury-supply-ends-spoken-proverb",
+        "voice": "spoken",
+        "stance": "local",
+        "genre": "proverb",
+        "headline": "No more {{resource}} in our stores",
+        "body": [
+          "We no longer have any {{resource}} available. There was some at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "national-output-slumps-account",
+    "triggers": ["national-output-slumps"],
+    "tags": ["economy", "domestic"],
+    "variants": [
+      {
+        "id": "national-output-slumps-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "body": [
+          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+        ]
+      },
+      {
+        "id": "national-output-slumps-gazette-ledger",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "body": [
+          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+        ]
+      },
+      {
+        "id": "national-output-slumps-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "body": [
+          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+        ]
+      },
+      {
+        "id": "national-output-slumps-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "body": [
+          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+        ]
+      },
+      {
+        "id": "national-output-slumps-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "body": [
+          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "production-milestone-account",
+    "triggers": ["production-milestone"],
+    "tags": ["economy", "domestic"],
+    "variants": [
+      {
+        "id": "production-milestone-gazette-ledger",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "National production passes {{milestone}} per turn",
+        "body": [
+          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "production-milestone-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "headline": "National production passes {{milestone}} per turn",
+        "body": [
+          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "production-milestone-crier-notice",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "notice",
+        "headline": "National production passes {{milestone}} per turn",
+        "body": [
+          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "production-milestone-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "National production passes {{milestone}} per turn",
+        "body": [
+          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "production-milestone-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "anecdote",
+        "headline": "National production passes {{milestone}} per turn",
+        "body": [
+          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "science-milestone-account",
+    "triggers": ["science-milestone"],
+    "tags": ["science", "domestic"],
+    "variants": [
+      {
+        "id": "science-milestone-gazette-ledger",
+        "voice": "gazette",
+        "stance": "rationalist",
+        "genre": "ledger",
+        "headline": "National science passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "science-milestone-press-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "National science passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "science-milestone-crier-notice",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "notice",
+        "headline": "National science passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "science-milestone-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "traditional",
+        "genre": "editorial",
+        "headline": "National science passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      },
+      {
+        "id": "science-milestone-chronicle-report",
+        "voice": "chronicle",
+        "stance": "elitist",
+        "genre": "report",
+        "headline": "National science passes {{milestone}} per turn",
+        "body": [
+          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "strategic-resource-secured-account",
+    "triggers": ["strategic-resource-secured"],
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "links": [
+      { "placeholder": "resource", "label": "{{resource}}", "target": { "type": "pedia", "entry": "{{resourceEntry}}" } }
+    ],
+    "variants": [
+      {
+        "id": "strategic-resource-secured-gazette-notice",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "notice",
+        "headline": "New supply of {{resource}} secured",
+        "body": [
+          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-secured-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "headline": "New supply of {{resource}} secured",
+        "body": [
+          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-secured-crier-notice",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "notice",
+        "headline": "New supply of {{resource}} secured",
+        "body": [
+          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-secured-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "New supply of {{resource}} secured",
+        "body": [
+          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-secured-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "New supply of {{resource}} secured",
+        "body": [
+          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "strategic-resource-shortage-account",
+    "triggers": ["strategic-resource-shortage"],
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "links": [
+      { "placeholder": "resource", "label": "{{resource}}", "target": { "type": "pedia", "entry": "{{resourceEntry}}" } }
+    ],
+    "variants": [
+      {
+        "id": "strategic-resource-shortage-gazette-notice",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "notice",
+        "headline": "Shortage of {{resource}}",
+        "body": [
+          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-shortage-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "Shortage of {{resource}}",
+        "body": [
+          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-shortage-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "Shortage of {{resource}}",
+        "body": [
+          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-shortage-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "Shortage of {{resource}}",
+        "body": [
+          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+        ]
+      },
+      {
+        "id": "strategic-resource-shortage-tabloid-report",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "report",
+        "headline": "Shortage of {{resource}}",
+        "body": [
+          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+        ]
+      }
+    ]
+  },
+  {
     "id": "treasury-falls-into-deficit-account",
     "triggers": ["treasury-falls-into-deficit"],
-    "tags": ["politics", "domestic"],
+    "tags": ["economy", "domestic"],
     "variants": [
       {
         "id": "treasury-falls-into-deficit-report",
@@ -100,7 +910,7 @@
   {
     "id": "treasury-milestone-account",
     "triggers": ["treasury-milestone"],
-    "tags": ["politics", "domestic"],
+    "tags": ["economy", "domestic"],
     "variants": [
       {
         "id": "treasury-milestone-report",
@@ -307,7 +1117,7 @@
   {
     "id": "treasury-returns-to-surplus-account",
     "triggers": ["treasury-returns-to-surplus"],
-    "tags": ["politics", "domestic"],
+    "tags": ["economy", "domestic"],
     "variants": [
       {
         "id": "treasury-returns-to-surplus-report",
@@ -372,6 +1182,68 @@
           "Editor, now that we see a surplus of {{goldPerTurn}} per turn, the {{terms.civic.government}} must stop hoarding. It is time to pave the roads and lay the rails that our industries require to move goods to the coast. — Elias Finch, Railway Contractor"
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "workshop-city-changes-account",
+    "triggers": ["workshop-city-changes"],
+    "tags": ["economy", "domestic"],
+    "names": ["topCity", "formerCity"],
+    "links": [
+      { "placeholder": "topCity", "label": "{{topCity}}", "target": { "type": "city", "cityId": "{{topCityId}}" } },
+      { "placeholder": "formerCity", "label": "{{formerCity}}", "target": { "type": "city", "cityId": "{{formerCityId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "workshop-city-changes-gazette-ledger",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "body": [
+          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+        ]
+      },
+      {
+        "id": "workshop-city-changes-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "body": [
+          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+        ]
+      },
+      {
+        "id": "workshop-city-changes-crier-notice",
+        "voice": "crier",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "body": [
+          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+        ]
+      },
+      {
+        "id": "workshop-city-changes-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "body": [
+          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+        ]
+      },
+      {
+        "id": "workshop-city-changes-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "body": [
+          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+        ]
       }
     ]
   }

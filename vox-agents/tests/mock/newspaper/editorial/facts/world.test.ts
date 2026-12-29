@@ -118,7 +118,7 @@ describe('newspaper world history facts', () => {
     const capture = event(20, 110, 'CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 0 });
     const hidden = event(20, 111, 'CityCaptureComplete', { OldOwnerID: newspaperAnonymousSubject, NewOwnerID: 0 });
     const noDatedContact = event(20, 112, 'CityCaptureComplete', { OldOwnerID: 3, NewOwnerID: 0 });
-    const input = evidence({ players: [rome], cities: [] }, { players: [egypt, greece], cities: [] }, [capture, hidden, noDatedContact]);
+    const input = evidence({ players: [rome], cities: [] }, { players: [player(0, 19, 2), egypt, greece], cities: [] }, [capture, hidden, noDatedContact]);
     const { results, facts } = await read(input, [
       'game.world.history.map(s => s.civilizationCount).join(",")', 'game.world.civilizationsAlive.map(p => p.name).join(",")',
       'game.world.civilizationObituaries.map(s => [s.name, s.turn, s.player.id].join(",")).join(";")',
@@ -126,6 +126,20 @@ describe('newspaper world history facts', () => {
     expect(results.map(result => result.value)).toEqual(['3,2', 'Rome,Greece', 'Egypt,20,1']);
     expect(results[2].sources).toEqual(expect.arrayContaining([egypt.source, capture.source]));
     expect(JSON.stringify(facts.game.world)).not.toContain('Unmet Persia');
+  });
+
+  it('should list the majors not known to be eliminated', async () => {
+    const [rome, egypt, greece] = [player(0, 20, 2), player(1, 12, 1), { ...player(2, 20, 1), values: {} }];
+    const input = evidence({ players: [egypt], cities: [] }, { players: [rome, greece], cities: [] });
+    const living = 'game.world.livingMajors.map(p => p.name).join(",")';
+    // Egypt's last summary is older than the loaded history. Greece only lacks a readable count.
+    expect((await read(input, [living])).results[0].value).toBe('Rome,Greece');
+    input.history.gaps.push({ table: 'PlayerSummaries', subjectID: 1, turn: 19 });
+    expect((await read(input, [living])).results[0].value).toBe('Egypt,Rome,Greece');
+
+    const capture = event(20, 120, 'CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 0 });
+    const fallen = evidence({ players: [player(1, 19, 1), player(2, 19, 1)], cities: [] }, { players: [rome, player(2, 20, 0)], cities: [] }, [capture]);
+    expect((await read(fallen, [living])).results[0].value).toBe('Rome');
   });
 
   it('should require a prior positive count and should not infer a loss from a stale one-city count', async () => {

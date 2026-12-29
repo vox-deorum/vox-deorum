@@ -400,6 +400,445 @@
     ]
   },
   {
+    "id": "foreign-denunciation-account",
+    "triggers": ["foreign-denunciation"],
+    "tags": ["politics", "international"],
+    "when": "!bothNew",
+    "names": ["denouncer", "denounced"],
+    "links": [
+      { "placeholder": "denouncer", "label": "{{denouncer}}", "target": { "type": "civilization", "civilizationId": "{{denouncerId}}" } },
+      { "placeholder": "denounced", "label": "{{denounced}}", "target": { "type": "civilization", "civilizationId": "{{denouncedId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-denunciation-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{denouncer}} denounces {{denounced}}",
+        "body": [
+          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+        ]
+      },
+      {
+        "id": "foreign-denunciation-gazette-editorial",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{denouncer}} denounces {{denounced}}",
+        "body": [
+          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+        ]
+      },
+      {
+        "id": "foreign-denunciation-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "{{denouncer}} denounces {{denounced}}",
+        "body": [
+          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+        ]
+      },
+      {
+        "id": "foreign-denunciation-tabloid-report",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "report",
+        "headline": "{{denouncer}} denounces {{denounced}}",
+        "body": [
+          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+        ]
+      },
+      {
+        "id": "foreign-denunciation-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "letter",
+        "headline": "{{denouncer}} denounces {{denounced}}",
+        "body": [
+          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-friendship-begins-account",
+    "triggers": ["foreign-friendship-begins"],
+    "tags": ["politics", "international"],
+    "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-friendship-begins-gazette-notice",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "notice",
+        "headline": "{{first}} and {{second}} declare friendship",
+        "body": [
+          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+        ]
+      },
+      {
+        "id": "foreign-friendship-begins-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{first}} and {{second}} declare friendship",
+        "body": [
+          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+        ]
+      },
+      {
+        "id": "foreign-friendship-begins-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{first}} and {{second}} declare friendship",
+        "body": [
+          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+        ]
+      },
+      {
+        "id": "foreign-friendship-begins-spoken-proverb",
+        "voice": "spoken",
+        "stance": "neutral",
+        "genre": "proverb",
+        "headline": "{{first}} and {{second}} declare friendship",
+        "body": [
+          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+        ]
+      },
+      {
+        "id": "foreign-friendship-begins-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "{{first}} and {{second}} declare friendship",
+        "body": [
+          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-friendship-ends-account",
+    "triggers": ["foreign-friendship-ends"],
+    "tags": ["politics", "international"],
+    "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-friendship-ends-gazette-obituary",
+        "voice": "gazette",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "body": [
+          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+        ]
+      },
+      {
+        "id": "foreign-friendship-ends-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "body": [
+          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+        ]
+      },
+      {
+        "id": "foreign-friendship-ends-chronicle-report",
+        "voice": "chronicle",
+        "stance": "conciliatory",
+        "genre": "report",
+        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "body": [
+          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+        ]
+      },
+      {
+        "id": "foreign-friendship-ends-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "body": [
+          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+        ]
+      },
+      {
+        "id": "foreign-friendship-ends-spoken-proverb",
+        "voice": "spoken",
+        "stance": "populist",
+        "genre": "proverb",
+        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "body": [
+          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-mutual-denunciation-account",
+    "triggers": ["foreign-denunciation"],
+    "tags": ["politics", "international"],
+    "when": "bothNew",
+    "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-mutual-denunciation-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{first}} and {{second}} denounce each other",
+        "body": [
+          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+        ]
+      },
+      {
+        "id": "foreign-mutual-denunciation-gazette-editorial",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{first}} and {{second}} denounce each other",
+        "body": [
+          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+        ]
+      },
+      {
+        "id": "foreign-mutual-denunciation-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "{{first}} and {{second}} denounce each other",
+        "body": [
+          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+        ]
+      },
+      {
+        "id": "foreign-mutual-denunciation-tabloid-report",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "report",
+        "headline": "{{first}} and {{second}} denounce each other",
+        "body": [
+          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+        ]
+      },
+      {
+        "id": "foreign-mutual-denunciation-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "letter",
+        "headline": "{{first}} and {{second}} denounce each other",
+        "body": [
+          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-vassal-breaks-free-account",
+    "triggers": ["foreign-vassal-breaks-free"],
+    "tags": ["politics", "international"],
+    "when": "newMaster === null",
+    "names": ["vassal", "formerMaster"],
+    "links": [
+      { "placeholder": "vassal", "label": "{{vassal}}", "target": { "type": "civilization", "civilizationId": "{{vassalId}}" } },
+      { "placeholder": "formerMaster", "label": "{{formerMaster}}", "target": { "type": "civilization", "civilizationId": "{{formerMasterId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-vassal-breaks-free-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "body": [
+          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+        ]
+      },
+      {
+        "id": "foreign-vassal-breaks-free-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "body": [
+          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+        ]
+      },
+      {
+        "id": "foreign-vassal-breaks-free-crier-notice",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "notice",
+        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "body": [
+          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+        ]
+      },
+      {
+        "id": "foreign-vassal-breaks-free-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "body": [
+          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+        ]
+      },
+      {
+        "id": "foreign-vassal-breaks-free-gazette-letter",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "body": [
+          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-vassal-changes-master-account",
+    "triggers": ["foreign-vassal-breaks-free"],
+    "tags": ["politics", "international"],
+    "when": "newMaster !== null",
+    "names": ["vassal", "formerMaster", "newMaster"],
+    "links": [
+      { "placeholder": "vassal", "label": "{{vassal}}", "target": { "type": "civilization", "civilizationId": "{{vassalId}}" } },
+      { "placeholder": "formerMaster", "label": "{{formerMaster}}", "target": { "type": "civilization", "civilizationId": "{{formerMasterId}}" } },
+      { "placeholder": "newMaster", "label": "{{newMaster}}", "target": { "type": "civilization", "civilizationId": "{{newMasterId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-vassal-changes-master-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "body": [
+          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+        ]
+      },
+      {
+        "id": "foreign-vassal-changes-master-gazette-editorial",
+        "voice": "gazette",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "body": [
+          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+        ]
+      },
+      {
+        "id": "foreign-vassal-changes-master-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "body": [
+          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+        ]
+      },
+      {
+        "id": "foreign-vassal-changes-master-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "body": [
+          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+        ]
+      },
+      {
+        "id": "foreign-vassal-changes-master-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "letter",
+        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "body": [
+          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-voluntary-vassalage-account",
+    "triggers": ["foreign-voluntary-vassalage"],
+    "tags": ["politics", "international"],
+    "names": ["vassal", "master"],
+    "links": [
+      { "placeholder": "vassal", "label": "{{vassal}}", "target": { "type": "civilization", "civilizationId": "{{vassalId}}" } },
+      { "placeholder": "master", "label": "{{master}}", "target": { "type": "civilization", "civilizationId": "{{masterId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-voluntary-vassalage-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "body": [
+          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+        ]
+      },
+      {
+        "id": "foreign-voluntary-vassalage-gazette-editorial",
+        "voice": "gazette",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "body": [
+          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+        ]
+      },
+      {
+        "id": "foreign-voluntary-vassalage-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "body": [
+          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+        ]
+      },
+      {
+        "id": "foreign-voluntary-vassalage-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "body": [
+          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+        ]
+      },
+      {
+        "id": "foreign-voluntary-vassalage-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "letter",
+        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "body": [
+          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+        ]
+      }
+    ]
+  },
+  {
     "id": "friendship-begins-account",
     "triggers": ["friendship-begins"],
     "tags": ["politics", "international"],

@@ -446,7 +446,7 @@ The [trade rules](../../../../../../vox-agents/newspaper/triggers/trade.json) co
 
 ## World history
 
-`game.world` describes the world as the receiver has seen it. `game.world.history` gives `turn` and the same counts and lists for each covered turn in the trigger window. A count is absent when its evidence is unavailable.
+`game.world` describes the world as the receiver has seen it. `game.world.history` gives `turn` and the same counts and lists for each covered turn in the trigger window. A count is absent when its evidence is unavailable. An eliminated civilization keeps its last recorded summary, which can still list a city and a war. The recorder summarizes every living major together, so world facts leave a major out from the first date its summary is missing, unless a visibility gap explains it. It comes back with its next summary, for example after a liberation.
 
 | Fact | Meaning |
 | --- | --- |
@@ -455,6 +455,7 @@ The [trade rules](../../../../../../vox-agents/newspaper/triggers/trade.json) co
 | `game.world.religionsAlive`, `game.world.religionCount` | Distinct observed city-majority religions, from city snapshots and named conversions. Minority followers and unseen cities are not counted. |
 | `game.world.religionsLostFromKnownCities` | Entries with `name` and `turn` when a conversion or razing ends the religion's last known city majority. The religion may still have followers or be the majority in unseen cities. A gap in visibility does not establish a loss. |
 | `game.world.civilizationsAlive`, `game.world.civilizationCount` | Met major civilizations known to hold at least one city, from national city counts and dated city losses. |
+| `game.world.livingMajors` | Met major civilizations, us included, not known to be eliminated at the cutoff. One with an unknown city count stays on the list. Use it to count participants or to check that every known civilization meets a condition. |
 | `game.world.civilizationObituaries` | Entries with `player`, `name`, and `turn` for a met major civilization that lost its last city. This needs a recorded drop to zero cities, or a permitted city loss after a one-city reading from the same or previous turn with no recorded gain in between. |
 
 ## Congress

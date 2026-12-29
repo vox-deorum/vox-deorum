@@ -63,6 +63,67 @@
     ]
   },
   {
+    "id": "foreign-coalition-war-account",
+    "triggers": ["foreign-coalition-war"],
+    "tags": ["politics", "military", "international"],
+    "names": ["target", "opponents"],
+    "links": [
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-coalition-war-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "body": [
+          "{{target}} is now at war with {{opponents}} at the same time."
+        ]
+      },
+      {
+        "id": "foreign-coalition-war-tabloid-report",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "report",
+        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "body": [
+          "{{target}} is now at war with {{opponents}} at the same time."
+        ]
+      },
+      {
+        "id": "foreign-coalition-war-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "body": [
+          "{{target}} is now at war with {{opponents}} at the same time."
+        ]
+      },
+      {
+        "id": "foreign-coalition-war-gazette-editorial",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "body": [
+          "{{target}} is now at war with {{opponents}} at the same time."
+        ]
+      },
+      {
+        "id": "foreign-coalition-war-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "body": [
+          "{{target}} is now at war with {{opponents}} at the same time."
+        ]
+      }
+    ]
+  },
+  {
     "id": "foreign-peace-nearby-account",
     "triggers": ["foreign-peace-nearby"],
     "tags": ["politics", "military", "international"],
@@ -126,6 +187,69 @@
           "Sir, {{initiator}} and {{target}} have made peace! Do we really believe in their friendship, or are they simply plotting together against us? We must double our guards at once!"
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "foreign-war-duration-milestone-account",
+    "triggers": ["foreign-war-duration-milestone"],
+    "tags": ["politics", "military", "international"],
+    "names": ["first", "second", "leader"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } },
+      { "placeholder": "leader", "label": "{{leader}}", "target": { "type": "civilization", "civilizationId": "{{leaderId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-war-duration-milestone-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "body": [
+          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+        ]
+      },
+      {
+        "id": "foreign-war-duration-milestone-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "body": [
+          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+        ]
+      },
+      {
+        "id": "foreign-war-duration-milestone-gazette-letter",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "body": [
+          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+        ]
+      },
+      {
+        "id": "foreign-war-duration-milestone-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "body": [
+          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+        ]
+      },
+      {
+        "id": "foreign-war-duration-milestone-tabloid-report",
+        "voice": "tabloid",
+        "stance": "hawkish",
+        "genre": "report",
+        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "body": [
+          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+        ]
       }
     ]
   },
@@ -196,6 +320,68 @@
           "On {{observedTurn}}, {{initiator}} declared war upon {{target}}. The conflict remains external to the borders of {{terms.civilization}}, though the news of the mobilization was formally received by the {{terms.civic.government}}."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "foreign-war-turns-account",
+    "triggers": ["foreign-war-turns"],
+    "tags": ["politics", "military", "international"],
+    "names": ["leader", "trailing"],
+    "links": [
+      { "placeholder": "leader", "label": "{{leader}}", "target": { "type": "civilization", "civilizationId": "{{leaderId}}" } },
+      { "placeholder": "trailing", "label": "{{trailing}}", "target": { "type": "civilization", "civilizationId": "{{trailingId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-war-turns-press-analysis",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "body": [
+          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+        ]
+      },
+      {
+        "id": "foreign-war-turns-gazette-ledger",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "ledger",
+        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "body": [
+          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+        ]
+      },
+      {
+        "id": "foreign-war-turns-chronicle-report",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "body": [
+          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+        ]
+      },
+      {
+        "id": "foreign-war-turns-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "body": [
+          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+        ]
+      },
+      {
+        "id": "foreign-war-turns-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "body": [
+          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+        ]
       }
     ]
   },

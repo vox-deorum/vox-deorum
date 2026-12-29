@@ -51,6 +51,27 @@
       "tags": ["politics", "military", "international"]
     },
     {
+      "id": "foreign-coalition-war",
+      "summary": "Another major civilization is at war with three or more known major civilizations, leaving out vassals that follow their master.",
+      "subject": "player",
+      "when": [
+        "player.is.foreignMajor && player.get('wars')?.length >= 3",
+        "game.get('world.livingMajors')?.some(alive => alive.id === player.id)",
+        "(() => { const foes = player.wars.filter(p => p.get('major') && p.get('name') && game.get('world.livingMajors')?.some(alive => alive.id === p.id)); return foes.filter(p => !foes.some(master => master.id !== p.id && p.relation(master).get('vassalOf'))); })().length >= 3"
+      ],
+      "values": {
+        "target": "player.name",
+        "targetId": "player.id",
+        "opponentCount": "(() => { const foes = player.wars.filter(p => p.get('major') && p.get('name') && game.get('world.livingMajors')?.some(alive => alive.id === p.id)); return foes.filter(p => !foes.some(master => master.id !== p.id && p.relation(master).get('vassalOf'))); })().length",
+        "opponents": "(() => { const names = (() => { const foes = player.wars.filter(p => p.get('major') && p.get('name') && game.get('world.livingMajors')?.some(alive => alive.id === p.id)); return foes.filter(p => !foes.some(master => master.id !== p.id && p.relation(master).get('vassalOf'))); })().map(p => p.name); return names.slice(0, -1).join(', ') + ', and ' + names.at(-1); })()",
+        "withUs": "!!player.get('enemy')"
+      },
+      "tier": "notable",
+      "adjust": "player.stake.relation",
+      "repeat": "medium",
+      "tags": ["politics", "military", "international"]
+    },
+    {
       "id": "foreign-peace-nearby",
       "subject": "incident",
       "when": [
@@ -62,6 +83,32 @@
       "useValues": "nearby-incident",
       "tier": "notable",
       "adjust": "incident.pair.stake.relation",
+      "tags": ["politics", "military", "international"]
+    },
+    {
+      "id": "foreign-war-duration-milestone",
+      "summary": "A war between two other major civilizations has lasted at least 20, 40 or 80 Standard turns since we first saw it.",
+      "subject": "pair",
+      "when": [
+        "!pair.involvesSelf && pair.majors && pair.atWar",
+        "[pair.a, pair.b].every(p => game.get('world.livingMajors')?.some(alive => alive.id === p.id))",
+        "[medium, long, 2 * long].some(mark => crossed(pair.warTurns, pair.before.warTurns, mark))"
+      ],
+      "values": {
+        "first": "pair.a.name",
+        "firstId": "pair.a.id",
+        "second": "pair.b.name",
+        "secondId": "pair.b.id",
+        "warTurns": "pair.warTurns",
+        "milestone": "[medium, long, 2 * long].findLast(mark => crossed(pair.warTurns, pair.before.warTurns, mark))",
+        "score": "pair.get('warScore') ?? null",
+        "even": "score !== null && Math.abs(score) < 25",
+        "leader": "score === null || even ? null : score > 0 ? first : second",
+        "leaderId": "score === null || even ? null : score > 0 ? firstId : secondId"
+      },
+      "tier": "milestone >= long ? 'notable' : 'routine'",
+      "adjust": "pair.stake.relation",
+      "repeat": 1,
       "tags": ["politics", "military", "international"]
     },
     {
@@ -93,6 +140,31 @@
       "tier": "crisis",
       "urgent": "true",
       "tags": ["politics", "military"]
+    },
+    {
+      "id": "foreign-war-turns",
+      "summary": "The war score between two other major civilizations passed 25 or 50 in favor of either side.",
+      "subject": "pair",
+      "when": [
+        "!pair.involvesSelf && pair.majors && pair.atWar && pair.knows('warScore')",
+        "[pair.a, pair.b].every(p => game.get('world.livingMajors')?.some(alive => alive.id === p.id))",
+        "(() => { const prior = pair.get('before.warScore') ?? (pair.get('before.atWar') === false ? 0 : NaN); const side = Math.sign(pair.warScore); return [50, 25].find(mark => side * pair.warScore >= mark && side * prior < mark) ?? null; })()"
+      ],
+      "values": {
+        "previousScore": "pair.get('before.warScore') ?? 0",
+        "level": "[50, 25].find(mark => Math.abs(pair.warScore) >= mark && Math.sign(pair.warScore) * previousScore < mark)",
+        "score": "Math.abs(pair.warScore)",
+        "leader": "pair.warScore > 0 ? pair.a.name : pair.b.name",
+        "leaderId": "pair.warScore > 0 ? pair.a.id : pair.b.id",
+        "trailing": "pair.warScore > 0 ? pair.b.name : pair.a.name",
+        "trailingId": "pair.warScore > 0 ? pair.b.id : pair.a.id",
+        "reversal": "pair.warScore * previousScore < 0",
+        "warTurns": "pair.get('warTurns') ?? null"
+      },
+      "tier": "level >= 50 ? 'notable' : 'routine'",
+      "adjust": "pair.stake.relation",
+      "repeat": 1,
+      "tags": ["politics", "military", "international"]
     },
     {
       "id": "incoming-war-wave",
@@ -244,11 +316,13 @@
       "subject": "pair",
       "when": [
         "pair.involvesSelf && pair.majors && pair.atWar",
-        "crossed(pair.warTurns, pair.before.warTurns, medium)"
+        "[medium, long, 2 * long].some(mark => crossed(pair.warTurns, pair.before.warTurns, mark))",
+        "[pair.a, pair.b].every(p => game.get('world.livingMajors')?.some(alive => alive.id === p.id))"
       ],
       "useValues": "war-balance",
       "tier": "notable",
       "adjust": "pair.other.stake.front",
+      "repeat": 1,
       "tags": ["politics", "military"]
     },
     {

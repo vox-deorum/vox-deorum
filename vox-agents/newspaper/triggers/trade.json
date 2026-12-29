@@ -40,7 +40,7 @@
     },
     "tier": "notable",
     "adjust": "Math.min(15, 5 * (routes - 1))",
-    "tags": ["politics", "domestic"]
+    "tags": ["economy", "domestic"]
   },
   {
     "id": "long-trade-route-completed",

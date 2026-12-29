@@ -1,0 +1,413 @@
+[
+  {
+    "id": "faith-leads-known-world-account",
+    "triggers": ["faith-leads-known-world"],
+    "tags": ["religion", "international"],
+    "names": ["faith"],
+    "variants": [
+      {
+        "id": "faith-leads-known-world-gazette-ledger",
+        "voice": "gazette",
+        "stance": "devout",
+        "genre": "ledger",
+        "headline": "{{faith}} leads in most known cities",
+        "body": [
+          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+        ]
+      },
+      {
+        "id": "faith-leads-known-world-press-analysis",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "analysis",
+        "headline": "{{faith}} leads in most known cities",
+        "body": [
+          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+        ]
+      },
+      {
+        "id": "faith-leads-known-world-chronicle-report",
+        "voice": "chronicle",
+        "stance": "devout",
+        "genre": "report",
+        "headline": "{{faith}} leads in most known cities",
+        "body": [
+          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+        ]
+      },
+      {
+        "id": "faith-leads-known-world-crier-notice",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "notice",
+        "headline": "{{faith}} leads in most known cities",
+        "body": [
+          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+        ]
+      },
+      {
+        "id": "faith-leads-known-world-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "traditional",
+        "genre": "editorial",
+        "headline": "{{faith}} leads in most known cities",
+        "body": [
+          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "faith-loses-last-known-city-account",
+    "triggers": ["faith-loses-last-known-city"],
+    "tags": ["religion", "international"],
+    "names": ["faiths"],
+    "variants": [
+      {
+        "id": "faith-loses-last-known-city-gazette-obituary",
+        "voice": "gazette",
+        "stance": "devout",
+        "genre": "obituary",
+        "headline": "No known city follows {{faiths}}",
+        "body": [
+          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+        ]
+      },
+      {
+        "id": "faith-loses-last-known-city-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "No known city follows {{faiths}}",
+        "body": [
+          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+        ]
+      },
+      {
+        "id": "faith-loses-last-known-city-press-analysis",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "analysis",
+        "headline": "No known city follows {{faiths}}",
+        "body": [
+          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+        ]
+      },
+      {
+        "id": "faith-loses-last-known-city-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "No known city follows {{faiths}}",
+        "body": [
+          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+        ]
+      },
+      {
+        "id": "faith-loses-last-known-city-spoken-proverb",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "proverb",
+        "headline": "No known city follows {{faiths}}",
+        "body": [
+          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "few-civilizations-remain-account",
+    "triggers": ["few-civilizations-remain"],
+    "tags": ["politics", "international"],
+    "names": ["remaining"],
+    "variants": [
+      {
+        "id": "few-civilizations-remain-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "body": [
+          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+        ]
+      },
+      {
+        "id": "few-civilizations-remain-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "body": [
+          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+        ]
+      },
+      {
+        "id": "few-civilizations-remain-gazette-editorial",
+        "voice": "gazette",
+        "stance": "national",
+        "genre": "editorial",
+        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "body": [
+          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+        ]
+      },
+      {
+        "id": "few-civilizations-remain-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "body": [
+          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+        ]
+      },
+      {
+        "id": "few-civilizations-remain-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "ambitious",
+        "genre": "editorial",
+        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "body": [
+          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "first-war-seen-account",
+    "triggers": ["first-war-seen"],
+    "tags": ["politics", "military", "international"],
+    "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "first-war-seen-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{first}} and {{second}} are at war",
+        "body": [
+          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+        ]
+      },
+      {
+        "id": "first-war-seen-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{first}} and {{second}} are at war",
+        "body": [
+          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+        ]
+      },
+      {
+        "id": "first-war-seen-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "{{first}} and {{second}} are at war",
+        "body": [
+          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+        ]
+      },
+      {
+        "id": "first-war-seen-gazette-letter",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "headline": "{{first}} and {{second}} are at war",
+        "body": [
+          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+        ]
+      },
+      {
+        "id": "first-war-seen-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "{{first}} and {{second}} are at war",
+        "body": [
+          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "known-world-at-peace-account",
+    "triggers": ["known-world-at-peace"],
+    "tags": ["politics", "international"],
+    "variants": [
+      {
+        "id": "known-world-at-peace-press-analysis",
+        "voice": "press",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "headline": "Known major civilizations are at peace",
+        "body": [
+          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+        ]
+      },
+      {
+        "id": "known-world-at-peace-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "Known major civilizations are at peace",
+        "body": [
+          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+        ]
+      },
+      {
+        "id": "known-world-at-peace-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Known major civilizations are at peace",
+        "body": [
+          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+        ]
+      },
+      {
+        "id": "known-world-at-peace-gazette-editorial",
+        "voice": "gazette",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "Known major civilizations are at peace",
+        "body": [
+          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+        ]
+      },
+      {
+        "id": "known-world-at-peace-spoken-proverb",
+        "voice": "spoken",
+        "stance": "populist",
+        "genre": "proverb",
+        "headline": "Known major civilizations are at peace",
+        "body": [
+          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "known-world-leaves-era-account",
+    "triggers": ["known-world-leaves-era"],
+    "tags": ["science", "international"],
+    "names": ["lastCivilizations"],
+    "links": [
+      { "placeholder": "lastCivilizations", "label": "{{lastCivilizations}}", "target": { "type": "civilization", "civilizationId": "{{lastId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "known-world-leaves-era-press-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "The {{era}} Era ends across the known world",
+        "body": [
+          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
+        ]
+      },
+      {
+        "id": "known-world-leaves-era-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "The {{era}} Era ends across the known world",
+        "body": [
+          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
+        ]
+      },
+      {
+        "id": "known-world-leaves-era-gazette-obituary",
+        "voice": "gazette",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "The {{era}} Era ends across the known world",
+        "body": [
+          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
+        ]
+      },
+      {
+        "id": "known-world-leaves-era-crier-notice",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "notice",
+        "headline": "The {{era}} Era ends across the known world",
+        "body": [
+          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
+        ]
+      },
+      {
+        "id": "known-world-leaves-era-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "rationalist",
+        "genre": "editorial",
+        "headline": "The {{era}} Era ends across the known world",
+        "body": [
+          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "world-at-war-account",
+    "triggers": ["world-at-war"],
+    "tags": ["politics", "military", "international"],
+    "variants": [
+      {
+        "id": "world-at-war-press-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{warCount|war|wars}} rage across the known world",
+        "body": [
+          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
+        ]
+      },
+      {
+        "id": "world-at-war-gazette-ledger",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "ledger",
+        "headline": "{{warCount|war|wars}} rage across the known world",
+        "body": [
+          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
+        ]
+      },
+      {
+        "id": "world-at-war-chronicle-report",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{warCount|war|wars}} rage across the known world",
+        "body": [
+          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
+        ]
+      },
+      {
+        "id": "world-at-war-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{warCount|war|wars}} rage across the known world",
+        "body": [
+          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
+        ]
+      },
+      {
+        "id": "world-at-war-tabloid-report",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "report",
+        "headline": "{{warCount|war|wars}} rage across the known world",
+        "body": [
+          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
+        ]
+      }
+    ]
+  }
+]

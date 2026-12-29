@@ -1,5 +1,13 @@
 {
   "valueGroups": {
+    "foreign-pair": {
+      "first": "pair.a.name",
+      "firstId": "pair.a.id",
+      "second": "pair.b.name",
+      "secondId": "pair.b.id",
+      "withFriend": "!!pair.a.get('friend') || !!pair.b.get('friend')",
+      "withEnemy": "!!pair.a.get('enemy') || !!pair.b.get('enemy')"
+    },
     "third-party-pledge": {
       "actor": "event.commitment.actor.name",
       "actorId": "event.commitment.actor.id",
@@ -104,14 +112,7 @@
         "pair.get('before.pact') === false",
         "!pair.coveredByAgreement('pact', pair.before)"
       ],
-      "values": {
-        "first": "pair.a.name",
-        "firstId": "pair.a.id",
-        "second": "pair.b.name",
-        "secondId": "pair.b.id",
-        "withFriend": "!!pair.a.get('friend') || !!pair.b.get('friend')",
-        "withEnemy": "!!pair.a.get('enemy') || !!pair.b.get('enemy')"
-      },
+      "useValues": "foreign-pair",
       "tier": "notable",
       "adjust": "pair.stake.relation",
       "tags": ["politics", "international"]
@@ -143,15 +144,61 @@
         "!pair.involvesSelf && pair.majors && !pair.atWar && !pair.pact",
         "pair.get('before.pact')"
       ],
+      "useValues": "foreign-pair",
+      "tier": "notable",
+      "adjust": "pair.stake.relation",
+      "tags": ["politics", "international"]
+    },
+    {
+      "id": "foreign-denunciation",
+      "summary": "A major civilization newly denounced another. We are neither of them.",
+      "subject": "pair",
+      "when": [
+        "!pair.involvesSelf && pair.majors",
+        "pair.a.get('before') && pair.b.get('before')",
+        "(pair.a.relation(pair.b).get('denouncedThem') === true && pair.a.before.relation(pair.b.before).get('denouncedThem') === false) || (pair.a.relation(pair.b).get('denouncedByThem') === true && pair.a.before.relation(pair.b.before).get('denouncedByThem') === false)"
+      ],
+      "useValues": "foreign-pair",
       "values": {
-        "first": "pair.a.name",
-        "firstId": "pair.a.id",
-        "second": "pair.b.name",
-        "secondId": "pair.b.id",
-        "withFriend": "!!pair.a.get('friend') || !!pair.b.get('friend')",
-        "withEnemy": "!!pair.a.get('enemy') || !!pair.b.get('enemy')"
+        "fromFirst": "pair.a.relation(pair.b).get('denouncedThem') === true && pair.a.before.relation(pair.b.before).get('denouncedThem') === false",
+        "bothNew": "fromFirst && pair.a.relation(pair.b).get('denouncedByThem') === true && pair.a.before.relation(pair.b.before).get('denouncedByThem') === false",
+        "denouncer": "fromFirst ? first : second",
+        "denouncerId": "fromFirst ? firstId : secondId",
+        "denounced": "fromFirst ? second : first",
+        "denouncedId": "fromFirst ? secondId : firstId",
+        "mutual": "pair.a.relation(pair.b).get('denouncedThem') === true && pair.a.relation(pair.b).get('denouncedByThem') === true",
+        "wereFriends": "pair.get('before.friends') === true"
       },
       "tier": "notable",
+      "adjust": "pair.stake.relation",
+      "repeat": 1,
+      "tags": ["politics", "international"]
+    },
+    {
+      "id": "foreign-friendship-begins",
+      "summary": "Two other major civilizations declared friendship, without a new defensive pact.",
+      "subject": "pair",
+      "when": [
+        "!pair.involvesSelf && pair.majors && pair.friends && !pair.atWar",
+        "pair.get('before.friends') === false",
+        "!(pair.get('pact') && pair.get('before.pact') === false)"
+      ],
+      "useValues": "foreign-pair",
+      "tier": "routine",
+      "adjust": "pair.stake.relation",
+      "tags": ["politics", "international"]
+    },
+    {
+      "id": "foreign-friendship-ends",
+      "summary": "A declared friendship between two other major civilizations lapsed, with no war or denunciation between them.",
+      "subject": "pair",
+      "when": [
+        "!pair.involvesSelf && pair.majors && !pair.atWar && !pair.friends",
+        "pair.get('before.friends')",
+        "pair.a.relation(pair.b).get('denouncedThem') === false && pair.a.relation(pair.b).get('denouncedByThem') === false"
+      ],
+      "useValues": "foreign-pair",
+      "tier": "routine",
       "adjust": "pair.stake.relation",
       "tags": ["politics", "international"]
     },
@@ -174,6 +221,49 @@
       "tier": "routine",
       "adjust": ["Math.max(event.fromPlayer.stake.relation, event.toPlayer.stake.relation)", "event.get('access.score') ?? 0"],
       "tags": ["science", "international"]
+    },
+    {
+      "id": "foreign-vassal-breaks-free",
+      "summary": "Another major civilization is no longer the vassal of a master that still exists.",
+      "subject": "player",
+      "when": [
+        "player.is.foreignMajor && player.knows('relationships') && player.get('before.relationships')",
+        "player.before.relationships.find(tie => tie.get('master') && !tie.player.self && player.relationships.some(now => now.player.id === tie.player.id && now.state !== 'unknown' && !now.get('master') && now.player.get('name')) && !player.relation(tie.player).get('vassalOf'))",
+        "!player.relationships.some(tie => tie.get('master') && tie.player.self)",
+        "!findEvent('DealMade', e => (e.get('fromPlayer.self') || e.get('toPlayer.self')) && e.get('deal.kind') !== 'peace-treaty' && !!e.get('deal.clauses')?.some(clause => clause.type === 'VassalageRevoke' && clause.giver === player.before.relationships.find(tie => tie.get('master') && !tie.player.self && player.relationships.some(now => now.player.id === tie.player.id && now.state !== 'unknown' && !now.get('master') && now.player.get('name')) && !player.relation(tie.player).get('vassalOf')).player.id))"
+      ],
+      "values": {
+        "vassal": "player.name",
+        "vassalId": "player.id",
+        "formerMasterId": "player.before.relationships.find(tie => tie.get('master') && !tie.player.self && player.relationships.some(now => now.player.id === tie.player.id && now.state !== 'unknown' && !now.get('master') && now.player.get('name')) && !player.relation(tie.player).get('vassalOf')).player.id",
+        "formerMaster": "players.find(p => p.id === formerMasterId).name",
+        "newMasterId": "player.relationships.find(tie => tie.get('master') && tie.player.get('name'))?.player.id ?? null",
+        "newMaster": "newMasterId === null ? null : players.find(p => p.id === newMasterId).name"
+      },
+      "tier": "notable",
+      "adjust": "Math.max(player.stake.relation, players.find(p => p.id === formerMasterId)?.stake.relation ?? -15)",
+      "repeat": 1,
+      "tags": ["politics", "international"]
+    },
+    {
+      "id": "foreign-voluntary-vassalage",
+      "summary": "Another major civilization accepted a third as its master without surrendering in a war.",
+      "subject": "player",
+      "when": [
+        "player.is.foreignMajor && player.knows('relationships') && player.get('before.relationships')",
+        "player.relationships.find(tie => tie.get('master') === 'voluntary' && !tie.player.self && tie.player.get('name'))",
+        "player.before.relationships.some(tie => tie.player.id === player.relationships.find(tie => tie.get('master') === 'voluntary' && !tie.player.self && tie.player.get('name')).player.id && tie.state !== 'unknown' && !tie.get('master'))",
+        "!player.before.relationships.some(tie => tie.get('master') && !tie.player.self && player.relationships.some(now => now.player.id === tie.player.id))"
+      ],
+      "values": {
+        "vassal": "player.name",
+        "vassalId": "player.id",
+        "masterId": "player.relationships.find(tie => tie.get('master') === 'voluntary' && !tie.player.self && tie.player.get('name')).player.id",
+        "master": "players.find(p => p.id === masterId).name"
+      },
+      "tier": "major",
+      "adjust": "Math.max(player.stake.relation, players.find(p => p.id === masterId)?.stake.relation ?? -15)",
+      "tags": ["politics", "international"]
     },
     {
       "id": "friendship-begins",
