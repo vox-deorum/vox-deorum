@@ -99,10 +99,10 @@ local function rowResolvesPending(row)
 	local answered = type(row.Payload) == "table" and row.Payload.ProposalMessageID or nil
 	local kind = m_pending.kind
 	if kind == "propose" or kind == "counter" then
-		-- The committed caller row: proposal and counter rows carry no answered ID,
-		-- so the author plus a row newer than the whole transcript identifies it.
-		local expected = kind == "propose" and "deal-proposal" or "deal-counter"
-		return row.MessageType == expected and row.SpeakerID == m_pending.seat and row.ID > m_pending.floorID
+		-- The bridge records Propose as a counter when either side has an open offer.
+		-- An explicit Counter always names the offer it answers.
+		if row.SpeakerID ~= m_pending.seat or row.ID <= m_pending.floorID then return false end
+		return row.MessageType == "deal-counter" or (kind == "propose" and row.MessageType == "deal-proposal")
 	end
 	if answered ~= m_pending.proposalID then return false end
 	if kind == "accept" then

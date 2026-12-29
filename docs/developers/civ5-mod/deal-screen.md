@@ -99,10 +99,13 @@ Like the diplomacy panel, the deal screen has a named driver (`real` or `mock`),
 
 | Pending action | Row that resolves it |
 | --- | --- |
-| `propose`, `counter` | A row of the matching type, from the right author, newer than every transcript row present when the action was sent. |
+| `propose` | A new `deal-proposal` from the submitting player, or a `deal-counter` from that player if either side already had an open offer. |
+| `counter` | A new `deal-counter` from the submitting player. |
 | `accept` | A `deal-accept` and a `deal-enacted` row, both answering the proposal. |
 | `reject`, `retract` | A `deal-reject` row answering the proposal, including the backend's idempotent re-push of an existing rejection. |
 | Any action | A reported error status fails the pending action. |
+
+For both actions that submit terms, the row ID must exceed the highest ID seen when the player sent the deal. The editor closes as soon as the player's row arrives, before the other leader replies.
 
 The screen pumps `Game.ProcessConnectionMessages` at the top of every frame. The game core stops ticking under the leaderhead scene, and the conversation panel that would otherwise pump is queued below this popup and stops updating; without the pump, the rows that resolve the action never arrive. [Connection service](../civ5-dll/connection.md) covers that drain.
 
