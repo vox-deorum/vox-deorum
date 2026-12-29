@@ -36,6 +36,13 @@ describe('setup summaries', () => {
     expect(describeGame(setup(false, seats))).toContain('Small');
   });
 
+  it('names the tactics only when they differ from the difficulty', () => {
+    const game = (tacticalSearchDifficulty: string, difficulty?: string) => describeGame(setup(false, {}, { game: { difficulty, tacticalSearchDifficulty } }));
+    expect(game('HANDICAP_DEITY', 'Prince')).toContain('Prince, Deity tactics');
+    expect(game('HANDICAP_DEITY')).toContain('Deity tactics');
+    expect(game('HANDICAP_DEITY', 'Deity')).not.toContain('tactics');
+  });
+
   it('uses the names of the player\'s game once they are known, for keys and short names alike', () => {
     const game = (difficulty: string, speed: string) => setup(false, { 7: 'none-strategist' }, { game: { mapScript: 'Assets/Maps/Lakes.lua', mapSize: 'WORLDSIZE_GIANT', difficulty, speed } });
     expect(describeGame(game('HANDICAP_EMPEROR', 'GAMESPEED_QUICK'))).toBe('Lakes, Giant, Emperor, Quick speed');

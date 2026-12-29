@@ -18,7 +18,7 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 
 ### Starting a game
 
-A **setup** is a saved session config. Games started without one use the leaders the player chose last, which the browser remembers.
+A **setup** is a saved session config. Games started without one use the leaders and Tactical Difficulty the player chose last, which the browser remembers.
 
 **Launch dialog** (`LaunchDialog.vue`). The console opens the root route `/` at every launch. It redirects to `/session?setup=launch`, which opens the dialog, or to `/session` while a game is running. New players see the overview first, and returning players start at the question. **Start a game** on Play opens the same dialog.
 
@@ -29,6 +29,8 @@ A **setup** is a saved session config. Games started without one use the leaders
 | Vox Populi leaders | `vp` | Civ V opens |
 
 The first two choices go to `/config?setup=<value>` when no model is connected. The Setup wizard returns to `/session?setup=<value>`, which continues at the next step. When the player was starting a saved setup or loading a game, both addresses also carry `start`, with the setup's name or nothing for a load, and Play goes on with that.
+
+**Tactical Difficulty** sits below the three choices and in the setup editor. It sets `game.tacticalSearchDifficulty`, so a Prince game can keep its bonuses and get Deity tactics. The default, **Same as difficulty**, leaves the field out. The list has only [the levels whose search differs](agents/strategists/game-session.md#tactical-search-in-games-vox-deorum-did-not-start), plus one the setup already uses. The dialog's choice covers games opened without a setup and is where a new setup starts. A loaded game with its own setup uses that setup's level.
 
 **Civ V's own menu.** **Set up in Civ V**, **Load a game** and both Vox Populi choices start a session in `wait` mode with an unnamed config (`utils/play-style.ts`). The session then [follows the game the player opens](agents/strategists/game-session.md#following-the-players-games), so a loaded save gets its own setup.
 

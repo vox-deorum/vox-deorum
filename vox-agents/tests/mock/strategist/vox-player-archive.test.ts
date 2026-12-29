@@ -22,6 +22,7 @@ vi.mock('../../../src/agents/mcp/mcp-client.js', async () => {
 
 vi.mock('../../../src/game/vox-civilization.js', () => ({
   voxCivilization: {
+    isAttached: vi.fn(() => false),
     onGameExit: vi.fn(),
     onGameBound: vi.fn(),
     destroy: vi.fn(),

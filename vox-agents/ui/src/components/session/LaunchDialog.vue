@@ -6,6 +6,9 @@ import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import InputNumber from 'primevue/inputnumber';
 import LeaderOptions from './LeaderOptions.vue';
+import SetupSelect from './SetupSelect.vue';
+import { tacticalDifficulties } from '@/presentation/game-options';
+import { gameOptions } from '@/stores/game-options';
 import type { LeaderChoices } from '@/stores/leader-choices';
 import { maxLlmLeaders, type JumpInLeaders, type PlayStyle } from '@/utils/play-style';
 import type { LeaderOptions as Options } from '@/utils/setup-form';
@@ -46,6 +49,8 @@ const playStyles: Array<{ value: PlayStyle; title: string; body: string; needsMo
 ];
 
 const step = defineModel<LaunchStep>('step', { required: true });
+/** The difficulty whose tactical AI computer players use, or '' for the game's own. */
+const tacticalDifficulty = defineModel<string>('tacticalDifficulty', { default: '' });
 const style = ref<PlayStyle | null>(null);
 const count = ref(1);
 const options = ref<Options>({ ...props.leaders.options });
@@ -120,6 +125,10 @@ watch(step, async () => {
               <i class="pi pi-cloud" />or<i class="pi pi-desktop" />
             </span>
           </label>
+        </div>
+        <div class="launch-tactics">
+          <SetupSelect v-model="tacticalDifficulty" label="Tactical Difficulty" :options="tacticalDifficulties(gameOptions, [tacticalDifficulty])" :disabled="busy" />
+          <p class="setup-help">How well computer players fight. Higher levels can make their turns longer.</p>
         </div>
       </section>
 

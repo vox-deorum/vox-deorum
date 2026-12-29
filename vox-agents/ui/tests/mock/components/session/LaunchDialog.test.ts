@@ -20,7 +20,7 @@ function open(step: LaunchStep, lastStyle: PlayStyle | null, count = 3): VueWrap
       'onUpdate:step': (value: LaunchStep) => wrapper.setProps({ step: value }),
     },
     attachTo: document.body,
-    global: { stubs: { Dialog: DialogStub, Button: ButtonStub, InputNumber: InputNumberStub, LeaderOptions: true } },
+    global: { stubs: { Dialog: DialogStub, Button: ButtonStub, SetupSelect: true, InputNumber: InputNumberStub, LeaderOptions: true } },
   });
   return wrapper;
 }

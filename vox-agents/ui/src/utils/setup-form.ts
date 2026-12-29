@@ -51,6 +51,8 @@ export interface SetupForm {
     map: string;
     size: string;
     difficulty: string;
+    /** The difficulty whose tactical AI computer players use, or '' for the game's own. */
+    tacticalDifficulty: string;
     speed: string;
     era: string;
     climate: string;
@@ -176,6 +178,7 @@ export function readSetup(config: StrategistSessionConfig): SetupForm {
       map: game.mapScript || config.mapScript || '',
       size: game.mapSize ? settingKey('mapSize', game.mapSize) : automaticMapSize(total),
       difficulty: settingKey('difficulty', game.difficulty ?? ''),
+      tacticalDifficulty: settingKey('difficulty', game.tacticalSearchDifficulty ?? ''),
       speed: settingKey('speed', game.speed ?? ''),
       era: game.era ? settingKey('era', game.era) : ruleDefaults.era,
       climate: game.climate ? settingKey('climate', game.climate) : ruleDefaults.climate,
@@ -203,6 +206,8 @@ export function applyDefaults(form: SetupForm, setup: StrategistSessionConfig, o
     ...setup,
     game: withoutUnset({
       ...options.defaults,
+      // Chosen in Vox Deorum before the editor opened, so Civ V has no default for it.
+      tacticalSearchDifficulty: setup.game?.tacticalSearchDifficulty,
       mapSize: suggestedSize(options.sizes, form.players.length + form.players.length % 2)?.key,
       victories: options.victories.map(victory => victory.key),
     }),
@@ -335,6 +340,7 @@ export function writeSetup(form: SetupForm, loaded: StrategistSessionConfig): St
     mapScript: sameMap ? loaded.game?.mapScript : game.map,
     mapSize: automaticSize ? undefined : game.size,
     difficulty: game.difficulty,
+    tacticalSearchDifficulty: game.tacticalDifficulty,
     speed: game.speed,
     era: game.era === ruleDefaults.era ? undefined : game.era,
     climate: game.climate === ruleDefaults.climate ? undefined : game.climate,

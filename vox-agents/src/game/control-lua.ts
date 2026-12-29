@@ -12,7 +12,7 @@
  * client context.
  */
 
-import { hasDecoderOverride, type ResolvedGameSettings } from './game-settings.js';
+import { hasDecoderOverride, type TacticalSettings } from './game-settings.js';
 
 /**
  * Write any text as a Lua string literal. Everything outside a small plain set becomes a decimal byte
@@ -39,14 +39,24 @@ end
 return majors`;
 }
 
-/** Apply one resolved comparison only to the verified game, before releasing its startup pause. */
-export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, prefix?: string): string | undefined {
+/**
+ * Apply tactical settings only to the verified game, or return nothing when none are set. The game
+ * takes them only while paused. A new game Vox Deorum launched is still in its startup pause, and one
+ * that is not has already played by other rules, so it refuses. With `whilePlaying`, for a game the
+ * player opened, the script pauses the game itself and puts its pause back in the same call. With
+ * `reset`, settings that ask for nothing clear what an earlier session left in a game that stayed open.
+ */
+export function buildTacticsLua(
+  settings: TacticalSettings, gameID: string,
+  { prefix, whilePlaying = false, reset = false }: { prefix?: string; whilePlaying?: boolean; reset?: boolean } = {},
+): string | undefined {
   const players = settings.tacticalInferencePlayers;
   const mode = players ? (players.length ? 3 : 0) : settings.tacticalInference;
   const decoder = settings.tacticalDecoder;
   const difficulty = settings.tacticalSearchDifficulty;
   const rows = settings.playerDifficultyOverrides ? settings.seatDifficulties : undefined;
-  if (mode === undefined && !hasDecoderOverride(settings) && !difficulty && !rows) return;
+  const empty = mode === undefined && !hasDecoderOverride(settings) && !difficulty && !rows;
+  if (empty && !reset) return;
   const mask = players?.reduce((bits, id) => bits | (1 << id), 0) ?? 0;
   const args = [
     mode ?? -1, mask, decoder === undefined ? 'nil' : luaString(decoder),
@@ -68,11 +78,18 @@ export function buildTacticsLua(settings: ResolvedGameSettings, gameID: string, 
   const apply = selection ? `local applied, selection = ${call}
   if selection ~= ${selection} then ${outdated} end
   return applied${verified}` : `return ${call}${verified}`;
+  const run = whilePlaying ? `local pausedBy = Game.GetPausePlayer()
+  if pausedBy < 0 then Game.SetPausePlayer(0) end
+  local ok, result = pcall(function() ${apply} end)
+  if pausedBy < 0 then Game.SetPausePlayer(-1) end
+  if not ok then error(result, 0) end
+  return result` : apply;
   return `${prefix ? 'if VoxDeorumHost ~= ' + JSON.stringify(prefix) + ' then return false end' : ''}
 for row in Modding.OpenSaveData().Query("SELECT Value FROM Deorum WHERE Key='GameID'") do
   if row.Value ~= ${JSON.stringify(gameID)} then return false end
-  if not Game.SetStrategistTactics then ${outdated} end
-  ${apply}
+  ${empty ? 'if not Game.SetStrategistTactics or Game.IsNetworkMultiPlayer() then return true end'
+    : `if not Game.SetStrategistTactics then ${outdated} end`}
+  ${run}
 end
 return false`;
 }

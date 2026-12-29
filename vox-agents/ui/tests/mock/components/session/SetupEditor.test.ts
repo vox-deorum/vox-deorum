@@ -92,13 +92,14 @@ describe('SetupEditor', () => {
     await labelled(wrapper, 'Civilization of player 2').setValue('CIVILIZATION_ROME');
     await field(wrapper, 'Map').setValue('Assets\\Maps\\Highlands.lua');
     await field(wrapper, 'Size').setValue('WORLDSIZE_GIANT');
+    await field(wrapper, 'Tactical Difficulty').setValue('HANDICAP_EMPEROR');
     await labelled(wrapper, 'Setup name').setValue('Rome?');
     const [name, saved, previousName] = await save(wrapper, 'Save and start');
 
     expect(name).toBe('Rome?');
     expect(previousName).toBeUndefined();
     expect(Object.values(saved.llmPlayers).filter(player => player.strategist === 'simple-strategist')).toHaveLength(3);
-    expect(saved.game).toMatchObject({ mapScript: 'Assets\\Maps\\Highlands.lua', mapSize: 'WORLDSIZE_GIANT', difficulty: 'HANDICAP_PRINCE', civilizations: { 1: 'CIVILIZATION_ROME' } });
+    expect(saved.game).toMatchObject({ mapScript: 'Assets\\Maps\\Highlands.lua', mapSize: 'WORLDSIZE_GIANT', difficulty: 'HANDICAP_PRINCE', tacticalSearchDifficulty: 'HANDICAP_EMPEROR', civilizations: { 1: 'CIVILIZATION_ROME' } });
     // The Play page starts the setup under the name its file got.
     expect(wrapper.emitted('saved')![0]).toMatchObject([{ name: 'Rome_' }, true]);
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);

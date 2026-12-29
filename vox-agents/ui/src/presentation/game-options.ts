@@ -1,6 +1,6 @@
 /** Names what a setup stores, such as `HANDICAP_EMPEROR` or a map's path, as the player's game does. */
 
-import { findMap, gameSettingKey, mapName, normalizeMapScript, type GameOption, type GameOptions, type NamedGameSetting } from '@vox/game/game-settings';
+import { findMap, gameSettingKey, mapName, namedGameSettings, normalizeMapScript, type GameOption, type GameOptions, type NamedGameSetting } from '@vox/game/game-settings';
 import type { SelectOption } from '@/utils/types';
 
 /** The key a setup's value stands for. A value that is neither a key nor a short name stays as written. */
@@ -49,6 +49,22 @@ export function choicesOf(listed: readonly GameOption[] | undefined, own: string
     ...(listed ?? []).map(({ key, name }) => ({ label: name, value: key })),
     ...missing.map(key => missingChoice(keyName(key), key, !!listed)),
   ];
+}
+
+/**
+ * The difficulties worth choosing for tactics. Computer players weigh 3 options at a time up to Warlord, 4 up
+ * to Emperor and 5 above, so these are the strongest of each step. The levels between only search less long.
+ */
+const { Warlord, Emperor, Deity } = namedGameSettings.difficulty.names;
+const tacticalLevels: string[] = [Warlord, Emperor, Deity];
+
+/**
+ * The choices of Tactical Difficulty, for the launch dialog and the setup editor. A setup's own level stays
+ * among them. The launch dialog can open before the player's game is known, so the levels need no game data.
+ */
+export function tacticalDifficulties(options: GameOptions | undefined, own: string[]): SelectOption[] {
+  const offered = options?.difficulties.filter(({ key }) => tacticalLevels.includes(key) || own.includes(key));
+  return [{ label: 'Same as difficulty', value: '' }, ...choicesOf(offered, [...options ? [] : tacticalLevels, ...own])];
 }
 
 /** The maps to choose from. The setup's own maps stay among them, such as an original that a mod replaces. */

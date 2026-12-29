@@ -9,7 +9,7 @@ import type { SelectOption } from '@/utils/types';
 /** One choice, or a titled group of choices. */
 type Option = SelectOption | { label: string; items: SelectOption[] };
 
-const props = defineProps<{ label: string; options: Option[]; grouped?: boolean }>();
+const props = defineProps<{ label: string; options: Option[]; grouped?: boolean; disabled?: boolean }>();
 const value = defineModel<string>({ required: true });
 const id = useId();
 
@@ -28,6 +28,7 @@ const note = computed(() => choices.value.find(option => option.value === value.
       :labelId="id"
       :ariaLabelledby="`${id}-label ${id}`"
       :options="options"
+      :disabled="disabled"
       :placeholder="emptyLabel"
       optionLabel="label"
       optionValue="value"

@@ -14,6 +14,12 @@ export interface JumpInLeaders {
 
 const styleKey = 'playStyle';
 const leadersKey = 'jumpInLeaders';
+const tacticalDifficultyKey = 'tacticalDifficulty';
+
+/** The game settings for a Tactical Difficulty, or undefined when it is the same as the game's difficulty. */
+export function tacticsGame(tacticalDifficulty: string): StrategistSessionConfig['game'] {
+  return tacticalDifficulty ? { tacticalSearchDifficulty: tacticalDifficulty } : undefined;
+}
 
 /** Civ V has 22 players at most, and one of them is the person. */
 export const maxLlmLeaders = 21;
@@ -53,13 +59,24 @@ export function rememberLeaders(leaders: JumpInLeaders): void {
   localStorage.setItem(leadersKey, JSON.stringify(leaders));
 }
 
+/** Reads the Tactical Difficulty chosen last, or '' for the same as the game's difficulty. */
+export function lastTacticalDifficulty(): string {
+  return localStorage.getItem(tacticalDifficultyKey) ?? '';
+}
+
+/** Remembers the Tactical Difficulty for the next game. */
+export function rememberTacticalDifficulty(tacticalDifficulty: string): void {
+  localStorage.setItem(tacticalDifficultyKey, tacticalDifficulty);
+}
+
 /**
- * The leaders for a game the player sets up or loads in Civ V. It has no name because no saved
+ * The leaders and tactics for a game the player sets up or loads in Civ V. It has no name because no saved
  * setup is behind it. Any configured player makes the server give every other computer player an
  * LLM diplomat, and a game without configured players has no LLM at all.
  */
-export function jumpInConfig(style: PlayStyle, { count, options }: JumpInLeaders): StrategistSessionConfig {
+export function jumpInConfig(style: PlayStyle, { count, options }: JumpInLeaders, tacticalDifficulty = ''): StrategistSessionConfig {
   const players = style === 'llm' ? llmPlayers(count, options)
     : style === 'diplomats' ? { 1: { strategist: 'none-strategist' } } : {};
-  return { name: '', type: 'strategist', autoPlay: false, llmPlayers: players };
+  const game = tacticsGame(tacticalDifficulty);
+  return { name: '', type: 'strategist', autoPlay: false, llmPlayers: players, ...(game && { game }) };
 }

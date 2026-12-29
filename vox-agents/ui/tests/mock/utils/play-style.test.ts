@@ -25,4 +25,11 @@ describe('jump-in leaders', () => {
     expect(Object.values(jumpInConfig('diplomats', leaders).llmPlayers)).toEqual([{ strategist: 'none-strategist' }]);
     expect(jumpInConfig('vp', leaders).llmPlayers).toEqual({});
   });
+
+  it('carries a Tactical Difficulty for every kind of leader, and no game settings without one', () => {
+    for (const style of ['llm', 'diplomats', 'vp'] as const) {
+      expect(jumpInConfig(style, lastLeaders(), 'HANDICAP_DEITY').game).toEqual({ tacticalSearchDifficulty: 'HANDICAP_DEITY' });
+      expect(jumpInConfig(style, lastLeaders())).not.toHaveProperty('game');
+    }
+  });
 });

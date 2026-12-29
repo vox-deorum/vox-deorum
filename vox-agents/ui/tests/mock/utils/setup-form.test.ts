@@ -99,6 +99,22 @@ describe('setup form', () => {
     });
   });
 
+  it('keeps, changes and clears the Tactical Difficulty apart from the difficulty', () => {
+    const setup: StrategistSessionConfig = { ...handWritten(), game: { difficulty: 'Prince', tacticalSearchDifficulty: 'Deity' } };
+    const saved = (change: (form: SetupForm) => void) => edit(setup, change).game;
+    expect(saved(() => {})).toMatchObject({ difficulty: 'HANDICAP_PRINCE', tacticalSearchDifficulty: 'HANDICAP_DEITY' });
+    expect(saved(form => { form.game.tacticalDifficulty = 'HANDICAP_EMPEROR'; }))
+      .toMatchObject({ difficulty: 'HANDICAP_PRINCE', tacticalSearchDifficulty: 'HANDICAP_EMPEROR' });
+    expect(saved(form => { form.game.tacticalDifficulty = ''; })).not.toHaveProperty('tacticalSearchDifficulty');
+  });
+
+  it('keeps the Tactical Difficulty a new setup starts with when the defaults arrive', () => {
+    const setup = { ...newSetup('late', 3, defaultLeaderOptions), game: { tacticalSearchDifficulty: 'HANDICAP_DEITY' } };
+    const form = readSetup(setup);
+    expect(writeSetup(form, applyDefaults(form, setup, gameOptions())).game)
+      .toMatchObject({ difficulty: 'HANDICAP_PRINCE', tacticalSearchDifficulty: 'HANDICAP_DEITY' });
+  });
+
   it('leaves out defaults that the game lacks', () => {
     const setup = newSetup('bare', 3, defaultLeaderOptions);
     const form = readSetup(setup);

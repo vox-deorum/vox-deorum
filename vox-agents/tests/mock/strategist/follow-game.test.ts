@@ -72,6 +72,7 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
     async releaseOwedResume() {}
     clearStartupAcknowledgement() {}
     resetRefreshFailures() {}
+    handleConnectionLost() {}
     getContextId() { return undefined; }
   },
 }));
@@ -135,7 +136,7 @@ afterEach(async () => {
 function answerTools(): void {
   mcp.respondWith('set-production-mode', textResult(true));
   mcp.onTool('lua-executor', args => structuredResult({
-    Success: true, ...(String(args.Script).includes('IsEverAlive') ? { Result: majors } : {}),
+    Success: true, Result: String(args.Script).includes('IsEverAlive') ? majors : true,
   }));
   mcp.onTool('set-metadata', args => {
     if (args.ExpectedGameID !== undefined && args.ExpectedGameID !== currentGame) return errorResult('another game');
@@ -266,6 +267,247 @@ describe('following the game a player opens', () => {
     expect(session.getPlayerAssignments()).toEqual({});
     expect(session.getStatus().state).toBe('running');
     await session.shutdown();
+  });
+
+  describe('tactical difficulty', () => {
+    /** The tactics scripts sent for a game. */
+    const tactics = (gameID: string) => mcp.calls('lua-executor').map(call => String(call.args.Script))
+      .filter(script => script.includes('SetStrategistTactics(') && script.includes(JSON.stringify(gameID)));
+    /** Answer a tactics script, and every other script as usual. */
+    const answerTactics = (answer: () => object) => mcp.onTool('lua-executor', args => structuredResult(
+      String(args.Script).includes('SetStrategistTactics(') ? answer()
+        : { Success: true, ...(String(args.Script).includes('IsEverAlive') ? { Result: majors } : {}) }));
+    const accept = () => ({ Success: true, Result: true });
+    const chosen = () => ({ ...jumpIn(1), game: { tacticalSearchDifficulty: 'HANDICAP_DEITY' } });
+
+    beforeEach(() => answerTactics(accept));
+
+    it('comes from the launch dialog in a new game and from its own setup in a loaded one', async () => {
+      saved.Friday = setup('Friday', { 1: { ...llm, searchDifficulty: 'Warlord' } }, { game: { tacticalSearchDifficulty: 'Emperor' } });
+      store('old').set('setup', 'Friday').set('seatingMap', '{"1":2}');
+      const { session } = await launch(chosen());
+      await open('new');
+      expect(tactics('new')).toEqual([expect.stringContaining('"HANDICAP_DEITY"')]);
+      await open('old', 84);
+      expect(tactics('old')).toEqual([expect.stringContaining('"HANDICAP_EMPEROR", false, {{nil, nil}, {nil, nil}, {nil, "HANDICAP_WARLORD"}}')]);
+      expect(session.getStatus().state).toBe('running');
+      await session.shutdown();
+    });
+
+    it('is sent again when the player reloads the same save, and not when a notice repeats', async () => {
+      const { session } = await launch(chosen());
+      await open('game', 10);
+      const connected = { event: 'DLLConnected', gameID: 'game', turn: 10, latestID: 10 };
+      mcp.emitNotification({ ...connected, data: { Timeline: 'game' } });
+      await flush();
+      expect(tactics('game')).toHaveLength(1);
+      mcp.emitNotification({ event: 'DLLDisconnected', gameID: 'game', turn: 10, latestID: 10 });
+      mcp.emitNotification({ ...connected, data: { Timeline: 'reloaded' } });
+      await flush();
+      expect(tactics('game')).toHaveLength(2);
+      expect(seats.filter(seat => seat.gameID === 'game' && seat.playerID === 1)).toHaveLength(1);
+      await session.shutdown();
+    });
+
+    it('comes back when the player loads the game again after a crash', async () => {
+      const { session } = await launch(chosen());
+      await open('game', 10);
+      await vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0](1);
+      mcp.emitNotification({ event: 'DLLConnected', gameID: 'game', turn: 10, latestID: 10, data: { Timeline: 'again' } });
+      await flush();
+      expect(tactics('game')).toHaveLength(2);
+      expect(session.getStatus().state).toBe('running');
+      await session.shutdown();
+    });
+
+    it('stops the session but leaves the game open when the game refuses it', async () => {
+      answerTactics(() => ({ Success: false, Error: { Message: 'Unknown difficulty' } }));
+      const { session, failure } = await launch(chosen());
+      await open('new');
+      expect((await failure)?.message).toContain('Unknown difficulty');
+      expect(leaders('new')).toEqual({});
+      expect(voxCivilization.killGame).not.toHaveBeenCalled();
+      await session.shutdown();
+    });
+
+    it('names the setup whose level does not exist', async () => {
+      saved.Friday = setup('Friday', { 1: llm }, { game: { tacticalSearchDifficulty: 'Hard' } });
+      store('old').set('setup', 'Friday');
+      const { session, failure } = await launch(jumpIn(1));
+      await open('old', 84);
+      expect((await failure)?.message).toMatch(/Friday.*Hard/);
+      expect(voxCivilization.killGame).not.toHaveBeenCalled();
+      await session.shutdown();
+    });
+
+    /** Hold the answer to the next tactics script, and accept later ones. */
+    const holdTactics = () => {
+      let release!: (answer: object) => void;
+      const held = new Promise<object>(resolve => { release = resolve; });
+      let first = true;
+      mcp.onTool('lua-executor', async args => {
+        const script = String(args.Script);
+        if (!script.includes('SetStrategistTactics(')) return structuredResult({ Success: true, Result: script.includes('IsEverAlive') ? majors : true });
+        const answer = first ? held : accept();
+        first = false;
+        return structuredResult(await answer as Record<string, unknown>);
+      });
+      return release;
+    };
+    const drop = () => mcp.emitNotification({ event: 'DLLDisconnected', turn: -1, latestID: -1 });
+    /** The same game connects under a new timeline. */
+    const connect = (timeline: string) => mcp.emitNotification({ event: 'DLLConnected', gameID: 'game', turn: 10, latestID: 10, data: { Timeline: timeline } });
+
+    it('is sent once for overlapping notices, and again when the game unloads before it answers', async () => {
+      const { session } = await launch(chosen());
+      await open('game', 10);
+      const release = holdTactics();
+      drop();
+      connect('second');
+      connect('second');
+      await flush();
+      expect(tactics('game')).toHaveLength(2);
+      drop();
+      connect('third');
+      release(accept());
+      await flush();
+      expect(tactics('game')).toHaveLength(3);
+      connect('third');
+      await flush();
+      expect(tactics('game')).toHaveLength(3);
+      await session.shutdown();
+    });
+
+    it.each(['webui', ''])('is sent after the MCP connection drops during a reload (launch mode: %j)', async mode => {
+      vi.stubEnv('VD_LAUNCH_MODE', mode);
+      const { session } = await launch(chosen());
+      await open('game', 10);
+      mcp.onTool('lua-executor', () => { mcp.emitConnectionLost(); throw new Error('Not connected to MCP server'); });
+      drop();
+      connect('reloaded');
+      await flush();
+      mcp.onTool('lua-executor', args => structuredResult({
+        Success: true, Result: String(args.Script).includes('SetStrategistTactics(') ? true : { turn: 10, paused: false, alive: { 1: true, 2: true, 3: true } },
+      }));
+      mcp.respondWith('get-report-context', structuredResult({ GameID: 'game', Timeline: 'reloaded' }));
+      const before = tactics('game').length;
+      mcp.emitReconnected();
+      await flush();
+      expect(tactics('game')).toHaveLength(before + 1);
+      expect(session.getStatus()).toMatchObject({ state: 'running', verifyingGame: false });
+      await session.shutdown();
+    });
+
+    it('is sent when the player reloaded the save while the services were away', async () => {
+      vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+      const { session } = await launch(chosen());
+      await open('game', 10);
+      mcp.emitConnectionLost();
+      mcp.onTool('lua-executor', args => structuredResult({
+        Success: true, Result: String(args.Script).includes('SetStrategistTactics(') ? true : { turn: 10, paused: false, alive: { 1: true, 2: true, 3: true } },
+      }));
+      mcp.respondWith('get-report-context', structuredResult({ GameID: 'game', Timeline: 'reloaded' }));
+      mcp.emitReconnected();
+      await flush();
+      expect(tactics('game')).toHaveLength(2);
+      expect(session.getStatus()).toMatchObject({ state: 'running', verifyingGame: false });
+      await session.shutdown();
+    });
+
+    it('is cleared from a game that stayed open when the player goes back to the same as the difficulty', async () => {
+      const first = await launch(chosen());
+      await open('game', 10);
+      await first.session.shutdown();
+      vi.mocked(voxCivilization.isAttached).mockReturnValue(true);
+      try {
+        const { session } = await launch(jumpIn(1));
+        await open('game', 10);
+        expect(tactics('game')).toHaveLength(2);
+        expect(tactics('game')[1]).toContain('SetStrategistTactics(-1, 0, nil, nil, nil, nil, false)');
+        expect(session.getStatus().state).toBe('running');
+        await session.shutdown();
+      } finally {
+        vi.mocked(voxCivilization.isAttached).mockReturnValue(false);
+      }
+    });
+
+    it.each(['webui', ''])('lets a crashed game play on from an earlier turn when the MCP connection drops during its recovery (launch mode: %j)', async mode => {
+      vi.stubEnv('VD_LAUNCH_MODE', mode);
+      const { session } = await launch(chosen());
+      await open('game', 10);
+      await vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0](1);
+      mcp.onTool('lua-executor', () => { mcp.emitConnectionLost(); throw new Error('Not connected to MCP server'); });
+      connect('again');
+      await flush();
+      expect(session.getStatus().state).toBe('recovering');
+      mcp.onTool('lua-executor', args => structuredResult({
+        Success: true, Result: String(args.Script).includes('SetStrategistTactics(') ? true : { turn: 6, paused: false, alive: { 1: true, 2: true, 3: true } },
+      }));
+      mcp.respondWith('get-report-context', structuredResult({ GameID: 'game', Timeline: 'again' }));
+      mcp.emitReconnected();
+      await flush();
+      expect(session.getStatus().state).toBe('running');
+      await session.shutdown();
+    });
+
+    it('waits for the next game when the player left before it was sent', async () => {
+      const { session } = await launch(chosen());
+      let checked!: () => void;
+      vi.mocked(ensureModelsResolved).mockReturnValueOnce(new Promise<undefined>(resolve => { checked = () => resolve(undefined); }) as never);
+      await announce('first');
+      drop();
+      await flush();
+      answerTactics(() => ({ Success: false, Error: { Message: 'the DLL is not connected' } }));
+      checked();
+      await flush();
+      expect(tactics('first')).toHaveLength(1);
+      expect(session.getStatus().state).not.toBe('error');
+      answerTactics(accept);
+      await open('second');
+      expect(leaders('second')[1]).toBe('simple-strategist');
+      await session.shutdown();
+    });
+
+    it('leaves the next game open when the player replaces a launched one while it is being sent', async () => {
+      const { session } = await launch(setup('Weekend', { 1: llm }, { gameMode: 'start', game: { tacticalSearchDifficulty: 'Deity' } }));
+      const release = holdTactics();
+      await open('first');
+      await announce('second');
+      release({ Success: true, Result: false });
+      await open('second');
+      expect(session.getStatus()).toMatchObject({ state: 'running', gameID: 'second' });
+      expect(tactics('second')).toHaveLength(1);
+      expect(voxCivilization.killGame).not.toHaveBeenCalled();
+      await session.shutdown();
+    });
+
+    it('keeps all launch tactics when a crashed game comes back from a save without its ID', async () => {
+      seed('first', '5');
+      seed('again', '5');
+      const { session } = await launch(setup('Weekend', { 0: { ...llm, difficulty: 'Immortal', tacticalInference: true }, 1: llm },
+        { gameMode: 'start', autoPlay: true, game: { difficulty: 'Prince' } }));
+      answerTactics(() => ({ Success: true, Result: true }));
+      await open('first');
+      await vi.mocked(voxCivilization.onGameExit).mock.calls.at(-1)![0](1);
+      await open('again');
+      const call = (gameID: string) => tactics(gameID).map(script => script.match(/SetStrategistTactics\((.*?\}\})\)/)![1]);
+      expect(call('first')[0]).toContain('HANDICAP_IMMORTAL');
+      expect(call('again')).toEqual(call('first'));
+      await session.shutdown();
+    });
+
+    it('goes on with the next game when the player leaves while it is being sent', async () => {
+      const { session } = await launch(chosen());
+      const release = holdTactics();
+      await open('first');
+      await announce('second');
+      release({ Success: true, Result: false });
+      await open('second');
+      expect(session.getStatus()).toMatchObject({ state: 'running', gameID: 'second' });
+      expect(leaders('first')).toEqual({});
+      expect(tactics('second')).toHaveLength(1);
+      await session.shutdown();
+    });
   });
 
   it('ignores tactical and difficulty settings that only a new game can use', async () => {

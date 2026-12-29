@@ -105,6 +105,11 @@
 }
 
 /* Launch dialog: how many LLM leaders */
+.launch-tactics {
+  display: grid;
+  gap: 0.3rem;
+}
+
 .launch-count {
   display: flex;
   align-items: center;

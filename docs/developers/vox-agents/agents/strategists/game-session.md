@@ -101,7 +101,7 @@ Every field is optional. A field with named values accepts either the game's typ
 | `mapScript` | A script path as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). This short form picks a mod's version of the map first, see [Desktop map script paths](#desktop-map-script-paths). The top-level `mapScript` means the same. An empty value counts as unset. If both are set they must be equal. |
 | `mapSize` | `Duel`, `Tiny`, `Small`, `Standard`, `Large`, `Huge` |
 | `cityStates` | A whole number from 0 to 41, VP's city-state slot limit. A map can place fewer. |
-| `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. |
+| `tacticalSearchDifficulty` | Same names as `difficulty`. Sets only native branches, choices per unit and completed positions, including fallback. Defaults to the player's effective difficulty. Works in [every kind of game](#tactical-search-in-games-vox-deorum-did-not-start). |
 | `dllLogging` | Set to `true` to request detailed DLL logs on launch and recovery. False or omitted leaves normal logging and retention choices alone. |
 | `tacticalInference` | Use `0` for off, `1` for major AI civilizations or `2` to include city-states. Omit to keep the game data's settings. |
 | `tacticalDecoder` | Choose `"greedy"`, `"sampled"`, `"outcome"` or `"outcome-beam"` for all players using inference. When all four decoder fields are left out, [the mod database rows](../../../civ5-dll/building.md#optional-tactical-scorer) apply, then the scorer manifest. Greedy takes the most likely action. Sampled draws one plan using the game seed. This choice survives checkpoint recovery and never enables inference by itself. [The game checks it](#decoder-override-checks). |
@@ -166,7 +166,25 @@ For new desktop and headless games, use the same eight difficulty names on a log
 
 Player `difficulty` changes AI bonuses from startup and AI decisions. It defaults to game difficulty. World rules, city-states and barbarians keep the game difficulty. Native combat and support, including fallback, use the first available value: player `searchDifficulty`, game `tacticalSearchDifficulty`, then the player's effective difficulty. Neither field selects a decoder or enables inference.
 
-Both fields rotate with the player and survive automatic recovery. Start a new game to set them. The summary lists effective `difficulty` and `searchDifficulty` type keys next to each player's `configSlot` (null where unknown). With `retention.rlRecording`, recordings store only world `gameHandicap`. Offline replay uses world AI bonuses and cannot reproduce the split from the recording alone.
+Both fields rotate with the player and survive automatic recovery. `difficulty` needs a new game. `searchDifficulty` also works in [loaded games](#tactical-search-in-games-vox-deorum-did-not-start). The summary lists the `difficulty` and `searchDifficulty` type keys the game was launched with next to each player's `configSlot` (null where unknown). Limits that a later `--load` changed are not in it. With `retention.rlRecording`, recordings store only world `gameHandicap`. Offline replay uses world AI bonuses and cannot reproduce the split from the recording alone.
+
+### Tactical search in games Vox Deorum did not start
+
+`game.tacticalSearchDifficulty` and player `searchDifficulty` also apply to a save loaded with `--load`, and to games the person starts, loads or restarts in Civ V. For example, a Prince save played with a setup that says `"tacticalSearchDifficulty": "Deity"` keeps its Prince bonuses and searches like Deity.
+
+The game does not store these limits in the save. It forgets them when it unloads, so the session sends them each time a game is bound, after a crash, and when the person reloads the same save inside Civ V. A save played without Vox Deorum uses its own difficulty. The game takes the limits only while paused, so for a game that may already be running one script pauses it, sends them and puts the pause back.
+
+When the session joins a Civ V that was already open, it also clears tactical overrides an earlier session left in the game. **Same as difficulty** therefore takes effect without reloading.
+
+If the game refuses the limits, the session stops with the reason. A Civ V game the person opened stays open.
+
+The gamecore's difficulties fall into three steps. Within a step only the number of completed positions grows, so the dashboard offers just the strongest of each:
+
+| Difficulties | Branches and choices per unit | Completed positions | Offered |
+| --- | --- | --- | --- |
+| Settler, Chieftain, Warlord | 3 | 32, 64, 128 | Warlord |
+| Prince, King, Emperor | 4 | 256, 384, 512 | Emperor |
+| Immortal, Deity | 5 | 768, 1024 | Deity |
 
 ### Compare tactical search in one game
 
@@ -223,9 +241,9 @@ The desktop sea level changed from Low to Medium with these settings. The old la
 
 ### How each host applies them
 
-Both hosts receive one resolved list from `resolveGameSettings` (`src/game/game-settings.ts`) and look up named settings such as `HANDICAP_EMPEROR` in their game data. A retry before the first checkpoint uses the same list. `--load`, `--wait` and desktop crash recovery from a save skip new-game settings.
+Both hosts receive one resolved list from `resolveGameSettings` (`src/game/game-settings.ts`) and look up named settings such as `HANDICAP_EMPEROR` in their game data. A retry before the first checkpoint uses the same list. `--load`, `--wait` and desktop crash recovery from a save skip new-game settings, except [the search limits](#tactical-search-in-games-vox-deorum-did-not-start).
 
-Strategist applies tactics to the paused game before play and again on automatic recovery. Both hosts use the active game data's default for Vox Deorum Tactical Search on new games. Modes 1 and 2 and per-player choices enable the operational loop independently of that option. Mode 0 leaves the loop unchanged. A separate `--load` or `--wait` skips new-game settings and rejects per-player choices. Close an existing game before requesting overrides. Win32 cannot score. VP64 uses native search when the scorer is unavailable.
+Strategist applies tactics to the paused game before play and again on automatic recovery. Both hosts use the active game data's default for Vox Deorum Tactical Search on new games. Modes 1 and 2 and per-player choices enable the operational loop independently of that option. Mode 0 leaves the loop unchanged. A separate `--load` or `--wait` rejects per-player `difficulty` and `tacticalInference`. Close an existing game before requesting overrides. Win32 cannot score. VP64 uses native search when the scorer is unavailable.
 
 Logging also works on launched loads. Desktop temporarily enables Civ logging and restores the user's preference. Open the newest folder under `Documents/My Games/Sid Meier's Civilization 5/Logs/VP64/run` on desktop, or under `run_root` if set in `vpproxy.ini`. VP64 writes `Logs/TacticalInference.log` in the run directory and can lock it until shutdown. To read it after a successful headless game, enable log retention as shown above. Normal cleanup removes the temporary run folder. Recording is independent.
 
@@ -519,7 +537,7 @@ The game's `setup` metadata holds the setup's name, or nothing for leaders chose
 
 **Seats.** The session asks the game which major players it has, then `seatSetup` (`src/strategist/seats/seat-setup.ts`) places the setup on them. A seat keeps the player recorded in `seatingMap`, then takes the player with its own number, then the first free player. Seats without a player are left out. For example, eight LLM leaders in a four-player game lead the three rivals. Computer players beyond the setup get a `none-strategist` seat, so each of them has a diplomat. While a person plays seat 0, a leader configured for that seat does not run. A config with an empty `llmPlayers` adds no seats, and leader screens then show **Chat is unavailable**.
 
-**What applies.** The setup's leaders, files, prompts and production mode apply, and OBS starts if the setup needs it. Its new-game settings, seeds, per-player difficulty and tactical choices do not, since the game already has its own. The observer mod and skipped animations are fixed when Civ V launches.
+**What applies.** The setup's leaders, files, prompts and production mode apply, and OBS starts if the setup needs it. So do its [tactical search limits](#tactical-search-in-games-vox-deorum-did-not-start). Its other new-game settings, seeds, per-player `difficulty` and learned tactics do not, since the game already has its own. The observer mod and skipped animations are fixed when Civ V launches.
 
 **When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the dashboard shows. Civ V stays open, and the game keeps the name of its setup.
 

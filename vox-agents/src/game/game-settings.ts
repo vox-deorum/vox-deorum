@@ -19,17 +19,20 @@ function loggingProblem(value: unknown): string | undefined {
 export function tacticalInferenceProblem(
   config: Pick<StrategistSessionConfig, 'game' | 'llmPlayers' | 'gameMode'>,
 ): string | undefined {
-  if (config.gameMode === 'load' || config.gameMode === 'wait') {
+  const loaded = config.gameMode === 'load' || config.gameMode === 'wait';
+  if (loaded) {
     if (Object.values(config.llmPlayers).some(player => player.tacticalInference !== undefined)) {
       return 'Player tacticalInference requires a new game so seating is known before launch.';
     }
-    if (Object.values(config.llmPlayers).some(p => p.difficulty !== undefined || p.searchDifficulty !== undefined)) {
-      return 'Player difficulty and searchDifficulty require a new game.';
+    if (Object.values(config.llmPlayers).some(player => player.difficulty !== undefined)) {
+      return 'Player difficulty requires a new game.';
     }
-    return loggingProblem(config.game?.dllLogging);
+    const problem = loggingProblem(config.game?.dllLogging);
+    if (problem) return problem;
   }
   try {
-    resolveGameSettings(config);
+    if (loaded) resolveSearchSettings(config);
+    else resolveGameSettings(config);
     return undefined;
   } catch (error) {
     return (error as Error).message;
@@ -72,8 +75,13 @@ export interface ResolvedGameSettings {
   civilizations: { seat: number; type: string; human?: true }[];
 }
 
+/** The resolved settings the game takes after it has loaded, before or during play. */
+export type TacticalSettings = Pick<ResolvedGameSettings,
+  'tacticalInference' | 'tacticalInferencePlayers' | 'tacticalDecoder' | 'tacticalCandidates' | 'tacticalTemperature' |
+  'tacticalBeamSelection' | 'tacticalSearchDifficulty' | 'playerDifficultyOverrides' | 'seatDifficulties'>;
+
 /** Whether a launch overrides the decoder. Any one field counts, so the game can check all four. */
-export function hasDecoderOverride(settings: ResolvedGameSettings): boolean {
+export function hasDecoderOverride(settings: TacticalSettings): boolean {
   return settings.tacticalDecoder !== undefined || settings.tacticalCandidates !== undefined ||
     settings.tacticalTemperature !== undefined || settings.tacticalBeamSelection !== undefined;
 }
@@ -445,6 +453,34 @@ export function resolveGameSettings(
     }
     const own = settings.civilizations.find(pick => pick.seat === 0);
     if (own) own.human = true;
+  }
+  return settings;
+}
+
+/**
+ * The tactical search limits a config asks for in a game Vox Deorum did not start, such as a loaded
+ * save. That game keeps its own AI bonuses, so no seat names a `difficulty`. A seat without its own
+ * limits is left to the game-wide ones, and those to the game's difficulty.
+ * @param seatingMap Optional config slot to player ID mapping. Without a map, slot IDs are player IDs.
+ * @throws an error naming the field for an unknown difficulty name
+ */
+export function resolveSearchSettings(
+  config: Pick<StrategistSessionConfig, 'game' | 'llmPlayers'>,
+  seatingMap?: Record<string, number>,
+): TacticalSettings {
+  const settings: TacticalSettings = {};
+  const search = config.game?.tacticalSearchDifficulty;
+  if (search !== undefined) settings.tacticalSearchDifficulty = resolveName('difficulty', search, 'tacticalSearchDifficulty');
+  const seats = new Map<number, string>();
+  for (const [slot, { searchDifficulty }] of Object.entries(config.llmPlayers)) {
+    if (searchDifficulty === undefined) continue;
+    const seat = seatingMap?.[slot] ?? Number(slot);
+    if (!(seat >= 0 && seat < maxMajors)) throw new Error(`Invalid difficulty seat for llmPlayers[${slot}]`);
+    seats.set(seat, resolveName('difficulty', searchDifficulty, `llmPlayers[${slot}].searchDifficulty`));
+  }
+  if (seats.size > 0) {
+    settings.playerDifficultyOverrides = true;
+    settings.seatDifficulties = Array.from({ length: Math.max(...seats.keys()) + 1 }, (_, seat) => ({ searchDifficulty: seats.get(seat) }));
   }
   return settings;
 }

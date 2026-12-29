@@ -25,7 +25,7 @@ import { Strategist } from "../strategist.js";
 import { formatModelReference } from "../../agents/models/model-reference.js";
 import path from "node:path";
 import { voxCivilization } from "../../game/vox-civilization.js";
-import { tacticalInferenceProblem, resolveGameSettings, type ResolvedGameSettings } from "../../game/game-settings.js";
+import { tacticalInferenceProblem, resolveGameSettings, resolveSearchSettings, type ResolvedGameSettings, type TacticalSettings } from "../../game/game-settings.js";
 import { setTimeout } from 'node:timers/promises';
 import { VoxSession } from "../../agents/runtime/vox-session.js";
 import { sessionRegistry } from "../../agents/runtime/session-registry.js";
@@ -73,6 +73,8 @@ interface GameSwitch {
   firstAutosave: boolean;
   /** The settings of the automated launch that started this game. */
   request?: ResolvedGameSettings;
+  /** The tactics of the crashed game, when this one is its first autosave under a new ID. */
+  tactics?: TacticalSettings;
 }
 
 const logger = createLogger('StrategistSession');
@@ -208,6 +210,12 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private closeError?: Error;
   /** New-game settings, resolved once in start mode. Every automated new-game launch uses this object. */
   private gameSettings?: ResolvedGameSettings;
+  /** Tactical settings of the bound game: all of them in a new game from {@link gameSettings}, otherwise only search limits. */
+  private tactics?: TacticalSettings;
+  /** Whether the loaded game has {@link tactics}. It forgets them when it unloads, even for a reload of the same save. */
+  private tacticsApplied = false;
+  /** The latest {@link restoreTactics}, so that repeated notices wait for each other. */
+  private restoringTactics: Promise<void> = Promise.resolve();
   /**
    * The settings of an automated new-game launch that has not bound a game yet. The first binding
    * records them as `requestedGameSettings`; a load, an attachment or a player restart clears them.
@@ -514,10 +522,22 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     return this.launching;
   }
 
-  /** Stop setup on refusal so the session cannot play with different tactical rules. */
-  private async applyTactics(gameID: string): Promise<boolean> {
-    const script = this.gameSettings && buildTacticsLua(this.gameSettings, gameID, this.standalone?.prefix);
+  /**
+   * Give the bound game its tactical settings. A refusal stops the session, so that it cannot play with
+   * different tactical rules. Only a new game this session launched must still be in its startup pause,
+   * and only Civ V or a server launched for it is closed. The player's own game stays open.
+   *
+   * @param interrupted - The watch of the switch this belongs to, which also knows about earlier interruptions
+   * @returns whether to go on with this game
+   * @throws when a lost connection or an ended game broke the call, so that it runs again
+   */
+  private async applyTactics(gameID: string, reloaded = false, interrupted = this.watchInterruptions()): Promise<boolean> {
+    const whilePlaying = reloaded || !this.gameSettings;
+    const script = this.tactics && buildTacticsLua(this.tactics, gameID, {
+      prefix: this.standalone?.prefix, whilePlaying, reset: !this.standalone && voxCivilization.isAttached(),
+    });
     if (!script) return true;
+    const timeline = this.reportTimeline;
     try {
       const response = unwrapMcpResponse(await mcpClient.callTool("lua-executor", {
         Script: script, Target: "client",
@@ -525,13 +545,30 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       if (!response.Success || response.Result !== true) {
         throw new Error(response.Error ? JSON.stringify(response.Error) : 'Could not verify the game for tactical settings');
       }
+      // An answer that arrives after the game unloaded says nothing about the one loaded now.
+      if (this.reportTimeline === timeline) this.tacticsApplied = true;
       return !this.abortController.signal.aborted;
     } catch (error) {
+      if (!this.superseded(gameID) && await interrupted(error)) throw error;
+      if (this.abortController.signal.aborted || this.superseded(gameID)) return false;
       this.retryable = false;
       this.failSession(error);
-      await this.host.killGame();
+      if (!whilePlaying || this.standalone) await this.killLaunchedGame();
       return false;
     }
+  }
+
+  /**
+   * Send the tactics again to a game that lost them while it kept its seats, as when the player reloads
+   * the same save inside Civ V. No switch or recovery covers that. After an interruption the next notice
+   * tries again.
+   */
+  private restoreTactics(): Promise<void> {
+    return this.restoringTactics = this.restoringTactics.then(async () => {
+      if (this.state !== 'running' || !this.dllConnected || this.switching || this.unfinishedSwitch ||
+          this.tacticsApplied || !this.lastGameID) return;
+      await this.applyTactics(this.lastGameID, true);
+    }).catch(error => { logger.warn(`Could not restore the tactical settings yet: ${errorMessage(error)}`); });
   }
 
   /** Dispatch events after the MCP connection and production mode are ready. */
@@ -1067,7 +1104,11 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     if (!timeline || this.abortController.signal.aborted) return;
     const result = await mcpClient.callTool('get-report-context', {}, { retry: false, emitToolError: false });
     const recorded = unwrapMcpResponse(result, 'get-report-context');
-    if (recorded.Timeline === timeline && this.reportTimeline === timeline) this.releaseHeldTurns();
+    if (recorded.Timeline !== timeline || this.reportTimeline !== timeline) return;
+    // The lost connection can have cut either of these off.
+    if (!this.recoveryPending) await this.recoverGame();
+    await this.restoreTactics();
+    this.releaseHeldTurns();
   }
 
   /** A service can be ready before the DLL or the verified knowledge store. Only retry reads. */
@@ -1098,7 +1139,7 @@ end`,
         if ([...this.activePlayers.keys()].join(',') !== seats) throw new Error('The seats changed during the check');
         const state = snapshot.Result as { turn: number; paused: boolean; alive: Record<string, boolean> };
         if (!snapshot.Success) throw new Error('Waiting for game state');
-        if (!state || !Number.isInteger(state.turn) || (!this.recoveryPending && state.turn < (this.turn ?? 0)) ||
+        if (!state || !Number.isInteger(state.turn) || (!this.recoveryPending && this.state !== 'recovering' && state.turn < (this.turn ?? 0)) ||
             [...this.activePlayers.keys()].some(id => typeof state.alive?.[id] !== 'boolean') ||
             typeof state.paused !== 'boolean' || typeof context.Timeline !== 'string' ||
             !this.acceptReportTimeline(context.Timeline)) return this.rejectServiceGame(expected);
@@ -1118,7 +1159,7 @@ end`,
         this.recoveryPending = false;
         // MCP's own notice for this game was dropped during the hold.
         // A failed transition can already have changed the game. Never retry its writes.
-        await this.finishSwitch().then(() => this.recoverGame()).catch(error => { if (current()) this.failSession(error); });
+        await this.finishSwitch().then(() => this.recoverGame()).then(() => this.restoreTactics()).catch(error => { if (current()) this.failSession(error); });
         if (current()) {
           logger.info(`Game verified at turn ${state.turn}. ${this.isPaused() ? 'Session remains paused.' : 'Resuming decisions.'}`);
           this.releaseHeldTurns();
@@ -1182,7 +1223,10 @@ end`,
   public override acceptReportTimeline(timeline: string): boolean {
     if (this.retiredReportTimelines.has(timeline)) return false;
     if (this.reportTimeline !== timeline) {
-      if (this.reportTimeline) this.retiredReportTimelines.add(this.reportTimeline);
+      if (this.reportTimeline) {
+        this.retiredReportTimelines.add(this.reportTimeline);
+        this.tacticsApplied = false; // The game can have reloaded in between.
+      }
       this.reportTimeline = timeline;
       this.latestReportNotice = -1;
       for (const player of this.activePlayers.values()) player.setReportTimeline(timeline);
@@ -1195,6 +1239,7 @@ end`,
     if (this.reportTimeline) this.retiredReportTimelines.add(this.reportTimeline);
     this.reportTimeline = undefined;
     this.latestReportNotice = -1;
+    this.tacticsApplied = false;
     this.heldTurns.length = 0;
     for (const player of this.activePlayers.values()) player.setReportTimeline();
   }
@@ -1315,6 +1360,9 @@ end`,
     const request = playerRestart ? undefined : change.request;
     this.pendingGameRequest = undefined;
     if (!request) this.gameSettings = undefined;
+    // Another crash can cut a recovery off, so the crashed game's tactics stay until the new ones are known.
+    if (change.recovered) change.tactics ??= this.tactics;
+    else this.tactics = undefined;
     // Invalidate queued diplomacy work before any await can yield into the new
     // MCP database. Existing tasks re-check this generation after every await.
     this.lastDecision.clear();
@@ -1413,6 +1461,9 @@ end`,
       }
     }
 
+    // followSetup has already read them from the game's own setup.
+    if (!following) this.tactics = request ?? change.tactics ?? resolveSearchSettings(this.config, this.seatingClaim.seatingMap);
+
     // Bind the gameID to the current seating-cycle attempt so operators can
     // correlate cells to archive files. Idempotent across crash-recoveries:
     // each relaunch overwrites with the new gameID. No-op in trivial mode.
@@ -1431,7 +1482,8 @@ end`,
     // a bad experiment never produces usable-looking data.
     if (!await this.verifyRandomSeeds(playerRestart)) return;
 
-    if (request && !await this.applyTactics(params.gameID)) return;
+    // A switch that runs again may find the game already playing with them.
+    if (!this.tacticsApplied && !await this.applyTactics(params.gameID, false, interrupted)) return;
     if (request) await this.recordGameRequest(params.gameID, request);
     await this.observeGameSettings();
     if (this.superseded(params.gameID)) return;
@@ -1605,9 +1657,9 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`, interrupted);
    * new game, a game from before Vox Deorum or one whose setup was deleted gets the launched
    * config. The seats go to the players the game has, so `config` becomes a seated copy.
    *
-   * A followed setup did not start this game, so its seeds, tactical and difficulty settings do
-   * not apply. A restart that stays with the launched config keeps its claim's seeds, and with them
-   * the seed check.
+   * A followed setup did not start this game, so its seeds, AI bonuses and learned tactics do not
+   * apply. Its tactical search limits do. A restart that stays with the launched config keeps its
+   * claim's seeds, and with them the seed check.
    *
    * @throws when the setup cannot run, or the game's players cannot be read to seat it
    */
@@ -1632,6 +1684,7 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`, interrupted);
     // match the game to its cycle with --load.
     const seated: Record<string, number> = withoutPersonSeat(setup) === setup ? seatingMap : { ...seatingMap, 0: 0 };
     this.followedSeating = Object.fromEntries(Object.keys(setup.llmPlayers).filter(slot => slot in seated).map(slot => [slot, seated[slot]]));
+    this.tactics = resolveSearchSettings(this.config, seatingMap);
     await this.checkSeats();
     logger.info(`Using ${this.config.name ? `the setup "${this.config.name}"` : 'the chosen leaders'} for ${gameID}`, this.seatingClaim.seatingMap);
 
@@ -1737,6 +1790,7 @@ return false`,
     if (!this.dllConnected || this.recoveryPending || this.serviceHold || this.abortController.signal.aborted) return;
     if (!this.pendingSwitches) await this.finishSwitch();
     await this.recoverGame();
+    await this.restoreTactics();
     this.releaseHeldTurns();
   }
 

@@ -43,10 +43,13 @@ export function describePlayers(config: StrategistSessionConfig): string {
 export function describeGame(config: StrategistSessionConfig, options?: GameOptions): string {
   const { game = {}, production, repetition } = config;
   const script = game.mapScript || config.mapScript;
+  const difficulty = settingKey('difficulty', game.difficulty ?? '');
+  const tactics = settingKey('difficulty', game.tacticalSearchDifficulty ?? '');
   const parts = [
     script ? mapTitle(options, script) : 'Last map used',
     optionName(options?.sizes, game.mapSize ? settingKey('mapSize', game.mapSize) : automaticMapSize(majorSeats(config))),
-    game.difficulty ? optionName(options?.difficulties, settingKey('difficulty', game.difficulty)) : 'last difficulty',
+    difficulty ? optionName(options?.difficulties, difficulty) : 'last difficulty',
+    ...(tactics && tactics !== difficulty ? [`${optionName(options?.difficulties, tactics)} tactics`] : []),
     `${game.speed ? optionName(options?.speeds, settingKey('speed', game.speed)) : 'last'} speed`,
   ];
   if (production && production !== 'none') parts.push(production.charAt(0).toUpperCase() + production.slice(1));

@@ -14,7 +14,7 @@ import LeaderOptions from './LeaderOptions.vue';
 import SetupOption from './SetupOption.vue';
 import SetupSelect from './SetupSelect.vue';
 import { api } from '@/api/client';
-import { choicesOf, mapChoices, mapOf } from '@/presentation/game-options';
+import { choicesOf, mapChoices, mapOf, tacticalDifficulties } from '@/presentation/game-options';
 import { gameOptions, gameOptionsState, watchGameOptions } from '@/stores/game-options';
 import type { LeaderChoices } from '@/stores/leader-choices';
 import { errorMessage } from '@/utils/errors';
@@ -68,6 +68,7 @@ const ruleLists = { size: 'sizes', difficulty: 'difficulties', speed: 'speeds', 
 function ruleChoices(rule: keyof typeof ruleLists): SelectOption[] {
   return choicesOf(gameOptions.value?.[ruleLists[rule]], [first.value.game[rule], form.value.game[rule]]);
 }
+const tactics = computed(() => tacticalDifficulties(gameOptions.value, [first.value.game.tacticalDifficulty, form.value.game.tacticalDifficulty]));
 const maps = computed(() => [lastUsed, ...mapChoices(gameOptions.value, [first.value.game.map, form.value.game.map])]);
 const victories = computed(() => choicesOf(gameOptions.value?.victories, [...first.value.game.victories, ...form.value.game.victories]));
 /** The chosen map as the list has it. The form keeps the path as the setup wrote it until another map is chosen. */
@@ -315,10 +316,11 @@ function close(): void {
         <section aria-labelledby="setup-game">
           <div class="setup-section-head"><h3 id="setup-game">Game</h3></div>
           <div class="setup-fields">
-            <SetupSelect v-model="map" label="Map" :options="maps" />
+            <SetupSelect v-model="map" class="setup-field-wide" label="Map" :options="maps" />
             <SetupSelect v-model="form.game.size" label="Size" :options="ruleChoices('size')" />
-            <SetupSelect v-model="form.game.difficulty" label="Difficulty" :options="[lastUsed, ...ruleChoices('difficulty')]" />
             <SetupSelect v-model="form.game.speed" label="Speed" :options="[lastUsed, ...ruleChoices('speed')]" />
+            <SetupSelect v-model="form.game.difficulty" label="Difficulty" :options="[lastUsed, ...ruleChoices('difficulty')]" />
+            <SetupSelect v-model="form.game.tacticalDifficulty" label="Tactical Difficulty" :options="tactics" />
           </div>
           <details class="setup-more">
             <summary><i class="pi pi-chevron-right" aria-hidden="true" />More rules</summary>

@@ -1,6 +1,6 @@
 import { buildTacticsLua } from '../../../src/game/control-lua.js';
 import { describe, expect, it } from 'vitest';
-import { gameSettingKey, majorSeats, resolveGameSettings, suggestedSize, tacticalInferenceProblem } from '../../../src/game/game-settings.js';
+import { gameSettingKey, majorSeats, resolveGameSettings, resolveSearchSettings, suggestedSize, tacticalInferenceProblem } from '../../../src/game/game-settings.js';
 import type { GameSettingsConfig } from '../../../src/types/config.js';
 
 /** Seats 0..n-1 assigned to the built-in AI. */
@@ -27,7 +27,7 @@ it.each([0, 1])('moves only the learned player to seat %i on both hosts', id => 
   expect(settings.civilizations[0].seat).toBe(0);
   expect(settings.tacticalInferencePlayers).toEqual([id]);
   for (const prefix of [undefined, 'vd-test']) {
-    expect(buildTacticsLua(settings, 'G1', prefix)).toContain(
+    expect(buildTacticsLua(settings, 'G1', { prefix })).toContain(
       `SetStrategistTactics(3, ${1 << id}, "outcome", nil, nil, "HANDICAP_DEITY", true)`);
   }
 });
@@ -64,6 +64,43 @@ it('rotates AI bonuses independently of native search and inference', () => {
     expect(tacticalInferenceProblem({ llmPlayers: { 0: { strategist: 'none-strategist', [key]: 'Hard' } } }))
       .toContain(`llmPlayers[0].${key}`);
   }
+});
+
+describe('tactical search in a game Vox Deorum did not start', () => {
+  const seat = { strategist: 'none-strategist' };
+
+  it.each(['load', 'wait'] as const)('accepts search levels for %s, but no AI bonuses or learned tactics', gameMode => {
+    const problem = (llmPlayers: Record<number, object>, game?: GameSettingsConfig) =>
+      tacticalInferenceProblem({ gameMode, game, llmPlayers: llmPlayers as Record<number, typeof seat> });
+    expect(problem({ 1: { ...seat, searchDifficulty: 'Deity' } }, { tacticalSearchDifficulty: 'Emperor' })).toBeUndefined();
+    expect(problem({ 1: seat }, { tacticalSearchDifficulty: 'Hard' })).toContain('tacticalSearchDifficulty');
+    expect(problem({ 1: { ...seat, searchDifficulty: 'Hard' } })).toContain('llmPlayers[1].searchDifficulty');
+    expect(problem({ 22: { ...seat, searchDifficulty: 'Deity' } })).toContain('llmPlayers[22]');
+    expect(problem({ 1: { ...seat, difficulty: 'Deity' } })).toBeDefined();
+    expect(problem({ 1: { ...seat, tacticalInference: true } })).toBeDefined();
+  });
+
+  it('follows the seating and never names AI bonuses', () => {
+    const settings = resolveSearchSettings({
+      llmPlayers: { 0: { ...seat, difficulty: 'Immortal' }, 1: { ...seat, searchDifficulty: 'Deity' } },
+      game: { difficulty: 'Prince', tacticalSearchDifficulty: 'Emperor', tacticalInference: 2 },
+    }, { 0: 1, 1: 2 });
+    expect(buildTacticsLua(settings, 'G')).toContain(
+      'SetStrategistTactics(-1, 0, nil, nil, nil, "HANDICAP_EMPEROR", false, {{nil, nil}, {nil, nil}, {nil, "HANDICAP_DEITY"}})');
+  });
+
+  it('asks nothing of the game when no level is set', () => {
+    expect(buildTacticsLua(resolveSearchSettings({ llmPlayers: { 1: seat }, game: { difficulty: 'Deity' } }), 'G')).toBeUndefined();
+  });
+
+  it('puts the pause back before it reports a refusal', () => {
+    const settings = resolveSearchSettings({ llmPlayers: {}, game: { tacticalSearchDifficulty: 'Deity' } });
+    expect(buildTacticsLua(settings, 'G')).not.toContain('SetPausePlayer');
+    const script = buildTacticsLua(settings, 'G', { whilePlaying: true })!;
+    const steps = ['SetPausePlayer(0)', 'pcall(', 'SetStrategistTactics(', 'SetPausePlayer(-1)', 'error(result'].map(step => script.indexOf(step));
+    expect(steps).not.toContain(-1);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  });
 });
 
 describe('resolveGameSettings', () => {

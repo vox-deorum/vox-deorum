@@ -27,7 +27,8 @@ import {
 } from '../stores/session';
 import { errorMessage } from '../utils/errors';
 import {
-  isPlayStyle, jumpInConfig, lastLeaders, lastPlayStyle, rememberLeaders, rememberPlayStyle,
+  isPlayStyle, jumpInConfig, lastLeaders, lastPlayStyle, lastTacticalDifficulty,
+  rememberLeaders, rememberPlayStyle, rememberTacticalDifficulty, tacticsGame,
   type JumpInLeaders, type PlayStyle
 } from '../utils/play-style';
 import { countLlmLeaders, describeLeaders, plainConfig } from '../utils/session-summary';
@@ -48,6 +49,9 @@ const showLaunchDialog = ref(false);
 const launchStep = ref<LaunchStep>('about');
 const previousPlayStyle = ref<PlayStyle | null>(null);
 const leaders = ref<JumpInLeaders>(lastLeaders());
+/** The Tactical Difficulty of games without a setup, which new setups start from. */
+const tacticalDifficulty = ref(lastTacticalDifficulty());
+watch(tacticalDifficulty, rememberTacticalDifficulty);
 const { choices, loadChoices } = useLeaderChoices();
 
 /** The setup in the editor, and what saving it does. */
@@ -167,9 +171,9 @@ function returnFocus(): void {
   startedFrom?.focus();
 }
 
-/** Open Civ V with the leaders the player chose for games without a setup. */
+/** Open Civ V with the leaders and tactics the player chose for games without a setup. */
 function openCiv(style: PlayStyle): Promise<boolean> {
-  return startGame(jumpInConfig(style, leaders.value), 'wait');
+  return startGame(jumpInConfig(style, leaders.value, tacticalDifficulty.value), 'wait');
 }
 
 /** Open the launch dialog at one of its steps. */
@@ -238,11 +242,12 @@ function openEditor(setup: StrategistSessionConfig, how: { editing?: boolean; fr
   void loadChoices();
 }
 
-/** Create a setup with the kind of leaders the player chose last. */
+/** Create a setup with the kind of leaders and the tactics the player chose last. */
 function createSetup(): void {
   const { count, options } = leaders.value;
   const llmLeaders = (lastPlayStyle() ?? 'llm') === 'llm' ? count : 0;
-  openEditor(newSetup(freeName(describeLeaders(llmLeaders)), llmLeaders, options), { fresh: true });
+  const setup = newSetup(freeName(describeLeaders(llmLeaders)), llmLeaders, options);
+  openEditor({ ...setup, game: { ...setup.game, ...tacticsGame(tacticalDifficulty.value) } }, { fresh: true });
 }
 
 /** Create a setup from a copy of another one. Its saved games stay with the first. */
@@ -442,6 +447,7 @@ onUnmounted(() => {
     <LaunchDialog
       v-model:visible="showLaunchDialog"
       v-model:step="launchStep"
+      v-model:tactical-difficulty="tacticalDifficulty"
       :last-style="previousPlayStyle"
       :leaders="leaders"
       :choices="choices"

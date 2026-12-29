@@ -50,8 +50,8 @@ const SetupEditorStub = defineComponent({
   emits: ['update:visible', 'saved'], template: '<div />',
 });
 const LaunchDialogStub = defineComponent({
-  name: 'LaunchDialog', props: ['visible', 'step', 'lastStyle', 'leaders', 'choices', 'busy'],
-  emits: ['update:visible', 'update:step', 'choose', 'setUp'], template: '<div />',
+  name: 'LaunchDialog', props: ['visible', 'step', 'tacticalDifficulty', 'lastStyle', 'leaders', 'choices', 'busy'],
+  emits: ['update:visible', 'update:step', 'update:tacticalDifficulty', 'choose', 'setUp'], template: '<div />',
 });
 /** The frame of the question about an open Civ V, whose own buttons and text are real. */
 const DialogStub = {
@@ -198,6 +198,21 @@ describe('SessionView', () => {
     localStorage.setItem('playStyle', 'llm');
     await (await open()).click('Load a game');
     expect(Object.keys(api.startSession.mock.calls[1]![0].llmPlayers)).toHaveLength(3);
+  });
+
+  it('remembers the Tactical Difficulty for games in Civ V, loaded games and new setups', async () => {
+    api.getSessionConfigs.mockResolvedValue({ configs: [], globalLlms: {} });
+    const { launch } = await open({ setup: 'launch' });
+    await send(launch, 'update:tacticalDifficulty', 'HANDICAP_DEITY');
+    await send(launch, 'choose', 'vp');
+
+    const later = await open();
+    expect(later.launch.props('tacticalDifficulty')).toBe('HANDICAP_DEITY');
+    await later.click('Load a game');
+    const game = { tacticalSearchDifficulty: 'HANDICAP_DEITY' };
+    expect(api.startSession.mock.calls.map(([config]) => config.game)).toEqual([game, game]);
+    await send(later.list, 'create');
+    expect(later.editor().props('setup').game).toEqual(game);
   });
 
   it('starts a new game from a setup, without what the list added to it', async () => {
