@@ -52,6 +52,8 @@ When a fight against an enemy unit or city is first selected in a turn, `CheckFo
 
 **Native recruits** come from `FindUnitsWithinStrikingDistance`. The **damage test**, used again during [execution](#fight-execution), requires positive damage from `ComputeTotalExpectedDamage`; a city fight also accepts its separately reported garrison damage from counted attacks.
 
+`ComputeTotalExpectedDamage` tests each aircraft alone against an unused interceptor. If no recruit does damage that way, the test repeats the forecast's [air exchange plan](value.md#city-allowance-and-fall-share) with the recruited aircraft and passes when a planned strike does damage. For example, a guaranteed interception stops a fighter or a bomber alone, but the fighter can sweep first and use it up, so the bomber's strike counts.
+
 With [air search](../simulation/air.md#recruitment-and-actions) on (the default), a fighter alone in reach can make a target ready. With it off, fighters are not recruited to strike.
 
 **Availability and reach.** Native recruitment reads the current tactical roster and its eligibility rules.
@@ -73,7 +75,7 @@ Each check records `passed` or a failed condition, and fight checks stop at the 
 | --- | --- |
 | Target gone | The plot is missing, a unit target's plot has no living best defender, for example after the target died or left, or our city's plot is no longer ours. A camp seen empty is no longer a known unowned camp, or has a visible guard. |
 | No recruits | Native recruitment finds no eligible unit of ours that can still act within striking distance. |
-| No damage | The recruited units have no positive expected damage to the target unit, or to either the city or its garrison for a city fight. |
+| No damage | The recruited units have no positive expected damage to the target unit, or to either the city or its garrison for a city fight, even after planned sweeps. |
 | No capturer | A city at 1 HP or less has neither positive expected garrison damage nor a recruited combat unit that is melee, has moves and an attack left, and has no capture prohibition. |
 | No defenders | Our city has no defender and no endangered recruit. |
 | No nearby enemy | Our city has defenders but no endangered recruit, and no visible enemy combat unit within 5 plots. |
