@@ -2,6 +2,8 @@
 
 Use this page to trace why an event, name or figure reached a paper. The **receiver** is the player the paper is written for. MCP applies the receiver's visibility rules to recorded evidence, including which fields to withhold. Vox Agents builds [facts](triggers/facts.md#visibility-and-subject-access) from that evidence, then [selects stories](editorial.md#developments-selection-and-continuity) and decides how exactly to tell them.
 
+A paper may report more than the game's screens show when a concrete source, such as a trade route, an agent or an embassy, explains the access and the report is useful to the player.
+
 ```mermaid
 flowchart TD
     E["Recorded event"] --> K{"Event policy"}

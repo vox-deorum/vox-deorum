@@ -1,20 +1,10 @@
-# Plan 1: shared renderer and game proof
+# Plan 1: renderer checks in the game
 
-**Status: demo accepted in game; broader acceptance awaits real issues.** The demo works in Civilization V, including links, scrolling, and the general newspaper UI. The [renderer developer guide](../../../developers/vox-agents/newspaper/reader/renderer.md) owns the implemented contracts, delivery workflow, profiles, cache behavior, packaging, measurements, and accepted behavior.
-
-Continue with [Plan 3: heuristic newspaper](03-heuristic-editor.md) to turn [Plan 2's recorded evidence](../editorial/02-replay.md) into issues. Use that content for the remaining reader checks below. The working demo supports proceeding with editorial implementation.
-
-## Completion gate
-
-Complete this stage when generated issues have readable text and correct interaction at representative sizes, cached reading and native fallback work through service or cache loss, and installation/runtime costs are measured. The accepted demo establishes the basic in-game reader; the checks below extend that coverage.
-
-## Delivery controls for further acceptance
-
-Extend the existing VD delivery pathway with developer selection of an issue, render profile, and DDS format. The current Debug action delivers the packaged sample. Plan 3 supplies generated issues; this stage owns the controls needed to deliver them for game testing. Reuse the existing preparation, export queue, and acknowledged game delivery.
+The browser reader and the in-game viewer work. This plan covers broader checks with real issues and one installation measurement. The [renderer guide](../../../developers/vox-agents/newspaper/reader/renderer.md) and [in-game reader](../../../developers/vox-agents/newspaper/reader/in-game.md) describe the current behavior.
 
 ## Acceptance with real issues
 
-Use those controls to deliver generated issues. Record the VP build, DLL revision, DX renderer, resolution, UI scaling, render profile, and DDS format with the observations. Record visual confirmation separately from delivery acknowledgements.
+Published issues open from the game's **Newspaper** menu. No developer control selects a render profile or DDS format yet, so check 2 needs one. Record the VP build, DLL revision, DX renderer, resolution, UI scaling, render profile, and DDS format with the observations. Record visual confirmation separately from delivery acknowledgements.
 
 1. Check actual domestic, trade, and foreign stories, long names, variable article lengths, evidence tables, and continuing coverage. Verify city and screen links against the loaded game and confirm unavailable targets produce a brief message.
 2. Compare the supported layouts at 1280 by 720, 1920 by 1080, and 2560 by 1440, with representative paper widths and zoom levels. Check small text, clipping, header/content alignment, and matching click targets for wrapped links. An action crossing a strip seam must remain one action. Compare raster scales 1 and 2, and choose BC1 or uncompressed BGRA for supported profiles from the game results.
@@ -25,12 +15,6 @@ Use those controls to deliver generated issues. Record the VP build, DLL revisio
 
 Fold verified behavior and supported limits into the renderer guide, then remove the corresponding checks here.
 
-## Remaining installation measurement
+## Installation measurement
 
-The renderer guide records production-pruned runtime exports, installer file selection, payload size, export latency, sampled browser memory, and DDS sizes. Build comparable full installers with and without the newspaper payload to measure the compressed installer delta with the same packaging settings. Refresh measurements when supported designs or assets change, checking the roadmap's proposed 30 MiB installed-payload budget.
-
-## Verification after implementation changes
-
-Run `npm run test:newspaper` and the [newspaper browser suite](../../../developers/vox-agents/newspaper/reader/renderer.md#run-the-tests) for layout and export. Run `npm run type-check:newspaper`, `npm run build:newspaper`, `npm run build:all`, and `npm run test:all` after implementation changes. Deploy mod edits using `civ5-mod/deploy.bat`; use the documented DLL build-and-copy workflow when DLL changes are needed.
-
-See the [roadmap](../implementation.md) for editorial selection, durable feedback, archives, and live publication.
+Build full installers with and without the newspaper payload, using the same packaging settings, and measure the difference in compressed installer size and installed size. Check the result against the [roadmap's](../implementation.md#remaining-work) 30 MiB budget. Refresh it when supported designs or assets change.

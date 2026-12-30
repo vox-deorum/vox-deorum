@@ -14,6 +14,8 @@ Vox Deorum reuses Civilization V's built-in UI where it can. Its own contexts ha
 - [Newspaper](../vox-agents/newspaper/reader/in-game.md#newspaper): the issue list and reader opened from EUI's Additional Information menu.
 - The human decision panel (`UI/HumanControl/VoxDeorumHumanPanel.lua` and `.xml`) appears only in human-control mode. It renders the choices provided by `present-decision`, submits through `Game.BroadcastEvent("HumanDecision", ...)`, and owns no game logic. Its companion `UI/HumanControl/VoxDeorumHumanTrigger` is the small widget that reopens it. See [how a human decision works](../vox-agents/agents/strategists/human-control.md#how-a-human-decision-works).
 
+The human decision panel shows and hides its context directly instead of using `UIManager:QueuePopup`. A hidden queued context can sit at the front of the popup queue and silently block the Tech, Policy and Demographics popups. Do the same for any panel that stays loaded while hidden.
+
 For how the diplomacy contexts fit into the wider agent round trip, see [diplomacy.md](../diplomacy.md).
 
 ## Seat resolution in human-strategist mode

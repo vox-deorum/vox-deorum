@@ -1,6 +1,6 @@
 # civ5-dll: Upstream contributions
 
-When you find a general fix during VD work, describe the problem and fix on a linked Sloth PR ticket. Include enough evidence to reproduce it after your scratch files disappear. Continue the local ticket immediately, including any [inbound integration](../../plans/vp64/upstream-integration.md). Neither ticket waits for the other.
+When you find a general fix during VD work, describe the problem and fix on a linked Sloth PR ticket. Include enough evidence to reproduce it after your scratch files disappear. Continue the local ticket immediately, including any [inbound integration](upstream-pulls.md). Neither ticket waits for the other.
 
 ## Propose one fix
 

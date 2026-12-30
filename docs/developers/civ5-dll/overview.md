@@ -40,7 +40,7 @@ The **connection service** is the heart of the modification: a singleton in `CvC
 
 | Addition | What it does | Guide |
 | --- | --- | --- |
-| **Connection service** | Runs Lua and function calls in the game, returns answers, forwards the event stream, and paces the game. | [connection.md](connection.md) |
+| **Connection service** | Runs Lua and function calls in the game, returns answers, forwards the event stream, and paces the game. | [connection.md](connection.md), [lua.md](lua.md) |
 | **Unit AI steering** | Five military tactical **flavors** (numeric preferences for AI decisions) steer unit choices. The operational loop (`VOX_TACTICAL_OPERATIONAL_LOOP`) schedules combat and movement for non-barbarian AI players while the Vox Deorum Tactical Search game option is ticked. | [unit-ai/overview.md](unit-ai/overview.md) |
 | **RL capture** | Optional recording of game state and actions for reinforcement learning. | [building.md](building.md#rl-capture-and-header-compatibility) |
 | **Gameplay deal entry points** | `Game.GetScratchDeal()` and `Game.GetCurrentDeals(playerID)` give gameplay Lua a clean native scratch deal and copied current-deal data without the UI deal surfaces. | [diplomacy.md](../diplomacy.md#gameplay-deal-entry-points) |
@@ -83,4 +83,5 @@ Version 1 requires the tag. Early VD development saves used a different version 
 4. **Building and deploying:** [building.md](building.md).
 5. **Contributing back upstream:** [upstream-contributions.md](upstream-contributions.md).
 6. **Rules that differ from Vox Populi:** [vp-differences.md](vp-differences.md).
-7. **Merging VP64 or VP32:** [merge-ownership.md](merge-ownership.md).
+7. **Merging VP64 or VP32:** [upstream-pulls.md](upstream-pulls.md) for the procedure and [merge-ownership.md](merge-ownership.md) for whose version wins.
+8. **Lua on desktop VP64:** [lua.md](lua.md).

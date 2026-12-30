@@ -154,6 +154,14 @@ Events say that something happened. **Collectors**, also called getters, pull th
 
 Turn checkpoints use the same collectors without a live read. On `PlayerDoneTurn`, the game runs the collectors' Lua readers in a [capture](events.md#capturing-state-with-an-event), and the store passes each result through the same processing as a live read, recording it under the event's turn. A major civ's checkpoint records that player's opinions, strategy, persona and military report. When the major's strategist mark is set, its checkpoint also records the world: player summaries, city information and victory progress, and the options ranked for that player. The checkpoint of slot 63, the barbarian slot that by convention ends the round, records the world and the options of every living major, so they are kept even when no seat calls a tool. National summaries cover living majors and city-states; city collection covers cities of living players. Public identities are read when the store opens, and again once for a player a recorded summary names without one. [events.md](events.md#turn-checkpoints) has the exact trigger matrix and failure handling, and [its injection section](events.md#injecting-events) explains where synthetic visibility comes from.
 
+### Limits of the recorded data
+
+- A captured city gets a new ID, because Civ V replaces the city object. Link the two records by plot position.
+- Razed cities get no tombstone. Their last row in `CityInformations` stays `IsLatest`, so that flag does not give the current city list. Use the rows linked to a [checkpoint](#checkpoint-provenance).
+- In a summary's trade routes, a yield of zero or less is stored as `-1`. Drop those values before adding yields.
+- Route endpoints are recorded as city and civilization names, with no city or route IDs.
+- The game ID stored in a save does not separate two branches of that save. Both write to the same database, and rows from the abandoned branch can remain.
+
 ## Knowledge query tools
 
 The tools reach the store through different paths. The [tool schemas](../../../../mcp-server/src/tools/knowledge/) list every input, and [tools.md](../tools.md) covers how tools are built and grouped. [diplomacy.md](../../diplomacy.md) covers the transcript and deal tools.

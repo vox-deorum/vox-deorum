@@ -1,6 +1,6 @@
 # Who owns what in an upstream merge
 
-Read this page before pulling VP64 (the 64-bit Vox Populi) or VP32 (Vox Populi itself) into Vox Deorum (VD). [Pull VP64 and VP32](../../plans/vp64/upstream-integration.md) covers the commands, and [Differences from Vox Populi](vp-differences.md) lists the game rules VD changed on purpose. Paths below are relative to `civ5-dll/`, and gamecore files are in `CvGameCoreDLL_Expansion2/`.
+Read this page before pulling VP64 (the 64-bit Vox Populi) or VP32 (Vox Populi itself) into Vox Deorum (VD). [Pull VP64 and VP32](upstream-pulls.md) covers the commands, and [Differences from Vox Populi](vp-differences.md) lists the game rules VD changed on purpose. Paths below are relative to `civ5-dll/`, and gamecore files are in `CvGameCoreDLL_Expansion2/`.
 
 **In tactical regions VD's version wins, even where Git merges cleanly.** The owner decides which newer upstream changes there to add. List them for the owner, and record each answer in the [decision log](#decision-log).
 

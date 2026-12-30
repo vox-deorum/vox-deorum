@@ -1,153 +1,112 @@
 # Candidate upstream contributions
 
-This plan selects focused Vox Populi contributions from the current Vox Deorum DLL. Prioritize finishing existing submissions, then extract the remaining small fixes and performance changes. Treat larger AI features as separate proposals with their own evidence.
+This page lists Vox Deorum (VD) DLL changes still worth offering to Vox Populi (VP). Each needs a difference from current upstream, a consumer or reproducible problem, and a small extraction. Treat the larger features as separate proposals with their own evidence.
 
-## Goal and comparison basis
+Checked on **2026-12-29**:
 
-Success means each proposed PR has a surviving difference from current upstream, a useful upstream consumer or reproducible problem, a bounded extraction, and an appropriate verification gate. An old export hunk alone does not establish a new candidate.
+| Reference | Commit |
+| --- | --- |
+| VD, `vox-deorum-vp64` | `6c0981206` |
+| VP `master` | `233e0128bc4a` (one commit after the `vp32` checkpoint in `civ5-dll/vd-upstreams.json`) |
 
-Checked on **2026-11-13**, after fetching both DLL remotes:
+Paths are relative to `civ5-dll/`. **Core** means `CvGameCoreDLL_Expansion2/` and **Lua** means its `Lua/` folder. Upstream has code that VD lacks, such as a newer worker planner, so never copy a missing block back as a change.
 
-| Reference | Commit | Purpose |
+## Open pull requests
+
+Finish these before starting new ones, and read the review discussion before changing a branch.
+
+| Pull request | Behavior | Follow-up |
 | --- | --- | --- |
-| VD branch at the time, `vox-deorum-5.2` | `e2ec493f66bb69113d35764800a6834951b9772d` | Source implementations for this snapshot. Recheck each candidate against the maintained VD branch, `vox-deorum-vp64`, before extracting it. |
-| Shared upstream ancestor, VP 5.2.7 | `76a576152f00a8780ced6c6721d3cd46c51d151b` | Identify changes introduced on the VD side. |
-| Refreshed `upstream/master` | `16596561fcd3779ad4d933cb87a56b69877751b2` | Check whether each change is still missing upstream. |
+| [#13392](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13392) | Election influence loss without a spy, unit flags for observers during combat, and named cooperative war partners. | VD differs from the PR in which players get the no-spy event and in the tooltip wording (see [VP differences](../../developers/civ5-dll/vp-differences.md#fixes-waiting-for-upstream)). Keep the PR behind `MOD_EVENTS_ESPIONAGE`. |
+| [#13518](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13518) | Memoizes route build callbacks during a route search. Opened by another contributor. | Compare with it before proposing pathfinding work. |
 
-The export at `temp/upstream-review/candidates-2026-11-13/` records **146 file entries** from the shared ancestor to the VD source commit above. Its manifest and patches provide extraction references. The candidates below exclude merged fixes; remaining differences in those areas support surviving VD features. Direct comparisons with upstream source and GitHub PR metadata establish current disposition. Upstream has substantial changes absent from the 5.2 branch, including a new worker planner; those absences must never be extracted as reversions.
+## Small fixes
 
-PR states below are a snapshot of the upstream PR list and `CIVITAS-John` submissions on that date. Local `pr/*` branches alone do not establish submission. Paths are relative to `civ5-dll/`; **core** means `CvGameCoreDLL_Expansion2/`, and **Lua** means its `Lua/` directory. Patch numbers belong to this export only.
+### Incoming trade route countdown
 
-## Existing submissions to finish first
+`CvLuaPlayer::lGetTradeRoutesToYou` upstream returns the current turn minus the completion turn, so the countdown is negative. VD returns completion minus current, as for outgoing routes. Extract that one expression from Lua `CvLuaPlayer.cpp`.
 
-Continue the existing PR for each item. Recheck its current patch and review discussion before changing the corresponding local branch.
+**Check:** both participants see the same falling countdown, through completion and renewal.
 
-| Open PR | Behavior and source | Follow-up |
-| --- | --- | --- |
-| [#13392](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13392) | Election influence-loss events without a spy, observer unit flags during combat, and named cooperative-war partners. `CvMinorCivAI.cpp`, `UnitFlagManager.lua`, `CvLuaPlayer.cpp`, `CoreNewUIText.xml`. | Keep the no-spy event behind `MOD_EVENTS_ESPIONAGE`, preserve ordinary player animations, and keep localization arguments together. This PR does **not** contain the incoming-route countdown fix. |
-| [#13393](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13393) | Tactical simulation work reduction: safe-plot early exit, fewer copies, line-of-sight reuse, compact attack results, and best-position selection. `CvTacticalAI.cpp` and `.h`. | Prefer [#13517](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13517) for the safe-plot shortcut and remove both safe-plot hunks here, covering tactical and support root pruning. Its guards preserve Lua-hook calls, network checks, and the unsigned-short count's overflow behavior. Require decision parity for the other hunks. |
-| [#13424](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13424) | Dominance-zone caches and tactical movement-cache reuse. `CvTacticalAnalysisMap.cpp`, `CvTacticalAI.cpp`, `CvAStarNode.h`. | Coordinate the zone half with [#13519](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13519), and the movement-cache half with #13393/#13517/#13483. Require zone-ID and strength parity for the first half, unit-move and ranged-attack-plot parity for the second, and representative timings for each. |
-| [#13483](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13483) | Threatened garrisons participate in search, with deferred holding and falling-city checks. `CvTacticalAI.cpp` and `.h`. | Resolve the reported tradeoff: more enemy losses and less ground lost, but more own-city damage and cities lost, no detectable overall grade gain, and no significant own-unit-loss change. Coordinate its root danger pass with #13393/#13517/#13424. |
-| [#13485](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13485) | Reuse exploration snapshots and avoid repeated copying. `CvEconomicAI`, `CvHomelandAI`, `CvUnit`. | Preserve the rebuild after a failed upgrade-home move, target order, and selected missions. Verify snapshot freshness when movement or ruin collection changes the board. |
-| [#13487](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13487) | Bound homeland path searches while choosing units. `CvHomelandAI`, `CvUnit`. | Preserve selection and tie order, reachability limits, and unreachable-target behavior. |
-| [#13559](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13559) | Estimate combat using planned neighbor positions: flanking, formation and aura modifiers, and blockade handling. `CvUnit`, `CvPlot`, `CvTacticalAI`. | Review cache identity and invalidation, planned deaths and movement, and measured cost. Keep attack-neighborhood infrastructure separate from the larger air and flavor features. |
+### Canal plan refresh
 
-Two additional open performance proposals touch neighboring pathfinding work: [#13518](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13518) memoizes route-build callbacks, and [#13520](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13520) replaces simple distance floods with breadth-first traversal. Their implementations are absent from this VD snapshot. Compare their patches before proposing related work. The VD operational loop's bounded `SearchReachPlots` is a separate consumer.
+Upstream `CvBuilderTaskingAI::UpdateCanalPlots` returns on the player's phase turn (`% 7 == 0`), so it runs 6 turns in 7. VD runs it on the phase turn only, skips it when passable forts are off, and clears `m_canalWantedPlots` in `Uninit` (core `CvBuilderTaskingAI.cpp`).
 
-The root pruning functions need one coordinated result across #13393, #13517, #13424, and #13483: preserve the guarded safe-plot shortcut, garrison danger collection, and movement/range caches together. Verify with `EVENTS_CAN_MOVE_INTO` enabled, multiplayer checks, and count-bound cases before claiming parity. For zone changes, compare #13424 and #13519 hunk by hunk; retain complementary improvements only after zone-ID and strength comparisons.
-
-## Remaining small extractions
-
-### 1. Correct remaining turns on incoming trade routes
-
-`CvLuaPlayer::lGetTradeRoutesToYou` still subtracts completion turn from current turn upstream. Return completion turn minus current turn, matching outgoing routes. The fix survives in VD, and none of the checked submissions contains it.
-
-**Source:** Lua `CvLuaPlayer.cpp`, patch `0108`. **Verification:** inspect the same active route from both participants, confirm the countdown decreases toward completion, and check completion and renewal conventions. Extract just this expression.
-
-### 2. Skip nonlocal path expansion on ordinary nodes
-
-`UnitPathGetExtraChildren` can return before resolving the plot and unit when the node's cache supports no nonlocal movement. Current upstream still performs those lookups first. Adapt VD's three capability checks to include upstream's newer `bCanSealiftFromPlotCity`; copying the old guard would silently suppress sealift paths. Keep the initial output clear.
-
-**Source:** core `CvAStar.cpp`, patch `0017`. **Verification:** compare paths and extra-child lists for ordinary plots, city and improvement airlifts, port changes, and sealifts. Keep this independent of heap, danger-cache, and route-callback changes already submitted or merged. The same patch reuses `bIsVisibleNeutralCombatUnit` in the neutral-stacking check; verify visible and hidden plot behavior independently before including that hunk.
-
-### 3. Reduce canal-planning refreshes
-
-`CvBuilderTaskingAI::UpdateCanalPlots` currently runs on six turns out of seven upstream. VD changes the condition to run on the player's one phase turn, skips the search when passable forts are disabled, and clears `m_canalWantedPlots` in `Uninit`.
-
-**Source:** core `CvBuilderTaskingAI.cpp`, patch `0024`. **Gate:** confirm the desired interval with upstream and inspect every current consumer of the cached plan. This changes plan freshness, so exact behavioral parity is not an acceptance criterion. Verify startup, loading another game, changed ownership and terrain, and both settings of `GLOBAL_PASSABLE_FORTS`. Port these hunks into the new upstream worker planner without replacing its surrounding implementation.
-
-### 4. Compute worker reachability only when needed
-
-VD replaces the eager worker-wide reachability pass with `GetWorkerReachablePlots` and an invocation-local `WorkerReachabilityCache`. Entries rebuild when the worker's start plot, moves, or embarked state changes. Cheap directive filters run before requesting the path search.
-
-**Source:** core `CvHomelandAI.cpp` and `.h`, patches `0056`–`0057`. **Gate:** redesign against upstream's new worker planner. The VD cache explicitly tolerates stale visibility, stacking, routes, and features within an invocation; lazy evaluation can also observe a later board than the old eager snapshot. Specify intended semantics, then compare directive choices, executed work, and path-search counts on worker-heavy turns. Parity remains to establish.
+**Check:** agree the interval with upstream first, since the plan gets older. Test startup, loading another game, changed ownership or terrain, and both settings of `GLOBAL_PASSABLE_FORTS`.
 
 ## Additive APIs and events
 
-Each row is a separate possible PR unless shared prerequisites make a combined review smaller. Start with a concrete Lua or scenario consumer. Document chosen Lua contracts in LuaCATS. APIs previously bundled in [#11995](https://github.com/LoneGazebo/Community-Patch-DLL/pull/11995) remain **closed unmerged**; new proposals need independent scope and removal of IPC dependencies.
+Each row can be its own PR. Start from a Lua or scenario consumer, document the contract in LuaCATS, and remove IPC dependencies.
 
-| Candidate | Current source | Extraction and verification gate |
+| Candidate | VD source | Extraction and checks |
 | --- | --- | --- |
-| Map identity and original seed inputs | Lua `CvLuaGame.cpp` and `.h`; `LuaCATS/Game.d.lua`. Patches `0106`–`0107`, `0139`. | Extract `Game.GetMapScriptName` and `Game.GetRandomSeeds`. Patch `0139` documents only the seeds; add the missing map-name declaration. Read pregame inputs without advancing RNG state. Check new and loaded games and document what the seeds mean. Previously in #11995. |
-| Cooperative-war target eligibility | Lua `CvLuaPlayer.cpp` and `.h`; native `CvDiplomacyAI::IsValidCoopWarTarget`. Patches `0108`–`0109`. | Expose eligibility independently of friendship requirements for making a request. Validate player inputs and preserve request-versus-execution semantics. Exclude promise writes. |
-| Per-item deal values and complete-deal validation | Lua `CvLuaDeal.cpp` and `.h`; native `CvDealAI`, `CvDealClasses`. Patches `0104`–`0105`, `0036`–`0039`. | Expose each participant's normal item valuation and guarded `AreAllTradeItemsValid`. Preserve `MOD_ACTIVE_DIPLOMACY`. Remove human-to-human overrides and enactment. Check invalid participants, valuation sentinels, and scratch-deal contents before and after a query. |
-| Tactical-zone inspection | Lua `CvLuaPlayer.cpp` and `.h`, `CvLuaUnit.cpp` and `.h`; core `CvTacticalAnalysisMap`. Patches `0108`–`0112`, `0078`–`0079`. | Expose count, details, and a unit's zone from a selected player's perspective. Define freshness and visibility, and validate IDs including water zones. Exclude capture accessors and flavor writes. Previously in #11995. |
-| Replay messages from Lua | `CvLuaPlayer::lAddReplayMessage`, Lua `CvLuaPlayer.h`. Patches `0108`–`0109`. | Use existing replay storage for scenario events. Check message type, coordinates, text, save/load, and replay display. |
-| Economic and military strategy prerequisites | Core `CvEconomicAI`, `CvMilitaryAI`; Lua `CvLuaPlayer`. Patches `0043`–`0044`, `0059`–`0060`, `0108`–`0109`. | Share civilization restrictions, required and obsolete techs, and earliest-turn checks with native selection. Return all eligible strategies. Exclude VD blacklists and delayed reactivation. Keep eligibility distinct from activation. Previously in #11995. |
-| Ranked settlement candidates | `CvPlayer::GetBestSettlePlots`, existing `GetBestSettlePlot`, and Lua wrapper. Patches `0063`–`0064`, `0108`–`0109`. | Preserve the single-result choice, reachability rules, and tie order. Return structured coordinates and scores with a bounded limit. Check visibility, search cost, and the no-candidate case. |
-| Before-transfer tile-theft event | `CvCity::BuyPlot`, `CvUnit::PerformCultureBomb`, `CustomMods.h`. Patches `0026`, `0099`, `0014`. | Standardize `StealPlot` behind an upstream event option. Define coordinates and old/new owners and distinguish it from existing ownership notifications. Check purchases, culture bombs, unowned tiles, and callback timing. |
-| Victory event | `CvGame::setWinner`. Patch `0048`. | Agree on team versus player identity and once-only timing. VD's `PlayerVictory` Lua hook reports the winning team's leader and victory type. Remove IPC gating and capture shutdown; test team victories and loaded ended games. |
+| Map name and seed inputs | `Game.GetMapScriptName`, `Game.GetRandomSeeds` in Lua `CvLuaGame.cpp`; `LuaCATS/Game.d.lua` | Add the missing LuaCATS entry for the map name. Read without advancing the RNG. Check new and loaded games. |
+| Cooperative war target eligibility | `IsValidCoopWarTarget` in Lua `CvLuaPlayer.cpp` | Separate from the friendship needed to ask. Validate player inputs. Leave out promise writes. |
+| Per-item deal values and deal validation | `GetTradeItemValue`, `AreAllTradeItemsValid` in Lua `CvLuaDeal.cpp` | Keep `MOD_ACTIVE_DIPLOMACY`. Leave out human-to-human overrides and enactment. Check invalid players, sentinel values, and that a query leaves the deal unchanged. |
+| Tactical zone inspection | `GetNumTacticalZones`, `GetTacticalZone` in Lua `CvLuaPlayer.cpp`; `GetTacticalZoneID` in Lua `CvLuaUnit.cpp` | Define visibility and freshness. Validate IDs, including water zones. Leave out capture accessors and flavor writes. |
+| Replay messages from Lua | `CvLuaPlayer::lAddReplayMessage` | Check message type, coordinates, text, save and load, and replay display. |
+| Eligible economic and military strategies | `GetPossibleEconomicStrategies`, `GetPossibleMilitaryStrategies`; core `CvEconomicAI`, `CvMilitaryAI` | Share the civilization, tech and turn rules with native selection. Leave out VD blacklists and delayed reactivation. |
+| Ranked settlement sites | `CvPlayer::GetBestSettlePlots`; Lua `GetBestSettlementInfo` | Keep the single-result choice, reachability and tie order. Bound the list. Check visibility and the no-candidate case. |
+| Tile theft event before transfer | `StealPlot` in `CvCity::BuyPlot` and `CvUnit::PerformCultureBomb` | Put it behind an upstream event option. Check purchases, culture bombs, unowned tiles and timing. |
+| Victory event | `PlayerVictory` hook in `CvGame::setWinner` | Agree team or player identity and once-only timing. Remove IPC gating and capture shutdown. Test team victories and loaded finished games. |
 
-## Larger proposals requiring a separate decision
+## Larger proposals
+
+Each needs a discussion and a decision before any port. Agree defaults, save compatibility, runtime budget and gameplay criteria. A default-off switch alone does not show that upstream behavior is unchanged.
 
 ### Observer perspective
 
-Make the selected civilization consistently determine observer fog, discovered resources and resource graphics, diplomacy tooltips, and civilization lists. Retain the real active player for chat, notifications, and network actions.
-
-**Source:** core `CvGame`, `CvPlot`, `CvTeam`; `InfoTooltipInclude.lua`, `DiploList.lua`, `DiploCorner.lua`, `EUI_tooltip_library.lua`, `NotificationPanel.lua`. Patches `0001`, `0005`–`0008`, `0048`, `0066`, `0088`. **Gate:** define one perspective contract and cover ordinary observers, pinned observers, switching, technology changes, and normal human play. Review `CvCity::popOrder` message routing in patch `0026` separately for team and hotseat behavior before including it. The war-duration correction already merged separately.
+Make the selected civilization decide observer fog, resources, diplomacy tooltips and civilization lists, while chat, notifications and network actions keep the real active player. Source: core `CvGame`, `CvPlot`, `CvTeam`; `InfoTooltipInclude.lua`, `DiploList.lua`, `DiploCorner.lua`, `EUI_tooltip_library.lua`, `NotificationPanel.lua`. Cover ordinary and pinned observers, switching, tech changes and normal human play.
 
 ### Research and policy preview queries
 
-Offer dedicated queries for available techs, including an assumed prerequisite, and adoptable policies or branches, optionally ignoring affordability. VD wrappers still enter recommendation or selection paths. Separate candidate collection from logging, cached recommendation mutation, RNG use, and consumption of forced choices before exposing a query.
-
-**Source:** core `CvTechAI`, `CvTechClasses`, `CvPolicyAI`, `CvPolicyClasses`; Lua `CvLuaPlayer`. Patches `0068`–`0071`, `0090`–`0093`, `0108`–`0109`. **Gate:** repeated queries preserve subsequent AI decisions and forced choices while respecting branch restrictions and hypothetical tech prerequisites. Both APIs were in closed-unmerged #11995. Exclude forced-state serialization.
+Query available techs (optionally assuming the current one) and adoptable policies or branches (optionally ignoring cost). VD's `GetPossibleTechs` calls `RecommendNextTech`, and `GetPossiblePolicies` usually calls `ChooseNextPolicy`. Separate collecting candidates from logging, cached recommendations, RNG use and forced choices. Repeated queries must not change later AI decisions. Leave out forced-state serialization.
 
 ### Coordinated air search
 
-The implementation now lives mainly in `CvTacticalAirSearch.cpp` and `.h`, with `CvTacticalSearchShared.h` and integration in `CvTacticalAI`. It plans strikes, sweeps, and carrier movement; tracks interceptions and certain versus uncertain damage; groups interchangeable aircraft; and has its own search limits. VD turns it on by default through the Vox Deorum Tactical Search game option. See [air search](../../developers/civ5-dll/unit-ai/simulation/air.md).
+Plans strikes, sweeps and carrier moves, tracks interceptions and uncertain damage, and has its own search limits. Source: core `VoxTactical/CvTacticalAirSearch`, `VoxTactical/CvTacticalSearchShared.h`, `CvTacticalAI`, `CvPlot` and `CvUnit`. See [air search](../../developers/civ5-dll/unit-ai/simulation/air.md). Show unchanged behavior with the option off (shared helpers also affect conventional air targeting), bounded memory and turn time, correct losses, and gameplay gains. Remove RL capture and external policy routing.
 
-**Source:** patches `0074`–`0077`, `0086`, relevant `CvPlot` and `CvUnit` hunks, option declarations, and build source lists. **Gate:** separate neighborhood-estimation PR #13559 and already-merged air-estimate fixes. Prove option-off behavior, acceptable memory and turn-time cost, correct carrier/base losses and interception accounting, and useful gameplay gains across representative games. Shared helpers also affect conventional air targeting; a default-off switch alone does not establish option-off parity. Strip RL capture and external policy routing.
+### Tactical flavors
 
-### Tactical flavors and intent adjustments
+`VOX_TACTICAL_FLAVORS` scales risk, occupation, attrition and defense in tactical scoring by civilization, operation and zone. Source: core `CvTacticalAI`, `CvTacticalAnalysisMap`, `CvAIOperation`, `CvPlayer`. See [flavor scoring](../../developers/civ5-dll/unit-ai/flavors/scoring.md). Agree a small useful subset, remove `VoxDeorumRL/schema` dependencies, external writes and save layout changes, and evaluate each non-neutral setting.
 
-VD adjusts risk, occupation, attrition, city defense, and ground defense in tactical scoring, with modifiers at civilization, operation, and zone level. `VOX_TACTICAL_FLAVORS` controls the combat flavors and each purpose's default offsets; with it off, searches use the stock Vox Populi thresholds. See [flavor scoring](../../developers/civ5-dll/unit-ai/flavors/scoring.md).
+### Trade route interception and protection
 
-**Source:** core `CvTacticalAI`, `CvTacticalAnalysisMap`, `CvAIOperation`, `CvPlayer`, and related flavor code. **Gate:** agree on upstream configuration and a minimal useful subset. Remove `VoxDeorumRL/schema` dependencies, external writes, and save-layout changes. Demonstrate neutral behavior and evaluate each non-neutral policy separately. Keep this out of correctness and performance PRs.
+`VoxTactical/CvTacticalTradeSearch.cpp` scores where units end relative to the next steps of trade routes, sharing movement arithmetic with `CvGameTrade::StepTradeUnitLocation`. See [trade scoring](../../developers/civ5-dll/unit-ai/simulation/scoring.md#trade-routes). Check direction, expiring routes, corporation protections, visibility, plunder legality and route changes, plus gameplay benefit and search cost.
 
-### Trade-route interception and protection in search
+### Threatened garrisons in tactical search
 
-`CvTacticalTradeSearch.cpp` scores where units end relative to the next steps of enemy and friendly trade routes. VD turns it on by default through the Vox Deorum Tactical Search game option. It shares movement arithmetic with `CvGameTrade::StepTradeUnitLocation` and reads possible capturers from danger data. See [trade scoring](../../developers/civ5-dll/unit-ai/simulation/scoring.md#trade-routes).
-
-**Source:** patches `0087`, `0034`–`0035`, `0094`–`0095`, and tactical integration. **Gate:** validate direction, circuit completion, expiring routes, corporation protections, visibility, plunder legality, and refresh after route changes. Establish a gameplay benefit without excessive movement toward routes or search cost. Keep helper extraction tied to an accepted consumer.
+Threatened garrisons join the tactical search, with deferred holding and falling city checks. Source: core `CvTacticalAI`. [#13483](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13483) proposed this and was closed on 2026-12-29 so the work can go into the larger tactical PR. Its root pruning overlaps upstream's merged tactical performance work. The larger PR still has to answer the reported tradeoff: more enemy losses and less ground lost, but more damage to and loss of own cities, with no clear overall gain.
 
 ### Global operational command loop
 
-`VOX_TACTICAL_OPERATIONAL_LOOP` replaces non-barbarian zone-by-zone combat and reinforcement scheduling with battlefield offers, readiness checks, execution, and reprioritization. VD turns it on by default through the Vox Deorum Tactical Search game option. This adds `CvTacticalOperationalLoop`, `CvTacticalOperationalValue`, and `CvTacticalOperationalWeights`. See [operational loop](../../developers/civ5-dll/unit-ai/commands/overview.md).
+`VOX_TACTICAL_OPERATIONAL_LOOP` replaces zone-by-zone combat and reinforcement scheduling for non-barbarians with one queue of battlefields. Source: core `VoxTactical/CvTacticalOperationalLoop`, `CvTacticalOperationalValue` and `CvTacticalOperationalWeights`. See [commands](../../developers/civ5-dll/unit-ai/commands/overview.md). Reconcile copied native routines with upstream, separate grading and capture adapters, agree who maintains it, and compare losses, reinforcement, command limits and runtime over full turns.
 
-The tactical cover PR draft proposes shared search and legal stacking changes separately and records the native and operational comparisons.
+### Production scoring
 
-**Source:** patches `0080`–`0085`, tactical integration, danger access, and defines/options. **Gate:** reconcile copied native routines with current upstream, separate simulator grading and capture adapters, and agree on configuration and maintenance ownership. Compare full-turn outcomes, city and unit losses, reinforcement behavior, command limits, and runtime against current upstream. Default-off and a working simulator are insufficient evidence for adoption.
+VD takes the square root of each flavor weight before summing, in the production scorers. [#12800](https://github.com/VoxPopuliTeam/Vox-Populi/pull/12800) proposed this and was **closed unmerged**: its review questioned whether stronger building flavors fit upstream's production AI. Revisit only with an agreed design and gameplay evidence, without the custom settler and mobilization overrides.
 
-### Production scoring and weight accumulation
+### Zero floor for weights
 
-The square-root flavor change remains in the four production scorers and [#12800](https://github.com/LoneGazebo/Community-Patch-DLL/pull/12800) remains **closed unmerged**. Its review questions whether strengthening building flavors fits upstream's production-AI direction. Revisit with an agreed production design and gameplay evidence; exclude custom settler and mobilization overrides.
+VD floors `CvWeightedVector::IncreaseWeight` at 0. This makes results depend on the order of signed changes and does not address overflow. Check the callers and the intended meaning of negative weights first. A fix in one caller may be better.
 
-The separate `CvWeightedVector::IncreaseWeight` zero-floor change also remains absent upstream. Audit signed-adjustment callers: clamping every update can make results order-dependent, and it does not address overflow. A caller-local fix may be more appropriate.
+### Extra `PlayerDoneTurn` argument
 
-**Source:** patches `0012`, `0025`, `0072`–`0073`, `0103`. **Gate:** establish intended negative-weight semantics and representative production behavior before proposing either change. Suppressing an assertion alone does not establish a correct fix.
+VD passes the next living player slot, which need not be the next actor in simultaneous or team turns. Agree the meaning first and keep existing listeners working. Source: core `CustomMods.h`, `CvPlayer.cpp`.
 
-### Turn scheduling and scenario-controlled deals
+### Scripted deals
 
-Hold the `PlayerDoneTurn` extra argument until its meaning is agreed: VD scans for the next living slot, which is not necessarily the next actor in simultaneous or team turns. Preserve existing event compatibility. **Source:** core `CustomMods.h`, `CvPlayer.cpp`, patches `0014`, `0063`.
+Wait for an upstream scenario that needs an explicit API. VD's human-to-human override reaches item legality, value caching, finalization and Lua. Source: core `CvDealAI`, `CvDealClasses`; Lua `CvLuaDeal`, `CvLuaPlayer`; `TradeLogic.lua`.
 
-Hold generalized deal enactment until an upstream scenario consumer justifies an explicit API. VD's human-to-human overrides span item legality, valuation-cache identity, finalization, and Lua bindings. Normal valuation queries can be extracted earlier. **Source:** core `CvDealAI`, `CvDealClasses`; Lua `CvLuaDeal`, `CvLuaPlayer`; EUI `TradeLogic.lua`, patches `0036`–`0039`, `0104`–`0105`, `0108`, `0009`.
+## Preparing an extraction
 
-## Extraction order and verification
-
-1. Resolve review and overlap in existing submissions: #13393/#13517/#13424/#13483 share root-pruning functions, and #13424/#13519 share zone calculations. Refresh their diffs before any new port.
-2. Extract the incoming-route countdown and nonlocal-path early exit independently. Agree on canal-plan freshness before porting it. Investigate worker reachability against the current planner separately.
-3. Select additive APIs with a current consumer. Prefer small replay, map/seed, and cooperative-war wrappers before queries that enter AI selection paths. Keep independent event contracts separate.
-4. Discuss each larger feature before implementation. Establish dependencies on pending PRs and define a minimal proposal, defaults, save compatibility, runtime budget, and gameplay acceptance criteria.
-5. For each extraction, skip known duplicates and open a [linked PR ticket](../../developers/civ5-dll/upstream-contributions.md) with the problem, fix and proposed files. Continue local work without waiting. After Slothest approves the destination and start, the PR worker ports only the selected hunks without VD dependencies in Sloth's upstream copy.
-
-For C++ extractions, build the upstream checkout with `python build_vp_clang_sdk.py --config debug` using the workflow's process-local PATH setup. Check supported compiler paths when available and report missing tooling. Use `git diff --check` and inspect changed files for IPC, capture, and save-layout residue. Lua and localization changes need the relevant in-game reproduction; queries need repeated-call checks for unchanged RNG, forced choices, and game state. Performance claims need representative timings and decision parity; intentional behavior changes need gameplay comparisons.
-
-The candidate inventory was verified through source, history, exported diffs, and live PR metadata. Individual extractions still need the build and runtime checks described above.
+1. Skip anything already submitted, then open a [linked PR ticket](../../developers/civ5-dll/upstream-contributions.md) with the problem, fix and files. Local work continues while it waits.
+2. After approval, port only the selected changes, with no VD dependencies.
+3. Build upstream with `python build_vp_clang_sdk.py --config debug`, run `git diff --check`, and look for IPC, capture and save layout leftovers. Lua and text changes need an in-game check, queries need repeated-call checks of RNG and game state, and performance claims need timings and decision parity.
 
 ## Out of scope
 
-- Connection service and schemas, ArduinoJson and compatibility headers, message pumping, and external-agent event forwarding.
-- `VoxDeorumRL/`, capture callbacks, generated schemas, simulator recording accessors, and grading-only interfaces without an upstream consumer.
-- Forced research or policy persistence, custom flavor serialization, scenario modifiers, promise writes, and custom diplomacy notifications. These need separate feature and save-format design.
-- Assertion suppression, `PRECONDITION` replacement, release optimization changes, fork CI, deployment scripts, and build-list additions used only by VD.
-- Publishing PRs, switching or rewriting existing review branches, staging changes, and backporting fixes to VD as part of this plan refresh.
+- The connection service and schemas, bundled libraries, message pumping and event forwarding.
+- `VoxDeorumRL/`, capture hooks, generated schemas and grading-only interfaces.
+- Forced research or policy persistence, custom flavor serialization, scenario modifiers, promise writes and custom diplomacy notifications.
+- Assertion suppression, `PRECONDITION` replacement, build settings, VD CI and deployment scripts.
