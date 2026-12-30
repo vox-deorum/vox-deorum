@@ -1,0 +1,193 @@
+[
+  {
+    "id": "angular-script-leaf",
+    "version": "1",
+    "label": "Angular Script Leaf",
+    "title": "The Post Road",
+    "when": "(['Arabia', 'Assyria', 'Babylon', 'Persia', 'Egypt', 'Morocco'].includes(self.name) && ['Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))) || (self.name === 'The Ottomans' && self.era?.replace(' Era', '') === 'Medieval')",
+    "weight": {
+      "base": 60,
+      "adjustments": [
+        {
+          "when": "self.era?.replace(' Era', '') === 'Renaissance'",
+          "add": -30
+        },
+        {
+          "when": "self.name === 'The Ottomans'",
+          "add": -30
+        }
+      ]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#f0e8d6",
+        "inkColor": "#26150a",
+        "accentColor": "#98301c",
+        "bodyFontAssetId": "font-alegreya-variable",
+        "headingFontAssetId": "font-stretched-leaf-400",
+        "mastheadFontAssetId": "font-stretched-leaf-400"
+      }
+    },
+    "rendering": {
+      "storyGrouping": "leaves",
+      "evidenceMarks": "bars",
+      "mastheadImprint": "edition",
+      "mastheadLegend": {
+        "label": "أخبار",
+        "language": "ar",
+        "gloss": "akhbār, news reports",
+        "placement": "masthead"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "harbor",
+        "kind": "image",
+        "path": "assets/designs/angular-script-leaf/harbor.svg",
+        "mediaType": "image/svg+xml",
+        "width": 1000,
+        "height": 500,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original harbor picture drawn for Vox Deorum, inspired by the ship in the 1237 Maqamat of al-Hariri."
+      },
+      {
+        "id": "akhbar",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/akhbar.svg",
+        "mediaType": "image/svg+xml",
+        "width": 2395,
+        "height": 1260,
+        "license": "Vox Deorum project asset",
+        "attribution": "The word أخبار as outlines of Reem Kufi Bold (SIL OFL, reem-kufi-OFL.txt), arranged for Vox Deorum."
+      },
+      {
+        "id": "band",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/band.svg",
+        "mediaType": "image/svg+xml",
+        "width": 420,
+        "height": 66,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original woven band drawn for Vox Deorum, inspired by 10th and 11th century textiles and a bowl with a bird in The Met and the Cleveland Museum of Art."
+      },
+      {
+        "id": "seal",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/seal.svg",
+        "mediaType": "image/svg+xml",
+        "width": 300,
+        "height": 166,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original clay seal drawn for Vox Deorum, inspired by a tax receipt of 765 in the Khalili Collections."
+      },
+      {
+        "id": "scroll",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/scroll-red.svg",
+        "mediaType": "image/svg+xml",
+        "width": 640,
+        "height": 130,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original vine scroll drawn for Vox Deorum, inspired by the Kitab al-Diryaq of 1199."
+      },
+      {
+        "id": "rule",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/rule.svg",
+        "mediaType": "image/svg+xml",
+        "width": 900,
+        "height": 8,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original red pen rule drawn for Vox Deorum, inspired by the Book of Fixed Stars, Bodleian Marsh 144."
+      },
+      {
+        "id": "rule-v",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/rule-v.svg",
+        "mediaType": "image/svg+xml",
+        "width": 8,
+        "height": 900,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original red pen rule drawn for Vox Deorum, inspired by the Book of Fixed Stars, Bodleian Marsh 144."
+      },
+      {
+        "id": "parchment",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/parchment.svg",
+        "mediaType": "image/svg+xml",
+        "width": 1500,
+        "height": 1100,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original parchment texture drawn for Vox Deorum, inspired by a 9th to 10th century Qur’an leaf in The Met (no text or ornament used)."
+      },
+      {
+        "id": "cloth",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/ground.svg",
+        "mediaType": "image/svg+xml",
+        "width": 900,
+        "height": 900,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original indigo cloth texture drawn for Vox Deorum, inspired by indigo-dyed textiles with woven and painted writing bands."
+      },
+      {
+        "id": "stain",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/stain.svg",
+        "mediaType": "image/svg+xml",
+        "width": 420,
+        "height": 300,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original damp stain drawn for Vox Deorum, inspired by damp marks on old parchment leaves."
+      },
+      {
+        "id": "stroke",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/stroke.svg",
+        "mediaType": "image/svg+xml",
+        "width": 400,
+        "height": 24,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen stroke drawn for Vox Deorum, inspired by the drawn-out strokes of early Kufic writing."
+      },
+      {
+        "id": "open-dot",
+        "kind": "ornament",
+        "path": "assets/designs/angular-script-leaf/open-dot.svg",
+        "mediaType": "image/svg+xml",
+        "width": 24,
+        "height": 24,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original open dot drawn for Vox Deorum, inspired by red pen marks in manuscripts."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "leaves",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "express-leaf",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "tally-leaf",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ],
+    "pageLabels": {
+      "front": "First Leaf"
+    }
+  }
+]

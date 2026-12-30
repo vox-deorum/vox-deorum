@@ -1,0 +1,223 @@
+[
+  {
+    "id": "rotogravure-illustrated-weekly",
+    "version": "1",
+    "label": "Rotogravure Weekly",
+    "title": "The Illustrated Week",
+    "when": "(self.is.westAsian || ['Egypt', 'Morocco', 'Carthage'].includes(self.name)) && ['Modern', 'Atomic'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 55,
+      "adjustments": [
+        {
+          "when": "['Persia', 'The Ottomans'].includes(self.name)",
+          "add": -25
+        }
+      ]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#ecdcbf",
+        "inkColor": "#123b3e",
+        "accentColor": "#123b3e",
+        "bodyFontAssetId": "font-markazi-variable",
+        "headingFontAssetId": "font-aref-ruqaa-700",
+        "mastheadFontAssetId": "font-aref-ruqaa-700"
+      },
+      "assets": {
+        "ornamentAssetId": "rotogravure-illustrated-weekly.nameplate"
+      }
+    },
+    "rendering": {
+      "footerTopicMark": true,
+      "mastheadImprint": "edition",
+      "localizedEdition": {
+        "label": "العدد",
+        "language": "ar-EG"
+      },
+      "mastheadDate": "register",
+      "mastheadNameplate": {
+        "title": "The Illustrated Week",
+        "language": "ar",
+        "lettering": "الأسبوع المصوّر",
+        "runningTitle": "The Illustrated Week"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "harbor",
+        "kind": "image",
+        "path": "assets/designs/rotogravure-illustrated-weekly/harbor.webp",
+        "mediaType": "image/webp",
+        "width": 1700,
+        "height": 944,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original harbor picture drawn for Vox Deorum, inspired by the picture covers of Cairo illustrated weeklies such as Ad-Dunya al-Musawwara (1929)."
+      },
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/nameplate.svg",
+        "mediaType": "image/svg+xml",
+        "width": 2099,
+        "height": 525,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original nameplate for Vox Deorum, shaped from Aref Ruqaa Bold outlines (SIL OFL), inspired by the slanted shaded nameplates of Al-Musawwar."
+      },
+      {
+        "id": "tint",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/tint.webp",
+        "mediaType": "image/webp",
+        "width": 1200,
+        "height": 1500,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original tinted paper texture made for Vox Deorum, inspired by the tinted sheet of Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "stock",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/stock.webp",
+        "mediaType": "image/webp",
+        "width": 1200,
+        "height": 1500,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original bare paper texture made for Vox Deorum, inspired by rotogravure magazine stock."
+      },
+      {
+        "id": "ink",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/ink.webp",
+        "mediaType": "image/webp",
+        "width": 900,
+        "height": 700,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original flat ink texture made for Vox Deorum, inspired by the reversed bars of Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "vignette-camera",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/vig-camera.svg",
+        "mediaType": "image/svg+xml",
+        "width": 300,
+        "height": 268,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing of a press photographer for Vox Deorum, inspired by the inside pages of Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "vignette-kiosk",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/vig-kiosk.svg",
+        "mediaType": "image/svg+xml",
+        "width": 300,
+        "height": 222,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing of a news kiosk for Vox Deorum, inspired by the inside pages of Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-cities",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-cities.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-culture",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-culture.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-economy",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-economy.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-international",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-international.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-military",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-military.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-science",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-science.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-shipping",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-shipping.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      },
+      {
+        "id": "spot-trade",
+        "kind": "ornament",
+        "path": "assets/designs/rotogravure-illustrated-weekly/spot-trade.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 90,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen drawing for Vox Deorum, inspired by the small drawings between items in Ad-Dunya al-Musawwara."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "weekly",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "special-number",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "weekly-survey",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ]
+  }
+]

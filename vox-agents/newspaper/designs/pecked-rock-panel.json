@@ -1,0 +1,87 @@
+[
+  {
+    "id": "pecked-rock-panel",
+    "version": "1",
+    "label": "Pecked Rock Panel",
+    "title": "The Landing Rock",
+    "when": "(self.is.northwesternEuropean || self.is.centralAndEasternEuropean) && self.era?.replace(' Era', '') === 'Ancient'",
+    "weight": {
+      "base": 45,
+      "adjustments": [
+        {
+          "when": "['Denmark', 'Sweden'].includes(self.name)",
+          "add": 25
+        }
+      ]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#3e3e43",
+        "inkColor": "#f3ede6",
+        "accentColor": "#c9877a",
+        "bodyFontAssetId": "font-alegreya-sans-500",
+        "headingFontAssetId": "font-peckline-400",
+        "mastheadFontAssetId": "font-peckline-400"
+      },
+      "assets": {
+        "ornamentAssetId": "pecked-rock-panel.nameplate"
+      }
+    },
+    "rendering": {
+      "headlineTopicMark": true,
+      "evidenceMarks": "bars",
+      "mastheadImprint": "edition",
+      "mastheadNameplate": {
+        "title": "The Landing Rock",
+        "language": "en"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/pecked-rock-panel/nameplate.webp",
+        "mediaType": "image/webp",
+        "width": 1368,
+        "height": 160,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pecked lettering drawn for Vox Deorum, inspired by the hammered figures of the Tanum rock carvings in Bohuslän."
+      },
+      {
+        "id": "harbour",
+        "kind": "image",
+        "path": "assets/designs/pecked-rock-panel/harbour.webp",
+        "mediaType": "image/webp",
+        "width": 1664,
+        "height": 800,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pecked harbor scene drawn for Vox Deorum, inspired by the ship carvings at Tanum and Vitlycke."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "panel",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "fresh-carving",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "crew-count",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ]
+  }
+]

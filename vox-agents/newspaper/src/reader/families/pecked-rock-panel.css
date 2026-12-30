@@ -1,0 +1,481 @@
+/* Pecked Rock Panel: one ice-polished granite outcrop. Joints in the rock divide the stories, and figures are pecked and painted. */
+.vd-newspaper[data-publication-design="pecked-rock-panel"] {
+  --soft: #d5cbc3;
+  --vd-rule: #8d8684;
+  --vd-page-background: #1f1e22;
+  /* The flat floor of the vote hollows. The game paints this colour behind its 20 px icons. */
+  --vd-vote-background: #1b191c;
+  /* Paper margins. Game pictures are centred; the browser keeps the scrollbar gutter on the right. */
+  --left: var(--vd-paper-padding);
+  --right: calc(var(--vd-paper-padding) + var(--vd-scrollbar-gutter));
+  --open-1: url("/assets/designs/pecked-rock-panel/herd.webp");
+  --open-2: url("/assets/designs/pecked-rock-panel/fishers.webp");
+  --open-3: url("/assets/designs/pecked-rock-panel/ploughing.webp");
+  --open-4: url("/assets/designs/pecked-rock-panel/walkers.webp");
+
+  &[data-mode="export"] {
+    --left: calc(var(--vd-paper-padding) + var(--vd-scrollbar-gutter) / 2);
+    --right: var(--left);
+  }
+
+  & .vd-publication {
+    --gap: 84px;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    color: var(--vd-ink);
+    background: var(--vd-paper);
+    font: 500 calc(19.5px * var(--vd-text-scale)) / 1.42 var(--vd-font-body);
+    text-shadow: 0 1px 2px #1b1b1fcc;
+  }
+  /* The stone. Lichen repeats at a different interval, so the two never line up. */
+  & .vd-publication::before {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    content: "";
+    background: radial-gradient(ellipse 760px 520px at 8% 0, #e6dcd826, transparent) no-repeat,
+      url("/assets/designs/pecked-rock-panel/lichen.webp") center 120px / 1200px auto repeat-y,
+      url("/assets/designs/pecked-rock-panel/rock.webp") center top / 1200px auto repeat-y;
+  }
+  & .vd-publication::after {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 40px;
+    content: "";
+    background: url("/assets/designs/pecked-rock-panel/turf-top.webp") right top / 1200px 40px no-repeat;
+  }
+  & a { color: inherit; text-decoration: underline 1.5px #c9877a; text-underline-offset: .17em; }
+  & .vd-number { color: inherit; font-variant-numeric: lining-nums; }
+
+  /* Masthead: the title on the left, the great ship on the right. */
+  & .vd-header {
+    position: relative;
+    min-height: 230px;
+    padding: 36px var(--right) 6px var(--left);
+    background: none;
+  }
+  & .vd-header::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: 330px;
+    content: "";
+    background: url("/assets/designs/pecked-rock-panel/fleet.webp") center top / 100% auto no-repeat,
+      url("/assets/designs/pecked-rock-panel/stain.webp") center -580px / 420px 760px no-repeat;
+  }
+  /* An old elk stands beside the tabs until a third section needs the room. */
+  & .vd-header:not(:has(.vd-tab:nth-child(3)))::after {
+    position: absolute;
+    z-index: -1;
+    left: 550px;
+    top: 142px;
+    width: 178px;
+    height: 98px;
+    content: "";
+    background: url("/assets/designs/pecked-rock-panel/fleet-elk.webp") center / 100% 100% no-repeat;
+  }
+  & .vd-masthead { padding: 0; text-align: left; }
+  & .vd-title {
+    max-width: 57cqi;
+    margin: 0;
+    font-size: calc(min(74px, 6.2cqi) * var(--vd-text-scale));
+    line-height: .98;
+    letter-spacing: .01em;
+  }
+  & .vd-title:has(> .vd-ornament) { width: min(684px, 57cqi); line-height: 0; }
+  & .vd-title .vd-ornament { width: 100%; height: auto; margin: 0; }
+  & .vd-coffeehouse-imprint {
+    display: flex;
+    justify-content: flex-start;
+    gap: 22px;
+    margin: 3px 0 0 6px;
+    padding: 0;
+    border: 0;
+    color: var(--soft);
+    font: 700 calc(17px * var(--vd-text-scale)) / 1.42 var(--vd-font-body);
+    font-variant-numeric: lining-nums;
+  }
+  & .vd-coffeehouse-imprint span + span::before {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 15px 2px -7px;
+    border-radius: 50%;
+    background: #b8483c;
+    content: "";
+  }
+
+  /* Each section is a ship with its name aboard. The stems keep their shape and the hull stretches to the name. */
+  & .vd-tabs { justify-content: flex-start; max-width: 704px; gap: 6px 18px; margin: 12px 0 0 -6px; border: 0; }
+  & .vd-tab {
+    min-width: 168px;
+    height: 66px;
+    padding: 0 40px 21px;
+    border: 0 solid transparent;
+    border-image: url("/assets/designs/pecked-rock-panel/tab-off.webp") 0 100 fill / 0 50px stretch;
+    color: var(--vd-ink);
+    font: 400 calc(23px * var(--vd-text-scale)) / 45px var(--vd-font-display);
+    text-shadow: inherit;
+    white-space: nowrap;
+  }
+  /* The browser paints the open boat red. Game pictures keep every boat grey, and the game draws its own line. */
+  &[data-mode="reader"] .vd-tab[aria-selected="true"] { border-image-source: url("/assets/designs/pecked-rock-panel/tab-on.webp"); }
+  & .vd-tab[aria-selected="true"]::after { content: none; }
+  /* Three sections or more: smaller boats, so the header stays short. */
+  & .vd-tabs:has(.vd-tab:nth-child(3)) { gap: 3px 10px; }
+  & .vd-tabs:has(.vd-tab:nth-child(3)) .vd-tab {
+    min-width: 130px;
+    height: 54px;
+    padding: 0 30px 17px;
+    font-size: calc(20px * var(--vd-text-scale));
+    line-height: 37px;
+    border-image-width: 0 41px;
+  }
+
+  /* Stories sit on blocks of rock between joints. */
+  & .vd-page { position: relative; padding: 24px var(--right) 0 var(--left); background: none; }
+  & .vd-storylist[data-layout] { column-gap: var(--gap); }
+  & .vd-storylist[data-layout] .vd-story {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    margin: 0;
+    padding: 62px 0 30px;
+    border: 0;
+  }
+  & .vd-page::before,
+  & .vd-story::before { position: absolute; z-index: -1; pointer-events: none; content: none; }
+  /* A joint opens below the masthead and above every later row. */
+  & .vd-page::before {
+    content: "";
+    inset: 0 0 auto;
+    height: 64px;
+    background: url("/assets/designs/pecked-rock-panel/joint-1.webp") center / 1200px 64px no-repeat;
+  }
+
+  /* Pale pecked lettering: the stone grain shows through the letters. The topic carving stands to the left. */
+  & .vd-storylist[data-layout] .vd-story .vd-headline {
+    position: relative;
+    display: flow-root;
+    max-width: none;
+    min-height: 74px;
+    margin: -6px 0 8px;
+    padding-left: 98px;
+    color: transparent;
+    background: url("/assets/designs/pecked-rock-panel/grain.webp") 0 0 / 360px;
+    background-clip: text;
+    text-shadow: none;
+    text-align: left;
+    text-transform: none;
+    font-size: calc(35px * var(--vd-text-scale));
+    font-weight: 400;
+    line-height: 1.06;
+    letter-spacing: .012em;
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline { font-size: calc(52px * var(--vd-text-scale)); line-height: 1.02; }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline { font-size: calc(82px * var(--vd-text-scale)); }
+  & .vd-story-topic {
+    position: absolute;
+    top: -8px;
+    left: -4px;
+    width: 86px;
+    height: 74px;
+    background: url("/assets/designs/pecked-rock-panel/mark-elk.webp") center / contain no-repeat;
+  }
+  & .vd-story-topic[data-topic="trade"] { background-image: url("/assets/designs/pecked-rock-panel/mark-trade.webp"); }
+  & .vd-story-topic[data-topic="military"] { background-image: url("/assets/designs/pecked-rock-panel/mark-military.webp"); }
+  & .vd-story-topic[data-topic="culture"] { background-image: url("/assets/designs/pecked-rock-panel/mark-culture.webp"); }
+  & .vd-story-topic[data-topic="economy"] { background-image: url("/assets/designs/pecked-rock-panel/mark-economy.webp"); }
+  & .vd-story-topic[data-topic="cities"] { background-image: url("/assets/designs/pecked-rock-panel/mark-cities.webp"); }
+  & .vd-story-topic[data-topic="domestic"] { background-image: url("/assets/designs/pecked-rock-panel/mark-domestic.webp"); }
+  /* Congress takes the two figures of politics, and religion takes the sun disc of science. */
+  & .vd-story-topic:is([data-topic="politics"], [data-topic="congress"]) { background-image: url("/assets/designs/pecked-rock-panel/mark-politics.webp"); }
+  & .vd-story-topic[data-topic="international"] { background-image: url("/assets/designs/pecked-rock-panel/mark-international.webp"); }
+  & .vd-story-topic:is([data-topic="science"], [data-topic="religion"]) { background-image: url("/assets/designs/pecked-rock-panel/mark-science.webp"); }
+
+  & .vd-storylist[data-layout] .vd-story .vd-deck {
+    margin: 0 0 .7em;
+    padding: 0;
+    border: 0;
+    color: var(--soft);
+    font: italic 500 calc(25px * var(--vd-text-scale)) / 1.25 var(--vd-font-body);
+    text-align: left;
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-byline {
+    margin: 0 0 .7em;
+    color: var(--soft);
+    font: italic 500 calc(17px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+    text-align: left;
+    opacity: 1;
+  }
+  & .vd-prose { font-size: calc(19.5px * var(--vd-text-scale)); line-height: 1.42; overflow-wrap: break-word; }
+  & .vd-prose p { margin: 0 0 .6em; text-wrap: pretty; }
+  & .vd-prose p:last-child { margin-bottom: 0; }
+  & .vd-prose :is(a, strong) { font-weight: 700; }
+
+  & .vd-storylist .vd-story .vd-story-footer {
+    flex-wrap: nowrap;
+    min-height: 44px;
+    margin-top: 8px;
+    font-size: calc(19.5px * var(--vd-text-scale));
+  }
+  & .vd-story-links { flex: 1; }
+  & .vd-text-link { color: var(--vd-ink); font: italic 500 calc(19.5px * var(--vd-text-scale)) / 1.42 var(--vd-font-body); text-underline-offset: .17em; }
+  & .vd-votes { gap: 6px; }
+  /* A vote is a small hollow with a flat floor. The floor is one colour across the middle, so the game's icon square disappears into it. */
+  & .vd-votes .vd-vote[data-vd-vote-value] {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: url("/assets/designs/pecked-rock-panel/vote-hollow-1.webp") center / 46px 46px no-repeat;
+  }
+  & .vd-votes .vd-vote[data-vd-vote-value="down"] { background-image: url("/assets/designs/pecked-rock-panel/vote-hollow-2.webp"); }
+
+  & .vd-storylist .vd-story .vd-story-art { margin: 6px 0 0; }
+  & .vd-storylist .vd-story .vd-story-art img { width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+  & .vd-story-art figcaption { margin-top: 4px; color: var(--soft); font: italic 500 calc(16px * var(--vd-text-scale)) / 1.4 var(--vd-font-body); }
+  & .vd-storylist .vd-story--brief .vd-story-art { margin: 10px -14px 0; }
+
+  /* Evidence: plain ruled returns, or a ship per observation when the values are comparable shares. */
+  & .vd-evidence { padding: 0; border: 0; }
+  & .vd-evidence table { width: 100%; border-collapse: collapse; }
+  & .vd-evidence caption { margin: 0; padding-bottom: 4px; font-size: calc(19.5px * var(--vd-text-scale)); line-height: 1.42; text-align: left; }
+  & .vd-evidence caption strong { margin: 0; font: 400 calc(28px * var(--vd-text-scale)) / 1.1 var(--vd-font-display); }
+  & .vd-evidence :is(th, td) { padding: 8px 6px; border-color: var(--vd-rule); }
+  & .vd-evidence tbody th { font: 700 calc(19.5px * var(--vd-text-scale)) / 1.42 var(--vd-font-body); font-variant-numeric: lining-nums; }
+  & .vd-evidence td { font: 700 calc(22px * var(--vd-text-scale)) / 1.42 var(--vd-font-body); font-variant-numeric: lining-nums; }
+  & .vd-evidence .vd-missing td { font: italic 500 calc(19px * var(--vd-text-scale)) / 1.42 var(--vd-font-body); }
+  & .vd-evidence table:has(.vd-feed-meter) {
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & tbody { display: block; }
+    & tbody tr { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: end; padding-top: 12px; }
+    & :is(th, td) { border: 0; padding: 0; text-align: left; }
+    & tbody th { padding-bottom: 9px; }
+    & td { padding-bottom: 6px; }
+    &::after {
+      display: table-caption;
+      caption-side: bottom;
+      padding-top: 8px;
+      color: var(--soft);
+      content: "Each crew stroke is 2%. An empty hull has no record.";
+      font-size: calc(17px * var(--vd-text-scale));
+      text-align: left;
+    }
+  }
+  & .vd-evidence-reading { display: flex; align-items: flex-end; gap: 8px; }
+  & .vd-evidence-reading > span:last-child { flex: 0 0 84px; }
+  /* The meter is the deck of a crew ship: its full length is 100%, so each 2% stroke takes a fiftieth of it. */
+  & .vd-evidence .vd-feed-meter {
+    position: relative;
+    flex: 0 1 270px;
+    min-width: 0;
+    height: 66px;
+    margin: 0 36px 0 24px;
+    container-type: inline-size;
+  }
+  & .vd-evidence .vd-feed-meter::before {
+    position: absolute;
+    inset: 0 -36px 0 -24px;
+    content: "";
+    background: url("/assets/designs/pecked-rock-panel/hull.webp") left bottom / 100% 44px no-repeat;
+  }
+  & .vd-evidence .vd-feed-meter:empty::before { background-image: url("/assets/designs/pecked-rock-panel/hull-empty.webp"); }
+  & .vd-evidence .vd-feed-meter > span {
+    position: absolute;
+    left: 0;
+    bottom: 15px;
+    height: 28px;
+    background: url("/assets/designs/pecked-rock-panel/crew.webp") left bottom / 20cqi 28px repeat-x;
+  }
+  & .vd-evidence-note {
+    margin: 0;
+    color: var(--soft);
+    font: italic 500 calc(17px * var(--vd-text-scale)) / 1.42 var(--vd-font-body);
+  }
+  & .vd-storylist .vd-story .vd-evidence .vd-story-art { margin: 14px 0 0; }
+
+  & .vd-motto { margin: 8px 0 0; color: var(--soft); }
+  /* Foot: a small fleet passes, and the rock goes under the heath. */
+  & .vd-end-rule {
+    display: block;
+    height: 200px;
+    margin: 0 calc(-1 * var(--right)) -1px calc(-1 * var(--left));
+    background: url("/assets/designs/pecked-rock-panel/turf-foot.webp") center bottom / 1200px 74px no-repeat,
+      url("/assets/designs/pecked-rock-panel/flotilla.webp") center 22px / 1200px 150px no-repeat;
+  }
+  & .vd-end-rule::before,
+  & .vd-end-rule::after,
+  & .vd-end-rule .vd-end-ornament { display: none; }
+
+  @container newspaper (width > 760px) {
+    & .vd-analysis-columns { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 60px; }
+    & .vd-breaking-columns { grid-template-columns: minmax(0, .74fr) minmax(0, 1fr); gap: 34px; align-items: start; }
+    & .vd-storylist .vd-story .vd-breaking-columns .vd-story-art { margin: -50px -30px 0 0; }
+
+    /* Open rock beside a picture holds a few loose figures, never on a light patch, so they are not taken for a story picture. */
+    & .vd-analysis-columns .vd-column-main { display: flex; flex-direction: column; }
+    & .vd-analysis-columns:has(.vd-story-art) .vd-column-main::after,
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(odd):has(.vd-story-art) + .vd-story:not(:has(.vd-story-art))::after,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(even):has(.vd-story-art) + .vd-story:not(:has(.vd-story-art))::after,
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(odd):not(:has(.vd-story-art)):has(+ .vd-story .vd-story-art)::after,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(even):not(:has(.vd-story-art)):has(+ .vd-story .vd-story-art)::after {
+      display: block;
+      flex: 1 1 0;
+      min-height: 0;
+      max-height: 300px;
+      margin-top: 6px;
+      content: "";
+      background: var(--beside) center / contain no-repeat;
+    }
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(odd):not(:has(.vd-story-art)):has(+ .vd-story .vd-story-art)::after,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(even):not(:has(.vd-story-art)):has(+ .vd-story .vd-story-art)::after {
+      --beside: var(--ahead);
+    }
+    /* Count the pictures so far: a story to the right of a picture takes that picture's group, one to the left takes the next group. */
+    & .vd-story { --beside: var(--open-1); --ahead: var(--open-1); }
+    & .vd-story:nth-child(1 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-1); --ahead: var(--open-2); }
+    & .vd-story:nth-child(2 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-2); --ahead: var(--open-3); }
+    & .vd-story:nth-child(3 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-3); --ahead: var(--open-4); }
+    & .vd-story:nth-child(4 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-4); --ahead: var(--open-1); }
+    & .vd-story:nth-child(5 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-1); --ahead: var(--open-2); }
+    & .vd-story:nth-child(6 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-2); --ahead: var(--open-3); }
+    & .vd-story:nth-child(7 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-3); --ahead: var(--open-4); }
+    & .vd-story:nth-child(8 of :has(.vd-story-art)) ~ .vd-story { --beside: var(--open-4); --ahead: var(--open-1); }
+
+    /* Later rows: the left story carries the joint that runs across both columns. */
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(2n + 3)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(2n)::before {
+      content: "";
+      top: -30px;
+      left: calc(-1 * var(--left));
+      width: 100cqi;
+      height: 60px;
+      background: url("/assets/designs/pecked-rock-panel/joint-2.webp") center / 1200px 60px no-repeat;
+    }
+    /* The divider changes from row to row: open joints, a quartz vein, and mirrored joints. */
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(8n + 5)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(8n + 4)::before { background-image: url("/assets/designs/pecked-rock-panel/vein.webp"); }
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(8n + 7)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(8n + 6)::before { background-image: url("/assets/designs/pecked-rock-panel/joint-3.webp"); }
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(8n + 9)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(8n + 8)::before {
+      background-image: url("/assets/designs/pecked-rock-panel/joint-3.webp");
+      transform: scaleX(-1);
+    }
+
+    /* The right story carries what stands in the gutter: a side joint, or a line of cup marks. */
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(2n)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(2n + 3)::before {
+      content: "";
+      top: 2px;
+      bottom: 0;
+      left: calc(var(--gap) / -2 - 26px);
+      width: 52px;
+      background: url("/assets/designs/pecked-rock-panel/gutter-1.webp") center top / 52px 620px no-repeat;
+    }
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(4n)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(4n + 1)::before {
+      top: 34px;
+      bottom: 34px;
+      background: url("/assets/designs/pecked-rock-panel/cups.webp") center top / 40px 620px no-repeat;
+    }
+    & .vd-storylist:not(:has(> .vd-story--lead)) > .vd-story:nth-child(8n + 6)::before,
+    & .vd-storylist:has(> .vd-story--lead) > .vd-story:nth-child(8n + 7)::before {
+      background: url("/assets/designs/pecked-rock-panel/gutter-2.webp") center top / 52px 620px no-repeat;
+    }
+
+    /* Rain has darkened the rib where the lead crosses it. */
+    & .vd-storylist .vd-story--lead::after {
+      position: absolute;
+      z-index: -2;
+      inset: 4px auto 0 50%;
+      width: 420px;
+      margin-left: -210px;
+      content: "";
+      background: url("/assets/designs/pecked-rock-panel/stain.webp") center / 100% 100% no-repeat;
+    }
+  }
+
+  /* Narrower columns put each turn above its ship, so the strokes stay apart. */
+  @container newspaper (width < 1100px) {
+    & .vd-evidence table:has(.vd-feed-meter) tbody tr { grid-template-columns: minmax(0, 1fr); }
+    & .vd-evidence table:has(.vd-feed-meter) tbody th { padding-bottom: 0; }
+  }
+
+  /* The smallest game window gives a 960 px paper. */
+  @container newspaper (width > 760px) and (width < 1100px) {
+    & .vd-storylist[data-layout] { --gap: 64px; }
+    & .vd-storylist[data-layout] .vd-story--brief .vd-headline { min-height: 66px; font-size: calc(31px * var(--vd-text-scale)); }
+    & .vd-header:not(:has(.vd-tab:nth-child(3)))::after { content: none; }
+  }
+
+  @container newspaper (max-width: 760px) {
+    & .vd-header { padding-top: 26px; padding-bottom: 14px; min-height: 0; }
+    & .vd-header::before,
+    & .vd-header:not(:has(.vd-tab:nth-child(3)))::after { content: none; }
+    & .vd-masthead {
+      margin: 0 calc(-1 * var(--right)) 0 calc(-1 * var(--left));
+      padding: 0 var(--right) 134px var(--left);
+      background: url("/assets/designs/pecked-rock-panel/fleet-narrow.webp") center bottom 4px / 360px 132px no-repeat;
+    }
+    & .vd-title { max-width: none; font-size: calc(40px * var(--vd-text-scale)); }
+    & .vd-title:has(> .vd-ornament) { width: 100%; max-width: 420px; }
+    & .vd-coffeehouse-imprint { margin: 2px 0 0 3px; font-size: calc(16px * var(--vd-text-scale)); }
+    & .vd-tabs { gap: 6px; margin: 0 -8px; }
+    & .vd-tabs .vd-tab,
+    & .vd-tabs:has(.vd-tab:nth-child(3)) .vd-tab {
+      flex: 1 1 auto;
+      min-width: 110px;
+      height: 54px;
+      padding: 0 22px 17px;
+      font-size: calc(18px * var(--vd-text-scale));
+      line-height: 38px;
+      border-image-width: 0 36px;
+    }
+    & :is(.vd-header, .vd-page) { font-size: calc(18.5px * var(--vd-text-scale)); }
+    & .vd-publication::before { background-position: 0 0, -600px 90px, -22px 0; }
+    & .vd-storylist .vd-story .vd-story-footer,
+    & .vd-text-link { font-size: calc(18.5px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout] .vd-story { padding: 48px 0 26px; }
+    & .vd-story + .vd-story::before {
+      content: "";
+      top: -28px;
+      left: calc(-1 * var(--left));
+      width: 100cqi;
+      height: 60px;
+      background: url("/assets/designs/pecked-rock-panel/joint-2.webp") 22% center / 1200px 60px no-repeat;
+    }
+    & .vd-storylist > .vd-story:nth-child(3n)::before { background-image: url("/assets/designs/pecked-rock-panel/joint-3.webp"); background-position: 78% center; }
+    & .vd-storylist > .vd-story:nth-child(4n)::before { background-image: url("/assets/designs/pecked-rock-panel/vein.webp"); background-position: 60% center; }
+    & .vd-storylist > .vd-story:nth-child(5n)::before { background-image: url("/assets/designs/pecked-rock-panel/joint-2.webp"); background-position: 90% center; }
+    & .vd-storylist[data-layout] .vd-story .vd-headline { min-height: 58px; padding-left: 78px; font-size: calc(27px * var(--vd-text-scale)); }
+    & .vd-story-topic { top: -5px; width: 72px; height: 60px; }
+    /* The lead's carving stands above its headline, which needs the full width. */
+    & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+      min-height: 0;
+      margin-top: -14px;
+      padding: 74px 0 0;
+      font-size: calc(35px * var(--vd-text-scale));
+    }
+    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline { font-size: calc(43px * var(--vd-text-scale)); }
+    & .vd-story--lead .vd-story-topic { top: 0; width: 100px; height: 66px; background-position: left; }
+    & .vd-storylist[data-layout] .vd-story .vd-deck { font-size: calc(22px * var(--vd-text-scale)); }
+    & .vd-prose { font-size: calc(18.5px * var(--vd-text-scale)); }
+    & .vd-storylist .vd-story :is(.vd-story-art, .vd-evidence .vd-story-art) { margin: 14px -16px 0; }
+    & .vd-evidence { margin-top: 20px; }
+    & .vd-evidence-reading > span:last-child { flex-basis: 54px; }
+    & .vd-evidence .vd-feed-meter { height: 52px; margin: 0 22px 0 15px; }
+    & .vd-evidence .vd-feed-meter::before { inset: 0 -22px 0 -15px; background-size: 100% 33px; }
+    & .vd-evidence .vd-feed-meter > span { bottom: 11px; height: 22px; background-size: 20cqi 22px; }
+    & .vd-evidence td { font-size: calc(20px * var(--vd-text-scale)); }
+    & .vd-evidence .vd-missing td { font-size: calc(16.5px * var(--vd-text-scale)); line-height: 1.1; }
+    & .vd-end-rule { height: 190px; background-position: right bottom, -300px 22px; }
+  }
+}

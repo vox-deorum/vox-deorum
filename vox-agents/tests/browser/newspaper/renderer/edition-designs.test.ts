@@ -462,7 +462,10 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
   it('should keep each story in one text column and pair print briefs on wide pages', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const { designs } = await stockEditorialConfig();
-    const customBriefs = new Set(['endless-scroll', 'asymmetric-grid', 'teletext-screen']);
+    // Feeds, stacks, lists, three-across rows, and card shelves do not pair their briefs.
+    const customBriefs = new Set([
+      'endless-scroll', 'asymmetric-grid', 'teletext-screen', 'rotogravure-illustrated-weekly', 'story-card-stack',
+    ]);
     // Stock fronts whose first row already holds the lead and the first brief.
     const topRowFronts = new Set([
       'illuminated-town-book', 'woodcut-tidings', 'quayside-ledger', 'coffeehouse-half-sheet', 'stargazers-almanack',
@@ -531,6 +534,8 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               violations.push(`${label}: story outside the story list`);
             }
             if (customBriefs.has(id)) continue;
+            // The ordinary poster stands two briefs in a stack beside its lead.
+            if (id === 'silkscreen-poster-sheet' && front.layout === 'ordinary') continue;
             const briefs = stories.slice(1);
             // Only these fronts deliberately start their right brief a little lower.
             const staggered = id === 'brocade-picture-news' || id === 'cut-and-paste-zine';
@@ -565,6 +570,49 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
         }
       }
       expect(violations).toEqual([]);
+    } finally { await page.close(); }
+  }, 120_000);
+
+  it('should lay out a headline with linked names like the same headline in plain text', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const { designs } = await stockEditorialConfig();
+    const page = await browser.newPage();
+    const changed: string[] = [];
+    try {
+      await page.goto(`${host.url}/newspaper/export.html`);
+      for (const design of designs) {
+        for (const sample of [ordinary, breaking, analysis]) {
+          const issue = designIssue(design, sample);
+          for (const item of issue.items) {
+            item.headline = [
+              { type: 'link', text: 'Greece', isName: true, target: { type: 'pedia', entry: 'Greece' } },
+              { type: 'text', text: ' declares war on ' },
+              { type: 'link', text: 'Carthage', isName: true, target: { type: 'pedia', entry: 'Carthage' } },
+            ];
+          }
+          for (const width of [360, 1200]) {
+            await mount(page, issue, width);
+            const { linked, plain, lines } = await page.locator('.vd-page:not([hidden])').evaluate(region => {
+              const headlines = Array.from(region.querySelectorAll<HTMLElement>('.vd-headline'));
+              /** Read every headline's height. */
+              const heights = () => headlines.map(headline => Math.round(headline.getBoundingClientRect().height));
+              const linked = heights();
+              const lines = headlines.map(headline => parseFloat(getComputedStyle(headline).lineHeight));
+              // Print the names as ordinary words, joined with the text around them.
+              for (const headline of headlines) {
+                for (const link of headline.querySelectorAll('a')) link.replaceWith(link.textContent!);
+                headline.normalize();
+              }
+              return { linked, plain: heights(), lines };
+            });
+            // Some designs set names in italics, so a tight headline may wrap one line differently.
+            if (linked.length === 0 || linked.some((height, index) => !(Math.abs(height - plain[index]) <= lines[index] + 4))) {
+              changed.push(`${design.id} ${issue.pages[0].layout} at ${width}px: ${plain} became ${linked}`);
+            }
+          }
+        }
+      }
+      expect(changed).toEqual([]);
     } finally { await page.close(); }
   }, 120_000);
 

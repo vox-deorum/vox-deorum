@@ -46,6 +46,22 @@ describe('stock newspaper designs', () => {
     }
   });
 
+  // Underground typescript belongs to an unhappy Order government, so an unrecorded happiness does not qualify.
+  it.each([
+    { ideology: 'Order', happiness: 30, era: 'Atomic', offered: true },
+    { ideology: 'Order', happiness: 70, era: 'Atomic', offered: false },
+    { ideology: 'Order', happiness: undefined, era: 'Atomic', offered: false },
+    { ideology: 'Freedom', happiness: 30, era: 'Atomic', offered: false },
+    { ideology: 'Order', happiness: 30, era: 'Modern', offered: false },
+  ])('should offer the carbon-copy typescript under $ideology at $happiness happiness in $era: $offered', async ({ ideology, happiness, era, offered }) => {
+    const { facts } = receiverFacts({
+      Era: era, PolicyBranches: { [ideology]: [] }, ...(happiness === undefined ? {} : { HappinessPercentage: happiness }),
+    });
+    const design = config.designs.find(entry => entry.id === 'carbon-copy-typescript')!;
+    const weights = await evaluatePresentation(config, compiled, { facts });
+    expect((weights.get(design) ?? 0) > 0).toBe(offered);
+  });
+
   it.each(['Ancient Era', 'Classical Era'])('should offer at least three competitive opening designs in the %s', async era => {
     // Austria relies on general designs. Egypt has a strong regional choice that raises the cutoff.
     for (const name of ['Austria', 'Egypt']) {

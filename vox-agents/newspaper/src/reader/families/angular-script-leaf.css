@@ -1,0 +1,374 @@
+/*
+ * Angular Script Leaf: wide parchment leaves laid on an indigo-dyed cloth.
+ * The title leaf runs on into the first leaf of each page, so header and page tie
+ * their cloth and parchment to the line where the two game pictures meet.
+ */
+.vd-newspaper[data-publication-design="angular-script-leaf"] {
+  --asl-brown: #5f4022;
+  --asl-cloth: #1d2f49;
+  --asl-display: var(--vd-font-display), var(--vd-font-body), serif;
+  --asl-side: 14px;
+  --asl-margin: 84px;
+  --asl-gutter: 60px;
+  --vd-vote-background: #22364f;
+  --edge-head: polygon(0.7px 9.7px,2.1px 4.8px,4.5px 2.5px,11.6px 1.2px,9.8% 0.2px,15.3% 2.5px,25.8% 0.7px,39.3% 1.4px,47.5% 1.4px,55.4% 0.5px,64.4% 2.6px,72.9% 2.2px,82.8% 0.2px,92.5% 1.8px,calc(100% - 6.9px) 0.9px,calc(100% - 4.8px) 2.7px,calc(100% - 2.2px) 5.3px,calc(100% - 1.7px) 10.6px,calc(100% - 2.0px) 20.5%,calc(100% - 2.0px) 37.5%,calc(100% - 1.3px) 53.0%,calc(100% - 1.5px) calc(100% - 90.0px),calc(100% - 1.5px) 100%,1.5px 100%,1.5px calc(100% - 90.0px),1.4px 54.4%,2.3px 29.3%,0.7px 13.8%);
+  --edge-front: polygon(1.5px 90px,1.5px 0px,calc(100% - 1.5px) 0px,calc(100% - 1.5px) 90px,calc(100% - 1.4px) 50.6%,calc(100% - 2.4px) 66.3%,calc(100% - 1.5px) 84.2%,calc(100% - 1.0px) calc(100% - 74.0px),calc(100% - 7.0px) calc(100% - 70.0px),calc(100% - 8.0px) calc(100% - 66.0px),calc(100% - 14.0px) calc(100% - 62.0px),calc(100% - 13.0px) calc(100% - 57.0px),calc(100% - 6.0px) calc(100% - 55.0px),calc(100% - 5.0px) calc(100% - 50.0px),calc(100% - 1.0px) calc(100% - 44.0px),calc(100% - 1.3px) calc(100% - 9.0px),calc(100% - 2.0px) calc(100% - 4.5px),calc(100% - 4.3px) calc(100% - 2.4px),calc(100% - 10.8px) calc(100% - 1.6px),88.5% calc(100% - 0.9px),79.4% calc(100% - 2.4px),73.9% calc(100% - 0.1px),66.5% calc(100% - 2.9px),55.5% calc(100% - 1.8px),43.4% calc(100% - 0.0px),36.5% calc(100% - 0.2px),25.4% calc(100% - 0.7px),15.4% calc(100% - 1.4px),8.7% calc(100% - 2.5px),17.6px calc(100% - 1.3px),5.9px calc(100% - 3.1px),2.5px calc(100% - 6.7px),1.0px calc(100% - 13.4px),1.4px 81.1%,2.6px 71.6%,2.2px 52.1%);
+  --edge-2: polygon(1.8px 18.7px,3.1px 9.4px,7.8px 4.0px,30.6px 0.2px,9.6% 1.3px,18.4% 0.4px,25.4% 1.3px,34.7% 1.4px,42.6% 0.3px,55.8% 1.3px,63.7% 2.2px,71.9% 0.2px,83.5% 1.8px,91.9% 1.9px,calc(100% - 19.0px) 0.7px,calc(100% - 8.0px) 4.1px,calc(100% - 3.2px) 9.7px,calc(100% - 1.5px) 19.4px,calc(100% - 1.7px) 18.3%,calc(100% - 1.1px) 29.2%,calc(100% - 1.4px) 52.2%,calc(100% - 1.7px) 66.1%,calc(100% - 1.8px) 80.2%,calc(100% - 1.6px) calc(100% - 9.0px),calc(100% - 2.0px) calc(100% - 4.5px),calc(100% - 4.3px) calc(100% - 2.4px),calc(100% - 8.9px) calc(100% - 0.4px),88.6% calc(100% - 0.3px),79.1% calc(100% - 0.8px),73.2% calc(100% - 2.5px),62.6% calc(100% - 1.1px),53.3% calc(100% - 0.9px),47.1% calc(100% - 1.6px),34.9% calc(100% - 0.3px),29.0% calc(100% - 2.1px),20.2% calc(100% - 0.7px),9.4% calc(100% - 2.8px),23.8px calc(100% - 2.0px),6.3px calc(100% - 3.3px),2.6px calc(100% - 7.3px),0.3px calc(100% - 14.5px),0.5px 82.5%,0.5px 69.8%,1.9px 54.7%,2.2px 37.8%,1.6px 21.5%);
+  --edge-3: polygon(0.6px 15.0px,2.7px 7.5px,6.4px 3.4px,9.8px 0.4px,10.5% 2.0px,20.5% 0.3px,26.8% 0.1px,34.7% 1.5px,42.6% 0.6px,55.4% 1.6px,62.0% 1.8px,74.6% 0.0px,83.7% 2.1px,90.0% 0.5px,calc(100% - 18.8px) 0.2px,calc(100% - 8.0px) 4.0px,calc(100% - 3.2px) 9.6px,calc(100% - 0.2px) 19.1px,calc(100% - 2.3px) 17.7%,calc(100% - 2.2px) 35.6%,calc(100% - 1.6px) 54.7%,calc(100% - 1.2px) 67.2%,calc(100% - 2.2px) 84.5%,calc(100% - 1.4px) calc(100% - 18.0px),calc(100% - 3.0px) calc(100% - 9.0px),calc(100% - 7.6px) calc(100% - 3.9px),calc(100% - 21.6px) calc(100% - 0.1px),89.3% calc(100% - 0.9px),79.3% calc(100% - 0.7px),70.3% calc(100% - 0.8px),64.5% calc(100% - 1.1px),53.8% calc(100% - 0.6px),44.1% calc(100% - 2.8px),37.3% calc(100% - 1.8px),25.3% calc(100% - 2.2px),16.2% calc(100% - 1.1px),12.0% calc(100% - 1.9px),18.1px calc(100% - 1.6px),6.0px calc(100% - 3.2px),2.6px calc(100% - 6.9px),1.7px calc(100% - 13.9px),0.9px 78.7%,1.1px 64.3%,0.9px 54.4%,2.3px 31.5%,1.8px 15.6%);
+  --edge-4: polygon(1.6px 14.7px,2.7px 7.4px,6.4px 3.3px,20.9px 1.9px,10.5% 2.8px,15.4% 1.4px,29.9% 1.9px,38.8% 0.3px,45.3% 0.7px,54.8% 1.7px,60.7% 0.7px,71.4% 2.7px,83.4% 0.5px,92.7% 0.4px,calc(100% - 11.3px) 1.7px,calc(100% - 6.4px) 3.3px,calc(100% - 2.7px) 7.4px,calc(100% - 0.0px) 14.7px,calc(100% - 0.9px) 13.8%,calc(100% - 2.6px) 37.1%,calc(100% - 1.0px) 54.6%,calc(100% - 1.6px) 68.4%,calc(100% - 0.9px) 87.7%,calc(100% - 1.8px) calc(100% - 15.6px),calc(100% - 2.8px) calc(100% - 7.8px),calc(100% - 6.7px) calc(100% - 3.5px),calc(100% - 25.6px) calc(100% - 0.6px),90.1% calc(100% - 0.5px),79.7% calc(100% - 0.2px),71.5% calc(100% - 1.8px),60.7% calc(100% - 2.0px),53.6% calc(100% - 0.9px),47.4% calc(100% - 1.4px),35.3% calc(100% - 1.4px),28.5% calc(100% - 0.2px),21.0% calc(100% - 0.1px),10.6% calc(100% - 2.5px),9.7px calc(100% - 1.2px),3.5px calc(100% - 2.1px),1.8px calc(100% - 3.4px),0.7px calc(100% - 6.8px),0.4px 78.8%,0.8px 71.2%,0.8px 52.6%,2.4px 37.8%,1.2px 15.2%);
+  & .vd-publication,
+  & .vd-reader-viewport { background: var(--asl-cloth); }
+  & .vd-publication {
+    font: 400 calc(19.5px * var(--vd-text-scale)) / 1.5 var(--vd-font-body);
+    font-variant-numeric: lining-nums;
+  }
+
+  /* Cloth. Header and page each carry it to the full paper width. */
+  & .vd-header {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: 40px var(--asl-margin) 0;
+    background: url("/assets/designs/angular-script-leaf/ground.svg") 0 100% / 900px 900px var(--asl-cloth);
+  }
+  & .vd-page {
+    overflow: clip;
+    padding-top: 0;
+    padding-bottom: 34px;
+    background: url("/assets/designs/angular-script-leaf/ground.svg") 0 0 / 900px 900px var(--asl-cloth);
+  }
+
+  /* A leaf: a soft shadow below, then a cut skin with its own cast. */
+  & .vd-palm-leaf { position: relative; isolation: isolate; }
+  & :is(.vd-header, .vd-palm-leaf)::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: var(--asl-from, 5px) 18px var(--asl-to, 3px);
+    box-shadow: 0 2px 3px rgb(4 8 16 / 55%), 0 7px 15px rgb(4 8 16 / 55%);
+  }
+  & :is(.vd-header, .vd-palm-leaf)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--asl-top, 0) var(--asl-right, var(--asl-side)) var(--asl-bottom, 0) var(--asl-left, var(--asl-side));
+    clip-path: var(--asl-edge);
+    background: var(--asl-stain, none), var(--asl-cast, none),
+      url("/assets/designs/angular-script-leaf/parchment.svg") var(--asl-at, 0 0) / 1500px 1100px #f0e9d8;
+    box-shadow: inset 0 0 0 1px rgb(120 84 40 / 45%), inset 0 0 9px rgb(130 92 44 / 34%), inset 0 0 50px rgb(168 128 70 / 20%);
+  }
+  & .vd-header {
+    --asl-edge: var(--edge-head);
+    --asl-top: 9px;
+    --asl-bottom: -60px;
+    --asl-from: 14px;
+    --asl-to: -60px;
+    --asl-at: 0 calc(100% - 60px);
+    --asl-cast: linear-gradient(178deg, transparent 30%, rgb(120 92 52 / 11%) 44%, transparent 56%), radial-gradient(ellipse 34% 60% at 100% 0, rgb(186 134 66 / 22%), transparent);
+  }
+  & .vd-palm-leaf { --asl-edge: var(--edge-2); }
+  & .vd-palm-leaf:nth-child(3n+2) { --asl-at: -820px -90px; --asl-left: 10px; --asl-right: 17px; --asl-cast: radial-gradient(ellipse 22% 60% at 0 100%, rgb(178 120 54 / 24%), transparent), linear-gradient(179deg, transparent 30%, rgb(118 92 56 / 10%) 40%, transparent 52%); }
+  & .vd-palm-leaf:nth-child(3n+3) { --asl-edge: var(--edge-3); --asl-at: -520px -700px; --asl-left: 16px; --asl-right: 11px; --asl-cast: linear-gradient(2deg, transparent 40%, rgb(118 92 56 / 10%) 48%, transparent 58%); }
+  & .vd-palm-leaf:nth-child(3n+4) { --asl-edge: var(--edge-4); --asl-at: -1130px -260px; --asl-left: 13px; --asl-right: 14px; --asl-cast: radial-gradient(ellipse 30% 50% at 100% 100%, rgb(178 128 64 / 22%), transparent), linear-gradient(178.6deg, transparent 18%, rgb(118 92 56 / 10%) 27%, transparent 38%); }
+  & .vd-palm-leaf:first-child {
+    --asl-edge: var(--edge-front);
+    --asl-top: -60px;
+    --asl-from: -60px;
+    --asl-at: 0 60px;
+    --asl-left: var(--asl-side);
+    --asl-right: var(--asl-side);
+    --asl-cast: linear-gradient(1.5deg, transparent 12%, rgb(118 92 56 / 10%) 21%, transparent 30%), linear-gradient(179deg, transparent 58%, rgb(118 92 56 / 8%) 66%, transparent 74%);
+  }
+  /* Damp comes and goes on its own count, so neighbouring leaves age differently. */
+  & .vd-palm-leaf:nth-child(7n+3) { --asl-stain: url("/assets/designs/angular-script-leaf/stain.svg") left -330px top -262px / 460px 380px no-repeat; }
+  & .vd-palm-leaf:nth-child(7n+6) { --asl-stain: url("/assets/designs/angular-script-leaf/stain.svg") right 120px bottom -235px / 620px 290px no-repeat; }
+
+  /* Title leaf. Line heights are whole pixels so the two game pictures meet without a seam. */
+  & :is(.vd-title, .vd-headline, .vd-tab, .vd-coffeehouse-imprint, .vd-deck) {
+    font-family: var(--asl-display);
+    font-weight: 400;
+    font-feature-settings: "calt" 0;
+    letter-spacing: normal;
+  }
+  & .vd-masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 0 40px; padding: 0; text-align: left; }
+  & .vd-header .vd-title {
+    grid-column: 1;
+    margin-left: -2px;
+    font-size: calc(clamp(40px, 9.4cqi, 112px) * var(--vd-text-scale));
+    line-height: round(.88em, 1px);
+    font-feature-settings: "calt" 0, "ss01";
+  }
+  & .vd-coffeehouse-imprint {
+    grid-column: 1;
+    display: flex;
+    justify-content: flex-start;
+    gap: 34px;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+    color: var(--asl-brown);
+    font-size: calc(21px * var(--vd-text-scale));
+    line-height: round(1.2em, 1px);
+  }
+  & .vd-coffeehouse-imprint span + span { position: relative; }
+  & .vd-coffeehouse-imprint span + span::before { content: ""; position: absolute; left: -20px; top: .42em; width: 6px; height: 13px; background: var(--vd-accent); }
+  /* The drawn word covers the live Arabic, which stays for assistive technology. */
+  & .vd-masthead-legend { grid-column: 2; grid-row: 1 / 3; align-self: end; display: grid; justify-items: end; margin: 0; }
+  & .vd-masthead-legend span {
+    display: block;
+    overflow: hidden;
+    width: 186px;
+    height: 98px;
+    color: transparent;
+    font-size: 1px;
+    background: url("/assets/designs/angular-script-leaf/akhbar.svg") center / contain no-repeat;
+  }
+  & .vd-masthead-legend small { color: var(--asl-brown); font-size: calc(17px * var(--vd-text-scale)); line-height: round(1.2em, 1px); }
+
+  /* A woven band of beasts and birds carries the section names, each on a sewn label with a dark hem. */
+  & .vd-header .vd-tabs {
+    justify-content: flex-start;
+    gap: 22px 26px;
+    min-height: 66px;
+    margin: 12px 0 0;
+    padding: 10px 30px 12px;
+    border: 0;
+    background: url("/assets/designs/angular-script-leaf/band.svg") 0 0 / 420px 66px;
+    outline: 1.5px solid var(--vd-ink);
+    outline-offset: -1px;
+  }
+  & .vd-header .vd-tabs .vd-tab {
+    height: 44px;
+    padding: 0 22px 3px;
+    border: 2px solid var(--vd-ink);
+    border-bottom: 8px solid #0f1b30; /* the game's 3 px gold line falls inside this dark hem */
+    box-shadow: 0 3px #0f1b30;
+    background: #ecdfc0;
+    color: var(--vd-ink);
+    font-size: calc(25px * var(--vd-text-scale));
+    line-height: 1;
+    white-space: nowrap;
+  }
+  &[data-mode="reader"] .vd-header .vd-tabs .vd-tab:hover { background: #f8efd8; }
+  &[data-mode="reader"] .vd-header .vd-tabs .vd-tab[aria-selected="true"] { background: #f8f1e0; box-shadow: 0 3px #0f1b30, inset 0 -3px #d9a93f; }
+  & .vd-header .vd-tabs .vd-tab::after { display: none; }
+
+  /* Leaves. The stories run to the paper edges and keep their own margins inside each leaf. */
+  & .vd-page .vd-storylist[data-layout] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    margin-inline: calc(-1 * var(--vd-paper-padding)) calc(-1 * (var(--vd-paper-padding) + var(--vd-scrollbar-gutter)));
+  }
+  & .vd-storylist .vd-palm-leaf {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0 var(--asl-gutter);
+    padding: 34px var(--asl-margin) 30px;
+  }
+  & .vd-storylist .vd-palm-leaf:first-child { padding-top: 26px; }
+  & .vd-palm-stitch { display: none; }
+  & .vd-storylist .vd-palm-leaf .vd-story { display: flex; flex-direction: column; position: relative; margin: 0; padding: 0; border: 0; }
+  & .vd-storylist .vd-palm-leaf .vd-story ~ .vd-story::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--asl-gutter) / -2 - 4px);
+    top: 4px;
+    bottom: 4px;
+    width: 8px;
+    background: url("/assets/designs/angular-script-leaf/rule-v.svg") 0 0 / 8px 900px;
+  }
+  & .vd-story-content { display: flex; flex: 1; flex-direction: column; }
+
+  /* Only the last letter of a headline is drawn out. break-spaces tells the font that more words follow a line break. */
+  & .vd-storylist[data-layout] .vd-palm-leaf .vd-story .vd-headline {
+    max-width: none;
+    margin: 0;
+    font-size: calc(38px * var(--vd-text-scale));
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    white-space-collapse: break-spaces;
+    font-feature-settings: "calt";
+  }
+  & .vd-storylist[data-layout] .vd-palm-leaf .vd-story .vd-deck {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--vd-accent);
+    font: 400 calc(22px * var(--vd-text-scale)) / 1.15 var(--asl-display);
+    font-feature-settings: "calt" 0;
+    text-align: left;
+  }
+  & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child .vd-deck { font-size: calc(28px * var(--vd-text-scale)); }
+  & .vd-storylist[data-layout] .vd-palm-leaf .vd-story .vd-byline { margin: 4px 0 8px; font-size: calc(17px * var(--vd-text-scale)); text-align: left; }
+  & .vd-prose { font-size: inherit; line-height: 1.5; text-wrap: pretty; }
+  & .vd-prose p { margin: 0; }
+  & .vd-prose p + p { margin-top: .7em; }
+  & .vd-prose strong { font-weight: 800; }
+  & .vd-number { color: inherit; }
+  & .vd-publication a:not(.vd-headline a) { text-decoration-color: var(--asl-brown); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  & .vd-story-art { margin: 0; }
+  & .vd-story-art img { width: 100%; height: auto; object-fit: contain; }
+  & .vd-story-art figcaption { font-size: calc(16px * var(--vd-text-scale)); font-style: italic; }
+
+  /* A double red rule fills the last line, as in ruled books. */
+  & .vd-story .vd-story-footer { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 16px; margin: auto 0 0; padding-top: 14px; }
+  & .vd-story-footer::before { content: ""; order: 1; flex: 1; min-width: 20px; height: 8px; background: url("/assets/designs/angular-script-leaf/rule.svg") 0 0 / 900px 8px; }
+  & .vd-story-links:empty { display: none; }
+  & .vd-story-footer .vd-text-link { color: inherit; font-size: calc(18px * var(--vd-text-scale)); }
+  /* Votes: two flat plates dyed like the cloth, with a pen line round them. */
+  & .vd-votes { order: 2; gap: 14px; }
+  & .vd-story .vd-votes .vd-vote {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--vd-vote-background);
+    outline: 1.5px solid var(--vd-ink);
+    outline-offset: 2px;
+  }
+  &[data-mode="reader"] .vd-story .vd-votes .vd-vote[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ffcf5a; }
+  &[data-mode="reader"] .vd-story .vd-votes .vd-vote:focus-visible { outline: 3px solid var(--vd-accent); }
+
+  /* The first report: words beside the picture, or in two columns without one. */
+  & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child .vd-headline { font-size: calc(clamp(31px, 4.9cqi, 58px) * var(--vd-text-scale)); line-height: 1.06; }
+  & .vd-palm-leaf:first-child > .vd-story:first-child .vd-prose { font-size: calc(22px * var(--vd-text-scale)); }
+  & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content > .vd-prose { columns: 2; column-gap: var(--asl-gutter); }
+  & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content:has(> .vd-story-art) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); align-content: start; column-gap: 48px; }
+  & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content:has(> .vd-story-art) > :is(.vd-headline, .vd-deck, .vd-byline) { grid-column: 1 / -1; }
+  & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content:has(> .vd-story-art) > .vd-prose { grid-column: 1; align-self: start; columns: auto; }
+  & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content > .vd-story-art { grid-column: 2; grid-row: span 2; margin-top: 0; }
+  & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content:has(> .vd-story-art) > .vd-story-footer { grid-column: 1; align-self: end; }
+  /* A report alone on a later leaf sets its headline in the margin column. */
+  & :is(.vd-palm-leaf:not(:first-child) > .vd-story:only-of-type, .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story ~ .vd-story) > .vd-story-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-content: start; column-gap: var(--asl-gutter); }
+  & :is(.vd-palm-leaf:not(:first-child) > .vd-story:only-of-type, .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story ~ .vd-story) > .vd-story-content > * { grid-column: 2; }
+  & :is(.vd-palm-leaf:not(:first-child) > .vd-story:only-of-type, .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story ~ .vd-story) > .vd-story-content > .vd-headline { grid-column: 1; grid-row: 1 / span 6; }
+
+  /* Without a designated lead the first leaf holds a pair. Give each report its own skin: the first runs on from the title leaf. */
+  & .vd-storylist .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) { display: block; padding: 0; }
+  & .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead)::before,
+  & .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead)::after { content: none; }
+  & .vd-storylist .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story { isolation: isolate; padding: 26px var(--asl-margin) 30px; }
+  & .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: var(--asl-from, 5px) 18px 3px;
+    width: auto;
+    background: none;
+    box-shadow: 0 2px 3px rgb(4 8 16 / 55%), 0 7px 15px rgb(4 8 16 / 55%);
+  }
+  & .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--asl-top, 0) var(--asl-side) 0;
+    clip-path: var(--asl-edge);
+    background: var(--asl-cast, none), url("/assets/designs/angular-script-leaf/parchment.svg") var(--asl-at, 0 0) / 1500px 1100px #f0e9d8;
+    box-shadow: inset 0 0 0 1px rgb(120 84 40 / 45%), inset 0 0 9px rgb(130 92 44 / 34%), inset 0 0 50px rgb(168 128 70 / 20%);
+  }
+  & .vd-storylist .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story ~ .vd-story {
+    --asl-edge: var(--edge-3);
+    --asl-from: 5px;
+    --asl-top: 0px;
+    --asl-at: -520px -700px;
+    --asl-cast: linear-gradient(2deg, transparent 40%, rgb(118 92 56 / 10%) 48%, transparent 58%);
+    margin-top: 15px;
+    padding-top: 34px;
+  }
+
+  /* Lead panel: the headline is written over pale vine scrolls inside a red rule, with a clear cloud round the letters. */
+  & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child:has(.vd-deck) .vd-headline {
+    margin: 4px 6px 16px;
+    padding: 16px 28px 20px;
+    font-size: calc(clamp(34px, 8.4cqi, 100px) * var(--vd-text-scale));
+    line-height: 1.02;
+    border: 1.5px solid var(--vd-accent);
+    outline: 3px solid var(--vd-accent);
+    outline-offset: 3px;
+    background: url("/assets/designs/angular-script-leaf/scroll-red.svg") 0 0 / auto 100%;
+    text-shadow: 6px 0 var(--vd-paper), -6px 0 var(--vd-paper), 0 6px var(--vd-paper), 0 -6px var(--vd-paper), 4px 4px var(--vd-paper), -4px 4px var(--vd-paper), 4px -4px var(--vd-paper), -4px -4px var(--vd-paper), 0 0 9px var(--vd-paper);
+  }
+  & .vd-storylist[data-layout="analysis"] .vd-palm-leaf:first-child > .vd-story:first-child:has(.vd-deck) .vd-headline { font-size: calc(clamp(30px, 4.2cqi, 50px) * var(--vd-text-scale)); }
+  & :is(.vd-breaking-columns, .vd-analysis-columns) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 0 48px; margin-top: 14px; }
+  & .vd-column-main { display: flex; flex-direction: column; }
+  & .vd-breaking-columns .vd-story-art { align-self: center; }
+
+  /* Evidence: a red-ruled table whose shares are single drawn-out strokes. */
+  & .vd-evidence { align-self: start; padding: 0; border: 0; }
+  & .vd-evidence table { width: 100%; table-layout: auto; border-collapse: collapse; border: 1.5px solid var(--vd-accent); }
+  & .vd-evidence caption { margin: 0 0 8px; font-size: inherit; line-height: 1.3; text-align: left; }
+  & .vd-evidence caption strong { margin: 0; font: 400 calc(29px * var(--vd-text-scale)) / 1.15 var(--asl-display); font-feature-settings: "calt" 0; }
+  & .vd-evidence-description { font-size: calc(17.5px * var(--vd-text-scale)); }
+  & .vd-evidence :is(th, td) { padding: 5px 12px 7px; border: 1px solid var(--vd-accent); font-weight: 400; text-align: left; }
+  & .vd-evidence thead th { color: var(--vd-accent); font: 400 calc(20px * var(--vd-text-scale)) / 1.5 var(--asl-display); font-feature-settings: "calt" 0; letter-spacing: normal; text-transform: none; }
+  & .vd-evidence tbody th { width: 34%; font-size: inherit; white-space: nowrap; }
+  & .vd-evidence tbody td { color: inherit; font: 700 calc(19.5px * var(--vd-text-scale)) / 1.5 var(--vd-font-body); }
+  & .vd-evidence .vd-missing td { font: italic calc(19.5px * var(--vd-text-scale)) / 1.5 var(--vd-font-body); }
+  & .vd-evidence-reading { display: flex; flex-direction: column-reverse; align-items: flex-start; }
+  & .vd-evidence .vd-feed-meter { display: block; width: 100%; height: 11px; margin: 1px 0 3px; }
+  & .vd-evidence .vd-feed-meter > span { display: block; height: 100%; background: url("/assets/designs/angular-script-leaf/stroke.svg") 0 0 / 100% 100%; }
+  & .vd-evidence .vd-missing .vd-evidence-reading { flex-direction: row; align-items: center; }
+  & .vd-evidence .vd-missing .vd-feed-meter { order: 1; width: 15px; height: 15px; margin: 0 0 0 9px; background: url("/assets/designs/angular-script-leaf/open-dot.svg") center / contain no-repeat; }
+  & .vd-evidence-note { margin: 0; font-size: calc(17.5px * var(--vd-text-scale)); font-style: italic; }
+  & .vd-evidence .vd-story-art { width: 86%; margin: 4px auto 0; }
+
+  /* The clay seal closes the last leaf. */
+  & .vd-storylist .vd-palm-leaf:last-child { padding-bottom: 62px; }
+  & .vd-storylist .vd-palm-leaf:first-child:last-child:not(.vd-palm-leaf--lead) { padding-bottom: 0; }
+  & .vd-storylist .vd-palm-leaf:first-child:last-child:not(.vd-palm-leaf--lead) > .vd-story:last-of-type { padding-bottom: 62px; }
+  & .vd-end-rule { position: relative; z-index: 1; display: block; height: 72px; margin: 0 0 -10px; background: url("/assets/designs/angular-script-leaf/seal.svg") center top / auto 82px no-repeat; }
+  & .vd-storylist + .vd-end-rule { margin-top: -52px; }
+  & .vd-end-rule::before,
+  & .vd-end-rule::after { content: none; }
+  & .vd-motto { color: var(--vd-paper); }
+
+  @container newspaper (max-width: 1000px) {
+    & :is(.vd-header, .vd-page) { --asl-margin: 56px; --asl-gutter: 44px; }
+    & .vd-masthead-legend span { width: 158px; height: 83px; }
+    & .vd-storylist[data-layout] .vd-palm-leaf .vd-story .vd-headline { font-size: calc(33px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child .vd-headline { font-size: calc(clamp(31px, 4.9cqi, 58px) * var(--vd-text-scale)); }
+  }
+
+  @container newspaper (max-width: 760px) {
+    & :is(.vd-header, .vd-page) { --asl-margin: 22px; --asl-side: 6px; font-size: calc(18px * var(--vd-text-scale)); }
+    & .vd-header { padding-top: 24px; }
+    & .vd-masthead { grid-template-columns: minmax(0, 1fr); }
+    & .vd-header .vd-title { font-size: calc(clamp(36px, 13.4cqi, 90px) * var(--vd-text-scale)); }
+    & .vd-masthead-legend { grid-column: 1; grid-row: 3; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 12px; margin-top: 8px; }
+    & .vd-masthead-legend span { width: 96px; height: 51px; }
+    & .vd-coffeehouse-imprint { grid-row: 2; margin-top: 6px; font-size: calc(18px * var(--vd-text-scale)); }
+    & .vd-header .vd-tabs { gap: 22px 8px; padding: 10px 12px 12px; }
+    & .vd-header .vd-tabs .vd-tab { flex: 1 1 auto; padding-inline: 11px; font-size: calc(19px * var(--vd-text-scale)); }
+    & .vd-storylist .vd-palm-leaf { display: block; --asl-left: 6px; --asl-right: 6px; padding-block: 24px 22px; }
+    & .vd-storylist .vd-palm-leaf:first-child { padding-top: 20px; }
+    & .vd-storylist .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story { padding: 20px var(--asl-margin) 22px; }
+    & .vd-storylist .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story ~ .vd-story { margin-top: 15px; padding-top: 24px; }
+    & .vd-storylist .vd-palm-leaf:last-child { padding-bottom: 60px; }
+    & .vd-storylist .vd-palm-leaf .vd-story ~ .vd-story { margin-top: 22px; padding-top: 26px; }
+    & .vd-storylist .vd-palm-leaf .vd-story ~ .vd-story::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 8px; background: url("/assets/designs/angular-script-leaf/rule.svg") 0 0 / 900px 8px; }
+    & .vd-storylist .vd-palm-leaf .vd-story .vd-story-content { display: flex !important; } /* drops both side-by-side grids */
+    & .vd-story-content > .vd-story-art { margin-top: 14px; }
+    & .vd-storylist .vd-palm-leaf:first-child:not(.vd-palm-leaf--lead) > .vd-story ~ .vd-story::before { inset: 5px 18px 3px; height: auto; background: none; }
+    & .vd-storylist[data-layout] .vd-palm-leaf .vd-story .vd-headline { font-size: calc(30px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child .vd-headline { font-size: calc(34px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child:has(.vd-deck) .vd-headline { padding: 14px 16px 18px; font-size: calc(36px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout] .vd-palm-leaf .vd-story .vd-deck,
+    & .vd-storylist[data-layout] .vd-palm-leaf:first-child > .vd-story:first-child .vd-deck { font-size: calc(22px * var(--vd-text-scale)); }
+    & .vd-evidence :is(th, td) { padding-inline: 8px; }
+    & .vd-evidence thead th { white-space: nowrap; }
+    & .vd-palm-leaf:first-child > .vd-story:first-child > .vd-story-content > .vd-prose { columns: auto; }
+    & .vd-palm-leaf:first-child > .vd-story:first-child .vd-prose { font-size: inherit; }
+    & .vd-story .vd-story-footer { flex-wrap: wrap; gap: 8px 12px; }
+    & .vd-story-links { flex-basis: 100%; }
+    & .vd-story-footer::before { background: none; }
+    & :is(.vd-breaking-columns, .vd-analysis-columns) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  }
+}

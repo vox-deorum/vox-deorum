@@ -1,0 +1,456 @@
+/* Rotogravure Weekly: one deep ink, a flat tint over the head and margins, and bare stock inside a ruled frame. */
+.vd-newspaper[data-publication-design="rotogravure-illustrated-weekly"] {
+  --tint: #acb59a;
+  --vd-vote-background: #f3e7cd;
+  --edge: 58px;
+  /* Half the scrollbar gutter on each side centres the sheet and keeps the content width the exporter expects. */
+  --side: calc(var(--vd-paper-padding) + var(--vd-scrollbar-gutter) / 2);
+  /* The sheet rolls into a right-hand binding, as an Arabic weekly does, and the tint thins over the fold. */
+  --roll:
+    linear-gradient(to left, rgb(58 52 38 / 55%), rgb(104 92 66 / 30%) 7px, rgb(222 208 176 / 42%) 20px, rgb(222 208 176 / 12%) 44px, transparent 74px),
+    linear-gradient(to right, rgb(222 208 176 / 30%), transparent 38px);
+
+  & .vd-publication {
+    background: var(--tint);
+    font: 450 calc(21.5px * var(--vd-text-scale)) / 1.24 var(--vd-font-body);
+  }
+  & .vd-publication a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  /* The header and page are pictured separately, so each paints the full sheet. The tint tile meets at their border. */
+  & .vd-header {
+    position: relative;
+    padding: 15px var(--edge) 0;
+    background: var(--roll), var(--tint) url("/assets/designs/rotogravure-illustrated-weekly/tint.webp") 0 100% / 1200px;
+  }
+  & .vd-page {
+    padding: 0 var(--side) 34px;
+    background: var(--roll), var(--tint) url("/assets/designs/rotogravure-illustrated-weekly/tint.webp") 0 0 / 1200px;
+  }
+
+  /* Cover head: number at the right, date at the left, the lettering between them. */
+  & .vd-masthead { position: static; padding: 0; }
+  & .vd-header .vd-title {
+    width: min(580px, 100%);
+    margin: 0 auto;
+    font: 700 calc(50px * var(--vd-text-scale)) / 1.15 var(--vd-font-masthead);
+    letter-spacing: 0;
+  }
+  & .vd-header .vd-title:has(.vd-ornament) { line-height: 0; }
+  /* A custom title is live type and may use the whole space between the two figures. */
+  & .vd-header .vd-title:not(:has(.vd-ornament)) { width: min(700px, 100% - 360px); }
+  /* It keeps the header as tall as the lettering does, so the corner boxes stay clear of the figures. */
+  & .vd-header .vd-title:not(:has(.vd-ornament)) { display: flex; flex-direction: column; justify-content: center; min-height: 178px; }
+  & .vd-title .vd-ornament { width: 100%; margin: 0; }
+  /* Number and date sit in small ruled boxes at the two corners. */
+  & .vd-coffeehouse-imprint,
+  & .vd-issue-date {
+    position: absolute;
+    top: 15px;
+    margin: 0;
+    padding: 5px 13px 6px;
+    border: 1.5px solid var(--vd-ink);
+    font: 700 calc(18px * var(--vd-text-scale)) / 1.25 var(--vd-font-display);
+    text-align: center;
+  }
+  & .vd-coffeehouse-imprint { right: var(--edge); }
+  & .vd-issue-date { left: var(--edge); }
+  & .vd-coffeehouse-imprint > span { display: block; }
+  & .vd-coffeehouse-imprint .vd-localized-edition { font-size: 1.39em; line-height: 1.2; }
+
+  /* A press photographer and a news kiosk stand on the frame, either side of the title. */
+  & .vd-header::before,
+  & .vd-header::after {
+    position: absolute;
+    bottom: 0;
+    left: var(--edge);
+    width: 174px;
+    height: 155px;
+    background: url("/assets/designs/rotogravure-illustrated-weekly/vig-camera.svg") left bottom / contain no-repeat;
+    content: "";
+    pointer-events: none;
+  }
+  & .vd-header::after {
+    right: var(--edge);
+    left: auto;
+    background-image: url("/assets/designs/rotogravure-illustrated-weekly/vig-kiosk.svg");
+    background-position: right bottom;
+  }
+
+  & .vd-issue-register { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0; border: 0; }
+  & .vd-nameplate-running-title {
+    order: -1;
+    margin: -11px 0 0;
+    font: 700 calc(42px * var(--vd-text-scale)) / 1.1 var(--vd-font-display);
+    text-align: center;
+  }
+
+  /* Section names are reversed labels seated on the frame. The open one turns to paper in the browser;
+     the game shows them all reversed and draws its gold line along the bottom of the open one. */
+  & .vd-header .vd-tabs {
+    gap: 10px;
+    max-width: 632px;
+    margin: 11px 0 0;
+    padding-bottom: 4px;
+    border: 0;
+  }
+  & .vd-header .vd-tabs .vd-tab {
+    padding: 5px 18px 8px;
+    border: 1.5px solid var(--vd-ink);
+    border-bottom: 0;
+    color: var(--vd-paper);
+    background: var(--vd-ink);
+    box-shadow: 0 4px var(--vd-ink);
+    font: 700 calc(20px * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
+  }
+  &:not([data-mode="export"]) .vd-header .vd-tabs .vd-tab[aria-selected="true"] {
+    margin-bottom: -4px;
+    padding-bottom: 12px;
+    color: var(--vd-ink);
+    background: var(--vd-paper);
+    box-shadow: none;
+  }
+  & .vd-tabs .vd-tab[aria-selected="true"]::after { display: none; }
+
+  /* The frame knocks the tint out to bare paper. */
+  & .vd-page .vd-storylist[data-layout] {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    margin-inline: calc(var(--edge) - var(--side));
+    padding: 9px;
+    border: 1.5px solid var(--vd-ink);
+    background: var(--vd-paper) url("/assets/designs/rotogravure-illustrated-weekly/stock.webp") 0 0 / 1200px;
+  }
+  & .vd-page .vd-storylist::before {
+    position: absolute;
+    z-index: 1;
+    inset: 7px;
+    border: 2px solid var(--vd-ink);
+    pointer-events: none;
+    content: "";
+  }
+
+  & .vd-page .vd-story .vd-headline {
+    margin: 0;
+    font: 700 calc(26px * var(--vd-text-scale)) / 1.14 var(--vd-font-display);
+    letter-spacing: 0;
+    text-transform: none;
+    text-wrap: balance;
+  }
+  & .vd-page .vd-prose { font-size: 1em; line-height: 1.24; }
+  & .vd-page .vd-prose p { margin: 0 0 .5em; }
+  & .vd-page .vd-story .vd-deck {
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    font: 700 calc(20px * var(--vd-text-scale)) / 1.25 var(--vd-font-display);
+    text-wrap: balance;
+  }
+  & .vd-page .vd-story .vd-byline { margin: 0 0 8px; font: 500 calc(18px * var(--vd-text-scale)) / 1.3 var(--vd-font-body); opacity: 1; }
+  & .vd-page .vd-story-art { margin: 0 0 14px; }
+  & .vd-page .vd-story-art img { height: 200px; object-position: 50% 96%; }
+  & .vd-page .vd-story-art figcaption { padding: 4px 8px 0; font-size: .85em; }
+
+  & .vd-page .vd-story-footer { gap: 8px 14px; align-items: flex-end; margin: 0; font-size: 1em; }
+  & .vd-story-links { flex: 1; }
+  & .vd-story-links:empty { display: none; }
+  & .vd-page .vd-text-link { color: inherit; font: 600 calc(20px * var(--vd-text-scale)) / 1.24 var(--vd-font-body); text-underline-offset: 3px; }
+
+  /* Inside columns: three across, each story closed by its own drawing. */
+  & .vd-page .vd-storylist[data-layout] > .vd-story:first-child { grid-column: 1 / -1; max-width: none; margin: 0; padding: 0; border: 0; }
+  & .vd-page .vd-storylist[data-layout] > .vd-story:not(:first-child) {
+    position: relative;
+    display: flex;
+    grid-column: span 2;
+    max-width: none;
+    margin: 0;
+    padding: 22px 26px 16px;
+    border-top: 1.5px solid var(--vd-ink);
+  }
+  & .vd-story:not(:first-child) > .vd-story-content { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+  & .vd-story:not(:first-child)::before { position: absolute; top: 20px; bottom: 20px; left: 0; border-left: 1px solid var(--vd-ink); content: ""; }
+  & .vd-story:nth-child(3n+2)::before { display: none; }
+  & .vd-page .vd-story:not(:first-child) .vd-headline { align-self: flex-start; margin-bottom: 9px; padding-bottom: 5px; border-bottom: 1.5px solid; }
+
+  /* A short story gets a larger drawing, so the gap above each drawing stays the same across a row. */
+  & .vd-page .vd-story:not(:first-child) .vd-story-footer,
+  & .vd-page .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-story-footer {
+    display: grid;
+    flex: 1;
+    grid-template: auto minmax(78px, 1fr) / minmax(0, 1fr) auto;
+  }
+  & .vd-page .vd-story:not(:first-child) .vd-story-links,
+  & .vd-page .vd-story--lead .vd-story-links { grid-area: 1 / 1 / 2 / 3; }
+  & .vd-page .vd-story:not(:first-child) .vd-votes,
+  & .vd-page .vd-story--lead .vd-votes { grid-area: 2 / 2; }
+  & .vd-story-topic {
+    grid-area: 2 / 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 78px;
+    max-height: 150px;
+    background: url("/assets/designs/rotogravure-illustrated-weekly/spot-shipping.svg") left bottom / contain no-repeat;
+  }
+  & .vd-story-topic[data-topic="military"] { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-military.svg"); }
+  & .vd-story-topic:is([data-topic="culture"], [data-topic="religion"]) { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-culture.svg"); }
+  & .vd-story-topic[data-topic="science"] { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-science.svg"); }
+  & .vd-story-topic[data-topic="trade"] { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-trade.svg"); }
+  & .vd-story-topic:is([data-topic="economy"], [data-topic="politics"]) { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-economy.svg"); }
+  & .vd-story-topic:is([data-topic="cities"], [data-topic="domestic"]) { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-cities.svg"); }
+  & .vd-story-topic:is([data-topic="international"], [data-topic="congress"]) { background-image: url("/assets/designs/rotogravure-illustrated-weekly/spot-international.svg"); }
+
+  /* One story over fills the row as a strip; two over share it. */
+  & .vd-page .vd-storylist[data-layout] > .vd-story:nth-child(3n+2):last-child {
+    grid-column: 1 / -1;
+
+    & > .vd-story-content { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; column-gap: 30px; align-items: end; }
+    & > .vd-story-content > * { grid-column: 2; justify-self: start; }
+    & .vd-story-footer { display: contents; }
+    & .vd-story-links { grid-area: auto / 2; }
+    & .vd-story-topic { grid-area: 1 / 1 / span 4; }
+    & .vd-votes { grid-area: 1 / 3 / span 4; }
+  }
+  & .vd-page .vd-storylist[data-layout] > .vd-story:nth-child(3n+2):nth-last-child(2),
+  & .vd-page .vd-storylist[data-layout] > .vd-story:nth-child(3n+3):last-child { grid-column: span 3; }
+  /* A flat second tint sets off an occasional column, like the boxed notices on the inside pages. */
+  & .vd-page .vd-storylist[data-layout] > .vd-story:nth-child(9n+6):not(:last-child) {
+    padding: 9px;
+    background: linear-gradient(#b9c0a6, #b9c0a6) content-box;
+
+    &::before { display: none; }
+    & + .vd-story::before { display: none; }
+    & > .vd-story-content { padding: 13px 17px 7px; border: 1px solid var(--vd-ink); }
+  }
+
+  /* Opening story of an ordinary page: picture out to the frame, headline and account side by side below it. */
+  & .vd-page .vd-storylist > .vd-story:first-child:is([data-layout="ordinary"] > *, .vd-story--brief) > .vd-story-content {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 34px;
+    align-content: start;
+    padding: 24px 26px 16px;
+
+    & > .vd-story-art { grid-area: 1 / 1 / 2 / 3; margin: -24px -26px 22px; }
+    & > .vd-story-art img { height: 428px; border-bottom: 1.5px solid var(--vd-ink); }
+    & > .vd-headline { grid-area: 2 / 1 / 5; margin: -9px 0 8px; font-size: calc(48px * var(--vd-text-scale)); line-height: 1.06; }
+    & > .vd-deck { grid-area: 3 / 1; }
+    & > .vd-byline { grid-area: 4 / 1; }
+    & > .vd-evidence { grid-area: 5 / 1 / auto / 3; }
+    &:has(> :is(.vd-deck, .vd-byline)) > .vd-headline { grid-area: 2 / 1; }
+    & > .vd-prose { grid-area: 2 / 2 / 4; font-size: calc(23px * var(--vd-text-scale)); }
+    & > .vd-story-footer { grid-area: 4 / 2; }
+    & .vd-story-topic { display: none; }
+  }
+
+  /* Breaking and analysis leads. */
+  & .vd-page .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-headline {
+    font-size: calc(58px * var(--vd-text-scale));
+    line-height: 1.08;
+    text-align: center;
+  }
+  & .vd-page .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead :is(.vd-deck, .vd-byline) { text-align: center; }
+  & .vd-page .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-deck { font-size: calc(23px * var(--vd-text-scale)); }
+  & .vd-page .vd-story--lead .vd-prose { font-size: calc(23px * var(--vd-text-scale)); }
+
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead > .vd-story-content {
+    & > :is(.vd-headline, .vd-deck, .vd-byline) {
+      margin: 0;
+      color: var(--vd-paper);
+      background: var(--vd-ink) url("/assets/designs/rotogravure-illustrated-weekly/ink.webp");
+    }
+    & > .vd-headline { padding: 26px 40px 8px; }
+    & > :is(.vd-deck, .vd-byline) { padding: 0 40px 24px; }
+    & > .vd-headline:not(:has(+ :is(.vd-deck, .vd-byline))) { padding-bottom: 24px; }
+    & > .vd-deck:has(+ .vd-byline) { padding-bottom: 6px; }
+    & > :is(.vd-prose, .vd-story-footer, .vd-story-art) { padding-inline: 26px; }
+    & > .vd-prose { padding-top: 24px; }
+    & > .vd-story-footer { padding-bottom: 16px; }
+  }
+  & .vd-page .vd-breaking-columns { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 0; }
+  & .vd-breaking-columns .vd-column-main { display: flex; flex-direction: column; padding: 24px 26px 16px; }
+  & .vd-page .vd-breaking-columns .vd-story-art { position: relative; min-height: 440px; margin: 0; }
+  & .vd-page .vd-breaking-columns .vd-story-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead > .vd-story-content { padding: 26px 26px 16px; }
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-deck { margin-top: 10px; }
+  /* Without figures the copy follows the heading directly. */
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead > .vd-story-content > .vd-prose { margin-top: 18px; }
+  & .vd-page .vd-analysis-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; margin-top: 22px; }
+  & .vd-page .vd-analysis-columns:has(.vd-story-art) { grid-template-columns: minmax(0, 390px) minmax(0, 1fr); }
+  & .vd-analysis-columns .vd-column-main { display: flex; flex-direction: column; }
+  & .vd-page .vd-evidence { align-self: stretch; padding: 0; border: 0; }
+  & .vd-page .vd-evidence:has(.vd-story-art) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    grid-template-rows: auto auto 1fr;
+    column-gap: 30px;
+    align-content: start;
+
+    & > :not(.vd-story-art) { grid-column: 1; align-self: start; }
+    & > .vd-story-art { grid-area: 1 / 2 / span 3; margin: 0; }
+  }
+  & .vd-page .vd-evidence .vd-story-art img {
+    width: calc(100% - 12px);
+    height: 392px;
+    margin: 6px;
+    border-radius: 50%;
+    object-position: 66% 60%;
+    box-shadow: 0 0 0 4px var(--vd-paper), 0 0 0 5.5px var(--vd-ink);
+  }
+  & .vd-page .vd-evidence table {
+    table-layout: auto;
+    width: calc(100% - 8px);
+    margin: 4px;
+    border: 1.5px solid var(--vd-ink);
+    outline: 1.5px solid var(--vd-ink);
+    outline-offset: 3px;
+  }
+  & .vd-page .vd-evidence caption { margin: 0; padding: 0 4px 10px; font-size: 1em; line-height: 1.24; text-align: center; }
+  & .vd-page .vd-evidence caption strong { margin: 0; font: 700 calc(25px * var(--vd-text-scale)) / 1.2 var(--vd-font-display); }
+  & .vd-page .vd-evidence :is(th, td) {
+    padding: 6px 16px;
+    border: 0;
+    border-top: 1px solid var(--vd-ink);
+    font-size: 1em;
+    font-weight: 500;
+    text-align: left;
+  }
+  & .vd-page .vd-evidence thead th {
+    color: var(--vd-paper);
+    background: var(--vd-ink);
+    font: 700 calc(18px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .vd-page .vd-evidence :is(td, thead th:last-child) { text-align: right; }
+  & .vd-page .vd-evidence td { font: 700 calc(27px * var(--vd-text-scale)) / 1.1 var(--vd-font-display); }
+  & .vd-page .vd-evidence .vd-missing td { font: italic 500 calc(21px * var(--vd-text-scale)) / 1.2 var(--vd-font-body); }
+  & .vd-page .vd-evidence-note { margin: 10px 4px 16px; font: 450 calc(20px * var(--vd-text-scale)) / 1.24 var(--vd-font-body); }
+  & .vd-number { color: inherit; }
+
+  /* Each vote is a small printed box on one flat color, with a picture of its own for every state. */
+  & .vd-page .vd-votes { gap: 8px; }
+  & .vd-page .vd-story .vd-vote {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1.5px solid var(--vd-ink);
+    border-radius: 0;
+    background: var(--vd-vote-background);
+  }
+  &:not([data-mode="export"]) .vd-page .vd-story .vd-vote[aria-pressed="true"] { background: var(--vd-ink); }
+
+  & .vd-motto { margin: 16px 0 0; color: inherit; }
+  /* The nameplate is not repeated at the foot; three printed squares close the page. */
+  & .vd-end-rule { justify-content: center; margin-top: 18px; }
+  & .vd-end-rule .vd-end-ornament { display: none; }
+  & .vd-end-rule:has(.vd-end-ornament)::before {
+    display: block;
+    flex: none;
+    width: 39px;
+    height: 7px;
+    background: linear-gradient(to right, var(--vd-ink) 7px, transparent 7px 16px, var(--vd-ink) 16px 23px, transparent 23px 32px, var(--vd-ink) 32px);
+  }
+
+  @container newspaper (761px <= width <= 1100px) {
+    & .vd-page .vd-analysis-columns:has(.vd-story-art) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px; }
+    & .vd-page .vd-evidence:has(.vd-story-art) { grid-template-columns: minmax(0, 1fr) 190px; column-gap: 18px; }
+    & .vd-page .vd-evidence :is(th, td) { padding-inline: 8px; }
+    & .vd-page .vd-evidence thead th { font-size: calc(16px * var(--vd-text-scale)); }
+    & .vd-page .vd-evidence .vd-story-art img { height: 280px; }
+    & .vd-header .vd-title:has(.vd-ornament) { width: min(480px, 100%); }
+    & .vd-header .vd-title:not(:has(.vd-ornament)) { width: calc(100% - 290px); min-height: 153px; }
+    & .vd-header::before, & .vd-header::after { width: 140px; height: 125px; }
+    & .vd-header .vd-tabs { max-width: calc(100% - 300px - 2 * var(--edge) + 58px); }
+  }
+
+  @container newspaper (max-width: 760px) {
+    & .vd-header, & .vd-page {
+      --edge: 14px;
+      --roll:
+        linear-gradient(to left, rgb(66 56 38 / 40%), rgb(238 222 190 / 42%) 5px, rgb(238 222 190 / 0%) 16px),
+        linear-gradient(to right, rgb(236 216 180 / 50%), rgb(236 216 180 / 0%) 10px);
+    }
+    & .vd-publication { font-size: calc(20px * var(--vd-text-scale)); }
+    & .vd-header { padding-top: 14px; }
+    & .vd-page { padding-bottom: 26px; }
+    & .vd-header::before, & .vd-header::after { display: none; }
+    & .vd-coffeehouse-imprint, & .vd-issue-date { top: 14px; padding: 2px 9px 3px; font-size: calc(16px * var(--vd-text-scale)); }
+    & .vd-coffeehouse-imprint { display: flex; align-items: baseline; gap: 8px; }
+    & .vd-coffeehouse-imprint .vd-localized-edition { font-size: 1.25em; line-height: 1; }
+    & .vd-header .vd-title { margin-top: 36px; font-size: calc(36px * var(--vd-text-scale)); }
+    & .vd-header .vd-title:not(:has(.vd-ornament)) { width: 100%; min-height: 0; }
+    & .vd-nameplate-running-title { margin-top: -4px; font-size: calc(29px * var(--vd-text-scale)); }
+    & .vd-header .vd-tabs { gap: 6px; max-width: 100%; margin-top: 10px; }
+    & .vd-header .vd-tabs .vd-tab { padding-inline: 11px; font-size: calc(16.5px * var(--vd-text-scale)); }
+
+    & .vd-page .vd-storylist[data-layout] { display: block; padding: 7px; }
+    & .vd-page .vd-storylist::before { inset: 5px; border-width: 1.5px; }
+    & .vd-page .vd-story .vd-headline { font-size: calc(24px * var(--vd-text-scale)); }
+    & .vd-page .vd-storylist > .vd-story:first-child:is([data-layout="ordinary"] > *, .vd-story--brief) > .vd-story-content {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px 12px;
+
+      & > .vd-story-art { order: -1; margin: -16px -14px 14px; }
+      & > .vd-story-art img { height: 236px; object-position: 62% 60%; }
+      & > .vd-headline { margin: 0 0 10px; font-size: calc(29px * var(--vd-text-scale)); }
+      & > .vd-prose { font-size: calc(20.5px * var(--vd-text-scale)); }
+    }
+    & .vd-page .vd-storylist[data-layout] > .vd-story:not(:first-child) { padding: 16px 14px 10px; border-top: 1.5px solid var(--vd-ink); }
+    & .vd-story:not(:first-child)::before { display: none; }
+    & .vd-page .vd-storylist[data-layout] > .vd-story:nth-child(3n+2):last-child {
+      & > .vd-story-content { display: flex; }
+      & > .vd-story-content > * { justify-self: stretch; }
+      & .vd-story-footer { display: grid; align-self: stretch; }
+      & .vd-story-links { grid-area: 1 / 1 / 2 / 3; }
+      & .vd-story-topic { grid-area: 2 / 1; }
+      & .vd-votes { grid-area: 2 / 2; }
+    }
+    & .vd-page .vd-storylist[data-layout] > .vd-story:nth-child(9n+6):not(:last-child) {
+      padding: 6px;
+      & > .vd-story-content { padding: 11px 8px 4px; }
+    }
+
+    & .vd-page .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-headline { font-size: calc(36px * var(--vd-text-scale)); }
+    & .vd-page .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-deck { font-size: calc(19px * var(--vd-text-scale)); }
+    & .vd-page .vd-story--lead .vd-prose { font-size: calc(20.5px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout="breaking"] .vd-story--lead > .vd-story-content {
+      & > .vd-headline { padding: 20px 14px 4px; }
+      & > :is(.vd-deck, .vd-byline) { padding: 0 14px 18px; }
+    }
+    & .vd-page .vd-breaking-columns { display: block; }
+    & .vd-breaking-columns .vd-column-main { padding: 16px 14px 10px; }
+    & .vd-page .vd-breaking-columns .vd-story-art { height: 230px; min-height: 0; }
+    & .vd-storylist[data-layout="analysis"] .vd-story--lead > .vd-story-content { padding: 18px 14px 14px; }
+    & .vd-page .vd-analysis-columns { display: block; margin-top: 14px; }
+    & .vd-page .vd-evidence { margin-top: 18px; }
+    & .vd-page .vd-evidence:has(.vd-story-art) { display: block; }
+    & .vd-page .vd-evidence :is(th, td) { padding: 6px 10px; }
+    & .vd-page .vd-evidence .vd-story-art img { height: 236px; object-position: 60% 60%; }
+
+    /* The two figures move to the foot, where there is room for them. */
+    & .vd-end-rule {
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 12px;
+      margin-inline: calc(var(--edge) - var(--side));
+      background: linear-gradient(to right, var(--vd-ink) 7px, transparent 7px 16px, var(--vd-ink) 16px 23px, transparent 23px 32px, var(--vd-ink) 32px) center bottom / 39px 7px no-repeat;
+    }
+    & .vd-end-rule:has(.vd-end-ornament)::before,
+    & .vd-end-rule:has(.vd-end-ornament)::after {
+      display: block;
+      flex: none;
+      width: 132px;
+      height: 112px;
+      background: url("/assets/designs/rotogravure-illustrated-weekly/vig-camera.svg") left bottom / contain no-repeat;
+      content: "";
+    }
+    & .vd-end-rule:has(.vd-end-ornament)::after { background-image: url("/assets/designs/rotogravure-illustrated-weekly/vig-kiosk.svg"); background-position: right bottom; }
+  }
+}

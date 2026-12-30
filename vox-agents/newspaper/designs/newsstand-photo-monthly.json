@@ -1,0 +1,84 @@
+[
+  {
+    "id": "newsstand-photo-monthly",
+    "version": "1",
+    "label": "Newsstand Photo Monthly",
+    "title": "Big Noise!",
+    "when": "self.is.subSaharanAfrican && (self.era?.replace(' Era', '') === 'Atomic' || (self.name !== 'The Zulus' && self.era?.replace(' Era', '') === 'Modern'))",
+    "weight": {
+      "base": 55
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#f8f0dc",
+        "inkColor": "#1f1b19",
+        "accentColor": "#d23a2a",
+        "bodyFontAssetId": "font-besley-variable",
+        "headingFontAssetId": "font-rokkitt-variable",
+        "mastheadFontAssetId": "font-knewave-400"
+      },
+      "assets": {
+        "ornamentAssetId": "newsstand-photo-monthly.nameplate"
+      }
+    },
+    "rendering": {
+      "storyGrouping": "cover",
+      "mastheadImprint": "edition",
+      "mastheadNameplate": {
+        "title": "Big Noise!",
+        "language": "en"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/newsstand-photo-monthly/nameplate.svg",
+        "mediaType": "image/svg+xml",
+        "width": 780,
+        "height": 226,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original brush lettering drawn for Vox Deorum, inspired by the slanting nameplate of the Zonk! cover of October 1956."
+      },
+      {
+        "id": "harbor",
+        "kind": "image",
+        "path": "assets/designs/newsstand-photo-monthly/harbor.webp",
+        "mediaType": "image/webp",
+        "width": 1112,
+        "height": 863,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original halftone harbor scene drawn for Vox Deorum, inspired by the cut-out photographs of 1950s African picture magazines."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "monthly",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "special-issue",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "photo-survey",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ],
+    "pageLabels": {
+      "front": "Front Page",
+      "abroad": "Foreign Correspondence"
+    }
+  }
+]

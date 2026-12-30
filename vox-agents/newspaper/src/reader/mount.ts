@@ -43,6 +43,8 @@ import { arrangeWeeklySpread, renderIndexContents } from "./press-layouts.js";
 import { arrangeContactSheet } from "./darkroom-contact-sheet.js";
 import { numberTeletextStory, renderTeletextDirectory, teletextPageNumber } from "./teletext-screen.js";
 import { mountEpaperEdition } from "./epaper-edition.js";
+import { arrangePhotoMonthly } from "./newsstand-photo-monthly.js";
+import { dressStoryCards } from "./story-card-stack.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -246,8 +248,17 @@ export function mountReader(
   }
   if (rendering.mastheadImprint === "edition" && !reportPages) {
     const imprint = createElement("div", "vd-coffeehouse-imprint");
-    if (issue.publication.editionNumber !== undefined)
+    if (issue.publication.editionNumber !== undefined) {
+      if (rendering.localizedEdition) {
+        const { label, language } = rendering.localizedEdition;
+        const number = new Intl.NumberFormat(language, { useGrouping: false }).format(issue.publication.editionNumber);
+        const localized = createElement("span", "vd-localized-edition", `${label} ${number}`);
+        localized.lang = language;
+        localized.dir = "auto";
+        imprint.append(localized);
+      }
       imprint.append(createElement("span", undefined, `No. ${issue.publication.editionNumber}`));
+    }
     if (!rendering.mastheadDate) imprint.append(createElement("span", undefined, issue.cutoff.label));
     if (imprint.hasChildNodes()) masthead.append(imprint);
   }
@@ -308,7 +319,8 @@ export function mountReader(
     if (legendInRegister && mastheadLegend) register.append(mastheadLegend);
     register.append(tabs, date);
     if (printedNameplate) {
-      register.append(createElement("span", "vd-nameplate-running-title", printedNameplate.runningTitle));
+      if (printedNameplate.runningTitle)
+        register.append(createElement("span", "vd-nameplate-running-title", printedNameplate.runningTitle));
       if (printedNameplate.gloss)
         register.append(createElement("span", "vd-nameplate-gloss", printedNameplate.gloss));
     }
@@ -424,6 +436,10 @@ export function mountReader(
     }
     if (glossyPhotoWeekly && pageIndex === 0 && page.layout === "ordinary") arrangeWeeklySpread(storyList);
     if (filmStrips) arrangeContactSheet(storyList);
+    if (rendering.storyGrouping === "cover") {
+      arrangePhotoMonthly(storyList, issue.publication.editionNumber ?? issue.cutoff.turn, pageIndex,
+        mode === "export" ? issue.issueId : undefined);
+    }
     if (asymmetricGrid && pageIndex === 0 && itemIds.length > 1) {
       content.append(renderIndexContents(storyList, issue.publication.editionNumber ?? issue.cutoff.turn));
     }
@@ -464,6 +480,7 @@ export function mountReader(
   }
 
   publication.append(pages);
+  if (rendering.storyCards) dressStoryCards(issue, pageElements, tabElements, assetBaseUrl);
   const edition = reportPages
     ? mountEpaperEdition(issue, publication, pageElements, itemById, selectPage, viewport)
     : undefined;

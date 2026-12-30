@@ -25,7 +25,9 @@ export function applyPublicationPresentation(root: HTMLElement, publication: Iss
     for (const asset of getNewspaperFontFaces(assetId)) {
       const url = resolveAssetUrl(assetBaseUrl, asset.id);
       if (!url || !asset.font) continue;
-      const font = new FontFace(family, `url(${JSON.stringify(url)})`, { weight: String(asset.font.weight), style: asset.font.style });
+      const font = new FontFace(family, `url(${JSON.stringify(url)})`, {
+        weight: String(asset.font.weight), style: asset.font.style, stretch: asset.font.stretch,
+      });
       document.fonts.add(font);
       fonts.push(font);
     }

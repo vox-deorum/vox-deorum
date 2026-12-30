@@ -65,6 +65,14 @@ The table lists every stock design with its tradition and main reference, so you
 | [Zulu Letterpress Weekly](#zulu-letterpress-weekly) | Zulu newspaper | *Ilanga lase Natal*, 10 April 1903 |
 | [Voyager’s Chart](#voyagers-chart) | Polynesian sea chart | Tupaia's chart |
 | [Central Daily Press](#central-daily-press) | Republican Chinese daily | *Central Daily News*, 1928 |
+| [Pecked Rock Panel](#pecked-rock-panel) | Scandinavian rock carving | Tanum 255 at Fossum |
+| [Angular Script Leaf](#angular-script-leaf) | Early Islamic parchment and textiles | Met Qur'an leaf 37.99.2 |
+| [Bazaar Print Weekly](#bazaar-print-weekly) | South and Southeast Asian label printing | Madras and Calcutta textile labels |
+| [Rotogravure Weekly](#rotogravure-weekly) | Arabic illustrated weekly | *Ad-Dunya al-Musawwara*, 10 July 1929 |
+| [Newsstand Photo Monthly](#newsstand-photo-monthly) | 1950s African picture magazine | *Zonk!* cover, October 1956 |
+| [Silkscreen Poster Sheet](#silkscreen-poster-sheet) | Screen-printed wall sheet | Jesús Ruiz Durand, *¡Sácale el jugo a tu tierra!*, 1969 |
+| [Carbon-Copy Typescript](#carbon-copy-typescript) | Samizdat typescript | *A Chronicle of Current Events* no. 22, 1971 |
+| [Story Cards](#story-cards) | Mobile news stories | AMP Stories launch, 2018 |
 
 ## Handprint Shelter
 
@@ -686,3 +694,168 @@ A Republican Chinese daily with a vertical brush nameplate and ruled story group
 - **Wide sheet.** On a continuous sheet above 850 px (the browser reader and the design preview), the stock nameplate stands in a tall right rail with the cutoff set vertically beside it and the section list below. Game exports keep a separate header strip instead, with the nameplate on the right and the issue register on the left.
 - **Material and runner.** The short English runner is set in blackletter over ruled story groups on pale groundwood stock with short pulp fibers.
 - **Type.** The type changes between headlines, deck, and copy, as in the reference. Compact Latin subsets of [WenKai](https://github.com/lxgw/LxgwWenkaiTC) and [Zhuque Fangsong](https://github.com/TrionesType/zhuque) set display text and reports. Broad, flared Latin capitals based on the stroke shapes of [clerical script](https://www.metmuseum.org/art/collection/search/36445) set the section tabs, the issue date, and breaking and analysis lead headlines.
+
+## Pecked Rock Panel
+
+A dark, ice-polished granite outcrop carries the news, and the rock's own cracks divide the stories. *The Landing Rock*, for Ancient northwestern, central and eastern European civilizations, takes its figures from Bronze Age carvings, chiefly in Bohuslän.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [Fossum, Tanum 255](https://commons.wikimedia.org/wiki/File:Tanum_255_fossum_ID_10160602550001_IMG_8645.JPG) (main guide) | Bjoertvedt, CC BY-SA 3.0 | Stained granite, deep joints, lichen, turf, and red figures with open rock around them |
+| [Vitlycke ships](https://commons.wikimedia.org/wiki/File:Tanum_Vitlycke_unesco_IMG_4754_ships.jpg) | Bjoertvedt, CC BY-SA 3.0 | Ribbed double hulls, animal-head stems, kneeling paddlers |
+| [Aspeberget, Tanum 12](https://commons.wikimedia.org/wiki/File:Tanum_12_Aspeberget_IMG_8712_id_10160600120001.JPG) | Bjoertvedt, CC BY-SA 3.0 | Heavy hulls with stub crew, stroke weight |
+| [Vitlycke, 1877 plate](https://commons.wikimedia.org/wiki/File:H%C3%A4llristning_vid_Vitlycke_i_Tanums_socken_Bohusl%C3%A4n_(Montelius_1877_s162_fig234).jpg) | Oscar Montelius, public domain | Long line of cup marks, mixed ship sizes |
+| [Achnabreck](https://commons.wikimedia.org/wiki/File:Achnabreck_cup_and_ring_marked_rock_-_geograph.org.uk_-_6710117.jpg) | Sandy Gerrard, CC BY-SA 2.0 | Cup-and-ring marks, joints meeting at angles |
+| [Nämforsen](https://commons.wikimedia.org/wiki/File:N%C3%A4mforsen,_h%C3%A4llristningsomr%C3%A5de_-_KMB_-_16000300014694.jpg) | Bengt A. Lundberg, CC BY 2.5 | Unpainted ship in slanting light, pale veins |
+
+The art, including the animals and the Peckline capitals, is original. Body text is a subset of Alegreya Sans (SIL OFL 1.1). Turf and the pairing of Swedish ships with Scottish cup-and-ring marks are design choices.
+
+- **The red paint is modern.** At Tanum it was [added so visitors can see the carvings](https://en.wikipedia.org/wiki/Rock_Carvings_in_Tanum), a practice that has been criticized. Whether the carvings were colored in the Bronze Age is not known.
+- **Vote hollows.** The middle of each lossless hollow is exactly `#1b191c`, the same as `--vd-vote-background`, so the game's square icon disappears into it. Change both together or neither.
+- **Crew ships.** One stroke is 2%, the full deck is 100%, and an empty hull is a missing record. Narrower columns move the turn above the ship to keep strokes apart.
+- **Sections and topics.** Each tab is a ship. The browser paints the open one red, while game pictures leave all grey under the game's gold line. Three or more sections use smaller boats and drop the elk. Congress shares the politics carving and religion shares the sun disc.
+- **Open rock.** Beside each story picture, a neighbouring story with spare room gets the next of four figure groups (herd, spear fishers, plough team, footprints). The groups never get the pale patch of a story picture, so they are not mistaken for one.
+
+## Angular Script Leaf
+
+Wide parchment leaves lie on an indigo cloth, with headlines in a Latin face drawn after early Kufic writing. The art, textures and face are original Vox Deorum work; the sources below were studied and none is shipped.
+
+| Source | Credit and terms | What it informs |
+| --- | --- | --- |
+| [Qur'an leaf 37.99.2](https://www.metmuseum.org/art/collection/search/449210), 9th to 10th century | The Met, public domain | Wide leaf, parchment and letter weight. No text or ornament is used. |
+| [Textile 27.170.67](https://www.metmuseum.org/art/collection/search/448111), 11th century | The Met, public domain | Six-sided frames, leaping hare, colors and stepped weave |
+| [Tiraz with gold 1982.109](https://clevelandart.org/art/1982.109), 1020 to 1035 | Cleveland Museum of Art, CC0 | Beasts walking between plants on indigo. Its writing was not copied. |
+| [Bowl with bird 58.91](https://www.metmuseum.org/art/collection/search/451477), 10th century | The Met, public domain | The bird |
+| [*Kitab al-Diryaq*, f. 15a](https://commons.wikimedia.org/wiki/File:Aflaghuras_preparing_an_antidote._Page_from_the_%22Kitab_al-Diryaq%22_(BNF_Arabe_2964_f.15a).jpg), 1199 | Public domain per Commons | Lead headline over vine scrolls in a red frame |
+| [*Book of Fixed Stars*, Marsh 144](https://iiif.bodleian.ox.ac.uk/iiif/manifest/c1caa84c-f6d2-483f-9eb4-2439cccdc801.json) | Bodleian Libraries, CC BY-NC 4.0 | Red-ruled table and column rules |
+| [Tax receipt, DOC 17](https://khalilicollections.org/collections/islamic-art/khalili-collection-islamic-art-tax-quittance-for-mir-ibn-bek-doc17/), 765 | Khalili Collections, permission needed to reuse | Clay seal and folds |
+| [*Maqamat* ship, 1237](https://commons.wikimedia.org/wiki/File:Arab_ship_or_Indian_ocean_ship_from_13th_century_Maqamat_al-Hariri,_reproduced_in_1883_French_edition_of_Ajayib_al-Hind.jpg) | Public domain per Commons | Harbor picture |
+| [Reem Kufi](https://github.com/aliftype/reem-kufi) Bold | SIL OFL | Outlines of the word أخبار |
+
+- **Headline stretch.** Only a final letter whose stroke ends on the baseline is drawn out; s and r stay plain because a stretch at the top reads as an accent. Headlines need `white-space-collapse: break-spaces`, or the font stretches the last word of every line.
+- **Arabic word.** The drawing covers the live word أخبار, which stays for assistive technology. It is typeset outlines, so do not redraw it. A reader of Arabic should still confirm it.
+- **Ornament.** Gold drops, dot pyramids, roundels, marginal palmettes and similar marks are left out because they are Qur'an marks or sit close to them.
+- **Leaves.** The first story continues the title leaf, even on a page without a lead. A story alone on a later leaf sets its headline beside the text. The game shows leftover stories as a pair and a single, where the prototype shared one leaf among three.
+- **Game pictures.** Cloth and parchment are tied to the line between header and page, so keep header line heights in whole pixels or a seam can show. The dark hem under each tab holds the game's gold line.
+
+## Bazaar Print Weekly
+
+A popular weekly printed like an uncut sheet of bazaar labels, for India, Indonesia and Siam from the Industrial to the Atomic era. A market street in a garlanded frame carries the title, and every report is its own colour label.
+
+The sources are for study only, and all shipped art is original.
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [Madras](https://artsandculture.google.com/asset/MAFq-Q6wS6k8Yw) and [Calcutta](https://artsandculture.google.com/asset/MwGMUO2TmeeO0g) textile labels | Museum of Art & Photography, Bangalore. No reuse terms stated. | A picture in a decorated band that holds the name. |
+| Matchbox labels, [imported](https://artsandculture.google.com/asset/early-imported-matchbox-labels/xAFYz83xDBLEng) and [Indian](https://artsandculture.google.com/asset/various-matchbox-labels-from-gautam-hemmadys-collection-unknown-artists/fwH8mNCuAdmYWA) | Gautam Hemmady collection. Rights reserved. | Many label patterns, sun rays and heavy frames. |
+| [Matchbox label POP.32706](https://map-india.org/collections/cumulus/popular-culture/POP.32706/?id=63432) | Museum of Art & Photography. Rights reserved. | Drawn capitals and crayon shading. |
+| [*Film Siam*, 1923](https://artsandculture.google.com/asset/film-siam-magazine-thai-film-archive/eQFpaxvusM3ylQ) | Thai Film Archive. No reuse terms stated. | The bead border. |
+| [*Aboean Goeroe-Goeroe*, 1929](https://commons.wikimedia.org/wiki/File:PDIKM_695-05_Majalah_Aboean_Goeroe-Goeroe_Mei_1929.pdf) and a [woodcut, c. 1890](https://clevelandart.org/art/2003.118) | Wikimedia Commons, public domain; Cleveland Museum of Art, CC0. | The number and date line, and patterned cloth. |
+| [Siamese women, c. 1900](https://commons.wikimedia.org/wiki/File:KITLV_-_50195_-_Lambert_%26_Co.,_G.R._-_Singapore_-_Siamese_women_-_circa_1900.tif), [boatman, 1866](https://commons.wikimedia.org/wiki/File:Siamese_boatman,_Siam_(Thailand)._Wellcome_L0055805.jpg), [postman, 1895](https://commons.wikimedia.org/wiki/File:Staged_photo_of_a_postman_in_Siam_1895.jpg) | Lambert & Co., KITLV, public domain; Wellcome, CC BY 4.0; unknown, public domain. | Dress and hair in the Thai street. |
+| [Thai house](https://commons.wikimedia.org/wiki/File:Ruen_Thai_Chulalongkorn_06.23_(I).jpg), [joglo](https://commons.wikimedia.org/wiki/File:Joglo,_Rumah_Tradisional_Jawa_Tengah.jpg), [another joglo](https://commons.wikimedia.org/wiki/File:Rumah_Joglo_Tantya_Sudhirajati.jpg), [Minangkabau houses, c. 1895](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_Adathuizen_van_de_Minangkabau_in_Singkarak_Sumatra%60s_Westkust_TMnr_60003610.jpg) | Supanut Arunoprayote, CC BY 4.0; Herusutimbul, CC BY-SA 4.0; Indonesiagood, CC BY 3.0; C. B. Nieuwenhuis, Tropenmuseum, CC BY-SA 3.0. | Roof shapes, curved boards and eaves. |
+| Markets at [Wonokromo](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_Koopvrouwen_op_de_markt_(pasar)_te_Wonokromo_Surabaya_Java_TMnr_10002411.jpg), [Plaosan](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_Vrouwen_opweg_naar_de_markt_(pasar)_te_Plaosan_bij_Saradan_Madiun_Oost-Java_TMnr_10002892.jpg), [Senen](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_Een_mandenverkoper_op_de_markt_%27Pasar_Senen%27_te_Jakarta_Java_TMnr_10002682.jpg) and Bandung ([1](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_Eierenkraam_op_de_markt_(pasar)_te_Bandung_Java_TMnr_10002431.jpg), [2](https://commons.wikimedia.org/wiki/File:COLLECTIE_TROPENMUSEUM_De_markt_pasar_baroe_in_Bandung._TMnr_60007195.jpg)) | Tropenmuseum, CC BY-SA 3.0. | Umbrellas, baskets, shoulder poles and back bundles. |
+| [Java couple, 1865](https://commons.wikimedia.org/wiki/File:A_man_and_a_woman_(marrier_couple)_wearing_batik_sarongs_Or._27.264_-_photo_005_-_recto.tiff), [blangkon](https://commons.wikimedia.org/wiki/File:Ngayogyakarta-style_blangkon,_2015-05-17_04.jpg), [peci](https://commons.wikimedia.org/wiki/File:Songkok.jpg), [sarong](https://commons.wikimedia.org/wiki/File:Sarung_(hip_wrapper),_Indonesia,_Java,_Indramayu,_mid_20th_century,_cotton,_resist-dyed_-_Textile_Museum,_George_Washington_University_-_DSC09532.JPG) | Woodbury & Page, CC BY 4.0; Crisco 1492, CC BY-SA 4.0; Zarief1, CC BY-SA 4.0; Daderot, public domain. | Batik, caps and the triangle border. |
+| [Borah Bazaar, Bombay](https://commons.wikimedia.org/wiki/File:Borah_Bazaar_Street,_Bombay_(5710936195).jpg) | Museum of Photographic Arts, no known restrictions. | Balconies, louvres and awnings. |
+
+- **One shared street.** All three civilizations get the same masthead: a Thai house, Bombay shops, then a joglo and a Minangkabau house. Narrow paper uses a second, shorter drawing without the joglo. A title of three lines would cover much of the middle.
+- **Four label patterns.** The patterns repeat by story position. The first picture label stands two rows tall on a wide page, a last unpaired label runs the full width, and pages with one or two stories have their own rules. Check all of these after changing the grid.
+- **Category marks.** Each news category has a baked picture, with a marigold for an untagged story. The town mark shows shophouses, a water tower and a palm, so keep European towers and royal or religious buildings out of a redraw.
+- **Plain tab foot.** The black tabs keep nothing printed along their lower edge, so the game's faint gold line shows. The yellow selected tab and hover color appear in the browser only.
+- **Width.** The labels reach 12 px past the reader's content width on each side, using a negative margin. In the browser the frame stops short of the scrollbar; in the game it spans the full paper.
+
+Type is Suez One, Amaranth Bold and Eczar, all under the SIL Open Font License ([Google Fonts](https://github.com/google/fonts/tree/main/ofl)).
+
+## Rotogravure Weekly
+
+An illustrated weekly in the manner of the Cairo picture magazines of the 1920s to 1950s, for Modern and Atomic. One deep blue-green ink carries the picture, type and drawings, with a flat tint around a ruled frame of bare paper.
+
+| Source | License | Cue borrowed |
+| --- | --- | --- |
+| [*Ad-Dunya al-Musawwara* no. 8, 10 July 1929](https://commons.wikimedia.org/wiki/File:Cover_ad-dunya.jpg), Dar al-Hilal, scan by Translatio, University of Bonn; inside pages from [Bonn's volume](https://digitale-sammlungen.ulb.uni-bonn.de/ulbbnioa/7293906). Main guide. | Commons: public domain. Bonn: No Known Copyright. | Tinted sheet, ink color, ruled frame, small pen drawings, reversed label bars, three-square folio. |
+| *Al-Musawwar*: [1927 and 1937 covers](https://egyptianstreets.com/2022/03/09/in-photos-al-musawar-magazines-iconic-cover-photos/) (AUC Rare Books), [1928, 1931 and 1956 issues](https://archive.org/details/AlMussawar) (Internet Archive) | None stated | Slanted heavy nameplate, shaded letters, boxed number and date, oval pictures. |
+| [*Tehran Mosavvar* no. 438, 4 January 1952](https://commons.wikimedia.org/wiki/File:Tehran_Mosavvar_13301013-438.pdf) | Commons: public domain | Slanted, shaded lettering over a flat color. |
+| [*Resimli Perşembe* no. 168, 9 August 1928](https://steemit.com/sports/@yasemin-gencer/102-today-in-1920s-turkey-9-august-1928-female-swimmers-in-1928-summer-olympics), scan posted by Yasemin Gencer | None stated; watermarked copy | Framed picture, ruled head, number and date at the corner. |
+
+The art is original. Headlines use [Aref Ruqaa](https://github.com/alif-type/aref-ruqaa) and text uses [Markazi Text](https://github.com/BornaIz/markazitext), both SIL OFL.
+
+- **Nameplate.** The fixed art reads الأسبوع المصوّر, "The Illustrated Week". The English title prints as live running title under it. Custom titles print as live type without the Arabic.
+- **Two pictures, one sheet.** The header and page each paint their own tint, margins and fold. The header shows the end of the tint tile and the page starts at its top, so keep that alignment.
+- **Cover story.** The first story of every page takes the full row, with or without a lead. Briefs then run three across, and a single leftover becomes a strip.
+- **Votes and tabs.** `--vd-vote-background` must equal the box color inside the vote icons. In the game every tab stays dark under the game's gold line; only the browser turns the open tab to paper.
+- **Topic drawings.** Eight drawings cover the topics: congress shares the globe, religion the gramophone, domestic the factory and politics the scales. Untagged stories get the ship. A short brief gets a larger drawing, which evens out the gaps in a row.
+
+## Newsstand Photo Monthly
+
+A 1950s African picture magazine: a brush nameplate on chrome yellow, cover lines beside one cut-out picture, and the other stories on newsprint inside. *Big Noise!* is for sub-Saharan civilizations in the Atomic era, and for those other than the Zulus in the Modern era.
+
+References were used for study only and none is embedded. All are in copyright unless noted.
+
+| Source | Credit and terms | What to look at |
+| --- | --- | --- |
+| [*Zonk!*, October 1956, cover](https://africasacountry.com/2023/02/remembering-a-pictures-worth) | National Library of South Africa, via Africa Is a Country. No reuse license found. | The main guide: yellow top and left strip, slanting brush nameplate, keylined panel, ray lines and cut-outs. |
+| [*Drum*, February 1955, cover](https://assets.peoplesgdarchive.org/item/1658/drum-magazine-february-1955) | People's Graphic Design Archive. Rights with the publisher. | Hand-cut splinters and pasted paper patches. |
+| [*Drum*, July 1955 and July 1956](https://www.messynessychic.com/2021/01/26/cover-girls-of-the-anti-apartheid/) and [West Africa, October](https://assets.peoplesgdarchive.org/item/2172/drum-magazine-west-africa-edition-1950s) covers | Bailey's archive, via Messy Nessy Chic and the People's Graphic Design Archive. | The arrow label used for the tabs. |
+| *Drum* spreads, February and March 1953, in a [University of Cape Town thesis](https://open.uct.ac.za/bitstreams/9f51dd23-ca36-4a06-a9ae-3e643029909a/download) | Thesis scan, private study and noncommercial research only. | Headlines between double rules, margin stars and boxed advertisements. |
+| [*Awa*, Dakar, May 1964](https://www.awamagazine.org/issuegallery/?issyear=1964&issmonth=05) | Digitized by IFAN. The site states a takedown policy and no open license. | Tan newsprint, script and slab headings mixed, black splintered blocks. |
+
+The art is original to Vox Deorum. Besley, Rokkitt, Jost, Norican, Knewave and League Gothic are under the SIL Open Font License.
+
+- **Cover figures.** The edition number picks the radio announcer, cyclist, drummer or trumpeter, and each section moves on by one. Any cover story without a picture or an evidence table gets one, and breaking news always gets the announcer, standing clear below the headline slab.
+- **Header boundary.** The game shows the header on every section, so pictures and figures may break the cover's frame but must stay inside the page.
+- **Full-width pages.** The cover, inside pages and roadside use negative margins to reach the paper edges. The page content keeps its measured width, which the exporter requires.
+- **Tabs and votes.** In the game every tab is a cream arrow, and its gold line falls inside the black bar under it. Keep 11 px between rows of tabs and keep vote icons on the flat `#f8f0dc`.
+- **Nameplate.** Only the title *Big Noise!* uses the drawn lettering. Other titles print in Knewave on the same blue plate, since black merges with the breaking headline slab.
+
+## Silkscreen Poster Sheet
+
+A print workshop's wall sheet in flat inks, for Mesoamerican civilizations and the Inca in the Modern and Atomic eras. A caller lifts a conch, and the sound rolls out as a scroll over a market town, its terraces and its maize.
+
+The sources were studied only and none is embedded. The art is original to Vox Deorum.
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [*¡Sácale el jugo a tu tierra!*, 1969](https://www.museoreinasofia.es/en/collections/artwork/sacale-el-jugo-tu-tierra-get-most-out-your-land) | Jesús Ruiz Durand. Museo Reina Sofía. In copyright, no reuse license. | Heavy slab title and flat sun. |
+| [*El azúcar* and *190 años después*](https://www.museoreinasofia.es/en/collections/artist/ruiz-durand-jesus) | As above. | Dot screens, slab type over plain wide sans text. |
+| [*Lucía*, 1968, and *El elefante y la bicicleta*, 1994](https://library.georgetown.edu/exhibition/screening-prints-fifty-years-cuban-cinema-posters-1959-2009) | Raúl Martínez; Eduardo Marin and Manuel Marzel. Images © Georgetown University, all rights reserved. | Wandering stencil edges, even ink, thick black key line. |
+| [Sheet with four flyers, 1938](https://collections.lacma.org/node/207582) | Taller de Gráfica Popular. LACMA. License not confirmed. | The linocut alternative, not used. |
+
+The sound scroll follows the Mesoamerican painted sign for speech and song. It, the stepped patterns and the platform are drawn from general knowledge, not from a checked source. Alfa Slab One (JM Solé) and Archivo (Omnibus-Type) are under the SIL Open Font License 1.1.
+
+- **One mixed scene.** The snow peaks and terraces lean Andean, the platform and scroll lean Mesoamerican, so no single people is shown. The masthead is all CSS backgrounds on the header and needs the `edition` imprint.
+- **Frame across two pictures.** The header prints the top of the frame and the page prints the sides and foot. The side pattern restarts at the join, and both boxes reserve 24 px for it (12 px on narrow paper).
+- **Tabs in the game.** Each yellow ticket leaves 7 px of black below it so the game's gold line shows. It looks dim because the game draws it half transparent. The yellow underline for the current tab appears only in the browser.
+- **Flat vote boxes.** Keep `--vd-vote-background` at `#f7f3e8` and the four reversed-thumb icon files. The game paints each icon as an opaque square.
+- **Color run.** Story colors repeat every twelve stories, and a story alone in the last row spreads across it. Ring prints are dropped where an earlier-report link needs the foot.
+
+## Carbon-Copy Typescript
+
+An uncensored bulletin typed on onionskin, sewn at the edge and passed from reader to reader, with large letters built from rows of typed H's. It runs in the Atomic era for a government with the Order ideology whose happiness is below 50 percent.
+
+Sources: [*A Chronicle of Current Events* no. 22, 1971](https://commons.wikimedia.org/wiki/File:Samizdat_Chronicle_of_Current_Events_No_22_Cover_and_pages.jpg) for the lower sheets, torn corner and contents line (Nkrita, CC BY-SA 4.0), [*The Trial of the Four*, 1968](https://commons.wikimedia.org/wiki/File:Samizdat_Pavel_Litvinov_Trial_of_The_Four_Cover.jpg) for typed-character titles and string (Nkrita, CC BY-SA 4.0), *Chronicle* [no. 15](https://commons.wikimedia.org/wiki/File:Samizdat_Chronicle_of_Current_Events_No_15_Trial_of_Natalya_Gorbanevskaya.jpg) and [no. 1](https://commons.wikimedia.org/wiki/File:Samizdat_Chronicle_of_Current_Events_No_01_Front_Cover.jpg) for uneven strikes, indents and punch holes (Nkrita, CC BY-SA 4.0), [*Chronicle of the Catholic Church in Lithuania* no. 12](https://commons.wikimedia.org/wiki/File:LKBkronika_KhronikaLitKatTserk12.jpg) for "When read, pass on!" (University of Toronto samizdat project, CC BY-SA 3.0), a [Cheboksary typescript page](https://commons.wikimedia.org/wiki/File:Страница_машинописи_Захаровой_Е.Ф..jpg) for pen underlining (Andber1898, CC BY-SA 4.0), and [*Z Dnia na Dzień*](https://commons.wikimedia.org/wiki/File:Z_Dnia_na_Dzień_(2).jpg) for typed columns (Aw58, CC BY-SA 4.0). None is shipped. The art is original, and the three fonts are adapted from [TT2020](https://github.com/ctrlcctrlv/TT2020) by Fredrick Brennan (SIL OFL 1.1), renamed as the license requires.
+
+- **Paired paper offsets.** The header tiles paper, thread and lower sheets up from its foot, and the page tiles them down from its head. Both uses of `sewn.svg` keep -182px so the thread meets in the game.
+- **Votes above the ink layer.** The vote box keeps `z-index: 2` and stories are not rotated. Otherwise the uneven-ink layer tints the box and pale squares show around the game's icons.
+- **Carbon tabs.** Each scrap reaches below its button so the game's gold line lies on dark blue. Only the browser rings the open section in pencil.
+- **First story.** It runs across the page under H-built letters even without a lead. Text stays in one column.
+- **Typed evidence and type coverage.** Each x stands for 2%, and a missing record has none. The body and brief headline fonts cover English only; accented letters fall back to Courier.
+
+## Story Cards
+
+Each report is a portrait story card with progress segments, a topic sticker and a turn label, for the Information and Future eras. Wide paper shelves the cards as phones and opens the lead across a folding screen; narrow paper stacks them.
+
+The sources are copyrighted and were studied only, with no open license found. All art in the design is original. Archivo and Young Serif are licensed under SIL OFL 1.1.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [AMP Stories launch, 2018](https://developers.googleblog.com/2018/02/amp-stories-bringing-visual.html) | Google and the publishers shown. | Phones side by side, progress segments, boxed topic labels, headlines on highlight strips. |
+| [Instagram Type Mode, 2018](https://www.androidpolice.com/2018/02/01/instagram-adds-type-mode-stories/) | Instagram, via Android Police. | Text-only cards with a strong ground and their own lettering. |
+| [WhatsApp text status, 2017](https://m.gsmarena.com/whatsapp_adds_textbased_status_updates-news-26882.php) | WhatsApp, via GSMArena. | Plain color grounds and round thumbnails. |
+| [Snapchat Discover, 2015](https://thenextweb.com/news/snapchat-brings-curated-news-content-discover) | Snapchat, via The Next Web. | Sections picked from colored discs. |
+| [Publisher story covers](https://amp.dev/about/stories/) | The Atlantic, Expansión and Wired. | Condensed capitals over flat art, copy on a solid panel. |
+| [Web Stories template](https://wp.stories.google/) | Google. | Very large stacked headlines. |
+
+- **Vote plate.** The thumbs have no words. They sit 4 px inside one flat plate that matches `--vd-vote-background`, so the game's square icons and green box stay clear of the rounded corners.
+- **Tab bar.** White text is set on the bar, since the export makes tabs inherit their color. The game's gold line falls on the dark bar and looks muted bronze.
+- **Wall.** The wide-paper wall is painted once behind header and page, so its grain has no seam between the two game pictures.
+- **Shelves.** Briefs stand four to a row, or three for some counts, because paired cards lose their portrait shape. A lead without a picture or figures opens across a low shelf of its own when four briefs follow, so they fill the next one. Some other counts leave an open place on the last shelf.
+- **Topics.** Labels, stickers and tab thumbnails follow story tags. Untagged stories print "News", the front tab always shows the newspaper sticker, and other tabs show their section's most common topic.

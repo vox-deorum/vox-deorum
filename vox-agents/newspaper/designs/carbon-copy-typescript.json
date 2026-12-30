@@ -1,0 +1,63 @@
+[
+  {
+    "id": "carbon-copy-typescript",
+    "version": "1",
+    "label": "Carbon-Copy Typescript",
+    "title": "The Fourth Copy",
+    "when": "self.ideology === 'Order' && self.get('happinessPercentage') != null && self.happinessPercentage < 50 && self.era?.replace(' Era', '') === 'Atomic'",
+    "weight": {
+      "base": 65
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#e2e0d2",
+        "inkColor": "#262c4b",
+        "accentColor": "#a5342b",
+        "bodyFontAssetId": "font-onionskin-type-400",
+        "headingFontAssetId": "font-onionskin-struck-400",
+        "mastheadFontAssetId": "font-onionskin-block-400"
+      }
+    },
+    "rendering": {
+      "evidenceMarks": "bars",
+      "mastheadImprint": "edition"
+    },
+    "assetDefinitions": [
+      {
+        "id": "harbor",
+        "kind": "image",
+        "path": "assets/designs/carbon-copy-typescript/harbor.svg",
+        "mediaType": "image/svg+xml",
+        "width": 654,
+        "height": 454,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original harbor print drawn for Vox Deorum in the manner of a contact print glued into a typed samizdat bulletin, such as A Chronicle of Current Events."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "typescript",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "urgent-copy",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "typed-record",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ]
+  }
+]

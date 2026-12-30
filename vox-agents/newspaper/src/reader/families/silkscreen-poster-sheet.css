@@ -1,0 +1,533 @@
+/* A screen-printed wall sheet: flat inks inside a woven frame, with one picture that carries the title. */
+.vd-newspaper[data-publication-design="silkscreen-poster-sheet"] {
+  --frame: 24px;
+  --yellow: #f2b61f;
+  --red: #c5321d;
+  --crimson: #a81f3d;
+  --blue: #1f749f;
+  --sky: #7cc0dc;
+  --orange: #ee8a45;
+  --ink-film: url("/assets/designs/silkscreen-poster-sheet/ink.svg");
+  --paper-grain: url("/assets/designs/silkscreen-poster-sheet/paper.svg");
+  --vd-page-background: #2b2420;
+  /* The one flat color under every vote icon. The game paints the icon as an opaque square. */
+  --vd-vote-background: #f7f3e8;
+
+  & .vd-publication {
+    position: relative;
+    color: var(--vd-ink);
+    font: 500 calc(18px * var(--vd-text-scale)) / 1.5 var(--vd-font-body);
+    font-stretch: 106%;
+  }
+
+  /* The frame lies inside the two captured boxes: the header prints its head, the page its sides and foot. */
+  & .vd-header::after,
+  & .vd-page::after {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    border: var(--frame) solid;
+    border-image: url("/assets/designs/silkscreen-poster-sheet/frame.svg") 24 round;
+    pointer-events: none;
+    content: "";
+  }
+  & .vd-header::after { border-bottom-width: 0; }
+  & .vd-page::after { border-top-width: 0; }
+
+  /* Masthead: the town lies behind the title, the caller stands in front of both and of the tab strip. */
+  & .vd-header {
+    position: relative;
+    overflow: hidden;
+    padding: 0 var(--frame);
+    background: var(--vd-ink);
+  }
+  & .vd-header::before {
+    position: absolute;
+    z-index: 1;
+    top: -30px;
+    left: 14px;
+    width: 460px;
+    height: 356px;
+    background: url("/assets/designs/silkscreen-poster-sheet/caller.svg") left bottom / contain no-repeat;
+    pointer-events: none;
+    content: "";
+  }
+  & .vd-masthead {
+    min-height: 272px;
+    margin: 0 calc(-1 * var(--frame));
+    padding: 37px 26px 158px 394px;
+    background:
+      var(--ink-film),
+      url("/assets/designs/silkscreen-poster-sheet/maize.svg") right 14px bottom -34px / 196px no-repeat,
+      url("/assets/designs/silkscreen-poster-sheet/bird.svg") right 236px bottom 92px / 136px no-repeat,
+      url("/assets/designs/silkscreen-poster-sheet/town.svg") left bottom no-repeat;
+    text-align: left;
+  }
+  & .vd-title {
+    position: relative;
+    z-index: 2;
+    color: var(--blue);
+    font: 400 calc(clamp(34px, 9.1cqi - 36px, 74px) * var(--vd-text-scale)) / .94 var(--vd-font-masthead);
+    letter-spacing: -.008em;
+    text-align: left;
+    text-transform: uppercase;
+    overflow-wrap: break-word;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 8px var(--vd-paper);
+    text-shadow: 3px 3px 0 var(--red), 4px 4px 0 var(--red);
+  }
+  & .vd-coffeehouse-imprint {
+    position: absolute;
+    right: 52px;
+    bottom: -36px;
+    display: flex;
+    gap: 1.1em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--vd-paper);
+    font: 700 calc(15px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+    font-stretch: 118%;
+  }
+
+  /* Each tab is a printed ticket on the black strip. Its lowest 7px stay black for the game's gold line. */
+  & .vd-tabs {
+    justify-content: flex-start;
+    align-content: flex-start;
+    gap: 0 12px;
+    min-height: 50px;
+    margin: 0;
+    padding: 8px 200px 3px 334px;
+    border: 0;
+  }
+  & .vd-tab {
+    padding: 5px 15px 15px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: linear-gradient(var(--yellow) 0 0) top / 100% calc(100% - 7px) no-repeat;
+    background-origin: border-box;
+    color: var(--vd-ink);
+    font: 400 calc(17px * var(--vd-text-scale)) / 1.15 var(--vd-font-display);
+    letter-spacing: .015em;
+  }
+  & .vd-tab:hover { color: var(--vd-ink); }
+  &[data-mode="reader"] .vd-tab[aria-selected="true"] { border-bottom-color: var(--yellow); }
+  & .vd-tab[aria-selected="true"]::after { display: none; }
+  & .vd-publication :is(.vd-tab, .vd-vote, a):focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 2px;
+  }
+
+  /* Page: the story flats run to the frame, while the content box keeps the export width. */
+  & .vd-page {
+    position: relative;
+    padding-top: 5px;
+    padding-bottom: var(--frame);
+    background: var(--vd-paper) var(--paper-grain);
+  }
+  & :is(.vd-storylist, .vd-end-rule) {
+    margin-right: calc(var(--frame) - var(--vd-paper-padding) - var(--vd-scrollbar-gutter));
+    margin-left: calc(var(--frame) - var(--vd-paper-padding));
+  }
+
+  /* Flats: each story is one pull of ink, separated by the bare paper left between stencils. */
+  & .vd-storylist[data-layout] {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    clip-path: inset(0 0 -6px);
+  }
+  & .vd-storylist[data-layout] > .vd-story {
+    --flat: transparent;
+    --head: var(--vd-ink);
+    --field: url("/assets/designs/silkscreen-poster-sheet/field-1.svg");
+    position: relative;
+    isolation: isolate;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .vd-story::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      var(--film, var(--ink-film)) var(--ink-at, 0 0),
+      var(--print, none) left bottom / 104px 104px no-repeat,
+      var(--motif, none) left bottom / auto 98px repeat-x,
+      var(--flat);
+    -webkit-mask: var(--field) 0 0 / 100% 100%;
+    mask: var(--field) 0 0 / 100% 100%;
+    content: "";
+  }
+  /* An earlier ink shows where the second screen was laid a little out of register. */
+  & .vd-story::after {
+    position: absolute;
+    z-index: -2;
+    inset: 3px -3px -3px 3px;
+    background: var(--under, transparent);
+    -webkit-mask: var(--field) 0 0 / 100% 100%;
+    mask: var(--field) 0 0 / 100% 100%;
+    content: "";
+  }
+  & .vd-story-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 22px 28px 17px;
+  }
+  & .vd-storylist .vd-story .vd-headline {
+    margin: 0 0 .36em;
+    color: var(--head);
+    font: 400 calc(clamp(25px, 2.75cqi, 33px) * var(--vd-text-scale)) / 1.08 var(--vd-font-display);
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+  }
+  & .vd-storylist .vd-story .vd-deck {
+    margin: 0 0 1em;
+    padding: 0;
+    border: 0;
+    font: 700 calc(20px * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
+    font-stretch: 118%;
+    text-align: left;
+  }
+  & .vd-storylist .vd-story .vd-byline {
+    margin: -4px 0 12px;
+    font-size: calc(15px * var(--vd-text-scale));
+    text-align: left;
+  }
+  & .vd-prose {
+    max-width: 66ch;
+    font-size: inherit;
+    line-height: 1.5;
+  }
+  & .vd-prose p { margin-bottom: .75em; }
+  & .vd-prose p:last-child { margin-bottom: 0; }
+  & .vd-publication a { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .17em; }
+  & .vd-number { color: inherit; font-weight: 750; }
+  & .vd-storylist .vd-story-footer {
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 12px;
+    font-size: inherit;
+  }
+  & .vd-text-link {
+    color: inherit;
+    font: 700 calc(15px * var(--vd-text-scale)) / 1.5 var(--vd-font-body);
+    font-stretch: 106%;
+  }
+
+  /* A printed box for each vote: the middle stays one flat color for the game's square icon. */
+  & .vd-votes {
+    gap: 0;
+    margin-left: auto;
+    box-shadow: 3px 3px 0 var(--vd-ink);
+  }
+  & .vd-storylist .vd-votes .vd-vote {
+    display: grid;
+    width: 42px;
+    height: 34px;
+    place-items: center;
+    padding: 0;
+    border: 2px solid var(--vd-ink);
+    border-radius: 0;
+    background: var(--vd-vote-background);
+  }
+  & .vd-storylist .vd-votes .vd-vote + .vd-vote { margin-left: -2px; }
+
+  /* The run of flats. Twelve steps keep the colors from falling into columns. */
+  & .vd-storylist > .vd-story:nth-child(3n+1) { --head: var(--blue); --film: none; }
+  & .vd-storylist > .vd-story:nth-child(6n+4) { --head: var(--crimson); }
+  & .vd-storylist > .vd-story:is(:nth-child(12n+2), :nth-child(12n+6), :nth-child(12n+11)) {
+    --flat: var(--yellow);
+    --under: #df7a35;
+    --field: url("/assets/designs/silkscreen-poster-sheet/field-2.svg");
+    --motif: url("/assets/designs/silkscreen-poster-sheet/dots-yellow.svg");
+    --print: url("/assets/designs/silkscreen-poster-sheet/rings-yellow.svg");
+  }
+  & .vd-storylist > .vd-story:is(:nth-child(12n+3), :nth-child(12n+8), :nth-child(12n+12)) {
+    --flat: var(--sky);
+    --under: var(--blue);
+    --field: url("/assets/designs/silkscreen-poster-sheet/field-3.svg");
+    --ink-at: 300px 420px;
+    --motif: url("/assets/designs/silkscreen-poster-sheet/dots-blue.svg");
+  }
+  & .vd-storylist > .vd-story:is(:nth-child(12n+5), :nth-child(12n+9)) {
+    --flat: var(--orange);
+    --under: var(--red);
+    --ink-at: 130px 240px;
+    --motif: url("/assets/designs/silkscreen-poster-sheet/dots-orange.svg");
+  }
+  & .vd-storylist > .vd-story:nth-child(12n+9) { --print: url("/assets/designs/silkscreen-poster-sheet/rings-orange.svg"); }
+  & .vd-storylist > .vd-story:nth-child(12n+6) { --print: url("/assets/designs/silkscreen-poster-sheet/fan-yellow.svg"); }
+  & .vd-storylist > .vd-story:nth-child(12n+11) { --print: url("/assets/designs/silkscreen-poster-sheet/steps-yellow.svg"); }
+  /* A ring print sits beside the votes, so it needs the foot to itself. */
+  & .vd-storylist > .vd-story:is(:nth-child(12n+2), :nth-child(12n+6), :nth-child(12n+9), :nth-child(12n+11)):has(.vd-text-link) { --print: none; }
+  & .vd-storylist > .vd-story:is(:nth-child(12n+2), :nth-child(12n+6), :nth-child(12n+9), :nth-child(12n+11)):not(:has(.vd-text-link)) .vd-story-footer {
+    align-items: flex-end;
+    min-height: 88px;
+  }
+
+  /* Pictures are printed to the edge of their flat. */
+  & .vd-story-art { order: -1; margin: -22px -28px 18px; }
+  & .vd-story-art img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    object-position: center bottom;
+  }
+  & .vd-story-art figcaption {
+    padding: 4px 28px 0;
+    font-size: calc(14px * var(--vd-text-scale));
+  }
+
+  /* The lead takes the whole width. */
+  & .vd-storylist[data-layout] > .vd-story.vd-story--lead { grid-column: 1 / -1; }
+  & .vd-breaking-columns,
+  & .vd-analysis-columns { display: grid; }
+  & .vd-storylist[data-layout="breaking"] > .vd-story--lead {
+    --flat: var(--red);
+    --head: var(--vd-paper);
+    --film: var(--ink-film);
+    --field: url("/assets/designs/silkscreen-poster-sheet/field-4.svg");
+    & > .vd-story-content { padding: 20px 0 0; }
+    & .vd-headline {
+      margin: 0 28px .13em;
+      font-size: calc(clamp(42px, 8.9cqi, 106px) * var(--vd-text-scale));
+      line-height: .9;
+      letter-spacing: -.008em;
+      text-transform: uppercase;
+      text-shadow: 4px 4px 0 var(--vd-ink);
+    }
+    & .vd-deck { margin: 0 30px 18px; color: var(--vd-paper); }
+    & .vd-byline { margin: -10px 30px 14px; color: var(--vd-paper); }
+    /* A breaking lead without a picture keeps its account on bare paper below the red block. */
+    & .vd-story-content > :is(.vd-prose, .vd-story-footer) {
+      max-width: none;
+      padding: 18px 28px 0;
+      background: var(--vd-paper) var(--paper-grain);
+    }
+    & .vd-story-content > .vd-story-footer { margin-top: 0; padding: 12px 28px 17px; }
+  }
+  & .vd-breaking-columns {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 0;
+    background: var(--vd-paper) var(--paper-grain);
+    color: var(--vd-ink);
+    & .vd-column-main {
+      display: flex;
+      flex-direction: column;
+      padding: 22px 28px 17px;
+      font-size: calc(19.5px * var(--vd-text-scale));
+    }
+    & .vd-story-art { height: 100%; margin: 0; }
+    & .vd-story-art img { height: 100%; aspect-ratio: 1.78; }
+  }
+
+  /* Analysis: a blue title band, then the figures on a yellow card. */
+  & .vd-storylist[data-layout="analysis"] > .vd-story--lead {
+    --flat: var(--blue);
+    --head: var(--vd-paper);
+    --film: var(--ink-film);
+    --field: url("/assets/designs/silkscreen-poster-sheet/field-4.svg");
+    & > .vd-story-content { padding: 22px 0 0; }
+    & .vd-headline {
+      max-width: 19em;
+      margin: 0 28px .2em;
+      font-size: calc(clamp(32px, 5cqi, 58px) * var(--vd-text-scale));
+      line-height: 1;
+      text-shadow: 3px 3px 0 var(--vd-ink);
+    }
+    & .vd-deck { margin: 0 30px 18px; color: var(--vd-paper); }
+    & .vd-byline { margin: -10px 30px 14px; color: var(--vd-paper); }
+  }
+  & .vd-analysis-columns {
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1fr);
+    gap: 34px;
+    padding: 24px 28px;
+    background: var(--vd-paper) var(--paper-grain);
+    color: var(--vd-ink);
+    & .vd-column-main {
+      display: flex;
+      flex-direction: column;
+      font-size: calc(20px * var(--vd-text-scale));
+    }
+  }
+  /* A lead without a table has no columns, so its account takes the same bare paper. */
+  & .vd-storylist[data-layout="analysis"] > .vd-story--lead > .vd-story-content > :is(.vd-prose, .vd-story-footer) {
+    max-width: none;
+    padding: 18px 28px 0;
+    background: var(--vd-paper) var(--paper-grain);
+  }
+  & .vd-storylist[data-layout="analysis"] > .vd-story--lead > .vd-story-content > .vd-story-footer {
+    margin-top: 0;
+    padding: 12px 28px 17px;
+  }
+
+  & .vd-evidence {
+    align-self: start;
+    margin: 4px 6px 6px 0;
+    padding: 14px 20px;
+    border: 3px solid var(--vd-ink);
+    background: var(--ink-film), var(--yellow);
+    box-shadow: 6px 6px 0 var(--crimson);
+    color: var(--vd-ink);
+  }
+  & .vd-evidence table { table-layout: auto; }
+  & .vd-evidence caption { margin-bottom: 8px; font-size: inherit; line-height: 1.5; }
+  & .vd-evidence caption strong {
+    margin: 0;
+    font: 400 calc(24px * var(--vd-text-scale)) / 1.15 var(--vd-font-display);
+  }
+  & .vd-evidence-description { font-size: calc(15.5px * var(--vd-text-scale)); line-height: 1.35; }
+  & .vd-evidence thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  & .vd-evidence tbody :is(th, td),
+  & .vd-evidence tbody .vd-missing td {
+    padding: 5px 0;
+    border: 0;
+    font: 700 calc(18px * var(--vd-text-scale)) / 1.5 var(--vd-font-body);
+    text-align: left;
+    white-space: nowrap;
+  }
+  & .vd-evidence tbody th { width: 5.4em; padding-right: 12px; }
+  & .vd-evidence-reading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.3em;
+    align-items: center;
+    gap: 12px;
+  }
+  & .vd-feed-meter { display: block; height: 30px; box-shadow: inset 0 0 0 2px var(--vd-ink); }
+  & .vd-feed-meter > span {
+    display: block;
+    height: 100%;
+    background: var(--ink-film), var(--red);
+    box-shadow: inset 0 0 0 2px var(--vd-ink);
+  }
+  & .vd-evidence tr:last-child .vd-feed-meter > span { background: var(--ink-film), var(--vd-ink); }
+  & .vd-evidence .vd-missing .vd-feed-meter { border: 2px dashed var(--vd-ink); box-shadow: none; }
+  & .vd-evidence-note {
+    margin: 8px 0 0;
+    font: 500 calc(15.5px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+  }
+  & .vd-evidence .vd-story-art { margin: 14px -20px -14px; border-top: 3px solid var(--vd-ink); }
+  & .vd-evidence .vd-story-art img { height: auto; aspect-ratio: 3; }
+
+  /* Foot: ink trials and register crosses. */
+  & .vd-end-rule { display: block; margin-top: 0; padding: 20px 0 16px; line-height: 0; }
+  & .vd-end-rule::before,
+  & .vd-end-rule::after { display: none; }
+  & .vd-end-rule > * { display: none; }
+  & .vd-end-rule {
+    height: 96px;
+    background: url("/assets/designs/silkscreen-poster-sheet/trials.svg") center 20px / min(520px, 78%) 60px no-repeat;
+  }
+
+  @container newspaper (width > 760px) {
+    & .vd-storylist[data-layout] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    & .vd-storylist[data-layout] > .vd-story--brief { grid-column: span 6; }
+    /* The first story opens the front: headline over a wide picture, with two narrower briefs beside it. */
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:first-child:has(.vd-story-art) {
+      grid-row: span 2;
+      grid-column: span 7;
+      & .vd-headline {
+        margin-bottom: 16px;
+        font-size: calc(clamp(34px, 3.9cqi, 47px) * var(--vd-text-scale));
+        line-height: 1;
+      }
+      & .vd-story-art { order: 1; margin: 0 -28px 16px; }
+      & .vd-story-art img { aspect-ratio: 2.25; }
+      & :is(.vd-deck, .vd-byline) { order: 1; }
+      & .vd-prose { order: 2; }
+      & .vd-story-footer { order: 3; }
+      & ~ .vd-story:is(:nth-child(2), :nth-child(3)) { grid-column: span 5; }
+    }
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:first-child:last-child { grid-column: 1 / -1; }
+    & .vd-storylist[data-layout="ordinary"]:has(> :first-child .vd-story-art) > .vd-story:nth-child(2):last-child { grid-row: span 2; }
+    /* A story left alone in the last row fills it. */
+    & .vd-storylist[data-layout="ordinary"]:has(> :first-child .vd-story-art) > .vd-story:last-child:nth-child(n+4):nth-child(even),
+    & .vd-storylist:not(:has(> .vd-story--lead)):not([data-layout="ordinary"]:has(> :first-child .vd-story-art)) > .vd-story:last-child:nth-child(odd),
+    & .vd-storylist:has(> .vd-story--lead):not([data-layout="ordinary"]:has(> :first-child .vd-story-art)) > .vd-story--brief:last-child:nth-child(even) {
+      --field: url("/assets/designs/silkscreen-poster-sheet/field-4.svg");
+      --print: none;
+      grid-column: 1 / -1;
+      &:nth-child(3n+1) {
+        --film: var(--ink-film);
+        --flat: var(--orange);
+        --under: var(--red);
+        --head: var(--vd-ink);
+        --motif: url("/assets/designs/silkscreen-poster-sheet/dots-orange.svg");
+      }
+      & > .vd-story-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-content: start;
+        column-gap: 61px;
+      }
+      & .vd-headline { grid-row: 1 / 3; }
+      & .vd-headline ~ * { grid-column: 2; }
+    }
+    /* A picture in that wide story stays beside its headline. */
+    & .vd-storylist > .vd-story:last-child > .vd-story-content > .vd-story-art { grid-column: 2; }
+  }
+
+  /* One column in reading order. */
+  @container newspaper (width <= 760px) {
+    & :is(.vd-header, .vd-page, .vd-storylist, .vd-end-rule) { --frame: 12px; }
+    & :is(.vd-header, .vd-page) { font-size: calc(16.5px * var(--vd-text-scale)); }
+    & .vd-header::before { display: none; }
+    & .vd-storylist[data-layout],
+    & .vd-breaking-columns,
+    & .vd-analysis-columns { grid-template-columns: minmax(0, 1fr); }
+    & .vd-masthead {
+      min-height: 0;
+      padding: 24px 24px 206px;
+      background:
+        url("/assets/designs/silkscreen-poster-sheet/caller.svg") left -34px bottom -36px / 340px no-repeat,
+        url("/assets/designs/silkscreen-poster-sheet/maize.svg") right -20px bottom -40px / 150px no-repeat,
+        url("/assets/designs/silkscreen-poster-sheet/town.svg") left -160px bottom no-repeat;
+    }
+    & .vd-title {
+      font-size: calc(clamp(42px, 14cqi, 76px) * var(--vd-text-scale));
+      -webkit-text-stroke-width: 6px;
+    }
+    & .vd-coffeehouse-imprint {
+      right: 18px;
+      bottom: 164px;
+      display: block;
+      padding: 2px 7px;
+      background: var(--vd-paper);
+      color: var(--vd-ink);
+      font-size: calc(14px * var(--vd-text-scale));
+      line-height: 1.35;
+      text-align: right;
+    }
+    & .vd-coffeehouse-imprint span { display: block; }
+    & .vd-tabs { gap: 4px 6px; min-height: 0; padding: 8px 6px 4px; }
+    & .vd-tab { padding: 7px 9px 14px; font-size: calc(14px * var(--vd-text-scale)); letter-spacing: 0; }
+    & .vd-storylist[data-layout] > .vd-story.vd-story { grid-row: auto; grid-column: 1; }
+    & .vd-story-content { padding: 18px 16px 14px; }
+    & .vd-story-art { margin: -18px -16px 14px; }
+    & .vd-storylist[data-layout] .vd-story--lead {
+      & .vd-headline { margin-inline: 16px; }
+      & .vd-deck { margin-inline: 16px; font-size: calc(18px * var(--vd-text-scale)); }
+      & .vd-byline { margin-inline: 16px; }
+    }
+    & .vd-breaking-columns .vd-column-main { padding: 18px 16px 14px; font-size: inherit; }
+    & .vd-breaking-columns .vd-story-art { margin: 0; }
+    & .vd-analysis-columns { gap: 22px; padding: 18px 16px; }
+    & .vd-analysis-columns .vd-column-main { font-size: inherit; }
+    & .vd-evidence { margin: 2px 6px 6px 0; padding-inline: 16px; }
+    & .vd-evidence .vd-story-art { margin-inline: -16px; }
+    /* Label and value share a line, with the full width below for the bar. */
+    & .vd-evidence tbody tr { display: grid; grid-template-columns: 1fr auto; padding-block: 5px; }
+    & .vd-evidence tbody :is(th, td) { padding-block: 0; }
+    & .vd-evidence tbody td,
+    & .vd-evidence-reading { display: contents; }
+    & .vd-evidence-reading > :last-child { grid-area: 1 / 2; font-weight: 700; }
+    & .vd-evidence .vd-feed-meter { grid-area: 2 / 1 / 3 / 3; height: 22px; }
+  }
+}

@@ -168,6 +168,7 @@ export function renderStory(
   if (storyTurn === "footer" && turn !== undefined) {
     footer.prepend(createElement("span", "vd-story-turn", `Observed on turn ${turn}`));
   }
+  if (rendering.footerTopicMark) footer.querySelector(".vd-votes")?.before(renderStoryTopic(item.tags));
   const pictureSheet = rendering.leadCover === "side-panel";
   const cover = lead && rendering.leadCover !== undefined;
   const image = renderStoryImage(item, assetBaseUrl);
@@ -217,15 +218,15 @@ export function renderStory(
   return article;
 }
 
-/** Find the most specific recognized topic in a story's saved tags. */
-function getStoryTopic(tags: readonly string[]): [string, string] | undefined {
+/** Find the most specific recognized topic in a story's saved tags, as its tag and label. */
+export function getStoryTopic(tags: readonly string[]): [string, string] | undefined {
   // Older issues used "foreign" for the international desk.
   return Object.entries(storyTopicLabels).find(([tag]) =>
     tags.includes(tag) || (tag === "international" && tags.includes("foreign")),
   );
 }
 
-/** Mark a headline with the most specific recognized topic in its saved tags. */
+/** Mark a headline or story footer with the most specific recognized topic in its saved tags. */
 function renderStoryTopic(tags: readonly string[]): HTMLElement {
   const mark = createElement("span", "vd-story-topic");
   const [topic, label] = getStoryTopic(tags) ?? [];

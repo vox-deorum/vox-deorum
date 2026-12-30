@@ -1,0 +1,232 @@
+[
+  {
+    "id": "story-card-stack",
+    "version": "1",
+    "label": "Story Cards",
+    "title": "The Daily Upright",
+    "when": "['Information', 'Future'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 55,
+      "adjustments": [
+        {
+          "when": "self.era?.replace(' Era', '') === 'Future'",
+          "add": 5
+        }
+      ]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#fffdf8",
+        "inkColor": "#17151c",
+        "accentColor": "#e0452f",
+        "bodyFontAssetId": "font-archivo-variable",
+        "headingFontAssetId": "font-young-serif-400",
+        "mastheadFontAssetId": "font-young-serif-400"
+      },
+      "assets": {
+        "ornamentAssetId": "story-card-stack.mark"
+      }
+    },
+    "rendering": {
+      "storyCards": true,
+      "mastheadImprint": "edition"
+    },
+    "assetDefinitions": [
+      {
+        "id": "harbor",
+        "kind": "image",
+        "path": "assets/designs/story-card-stack/harbor.svg",
+        "mediaType": "image/svg+xml",
+        "width": 1600,
+        "height": 1200,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original overhead harbor illustration drawn for Vox Deorum's Story Cards design, inspired by full-picture mobile story covers."
+      },
+      {
+        "id": "mark",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/mark.svg",
+        "mediaType": "image/svg+xml",
+        "width": 40,
+        "height": 56,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original story-card mark drawn for Vox Deorum, inspired by mobile story app icons."
+      },
+      {
+        "id": "sticker-ship",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-ship.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-coins",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-coins.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-mask",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-mask.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-town",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-town.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-tap",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-tap.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-key",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-key.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-jet",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-jet.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-ballot",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-ballot.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-globe",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-globe.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-congress",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-congress.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-science",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-science.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-religion",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-religion.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-trade",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-trade.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-cities",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-cities.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      },
+      {
+        "id": "sticker-news",
+        "kind": "ornament",
+        "path": "assets/designs/story-card-stack/sticker-news.svg",
+        "mediaType": "image/svg+xml",
+        "width": 240,
+        "height": 240,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original die-cut sticker drawn for Vox Deorum, inspired by the cut-out art of the 2018 AMP Stories launch."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "cards",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "live-card",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "poll-card",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ]
+  }
+]

@@ -82,7 +82,8 @@
     align-items: center;
     justify-content: center;
     gap: 0 .65cqi;
-    margin-inline-start: -1.5cqi;
+    /* Long section names wrap here instead of running under the drawings beside the nameplate. */
+    margin-inline: 17.5cqi 18.5cqi;
     font: 400 var(--roll-register-size) / 1.25 var(--vd-font-body);
   }
   & .vd-issue-date {
@@ -100,7 +101,7 @@
     transform: translateY(-.18em) rotate(45deg);
     content: "";
   }
-  & .vd-tabs { gap: 0 .65cqi; border: 0; }
+  & .vd-tabs { justify-content: center; gap: 0 .65cqi; border: 0; }
   & .vd-tab {
     min-height: 36px;
     padding: 6px .35em;
@@ -292,7 +293,7 @@
     & .vd-issue-register {
       --roll-register-size: calc(15.5px * var(--vd-text-scale));
       gap: 0 .25em;
-      margin-block-start: 5px;
+      margin: 5px 0 0 -1.5cqi;
     }
     & .vd-issue-date { margin: 0; }
     & .vd-issue-date::after { margin-inline-start: .55em; }

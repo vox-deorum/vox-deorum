@@ -36,6 +36,8 @@ npm run newspaper:screenshots -- --design steam-press-broadsheet --layout broads
 
 The command renders the sample front page of each matching design and layout in the export layout, with vote icons shown in their slots. Without `--design` or `--layout` it captures every stock layout. `--width` defaults to 1000 pixels. Each capture is saved as `<design id>/<layout id>.png` under `temp/newspaper-screenshots/` at the repository root unless `--output` names another folder. These are browser captures, not Civ V screenshots; for a recorded issue, use a [replay PNG](../editorial/replay.md#generate-examples-from-the-command-line).
 
+Check a new design with recorded issues too, since they differ from the samples. In a turn 124 recording, no story had a picture, most front pages had four stories and no lead, and most headlines linked a name.
+
 ## Design guidelines
 
 These rules apply to a new format and to changes in an existing one.
@@ -91,6 +93,7 @@ The examples below are representative. Search the [stock design catalogue](../..
 | Option | What it does | Example designs |
 | --- | --- | --- |
 | `headlineTopicMark: true` | Adds a category icon or label for the highest priority recognized story tag. | Forum Bronze, Cut-and-Paste Zine |
+| `footerTopicMark: true` | Puts the same category mark beside the votes at the foot of each story. | Rotogravure Weekly |
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and, in the browser, a page and contents rail for each report. Game pages keep the full reports and link from the overview. | E-Paper Edition |
 | `storyTurn` | Places the observation turn in a date box, margin docket, dateline, beside the headline or entry, or by the votes (`footer`). Without an observation turn, a dateline prints the issue turn labelled as such and the footer prints nothing. | Quayside Ledger (`dateline`), Potsherd Dispatches (`footer`) |
@@ -100,8 +103,9 @@ The examples below are representative. Search the [stock design catalogue](../..
 | `evidenceMarks` | Shows comparable lead percentages as `crates` (equal units of ten with partial units, exact values, and a key), `bars` (scaled bars with exact values; a missing observation has no filled bar), or `dots` (a shared scale in table order; an open ring marks a missing observation, and the evidence table carries the exact values and labels). | Pictogram Bulletin (`crates`), Woodcut Tidings (`bars`), Caravan Manuscript (`dots`) |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Steam-Press Broadsheet (`edition`), Pink Market Sheet (`returns`); none uses `issue` |
+| `localizedEdition` | Prints the edition number a second time after a label in another language, in that language's numerals. It needs `mastheadImprint: "edition"`. | Rotogravure Weekly |
 | `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Scribe’s Roll (`register`), Stargazer’s Almanack (`title`) |
-| `mastheadNameplate` | Prints the ornament as the masthead for the named title, with a running title and optional gloss in the date register. Artwork can carry its own lettering and language; custom titles appear as text. | Handprint Shelter, Zulu Letterpress Weekly |
+| `mastheadNameplate` | Prints the ornament as the masthead for the named title, with an optional running title and gloss in the date register. Artwork can carry its own lettering and language; custom titles appear as text. | Handprint Shelter, Zulu Letterpress Weekly |
 | `titleOrnamentBefore` | Sets the words a masthead ornament appears before. When the title contains them after its first character, the ornament sits inside the title; otherwise it takes its normal masthead position. A nameplate design ignores this option. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -109,7 +113,8 @@ The examples below are representative. Search the [stock design catalogue](../..
 | `mastheadLegend` | Adds a printed label with its language and an English gloss. `placement: "masthead"` keeps the label with the title when the date is in the register. | Ottoman Official Gazette |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
-| `storyGrouping` | `leaves` puts the lead on its own leaf and pairs briefs on leaves with a stitch between; `film-strips` pairs briefs on numbered strips and puts lead evidence in its own frame. | Bound Palm Leaves, Darkroom Contact Sheet |
+| `storyGrouping` | `leaves` puts the lead on its own leaf and pairs briefs on leaves with a stitch between; `film-strips` pairs briefs on numbered strips and puts lead evidence in its own frame; `cover` puts the first story on a magazine cover, with the other headlines as links down its edge, and sets the rest on inside pages. | Bound Palm Leaves, Darkroom Contact Sheet, Newsstand Photo Monthly (`cover`) |
+| `storyCards: true` | Prints each story as a phone story card with progress segments, a topic label, its turn, and a sticker, and puts a round topic picture on each section tab. | Story Cards |
 | `overlay` | Draws a decorative layer: `cotton-cords` hangs cotton cords over the publication, `serpent-stone` fits one painted stone face behind the masthead and active page, `tanned-hide` fits an irregular hide and its painted marks around them, and `bark-cloth` draws a continuous fibrous sheet with a printed shoulder and a worn hem. | Knotted Cord Account (`cotton-cords`), Winter Count Hide (`tanned-hide`) |
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader, named for the behavior it provides. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
@@ -129,10 +134,13 @@ By default, a wide page pairs print briefs, and a page with a lead puts it above
 | Two stacks, wide | An ordinary front flows down two stacks. A breaking or analysis lead gets a wider text column beside its picture or evidence, and later sections pair their stories. | Asymmetric Grid |
 | Single list | Briefs stay in one list. The contents directory can sit beside a breaking lead. | Teletext Screen |
 | Feed | Posts read as one feed. | Endless Scroll |
-| Leaves | At every width the lead opens on its own leaf and later leaves hold two briefs each with a stitch between. On wide paper the two briefs on a leaf sit side by side; on narrow paper they stack. | Bound Palm Leaves |
+| Leaves | At every width the lead opens on its own leaf and later leaves hold two briefs each with a stitch between. On wide paper the two briefs on a leaf sit side by side; on narrow paper they stack. | Bound Palm Leaves, Angular Script Leaf |
+| Magazine cover, wide | The first story fills the cover. Inside pages pair an even number of stories; an odd number ends in a row of three. | Newsstand Photo Monthly |
+| Three across, wide | The first story takes the full row, briefs run three across, and a single leftover becomes a strip. | Rotogravure Weekly |
+| Card shelf, wide | Portrait cards stand three or four to a row, and a lead with a picture or figures, or with four briefs after it, opens across the whole shelf above them. | Story Cards |
 | 760 CSS pixels and narrower | Every front keeps one column and stacks in reading order. | All |
 
-On a wide page that pairs briefs, a page without a lead pairs its stories from the first row in reading order. A single-list design such as Teletext Screen keeps one list, and narrow pages still stack.
+On a wide page that pairs briefs, a page without a lead pairs its stories from the first row in reading order. Some designs always give the first story the full row, even without a lead: Angular Script Leaf, Carbon-Copy Typescript, Newsstand Photo Monthly, and Rotogravure Weekly. A single-list design such as Teletext Screen keeps one list, and narrow pages still stack.
 
 ## Rendering constraints
 
@@ -140,6 +148,7 @@ On a wide page that pairs briefs, a page without a lead pairs its stories from t
 - The browser styles the selected tab, and the game draws its own tab underline. Set `--vd-vote-background` when exported vote icons need a background; the export otherwise uses the paper color.
 - Use paper, ink, and accent tokens for rules and controls, and bundle artwork for intricate motifs. Give browser ornaments an export equivalent and avoid CSS filters. For example, the inscription's fixed bottom frieze ends the exported page.
 - Markup changes can be scoped to one target. E-Paper Edition pages through reports in the browser, while the game export keeps the full reports behind a numbered overview.
+- Keep `.vd-headline` a block, with any topic mark positioned beside the text. A headline can contain several text and link nodes, and a grid or flex heading turns each one into its own column.
 - Style figures through `vd-number`, which wraps each standalone number in story text, such as `42`, `-3`, or `12.5%`; digits joined to letters, such as `3rd`, stay unwrapped. Style names through `vd-name`, which marks both linked names and plain name spans. Shared CSS underlines only actual links in headlines, decks, bylines, and prose, so a plain name is not underlined.
 
 ## Design assets

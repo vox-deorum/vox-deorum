@@ -9,6 +9,8 @@ export const designRenderingSchema = z
   .strictObject({
     /** Mark every headline with its most specific topic. */
     headlineTopicMark: z.literal(true).optional(),
+    /** Close every story with a drawing of its most specific topic, beside the votes. */
+    footerTopicMark: z.literal(true).optional(),
     /** Identify posts by category account and show a turn on each one. */
     accountTimeline: z.literal(true).optional(),
     /** Add a numbered front and present individual reports as pages in the reader. */
@@ -36,6 +38,12 @@ export const designRenderingSchema = z
     leadCover: z.enum(["image-first", "side-panel"]).optional(),
     /** Print a cutoff or edition, optionally alongside a numbered contents box. */
     mastheadImprint: z.enum(["issue", "edition", "returns"]).optional(),
+    /** Print the edition number a second time in another language's numerals, after a label in that language. */
+    localizedEdition: z.strictObject({
+      label: z.string().min(1),
+      /** Locale whose numerals are used, such as "ar-EG". */
+      language: z.string().min(1),
+    }).optional(),
     /** Print the issue date alongside the section tabs or as part of the title. */
     mastheadDate: z.enum(["register", "title"]).optional(),
     /** Use the ornament as lettering for a specific title, with an imprint in the date register. */
@@ -44,7 +52,7 @@ export const designRenderingSchema = z
       /** Localized text depicted by the ornament when it differs from the catalogue title. */
       lettering: z.string().min(1).optional(),
       language: z.string().min(1),
-      runningTitle: z.string().min(1),
+      runningTitle: z.string().min(1).optional(),
       gloss: z.string().min(1).optional(),
     }).optional(),
     /** Place the masthead ornament inside the title before the given words. */
@@ -67,8 +75,10 @@ export const designRenderingSchema = z
     storyOrder: z.literal("observed-turn").optional(),
     /** Split the front into two index stacks. */
     frontStacks: z.literal(true).optional(),
-    /** Group briefs onto shared bound leaves or film strips. */
-    storyGrouping: z.enum(["leaves", "film-strips"]).optional(),
+    /** Group briefs onto shared bound leaves or film strips, or put the first story on a magazine cover. */
+    storyGrouping: z.enum(["leaves", "film-strips", "cover"]).optional(),
+    /** Print each story as a phone story card, with its place in the section, topic, turn, and sticker. */
+    storyCards: z.literal(true).optional(),
     /** Draw a decorative overlay around the publication. */
     overlay: z.enum(["cotton-cords", "serpent-stone", "tanned-hide", "bark-cloth"]).optional(),
   });

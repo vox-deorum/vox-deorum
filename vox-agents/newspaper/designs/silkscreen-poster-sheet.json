@@ -1,0 +1,63 @@
+[
+  {
+    "id": "silkscreen-poster-sheet",
+    "version": "1",
+    "label": "Silkscreen Poster Sheet",
+    "title": "The Conch Call",
+    "when": "(self.is.mesoamerican || self.name === 'The Inca') && ['Modern', 'Atomic'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 60
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#f0eadc",
+        "inkColor": "#1c1715",
+        "accentColor": "#c5321d",
+        "bodyFontAssetId": "font-archivo-variable",
+        "headingFontAssetId": "font-alfa-slab-one-400",
+        "mastheadFontAssetId": "font-alfa-slab-one-400"
+      }
+    },
+    "rendering": {
+      "evidenceMarks": "bars",
+      "mastheadImprint": "edition"
+    },
+    "assetDefinitions": [
+      {
+        "id": "harbor",
+        "kind": "image",
+        "path": "assets/designs/silkscreen-poster-sheet/harbor.svg",
+        "mediaType": "image/svg+xml",
+        "width": 960,
+        "height": 600,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original harbor drawing for Vox Deorum, inspired by the flat inks and dot screens of Peruvian and Cuban screen-printed posters."
+      }
+    ],
+    "layouts": [
+      {
+        "id": "poster",
+        "variant": "ordinary",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "call-out",
+        "variant": "breaking",
+        "weight": {
+          "base": 10
+        }
+      },
+      {
+        "id": "tally-poster",
+        "variant": "analysis",
+        "weight": {
+          "base": 3
+        }
+      }
+    ]
+  }
+]
