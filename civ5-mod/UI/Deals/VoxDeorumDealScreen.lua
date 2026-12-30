@@ -760,7 +760,7 @@ local function remountBaseline()
 	local result = applyProjection(baselineItems, baselinePromises, true)
 	if result == nil then return false end
 	targetPromiserID, outgoingMessage, actionStatus = nil, "", ""
-	settingMessage = true; Controls.VoxMessageInput:SetText(""); settingMessage = false
+	settingMessage = true; Controls.VoxMessageInput:ClearString(); settingMessage = false
 	renderMessagePlaceholder(); collapsePromiseCategories(); redrawNative()
 	return true
 end
@@ -882,13 +882,10 @@ local function onButton(index)
 	if buttonActions[index] ~= nil then dispatch(buttonActions[index]) end
 end
 
--- Keep the outgoing message safe for named-pipe serialization.
+-- Strip delimiters from the outgoing copy. Shortening the live edit box can strand its cursor.
 local function onMessageChanged()
 	if settingMessage then return end
-	local raw = Controls.VoxMessageInput:GetText()
-	local clean = VoxDeorumDealUtils.StripDelimiter(raw)
-	if raw ~= clean then settingMessage = true; Controls.VoxMessageInput:SetText(clean); settingMessage = false end
-	outgoingMessage = clean
+	outgoingMessage = VoxDeorumDealUtils.StripDelimiter(Controls.VoxMessageInput:GetText())
 	markManualEdit()
 	renderMessagePlaceholder()
 	refresh()
@@ -962,7 +959,7 @@ local function mount(request, mountActorID, allowMockAuthorization)
 	end
 	if mode == "author" then
 		draftItems = decodeScratch(); expectedSignature = scratchSignature(draftItems); filteredFingerprint, counterRequired, editedSinceFilter = nil, false, false; probeCombination()
-		settingMessage = true; Controls.VoxMessageInput:SetText(""); settingMessage = false
+		settingMessage = true; Controls.VoxMessageInput:ClearString(); settingMessage = false
 		renderMessagePlaceholder()
 	else
 		remountBaseline()

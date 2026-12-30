@@ -106,16 +106,10 @@ local function layoutPanel()
 	Controls.TranscriptScroll:CalculateInternalSize()
 end
 
--- Strip the named-pipe delimiter from text and fold punctuation the Civ 5 font cannot
--- draw. Folding first means a fullwidth "！＠＃＄％＾！" cannot fold into a live
--- delimiter behind the strip. Every panel surface routes through here -- bubbles, deal
--- summaries, the streaming and optimistic tails, inline errors, and the input box --
--- so both directions normalize identically and the input box shows the player the
--- exact punctuation their message will carry.
+-- Normalize sent and displayed text. Fold punctuation first so a fullwidth
+-- "！＠＃＄％＾！" cannot become a named-pipe delimiter after stripping.
 local function sanitizeText(value)
-	-- Bound to one value: StripDelimiter tail-returns gsub's replacement count too.
-	local clean = VoxDeorumDealUtils.StripDelimiter(VoxDeorumDealUtils.FoldUnrenderablePunctuation(value))
-	return clean
+	return VoxDeorumDealUtils.StripDelimiter(VoxDeorumDealUtils.FoldUnrenderablePunctuation(value))
 end
 
 -- Wrap display text in one of Civilization V's named text colors.
@@ -974,24 +968,20 @@ local function onNotificationActivated(notificationID, counterpartID, extra)
 	end
 end
 
--- Send one sanitized non-empty value through the driver.
-local function sendText(text)
-	local clean = sanitizeText(text)
+-- Sanitize the draft only when the player presses Enter or clicks Send.
+local function onSend()
+	local clean = sanitizeText(Controls.InputBox:GetText())
 	if inputIsLocked() or string.match(clean, "^%s*$") then return end
 	Controls.InputBox:ClearString()
 	local driver = VoxDeorumDiploUI.driver
 	if driver ~= nil and driver.onSend ~= nil then driver.onSend(clean) end
 end
 
--- Strip delimiters live and send on Enter.
+-- Handle Enter without rewriting the draft as the player types. Shortening UTF-8
+-- text with SetText here can leave the native cursor past the end of the buffer.
 local function onInputChanged(_, _, isEnter)
-	local raw = Controls.InputBox:GetText(); local clean = sanitizeText(raw)
-	if clean ~= raw then Controls.InputBox:SetText(clean) end
-	if isEnter then sendText(clean) end
+	if isEnter then onSend() end
 end
-
--- Send from the footer button.
-local function onSend() sendText(Controls.InputBox:GetText()) end
 
 -- Open deal authoring when input is available.
 local function onProposeDeal()

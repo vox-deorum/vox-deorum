@@ -60,7 +60,7 @@ When the leader has no session assignment, the bridge answers the open request w
 
 **Other surfaces.** The panel also tracks diplomacy notifications in both directions so it can dismiss a pair's notifications when that conversation opens, and offers a War button that mirrors `LeaderHeadRoot`'s own gating. Declaring war hands off to the native `BUTTONPOPUP_DECLAREWARMOVE` popup, which carries the consequence dossier an inline confirmation could not. The outcome comes back through `Events.WarStateChanged`.
 
-All display text passes through `sanitizeText`, which strips the named-pipe delimiter and folds punctuation the Civ 5 font cannot draw. Both of those helpers live in `VoxDeorumDealUtils`.
+Enter and Send both call `onSend`. It runs the draft through the same `sanitizeText` used for transcript text, folding unsupported punctuation before stripping the named-pipe delimiter. Leave the native edit box alone while typing. Replacing `，` with `,` in the character callback shortens the draft by two UTF-8 bytes and can leave the cursor past the end, crashing Civ V on the next keystroke.
 
 ## The transport
 

@@ -119,7 +119,7 @@ The screen pumps `Game.ProcessConnectionMessages` at the top of every frame. The
 | Four promise stacks | Promise rows nested in the native pocket and table panels, one pair per side. |
 | Two cooperative-war target stacks | Target choosers in the native pocket panels, one per side. |
 | `VoxFooterStack`, `VoxThirdAction` | The footer, including the third button that carries Reject, Retract, or Reset. |
-| `VoxMessageFrame`, `VoxMessageInput`, `VoxMessagePlaceholder` | The one-line message attached to a proposal or counter. |
+| `VoxMessageFrame`, `VoxMessageInput`, `VoxMessagePlaceholder` | The one-line message attached to a proposal or counter. The editor strips the named-pipe delimiter from the outgoing copy so the native cursor stays in place while typing. |
 | `VoxStatusFrame`, `VoxStatusText` | The single status line. |
 | `VoxPendingCover` | A transparent full-screen box that swallows input while an action is pending. |
 
@@ -147,7 +147,7 @@ The screen pumps `Game.ProcessConnectionMessages` at the top of every frame. The
 | `ItemFingerprint`, `SemanticFingerprint` (fingerprints) | Turn a normalized draft into a stable string, which is how the screen detects edits and scratch-deal clobbering. |
 | `IsLegalCoopWarTarget` (legality) | Runs every native gate for a cooperative war (contact, validity for both principals, and neither already preparing) and reports the reason, so the screen can explain a disabled row. |
 | `TryCall` (guarded bindings) | Invokes a method on an engine object without assuming it exists, which lets the module degrade cleanly instead of erroring on an older DLL. |
-| `StripDelimiter` (text safety) | Removes the named-pipe delimiter so authored text cannot corrupt the wire. |
+| `StripDelimiter` (text safety) | Removes named-pipe delimiters, including any formed when the surrounding text joins back together. |
 | `FoldUnrenderablePunctuation` (text safety) | Rewrites punctuation the Civ 5 font atlases cannot draw (dashes, curly quotes, ellipses, fullwidth IME characters) into ASCII counterparts. The game draws nothing at all for a missing glyph. |
 
 ## The mock driver

@@ -264,9 +264,13 @@ function VoxDeorumDealUtils.ValidatePayload(deal, actorID, counterpartID)
 	return true
 end
 
--- Remove only the exact named-pipe delimiter while preserving author whitespace.
+-- Removing a delimiter can join the text on either side into another delimiter.
 function VoxDeorumDealUtils.StripDelimiter(text)
-	return string.gsub(tostring(text or ""), delimiterPattern, "")
+	local clean, removed = tostring(text or ""), 0
+	repeat
+		clean, removed = string.gsub(clean, delimiterPattern, "")
+	until removed == 0
+	return clean
 end
 
 -- Civilization V draws UI text from the bitmap atlases in
