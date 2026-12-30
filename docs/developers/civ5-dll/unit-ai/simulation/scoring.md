@@ -166,7 +166,7 @@ These values come from `CvTacticalAI.cpp` and `CvTacticalTradeSearch.cpp` and in
 | Defensive terrain | 1 per 5% defense | Starting reference and final plot score |
 | Pillage bonus | 10 per point of hostile improvement damage; plus 150 for a strategic resource when that damage is below 15, or else 100 for an owned tile with a route on hills, desert, marsh, forest or river when that damage is below 10; plus 10 per pillage XP on an un-pillaged improvement. | Yes |
 
-Ending the turn inside our own frontline city adds two terms to the hold bonus before the city hold weight scales it: the unit's contribution to the city's strength and, for a land unit that can also reach one of its own cities, the danger the city spares compared with its lowest danger on a reachable plot outside a city where it can end its turn. The spared-danger term is the scaled turn-end danger on that outside plot minus the scaled turn-end danger on the city plot, with a minimum of 0.
+In a friendly frontline city, the city hold weight scales the sum of the base bonus and the strength the garrison adds to the city. The turn-end danger penalty accounts for the damage the unit expects to take inside the city.
 
 ## Positioning and danger
 

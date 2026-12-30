@@ -100,12 +100,7 @@ HOLD_CITY rewards damage to enemies that can threaten friendly cities:
 
 #### Friendly-city garrison value
 
-A land unit in a friendly-team frontline city adds two terms before HOLD_CITY scales the combined bonus:
-
-| Term | Value |
-| --- | --- |
-| City strength | `GetGarrisonStrengthScore` values the unit's added city strength relative to the city's strength without a garrison. |
-| Protection | For a land unit that can also reach one of our cities, the positive reduction in danger penalty compared with the lowest danger on a reachable non-city plot where it can end its turn without embarking, using the same danger curve. A unit with no reachable own city or such plot gets no protection value. |
+`GetGarrisonStrengthScore` measures how much the land unit strengthens the city relative to its strength without a garrison. HOLD_CITY scales the sum of that score and the frontline bonus. RISK scales the unit's danger penalty.
 
 A city projected to fall even with the unit inside loses the frontline bonus and its related safety exemptions. [Garrison timing](../tactics/engagements.md#garrisons) determines whether the unit joins a zone search.
 
