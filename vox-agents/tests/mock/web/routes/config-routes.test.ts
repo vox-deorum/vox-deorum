@@ -24,14 +24,15 @@ const routeMocks = vi.hoisted(() => ({
 
 vi.mock('../../../../src/agents/models/discovery.js', () => {
   class DiscoveryError extends Error {
-    constructor(public readonly kind: string, public readonly status: number, message: string) {
-      super(message);
+    constructor(public readonly kind: string, public readonly status: number, message: string, options?: ErrorOptions) {
+      super(message, options);
     }
   }
-  return { discoverModels: routeMocks.discoverModels, DiscoveryError };
+  return { discoverModels: routeMocks.discoverModels, DiscoveryError, allowsUnlistedModelReferences: (provider: string) => provider === 'claude-code' };
 });
 
-vi.mock('../../../../src/agents/models/providers/codex-proxy.js', () => ({
+vi.mock('../../../../src/agents/models/providers/codex-proxy.js', async (importOriginal) => ({
+  CodexProxyError: (await importOriginal<typeof import('../../../../src/agents/models/providers/codex-proxy.js')>()).CodexProxyError,
   codexProxyManager: routeMocks.proxy,
   ensureCodexProxy: routeMocks.ensureCodexProxy,
 }));
@@ -175,6 +176,78 @@ describe('config routes', () => {
       vi.stubEnv('OPENAI_COMPATIBLE_URL', '');
       (loadVoxConfig as Mock).mockReturnValue({ llms: { default: 'openai-compatible/MiniMax-M3' } });
       await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: true } });
+    });
+  });
+
+  describe('GET /api/config/check with a Main AI', () => {
+    /** Choose a Main AI, in the file and in the running process. */
+    function choose(model: string, llms: object = {}): void {
+      config.llms = { default: model, ...llms };
+      (loadVoxConfig as Mock).mockReturnValue({ llms: config.llms });
+    }
+
+    /** Choose a Main AI and give its test an outcome, then ask for the check. */
+    async function check(model: string, outcome: { models?: string[]; fails?: [kind: string, message: string, cause?: Error] }, llms: object = {}) {
+      const { DiscoveryError } = await import('../../../../src/agents/models/discovery.js');
+      choose(model, llms);
+      if (outcome.fails) routeMocks.discoverModels.mockRejectedValue(new DiscoveryError(outcome.fails[0] as never, 400, outcome.fails[1], { cause: outcome.fails[2] }));
+      else routeMocks.discoverModels.mockResolvedValue((outcome.models ?? []).map((id) => ({ id, name: id.slice(id.indexOf('/') + 1) })));
+      return (await request(app).get('/api/config/check').expect(200)).body;
+    }
+
+    it('reports no problem when the service still offers the model', async () => {
+      expect(await check('openai/gpt-test', { models: ['openai/gpt-test'] })).toEqual({ configured: true });
+    });
+
+    it.each(['auth', 'missing-credential', 'network'])('says why the service cannot be used: %s', async (kind) => {
+      expect(await check('openai/gpt-test', { fails: [kind, 'It said no.'] })).toEqual({ configured: true, problem: 'It said no.' });
+    });
+
+    it('does not hold a game back when the service only has a bad moment', async () => {
+      expect(await check('openai/gpt-test', { fails: ['provider', 'Try later.'] })).toEqual({ configured: true });
+    });
+
+    it('names a model that is gone, also when the wizard saved its definition', async () => {
+      const saved = { 'openai/gpt-old': { provider: 'openai', name: 'gpt-old' } };
+      for (const llms of [{}, saved]) {
+        expect((await check('openai/gpt-old', { models: ['openai/gpt-test'] }, llms)).problem).toContain('openai/gpt-old');
+      }
+    });
+
+    it.each([
+      ['anthropic/claude-test', 'anthropic/claude-test-20260101'],
+      ['anthropic/claude-test-latest', 'anthropic/claude-test-20260101'],
+      ['openrouter/maker/model:nitro', 'openrouter/maker/model'],
+    ])('accepts another name for a listed model: %s', async (model, listed) => {
+      expect(await check(model, { models: [listed] })).toEqual({ configured: true });
+    });
+
+    it.each([[false, true], [true, false]])('tells a Codex proxy that cannot start from one that may later: retryable %s', async (retryable, refused) => {
+      const { CodexProxyError } = await import('../../../../src/agents/models/providers/codex-proxy.js');
+      const { problem } = await check('codex/gpt-test', { fails: ['provider', 'No proxy.', new CodexProxyError('The command is missing.', retryable)] });
+      expect(problem).toBe(refused ? 'The command is missing.' : undefined);
+    });
+
+    it('does not compare a Vertex AI model with the list of another service', async () => {
+      vi.stubEnv('GOOGLE_GENAI_USE_VERTEXAI', 'true');
+      expect(await check('google/gemini-own', { models: ['google/gemini-test'] })).toEqual({ configured: true });
+    });
+
+    it('accepts a model that can work without being listed', async () => {
+      const own = { 'openai-compatible/own': { provider: 'openai-compatible', name: 'own' } };
+      expect(await check('openai-compatible/own', { models: ['openai-compatible/other'] }, own)).toEqual({ configured: true });
+      expect(await check('claude-code/own', { models: ['claude-code/other'] })).toEqual({ configured: true });
+    });
+
+    it('reports a Codex sign-in that waits for the player, and otherwise does not wait for a slow service', async () => {
+      choose('codex/gpt-test');
+      routeMocks.discoverModels.mockReturnValue(new Promise(() => undefined));
+      // Only the test's own time limit is skipped.
+      const setTimer = globalThis.setTimeout;
+      vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => setTimer(run, delay === 5_000 ? 0 : delay)) as typeof setTimeout);
+      expect((await request(app).get('/api/config/check')).body).toEqual({ configured: true });
+      routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'CODE' };
+      expect((await request(app).get('/api/config/check')).body.problem).toBeTruthy();
     });
   });
 

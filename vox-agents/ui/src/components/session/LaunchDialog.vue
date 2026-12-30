@@ -130,7 +130,7 @@ watch(step, async () => {
           <Button v-else-if="playing" label="Save" :disabled="!style || !!busy" :loading="busy === 'save'" @click="choose('save')" />
           <template v-else>
             <Button label="Open Civ V" icon="pi pi-external-link" severity="secondary" :disabled="!style || !!busy" :loading="busy === 'open'" @click="choose('open')" />
-            <Button label="New game" icon="pi pi-play" :disabled="!style || !!busy" :loading="busy === 'new'" @click="choose('new')" />
+            <Button label="Quick start" icon="pi pi-play" :disabled="!style || !!busy" :loading="busy === 'new'" @click="choose('new')" />
           </template>
         </div>
       </div>

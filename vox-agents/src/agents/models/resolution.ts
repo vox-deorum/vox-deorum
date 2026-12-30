@@ -98,8 +98,8 @@ export function selectEvaluatorReference(
   return undefined;
 }
 
-/** Follows configured aliases until reaching a model or missing key, and rejects cycles. */
-function resolveAlias(name: string, overrides?: Record<string, Model | string>): string | undefined {
+/** Follows configured aliases until reaching a model (undefined) or a missing key, which it returns. Rejects cycles. */
+export function resolveAlias(name: string, overrides?: Record<string, Model | string>): string | undefined {
   const visited = new Set<string>();
   const path: string[] = [];
   let current = name;

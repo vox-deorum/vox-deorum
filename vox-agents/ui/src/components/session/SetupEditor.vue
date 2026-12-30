@@ -392,7 +392,7 @@ function close(): void {
         <Button label="Save" :severity="playing ? undefined : 'secondary'" :disabled="!canSave" @click="save()" />
         <template v-if="!playing">
           <Button v-if="plays" label="Save & open Civ V" severity="secondary" :disabled="!canSave" @click="save('open')" />
-          <Button :label="plays || hasDirect ? 'Save & new game' : 'Save & watch a new game'" :disabled="!canSave" :loading="saving" @click="save('new')" />
+          <Button :label="plays || hasDirect ? 'Save & quick start' : 'Save & watch a new game'" :disabled="!canSave" :loading="saving" @click="save('new')" />
         </template>
       </div>
     </template>

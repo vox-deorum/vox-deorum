@@ -94,7 +94,7 @@ describe('SetupEditor', () => {
     await field(wrapper, 'Size').setValue('WORLDSIZE_GIANT');
     await field(wrapper, 'Tactical Difficulty').setValue('HANDICAP_EMPEROR');
     await labelled(wrapper, 'Setup name').setValue('Rome?');
-    const [name, saved, how] = await save(wrapper, 'Save & new game');
+    const [name, saved, how] = await save(wrapper, 'Save & quick start');
 
     expect(name).toBe('Rome?');
     expect(how.previousName).toBeUndefined();
@@ -109,7 +109,7 @@ describe('SetupEditor', () => {
     /** The labels of the save buttons. */
     const ways = (wrapper: VueWrapper) => wrapper.findAll('button').map(candidate => candidate.text()).filter(label => label.startsWith('Save'));
     const wrapper = await open(setup());
-    expect(ways(wrapper)).toEqual(['Save', 'Save & open Civ V', 'Save & new game']);
+    expect(ways(wrapper)).toEqual(['Save', 'Save & open Civ V', 'Save & quick start']);
     await save(wrapper, 'Save & open Civ V');
     expect(wrapper.emitted('saved')![0]![1]).toBe('open');
 
@@ -117,7 +117,7 @@ describe('SetupEditor', () => {
     await labelled(wrapper, 'Who leads player 1').setValue('llm');
     expect(ways(wrapper)).toEqual(['Save', 'Save & watch a new game']);
     await labelled(wrapper, 'Who leads player 1').setValue('direct');
-    expect(ways(wrapper)).toEqual(['Save', 'Save & new game']);
+    expect(ways(wrapper)).toEqual(['Save', 'Save & quick start']);
 
     const running = await open(setup(), { editing: true, playing: true, inUse: true });
     expect(ways(running)).toEqual(['Save']);
@@ -195,7 +195,7 @@ describe('SetupEditor', () => {
     const wrapper = await open(setup(), { otherNames: ['taken'] });
     expect(button(wrapper, 'Save').attributes('disabled')).toBeUndefined();
     await spoil(wrapper);
-    for (const label of ['Save', 'Save & new game']) expect(button(wrapper, label).attributes('disabled')).toBeDefined();
+    for (const label of ['Save', 'Save & quick start']) expect(button(wrapper, label).attributes('disabled')).toBeDefined();
   });
 
   it('leaves the victories to Civ V when none is chosen', async () => {
@@ -343,10 +343,10 @@ describe('SetupEditor', () => {
 
   it('does not save more players than the game allows', async () => {
     const wrapper = await open(newSetup('crowded', gameOptions().maxPlayers, { ...defaultLeaderOptions }));
-    expect(button(wrapper, 'Save & new game').attributes('disabled')).toBeDefined();
+    expect(button(wrapper, 'Save & quick start').attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain(`${gameOptions().maxPlayers} players`);
     // The person, 16 leaders and the rival that makes the count even.
     for (let extra = 0; extra < 2; extra++) await labelled(wrapper, 'Remove player 2').trigger('click');
-    expect(button(wrapper, 'Save & new game').attributes('disabled')).toBeUndefined();
+    expect(button(wrapper, 'Save & quick start').attributes('disabled')).toBeUndefined();
   });
 });

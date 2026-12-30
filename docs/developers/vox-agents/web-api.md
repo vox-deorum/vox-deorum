@@ -60,9 +60,13 @@ A successful start answers with `joined`, which is true when it joined an open C
 
 `POST /api/session/setup` takes `{ "gameID": "...", "name": "Weekend" }` and records that setup for the running game. The session keeps its current setup until the game is opened again, and the status reports the new one's ID as `nextSetup`. It answers 409 when that game is not the one running and ready, so an outdated page cannot change another game, and 400 for a setup that `wait` would refuse. `POST /api/session/stop` takes an optional `gameID` for the same reason.
 
-`POST /api/session/stop` ends the current game and the ones that would follow it. It also stops a start in progress and the next game between two of them, and answers 404 only when nothing is running. A game of a rotating setup stopped before Civ V launches counts as no failed attempt. While a started game has no session yet, `/api/session/status` reports `starting: true`, and Play shows a notice with a **Stop** button.
+`POST /api/session/stop` ends the current game and the ones that would follow it. It also stops a start in progress and the next game between two of them, and answers 404 only when nothing is running. A game of a rotating setup stopped before Civ V launches counts as no failed attempt. While a started game has no session yet, `/api/session/status` reports `starting: true`, and Play shows that it waits, with a **Stop** button.
 
 In a rotating setup, other VD processes can hold every remaining game. The console waits for one, and a start from this route fails at once with that reason as `failure` in `/api/session/status`. It first takes back games held by a VD process on this computer that no longer exists, without counting a failed attempt.
+
+### Checking the Main AI
+
+`GET /api/config/check` answers with `configured`, which is true once a Main AI has been chosen or the shipped local model has a server address. Then it also looks the Main AI up at its provider, and `problem` says why it cannot work: refused or missing credentials, a provider that cannot be reached, a model that is no longer offered, a Codex proxy that cannot start, or a Codex sign-in that waits for the player. There is no `problem` when the check cannot tell, such as after a server error or five seconds without an answer. A model is only called missing when its provider lists no other version of it. Claude Code models, Google models on Vertex AI and local models described in `config.json` are never called missing. Models that a setup names for one leader are not checked. Starting the game reports those.
 
 ### Agent chat
 

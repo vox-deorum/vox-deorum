@@ -1,0 +1,326 @@
+/* The top of the Play page: the setup to play or the running game, over a hex map with its players. */
+
+.play-header {
+  --play-gap: 1.25rem;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 13.75rem;
+  margin-top: calc(-1 * var(--vd-page-pad));
+  margin-bottom: var(--play-gap);
+  padding: var(--play-gap) 0;
+}
+
+.play-header::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--p-primary-color), color-mix(in srgb, var(--p-primary-color) 12%, transparent) 75%, transparent);
+}
+
+.play-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--play-gap);
+  width: min(33rem, 56%);
+}
+
+/* The button that opens the menu sits in this corner. */
+.main-content:not(.drawer-open) .play-text {
+  padding-left: 2.5rem;
+}
+
+/* Without the space above and below the letters, equal gaps look equal. */
+.play-text h1,
+.play-state > span:not(.p-tag) {
+  text-box: trim-both cap alphabetic;
+}
+
+.play-text h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* The title takes the focus only when the used button is gone, so it needs no ring. */
+.play-text h1:focus-visible {
+  outline: none;
+}
+
+.play-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 0.875rem;
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
+.play-state > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Taller than the text, but the line keeps its height. */
+.play-state > :is(.pi, .p-tag, .p-button) {
+  flex: none;
+  margin-block: -0.75rem;
+}
+
+.play-state > .pi-exclamation-triangle {
+  color: var(--vd-danger);
+}
+
+.play-turn {
+  color: var(--vd-panel-title);
+  font: 600 1.375rem/1.5rem var(--vd-font-title);
+}
+
+/* Who plays, with the tile each has on the map */
+.play-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.play-players li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.play-players svg {
+  flex: none;
+  width: 2rem;
+  overflow: visible;
+}
+
+.play-players .map-seat {
+  stroke-width: 2.5;
+}
+
+.play-players text {
+  fill: var(--p-text-color);
+  font-size: 21px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.play-players .map-person {
+  font-size: 20px;
+}
+
+/* Read out, but shown by the tiles */
+.play-says {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.play-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem var(--vd-pad);
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 55%, transparent);
+  border-radius: var(--p-content-border-radius);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--vd-page));
+}
+
+.play-notice > span {
+  flex: 1 1 7rem;
+  overflow-wrap: anywhere;
+}
+
+.play-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.play-actions .p-button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+}
+
+/* Outlined buttons cover the map behind them. */
+.play-actions .p-button:is(.p-button-secondary, .p-button-danger):not(:hover) {
+  background: var(--vd-page);
+}
+
+.play-actions .p-button-outlined.p-button-danger:not(:disabled):hover {
+  background: color-mix(in srgb, var(--vd-danger) 14%, var(--vd-page));
+}
+
+.play-ways .p-button {
+  gap: 0.625rem;
+  padding-inline: 1.125rem 1.375rem;
+  font-size: 1.125rem;
+}
+
+/* The map behind it */
+.player-map {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: calc(-1 * var(--vd-page-pad));
+  width: 41rem;
+  max-width: 72%;
+  height: min(100%, 20rem);
+  overflow: hidden;
+  pointer-events: none;
+  mask: linear-gradient(90deg, transparent, #000 48%), linear-gradient(0deg, transparent, #000 22%);
+  mask-composite: intersect;
+}
+
+.player-map svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 41rem;
+  height: 20rem;
+}
+
+.map-land { fill: var(--p-primary-color); fill-opacity: 0.03; }
+.map-land-1 { fill-opacity: 0.06; }
+.map-land-2 { fill-opacity: 0.1; }
+.map-grid { fill: none; stroke: var(--p-primary-color); stroke-opacity: 0.16; }
+
+.map-claim { fill: var(--p-primary-color); }
+.you .map-claim { fill-opacity: 0.2; }
+.llm .map-claim { fill-opacity: 0.12; }
+.vp .map-claim { fill-opacity: 0.03; }
+
+.map-border { fill: none; stroke: var(--p-primary-color); stroke-width: 1.75; stroke-linecap: round; }
+.llm .map-border { stroke-opacity: 0.6; }
+.vp .map-border { stroke-opacity: 0.28; }
+
+.map-seat { fill: var(--vd-page); stroke: var(--p-primary-color); stroke-width: 1.5; }
+.you .map-seat { fill: var(--p-primary-color); }
+.llm .map-seat { fill: color-mix(in srgb, var(--p-primary-color) 38%, var(--vd-page)); }
+.vp .map-seat { fill: var(--vd-raised); stroke-opacity: 0.55; }
+
+.map-person,
+.play-players .map-person {
+  fill: var(--vd-page);
+  font-family: primeicons;
+  font-weight: 400;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.map-person { font-size: 15px; }
+
+/* The players appear one after another. */
+.map-player {
+  animation: map-player-in 0.45s ease-out backwards;
+  animation-delay: calc(var(--order) * 28ms);
+  transition: opacity 0.4s;
+}
+
+.player-map.dimmed .map-player {
+  opacity: 0.45;
+}
+
+@keyframes map-player-in {
+  from { opacity: 0; }
+}
+
+/* On a wide screen the map ends in the middle of the page, so it fades out there too. */
+@media (min-width: 99rem) {
+  .player-map {
+    mask: linear-gradient(90deg, transparent, #000 48%, #000 86%, transparent), linear-gradient(0deg, transparent, #000 22%);
+    mask-composite: intersect;
+  }
+}
+
+@media (max-width: 1100px) {
+  .play-text {
+    width: 75%;
+  }
+
+  .play-text h1 {
+    font-size: 2.25rem;
+  }
+
+  .player-map {
+    max-width: 62%;
+  }
+
+  .player-map svg {
+    width: 36rem;
+    height: 17.6rem;
+  }
+}
+
+/* On a phone the map becomes a band above the text, so nothing is read on top of it. */
+@media (max-width: 768px) {
+  .play-header {
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .main-content:not(.drawer-open) .play-text {
+    width: auto;
+    padding-left: 0;
+  }
+
+  .play-text h1 {
+    font-size: 2rem;
+  }
+
+  .player-map {
+    position: relative;
+    right: auto;
+    order: -1;
+    width: calc(100% + 2 * var(--vd-page-pad));
+    max-width: none;
+    height: 8.5rem;
+    margin: 0 calc(-1 * var(--vd-page-pad));
+    mask: linear-gradient(0deg, transparent, #000 26%);
+  }
+
+  .player-map svg {
+    top: -0.75rem;
+    width: 28rem;
+    height: 13.7rem;
+  }
+
+  .play-ways .p-button {
+    flex: 1 1 100%;
+  }
+
+  .play-players {
+    gap: 0.5rem 0.875rem;
+  }
+
+  .play-players li {
+    gap: 0.5rem;
+  }
+
+  .play-players svg {
+    width: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-player {
+    animation-delay: 0s;
+  }
+}

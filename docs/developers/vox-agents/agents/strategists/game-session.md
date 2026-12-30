@@ -514,7 +514,7 @@ The player's own launch settings are back in place by then, so a restarted game 
 
 ### Leaving a game for the main menu
 
-Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **New game**, **Open Civ V** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
+Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **Quick start**, **Open Civ V** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
 
 The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works. The script also adds the [portal row](../../../civ5-mod/ui.md#the-portal-row) to each of these main menus.
 
@@ -522,7 +522,7 @@ To check it in the game, open Civ V from Vox Deorum, leave a game for the main m
 
 ## Following the player's games
 
-A game started from the portal follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a portal **New game**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
+A game started from the portal follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a portal **Quick start**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
 
 When a game is bound, the session picks its setup:
 

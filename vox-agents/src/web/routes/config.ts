@@ -17,6 +17,7 @@ import { reloadRootPrompts, validatePromptsSetting } from '../../agents/prompts/
 import { defaultConfig } from '../../agents/config/defaults.js';
 import { computeConfigDiff } from '../../agents/config/diff.js';
 import { getEnvFilePath } from '../../agents/config/env.js';
+import { findMainModelProblem } from '../../agents/models/connection.js';
 import { discoverModels, DiscoveryError } from '../../agents/models/discovery.js';
 import { getModelConfig } from '../../agents/models/models.js';
 import { selectModelReference } from '../../agents/models/resolution.js';
@@ -154,7 +155,7 @@ router.get('/', async (_req: Request, res: Response<ConfigResponse | ErrorRespon
 
 /**
  * GET /api/config/check
- * Check whether the current runtime has been configured.
+ * Check whether a Main AI has been chosen, and whether it can work.
  */
 router.get('/check', async (_req: Request, res: Response<ConfigCheckResponse | ErrorResponse>) => {
   try {
@@ -162,7 +163,8 @@ router.get('/check', async (_req: Request, res: Response<ConfigCheckResponse | E
     // A key for another service cannot connect the shipped local Main AI.
     const configured = config.llms.default !== defaultConfig.llms.default
       || Boolean(process.env.OPENAI_COMPATIBLE_URL?.trim());
-    res.json({ configured });
+    const problem = configured ? await findMainModelProblem() : undefined;
+    res.json({ configured, ...(problem === undefined ? {} : { problem }) });
   } catch (error) {
     logger.error('Error checking setup status', error);
     sendError(res, 500, 'Failed to check setup status');

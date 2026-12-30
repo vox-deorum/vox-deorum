@@ -21,8 +21,9 @@ export class DiscoveryError extends Error {
     public readonly kind: DiscoveryErrorKind,
     public readonly status: number,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = 'DiscoveryError';
   }
 }
@@ -217,8 +218,8 @@ export async function discoverModels(provider: string, credentials: DiscoveryCre
     case 'codex': {
       try {
         await ensureCodexProxy();
-      } catch {
-        throw new DiscoveryError('provider', 502, 'Could not start the managed Codex proxy for model discovery.');
+      } catch (cause) {
+        throw new DiscoveryError('provider', 502, 'Could not start the managed Codex proxy for model discovery.', { cause });
       }
       const apiBase = getCodexProxyApiBase(getActiveCodexProxyPort());
       return openAiCompatibleModels(provider, apiBase, {}, 'Codex');

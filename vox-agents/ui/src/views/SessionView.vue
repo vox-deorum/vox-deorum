@@ -1,21 +1,20 @@
 <script setup lang="ts">
-/** The Play page: the running game, and the saved setups with the ways to play each one. */
+/** The Play page: the setup to play or the running game at the top, and the saved setups below. */
 
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import Button from 'primevue/button';
 import Message from 'primevue/message';
 import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue/usetoast';
-import ActiveSessionPanel from '../components/session/ActiveSessionPanel.vue';
 import LaunchDialog, { type LaunchStep } from '../components/session/LaunchDialog.vue';
 import OpenGameDialog from '../components/session/OpenGameDialog.vue';
-import OpeningDialog from '../components/session/OpeningDialog.vue';
+import PlayHeader, { type Launch } from '../components/session/PlayHeader.vue';
 import PlayersSummaryDialog from '../components/session/PlayersSummaryDialog.vue';
 import SetupEditor from '../components/session/SetupEditor.vue';
 import SetupList from '../components/session/SetupList.vue';
 import { api, RequestError } from '../api/client';
 import { optionName } from '../presentation/game-options';
+import { hasGame } from '../presentation/running-game';
 import { gameOptions } from '../stores/game-options';
 import { useLeaderChoices } from '../stores/leader-choices';
 import {
@@ -36,11 +35,15 @@ import {
 } from '../utils/play-style';
 import { countLlmLeaders, plainConfig, usesLlm } from '../utils/session-summary';
 import type {
-  OpenGameAnswer, OpenGameReason, SessionConfigEntry, SessionStatus, SessionStatusResponse, StartSessionRefusal, StartSessionResponse, StrategistSessionConfig
+  Model, OpenGameAnswer, OpenGameReason, SessionConfigEntry, SessionStatus, SessionStatusResponse, StartSessionRefusal, StartSessionResponse, StrategistSessionConfig
 } from '../utils/types';
 
 const setups = ref<SessionConfigEntry[]>([]);
+/** The models in the settings, which name the models of the LLM leaders. */
+const llms = ref<Record<string, Model | string>>({});
 const loadingSetups = ref(false);
+/** Whether the setups loaded at least once. */
+const setupsReady = ref(false);
 const setupsError = ref<string | null>(null);
 /** The first load of the setups, so a choice made at launch can wait for it. */
 let setupsLoaded: Promise<void>;
@@ -62,7 +65,8 @@ const edited = ref<{ setup: StrategistSessionConfig; editing?: boolean; fresh?: 
 const showEditor = ref(false);
 
 const showPlayersDialog = ref(false);
-const starting = ref(false);
+/** The way of a start that is on its way, from the test of the AI until the server took it. */
+const busy = ref<PlayWay | null>(null);
 /** The session as it was when it began to reconnect to the open game, so the panel stays meanwhile. */
 const applying = ref<SessionStatus | null>(null);
 /** Whether a switch is on its way, so that another one cannot overtake it. */
@@ -71,10 +75,34 @@ const switching = ref(false);
 const shownSession = computed(() => applying.value ?? (sessionStatus.value?.active ? sessionStatus.value.session : undefined));
 /** The setup of the running session. The portal only runs strategist sessions. */
 const usedSetup = computed(() => shownSession.value?.config as StrategistSessionConfig | undefined);
+/** The start this page made, until no game runs or is on its way. */
+const launch = ref<Launch | null>(null);
 /** Whether a game runs or is on its way, so no other can start. */
-const playing = computed(() => !!sessionStatus.value?.active || !!sessionStatus.value?.starting || !!applying.value);
-/** What the player is told while Civ V starts. */
-const opening = ref<{ visible: boolean; setup: StrategistSessionConfig; way: PlayWay; ready: boolean; needsMods: boolean } | null>(null);
+const playing = computed(() => !!sessionStatus.value?.active || !!sessionStatus.value?.starting || !!applying.value || !!launch.value);
+/** Whether that game is loaded. */
+const loaded = computed(() => !!shownSession.value && hasGame(shownSession.value));
+/** Whether the running game can get another setup. One that only watches keeps its own. */
+const canSwitch = computed(() => loaded.value && shownSession.value?.state === 'running' && !applying.value && !usedSetup.value?.autoPlay);
+/** The setup of the last session, which the next one of several games uses again while it has no session yet. */
+const lastUsed = ref<StrategistSessionConfig | null>(null);
+
+/** Setups in the order they were last played or changed. */
+const sortedSetups = computed(() => {
+  /** When a setup was last of interest. */
+  const time = ({ lastPlayed = '', updatedAt }: SessionConfigEntry): string => lastPlayed > updatedAt ? lastPlayed : updatedAt;
+  return [...setups.value].sort((left, right) => time(right).localeCompare(time(left)) || left.name.localeCompare(right.name));
+});
+/** The name of the setup the player brought to the top. */
+const chosenName = ref('');
+/** The setup to play next: the one the player chose, or the last one played or changed. */
+const chosen = computed(() => sortedSetups.value.find(setup => setup.name === chosenName.value) ?? sortedSetups.value[0]);
+/** The setup at the top of the page. */
+const shownSetup = computed(() => playing.value ? usedSetup.value ?? lastUsed.value ?? launch.value?.setup : chosen.value);
+/** Whether the page knows what goes at the top. */
+const known = computed(() => (!!sessionStatus.value || !!sessionError.value) && (playing.value || setups.value.length > 0 || setupsReady.value));
+const header = ref<InstanceType<typeof PlayHeader> | null>(null);
+/** Whether the player left the page. */
+let left = false;
 /** What the player is asked when a start finds Civ V open. */
 const question = ref<{ visible: boolean; reason: OpenGameReason; waiting: OpenGameAnswer | null; problem: string }>(
   { visible: false, reason: 'open', waiting: null, problem: '' });
@@ -94,7 +122,10 @@ async function loadSetups(): Promise<void> {
   loadingSetups.value = true;
   setupsError.value = null;
   try {
-    setups.value = (await api.getSessionConfigs()).configs;
+    const saved = await api.getSessionConfigs();
+    setups.value = saved.configs;
+    llms.value = saved.globalLlms;
+    setupsReady.value = true;
   } catch (caught) {
     setupsError.value = errorMessage(caught, 'Failed to load your setups');
   } finally {
@@ -103,20 +134,23 @@ async function loadSetups(): Promise<void> {
 }
 
 /**
- * Open the page to connect an AI when none is connected. Reports whether the player can go on.
- * Carry the setup, play style and launch action through the wizard.
+ * Open the page to connect an AI when none is connected, or when the one that is cannot work. Reports whether
+ * the player can go on. Carry the setup, play style and launch action through the wizard.
  */
 async function requireAi(setup: StrategistSessionConfig, way: PlayWay): Promise<boolean> {
   // An unanswered check must not stop the player. Starting the game reports a missing model.
-  const connected = await api.checkSetupStatus().then(status => status.configured, () => true);
-  if (!connected) {
+  const { configured, problem } = await api.checkSetupStatus().catch(() => ({ configured: true, problem: undefined }));
+  const connected = configured && !problem;
+  // A player who went to another page meanwhile stays there, where nobody could ask them about an open Civ V.
+  if (!connected && !left) {
+    if (problem) toast.add({ severity: 'warn', summary: 'Your AI cannot be used', detail: problem, life: 10000 });
     const leaders = countLlmLeaders(setup);
     await router.push({ path: '/config', query: {
       ...(leaders ? { setup: 'llm', leaders: String(leaders) } : { setup: 'diplomats' }),
       start: setup.name, way
     } });
   }
-  return connected;
+  return connected && !left;
 }
 
 /**
@@ -150,16 +184,12 @@ async function requestStart(name: string, mode: 'start' | 'wait'): Promise<Start
  * start went on, so a dialog it came from stays open when the player cancels.
  */
 async function startGame(setup: StrategistSessionConfig, way: PlayWay): Promise<boolean> {
-  if (starting.value) return false;
-  startedFrom = document.activeElement as HTMLElement | null;
-  starting.value = true;
   try {
     const started = await requestStart(setup.name, way === 'new' ? 'start' : 'wait');
     if (!started) return false;
-    // A game that already failed shows its reason on the page, and one that is open shows itself.
-    if (!(await fetchStatusAfterStart())?.failure && !started.inGame) {
-      opening.value = { visible: true, setup, way, ready: started.joined, needsMods: started.joined && started.kept };
-    }
+    const status = await fetchStatusAfterStart();
+    // A game that already failed shows its reason on the page.
+    if (!status || !isIdle(status)) launch.value = { setup, way, joined: started.joined, inGame: started.inGame, needsMods: started.joined && started.kept };
     return true;
   } catch (caught) {
     toast.add({
@@ -172,14 +202,26 @@ async function startGame(setup: StrategistSessionConfig, way: PlayWay): Promise<
   } finally {
     question.value.visible = false;
     question.value.waiting = null;
-    starting.value = false;
   }
 }
 
-/** Play a setup, connecting an AI first when it has LLM leaders or diplomats. Reports whether the player is done here. */
-async function playSetup(setup: StrategistSessionConfig, way: PlayWay): Promise<boolean> {
-  if (usesLlm(setup) && !await requireAi(setup, way)) return true;
-  return startGame(setup, way);
+/**
+ * Play a setup, connecting an AI first when it has LLM leaders or diplomats and the AI cannot work. Reports
+ * whether the player is done here.
+ *
+ * @param connected Whether the player comes from connecting an AI. They are not sent back there: a setup can
+ * name a model of its own that the wizard does not change, and starting the game reports that.
+ */
+async function playSetup(setup: StrategistSessionConfig, way: PlayWay, connected = false): Promise<boolean> {
+  if (busy.value) return false;
+  startedFrom = document.activeElement as HTMLElement | null;
+  busy.value = way;
+  try {
+    if (!connected && usesLlm(setup) && !await requireAi(setup, way)) return true;
+    return await startGame(setup, way);
+  } finally {
+    busy.value = null;
+  }
 }
 
 /** Give the focus back to the control that began the start, once the question has closed. */
@@ -211,6 +253,7 @@ async function handleChoice(style: PlayStyle, then: PlayWay | 'save' | 'options'
       toast.add({ severity: 'success', summary: `Saved as “${name}”`, life: 4000 });
     }
     await loadSetups();
+    chosenName.value = name;
     if (then === 'save' || await playSetup({ ...setup, name }, then)) showLaunchDialog.value = false;
   } catch (caught) {
     toast.add({ severity: 'error', summary: 'Failed to save', detail: errorMessage(caught, 'Failed to save the setup'), life: 5000 });
@@ -239,9 +282,22 @@ function duplicateSetup(entry: SessionConfigEntry): void {
   openEditor({ ...plainConfig(entry), name: freeName(`${entry.name} copy`) });
 }
 
-/** Show a saved setup in the list, and play it when the player asked to. */
+/** Bring a setup to the top of the page, and into view when the player scrolled past it. */
+function chooseSetup(setup: SessionConfigEntry): void {
+  chosenName.value = setup.name;
+  showTop();
+}
+
+/** Scroll to the top of the page when the player scrolled past it. */
+function showTop(): void {
+  const top = header.value?.$el as HTMLElement | undefined;
+  if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: 'smooth' });
+}
+
+/** Show a saved setup, and play it when the player asked to. */
 async function handleSaved(setup: StrategistSessionConfig, way?: PlayWay): Promise<void> {
   await loadSetups();
+  chosenName.value = setup.name;
   if (way) await playSetup(setup, way);
 }
 
@@ -254,6 +310,10 @@ async function switchSetup(setup: SessionConfigEntry): Promise<void> {
     await api.switchSetup(gameID, setup.name);
     // The server gives a setup from before IDs one now. A failed refresh is made up for by the next one.
     await Promise.all([loadSetups(), fetchFreshSessionStatus().catch(() => null)]);
+    // The switch is applied at the top, and the button the player used is gone.
+    await nextTick();
+    if (!document.activeElement || document.activeElement === document.body) header.value?.focus();
+    showTop();
   } catch (caught) {
     toast.add({ severity: 'error', summary: 'Failed to switch', detail: errorMessage(caught, 'Failed to switch the setup'), life: 5000 });
   } finally {
@@ -274,15 +334,20 @@ async function waitForStatus(wanted: (status: SessionStatusResponse) => boolean,
 /** Whether no session runs or is on its way. */
 const isIdle = (status: SessionStatusResponse): boolean => !status.active && !status.starting;
 
-/** Reconnect to the open game, so that it gets the setup it was switched to, or the changes to its own. */
-async function applySetup(): Promise<void> {
+/**
+ * Reconnect to the open game, so that it gets the setup it was switched to, or the changes to its own.
+ *
+ * @param connected Whether the player comes from connecting an AI, as in {@link playSetup}
+ */
+async function applySetup(connected = false): Promise<void> {
   const session = sessionStatus.value?.session;
   const id = session?.nextSetup ?? usedSetup.value?.id;
   const setup = setups.value.find(entry => entry.id !== undefined && entry.id === id);
   if (!session || !setup || applying.value) return;
+  startedFrom = document.activeElement as HTMLElement | null;
   applying.value = session;
   try {
-    if (usesLlm(setup) && !await requireAi(setup, 'open')) return;
+    if (!connected && usesLlm(setup) && !await requireAi(setup, 'open')) return;
     // The player may have loaded another game since the page last looked.
     await api.stopSession(session.gameID);
     if (!await waitForStatus(isIdle, 60)) throw new Error('The game is still stopping. Try again in a moment.');
@@ -387,8 +452,10 @@ async function resumeStart(name: string, way: PlayWay): Promise<void> {
     toast.add({ severity: 'warn', summary: 'Could not resume setup', detail: `Choose a setup on Play to continue. “${name}” is unavailable.`, life: 5000 });
     return;
   }
-  if (!status?.session) await playSetup(setup, way);
-  else if (setup.id !== undefined && setup.id === (status.session.nextSetup ?? usedSetup.value?.id)) await applySetup();
+  chosenName.value = name;
+  if (!status?.session) await playSetup(setup, way, true);
+  // A game that began meanwhile is left alone when the player was starting another one.
+  else if (way === 'open' && setup.id !== undefined && setup.id === (status.session.nextSetup ?? usedSetup.value?.id)) await applySetup(true);
 }
 
 /** Continue once from the address: at launch, or after connecting an AI. Then remove the trigger query. */
@@ -404,31 +471,35 @@ function openRequested(): void {
 setupsLoaded = loadSetups();
 watch(() => route.query.setup, openRequested, { immediate: true });
 
-// A game that ended may have changed when its setup was last played.
+watch(() => usedSetup.value ?? launch.value?.setup, setup => {
+  if (setup) lastUsed.value = setup;
+}, { immediate: true });
+
+// A game that ended may have changed when its setup was last played. That setup stays at the top.
 watch(playing, (now, before) => {
-  if (before && !now) void loadSetups();
+  if (!before || now) return;
+  const used = lastUsed.value;
+  chosenName.value = (setups.value.find(setup => setup.id !== undefined && setup.id === used?.id) ?? used)?.name ?? '';
+  lastUsed.value = null;
+  void loadSetups();
 });
 
-// The setup of a loaded game can have been changed elsewhere, and the panel compares it with the list.
+// The setup of a loaded game can have been changed elsewhere, and the top of the page compares it with the list.
 watch(() => sessionStatus.value?.session?.gameID, gameID => {
   if (gameID) void loadSetups();
 });
 
-// The overlay has done its job once a game is loaded, or when the start failed.
+// A start is over when its game ended or never came.
 watch(sessionStatus, status => {
-  if (opening.value && status && (status.session?.gameID || isIdle(status))) opening.value.visible = false;
+  if (status && isIdle(status)) launch.value = null;
 });
-
-// The panel names the models, which take a moment to look up.
-watch(() => !!shownSession.value, shown => {
-  if (shown) void loadChoices();
-}, { immediate: true });
 
 onMounted(() => {
   releaseSessionPolling = startSessionPolling();
 });
 
 onUnmounted(() => {
+  left = true;
   releaseSessionPolling?.();
   releaseSessionPolling = null;
 });
@@ -436,53 +507,49 @@ onUnmounted(() => {
 
 <template>
   <div class="session-view">
-    <div class="page-header">
-      <div class="page-header-left">
-        <h1>Play</h1>
-      </div>
-      <div class="page-header-controls">
-        <Button label="New setup" icon="pi pi-plus" :disabled="starting" @click="openLaunch('choice', lastPlayStyle() ?? 'llm')" />
-      </div>
-    </div>
-
-    <ActiveSessionPanel
-      v-if="shownSession"
-      class="mb-3"
+    <PlayHeader
+      v-if="known && (shownSetup || playing || !setupsError)"
+      ref="header"
+      :setup="shownSetup"
+      :playing="playing"
       :session="shownSession"
-      :loading="sessionLoading || switching"
+      :launch="launch"
+      :failure="sessionStatus?.failure"
       :setups="setups"
-      :choices="choices"
+      :llms="llms"
+      :busy="busy"
+      :loading="sessionLoading || switching"
       :applying="!!applying"
+      @play="chosen && playSetup(plainConfig(chosen), $event)"
+      @new-setup="openLaunch('choice', lastPlayStyle() ?? 'llm')"
       @view-players="showPlayersDialog = true"
       @toggle-pause="togglePause"
       @stop="confirmStopSession"
-      @edit="openEditor(plainConfig($event), { editing: true })"
-      @switch="switchSetup"
-      @apply="applySetup"
+      @undo="switchSetup"
+      @apply="applySetup()"
+      @logs="router.push('/debug')"
     />
-
-    <Message v-else-if="sessionStatus?.starting && !starting" severity="info" :closable="false" class="mb-4 starting-game">
-      <span role="status">A game is starting.</span>
-      <Button label="Stop" severity="secondary" size="small" :loading="sessionLoading" @click="confirmStopSession" />
-    </Message>
+    <div v-else class="play-header" />
 
     <Message v-if="sessionError" severity="error" :closable="false" class="mb-4">
       {{ sessionError }}
     </Message>
 
-    <Message v-if="!playing && sessionStatus?.failure" severity="error" :closable="false" class="mb-4">
-      The last game stopped: {{ sessionStatus.failure }}
-    </Message>
-
     <SetupList
-      :setups="setups"
+      v-if="setups.length || !setupsReady || setupsError"
+      :setups="sortedSetups"
       :loading="loadingSetups"
       :error="setupsError"
-      :busy="starting"
+      :busy="!!busy || switching"
+      :chosen="chosen"
       :playing="playing"
-      :used="usedSetup?.id"
+      :loaded="loaded"
+      :can-switch="canSwitch"
+      :used="shownSetup?.id"
       :next="shownSession?.nextSetup"
-      @play="playSetup"
+      @create="openLaunch('choice', lastPlayStyle() ?? 'llm')"
+      @choose="chooseSetup"
+      @use="switchSetup"
       @edit="openEditor(plainConfig($event), { editing: true })"
       @duplicate="duplicateSetup"
       @delete="confirmDelete"
@@ -511,8 +578,6 @@ onUnmounted(() => {
       :choices="choices"
       @saved="handleSaved"
     />
-
-    <OpeningDialog v-if="opening" v-bind="opening" @update:visible="opening.visible = $event" />
 
     <OpenGameDialog v-bind="question" @answer="answerQuestion($event)" @hidden="returnFocus" />
 

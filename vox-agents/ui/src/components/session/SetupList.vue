@@ -1,55 +1,72 @@
 <script setup lang="ts">
-/** The player's saved setups, and the ways to play each one. */
+/** The player's saved setups. One goes to the top of the page to be played, or to the running game. */
 
-import { computed, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, reactive } from 'vue';
 import Button from 'primevue/button';
+import Menu from 'primevue/menu';
 import Message from 'primevue/message';
 import ProgressSpinner from 'primevue/progressspinner';
 import Tag from 'primevue/tag';
 import Toolbar from 'primevue/toolbar';
 import { gameOptions, watchGameOptions } from '@/stores/game-options';
-import type { PlayWay } from '@/utils/play-style';
 import { describeGame, describePlayers, isWatchOnly } from '@/utils/session-summary';
 import type { SessionConfigEntry } from '@/utils/types';
 
 const props = defineProps<{
+  /** The saved setups, in the order to show them. */
   setups: readonly SessionConfigEntry[];
   loading: boolean;
   error: string | null;
-  /** Whether a start is on its way. */
+  /** Whether a start or a switch is on its way. */
   busy: boolean;
-  /** Whether a game runs, so no other can start. */
+  /** The setup at the top of the page while no game runs. */
+  chosen?: SessionConfigEntry;
+  /** Whether a game runs or is on its way. */
   playing: boolean;
+  /** Whether that game is loaded. */
+  loaded: boolean;
+  /** Whether the running game can get another setup. */
+  canSwitch: boolean;
   /** The ID of the setup the running game uses. */
   used?: string;
   /** The ID of the setup the running game was switched to. */
   next?: string;
 }>();
-defineEmits<{
-  play: [setup: SessionConfigEntry, way: PlayWay];
+const emit = defineEmits<{
+  create: [];
+  /** Bring a setup to the top of the page. */
+  choose: [setup: SessionConfigEntry];
+  /** Give the running game this setup. */
+  use: [setup: SessionConfigEntry];
   edit: [setup: SessionConfigEntry];
   duplicate: [setup: SessionConfigEntry];
   delete: [setup: SessionConfigEntry];
 }>();
 
-/** Whether the running game needs this setup, so it cannot be deleted. */
-function inUse({ id }: SessionConfigEntry): boolean {
-  return props.playing && id !== undefined && (id === props.used || id === props.next);
-}
+/** Whether the running game uses this setup. */
+const isUsed = ({ id }: SessionConfigEntry): boolean => props.playing && id !== undefined && id === props.used;
+/** Whether the running game gets this setup next. */
+const isNext = ({ id }: SessionConfigEntry): boolean => props.playing && id !== undefined && id === props.next;
+/** Whether this setup is the one at the top of the page. */
+const isShown = (setup: SessionConfigEntry): boolean => props.playing ? isUsed(setup) : setup === props.chosen;
+/** Whether the running game can get this setup. One that only watches would take over the player's civilization. */
+const canUse = (setup: SessionConfigEntry): boolean => props.canSwitch && !setup.autoPlay && !isUsed(setup) && !isNext(setup);
 
-/** Setups in the order they were last played or changed. */
-const sorted = computed(() => {
-  /** When a setup was last of interest. */
-  const time = ({ lastPlayed = '', updatedAt }: SessionConfigEntry): string => lastPlayed > updatedAt ? lastPlayed : updatedAt;
-  return [...props.setups].sort((left, right) => time(right).localeCompare(time(left)) || left.name.localeCompare(right.name));
-});
+/** The menu of each setup, by file name. */
+const menus = new Map<string, InstanceType<typeof Menu>>();
+/** Whose menu is open, by file name. */
+const open = reactive(new Set<string>());
 
-/** Say when a setup was last played, with the year only when it is another one. Games from before this was recorded are unknown. */
-function played({ lastPlayed }: SessionConfigEntry): string {
-  if (!lastPlayed) return '';
-  const date = new Date(lastPlayed);
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
-  return `Last played ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year })}`;
+/** What a setup's menu offers. A setup the running game needs cannot be deleted. */
+const menuItems = (setup: SessionConfigEntry) => [
+  { label: 'Duplicate', icon: 'pi pi-copy', command: () => emit('duplicate', setup) },
+  { label: 'Delete', icon: 'pi pi-trash', class: 'setup-delete', disabled: isUsed(setup) || isNext(setup), command: () => emit('delete', setup) },
+];
+
+/** Keep a setup's menu at hand while its row is shown. */
+function holdMenu(setup: SessionConfigEntry, menu: unknown): void {
+  if (menu) menus.set(setup.filename, menu as InstanceType<typeof Menu>);
+  else menus.delete(setup.filename);
 }
 
 // The summaries use the names of the player's game.
@@ -59,37 +76,41 @@ onUnmounted(() => releaseOptions?.());
 </script>
 
 <template>
-  <section class="panel-container h-auto" aria-labelledby="setups-title">
+  <section class="panel-container h-auto setups-panel" aria-labelledby="setups-title">
     <Toolbar>
       <template #start><h3 id="setups-title">Your setups</h3></template>
+      <template #end><Button label="New setup" icon="pi pi-plus" severity="secondary" :disabled="busy" @click="$emit('create')" /></template>
     </Toolbar>
 
     <div v-if="loading && setups.length === 0" class="table-loading"><ProgressSpinner /><span class="ml-2">Loading your setups...</span></div>
     <Message v-else-if="error" severity="error" :closable="false" class="m-3">{{ error }}</Message>
-    <p v-else-if="setups.length === 0" class="setup-empty">No setups yet. Make one to start playing.</p>
     <ul v-else class="setup-list">
-      <li v-for="setup in sorted" :key="setup.filename">
-        <div class="setup-facts">
-          <h4>
-            {{ setup.name }}
-            <Tag v-if="playing && setup.id !== undefined && setup.id === used" severity="success" value="Playing" />
+      <li v-for="setup in setups" :key="setup.filename" :class="{ 'setup-shown': isShown(setup), 'setup-usable': canUse(setup) }">
+        <component
+          :is="playing ? 'div' : 'button'" class="setup-facts" :type="playing ? undefined : 'button'"
+          :aria-pressed="playing ? undefined : isShown(setup)" :disabled="!playing && busy ? true : undefined"
+          @click="!playing && $emit('choose', setup)"
+        >
+          <span class="setup-name">
+            <span>{{ setup.name }}</span>
+            <Tag v-if="isUsed(setup)" :severity="loaded ? 'success' : 'info'" :value="loaded ? 'Playing' : 'Starting'" />
+            <Tag v-if="isNext(setup)" severity="info" value="Next" />
             <Tag v-if="isWatchOnly(setup)" severity="secondary" value="Watch only" />
-          </h4>
-          <p>{{ describePlayers(setup) }}</p>
-          <p class="text-muted">{{ describeGame(setup, gameOptions) }}</p>
-          <p v-if="setup.lastPlayed" class="text-muted text-small">{{ played(setup) }}</p>
-        </div>
+          </span>
+          <span>{{ describePlayers(setup) }}</span>
+          <span class="text-muted text-small">{{ describeGame(setup, gameOptions) }}</span>
+        </component>
         <div class="setup-actions">
-          <template v-if="!playing">
-            <Button
-              :label="isWatchOnly(setup) ? 'Watch a new game' : 'New game'" icon="pi pi-play" severity="secondary" :disabled="busy"
-              :aria-label="`${isWatchOnly(setup) ? 'Watch a new game' : 'New game'} with ${setup.name}`" @click="$emit('play', setup, 'new')"
-            />
-            <Button v-if="!setup.autoPlay" label="Open Civ V" icon="pi pi-external-link" severity="secondary" :disabled="busy" :aria-label="`Open Civ V with ${setup.name}`" @click="$emit('play', setup, 'open')" />
-          </template>
-          <Button icon="pi pi-pencil" severity="secondary" text title="Edit" :aria-label="`Edit ${setup.name}`" @click="$emit('edit', setup)" />
-          <Button icon="pi pi-copy" severity="secondary" text title="Duplicate" :aria-label="`Duplicate ${setup.name}`" @click="$emit('duplicate', setup)" />
-          <Button icon="pi pi-trash" severity="danger" text title="Delete" :disabled="inUse(setup)" :aria-label="`Delete ${setup.name}`" @click="$emit('delete', setup)" />
+          <Button v-if="canUse(setup)" label="Use in this game" severity="secondary" :disabled="busy" :aria-label="`Use in this game: ${setup.name}`" @click="$emit('use', setup)" />
+          <Button icon="pi pi-pencil" severity="secondary" text :disabled="!playing && busy" :aria-label="`Edit ${setup.name}`" @click="$emit('edit', setup)" />
+          <Button
+            icon="pi pi-ellipsis-h" severity="secondary" text :disabled="!playing && busy" :aria-label="`More for ${setup.name}`" aria-haspopup="true"
+            :aria-expanded="open.has(setup.filename)" @click="menus.get(setup.filename)?.toggle($event)"
+          />
+          <Menu
+            :ref="menu => holdMenu(setup, menu)" popup :model="menuItems(setup)" :aria-label="`More for ${setup.name}`"
+            @show="open.add(setup.filename)" @hide="open.delete(setup.filename)"
+          />
         </div>
       </li>
     </ul>

@@ -146,7 +146,10 @@ export interface DiscoveryErrorResponse {
 
 /** Response from the current runtime configuration check. */
 export interface ConfigCheckResponse {
+  /** Whether the player has chosen a Main AI. */
   configured: boolean;
+  /** Why the chosen Main AI cannot work, such as a refused key. Absent when it works or the test cannot tell. */
+  problem?: string;
 }
 
 /** Response after starting or checking the interactive Codex login flow. */

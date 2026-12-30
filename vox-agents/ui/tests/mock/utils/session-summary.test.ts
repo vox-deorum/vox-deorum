@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLlmLeaders, describeGame, describePlayers, isWatchOnly, plainConfig } from '@/utils/session-summary';
+import { countLlmLeaders, describeChoices, describeGame, describePlayers, isWatchOnly, modelName, plainConfig } from '@/utils/session-summary';
 import { mapName } from '@vox/game/game-settings';
 import type { StrategistSessionConfig } from '@/utils/types';
 import { gameOptions } from '../../helpers/game-options.js';
@@ -43,6 +43,15 @@ describe('setup summaries', () => {
     expect(describeGame(setup(false, seats))).toContain('Small');
   });
 
+  it('names only what a setup chose about its game', () => {
+    const game = (options: StrategistSessionConfig['game'], rest: Partial<StrategistSessionConfig> = {}) => describeChoices(setup(false, { 1: 'simple-strategist', 5: 'none-strategist' }, { game: options, ...rest }));
+    expect(game(undefined)).toBe('');
+    // The size Civ V picks for this many players, and the usual speed.
+    expect(game({ mapSize: 'Small', speed: 'Standard' })).toBe('');
+    expect(game({ mapScript: 'Assets/Maps/InlandSea.lua', mapSize: 'Huge', difficulty: 'King', tacticalSearchDifficulty: 'HANDICAP_DEITY', speed: 'Epic' }, { repetition: 3 }))
+      .toBe('Inland Sea, Huge, King, Deity tactics, Epic speed, 3 games');
+  });
+
   it('names the tactics only when they differ from the difficulty', () => {
     const game = (tacticalSearchDifficulty: string, difficulty?: string) => describeGame(setup(false, {}, { game: { difficulty, tacticalSearchDifficulty } }));
     expect(game('HANDICAP_DEITY', 'Prince')).toContain('Prince, Deity tactics');
@@ -61,6 +70,12 @@ describe('setup summaries', () => {
   it('reads a map name from either kind of path', () => {
     expect(mapName('Assets/Maps/Communitu_79a.lua')).toBe('Communitu 79a');
     expect(mapName('Assets\\DLC\\Expansion\\Maps\\Large_Islands.LUA')).toBe('Large Islands');
+  });
+
+  it('names a model through the names the settings give it', () => {
+    const llms = { default: 'mine', mine: 'openai/a', 'openai/a': { provider: 'openai', name: 'model-a' }, loop: 'loop' };
+    expect(['default', 'openai/a', 'openrouter/maker/model-b'].map(name => modelName(name, llms))).toEqual(['model-a', 'model-a', 'maker/model-b']);
+    expect(modelName('loop', llms)).toBe('loop');
   });
 
   it('drops what the list adds to a setup', () => {

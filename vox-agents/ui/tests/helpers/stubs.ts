@@ -2,7 +2,7 @@
 export const ButtonStub = {
   props: ['label', 'icon', 'disabled', 'loading', 'severity'],
   emits: ['click'],
-  template: '<button class="p-btn" :data-icon="icon" :disabled="disabled" @click="$emit(\'click\', $event)">{{ label }}</button>',
+  template: '<button class="p-btn" :data-icon="icon" :disabled="disabled" @click="$emit(\'click\', $event)">{{ label }}<slot /></button>',
 }
 
 /** Shared PrimeVue tag stub. */

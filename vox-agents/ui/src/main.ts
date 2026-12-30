@@ -24,6 +24,7 @@ import './styles/chat.css'
 import './styles/deal.css'
 import './styles/chat-launch.css'
 import './styles/config.css'
+import './styles/play.css'
 import './styles/setups.css'
 import './styles/strategist-turn.css'
 

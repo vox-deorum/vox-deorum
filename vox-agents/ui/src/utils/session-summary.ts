@@ -2,7 +2,7 @@
 
 import { automaticMapSize, majorSeats, type GameOptions } from '@vox/game/game-settings';
 import { mapTitle, optionName, settingKey } from '@/presentation/game-options';
-import type { PlayerConfig, StrategistSessionConfig } from '@/utils/types';
+import type { Model, PlayerConfig, StrategistSessionConfig } from '@/utils/types';
 
 /** Who leads a civilization: the person, an LLM, Vox Populi, or the person setting only its strategy. */
 export type PlayerLead = 'you' | 'direct' | 'llm' | 'vp';
@@ -71,6 +71,37 @@ export function describeGame(config: StrategistSessionConfig, options?: GameOpti
   if (repetition === 'auto') parts.push('repeats');
   else if (typeof repetition === 'number' && repetition > 1) parts.push(plural(repetition, 'game'));
   return parts.join(', ');
+}
+
+/** Names only what a setup chose about its game, leaving out what every game has: "Pangaea, Emperor, Quick speed, 3 games". */
+export function describeChoices(config: StrategistSessionConfig, options?: GameOptions): string {
+  const { game = {}, repetition } = config;
+  const script = game.mapScript || config.mapScript;
+  const size = settingKey('mapSize', game.mapSize ?? '');
+  const difficulty = settingKey('difficulty', game.difficulty ?? '');
+  const tactics = settingKey('difficulty', game.tacticalSearchDifficulty ?? '');
+  const speed = settingKey('speed', game.speed ?? '');
+  return [
+    ...(script ? [mapTitle(options, script)] : []),
+    ...(size && size !== automaticMapSize(majorSeats(config)) ? [optionName(options?.sizes, size)] : []),
+    ...(difficulty ? [optionName(options?.difficulties, difficulty)] : []),
+    ...(tactics && tactics !== difficulty ? [`${optionName(options?.difficulties, tactics)} tactics`] : []),
+    ...(speed && speed !== 'GAMESPEED_STANDARD' ? [`${optionName(options?.speeds, speed)} speed`] : []),
+    ...(repetition === 'auto' ? ['Repeats'] : typeof repetition === 'number' && repetition > 1 ? [plural(repetition, 'game')] : []),
+  ].join(', ');
+}
+
+/** Names a model by its ID or by its name in the settings: "openai/gpt-5.6" is "gpt-5.6". */
+export function modelName(reference: string, llms: Record<string, Model | string>): string {
+  let current = reference;
+  // The settings can chain names. A chain that never ends is an error the start reports.
+  for (let step = 0; step < 10; step++) {
+    const definition = llms[current];
+    if (definition === undefined) break;
+    if (typeof definition !== 'string') return definition.name;
+    current = definition;
+  }
+  return current.slice(current.indexOf('/') + 1);
 }
 
 /** Drops what the setups list adds to a setup, so it is not saved or started as part of one. */

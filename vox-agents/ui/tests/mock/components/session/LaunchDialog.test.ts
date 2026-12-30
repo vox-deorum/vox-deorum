@@ -42,7 +42,7 @@ describe('LaunchDialog', () => {
 
     expect(heading(wrapper)).not.toBe(welcome);
     expect(document.activeElement).toBe(wrapper.get('#launch-heading').element);
-    const ways = ['All options', 'Open Civ V', 'New game'];
+    const ways = ['All options', 'Open Civ V', 'Quick start'];
     expect(ways.map(way => disabled(wrapper, way))).toEqual([true, true, true]);
 
     await wrapper.get('input[value="llm"]').setValue(true);
@@ -67,7 +67,7 @@ describe('LaunchDialog', () => {
   it('only saves while a game runs', async () => {
     const wrapper = open('choice', 'vp');
     await wrapper.setProps({ playing: true });
-    expect([button(wrapper, 'New game'), button(wrapper, 'Open Civ V')]).toEqual([undefined, undefined]);
+    expect([button(wrapper, 'Quick start'), button(wrapper, 'Open Civ V')]).toEqual([undefined, undefined]);
     await button(wrapper, 'Save')!.trigger('click');
     expect(wrapper.emitted('choose')).toEqual([['vp', 'save']]);
     wrapper.unmount();
@@ -76,7 +76,7 @@ describe('LaunchDialog', () => {
   it('takes no second choice while one is being carried out', async () => {
     const wrapper = open('choice', 'llm');
     await wrapper.setProps({ busy: 'open' });
-    expect(['All options', 'Open Civ V', 'New game'].map(way => disabled(wrapper, way))).toEqual([true, true, true]);
+    expect(['All options', 'Open Civ V', 'Quick start'].map(way => disabled(wrapper, way))).toEqual([true, true, true]);
     wrapper.unmount();
   });
 

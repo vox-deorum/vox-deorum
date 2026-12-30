@@ -40,21 +40,21 @@ The portal opens with a short overview, then asks how you would like to play:
 
 With LLM leaders, also choose how many there are. If you ask for more than the game has rivals, the extra ones are left out. Then choose how to play:
 
-- **New game** starts a game right away.
+- **Quick start** starts a game right away.
 - **Open Civ V** opens the game with the mods enabled, so you can choose the map and rules there or load a save.
 - **All options** lets you choose the players, map and rules in the portal first.
 
-Your answers are saved as a [setup](playing.md#saved-setups) you can play again. Civilization V takes a few minutes to open, and the portal tells you what comes next.
+Your answers are saved as a [setup](playing.md#saved-setups) you can play again. The top of the **Play** page says when it is waiting for Civilization V, and when you need to load or set up a game there.
 
-If your choice needs a model and none is connected, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can save directly from the model list. **Customize models** is optional. The question returns each time you start Vox Deorum, with your last choice selected.
+If your choice needs a model and none is connected, or the connected one can't be used, for example because its key has expired, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can save directly from the model list. **Customize models** is optional. The question returns each time you start Vox Deorum, with your last choice selected.
 
-Right after installing, Vox Deorum needs a moment to read your game's maps and civilizations. The setup editor fills in its lists when that is done. If it asks you to open Civ V instead, choose **Open Civ V** on a setup once, wait for the game's menu, and return to the editor.
+Right after installing, Vox Deorum needs a moment to read your game's maps and civilizations. The setup editor fills in its lists when that is done. If it asks you to open Civ V instead, choose **Open Civ V** on the **Play** page once, wait for the game's menu, and return to the editor.
 
 ## Return to the portal
 
 Choose **VOX DEORUM** in the game's **Esc** menu to open the portal in your browser, for example to change a setup or read the logs. If Vox Deorum opened Civilization V, the main menu has the row too.
 
-The row shows while Vox Deorum is connected to Civilization V. If it is missing after you restarted Vox Deorum, load your game or choose **Start** on the **Play** page to connect again.
+The row shows while Vox Deorum is connected to Civilization V. If it is missing after you restarted Vox Deorum, load your game or choose **Open Civ V** on the **Play** page to connect again.
 
 ## Game options
 

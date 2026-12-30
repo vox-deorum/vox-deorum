@@ -1,4 +1,4 @@
-/* Playing: the running game, the New setup dialog, the wait for Civ V, the setups list and the setup editor. */
+/* Playing: the New setup dialog, the question about an open Civ V, the setups list and the setup editor. */
 
 /* Form parts shared by the New setup dialog and the editor */
 .setup-fields,
@@ -126,161 +126,6 @@
   text-align: center;
 }
 
-/* The running game */
-.session-panel {
-  gap: 0.875rem;
-  height: auto;
-  padding: 1.125rem 1.25rem;
-}
-
-.session-head,
-.session-actions,
-.session-pending {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem 0.75rem;
-}
-
-.session-head h3 {
-  margin: 0;
-  font-size: 1.75rem;
-  overflow-wrap: anywhere;
-}
-
-.session-time {
-  margin-left: auto;
-  color: var(--p-text-muted-color);
-}
-
-.session-panel :is(.session-hint, .p-message) {
-  margin: 0;
-}
-
-.session-leaders {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.session-leaders li {
-  display: flex;
-  align-items: baseline;
-  gap: 0.625rem;
-  overflow-wrap: anywhere;
-}
-
-.session-leaders .pi {
-  color: var(--p-primary-color);
-}
-
-/* A change that waits to be applied */
-.session-pending {
-  justify-content: space-between;
-  padding: 0.625rem var(--vd-pad);
-  border: 1px solid color-mix(in srgb, var(--p-primary-color) 55%, transparent);
-  border-radius: var(--p-content-border-radius);
-  background: color-mix(in srgb, var(--p-primary-color) 11%, transparent);
-}
-
-.session-actions {
-  gap: 0.5rem;
-}
-
-.session-gap {
-  flex: 1;
-}
-
-.session-details .panel-facts {
-  margin: 0;
-  padding: 0;
-}
-
-.session-details dd {
-  margin: 0;
-}
-
-/* The setups this game can switch to */
-.session-setups {
-  width: min(24rem, calc(100vw - 2rem));
-  max-height: 20rem;
-  overflow-y: auto;
-}
-
-.session-setups a {
-  align-items: baseline;
-}
-
-.session-setups a:not([aria-current]) > .pi {
-  visibility: hidden;
-}
-
-.session-setups a > span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* What comes next while Civ V starts */
-.opening-dialog {
-  width: min(34rem, calc(100vw - 2rem));
-}
-
-.opening-dialog h2 {
-  margin: 0;
-  font-size: 1.75rem;
-}
-
-/* Focus starts on the title only so it is read out, so it needs no ring. */
-.opening-dialog h2:focus-visible {
-  outline: none;
-}
-
-.opening-dialog p {
-  margin: 0;
-}
-
-.opening-steps {
-  display: grid;
-  gap: 1.25rem;
-  margin: 0;
-  padding: 0.25rem 0;
-  counter-reset: step;
-  list-style: none;
-}
-
-.opening-steps li {
-  display: flex;
-  gap: 1rem;
-  counter-increment: step;
-}
-
-.opening-steps li::before {
-  content: counter(step);
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--p-primary-color);
-  border-radius: 50%;
-  color: var(--p-primary-color);
-  font-weight: 700;
-}
-
-.opening-steps h3 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.opening-steps p {
-  color: var(--p-text-muted-color);
-  overflow-wrap: anywhere;
-}
-
 /* The question about a Civ V that is already open */
 .open-game-dialog {
   width: min(34rem, calc(100vw - 2rem));
@@ -322,49 +167,87 @@
 }
 
 /* Setups list */
+.setups-panel::before {
+  bottom: auto;
+  height: 13px;
+  background:
+    var(--tick) 0 0 / 13px 1px, var(--tick) 0 0 / 1px 13px,
+    var(--tick) 100% 0 / 13px 1px, var(--tick) 100% 0 / 1px 13px;
+}
+
 .setup-list {
   margin: 0;
-  padding: 0 var(--vd-pad);
+  padding: 0;
   list-style: none;
 }
 
 .setup-list > li {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.875rem 0;
+  gap: var(--vd-gap);
+  padding-right: var(--vd-pad);
   border-top: 1px solid var(--p-content-border-color);
 }
 
-.setup-list :is(h4, p) {
-  margin: 0;
+.setup-list > li:has(button.setup-facts:enabled:hover) {
+  background: var(--p-content-hover-background);
 }
 
-.setup-list h4 {
+/* The setup at the top of the page */
+.setup-list > .setup-shown {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--p-primary-color) 18%, transparent), transparent 70%);
+  box-shadow: inset 2px 0 var(--p-primary-color);
+}
+
+/* The name beside who plays and the game */
+.setup-facts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  gap: 0 1.5rem;
+  min-width: 0;
+  padding: 0.6875rem var(--vd-pad);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.setup-facts {
+  cursor: pointer;
+}
+
+button.setup-facts:disabled {
+  cursor: default;
+}
+
+.setup-facts:focus-visible {
+  outline-offset: -3px;
+}
+
+.setup-name {
   display: flex;
   flex-wrap: wrap;
+  grid-row: 1 / 3;
   align-items: center;
-  gap: 0.25rem 0.625rem;
-  font: 700 1.125rem/1.4 var(--vd-font-body);
+  align-self: center;
+  gap: 0.125rem 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
 
-.setup-facts {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.setup-shown .setup-name > span:first-child {
+  color: var(--vd-panel-title);
 }
 
 .setup-actions {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.25rem;
 }
 
-.setup-empty {
-  margin: 0;
-  padding: 2rem var(--vd-pad);
-  color: var(--p-text-muted-color);
-  text-align: center;
+.p-menu .setup-delete :is(.p-menu-item-label, .p-menu-item-icon) {
+  color: var(--vd-danger);
 }
 
 /* Setup editor */
@@ -586,26 +469,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .setup-list > li {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.625rem;
-  }
-
-  .setup-actions {
-    flex-wrap: wrap;
-  }
-
-  .setup-actions .p-button:not(.p-button-icon-only) {
-    flex: 1 1 45%;
-  }
-
-  .session-time,
-  .session-gap {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
-
   .setup-player > .setup-player-note {
     grid-column: 2 / -1;
   }
@@ -621,10 +484,36 @@
   }
 }
 
-/* The notice while a game has no session yet */
-.starting-game .p-message-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
+@media (max-width: 1100px) {
+  .setup-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setup-name {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .setup-list > li {
+    align-items: flex-start;
+  }
+
+  .setup-actions {
+    padding-top: 0.625rem;
+  }
+
+  /* The row's own button goes under the setup. */
+  .setup-list > .setup-usable {
+    flex-wrap: wrap;
+  }
+
+  .setup-usable .setup-facts {
+    flex-basis: 70%;
+    padding-bottom: 0;
+  }
+
+  .setup-usable .setup-actions {
+    padding: 0.5rem 0 0.75rem var(--vd-pad);
+  }
 }

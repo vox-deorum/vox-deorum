@@ -4,12 +4,14 @@ In a Vox Deorum game, a language model acts as the **strategist** for each civil
 
 ## Saved setups
 
-The **Play** page lists your setups. Each one holds the players and the rules of a game. You can edit, duplicate or delete it, and there are two ways to play it:
+The **Play** page lists your setups. Each one holds the players and the rules of a game. The pencil edits a setup, and **…** next to it duplicates or deletes it.
 
-- **New game** starts a game right away with the setup's map and rules. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game.
+The setup you last played or changed is at the top of the page. Click another one in the list to bring it there. There are two ways to play it:
+
+- **Quick start** starts a game right away with the setup's map and rules. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game.
 - **Open Civ V** opens the game's menu, where you start or load a game yourself. A new game gets the setup's leaders and Tactical Difficulty, and you choose the map and other rules there. It is offered only when you play a civilization yourself.
 
-When you only watch, **New game** is called **Watch a new game**.
+When you only watch, **Quick start** is called **Watch a new game**.
 
 To make a setup, choose **New setup**, answer the questions, and choose how to play. Your answers are saved as a setup, such as "3 LLM leaders", and the same answers use that setup again. **All options** opens the setup editor.
 
@@ -28,19 +30,19 @@ The civilizations, maps and rules come from your own game, including what your m
 
 ## Continuing a saved game
 
-Choose **Open Civ V** on a setup, then load your save in Civilization V. Each game remembers its setup:
+Bring a setup to the top of the **Play** page and choose **Open Civ V**, then load your save in Civilization V. Each game remembers its setup:
 
 - **A game played with a setup** gets that setup as it is now, whichever one you opened Civilization V with. If you changed the setup since, the game changes too.
 - **A game without a setup**, such as an earlier Vox Populi game or one whose setup you deleted, gets the setup you opened Civilization V with, and keeps it. For example, open Civilization V with "3 LLM leaders" and load your own save from turn 120: its first three computer players use an LLM from that turn on.
 
 Games last played before setups had this memory count as games without a setup.
 
-While you play, the **Play** page shows the setup your game uses:
+While you play, the top of the **Play** page shows the setup your game uses. In the list below it:
 
-- **Edit** changes the setup, for every game that uses it.
-- **Switch** gives only this game another setup.
+- The pencil changes the setup, for every game that uses it.
+- **Use in this game** on another setup gives it to this game only. **Undo** at the top takes that back.
 
-Choose **Apply now** to use the change at once. Civilization V stays open, and new games you start there use this setup too. Otherwise the change applies the next time you open Civilization V from Vox Deorum and load the game. During a run of several games, you can only do the latter. Rules that are fixed when a game starts, such as its map and difficulty, stay as they are.
+Choose **Apply now** at the top to use the change at once. Civilization V stays open, and new games you start there use this setup too. Otherwise the change applies the next time you open Civilization V from Vox Deorum and load the game. During a run of several games, you can only do the latter. Rules that are fixed when a game starts, such as its map and difficulty, stay as they are.
 
 If Civilization V is already open, Vox Deorum connects to it. If you opened it yourself, for example from Steam, the mods may be off, so Vox Deorum asks first:
 

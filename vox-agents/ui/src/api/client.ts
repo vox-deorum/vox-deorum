@@ -525,10 +525,10 @@ class ApiClient {
     return this.fetchJson<CodexStatusResponse>('/api/config/codex/status');
   }
 
-  /** Check whether the installation has a usable onboarding configuration. */
+  /** Check whether the Main AI can work. It fails when the server, which waits five seconds at most, does not answer. */
   async checkSetupStatus(): Promise<ConfigCheckResponse> {
     return this.fetchJson<ConfigCheckResponse>(
-      '/api/config/check'
+      '/api/config/check', { signal: AbortSignal.timeout(8_000) }
     );
   }
 

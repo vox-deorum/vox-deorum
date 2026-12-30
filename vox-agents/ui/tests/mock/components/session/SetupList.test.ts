@@ -9,71 +9,116 @@ const { api } = vi.hoisted(() => ({ api: { getGameOptions: vi.fn(async (): Promi
 vi.mock('@/api/client', () => ({ api }));
 
 /** Build a saved setup. */
-function entry(name: string, updatedAt: string, lastPlayed?: string): SessionConfigEntry {
+function entry(name: string, extra: Partial<SessionConfigEntry> = {}): SessionConfigEntry {
   return {
-    name, filename: `${name}.json`, updatedAt, type: 'strategist', autoPlay: false,
-    llmPlayers: { 1: { strategist: 'simple-strategist' } }, ...(lastPlayed ? { lastPlayed } : {}),
+    id: `${name}-id`, name, filename: `${name}.json`, updatedAt: '2026-05-02T00:00:00Z', type: 'strategist', autoPlay: false,
+    llmPlayers: { 1: { strategist: 'simple-strategist' } }, ...extra,
   };
 }
 
+/** The menu of a setup, which shows its entries as buttons once it is opened. */
+const MenuStub = {
+  props: ['model'], emits: ['show', 'hide'],
+  data: () => ({ shown: false }),
+  methods: {
+    /** Open or close the menu, as its button does. */
+    toggle(this: { shown: boolean; $emit: (event: string) => void }) { this.shown = !this.shown; this.$emit(this.shown ? 'show' : 'hide'); },
+  },
+  template: '<div v-if="shown" class="menu"><button v-for="item in model" :key="item.label" :disabled="item.disabled" @click="item.command()">{{ item.label }}</button></div>',
+};
+
 /** Mount the list. */
-function mountList(setups: SessionConfigEntry[], props: { busy?: boolean; playing?: boolean; used?: string; next?: string; error?: string } = {}) {
-  return mount(SetupList, {
-    props: { setups, loading: false, error: null, busy: false, playing: false, ...props },
-    global: { stubs: { Toolbar: ToolbarStub, Button: ButtonStub, Tag: TagStub, Message: { template: '<div role="alert"><slot /></div>' }, ProgressSpinner: true } },
+function mountList(setups: SessionConfigEntry[], props: Partial<InstanceType<typeof SetupList>['$props']> = {}) {
+  const wrapper = mount(SetupList, {
+    props: { setups, loading: false, error: null, busy: false, playing: false, loaded: false, canSwitch: false, ...props },
+    global: { stubs: { Toolbar: ToolbarStub, Button: ButtonStub, Tag: TagStub, Menu: MenuStub, Message: { template: '<div role="alert"><slot /></div>' }, ProgressSpinner: true } },
   });
+  const row = (name: string) => wrapper.findAll('li').find(item => item.get('.setup-name').text().startsWith(name))!;
+  const more = (name: string) => row(name).get('[aria-haspopup]');
+  return {
+    wrapper, row,
+    tags: (name: string) => row(name).findAll('.p-tag').map(tag => tag.text()),
+    more,
+    menuItem: async (name: string, label: string) => {
+      if (!row(name).find('.menu').exists()) await more(name).trigger('click');
+      return row(name).findAll('.menu button').find(item => item.text() === label)!;
+    },
+    use: (name: string) => row(name).find('[aria-label^="Use in this game"]'),
+  };
 }
 
 describe('SetupList', () => {
-  it('lists the setups by when they were last played or changed', () => {
-    const wrapper = mountList([
-      entry('changed', '2026-05-02T00:00:00Z'),
-      entry('older', '2026-05-01T00:00:00Z', '2026-04-01T00:00:00Z'),
-      entry('played', '2026-01-01T00:00:00Z', '2026-05-03T00:00:00Z'),
-    ]);
-    expect(wrapper.findAll('h4').map(name => name.text())).toEqual(['played', 'changed', 'older']);
+  it('brings the setup the player clicks to the top, and marks the one that is there', async () => {
+    const setups = [entry('one'), entry('two')];
+    const { wrapper, row } = mountList(setups, { chosen: setups[0] });
+    const pressed = () => ['one', 'two'].map(name => row(name).get('.setup-facts').attributes('aria-pressed'));
+    expect(pressed()).toEqual(['true', 'false']);
+    await row('two').get('.setup-facts').trigger('click');
+    expect(wrapper.emitted('choose')).toEqual([[setups[1]]]);
+    await wrapper.setProps({ chosen: setups[1] });
+    expect(pressed()).toEqual(['false', 'true']);
   });
 
   it('acts on the setup whose button was used', async () => {
-    const setups = [entry('one', '2026-05-02T00:00:00Z'), entry('two', '2026-05-01T00:00:00Z')];
-    const wrapper = mountList(setups);
-    for (const action of ['New game with', 'Open Civ V with', 'Edit', 'Duplicate', 'Delete']) await wrapper.get(`[aria-label="${action} two"]`).trigger('click');
-    expect(wrapper.emitted('play')).toEqual([[setups[1], 'new'], [setups[1], 'open']]);
+    const setups = [entry('one'), entry('two')];
+    const { wrapper, menuItem } = mountList(setups);
+    await wrapper.get('[aria-label="Edit two"]').trigger('click');
+    await (await menuItem('two', 'Duplicate')).trigger('click');
+    await (await menuItem('two', 'Delete')).trigger('click');
     for (const event of ['edit', 'duplicate', 'delete']) expect(wrapper.emitted(event)).toEqual([[setups[1]]]);
   });
 
-  it('opens Civ V only with a setup the player plays in, and marks one that is only watched', () => {
-    const wrapper = mountList([{ ...entry('stream', '2026-05-02T00:00:00Z'), autoPlay: true }, entry('mine', '2026-05-01T00:00:00Z')]);
-    const [stream, mine] = wrapper.findAll('li');
-    expect([stream!.find('.p-tag').exists(), mine!.find('.p-tag').exists()]).toEqual([true, false]);
-    expect([stream!.html().includes('Open Civ V'), mine!.html().includes('Open Civ V')]).toEqual([false, true]);
+  it('says whether the menu of a setup is open', async () => {
+    const { more } = mountList([entry('one'), entry('two')]);
+    const open = () => ['one', 'two'].map(name => more(name).attributes('aria-expanded'));
+    await more('two').trigger('click');
+    expect(open()).toEqual(['false', 'true']);
+    await more('two').trigger('click');
+    expect(open()).toEqual(['false', 'false']);
   });
 
-  it('starts no second game but still lets the player change setups', async () => {
-    const setups = ['one', 'two', 'three'].map(name => ({ ...entry(name, '2026-05-02T00:00:00Z'), id: `${name}-id` }));
-    const wrapper = mountList(setups, { busy: true });
-    const starts = () => wrapper.findAll('[aria-label*=" with "]');
-    expect(starts().every(button => button.attributes('disabled') !== undefined)).toBe(true);
-    await wrapper.setProps({ busy: false, playing: true, used: 'one-id', next: 'two-id' });
-    expect(starts()).toEqual([]);
-    expect(wrapper.findAll('.p-tag').map(tag => tag.text())).toEqual(['Playing']);
-    const disabled = (label: string) => wrapper.get(`[aria-label="${label}"]`).attributes('disabled') !== undefined;
-    expect([disabled('Edit one'), disabled('Delete one'), disabled('Delete two'), disabled('Delete three')]).toEqual([false, true, true, false]);
+  it('changes no setup while a start is on its way', async () => {
+    const { wrapper } = mountList([entry('one')], { busy: true });
+    expect(wrapper.findAll('button').every(button => button.attributes('disabled') !== undefined)).toBe(true);
+  });
+
+  it('marks a setup that is only watched', () => {
+    const { tags } = mountList([entry('stream', { autoPlay: true }), entry('mine')]);
+    expect([tags('stream').length, tags('mine').length]).toEqual([1, 0]);
+  });
+
+  it('gives the running game another setup, and keeps the ones it needs', async () => {
+    const setups = [entry('one'), entry('two'), entry('three'), entry('stream', { autoPlay: true })];
+    const { wrapper, row, tags, menuItem, use } = mountList(setups, { playing: true, loaded: true, canSwitch: true, used: 'one-id', next: 'two-id' });
+    expect([tags('one'), tags('two'), tags('three')]).toEqual([['Playing'], ['Next'], []]);
+    // One that only watches would take over the player's civilization.
+    expect(['one', 'two', 'three', 'stream'].map(name => use(name).exists())).toEqual([false, false, true, false]);
+    const kept = [];
+    for (const name of ['one', 'two', 'three']) kept.push((await menuItem(name, 'Delete')).attributes('disabled') !== undefined);
+    expect(kept).toEqual([true, true, false]);
+    await use('three').trigger('click');
+    expect(wrapper.emitted('use')).toEqual([[setups[2]]]);
+    // The top belongs to the game now.
+    await row('three').get('.setup-facts').trigger('click');
+    expect(wrapper.emitted('choose')).toBeUndefined();
+  });
+
+  it('offers no other setup before the game is loaded', () => {
+    const { tags, use } = mountList([entry('one'), entry('two')], { playing: true, used: 'one-id' });
+    expect(tags('one')).toEqual(['Starting']);
+    expect(use('two').exists()).toBe(false);
   });
 
   it('names a setup\'s map as the player\'s game does once that is known', async () => {
     api.getGameOptions.mockResolvedValueOnce({ state: 'ready', options: gameOptions() });
-    const wrapper = mountList([{ ...entry('one', '2026-05-02T00:00:00Z'), game: { mapScript: 'Assets\\Maps\\Lakes.lua' } }]);
+    const { wrapper } = mountList([entry('one', { game: { mapScript: 'Assets\\Maps\\Lakes.lua' } })]);
     expect(wrapper.text()).toContain('Lakes');
     await flushPromises();
     expect(wrapper.text()).toContain('Great Lakes');
     wrapper.unmount();
   });
 
-  it('shows a failed load instead of saying there are no setups', () => {
-    const empty = mountList([]).text();
-    const failed = mountList([], { error: 'disk unreadable' });
-    expect(failed.get('[role="alert"]').text()).toContain('disk unreadable');
-    expect(failed.text()).not.toContain(empty.replace('Your setups', '').trim());
+  it('shows why the setups could not be loaded', () => {
+    expect(mountList([], { error: 'disk unreadable' }).wrapper.get('[role="alert"]').text()).toContain('disk unreadable');
   });
 });
