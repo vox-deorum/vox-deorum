@@ -213,9 +213,9 @@
         "stance": "local",
         "genre": "report",
         "when": "!returned && other === null",
-        "headline": "{{cityState}} Abandons the Alliance",
+        "headline": "{{cityState}} leaves the {{terms.civilizationAdjective}} alliance",
         "body": [
-          "We are informed that {{cityState}} cast aside its ties to {{terms.civilization}} on {{observedTurn}}, so soon after pledging them, proving once more that the loyalties of city-states are as fragile as fine porcelain. While the {{terms.civic.leaderTitle}} may view this as a minor shift in the balance of power, the residents of this district find it an insult that their hard-earned taxes are spent on such fleeting friendships."
+          "We are informed that {{cityState}} left its alliance with {{terms.civilization}} on {{observedTurn}}, having only lately entered into it. It has taken no new ally. In this town, where the banners to welcome its envoys were paid for by subscription, the committee wishes to know whether the cloth may be returned."
         ]
       },
       {

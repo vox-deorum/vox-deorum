@@ -775,10 +775,10 @@
           "stance": "industrialist",
           "genre": "analysis",
           "when": "merge.values.allPlundered && revised && otherMarket !== null && currentRoutes > 0 && currentRoutes * totalRoutes < routes * currentTotal",
-          "headline": "Pivot to {{partner}} Following Market Collapse",
-          "subheadline": "Plundering of {{merge.values.lostPartner}} routes forces economic consolidation",
+          "headline": "Our merchants split their trade between {{partner}} and {{otherMarket}}",
+          "subheadline": "All routes to {{merge.values.lostPartner}} were plundered",
           "body": [
-            "The plunder of {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}} has left a vacuum that {{partner}} was quick to fill."
+            "Raiders plundered all {{merge.values.lostRoutes}} of our routes to {{merge.values.lostPartner}}, and on {{observedTurn}} {{partner}} became our main market, with {{routes}} of our {{totalRoutes}} routes. That hold is already loosening. The latest count gives {{partner}} {{currentRoutes}} of {{currentTotal}}, and the rest go to {{otherMarket}}. Having lost one customer to raiders, our mill owners now keep two sets of crates by the door."
           ]
         },
         {
@@ -787,9 +787,9 @@
           "stance": "rationalist",
           "genre": "analysis",
           "when": "previousRoutes === routes && currentRoutes === routes",
-          "headline": "{{partner}} gains a majority without gaining a route",
+          "headline": "{{partner}} owes its rise to the raiders",
           "body": [
-            "Our merchants ran {{routes}} routes to {{partner}} before we lost all {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}}. They ran {{routes}} there afterward, and this was enough to give {{partner}} {{routePercentage}} of our outgoing routes. A curious way to become our chief customer."
+            "On {{observedTurn}}, {{partner}} became our chief customer, with {{routePercentage}} of our outgoing routes. We ran {{routes}} routes there before we lost all {{merge.values.lostRoutes}} of our routes to {{merge.values.lostPartner}}, and we run {{routes}} there still. The merchants of {{partner}} have sent us a handsome letter of thanks. It might more properly be addressed to the raiders."
           ]
         }
       ]
@@ -877,9 +877,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "previousRoutes === routes && !revised",
-        "headline": "{{partner}} takes a larger share of a smaller trade",
+        "headline": "{{partner}} leads our trade by standing still",
         "body": [
-          "Readers have asked what new business our merchants have found in {{partner}}, which now accounts for {{routePercentage}} of our outgoing trade routes. We counted {{routes}} routes there before and count {{routes}} today. To explain the increase, one must look for the customers we have lost elsewhere."
+          "{{partner}} now receives {{routePercentage}} of our outgoing trade routes, and a hasty reader might suppose that business there was booming. We sent {{routes}} routes to {{partner}} before, and we send {{routes}} now. It is the rest of the list that has shrunk, from {{previousTotalRoutes}} routes in all to {{totalRoutes}}. Congratulations to our merchants may wait until someone accounts for the difference."
         ],
         "weight": { "base": 3 }
       },
@@ -889,9 +889,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "revised && currentTotal > 0",
-        "headline": "The Ascendance of {{partner}} in Our Foreign Trade",
+        "headline": "Our trade with {{partner}} shifts again",
         "body": [
-          "We are informed that {{partner}} first established a predominant position in our commerce on {{observedTurn}}, when they held {{routes}} of our {{totalRoutes}} outgoing routes."
+          "We are informed that {{partner}} gained the greater part of our outgoing trade on {{observedTurn}}, with {{routes}} of our {{totalRoutes}} routes. The latest returns give it {{currentRoutes}} of {{currentTotal}}. The {{terms.civic.government}}'s engraver, who had just finished the first set of figures, begs our merchants to keep still until the plates are dry."
         ]
       },
       {

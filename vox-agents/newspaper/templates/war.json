@@ -121,9 +121,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "A Feast for the Bold!",
+        "headline": "{{target}} has its hands full. Strike now!",
         "body": [
-          "{{target}} is drowning in a war against {{opponents}}! While they bleed each other dry, we have the perfect opening. {{terms.civic.leaderAddress}}, do not let this chaos go to waste! We must seize strategic territory while the world's eyes are on {{target}}!"
+          "{{target}} is fighting {{opponents}} all at once! How many walls can one army guard? Every regiment it sends to one gate is missing from another. {{terms.civic.leaderAddress}}, find the thinnest wall and put our regiments in front of it before {{target}} makes peace with anyone!"
         ]
       }
     ]
@@ -245,9 +245,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "headline": "{{first}} and {{second}} are still burying their sons!",
         "body": [
-          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+          "{{warTurns}} of war between {{first}} and {{second}}! Who remembers how it began? Ask the generals, and each will tell you a different insult. Ask the widows, and they will tell you what it cost. People of {{first}}, people of {{second}}, keep your sons at home until someone can say what they are dying for!"
         ]
       },
       {
@@ -361,11 +361,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "An Account of the Struggle between {{leader}} and {{trailing}}",
+        "headline": "{{leader}} advances against {{trailing}}",
         "body": [
-          "Current Score: {{score}} favoring {{leader}}",
-          "Prior Standing: {{previousScore}}",
-          "The records indicate that {{trailing}} now faces a deficit of such magnitude that the prospects of a reversal seem remote."
+          "War Score in Favor of {{leader}}: {{score}}",
+          "The Same at Our Last Count: {{previousScore}}",
+          "{{leader}} stands further ahead than when we last reported, and gentlemen who wagered on {{trailing}} are asking for more time."
         ]
       },
       {
@@ -1260,9 +1260,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "wearinessPercent > 0 && wearinessPercent < 50 && score !== null && Math.abs(score) < 25",
-        "headline": "How long can {{opponent}} keep it up?",
+        "headline": "After {{turns}}, how weary is {{opponent}}?",
         "body": [
-          "After {{turns}} of fighting, neither side has a clear advantage. A merchant just back from {{opponent}} was asked how many regiments he saw on the road. With war weariness here at {{wearinessPercent}}, we should like to know whether the people still came out to cheer them."
+          "The war with {{opponent}} has lasted {{turns}}, and neither side can show a clear advantage. Our own war weariness we can state with some confidence: it stands at {{wearinessPercent}}. Theirs must be inferred. A traveler lately returned from {{opponent}} reports that bells are rung there for victories as often as here, though nobody he met could name one."
         ],
         "weight": { "base": 3 }
       }
@@ -1656,9 +1656,9 @@
           "stance": "rationalist",
           "genre": "analysis",
           "when": "!!merge.values.allies",
-          "headline": "Who else has a hand in our {{count}} wars?",
+          "headline": "Who else will march in our {{count}} wars?",
           "body": [
-            "The declarations from {{merge.values.attackers}} leave us at war with {{enemies}}. To the {{terms.civic.government}}, that makes {{count}} fronts. To a town on the border, a neighbor's treaty may matter more than a distant enemy's declaration.{{merge.values.allies}}"
+            "Fresh declarations from {{merge.values.attackers}} leave us at war with {{enemies}}. A prudent reader will set the proclamations aside and count the neighbors who are bound to take part.{{merge.values.allies}} We advise every border town to learn those flags by heart, for one of them may be the first to come up the road."
           ]
         },
         {
@@ -1950,9 +1950,10 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "wearinessPercent >= 50",
-        "headline": "The Price of Persistence",
+        "headline": "Winning Is the Time to Talk",
+        "subheadline": "War weariness reaches {{wearinessPercent}} as we gain on {{opponent}}",
         "body": [
-          "{{terms.civilization}} holds a decisive war score of {{score}}, yet domestic weariness has climbed to {{wearinessPercent}}. Both our soldiers and those of {{opponent}} have endured enough hardship in these trenches to know the futility of further bloodletting. Every day the conflict continues, we risk alienating the very neighbors we hope to trade with once the guns fall silent."
+          "Our war score against {{opponent}} stands at {{score}}, and war weariness at home stands at {{wearinessPercent}}. The first figure lets {{terms.civilization}} offer good terms. The second tells us how long the offer can wait. Families in {{opponent}} are tired too, and a fair peace would find them ready to listen. Our envoys should carry the first draft while the generals can still vouch for it."
         ],
         "weight": { "base": 4 }
       },
@@ -2201,10 +2202,10 @@
           "stance": "conciliatory",
           "genre": "analysis",
           "when": "merge.values.distinctAttackers >= 3 && !!merge.values.allies",
-          "headline": "The Collapse of Diplomacy",
-          "subheadline": "{{terms.civilization}} faces {{merge.values.distinctAttackers|power|powers}} in sudden conflict",
+          "headline": "One Day, {{merge.values.distinctAttackers|Quarrel|Quarrels}}",
+          "subheadline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
           "body": [
-            "The simultaneous declarations of war by {{merge.values.attackers}} on {{observedTurn}} mark a violent shift in the international order. {{merge.values.allies}} It is a tragedy of missed communications and mutual fear that has led so many to take up the sword."
+            "On {{observedTurn}}, {{terms.civilization}} received declarations of war from {{merge.values.attackers}}.{{merge.values.allies}} Powers that seldom agree on anything have agreed on us. Yet each must have its own grievance, and grievances can be answered one at a time. The {{terms.civic.government}} should write to all {{merge.values.distinctAttackers}} at once and see who replies first."
           ]
         },
         {

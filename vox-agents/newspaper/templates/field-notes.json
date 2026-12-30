@@ -443,9 +443,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "discovery",
-        "headline": "Our explorers find {{discovery}}",
+        "headline": "Hear it! Our explorers have found {{discovery}}",
         "body": [
-          "Listen well, {{terms.civic.people}}! Our explorers reached the old ruins on {{observedTurn}} and found {{discovery}}! There among the stones! Among the stones! No one knows who first raised those walls. If your grandmother has a tale of the place, bring her to the square tonight!"
+          "Gather round, {{terms.civic.people}}! Our explorers came upon old ruins on {{observedTurn}} and found {{discovery}}! Old ruins, and {{discovery}}! Their guide will be at the well until sundown. Ask him what you like, but bring your own stool!"
         ]
       },
       {
@@ -454,11 +454,11 @@
         "stance": "local",
         "genre": "letter",
         "when": "discovery",
-        "headline": "Wisdom in the Capital",
+        "headline": "On ruins nearer home",
         "body": [
-          "Madam, it is said that {{discovery}} has been recovered from the dust of ages, yet I fear the knowledge shall linger in the libraries of {{terms.capital}}. We in {{city}} wonder when such newfound wisdom shall translate into tangible prosperity for the honest tradesmen of our own streets."
+          "Madam, I read that our explorers entered some ancient ruins on {{observedTurn}} and came out with {{discovery}}. Our own street has possessed a ruin these many years. It is called the footbridge. If the same party could be sent to explore it, I believe they would find a cart, two geese, and the late constable's hat."
         ],
-        "byline": "A Local Clerk"
+        "byline": "A Resident of the Lower Town"
       },
       {
         "id": "ancient-ruins-press-anecdote",
@@ -466,9 +466,9 @@
         "stance": "neutral",
         "genre": "anecdote",
         "when": "tech",
-        "headline": "{{terms.civilization}} recovers {{tech}} from ancient site",
+        "headline": "{{terms.civilization}} learns {{tech}} from ancient ruins",
         "body": [
-          "A junior scribe sat by the lamp on {{observedTurn}}, copying the last of the markings our explorers had found in the ruins. Among the fragments was the lost knowledge of {{tech}}. The expedition's lead historian asked for a second copy before breakfast."
+          "On {{observedTurn}}, our scouts came upon eleven clay tablets in the ruins and carried them out in a blanket. Ten were a list of debts. The eleventh explained {{tech}}. The scholar who read it aloud stopped halfway, sent for more lamps, and began again."
         ]
       },
       {

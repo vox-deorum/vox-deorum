@@ -104,7 +104,7 @@
           "when": "merge.values.included",
           "headline": "World Congress settles multiple measures",
           "body": [
-            "Voting concluded in the World Congress on {{observedTurn}}. The finalized decisions are now being distributed to the respective capitals for implementation."
+            "On {{observedTurn}}, the World Congress {{merge.values.results}}. Envoys left the chamber at once to carry the results home."
           ]
         },
         {
@@ -126,9 +126,10 @@
           "stance": "government-critical",
           "genre": "editorial",
           "when": "merge.values.included && merge.members.some(m => m.event && m.ours && !m.event.passed)",
-          "headline": "The {{terms.civic.government}}'s Vision Collapses",
+          "headline": "A Motion Without Friends",
+          "subheadline": "The World Congress votes down a {{terms.civilizationAdjective}} proposal",
           "body": [
-            "The World Congress has spoken, and the result is a humiliation: {{merge.values.results}}. Our delegation spent months and mountains of gold preparing this motion, only to be laughed out of the chamber. The {{terms.civic.government}} must explain why such a flawed strategy was pursued at the expense of the {{terms.civic.people}}."
+            "The World Congress {{merge.values.results}}. When our delegates rose to defend our own motion, who had promised to rise with them? The {{terms.civic.government}} should publish the list of envoys it met before the vote. If the list is short, we have found our answer."
           ]
         }
       ]

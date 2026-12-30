@@ -571,9 +571,9 @@
         "voice": "chronicle",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "headline": "{{first}} and {{second}} let their friendship lapse",
         "body": [
-          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+          "By {{turn}}, the declaration of friendship between {{first}} and {{second}} had run its course, and it was not renewed. Neither court has denounced the other, and there is peace between them. The scribes have kept the old parchment, for the same words would serve again."
         ]
       },
       {
@@ -695,9 +695,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "headline": "{{vassal}} is free of {{formerMaster}}!",
         "body": [
-          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+          "{{vassal}} no longer bows to {{formerMaster}}! Its farmers used to answer to two masters, one at home and one abroad. Now there is only one. Will their bread get any cheaper? Rulers of {{vassal}}, strike the old master's share from the tax rolls before the next harvest!"
         ]
       },
       {

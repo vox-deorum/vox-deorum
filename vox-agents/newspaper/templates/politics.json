@@ -2717,9 +2717,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "margin > 0",
-        "headline": "{{civilization}} has votes to spare",
+        "headline": "{{civilization}} holds {{margin|delegate|delegates}} more than it needs",
         "body": [
-          "The roll of the World Congress gives {{civilization}} {{delegates}} delegates, against the {{votesNeeded}} votes required for Global Hegemony. Our envoys may spend a fortune persuading {{margin|delegate|delegates}} to stay away and still have the pleasure of watching {{civilization}} win."
+          "{{civilization}} now commands {{delegates}} delegates in the World Congress, where {{votesNeeded}} are enough for a diplomatic victory. To upset that sum, our envoys must win away more than {{margin|delegate|delegates}}. We asked the {{terms.civic.government}} how many they had won so far, and were shown to a very comfortable waiting room."
         ],
         "weight": { "base": 3 }
       }

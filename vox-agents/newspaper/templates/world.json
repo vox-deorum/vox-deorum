@@ -269,9 +269,10 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "analysis",
-        "headline": "Known major civilizations are at peace",
+        "headline": "What Shall We Do with the Peace?",
+        "subheadline": "No major war for {{quietTurns}}",
         "body": [
-          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+          "No war divides the {{majorCount|major civilization|major civilizations}} of the known world, and none has for {{quietTurns}}. Envoys who used to haggle over prisoners now haggle over the price of wool. They should be given a standing hall to do it in, open to all {{majorCount}}. It would cost less than boots for a single regiment, and it is easier to build while nobody is marching."
         ]
       },
       {
