@@ -7,7 +7,7 @@ import ProgressSpinner from 'primevue/progressspinner';
 import { useConfirm } from 'primevue/useconfirm';
 import { api } from '../api/client';
 import { loadAgentCatalogue } from '../stores/agents';
-import { isPlayStyle } from '@/utils/play-style';
+import { isPlayStyle, type PlayWay } from '@/utils/play-style';
 import { errorMessage } from '../utils/errors';
 import { logger } from '@/utils/logger';
 import type { AgentMapping, LLMConfig, VoxAgentsConfig, AgentInfo, DiscoveredModel, ModelSize } from '../utils/types';
@@ -36,13 +36,16 @@ const apiKeys = ref<Record<string, string>>({});
 const config = ref<VoxAgentsConfig | null>(null);
 const setupWizardVisible = ref(false);
 const route = useRoute();
-/** The launch dialog's answer when it sent the player here to connect a model. */
+/** The kind of leaders the player wants, when Play sent them here to connect a model. */
 const playStyle = computed(() => {
   const setup = route.query.setup;
   return isPlayStyle(setup) ? setup : undefined;
 });
-/** What the player was starting when a model was missing. */
-const requestedStart = computed(() => typeof route.query.start === 'string' ? route.query.start : undefined);
+/** The setup the player was starting when a model was missing, and how. */
+const requestedStart = computed(() => {
+  const { start, way } = route.query;
+  return typeof start === 'string' ? { name: start, way: (way === 'open' ? 'open' : 'new') as PlayWay } : undefined;
+});
 
 // LLM Configuration State
 const agentMappings = ref<AgentMapping[]>([]);

@@ -184,6 +184,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private readonly baseConfig: StrategistSessionConfig;
   /** The claim this session was launched with, for a restart that stays with the launched config. */
   private readonly baseClaim?: SeatingClaim;
+  /** The ID of the setup the player switched the bound game to, while it still plays with `config`. */
+  private nextSetup?: string;
   /** Whether the current claim only seats a followed game and owns no cell of the seating cycle. */
   private followedClaim = false;
   /** The seating map to store with a followed game, when it is not the claim's own. */
@@ -730,7 +732,28 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       paused: this.isPaused(),
       verifyingGame: this.serviceHold,
       playerLeft: this.playerLeft?.reason,
+      nextSetup: this.nextSetup,
     };
+  }
+
+  /**
+   * Give the game being played another setup, which it gets the next time it is opened. The one in use
+   * takes an earlier switch back.
+   *
+   * @returns false when this game is not being played now
+   */
+  async switchSetup(gameID: string, setupID: string): Promise<boolean> {
+    const playing = () => this.state === 'running' && this.gameID === gameID && !this.switching && !this.serviceHold && !this.playerLeft;
+    if (!playing()) return false;
+    try {
+      // A reported tool error would close Civ V.
+      await setMetadata('setup', setupID, gameID, { emitToolError: false });
+    } catch (error) {
+      if (isGameGone(error)) return false;
+      throw error;
+    }
+    if (this.gameID === gameID) this.nextSetup = setupID === this.config.id ? undefined : setupID;
+    return true;
   }
 
   /**
@@ -1373,6 +1396,7 @@ end`,
     this.lastGameID = params.gameID;
     this.gameID = params.gameID;  // Update current game ID
     this.turn = params.turn;  // Update current turn
+    this.nextSetup = undefined;
     const startTurn = params.data?.startTurn;
     this.startTurn = typeof startTurn === 'number' ? startTurn : 0;
     // No turn played yet: a new game, or a save made on its first turn.
@@ -1432,8 +1456,7 @@ end`,
         if (!dropped() && await interrupted(error)) throw error;
         if (dropped()) return;
         // The game is the player's own, so it stays open without Vox Deorum.
-        const label = this.config.name ? `the setup "${this.config.name}"` : 'the chosen leaders';
-        this.failSession(new Error(`Could not use ${label} for this game: ${errorMessage(error)}`));
+        this.failSession(new Error(`Could not use the setup "${this.config.name}" for this game: ${errorMessage(error)}`));
         return;
       }
       if (this.abortController.signal.aborted || this.superseded(params.gameID)) return;
@@ -1638,9 +1661,11 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`, interrupted);
     // not part of the configured experiment, so it goes to MCP's ungrouped
     // `none` folder. Always written so a loaded store never keeps old grouping.
     await setMetadata("experiment", this.seedMismatch ? "none" : this.config.name || "none", gameID);
-    // `setup` key: the setup to bring back when the player loads this game again. Unlike
-    // `experiment` it is kept after a seed mismatch, and it is empty for leaders without a setup.
-    await setMetadata("setup", this.config.name ?? "", gameID);
+    // `setup` key: the ID of the setup to bring back when the player loads this game again. Unlike
+    // `experiment` it is kept after a seed mismatch.
+    await setMetadata("setup", this.config.id ?? "", gameID);
+    // `autoPlay` key: whether the person only watches, so that a changed setup cannot take over their civilization.
+    await setMetadata("autoPlay", String(this.config.autoPlay ?? false), gameID);
     if (this.config.name && !this.superseded(gameID)) await this.setups?.recordPlayed(this.config.name);
   }
 
@@ -1655,7 +1680,8 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`, interrupted);
   /**
    * Give the game the player opened the setup it was last played with, in its current version. A
    * new game, a game from before Vox Deorum or one whose setup was deleted gets the launched
-   * config. The seats go to the players the game has, so `config` becomes a seated copy.
+   * config, and remembers that one. The seats go to the players the game has, so `config` becomes
+   * a seated copy.
    *
    * A followed setup did not start this game, so its seeds, AI bonuses and learned tactics do not
    * apply. Its tactical search limits do. A restart that stays with the launched config keeps its
@@ -1664,16 +1690,26 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`, interrupted);
    * @throws when the setup cannot run, or the game's players cannot be read to seat it
    */
   private async followSetup(setups: SetupLibrary, gameID: string): Promise<void> {
-    const name = await getMetadata('setup') || await getMetadata('experiment');
-    const found = name && name !== 'none' ? await setups.find(name) : undefined;
+    const id = await getMetadata('setup');
+    const found = id ? await setups.find(id) : undefined;
     const setup = structuredClone(found ?? this.baseConfig);
-    this.config = { ...setup, gameMode: this.baseConfig.gameMode };
+    // How many games are played is up to the launch.
+    this.config = { ...setup, gameMode: this.baseConfig.gameMode, repetition: this.baseConfig.repetition };
+    // A setup that only watches would take over the civilization of a person who played this game. The game's
+    // own setup may have become one since, and a save from before the record may be anyone's.
+    if (setup.autoPlay) {
+      const watched = await getMetadata('autoPlay');
+      if (watched === 'false' || (!watched && !found && this.turn !== this.startTurn)) {
+        throw new Error('it plays every civilization itself, and you may play one in this game. ' +
+          (found ? 'Edit it so that player 1 is you.' : 'Open Civ V with a setup in which you play.'));
+      }
+    }
     // A game that left its experiment over other seeds stays out of it.
     this.seedMismatch = found ? await getMetadata('seedMismatch') : '';
 
     const launched = found ? undefined : this.baseClaim;
     // A seating map from another setup says nothing about these seats.
-    const recorded = launched ?? (found ? await this.readRecordedSeating() : undefined);
+    const recorded = launched ?? (found && await getMetadata('seatingSetup') === found.id ? await this.readRecordedSeating() : undefined);
     const { llmPlayers, seatingMap } = seatSetup(setup, await this.readMajors(gameID), recorded?.seatingMap);
     this.config.llmPlayers = llmPlayers;
     this.seatingClaim = launched ? { ...launched, seatingMap } : {
@@ -1686,7 +1722,7 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`, interrupted);
     this.followedSeating = Object.fromEntries(Object.keys(setup.llmPlayers).filter(slot => slot in seated).map(slot => [slot, seated[slot]]));
     this.tactics = resolveSearchSettings(this.config, seatingMap);
     await this.checkSeats();
-    logger.info(`Using ${this.config.name ? `the setup "${this.config.name}"` : 'the chosen leaders'} for ${gameID}`, this.seatingClaim.seatingMap);
+    logger.info(`Using the setup "${this.config.name}" for ${gameID}`, this.seatingClaim.seatingMap);
 
     // Skipped animations and the observer mod are fixed when Civ V launches. The rest can change now.
     this.normalizeProduction();
@@ -2271,6 +2307,8 @@ return false`,
     await setMetadata("seatingMap", JSON.stringify(this.followedSeating ?? claim.seatingMap), gameID);
     await setMetadata("seatingRotation", claim.rotation, gameID);
     await setMetadata("seatingSeedIndex", claim.seedIndex, gameID);
+    // The setup whose seats these are. A game switched to another setup is seated anew.
+    await setMetadata("seatingSetup", this.config.id ?? "", gameID);
   }
 
   /**

@@ -1,35 +1,33 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { jumpInConfig, lastLeaders, rememberLeaders } from '@/utils/play-style';
+import { lastLlmLeaders, launchSetup, rememberLlmLeaders } from '@/utils/play-style';
+import { countLlmLeaders, countVpLeaders, usesLlm } from '@/utils/session-summary';
 
-describe('jump-in leaders', () => {
+describe('the New setup dialog\'s answers', () => {
   beforeEach(() => localStorage.clear());
 
-  it('remembers the last leaders and ignores damaged ones', () => {
-    const chosen = { count: 7, options: { model: 'openai/a', style: 'simple-strategist-staffed', everyTurns: 10, interruption: 'none' } };
-    const first = lastLeaders();
-    rememberLeaders(chosen);
-    expect(lastLeaders()).toEqual(chosen);
-    for (const damaged of ['{', 'null', '{"count":3}', JSON.stringify({ ...chosen, count: 40 })]) {
-      localStorage.setItem('jumpInLeaders', damaged);
-      expect(lastLeaders()).toEqual(first);
+  it('remembers how many LLM leaders were chosen and ignores a damaged number', () => {
+    const first = lastLlmLeaders();
+    rememberLlmLeaders(7);
+    expect(lastLlmLeaders()).toBe(7);
+    for (const damaged of ['many', '0', '40', '2.5']) {
+      localStorage.setItem('llmLeaders', damaged);
+      expect(lastLlmLeaders()).toBe(first);
     }
   });
 
-  it('seats LLM leaders, only diplomats, or no LLM at all, without a setup name', () => {
-    const leaders = { count: 2, options: { model: 'openai/a', style: 'simple-strategist', everyTurns: 3, interruption: 'none' } };
-    const llm = jumpInConfig('llm', leaders);
-    expect(llm).toMatchObject({ name: '', autoPlay: false });
-    expect(llm.llmPlayers).toEqual(Object.fromEntries([1, 2].map(seat => [seat, {
-      strategist: 'simple-strategist', pacing: { everyTurns: 3, interruption: 'none' }, llms: { default: 'openai/a' },
-    }])));
-    expect(Object.values(jumpInConfig('diplomats', leaders).llmPlayers)).toEqual([{ strategist: 'none-strategist' }]);
-    expect(jumpInConfig('vp', leaders).llmPlayers).toEqual({});
+  it('describe a full game for every kind of leader', () => {
+    const setups = (['llm', 'diplomats', 'vp'] as const).map(style => launchSetup(style, 3));
+    expect(setups.map(setup => [countLlmLeaders(setup), countVpLeaders(setup)])).toEqual([[3, 4], [0, 7], [0, 7]]);
+    expect(setups.map(usesLlm)).toEqual([true, true, false]);
+    // Enough players for more leaders than a usual game has.
+    expect(countLlmLeaders(launchSetup('llm', 21))).toBe(21);
   });
 
-  it('carries a Tactical Difficulty for every kind of leader, and no game settings without one', () => {
-    for (const style of ['llm', 'diplomats', 'vp'] as const) {
-      expect(jumpInConfig(style, lastLeaders(), 'HANDICAP_DEITY').game).toEqual({ tacticalSearchDifficulty: 'HANDICAP_DEITY' });
-      expect(jumpInConfig(style, lastLeaders())).not.toHaveProperty('game');
-    }
+  it('have a name that tells them apart', () => {
+    const tactics = { key: 'HANDICAP_DEITY', name: 'Deity' };
+    const setups = [launchSetup('llm', 1), launchSetup('llm', 3), launchSetup('llm', 3, tactics), launchSetup('diplomats', 3), launchSetup('vp', 3), launchSetup('vp', 3, tactics)];
+    expect(new Set(setups.map(setup => setup.name)).size).toBe(setups.length);
+    expect(setups[2]).toMatchObject({ name: expect.stringContaining('Deity'), game: { tacticalSearchDifficulty: 'HANDICAP_DEITY' } });
+    expect(setups[1]!.game).toEqual({});
   });
 });

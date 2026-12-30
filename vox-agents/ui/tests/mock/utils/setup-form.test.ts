@@ -7,7 +7,7 @@ import { gameOptions } from '../../helpers/game-options.js';
 /** A hand-written setup with fields the editor has no control for. */
 function handWritten(): StrategistSessionConfig {
   return {
-    name: 'stream', type: 'strategist', autoPlay: true, description: 'Weekly', formerNames: ['old'], prompts: 'my-prompts',
+    name: 'stream', type: 'strategist', autoPlay: true, description: 'Weekly', id: 'stream-id', prompts: 'my-prompts',
     production: 'livestream', repetition: 'auto', randomizeSeating: 7, randomSeeds: [{ map: 1, sync: 4 }, { map: 2, sync: 5 }],
     game: { mapSize: 'Large', era: 'Modern', cityStates: 0, tacticalInference: 1, victories: ['Science'], civilizations: { 1: 'CIVILIZATION_ROME' } },
     llmPlayers: {

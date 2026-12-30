@@ -63,8 +63,9 @@ export async function getMetadata(key: string, options?: MCPToolCallOptions): Pr
  * `String(...)` today.
  *
  * @param gameID - The game the value belongs to. MCP then refuses the write once it serves another game.
+ * @param options - How to call the tool, as for {@link getMetadata}
  * @throws {OtherGameError} when the game is closing or MCP serves another one, or {@link MetadataError} for any other refusal
  */
-export async function setMetadata(key: string, value: string | number, gameID?: string): Promise<void> {
-  await callMetadata('set-metadata', { Key: key, Value: String(value), ...(gameID === undefined ? {} : { ExpectedGameID: gameID }) });
+export async function setMetadata(key: string, value: string | number, gameID?: string, options?: MCPToolCallOptions): Promise<void> {
+  await callMetadata('set-metadata', { Key: key, Value: String(value), ...(gameID === undefined ? {} : { ExpectedGameID: gameID }) }, options);
 }

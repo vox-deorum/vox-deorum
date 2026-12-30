@@ -5,6 +5,8 @@
  * when each was last played.
  */
 
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import fs from 'fs/promises';
 import path from 'path';
 import { getConfigsDir } from '../../agents/config/load.js';
@@ -28,8 +30,8 @@ export class SetupError extends Error {
 
 /** What a session needs from the saved setups to follow the games a player opens. */
 export interface SetupLibrary {
-  /** The current version of the setup a game was played with, by its present or a former name. */
-  find(name: string): Promise<StrategistSessionConfig | undefined>;
+  /** The current version of the setup with this ID, which a game remembers. */
+  find(id: string): Promise<StrategistSessionConfig | undefined>;
   /** Note that a game with this setup is being played now. */
   recordPlayed(name: string): Promise<void>;
 }
@@ -56,17 +58,17 @@ function isRecordFile(filename: string): boolean {
   return lower === lastPlayedFile || lower.endsWith('.seating.json');
 }
 
-/** The names a setup had before, or none when the field is missing or damaged. */
-function formerNamesOf(setup: StrategistSessionConfig): string[] {
-  return Array.isArray(setup.formerNames) ? setup.formerNames : [];
-}
-
 /** Remove fields that belong to a launch or to the list before a config is run or saved. */
 export function cleanSessionConfig(
   config: SessionConfig & Partial<Pick<SessionConfigEntry, 'filename' | 'updatedAt' | 'lastPlayed'>>,
 ): SessionConfig {
   const { gameMode: _gameMode, filename: _filename, updatedAt: _updatedAt, lastPlayed: _lastPlayed, ...cleaned } = config;
   return cleaned;
+}
+
+/** A listed setup as a session plays it, which still says which version of the file it is. */
+function playable({ filename: _filename, lastPlayed: _lastPlayed, ...setup }: SessionConfigEntry): StrategistSessionConfig {
+  return setup;
 }
 
 /** Read the last-played record. A missing or damaged one is empty. */
@@ -110,13 +112,29 @@ function setupProblem({ llmPlayers, game, mapScript }: StrategistSessionConfig):
   return undefined;
 }
 
+/** An ID as a game can record it. Anything else in a file edited by hand counts as none. */
+function usableId(id: unknown): string | undefined {
+  return typeof id === 'string' && id ? id : undefined;
+}
+
+/** The setup with an ID. Two files with the same one are refused, because either could be the game's. */
+function setupWithId(setups: SessionConfigEntry[], id: string): SessionConfigEntry | undefined {
+  const [setup, copy] = setups.filter(entry => entry.id === id);
+  if (copy) throw new SetupError(400, `${setup.filename} and ${copy.filename} have the same "id". Remove it from the copy.`);
+  return setup;
+}
+
+/** The names of the files that can hold a setup. */
+async function setupFiles(): Promise<string[]> {
+  const files: string[] = await fs.readdir(getConfigsDir()).catch(() => []);
+  return files.filter(file => file.endsWith('.json') && !isRecordFile(file));
+}
+
 /** Load every saved setup, newest file first. A file that cannot be used is left out and named in the log. */
 export async function loadSetups(): Promise<SessionConfigEntry[]> {
   const dir = getConfigsDir();
-  const files = await fs.access(dir).then(() => fs.readdir(dir), () => []);
   const lastPlayed = new Map(Object.entries(await readLastPlayed()));
-  const entries = await Promise.all(files
-    .filter(file => file.endsWith('.json') && !isRecordFile(file))
+  const entries = await Promise.all((await setupFiles())
     .map(async (filename): Promise<SessionConfigEntry | undefined> => {
       try {
         const file = path.join(dir, filename);
@@ -131,7 +149,7 @@ export async function loadSetups(): Promise<SessionConfigEntry[]> {
         const name = setupName(filename);
         const played = lastPlayed.get(name);
         return {
-          ...config, name, type: 'strategist', filename, updatedAt: stats.mtime.toISOString(),
+          ...config, id: usableId(config.id), name, type: 'strategist', filename, updatedAt: stats.mtime.toISOString(),
           ...(played === undefined ? {} : { lastPlayed: played }),
         };
       } catch (error) {
@@ -145,18 +163,19 @@ export async function loadSetups(): Promise<SessionConfigEntry[]> {
 /** The saved setups as a running session uses them. */
 export const savedSetups: SetupLibrary = {
   /**
-   * Find a setup by name. A setup that has the name now wins over one that used to.
-   * One whose file cannot be used throws, so it is not mistaken for a deleted one.
+   * Find a setup by its ID. One whose file cannot be used throws, so it is not mistaken for a deleted one.
    */
-  async find(name) {
+  async find(id) {
     const setups = await loadSetups();
-    let setup = setups.find(entry => entry.name === name);
-    if (!setup) {
-      const files: string[] = await fs.readdir(getConfigsDir()).catch(() => []);
-      if (files.includes(configFileName(name))) throw new Error(`${configFileName(name)} is not a readable setup`);
-      setup = setups.find(entry => formerNamesOf(entry).includes(name));
+    const setup = setupWithId(setups, id);
+    if (setup) return playable(setup);
+    const listed = new Set(setups.map(entry => entry.filename));
+    for (const file of await setupFiles()) {
+      if (listed.has(file)) continue;
+      const content = await fs.readFile(path.join(getConfigsDir(), file), 'utf-8').catch(() => undefined);
+      if (content === undefined || content.includes(JSON.stringify(id))) throw new Error(`${file} is not a readable setup`);
     }
-    return setup && cleanSessionConfig(setup) as StrategistSessionConfig;
+    return undefined;
   },
   /** Store the current time as the setup's last played time. */
   recordPlayed(name) {
@@ -194,9 +213,60 @@ function inOrder<T>(change: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * Read a saved setup to play it. One from before setups had an ID gets it now, so that its games find it again.
+ *
+ * @throws {SetupError} when there is no such setup or its file cannot be used
+ */
+export function openSetup(name: string): Promise<StrategistSessionConfig & { id: string }> {
+  return inOrder(async () => {
+    /** The setup with the name, or undefined. */
+    const read = async () => {
+      const setups = await loadSetups();
+      const named = setups.find(entry => entry.name === name);
+      if (named?.id) setupWithId(setups, named.id);
+      return named;
+    };
+    let setup = await read();
+    // Such a name stands for another file, which must not be overwritten.
+    if (setup && setup.filename !== configFileName(name)) throw new SetupError(400, `Rename the file ${setup.filename} to use this setup.`);
+    if (setup && !setup.id) {
+      await writeSetupFile(name, setup, name);
+      setup = await read();
+    }
+    if (!setup?.id) {
+      if ((await setupFiles()).includes(configFileName(name))) throw new SetupError(400, `${configFileName(name)} is not a readable setup.`);
+      throw new SetupError(404, `There is no setup named "${name}". Reload the page to see your current setups.`);
+    }
+    return { ...playable(setup), id: setup.id };
+  });
+}
+
+/** What a setup does, without its identity, as its file would say it. */
+function contentOf(config: SessionConfig): unknown {
+  const { id: _id, name: _name, ...content } = cleanSessionConfig(config) as StrategistSessionConfig;
+  return JSON.parse(JSON.stringify(content));
+}
+
+/**
+ * Save what the player chose as a setup. The same choices use the setup that already has them, and a
+ * taken name gets the first free number.
+ */
+export function saveChoices(name: string, config: SessionConfig): Promise<{ filename: string; path: string }> {
+  return inOrder(async () => {
+    const content = contentOf(config);
+    const same = (await loadSetups()).find(entry => isDeepStrictEqual(contentOf(entry), content));
+    if (same) return { filename: same.filename, path: path.join(getConfigsDir(), same.filename) };
+    const taken = new Set((await setupFiles()).map(file => file.toLowerCase()));
+    let free = name;
+    for (let number = 2; taken.has(configFileName(free).toLowerCase()); number++) free = `${name} ${number}`;
+    return writeSetupFile(free, config);
+  });
+}
+
+/**
  * Save a session config under a name. `previousName` is the name of the setup being changed, whose
- * file must still exist and is renamed when the name differs. Without it the setup is new and never
- * replaces another.
+ * file must still exist and is renamed when the name differs. It keeps its ID, so its games still find it.
+ * Without it the setup is new and never replaces another.
  *
  * @returns the file name and full path written
  * @throws {SetupError} for a reserved name, a missing previous setup or a name another setup has
@@ -226,17 +296,18 @@ async function writeSetupFile(name: string, config: SessionConfig, previousName?
   if (files.some(file => file !== previous && file.toLowerCase() === filename.toLowerCase())) {
     throw new SetupError(409, `Another setup is named "${setupName(filename)}".`);
   }
-  if (renamed) {
-    const old = JSON.parse(await fs.readFile(path.join(dir, previous), 'utf-8')) as StrategistSessionConfig;
-    saved.formerNames = [...new Set([...formerNamesOf(saved), ...formerNamesOf(old), setupName(previous)])].filter(former => former !== saved.name);
-  }
+  // The file decides, so a copy never shares the ID of the setup it came from.
+  const old = previous === undefined ? undefined : JSON.parse(await fs.readFile(path.join(dir, previous), 'utf-8')) as StrategistSessionConfig;
+  const id = usableId(old?.id) ?? randomUUID();
+  const { id: _id, ...content } = saved;
 
   // Write the whole file before touching the old one, so a full disk cannot lose the setup.
   const file = path.join(dir, filename);
   const draft = `${file}.tmp`;
   let moved = false;
   try {
-    await fs.writeFile(draft, JSON.stringify(saved, null, 2), 'utf-8');
+    // The ID comes first, so a file that was cut short still says whose it is.
+    await fs.writeFile(draft, JSON.stringify({ id, ...content }, null, 2), 'utf-8');
     // Moving the old file also covers a change of case, which writing and deleting would lose.
     if (renamed) {
       await fs.rename(path.join(dir, previous), file);

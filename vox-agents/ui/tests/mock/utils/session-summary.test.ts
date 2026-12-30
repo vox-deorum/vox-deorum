@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLlmLeaders, describeGame, describePlayers, plainConfig } from '@/utils/session-summary';
+import { countLlmLeaders, describeGame, describePlayers, isWatchOnly, plainConfig } from '@/utils/session-summary';
 import { mapName } from '@vox/game/game-settings';
 import type { StrategistSessionConfig } from '@/utils/types';
 import { gameOptions } from '../../helpers/game-options.js';
@@ -17,16 +17,23 @@ describe('setup summaries', () => {
     expect(countLlmLeaders(setup(false, { 0: 'simple-strategist' }))).toBe(0);
   });
 
-  it('says whether the person plays, sets strategy or watches, and against how many', () => {
-    const [plays, directs, watches] = [
+  it('says who leads the players, and whether the person only watches', () => {
+    const setups = [
       setup(false, { 1: 'simple-strategist', 3: 'none-strategist' }),
       setup(true, { 0: 'human-strategist', 1: 'none-strategist' }),
       setup(true, { 0: 'simple-strategist', 1: 'simple-strategist', 2: 'simple-strategist' }),
-    ].map(describePlayers);
-    expect(plays).toMatch(/^You and 3 rivals.*1 LLM leader$/);
-    expect(directs).toMatch(/1 rival\b.*Vox Populi/);
+    ];
+    const [plays, directs, watches] = setups.map(describePlayers);
+    expect(plays).toBe('1 LLM leader, 2 Vox Populi leaders');
+    expect(directs).toMatch(/^You set strategy.*1 Vox Populi leader\b/);
     // Civ V rounds three players up to four.
-    expect(watches).toMatch(/^Watch 4.*3 LLM leaders$/);
+    expect(watches).toBe('3 LLM leaders, 1 Vox Populi leader');
+    expect(setups.map(isWatchOnly)).toEqual([false, false, true]);
+  });
+
+  it('tells Vox Populi leaders with LLM diplomats from those without', () => {
+    expect(describePlayers(setup(false, { 7: 'none-strategist' }))).toMatch(/^7 Vox Populi leaders with .*diplomats$/);
+    expect(describePlayers(setup(false, {}))).toBe('7 Vox Populi leaders');
   });
 
   it('names the game a setup starts, with the size Civ V would pick when the setup has none', () => {

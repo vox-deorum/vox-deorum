@@ -11,7 +11,7 @@ import TierChoiceCard, { type TierOption } from '@/components/config/TierChoiceC
 import { useModelDiscovery } from '@/composables/useModelDiscovery';
 import type { DiscoveredModel, LLMConfig, VoxAgentsConfig } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
-import type { PlayStyle } from '@/utils/play-style';
+import type { PlayStyle, PlayWay } from '@/utils/play-style';
 
 type SetupStep = 'path' | 'credentials' | 'models' | 'helpers' | 'judge' | 'confirm';
 type SetupDoor = 'subscription' | 'api' | 'local';
@@ -29,10 +29,10 @@ interface Props {
   visible: boolean;
   apiKeys: Record<string, string>;
   config: VoxAgentsConfig | null;
-  /** The launch dialog's answer, passed on to game setup after saving. */
+  /** The kind of leaders the player wants, passed on to the Play page after saving. */
   playStyle?: PlayStyle;
-  /** What the player was starting: a setup's name, or '' for loading a game. Play goes on with it. */
-  start?: string;
+  /** The setup the player was starting, by name, and how. Play goes on with it. */
+  start?: { name: string; way: PlayWay };
 }
 
 interface Emits {
@@ -466,7 +466,7 @@ async function saveSetup(): Promise<void> {
     emit('update:config', updatedConfig);
     emit('update:apiKeys', { ...props.apiKeys, ...savedKeys });
     dialogVisible.value = false;
-    await router.push(`/session?setup=${props.playStyle}${props.start === undefined ? '' : `&start=${encodeURIComponent(props.start)}`}`);
+    await router.push({ path: '/session', query: { setup: props.playStyle, ...(props.start && { start: props.start.name, way: props.start.way }) } });
   } catch (error) {
     saveError.value = errorMessage(error, 'Setup could not be saved.');
   } finally {

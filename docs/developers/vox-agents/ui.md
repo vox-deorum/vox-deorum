@@ -10,7 +10,7 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 
 | View | Use |
 | --- | --- |
-| **Play** (`/session`) | Start a game, load one, and stop it, watch the session state and player list, and manage saved setups (`SetupList.vue`). See [Starting a game](#starting-a-game). |
+| **Play** (`/session`) | Play a setup and manage saved setups (`SetupList.vue`), and see, switch, pause or stop the running game (`ActiveSessionPanel.vue`). See [Starting a game](#starting-a-game). |
 | **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. New chats start from `AgentSelectDialog`, which asks for the agent and then, for a live game, the user identity. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. An envoy chat has **Propose deal**, which opens the deal editor (`components/deal/DealScreen.vue`), and **Close conversation**. The [Diplomacy guide](../diplomacy.md) owns the shared conversation and deal rules for the dashboard and the in-game panel. |
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. Upload a database with **Upload Database**, and when a stored database has a seat workspace, **Files** downloads the seat's workspace files as a zip (see [workspace store](workspace/store.md#reading-the-store-from-outside)). A stored database can also start a telepathist chat. |
 | **Debug** | Logs from every service in one place. |
@@ -18,21 +18,25 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 
 ### Starting a game
 
-A **setup** is a saved session config. Games started without one use the leaders and Tactical Difficulty the player chose last, which the browser remembers.
+A **setup** is a saved session config, and every game has one. The list, the editor and the launch dialog offer the same two ways to play it: **New game** (`start` mode) and **Open Civ V** (`wait` mode). A setup with `autoPlay` can only start a new game, because a save opened with it could hand the player's civilization to the AI. When the person sets no strategy either, the button says **Watch a new game**. While a game runs, setups can only be saved.
 
-**Launch dialog** (`LaunchDialog.vue`). The console opens the root route `/` at every launch. It redirects to `/session?setup=launch`, which opens the dialog, or to `/session` while a game is running. New players see the overview first, and returning players start at the question. **Start a game** on Play opens the same dialog.
+**Launch dialog** (`LaunchDialog.vue`). The console opens the root route `/` at every launch. It redirects to `/session?setup=launch`, which opens the dialog, or to `/session` while a game is running. New players see the overview first, and returning players start at the question. **New setup** on Play opens the same dialog.
 
-| Choice | `setup` value | Next step |
-| --- | --- | --- |
-| LLM leaders | `llm` | Asks how many, then **Set up in Civ V** or **Set up in Vox Deorum** |
-| Vox Populi leaders and LLM diplomats | `diplomats` | Civ V opens |
-| Vox Populi leaders | `vp` | Civ V opens |
+| Choice | `setup` value |
+| --- | --- |
+| LLM leaders, and how many | `llm` |
+| Vox Populi leaders and LLM diplomats | `diplomats` |
+| Vox Populi leaders | `vp` |
 
-The first two choices go to `/config?setup=<value>` when no model is connected. The Setup wizard returns to `/session?setup=<value>`, which continues at the next step. When the player was starting a saved setup or loading a game, both addresses also carry `start`, with the setup's name or nothing for a load, and Play goes on with that.
+`launchSetup` (`utils/play-style.ts`) turns the answers into a setup with a name such as "3 LLM leaders, Deity tactics". Playing it [saves it automatically](web-api.md#saving-and-switching-setups), and **All options** opens the editor with it. The browser remembers the last choice.
 
-**Tactical Difficulty** sits below the three choices and in the setup editor. It sets `game.tacticalSearchDifficulty`, so a Prince game can keep its bonuses and get Deity tactics. The default, **Same as difficulty**, leaves the field out. The list has only [the levels whose search differs](agents/strategists/game-session.md#tactical-search-in-games-vox-deorum-did-not-start), plus one the setup already uses. The dialog's choice covers games opened without a setup and is where a new setup starts. A loaded game with its own setup uses that setup's level.
+When a setup needs a model and none is connected, Play goes to `/config?setup=llm`. The Setup wizard returns to `/session?setup=<value>`. Both addresses also carry `start`, the setup's name, and `way`, `new` or `open`, when the player was starting a setup, and Play goes on with that.
 
-**Civ V's own menu.** **Set up in Civ V**, **Load a game** and both Vox Populi choices start a session in `wait` mode with an unnamed config (`utils/play-style.ts`). The session then [follows the game the player opens](agents/strategists/game-session.md#following-the-players-games), so a loaded save gets its own setup.
+**Tactical Difficulty** sits below the three choices and in the setup editor. It sets `game.tacticalSearchDifficulty`, so a Prince game can keep its bonuses and get Deity tactics. The default, **Same as difficulty**, leaves the field out. The list has only [the levels whose search differs](agents/strategists/game-session.md#tactical-search-in-games-vox-deorum-did-not-start), plus one the setup already uses. A loaded game uses its own setup's level.
+
+**While Civ V starts,** `OpeningDialog.vue` says what comes next for the chosen way. It closes when a game loads or the session ends. It shows no progress, because VD hears from Civ V only once a game loads. Until then the panel says it is waiting for the game.
+
+**Running game.** `ActiveSessionPanel.vue` shows the setup the session really uses, which can differ from the one Civ V was opened with, because the session [follows the game the player opens](agents/strategists/game-session.md#following-the-players-games). **Switch** records another setup for this game. After a switch (`nextSetup`) or an edit (the saved `updatedAt` is newer than the session's), the panel offers **Apply now**, which stops the session and starts it again in `wait` mode with Civ V still open. With no AI connected, the player connects one first and the panel then goes on. **Apply now** is left out during a run of several games and for a setup changed to `autoPlay`. A game with `autoPlay` has neither it nor **Switch**.
 
 **Setup editor** (`SetupEditor.vue`). New, Edit and Duplicate open the same dialog. `utils/setup-form.ts` converts a config to the form and back. These rules keep the file and the form in step:
 
@@ -64,7 +68,7 @@ In every state the setup can be saved, and it keeps the values it had. Without o
 | --- | --- |
 | `reason: "open"` | `OpenGameDialog.vue` with **Close Civ V and start** and **Cancel** |
 | `reason: "openWithoutMods"` | The same dialog with **Reopen with the mods** and **Keep it open**. Keeping it open shows the steps to turn the mods on. |
-| `joined: true` | "Connected to your open Civ V" |
+| `joined: true` | "Civ V is ready", with what to do next. With a game already loaded (`inGame`), only the running game. |
 
 The dialog stays open while the answer is carried out, and shows a failure there so the player can try again. The launch dialog behind it closes only when the start goes on.
 

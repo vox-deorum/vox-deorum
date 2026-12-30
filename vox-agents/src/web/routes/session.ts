@@ -14,14 +14,14 @@ import { buildSeatingManagerOptions } from '../../strategist/session/seating-opt
 import { SeatingStateManager } from '../../game/seating/state.js';
 import { retentionProblem } from '../../game/retention.js';
 import { tacticalInferenceProblem } from '../../game/game-settings.js';
-import { Model, SessionConfig, StrategistSessionConfig } from '../../types/config.js';
+import { Model, PlayerConfig, SessionConfig, StrategistSessionConfig } from '../../types/config.js';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../http-utils.js';
 import { config } from '../../agents/config/load.js';
 import { closeOpenGame, DesktopControlledError, ensureDesktop, openGameState } from '../../agents/runtime/services.js';
 import { getGameOptionsState } from '../../game/game-options.js';
-import { cleanSessionConfig, deleteSetup, isSameSetup, loadSetups, savedSetups, saveSetup, SetupError } from '../../strategist/session/setups.js';
+import { deleteSetup, isSameSetup, loadSetups, openSetup, savedSetups, saveChoices, saveSetup, SetupError } from '../../strategist/session/setups.js';
 import type {
   SessionStatusResponse,
   SessionConfigsResponse,
@@ -30,7 +30,10 @@ import type {
   StartSessionRefusal,
   SaveSessionConfigRequest,
   SaveSessionConfigResponse,
+  SwitchSetupRequest,
+  SwitchSetupResponse,
   DeleteSessionConfigResponse,
+  StopSessionRequest,
   StopSessionResponse,
   PauseSessionResponse,
   ResumeSessionResponse,
@@ -85,6 +88,34 @@ function checkNotInUse(name: string): void {
 }
 
 /**
+ * A setup as a session follows the player with it. It plays one game at a time, and leaves out what each
+ * player can only get in a new game that the setup starts itself.
+ */
+function followingConfig(setup: StrategistSessionConfig): StrategistSessionConfig {
+  const llmPlayers = Object.fromEntries(Object.entries(setup.llmPlayers)
+    .map(([seat, { difficulty: _difficulty, tacticalInference: _tactics, ...player }]): [string, PlayerConfig] => [seat, player]));
+  const { repetition: _repetition, ...once } = setup;
+  return { ...once, llmPlayers };
+}
+
+/** Why a setup cannot be played on this computer, or undefined. Models and prompts are checked once it runs. */
+function playProblem(setup: StrategistSessionConfig): string | undefined {
+  // The dashboard always starts desktop Civ V.
+  const hostProblem = retentionProblem(setup, false) ?? tacticalInferenceProblem(setup);
+  if (hostProblem) return hostProblem;
+  try {
+    const { repetition = 1 } = setup;
+    if (repetition !== 'auto' && !(Number.isInteger(repetition) && repetition >= 1)) {
+      throw new Error('repetition must be "auto" or a whole number from 1');
+    }
+    new SeatingStateManager(buildSeatingManagerOptions(setup));
+    return undefined;
+  } catch (error) {
+    return `This setup cannot start: ${errorMessage(error)}`;
+  }
+}
+
+/**
  * GET /api/session/status
  * Get the current session status.
  */
@@ -133,19 +164,19 @@ router.get('/options', async (_req: Request, res: Response<GameOptionsState | Er
 
 /**
  * POST /api/session/start
- * Start a new game session with the specified configuration. When Civ V is already open and the player
- * has to decide what happens to it, answers 409 with a `reason` and starts nothing.
+ * Play a saved setup: start a new game from it, or open Civ V with it and follow the player. When Civ V is
+ * already open and the player has to decide what happens to it, answers 409 with a `reason` and starts nothing.
  */
 router.post('/start', async (req: Request<object, object, StartSessionRequest>, res: Response<StartSessionResponse | StartSessionRefusal>) => {
-  const { config: requestedConfig, gameMode = 'start', openGame, openGamePid } = req.body;
+  const { name, gameMode = 'start', openGame, openGamePid } = req.body;
 
-  if (!requestedConfig) {
-    sendError(res, 400, 'Config object required');
+  if (!name || typeof name !== 'string') {
+    sendError(res, 400, 'The name of a setup is required');
     return;
   }
 
-  if (!['start', 'load', 'wait'].includes(gameMode)) {
-    sendError(res, 400, 'gameMode must be start, load, or wait');
+  if (!['start', 'wait'].includes(gameMode)) {
+    sendError(res, 400, 'gameMode must be start or wait');
     return;
   }
 
@@ -165,7 +196,7 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
     return;
   }
 
-  const reservation = running = { setup: requestedConfig.name, stopped: false };
+  const reservation = running = { setup: name, stopped: false };
   let started = false;
   /** Give way to a stop, or to the strategist console, which serves this route too and has sessions of its own. */
   const refused = (): boolean => {
@@ -175,41 +206,22 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
     return true;
   };
   try {
-    const config = { ...cleanSessionConfig(requestedConfig), gameMode };
-
-    config.type ||= 'strategist';
-    if (config.type !== 'strategist') {
-      sendError(res, 400, 'The dashboard starts only strategist configs');
+    const setup = await openSetup(name);
+    // A save loaded there could hand the player's own civilization to the AI.
+    if (gameMode === 'wait' && setup.autoPlay) {
+      sendError(res, 400, 'This setup plays every civilization itself, so it can only start a new game.');
       return;
     }
+    const strategistConfig: StrategistSessionConfig = { ...(gameMode === 'wait' ? followingConfig(setup) : setup), gameMode };
 
-    const strategistConfig = config as StrategistSessionConfig;
-
-    if (!strategistConfig.llmPlayers || typeof strategistConfig.llmPlayers !== 'object') {
-      sendError(res, 400, 'Config must include llmPlayers configuration');
-      return;
-    }
-
-    // The dashboard always starts desktop Civ V.
-    const hostError = retentionProblem(strategistConfig, false) ?? tacticalInferenceProblem(strategistConfig);
-    if (hostError) {
-      sendError(res, 400, hostError);
+    // Find what cannot be played before Civ V is closed for it.
+    const problem = playProblem(strategistConfig);
+    if (problem) {
+      sendError(res, 400, problem);
       return;
     }
 
     const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(strategistConfig);
-
-    // Find what cannot be played before Civ V is closed for it.
-    try {
-      const { repetition = 1 } = strategistConfig;
-      if (repetition !== 'auto' && !(Number.isInteger(repetition) && repetition >= 1)) {
-        throw new Error('repetition must be "auto" or a whole number from 1');
-      }
-      new SeatingStateManager(buildSeatingManagerOptions(strategistConfig));
-    } catch (error) {
-      sendError(res, 400, `This setup cannot start: ${errorMessage(error)}`);
-      return;
-    }
 
     const { state: open, pid } = await openGameState();
     if (refused()) return;
@@ -252,17 +264,48 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
     }).finally(() => { running = undefined; });
     started = true;
 
-    res.json({ joined: open !== 'closed' && !closing });
+    const joined = open !== 'closed' && !closing;
+    res.json({ joined, inGame: joined && open === 'inGame' });
   } catch (error) {
     if (error instanceof DesktopControlledError) {
       sendError(res, 409, error.message);
       return;
     }
-    logger.error('Failed to start session', { error });
-    sendError(res, 500, `Failed to start session: ${errorMessage(error)}`);
+    sendSetupError(res, error, 'start session');
   } finally {
     // Once the loop runs, it stays reserved until its last game ends.
     if (!started) running = undefined;
+  }
+});
+
+/**
+ * POST /api/session/setup
+ * Give the running game another setup, which it gets the next time it is opened.
+ */
+router.post('/setup', async (req: Request<object, object, SwitchSetupRequest>, res: Response<SwitchSetupResponse | ErrorResponse>) => {
+  const { gameID, name } = req.body;
+  if (!gameID || !name) {
+    sendError(res, 400, 'gameID and name are required');
+    return;
+  }
+  try {
+    const setup = await openSetup(name);
+    if (setup.autoPlay) {
+      sendError(res, 400, 'This setup plays every civilization itself, so it can only start a new game.');
+      return;
+    }
+    const problem = playProblem(followingConfig(setup));
+    if (problem) {
+      sendError(res, 400, problem);
+      return;
+    }
+    if (!await sessionRegistry.getActive()?.switchSetup(gameID, setup.id)) {
+      sendError(res, 409, 'This game is not being played now, so its setup was not changed.');
+      return;
+    }
+    res.json({ success: true });
+  } catch (error) {
+    sendSetupError(res, error, 'switch the setup');
   }
 });
 
@@ -271,7 +314,7 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
  * Save a session configuration to a local file.
  */
 router.post('/save', async (req: Request<object, object, SaveSessionConfigRequest>, res: Response<SaveSessionConfigResponse | ErrorResponse>) => {
-  const { filename, config, previousName } = req.body;
+  const { filename, config, previousName, automatic } = req.body;
 
   if (!filename) {
     sendError(res, 400, 'Filename required');
@@ -294,9 +337,9 @@ router.post('/save', async (req: Request<object, object, SaveSessionConfigReques
 
   try {
     if (previousName !== undefined && !isSameSetup(previousName, filename)) checkNotInUse(previousName);
-    const saved = await saveSetup(filename, configToSave, previousName);
+    const saved = automatic ? await saveChoices(filename, configToSave) : await saveSetup(filename, configToSave, previousName);
     logger.info(`Saved configuration to ${saved.filename}`);
-    res.json({ success: true, ...saved });
+    res.json({ success: true, name: saved.filename.replace(/\.json$/, ''), ...saved });
   } catch (error) {
     sendSetupError(res, error, 'save configuration');
   }
@@ -323,10 +366,16 @@ router.delete('/config/:filename', async (req: Request<{ filename: string }>, re
 /**
  * POST /api/session/stop
  * Stop the currently active session and the games that would follow it. Also stops a start in progress,
- * and the next game between two of them.
+ * and the next game between two of them. With a `gameID`, it stops only that game.
  */
-router.post('/stop', async (_req: Request, res: Response<StopSessionResponse | ErrorResponse>) => {
+router.post('/stop', async (req: Request<object, object, StopSessionRequest | undefined>, res: Response<StopSessionResponse | ErrorResponse>) => {
   const session = sessionRegistry.getActive();
+  const gameID = req.body?.gameID;
+
+  if (gameID && session?.getStatus().gameID !== gameID) {
+    sendError(res, 409, 'Another game is being played now, so nothing was stopped.');
+    return;
+  }
 
   if (!session && !running) {
     sendError(res, 404, 'No active session');

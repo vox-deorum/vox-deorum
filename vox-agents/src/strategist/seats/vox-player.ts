@@ -635,6 +635,10 @@ export class VoxPlayer {
               }
               await setTimeout(200);
             }
+            // The game stays open after a stop, and maybe nobody plays this seat then.
+            if (held && this.aborted && !this.cleanupRevoked) {
+              await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
+            }
             continue;
           }
 

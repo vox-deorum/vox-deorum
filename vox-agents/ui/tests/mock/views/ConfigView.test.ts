@@ -112,7 +112,9 @@ describe('ConfigView', () => {
 
     route.query = { setup: 'diplomats' };
     const firstRun = await mountView();
-    expect(firstRun.findComponent(SetupWizard).props()).toMatchObject({ visible: true, playStyle: 'diplomats' });
+    expect(firstRun.findComponent(SetupWizard).props()).toMatchObject({ visible: true, playStyle: 'diplomats', start: undefined });
+    route.query = { setup: 'llm', start: 'Friday', way: 'open' };
+    expect((await mountView()).findComponent(SetupWizard).props('start')).toEqual({ name: 'Friday', way: 'open' });
   });
 
   it('hands unsaved edits to the wizard and saves what the wizard wrote', async () => {

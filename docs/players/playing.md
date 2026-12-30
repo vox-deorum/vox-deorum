@@ -4,7 +4,14 @@ In a Vox Deorum game, a language model acts as the **strategist** for each civil
 
 ## Saved setups
 
-The **Play** page lists your setups. Each one holds the players and the rules of a game, and **Start** always begins a new game from it. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game. You can also edit, duplicate or delete it.
+The **Play** page lists your setups. Each one holds the players and the rules of a game. You can edit, duplicate or delete it, and there are two ways to play it:
+
+- **New game** starts a game right away with the setup's map and rules. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game.
+- **Open Civ V** opens the game's menu, where you start or load a game yourself. A new game gets the setup's leaders and Tactical Difficulty, and you choose the map and other rules there. It is offered only when you play a civilization yourself.
+
+When you only watch, **New game** is called **Watch a new game**.
+
+To make a setup, choose **New setup**, answer the questions, and choose how to play. Your answers are saved as a setup, such as "3 LLM leaders", and the same answers use that setup again. **All options** opens the setup editor.
 
 In the setup editor, each row is a civilization. Choose who leads it:
 
@@ -21,12 +28,19 @@ The civilizations, maps and rules come from your own game, including what your m
 
 ## Continuing a saved game
 
-Choose **Load a game** on the **Play** page, then load your save in Civilization V. Vox Deorum brings back its leaders:
+Choose **Open Civ V** on a setup, then load your save in Civilization V. Each game remembers its setup:
 
-- **A game you started from a setup** gets that setup as it is now. If you changed the setup since, the game changes too.
-- **Any other game**, including an earlier Vox Populi game, gets the leaders you chose last. For example, choose three LLM leaders and then load your own save from turn 120: its first three computer players use an LLM from that turn on.
+- **A game played with a setup** gets that setup as it is now, whichever one you opened Civilization V with. If you changed the setup since, the game changes too.
+- **A game without a setup**, such as an earlier Vox Populi game or one whose setup you deleted, gets the setup you opened Civilization V with, and keeps it. For example, open Civilization V with "3 LLM leaders" and load your own save from turn 120: its first three computer players use an LLM from that turn on.
 
-If you deleted the setup, its games also get the leaders you chose last.
+Games last played before setups had this memory count as games without a setup.
+
+While you play, the **Play** page shows the setup your game uses:
+
+- **Edit** changes the setup, for every game that uses it.
+- **Switch** gives only this game another setup.
+
+Choose **Apply now** to use the change at once. Civilization V stays open, and new games you start there use this setup too. Otherwise the change applies the next time you open Civilization V from Vox Deorum and load the game. During a run of several games, you can only do the latter. Rules that are fixed when a game starts, such as its map and difficulty, stay as they are.
 
 If Civilization V is already open, Vox Deorum connects to it. If you opened it yourself, for example from Steam, the mods may be off, so Vox Deorum asks first:
 
@@ -37,7 +51,7 @@ If Civilization V is already open, Vox Deorum connects to it. If you opened it y
 
 To play another game, leave for Civilization V's main menu. Vox Deorum waits there for as long as you like, and the next game you play continues the session:
 
-- **A new game** gets the setup or leaders you started the session with.
+- **A new game** gets the setup you opened Civilization V with, or the last one you applied.
 - **A saved game** brings back its own setup, as described in [Continuing a saved game](#continuing-a-saved-game).
 
 The mods stay on at the main menu only if Vox Deorum opened Civilization V. If you opened it yourself, turn them on again before the next game.
@@ -61,7 +75,7 @@ The strategist looks at its cities and military, its neighbors, the victory race
 3. Choose **Propose Deal**, set the terms, and choose **Propose** to send the offer. Click a pending offer's deal card to accept, reject, or edit the terms and counter. You can also retract your own pending offer.
 4. Choose **Goodbye** to hide the panel. You can return to the conversation on a later turn.
 
-If the message box says **Chat is unavailable** and points you to the VD portal, that leader has no diplomat in this session. This is normal when you chose **With Vox Populi leaders**. To talk to leaders, choose one of the other two ways to play the next time you [open the game from Vox Deorum](getting-started.md#first-launch).
+If the message box says **Chat is unavailable** and points you to the VD portal, that leader has no diplomat in this session. This is normal with a setup made from **With Vox Populi leaders**. To talk to leaders, [switch the game](#continuing-a-saved-game) to a setup made from one of the other two choices.
 
 ## Reading the newspaper
 

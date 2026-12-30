@@ -1,6 +1,6 @@
 /**
  * A dashboard session follows the game a player opens in Civ V: a game played with a saved setup
- * gets that setup back, and any other game gets the leaders the session was launched with.
+ * gets that setup back, and any other game gets the one Civ V was opened with.
  *
  * MCP is mocked with one metadata store per game. Seats are stand-ins that record who leads whom.
  */
@@ -102,14 +102,14 @@ let launched: StrategistSession[] = [];
 const llm: PlayerConfig = { strategist: 'simple-strategist' };
 const builtIn: PlayerConfig = { strategist: 'none-strategist' };
 
-/** A config for a game someone plays, with changes. */
+/** A setup for a game someone plays, with changes. Its ID is its first name. */
 function setup(name: string, llmPlayers: Record<number, PlayerConfig>, extra: Partial<StrategistSessionConfig> = {}): StrategistSessionConfig {
-  return { name, type: 'strategist', autoPlay: false, llmPlayers, ...extra };
+  return { id: name, name, type: 'strategist', autoPlay: false, llmPlayers, ...extra };
 }
 
-/** Saved setups held in memory. Former names resolve like the ones on disk. */
+/** Saved setups held in memory. */
 const library: SetupLibrary = {
-  async find(name) { return saved[name] ?? Object.values(saved).find(entry => entry.formerNames?.includes(name)); },
+  async find(id) { return Object.values(saved).find(entry => entry.id === id); },
   async recordPlayed(name) { played.push(name); },
 };
 
@@ -139,7 +139,7 @@ function answerTools(): void {
     Success: true, Result: String(args.Script).includes('IsEverAlive') ? majors : true,
   }));
   mcp.onTool('set-metadata', args => {
-    if (args.ExpectedGameID !== undefined && args.ExpectedGameID !== currentGame) return errorResult('another game');
+    if (args.ExpectedGameID !== undefined && args.ExpectedGameID !== currentGame) return errorResult(`Tool expected game ${args.ExpectedGameID}, but another one is open`);
     store(currentGame).set(String(args.Key), String(args.Value));
     return textResult(true);
   });
@@ -199,23 +199,23 @@ function holdPreparation() {
 const leaders = (gameID: string) => Object.fromEntries(seats
   .filter(seat => seat.gameID === gameID && !seat.aborted).map(seat => [seat.playerID, seat.strategist]));
 
-/** Leaders chosen in the launch dialog, without a saved setup. */
-const jumpIn = (count: number) => setup('', Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, llm])), { gameMode: 'wait' });
+/** The setup Civ V is opened with, with a number of LLM leaders. */
+const jumpIn = (count: number) => setup('Opened', Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, llm])), { gameMode: 'wait' });
 
 describe('following the game a player opens', () => {
-  it('gives a new game the chosen leaders, without a setup to come back to', async () => {
+  it('gives a new game the setup Civ V was opened with, and remembers it', async () => {
     const { session } = await launch(jumpIn(2));
     await open('new');
     expect(leaders('new')).toEqual({ 1: 'simple-strategist', 2: 'simple-strategist', 3: 'none-strategist' });
-    expect(store('new').get('experiment')).toBe('none');
-    expect(store('new').get('setup')).toBe('');
-    expect(played).toEqual([]);
+    expect(store('new').get('experiment')).toBe('Opened');
+    expect(store('new').get('setup')).toBe('Opened');
+    expect(played).toEqual(['Opened']);
     await session.shutdown();
   });
 
   it('gives a game its own setup in the current version, seated where it was', async () => {
     saved.Friday = setup('Friday', { 1: { strategist: 'edited' }, 2: builtIn });
-    store('old').set('experiment', 'Friday').set('seatingMap', '{"1":3,"2":1}');
+    store('old').set('setup', 'Friday').set('seatingSetup', 'Friday').set('seatingMap', '{"1":3,"2":1}');
     const { session } = await launch(jumpIn(1));
     await open('old', 84);
     expect(leaders('old')).toEqual({ 1: 'none-strategist', 2: 'none-strategist', 3: 'edited' });
@@ -226,29 +226,82 @@ describe('following the game a player opens', () => {
     await session.shutdown();
   });
 
-  it('finds a renamed setup and stores its new name', async () => {
-    saved.Saturday = setup('Saturday', { 1: llm }, { formerNames: ['Friday'] });
-    store('old').set('setup', 'Friday').set('experiment', 'none');
+  it('finds a renamed setup', async () => {
+    saved.Saturday = setup('Saturday', { 1: llm }, { id: 'Friday' });
+    store('old').set('setup', 'Friday').set('experiment', 'Friday');
     const { session } = await launch(jumpIn(3));
     await open('old', 10);
     expect(leaders('old')).toEqual({ 1: 'simple-strategist', 2: 'none-strategist', 3: 'none-strategist' });
-    expect(store('old').get('setup')).toBe('Saturday');
+    expect(session.getStatus().config.name).toBe('Saturday');
+    expect(store('old').get('setup')).toBe('Friday');
+    expect(store('old').get('experiment')).toBe('Saturday');
     await session.shutdown();
   });
 
   it.each([
     ['a deleted setup', { setup: 'Deleted', experiment: 'Deleted', seatingMap: '{"1":3}' }],
+    ['a setup that was only recorded by its name', { setup: '', experiment: 'Friday' }],
     ['no Vox Deorum record', {}],
-  ])('gives a loaded game with %s the chosen leaders', async (_case, metadata) => {
+  ])('gives a loaded game with %s the setup Civ V was opened with, and keeps it', async (_case, metadata) => {
+    saved.Friday = setup('Friday', { 1: { strategist: 'friday' } }, { id: 'friday-id' });
     for (const [key, value] of Object.entries(metadata)) store('old').set(key, value);
     const { session } = await launch(jumpIn(1));
     await open('old', 120);
     expect(leaders('old')).toEqual({ 1: 'simple-strategist', 2: 'none-strategist', 3: 'none-strategist' });
-    expect(store('old').get('setup')).toBe('');
+    expect(store('old').get('setup')).toBe('Opened');
+    await session.shutdown();
+
+    saved.Opened = jumpIn(1);
+    const later = await launch(setup('Other', { 1: { strategist: 'other' } }, { gameMode: 'wait' }));
+    await open('old', 121);
+    expect(leaders('old')[1]).toBe('simple-strategist');
+    await later.session.shutdown();
+  });
+
+  it('leaves a game the person played alone when its setup now plays every civilization itself', async () => {
+    saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });
+    store('old').set('setup', 'Friday');
+    const first = await launch(jumpIn(1));
+    await open('old', 84);
+    await first.session.shutdown();
+
+    saved.Friday = setup('Friday', { 0: llm, 1: llm }, { autoPlay: true });
+    seats.length = 0;
+    const { failure } = await launch(jumpIn(1));
+    await open('old', 90);
+    expect((await failure)?.message).toContain('Friday');
+    expect(seats).toEqual([]);
+    expect(store('old').get('setup')).toBe('Friday');
+  });
+
+  it.each([
+    ['an old save that may be the person\'s', 60, {}, false],
+    ['a save they only watched', 60, { autoPlay: 'true' }, true],
+    ['a new game', 0, {}, true],
+  ])('after a watched game, handles %s', async (_case, turn, metadata, watched) => {
+    const { session, failure } = await launch(setup('Stream', { 0: llm, 1: llm }, { gameMode: 'start', autoPlay: true }));
+    await open('first');
+    seats.length = 0;
+    for (const [key, value] of Object.entries(metadata)) store('second').set(key, value);
+    await open('second', turn);
+    if (watched) expect(leaders('second')).toMatchObject({ 0: 'simple-strategist', 1: 'simple-strategist' });
+    else {
+      expect((await failure)?.message).toContain('Stream');
+      expect(seats).toEqual([]);
+    }
     await session.shutdown();
   });
 
-  it('returns to the chosen leaders for a new game after a loaded one', async () => {
+  it('reports how many games the launch plays, whatever the loaded setup says', async () => {
+    saved.Friday = setup('Friday', { 1: llm }, { repetition: 3 });
+    store('old').set('setup', 'Friday');
+    const { session } = await launch(jumpIn(1));
+    await open('old', 84);
+    expect((session.getStatus().config as StrategistSessionConfig).repetition).toBeUndefined();
+    await session.shutdown();
+  });
+
+  it('returns to the setup Civ V was opened with for a new game after a loaded one', async () => {
     saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });
     store('old').set('setup', 'Friday');
     const { session } = await launch(jumpIn(3));
@@ -261,7 +314,7 @@ describe('following the game a player opens', () => {
   });
 
   it('runs a game without seats, so its leaders have no diplomat', async () => {
-    const { session } = await launch(setup('', {}, { gameMode: 'wait' }));
+    const { session } = await launch(setup('Opened', {}, { gameMode: 'wait' }));
     await open('new');
     expect(leaders('new')).toEqual({});
     expect(session.getPlayerAssignments()).toEqual({});
@@ -282,9 +335,9 @@ describe('following the game a player opens', () => {
 
     beforeEach(() => answerTactics(accept));
 
-    it('comes from the launch dialog in a new game and from its own setup in a loaded one', async () => {
+    it('comes from the opened setup in a new game and from its own setup in a loaded one', async () => {
       saved.Friday = setup('Friday', { 1: { ...llm, searchDifficulty: 'Warlord' } }, { game: { tacticalSearchDifficulty: 'Emperor' } });
-      store('old').set('setup', 'Friday').set('seatingMap', '{"1":2}');
+      store('old').set('setup', 'Friday').set('seatingSetup', 'Friday').set('seatingMap', '{"1":2}');
       const { session } = await launch(chosen());
       await open('new');
       expect(tactics('new')).toEqual([expect.stringContaining('"HANDICAP_DEITY"')]);
@@ -570,13 +623,13 @@ describe('following the game a player opens', () => {
     await session.shutdown();
   });
 
-  it('loads a game whose setup works when the leaders chosen last do not', async () => {
+  it('loads a game whose setup works when the opened one does not', async () => {
     saved.Friday = setup('Friday', { 1: { strategist: 'friday', llms: { default: 'works' } } });
     store('old').set('setup', 'Friday');
     vi.mocked(ensureModelsResolved).mockImplementation(async (_references, llms) => {
       if (llms?.default === 'gone') throw new Error('no such model');
     });
-    const { session } = await launch(setup('', { 1: { ...llm, llms: { default: 'gone' } } }, { gameMode: 'wait' }));
+    const { session } = await launch(setup('Opened', { 1: { ...llm, llms: { default: 'gone' } } }, { gameMode: 'wait' }));
     await open('old', 84);
     expect(leaders('old')[1]).toBe('friday');
     await session.shutdown();
@@ -615,7 +668,7 @@ describe('following the game a player opens', () => {
     try {
       const manager = new SeatingStateManager(buildSeatingManagerOptions(saved[name]));
       const claim = (await manager.claimNextCell())!;
-      store('old').set('setup', name).set('seatingMap', JSON.stringify(claim.seatingMap))
+      store('old').set('setup', name).set('seatingSetup', name).set('seatingMap', JSON.stringify(claim.seatingMap))
         .set('seatingRotation', String(claim.rotation)).set('seatingSeedIndex', '0');
       const { session } = await launch(jumpIn(1));
       await open('old', 84);
@@ -636,7 +689,7 @@ describe('following the game a player opens', () => {
   it('gives each seat its own player when a watched setup is changed to one the person plays', async () => {
     saved.Friday = setup('Friday', { 0: llm, 1: { strategist: 'friday' } });
     majors = [0, 1];
-    store('old').set('setup', 'Friday').set('seatingMap', '{"0":1,"1":0}');
+    store('old').set('setup', 'Friday').set('seatingSetup', 'Friday').set('seatingMap', '{"0":1,"1":0}');
     const { session } = await launch(jumpIn(1));
     await open('old', 84);
     expect(leaders('old')).toEqual({ 1: 'friday' });
@@ -651,6 +704,81 @@ describe('following the game a player opens', () => {
     expect(await failure).toBeInstanceOf(Error);
     await session.shutdown();
     expect(voxCivilization.killGame).not.toHaveBeenCalled();
+  });
+});
+
+describe('switching the game to another setup', () => {
+  beforeEach(() => {
+    saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });
+    saved.Weekend = setup('Weekend', { 1: { strategist: 'weekend' } });
+    store('old').set('setup', 'Friday');
+  });
+
+  it('applies when the game is opened again, and changes only this game', async () => {
+    store('other').set('setup', 'Friday');
+    const { session } = await launch(jumpIn(1));
+    await open('old', 84);
+    expect(await session.switchSetup('old', 'Weekend')).toBe(true);
+    expect(session.getStatus()).toMatchObject({ config: { name: 'Friday' }, nextSetup: 'Weekend' });
+    expect(leaders('old')[1]).toBe('friday');
+    await session.shutdown();
+
+    const later = await launch(jumpIn(1));
+    await open('old', 84);
+    expect(leaders('old')[1]).toBe('weekend');
+    expect(later.session.getStatus().nextSetup).toBeUndefined();
+    await open('other', 10);
+    expect(leaders('other')[1]).toBe('friday');
+    await later.session.shutdown();
+  });
+
+  it('seats the leaders of the other setup from its own seats', async () => {
+    store('old').set('seatingSetup', 'Friday').set('seatingMap', '{"1":3}');
+    const { session } = await launch(jumpIn(1));
+    await open('old', 84);
+    expect(leaders('old')[3]).toBe('friday');
+    await session.switchSetup('old', 'Weekend');
+    await session.shutdown();
+    seats.length = 0;
+    const later = await launch(jumpIn(1));
+    await open('old', 84);
+    expect(leaders('old')).toMatchObject({ 1: 'weekend', 3: 'none-strategist' });
+    await later.session.shutdown();
+  });
+
+  it('is taken back by choosing the setup in use', async () => {
+    const { session } = await launch(jumpIn(1));
+    await open('old', 84);
+    await session.switchSetup('old', 'Weekend');
+    expect(await session.switchSetup('old', 'Friday')).toBe(true);
+    expect(session.getStatus().nextSetup).toBeUndefined();
+    expect(store('old').get('setup')).toBe('Friday');
+    await session.shutdown();
+  });
+
+  it('refuses a game that is not being played, and leaves both records alone', async () => {
+    store('second').set('setup', 'Friday');
+    const { session } = await launch(jumpIn(1));
+    expect(await session.switchSetup('old', 'Weekend')).toBe(false);
+    await open('old', 84);
+    await open('second', 20);
+    expect(await session.switchSetup('old', 'Weekend')).toBe(false);
+    // The player is opening another game, which MCP already serves.
+    currentGame = 'third';
+    expect(await session.switchSetup('second', 'Weekend')).toBe(false);
+    for (const game of ['old', 'second']) expect(store(game).get('setup')).toBe('Friday');
+    expect(store('third').size).toBe(0);
+    await session.shutdown();
+  });
+
+  it('keeps Civ V open when the switch cannot be stored', async () => {
+    const { session } = await launch(jumpIn(1));
+    await open('old', 84);
+    mcp.onTool('set-metadata', () => errorResult('store is read-only'));
+    await expect(session.switchSetup('old', 'Weekend')).rejects.toThrow('store is read-only');
+    expect(session.getStatus()).toMatchObject({ state: 'running', nextSetup: undefined });
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    await session.shutdown();
   });
 });
 
@@ -833,9 +961,9 @@ describe('a crash', () => {
   }
 
   it.each([
-    ['a setup', 60, { setup: 'Friday', experiment: 'Friday', seatingMap: '{"1":3}', seatingRotation: '0' }],
+    ['a setup', 60, { setup: 'Friday', experiment: 'Friday', seatingSetup: 'Friday', seatingMap: '{"1":3}', seatingRotation: '0' }],
     ['a setup and just as new', 0, { setup: 'Friday', experiment: 'Friday' }],
-    ['leaders without a setup and just as new', 0, { setup: '', experiment: 'none', seatingMap: '{"1":1}' }],
+    ['no setup and just as new', 0, { setup: '', experiment: 'none', seatingMap: '{"1":1}' }],
     ['an older version and just as new', 1, { experiment: 'Friday' }],
   ])('leaves another game alone when the relaunch loads it, played with %s', async (_case, turn, record) => {
     saved.Friday = setup('Friday', { 1: { strategist: 'friday' } });

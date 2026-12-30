@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import SetupList from '@/components/session/SetupList.vue';
 import type { SessionConfigEntry } from '@/utils/types';
 import { gameOptions } from '../../../helpers/game-options.js';
-import { ButtonStub, ToolbarStub } from '../../../helpers/stubs.js';
+import { ButtonStub, TagStub, ToolbarStub } from '../../../helpers/stubs.js';
 
 const { api } = vi.hoisted(() => ({ api: { getGameOptions: vi.fn(async (): Promise<unknown> => ({ state: 'building' })) } }));
 vi.mock('@/api/client', () => ({ api }));
@@ -17,10 +17,10 @@ function entry(name: string, updatedAt: string, lastPlayed?: string): SessionCon
 }
 
 /** Mount the list. */
-function mountList(setups: SessionConfigEntry[], props: { busy?: boolean; loading?: boolean; error?: string } = {}) {
+function mountList(setups: SessionConfigEntry[], props: { busy?: boolean; playing?: boolean; used?: string; next?: string; error?: string } = {}) {
   return mount(SetupList, {
-    props: { setups, loading: false, error: null, busy: false, ...props },
-    global: { stubs: { Toolbar: ToolbarStub, Button: ButtonStub, Message: { template: '<div role="alert"><slot /></div>' }, ProgressSpinner: true } },
+    props: { setups, loading: false, error: null, busy: false, playing: false, ...props },
+    global: { stubs: { Toolbar: ToolbarStub, Button: ButtonStub, Tag: TagStub, Message: { template: '<div role="alert"><slot /></div>' }, ProgressSpinner: true } },
   });
 }
 
@@ -37,14 +37,28 @@ describe('SetupList', () => {
   it('acts on the setup whose button was used', async () => {
     const setups = [entry('one', '2026-05-02T00:00:00Z'), entry('two', '2026-05-01T00:00:00Z')];
     const wrapper = mountList(setups);
-    for (const action of ['Start', 'Edit', 'Duplicate', 'Delete']) await wrapper.get(`[aria-label="${action} two"]`).trigger('click');
-    for (const event of ['start', 'edit', 'duplicate', 'delete']) expect(wrapper.emitted(event)).toEqual([[setups[1]]]);
+    for (const action of ['New game with', 'Open Civ V with', 'Edit', 'Duplicate', 'Delete']) await wrapper.get(`[aria-label="${action} two"]`).trigger('click');
+    expect(wrapper.emitted('play')).toEqual([[setups[1], 'new'], [setups[1], 'open']]);
+    for (const event of ['edit', 'duplicate', 'delete']) expect(wrapper.emitted(event)).toEqual([[setups[1]]]);
   });
 
-  it('cannot start a second game but still lets the player change setups', () => {
-    const wrapper = mountList([entry('one', '2026-05-02T00:00:00Z')], { busy: true });
-    expect(wrapper.get('[aria-label="Start one"]').attributes('disabled')).toBeDefined();
-    expect(wrapper.get('[aria-label="Edit one"]').attributes('disabled')).toBeUndefined();
+  it('opens Civ V only with a setup the player plays in, and marks one that is only watched', () => {
+    const wrapper = mountList([{ ...entry('stream', '2026-05-02T00:00:00Z'), autoPlay: true }, entry('mine', '2026-05-01T00:00:00Z')]);
+    const [stream, mine] = wrapper.findAll('li');
+    expect([stream!.find('.p-tag').exists(), mine!.find('.p-tag').exists()]).toEqual([true, false]);
+    expect([stream!.html().includes('Open Civ V'), mine!.html().includes('Open Civ V')]).toEqual([false, true]);
+  });
+
+  it('starts no second game but still lets the player change setups', async () => {
+    const setups = ['one', 'two', 'three'].map(name => ({ ...entry(name, '2026-05-02T00:00:00Z'), id: `${name}-id` }));
+    const wrapper = mountList(setups, { busy: true });
+    const starts = () => wrapper.findAll('[aria-label*=" with "]');
+    expect(starts().every(button => button.attributes('disabled') !== undefined)).toBe(true);
+    await wrapper.setProps({ busy: false, playing: true, used: 'one-id', next: 'two-id' });
+    expect(starts()).toEqual([]);
+    expect(wrapper.findAll('.p-tag').map(tag => tag.text())).toEqual(['Playing']);
+    const disabled = (label: string) => wrapper.get(`[aria-label="${label}"]`).attributes('disabled') !== undefined;
+    expect([disabled('Edit one'), disabled('Delete one'), disabled('Delete two'), disabled('Delete three')]).toEqual([false, true, true, false]);
   });
 
   it('names a setup\'s map as the player\'s game does once that is known', async () => {

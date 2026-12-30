@@ -49,7 +49,7 @@ const choices = {
 };
 
 /** Open the editor on a setup. */
-async function open(setup: StrategistSessionConfig, props: { editing?: boolean; fresh?: boolean; otherNames?: string[] } = {}): Promise<VueWrapper> {
+async function open(setup: StrategistSessionConfig, props: { editing?: boolean; fresh?: boolean; playing?: boolean; inUse?: boolean; otherNames?: string[] } = {}): Promise<VueWrapper> {
   const wrapper = mount(SetupEditor, {
     props: { visible: true, setup, editing: false, fresh: !props.editing, otherNames: [], choices, ...props },
     attachTo: document.body,
@@ -74,7 +74,7 @@ const button = (wrapper: VueWrapper, label: string) => wrapper.findAll('button')
 async function save(wrapper: VueWrapper, label = 'Save') {
   await button(wrapper, label).trigger('click');
   await flushPromises();
-  return api.saveSessionConfig.mock.calls[0] as [string, StrategistSessionConfig, string | undefined];
+  return api.saveSessionConfig.mock.calls[0] as [string, StrategistSessionConfig, { previousName?: string }];
 }
 
 describe('SetupEditor', () => {
@@ -83,7 +83,7 @@ describe('SetupEditor', () => {
     document.body.innerHTML = '';
     gameOptionsState.value = null;
     api.getGameOptions.mockResolvedValue({ state: 'ready', options: gameOptions() });
-    api.saveSessionConfig.mockImplementation(async (name: string) => ({ success: true, filename: `${name.replace(/[?]/g, '_')}.json`, path: '' }));
+    api.saveSessionConfig.mockImplementation(async (name: string) => ({ success: true, name: name.replace(/[?]/g, '_') }));
   });
 
   it('saves the chosen players, civilizations and game, and starts it when asked', async () => {
@@ -94,15 +94,36 @@ describe('SetupEditor', () => {
     await field(wrapper, 'Size').setValue('WORLDSIZE_GIANT');
     await field(wrapper, 'Tactical Difficulty').setValue('HANDICAP_EMPEROR');
     await labelled(wrapper, 'Setup name').setValue('Rome?');
-    const [name, saved, previousName] = await save(wrapper, 'Save and start');
+    const [name, saved, how] = await save(wrapper, 'Save & new game');
 
     expect(name).toBe('Rome?');
-    expect(previousName).toBeUndefined();
+    expect(how.previousName).toBeUndefined();
     expect(Object.values(saved.llmPlayers).filter(player => player.strategist === 'simple-strategist')).toHaveLength(3);
     expect(saved.game).toMatchObject({ mapScript: 'Assets\\Maps\\Highlands.lua', mapSize: 'WORLDSIZE_GIANT', difficulty: 'HANDICAP_PRINCE', tacticalSearchDifficulty: 'HANDICAP_EMPEROR', civilizations: { 1: 'CIVILIZATION_ROME' } });
     // The Play page starts the setup under the name its file got.
-    expect(wrapper.emitted('saved')![0]).toMatchObject([{ name: 'Rome_' }, true]);
+    expect(wrapper.emitted('saved')![0]).toMatchObject([{ name: 'Rome_' }, 'new']);
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
+  });
+
+  it('offers the ways to play that fit the setup, and none while a game runs', async () => {
+    /** The labels of the save buttons. */
+    const ways = (wrapper: VueWrapper) => wrapper.findAll('button').map(candidate => candidate.text()).filter(label => label.startsWith('Save'));
+    const wrapper = await open(setup());
+    expect(ways(wrapper)).toEqual(['Save', 'Save & open Civ V', 'Save & new game']);
+    await save(wrapper, 'Save & open Civ V');
+    expect(wrapper.emitted('saved')![0]![1]).toBe('open');
+
+    // An LLM in the first row plays the person's civilization.
+    await labelled(wrapper, 'Who leads player 1').setValue('llm');
+    expect(ways(wrapper)).toEqual(['Save', 'Save & watch a new game']);
+    await labelled(wrapper, 'Who leads player 1').setValue('direct');
+    expect(ways(wrapper)).toEqual(['Save', 'Save & new game']);
+
+    const running = await open(setup(), { editing: true, playing: true, inUse: true });
+    expect(ways(running)).toEqual(['Save']);
+    expect(labelled(running, 'Setup name').attributes('readonly')).toBeDefined();
+    await save(running);
+    expect(running.emitted('saved')![0]![1]).toBeUndefined();
   });
 
   it('offers a size but never an automatic one', async () => {
@@ -174,7 +195,7 @@ describe('SetupEditor', () => {
     const wrapper = await open(setup(), { otherNames: ['taken'] });
     expect(button(wrapper, 'Save').attributes('disabled')).toBeUndefined();
     await spoil(wrapper);
-    for (const label of ['Save', 'Save and start']) expect(button(wrapper, label).attributes('disabled')).toBeDefined();
+    for (const label of ['Save', 'Save & new game']) expect(button(wrapper, label).attributes('disabled')).toBeDefined();
   });
 
   it('leaves the victories to Civ V when none is chosen', async () => {
@@ -184,16 +205,16 @@ describe('SetupEditor', () => {
   });
 
   it('says whether it changes a saved setup or adds one, so a new one never replaces another', async () => {
-    expect((await save(await open(setup(), { editing: true })))[2]).toBe('mine');
+    expect((await save(await open(setup(), { editing: true })))[2].previousName).toBe('mine');
     api.saveSessionConfig.mockClear();
-    expect((await save(await open(setup())))[2]).toBeUndefined();
+    expect((await save(await open(setup())))[2].previousName).toBeUndefined();
   });
 
   it('renames a saved setup and warns when its games will change', async () => {
     const wrapper = await open(setup(), { editing: true });
     expect(wrapper.get('#setup-editor-note').text()).not.toBe('');
     await labelled(wrapper, 'Setup name').setValue('renamed');
-    expect(await save(wrapper)).toMatchObject(['renamed', { name: 'renamed' }, 'mine']);
+    expect(await save(wrapper)).toMatchObject(['renamed', { name: 'renamed' }, { previousName: 'mine' }]);
   });
 
   it('stays open with the reason when saving fails', async () => {
@@ -322,10 +343,10 @@ describe('SetupEditor', () => {
 
   it('does not save more players than the game allows', async () => {
     const wrapper = await open(newSetup('crowded', gameOptions().maxPlayers, { ...defaultLeaderOptions }));
-    expect(button(wrapper, 'Save and start').attributes('disabled')).toBeDefined();
+    expect(button(wrapper, 'Save & new game').attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain(`${gameOptions().maxPlayers} players`);
     // The person, 16 leaders and the rival that makes the count even.
     for (let extra = 0; extra < 2; extra++) await labelled(wrapper, 'Remove player 2').trigger('click');
-    expect(button(wrapper, 'Save and start').attributes('disabled')).toBeUndefined();
+    expect(button(wrapper, 'Save & new game').attributes('disabled')).toBeUndefined();
   });
 });

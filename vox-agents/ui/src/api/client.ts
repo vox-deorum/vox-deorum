@@ -22,8 +22,11 @@ import type {
   StartSessionRequest,
   StartSessionResponse,
   SaveSessionConfigRequest,
+  SwitchSetupRequest,
+  SwitchSetupResponse,
   SaveSessionConfigResponse,
   DeleteSessionConfigResponse,
+  StopSessionRequest,
   StopSessionResponse,
   PauseSessionResponse,
   ResumeSessionResponse,
@@ -346,17 +349,17 @@ class ApiClient {
   }
 
   /**
-   * Start a new session with configuration. When Civ V is already open and the player has to decide, the
-   * server refuses with a `StartSessionRefusal`. Closing Civ V can take a minute, so this has no time limit.
-   * @param config Full session configuration object
-   * @param gameMode Launch mode selected for this session run
+   * Play a saved setup. When Civ V is already open and the player has to decide, the server refuses with
+   * a `StartSessionRefusal`. Closing Civ V can take a minute, so this has no time limit.
+   * @param name The setup's name
+   * @param gameMode `start` for a new game, or `wait` to open Civ V and follow the player
    * @param openGame The player's answer about the open Civ V
    * @param openGamePid The process they were asked about
    */
   async startSession(
-    config: SessionConfig, gameMode: StartSessionRequest['gameMode'], openGame?: StartSessionRequest['openGame'], openGamePid?: number
+    name: string, gameMode: StartSessionRequest['gameMode'], openGame?: StartSessionRequest['openGame'], openGamePid?: number
   ): Promise<StartSessionResponse> {
-    const request: StartSessionRequest = { config, gameMode, ...(openGame && { openGame, openGamePid }) };
+    const request: StartSessionRequest = { name, gameMode, ...(openGame && { openGame, openGamePid }) };
     return this.fetchJson<StartSessionResponse>('/api/session/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -368,11 +371,35 @@ class ApiClient {
    * Save a session configuration to file
    * @param filename Name to save the config as (without .json extension)
    * @param config Configuration object to save
-   * @param previousName The current name of the setup being changed. Without it the setup is new.
+   * @param how `previousName` is the current name of the setup being changed, without which it is new. `automatic`
+   *   uses the setup that already does the same, or takes a free name.
    */
-  async saveSessionConfig(filename: string, config: SessionConfig, previousName?: string): Promise<SaveSessionConfigResponse> {
-    const request: SaveSessionConfigRequest = { filename, config, ...(previousName === undefined ? {} : { previousName }) };
+  async saveSessionConfig(filename: string, config: SessionConfig, how: Pick<SaveSessionConfigRequest, 'previousName' | 'automatic'> = {}): Promise<SaveSessionConfigResponse> {
+    const request: SaveSessionConfigRequest = { filename, config, ...how };
     return this.fetchJson<SaveSessionConfigResponse>('/api/session/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request)
+    });
+  }
+
+  /**
+   * Save what the player chose as a setup, or use the one that already does the same
+   * @param setup The setup, whose name only describes the choices
+   * @returns The setup's real name and file
+   */
+  saveChoices(setup: SessionConfig): Promise<SaveSessionConfigResponse> {
+    return this.saveSessionConfig(setup.name, setup, { automatic: true });
+  }
+
+  /**
+   * Give the running game another setup, which it gets the next time it is opened
+   * @param gameID The game the player sees
+   * @param name The setup's name
+   */
+  async switchSetup(gameID: string, name: string): Promise<SwitchSetupResponse> {
+    const request: SwitchSetupRequest = { gameID, name };
+    return this.fetchJson<SwitchSetupResponse>('/api/session/setup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request)
@@ -392,10 +419,12 @@ class ApiClient {
 
   /**
    * Stop the current session
+   * @param gameID Stop it only while it plays this game
    */
-  async stopSession(): Promise<StopSessionResponse> {
+  async stopSession(gameID?: string): Promise<StopSessionResponse> {
     return this.fetchJson<StopSessionResponse>('/api/session/stop', {
-      method: 'POST'
+      method: 'POST',
+      ...(gameID && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gameID } satisfies StopSessionRequest) })
     });
   }
 

@@ -527,6 +527,22 @@ describe('VoxPlayer session pause gate', () => {
     expect(turnsRun).toEqual([1]);
   });
 
+  it('should release the held seat when the session stops while paused', async () => {
+    const player = new VoxPlayer({
+      playerID: 1, slot: '1', playerConfig, gameID: 'game-stopped', initialTurn: 0,
+      humanDecisionBus: new HumanDecisionBus(), session: { isPaused: () => true } as never,
+    });
+    const calls: string[] = [];
+    vi.spyOn(player.context, 'callTool').mockImplementation(async name => {
+      calls.push(name);
+      return true as never;
+    });
+    sleepHook.onSleep = () => { if (calls.includes('pause-game')) player.abort(false); };
+    notifyRecordedTurn(player, 1);
+    await player.execute();
+    expect(calls.filter(name => name.endsWith('-game')).slice(-2)).toEqual(['pause-game', 'resume-game']);
+  });
+
   it('should hold a passive strategist seat while the session is paused', async () => {
     const { whilePaused, turnsRun } = await runPausedTurn(
       [],

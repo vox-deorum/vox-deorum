@@ -19,6 +19,7 @@ import { computeConfigDiff } from '../../agents/config/diff.js';
 import { getEnvFilePath } from '../../agents/config/env.js';
 import { discoverModels, DiscoveryError } from '../../agents/models/discovery.js';
 import { getModelConfig } from '../../agents/models/models.js';
+import { selectModelReference } from '../../agents/models/resolution.js';
 import { recommendTierModels } from '../../agents/models/rules.js';
 import { codexProxyManager, ensureCodexProxy } from '../../agents/models/providers/codex-proxy.js';
 import { validateModelTimeouts } from '../../agents/models/timeouts.js';
@@ -213,7 +214,7 @@ router.get('/models', async (_req: Request, res: Response<ConfiguredModelsRespon
 
   let defaultModel: ConfiguredModelsResponse['defaultModel'];
   try {
-    defaultModel = configuredModel(getModelConfig('default'));
+    defaultModel = configuredModel(getModelConfig(selectModelReference('simple-strategist')));
   } catch (error) {
     logger.warn(`Could not resolve the configured default model: ${errorMessage(error, 'Unexpected error')}`);
   }

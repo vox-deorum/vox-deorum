@@ -417,8 +417,11 @@ export interface StrategistSessionConfig extends SessionConfig {
   /** Must be 'strategist' for this config type */
   type: 'strategist';
 
-  /** Names this setup had before it was renamed, so games played under them still find it. */
-  formerNames?: string[];
+  /** Identifies a saved setup, also after a rename. A game remembers its setup by it. */
+  id?: string;
+
+  /** When the setup's file last changed, as an ISO 8601 timestamp. Set while it is listed or played, and never saved. */
+  updatedAt?: string;
 
   /** Map of player IDs to their LLM configurations */
   llmPlayers: Record<number, PlayerConfig>;

@@ -28,15 +28,30 @@ export function describeLeaders(llmLeaders: number): string {
   return llmLeaders ? plural(llmLeaders, 'LLM leader') : 'Vox Populi leaders';
 }
 
-/** Says who plays: "You and 7 rivals, 3 LLM leaders". */
+/** Whether every civilization plays itself, so the person only watches. */
+export function isWatchOnly(config: StrategistSessionConfig): boolean {
+  return config.autoPlay && !Object.values(config.llmPlayers).some(player => leadOf(player) === 'direct');
+}
+
+/** Whether a setup has any LLM: a leader, or the diplomat that every listed Vox Populi leader has. */
+export function usesLlm(config: StrategistSessionConfig): boolean {
+  return Object.keys(config.llmPlayers).some(seat => config.autoPlay || seat !== '0');
+}
+
+/** Counts the players Vox Populi leads, including the one that makes the number even. */
+export function countVpLeaders(config: StrategistSessionConfig): number {
+  return majorSeats(config) - countLlmLeaders(config) - (isWatchOnly(config) ? 0 : 1);
+}
+
+/** Says who leads the players: "3 LLM leaders, 4 Vox Populi leaders". */
 export function describePlayers(config: StrategistSessionConfig): string {
-  const total = majorSeats(config);
-  const leaders = describeLeaders(countLlmLeaders(config));
-  if (!config.autoPlay) return `You and ${plural(total - 1, 'rival')}, ${leaders}`;
-  if (Object.values(config.llmPlayers).some(player => leadOf(player) === 'direct')) {
-    return `You set strategy against ${plural(total - 1, 'rival')}, ${leaders}`;
-  }
-  return `Watch ${plural(total, 'civilization')}, ${leaders}`;
+  const llm = countLlmLeaders(config);
+  const vp = countVpLeaders(config);
+  const parts = [
+    ...(llm ? [describeLeaders(llm)] : []),
+    ...(vp ? [`${plural(vp, 'Vox Populi leader')}${!llm && usesLlm(config) ? ' with LLM diplomats' : ''}`] : []),
+  ].join(', ');
+  return config.autoPlay && !isWatchOnly(config) ? `You set strategy: ${parts}` : parts;
 }
 
 /** Says which game starts: "Communitu 79a, Standard, Prince, Standard speed". Names come from the player's game once known. */

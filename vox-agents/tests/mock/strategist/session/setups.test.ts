@@ -1,4 +1,4 @@
-/** Saved setups on disk: finding, renaming, deleting and dating them, and the routes that do it. */
+/** Saved setups on disk: finding, auto-saving, renaming, deleting and dating them, and the routes that do it. */
 import fs, { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,23 +19,26 @@ vi.mock('../../../../src/agents/mcp/mcp-client.js', async () => {
 });
 
 import sessionRoutes from '../../../../src/web/routes/session.js';
-import { savedSetups } from '../../../../src/strategist/session/setups.js';
+import { openSetup, savedSetups } from '../../../../src/strategist/session/setups.js';
 
 const app = express();
 app.use(express.json());
 app.use('/api/session', sessionRoutes);
 
-/** Write a setup file with one seat led by the named strategist. */
+/** Write a setup file with one seat led by the named strategist. Its ID is its first name. */
 const write = (name: string, strategist: string, extra = {}) => writeFile(
-  join(folder.dir, `${name}.json`), JSON.stringify({ type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra }));
+  join(folder.dir, `${name}.json`), JSON.stringify({ id: name, type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra }));
 /** Save through the API. */
 const save = (filename: string, strategist = 'new', previousName?: string, extra: object = {}) => request(app).post('/api/session/save')
   .send({ filename, previousName, config: { type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra } });
-/** The strategist of the setup a game name finds. */
-const leaderOf = async (name: string) => (await savedSetups.find(name))?.llmPlayers[1].strategist;
+/** Save the player's choices, which need no name of their own. */
+const saveChoices = (filename: string, strategist: string, extra: object = {}) => request(app).post('/api/session/save')
+  .send({ filename, automatic: true, config: { name: filename, type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra } });
 /** The setups the dashboard lists, by name. */
 const listed = async () => Object.fromEntries((await request(app).get('/api/session/configs')).body.configs
   .map((config: { name: string }) => [config.name, config]));
+/** The strategist of the setup with a name. */
+const leaderOf = async (name: string) => (await listed())[name]?.llmPlayers[1].strategist;
 
 beforeEach(async () => { folder.dir = await mkdtemp(join(tmpdir(), 'vd-setups-')); });
 afterEach(async () => {
@@ -44,22 +47,22 @@ afterEach(async () => {
 });
 
 describe('saved setups', () => {
-  it('finds nothing for an unknown name or without a folder', async () => {
+  it('finds nothing for an unknown ID or without a folder', async () => {
     expect(await savedSetups.find('Friday')).toBeUndefined();
     await rm(folder.dir, { recursive: true });
     expect(await savedSetups.find('Friday')).toBeUndefined();
   });
 
-  it('keeps a renamed setup, its former names, its date and its seating record', async () => {
-    await write('Friday', 'old', { formerNames: ['Thursday'] });
+  it('keeps a renamed setup, its ID, its date and its seating record', async () => {
+    await write('Friday', 'old');
     await writeFile(join(folder.dir, 'Friday.seating.json'), '{}');
     await savedSetups.recordPlayed('Friday');
     const { lastPlayed } = (await listed()).Friday;
 
     expect((await save('Saturday', 'new', 'Friday')).status).toBe(200);
 
-    expect(await listed()).toEqual({ Saturday: expect.objectContaining({ lastPlayed, formerNames: ['Thursday', 'Friday'] }) });
-    for (const name of ['Thursday', 'Friday', 'Saturday']) expect(await leaderOf(name)).toBe('new');
+    expect(await listed()).toEqual({ Saturday: expect.objectContaining({ lastPlayed, id: 'Friday' }) });
+    expect(await savedSetups.find('Friday')).toMatchObject({ name: 'Saturday', llmPlayers: { 1: { strategist: 'new' } } });
     expect(await readdir(folder.dir)).toContain('Saturday.seating.json');
   });
 
@@ -143,23 +146,85 @@ describe('saved setups', () => {
   });
 
   it('does not take a damaged setup for a deleted one', async () => {
-    await writeFile(join(folder.dir, 'Friday.json'), '{ broken');
-    await expect(savedSetups.find('Friday')).rejects.toThrow('Friday');
+    await writeFile(join(folder.dir, 'Friday.json'), '{ "id": "friday-id", broken');
+    await expect(savedSetups.find('friday-id')).rejects.toThrow('Friday');
   });
 
-  it('prefers the setup that has a name now over one that used to', async () => {
+  it('still knows whose a file is after it was cut short', async () => {
+    await save('Friday');
+    const file = join(folder.dir, 'Friday.json');
+    const { id } = (await listed()).Friday;
+    const content = await readFile(file, 'utf-8');
+    await writeFile(file, content.slice(0, content.length / 2));
+    await expect(savedSetups.find(id)).rejects.toThrow('Friday');
+  });
+
+  it('refuses a file copied by hand with its ID, since either could be the game\'s', async () => {
     await write('Friday', 'old');
-    await save('Saturday', 'renamed', 'Friday');
-    await save('Friday', 'second');
-    expect(await leaderOf('Friday')).toBe('second');
-    expect(await leaderOf('Saturday')).toBe('renamed');
+    await write('Copy', 'other', { id: 'Friday' });
+    await expect(savedSetups.find('Friday')).rejects.toThrow(/Friday\.json.*Copy\.json|Copy\.json.*Friday\.json/);
+    await expect(openSetup('Copy')).rejects.toMatchObject({ status: 400 });
   });
 
-  it('drops a former name that the setup takes back', async () => {
-    await write('Friday', 'a');
-    await save('Saturday', 'b', 'Friday');
-    await save('Friday', 'c', 'Saturday');
-    expect((await listed()).Friday.formerNames).toEqual(['Saturday']);
+  it('replaces an ID a game cannot record', async () => {
+    await write('Friday', 'old', { id: 42 });
+    expect((await openSetup('Friday')).id).toEqual(expect.any(String));
+  });
+
+  it('never overwrites a file whose name stands for another setup', async () => {
+    await write('Friday', 'first');
+    await write('Friday.json', 'second', { id: undefined });
+    await expect(openSetup('Friday.json')).rejects.toMatchObject({ status: 400 });
+    expect(await leaderOf('Friday')).toBe('first');
+  });
+
+  it('gives every setup its own ID, also a copy, and keeps it through an edit', async () => {
+    await write('Friday', 'old');
+    await save('Copy', 'old', undefined, { id: 'Friday' });
+    const { id } = (await listed()).Copy;
+    expect(id).toEqual(expect.any(String));
+    expect(id).not.toBe('Friday');
+    await save('Copy', 'edited', 'Copy', { id: 'Friday' });
+    expect((await listed()).Copy.id).toBe(id);
+    expect((await savedSetups.find(id))?.llmPlayers[1].strategist).toBe('edited');
+  });
+
+  it('gives a setup from before IDs one when it is played, and keeps it', async () => {
+    await write('Friday', 'old', { id: undefined });
+    const { id, updatedAt } = await openSetup('Friday');
+    expect(id).toEqual(expect.any(String));
+    expect(await openSetup('Friday')).toMatchObject({ id, updatedAt });
+    expect((await savedSetups.find(id))?.name).toBe('Friday');
+    // The page compares this to notice later changes.
+    expect((await listed()).Friday.updatedAt).toBe(updatedAt);
+  });
+
+  it('plays only a setup that exists and can be read', async () => {
+    await write('Broken', 'x', { game: null });
+    await expect(openSetup('Missing')).rejects.toMatchObject({ status: 404 });
+    await expect(openSetup('Broken')).rejects.toMatchObject({ status: 400 });
+  });
+
+  describe('saving what the player chose', () => {
+    it('uses the setup that already does the same, whatever its name', async () => {
+      expect((await saveChoices('3 LLM leaders', 'a')).body.name).toBe('3 LLM leaders');
+      await save('Weekend', 'a', '3 LLM leaders');
+      expect((await saveChoices('3 LLM leaders', 'a')).body.name).toBe('Weekend');
+      expect(Object.keys(await listed())).toEqual(['Weekend']);
+    });
+
+    it('never replaces another setup with the name', async () => {
+      await write('3 llm leaders', 'edited');
+      const names = [];
+      for (const strategist of ['a', 'b', 'a']) names.push((await saveChoices('3 LLM leaders', strategist)).body.name);
+      expect(names).toEqual(['3 LLM leaders 2', '3 LLM leaders 3', '3 LLM leaders 2']);
+      expect(await leaderOf('3 llm leaders')).toBe('edited');
+    });
+
+    it('saves one setup when two pages choose the same at once', async () => {
+      const results = await Promise.all([saveChoices('Same', 'a'), saveChoices('Same', 'a')]);
+      expect(results.map(result => result.body.name)).toEqual(['Same', 'Same']);
+    });
   });
 
   it('changes only the case of a name', async () => {

@@ -18,6 +18,7 @@ import { choicesOf, mapChoices, mapOf, tacticalDifficulties } from '@/presentati
 import { gameOptions, gameOptionsState, watchGameOptions } from '@/stores/game-options';
 import type { LeaderChoices } from '@/stores/leader-choices';
 import { errorMessage } from '@/utils/errors';
+import type { PlayWay } from '@/utils/play-style';
 import { plural, type PlayerLead } from '@/utils/session-summary';
 import {
   applyDefaults, changeLead, customModel, optionKeys, readSetup, seedProblem, writeSetup,
@@ -33,13 +34,18 @@ const props = defineProps<{
   editing: boolean;
   /** Whether the setup starts from scratch, so its rules are the defaults of the player's game. */
   fresh?: boolean;
+  /** Whether a game runs, so the setup can only be saved. */
+  playing?: boolean;
+  /** Whether the running game uses this setup, so it keeps its name. */
+  inUse?: boolean;
   /** Names of the other setups. */
   otherNames: readonly string[];
   choices: LeaderChoices;
 }>();
 const emit = defineEmits<{
   (event: 'update:visible', value: boolean): void;
-  (event: 'saved', setup: StrategistSessionConfig, start: boolean): void;
+  /** The setup is saved, and the player may want to play it. */
+  (event: 'saved', setup: StrategistSessionConfig, way?: PlayWay): void;
 }>();
 
 const confirm = useConfirm();
@@ -179,10 +185,12 @@ const maxPlayers = computed(() => gameOptions.value?.maxPlayers ?? maxMajors);
 const total = computed(() => form.value.players.length + form.value.players.length % 2);
 const hasLlm = computed(() => form.value.players.some(row => row.lead === 'llm'));
 const hasDirect = computed(() => form.value.players.some(row => row.lead === 'direct'));
+/** Whether the person plays the first civilization, so Civ V can be opened with this setup. */
+const plays = computed(() => form.value.players[0]!.lead === 'you');
 /** What the rows make of the game. */
 const role = computed(() => {
   const seat = form.value.players.findIndex(row => row.lead === 'direct');
-  if (form.value.players[0]!.lead === 'you') return `You play against ${plural(total.value - 1, 'rival')}.`;
+  if (plays.value) return `You play against ${plural(total.value - 1, 'rival')}.`;
   if (seat >= 0) return `You set the strategy for player ${seat + 1}, and the game moves its units.`;
   return `You are watching: ${total.value} civilizations play themselves.`;
 });
@@ -201,17 +209,17 @@ const playersProblem = computed(() => total.value > maxPlayers.value ? `Your gam
 const problem = computed(() => nameProblem.value || playersProblem.value || seedsProblem.value);
 const canSave = computed(() => !problem.value && !saving.value);
 
-/** Save the setup, then hand it to the Play page to list and maybe start. */
-async function save(start: boolean): Promise<void> {
+/** Save the setup, then hand it to the Play page to list and maybe play. */
+async function save(way?: PlayWay): Promise<void> {
   if (!canSave.value) return;
   saving.value = true;
   saveError.value = '';
   try {
     const setup = writeSetup(form.value, loaded.value);
-    const { filename } = await api.saveSessionConfig(setup.name, setup, props.editing ? props.setup.name : undefined);
+    const { name } = await api.saveSessionConfig(setup.name, setup, props.editing ? { previousName: props.setup.name } : {});
     // The server may replace characters a file name cannot have.
-    setup.name = filename.replace(/\.json$/, '');
-    emit('saved', setup, start);
+    setup.name = name;
+    emit('saved', setup, way);
     emit('update:visible', false);
   } catch (caught) {
     saveError.value = errorMessage(caught, 'The setup could not be saved.');
@@ -245,7 +253,7 @@ function close(): void {
     <template #header>
       <div class="setup-editor-header">
         <h2 id="setup-editor-title" tabindex="-1" autofocus>{{ editing ? 'Edit setup' : 'New setup' }}</h2>
-        <InputText v-model="form.name" aria-label="Setup name" maxlength="60" :invalid="!!nameProblem" aria-describedby="setup-editor-note" />
+        <InputText v-model="form.name" aria-label="Setup name" maxlength="60" :readonly="inUse" :title="inUse ? 'You can rename it after this game.' : undefined" :invalid="!!nameProblem" aria-describedby="setup-editor-note" />
       </div>
     </template>
 
@@ -381,8 +389,11 @@ function close(): void {
         <p id="setup-editor-note" :class="{ 'setup-problem': saveError || problem }" role="status">
           {{ saveError || problem || (editing ? 'Saved games from this setup will change too.' : '') }}
         </p>
-        <Button label="Save" severity="secondary" :disabled="!canSave" @click="save(false)" />
-        <Button label="Save and start" :disabled="!canSave" :loading="saving" @click="save(true)" />
+        <Button label="Save" :severity="playing ? undefined : 'secondary'" :disabled="!canSave" @click="save()" />
+        <template v-if="!playing">
+          <Button v-if="plays" label="Save & open Civ V" severity="secondary" :disabled="!canSave" @click="save('open')" />
+          <Button :label="plays || hasDirect ? 'Save & new game' : 'Save & watch a new game'" :disabled="!canSave" :loading="saving" @click="save('new')" />
+        </template>
       </div>
     </template>
   </Dialog>

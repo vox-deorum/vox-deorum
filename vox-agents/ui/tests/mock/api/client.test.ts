@@ -70,23 +70,22 @@ describe('ApiClient REST methods', () => {
     expect(fetchFn).toHaveBeenCalledWith('/api/health', undefined)
   })
 
-  it('POSTs startSession with the selected config and game mode', async () => {
+  it('POSTs startSession with the name of a setup and the game mode', async () => {
     const fetchFn = mockFetch(() => jsonResponse({ success: true }))
-    const config = { type: 'strategist', model: 'openrouter/sonnet' }
-    await api.startSession(config as never, 'start')
+    await api.startSession('Friday', 'start')
     const [url, options] = fetchFn.mock.calls[0]! as [string, any]
     expect(url).toBe('/api/session/start')
     expect(options.method).toBe('POST')
     expect(options.headers['Content-Type']).toBe('application/json')
-    expect(JSON.parse(options.body)).toEqual({ config, gameMode: 'start' })
-    await api.startSession(config as never, 'wait', 'join')
-    expect(JSON.parse((fetchFn.mock.calls[1] as unknown as [string, any])[1].body)).toEqual({ config, gameMode: 'wait', openGame: 'join' })
+    expect(JSON.parse(options.body)).toEqual({ name: 'Friday', gameMode: 'start' })
+    await api.startSession('Friday', 'wait', 'join')
+    expect(JSON.parse((fetchFn.mock.calls[1] as unknown as [string, any])[1].body)).toEqual({ name: 'Friday', gameMode: 'wait', openGame: 'join' })
   })
 
   it('keeps the whole answer of a refused request beside its message', async () => {
     const answer = { error: 'It is open.', reason: 'open' }
     mockFetch(() => new Response(JSON.stringify(answer), { status: 409 }))
-    await expect(api.startSession({} as never, 'start')).rejects.toMatchObject({ message: answer.error, body: answer })
+    await expect(api.startSession('Friday', 'start')).rejects.toMatchObject({ message: answer.error, body: answer })
   })
 
   it('DELETEs a session config at the encoded filename', async () => {

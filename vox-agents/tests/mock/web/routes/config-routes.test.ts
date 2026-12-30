@@ -270,6 +270,15 @@ describe('config routes', () => {
       expect(res.body.models).toEqual([{ id: 'codex/gpt-main', provider: 'codex', name: 'gpt-main' }]);
     });
 
+    it('names the model LLM leaders use when they have their own in the settings', async () => {
+      config.llms = {
+        default: 'openai/gpt-main', 'simple-strategist': 'openai/gpt-leader',
+        'openai/gpt-main': { provider: 'openai', name: 'gpt-main' }, 'openai/gpt-leader': { provider: 'openai', name: 'gpt-leader' },
+      };
+      routeMocks.discoverModels.mockResolvedValue([]);
+      expect((await request(app).get('/api/config/models')).body.defaultModel.id).toBe('openai/gpt-leader');
+    });
+
     it('merges configured provider catalogs and retains failures from other providers', async () => {
       config.llms = {
         default: 'openai/gpt-main',

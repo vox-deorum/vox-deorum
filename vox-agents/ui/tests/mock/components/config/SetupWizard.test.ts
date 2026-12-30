@@ -292,7 +292,7 @@ describe('SetupWizard', () => {
     });
     expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys)
       .toEqual({ OPENAI_API_KEY: 'unrelated-key', OPENROUTER_API_KEY: 'entered-key' });
-    expect(push).toHaveBeenCalledWith('/session?setup=llm');
+    expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'llm' } });
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 
@@ -392,21 +392,20 @@ describe('SetupWizard', () => {
     await clickButton(wrapper, 'Next');
     await save(wrapper);
 
-    expect(push).toHaveBeenCalledWith('/session?setup=diplomats');
+    expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'diplomats' } });
   });
 
   it('hands back the setup the player was starting', async () => {
     api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
     const wrapper = mountWizard();
-    await wrapper.setProps({ start: 'Friday & friends' });
+    await wrapper.setProps({ start: { name: 'Friday & friends', way: 'open' } });
     await discoverOpenRouter(wrapper);
     await choose(wrapper, 'setup-model', 'openrouter/model');
     await clickButton(wrapper, 'Next');
     await clickButton(wrapper, 'Next');
     await save(wrapper);
 
-    const target = new URL(String(push.mock.calls.at(-1)![0]), 'http://localhost');
-    expect(Object.fromEntries(target.searchParams)).toEqual({ setup: 'llm', start: 'Friday & friends' });
+    expect(push).toHaveBeenLastCalledWith({ path: '/session', query: { setup: 'llm', start: 'Friday & friends', way: 'open' } });
   });
 
   it('keeps the confirmation open when saving fails and completes on a later save', async () => {
@@ -425,7 +424,7 @@ describe('SetupWizard', () => {
     expect(push).not.toHaveBeenCalled();
 
     await save(wrapper);
-    expect(push).toHaveBeenCalledWith('/session?setup=llm');
+    expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'llm' } });
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 

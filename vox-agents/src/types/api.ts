@@ -130,7 +130,7 @@ export interface DiscoverModelsResponse {
 
 /** Model catalog assembled from every provider configured for this installation. */
 export interface ConfiguredModelsResponse {
-  /** Resolved main model from the global `default` mapping, when available. */
+  /** The model an LLM leader uses without one of its own, from the settings, when available. */
   defaultModel?: DiscoveredModel;
   /** Models discovered from configured providers. */
   models: DiscoveredModel[];
@@ -503,6 +503,8 @@ export interface SessionStatus {
    * by quitting Civ V. Absent while a game is being played and after a crash or a freeze.
    */
   playerLeft?: PlayerLeftReason;
+  /** The ID of the setup the player switched this game to, until the game uses it. */
+  nextSetup?: string;
 }
 
 /** The ways out of a running game that Vox Deorum's mod reports. */
@@ -551,17 +553,16 @@ export type GameOptionsState =
  * POST /api/session/start request body
  */
 export interface StartSessionRequest {
-  /** Session configuration object. An empty name marks leaders chosen without a saved setup. */
-  config: SessionConfig;
+  /** Name of the saved setup to play. */
+  name: string;
   /**
-   * Launch-time mode, defaulting to a fresh game when omitted by an older client. `wait` opens
-   * Civ V at its menu and follows the player: a loaded game gets the setup it was last played
-   * with, and any other game gets `config`.
+   * Launch-time mode, a new game by default. `wait` opens Civ V at its menu and follows the player: a
+   * loaded game gets the setup it was last played with, and any other game gets this one.
    */
-  gameMode?: 'start' | 'load' | 'wait';
+  gameMode?: 'start' | 'wait';
   /**
    * The player's answer when Civ V is already open: `close` asks it to close first, and `join` keeps it
-   * open. `join` works only for `load` and `wait`.
+   * open. `join` works only for `wait`.
    */
   openGame?: OpenGameAnswer;
   /** With `close`, the `pid` from the refusal, so a game opened since then is not closed. */
@@ -581,6 +582,21 @@ export type OpenGameReason = 'open' | 'openWithoutMods';
 export interface StartSessionResponse {
   /** Whether the session joined a Civ V that was already open. */
   joined: boolean;
+  /** Whether that Civ V already has a game loaded, which then goes on. */
+  inGame: boolean;
+}
+
+/** POST /api/session/setup request body: give the running game another setup. */
+export interface SwitchSetupRequest {
+  /** The game the player sees, so an outdated page cannot change another one. */
+  gameID: string;
+  /** Name of the saved setup. The one in use takes an earlier switch back. */
+  name: string;
+}
+
+/** POST /api/session/setup response */
+export interface SwitchSetupResponse {
+  success: boolean;
 }
 
 /** POST /api/session/start refusal. With `reason`, ask the player and repeat the request with `openGame`. */
@@ -596,6 +612,11 @@ export interface StartSessionRefusal extends ErrorResponse {
 export interface SaveSessionConfigRequest {
   /** Filename to save as (without .json extension) */
   filename: string;
+  /**
+   * Whether the name only describes the player's choices. A setup that already does the same is then used
+   * instead, and a taken name gets a number.
+   */
+  automatic?: boolean;
   /** Configuration object to save */
   config: SessionConfig;
   /**
@@ -612,6 +633,8 @@ export interface SaveSessionConfigRequest {
 export interface SaveSessionConfigResponse {
   /** Whether the save was successful */
   success: boolean;
+  /** The setup's name, which can differ from the requested one. */
+  name: string;
   /** Final filename with .json extension */
   filename: string;
   /** Full path to the saved file */
@@ -626,6 +649,14 @@ export interface DeleteSessionConfigResponse {
   success: boolean;
   /** Success message */
   message: string;
+}
+
+/**
+ * POST /api/session/stop request
+ */
+export interface StopSessionRequest {
+  /** Stop only while this game is being played. */
+  gameID?: string;
 }
 
 /**

@@ -30,6 +30,19 @@ vi.mock('../../../../src/agents/runtime/services.js', async importOriginal => ({
   ...await importOriginal<typeof import('../../../../src/agents/runtime/services.js')>(), ...services,
 }));
 
+// The setups the tests start, by name. The other setup functions use the mocked files.
+const setups = vi.hoisted(() => ({ saved: {} as Record<string, object> }));
+vi.mock('../../../../src/strategist/session/setups.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../../../src/strategist/session/setups.js')>();
+  return {
+    ...actual,
+    openSetup: vi.fn(async (name: string) => {
+      if (!setups.saved[name]) throw new actual.SetupError(404, `There is no setup named ${name}`);
+      return structuredClone({ id: `${name}-id`, name, type: 'strategist', autoPlay: false, ...setups.saved[name] });
+    }),
+  };
+});
+
 import sessionRoutes from '../../../../src/web/routes/session.js';
 import { config } from '../../../../src/agents/config/load.js';
 import { DesktopControlledError } from '../../../../src/agents/runtime/services.js';
@@ -44,6 +57,12 @@ app.use('/api/session', sessionRoutes);
 
 const originalLlms = structuredClone(config.llms);
 let mcp: ReturnType<typeof installMockMcpClient>;
+
+/** Ask to start a setup, saved with the given changes. */
+const startSetup = (extra: object = {}, request_: object = {}) => {
+  setups.saved.Friday = { llmPlayers: { 1: {} }, ...extra };
+  return request(app).post('/api/session/start').send({ name: 'Friday', ...request_ });
+};
 
 beforeEach(() => {
   mcp = installMockMcpClient();
@@ -148,49 +167,54 @@ describe('session routes', () => {
   });
 
   describe('POST /api/session/start', () => {
-    it('rejects a request without a config', async () => {
-      const res = await request(app).post('/api/session/start').send({});
-      expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/config/i);
+    it('needs the name of a saved setup', async () => {
+      (runStrategistLoop as Mock).mockClear();
+      expect((await request(app).post('/api/session/start').send({})).status).toBe(400);
+      const res = await request(app).post('/api/session/start').send({ name: 'Missing' });
+      expect(res.status).toBe(404);
+      expect(res.body.error).toContain('Missing');
+      expect(runStrategistLoop).not.toHaveBeenCalled();
     });
 
     it('rejects when a session is already active', async () => {
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(true);
-      const res = await request(app)
-        .post('/api/session/start')
-        .send({ config: { llmPlayers: {} } });
+      const res = await startSetup();
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/already active/i);
     });
 
-    it('rejects a config without llmPlayers', async () => {
-      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
-      const res = await request(app)
-        .post('/api/session/start')
-        .send({ config: { type: 'strategist' } });
-      expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/llmPlayers/i);
-    });
-
-    it('rejects an invalid launch mode before starting the strategist loop', async () => {
+    it.each(['resume', 'load'])('rejects the launch mode %s before starting the strategist loop', async gameMode => {
       (runStrategistLoop as Mock).mockClear();
-      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
-
-      const res = await request(app)
-        .post('/api/session/start')
-        .send({ config: { llmPlayers: { 0: {} } }, gameMode: 'resume' });
-
+      const res = await startSetup({}, { gameMode });
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/gameMode/i);
       expect(runStrategistLoop).not.toHaveBeenCalled();
     });
 
+    it('opens Civ V only with a setup the player plays in', async () => {
+      (runStrategistLoop as Mock).mockClear();
+      expect((await startSetup({ autoPlay: true }, { gameMode: 'wait' })).status).toBe(400);
+      expect(runStrategistLoop).not.toHaveBeenCalled();
+      expect((await startSetup({ autoPlay: true })).status).toBe(200);
+    });
+
+    it('follows the player for one game, without what only a new game from the setup can use', async () => {
+      (runStrategistLoop as Mock).mockClear();
+      const llmPlayers = { 1: { strategist: 'a', difficulty: 'Deity', tacticalInference: true, searchDifficulty: 'King' } };
+      expect((await startSetup({ llmPlayers, repetition: 3 }, { gameMode: 'wait' })).status).toBe(200);
+      expect((runStrategistLoop as Mock).mock.lastCall![0]).toMatchObject({
+        maxRepetitions: 1,
+        config: { id: 'Friday-id', name: 'Friday', gameMode: 'wait', llmPlayers: { 1: { strategist: 'a', searchDifficulty: 'King' } } },
+      });
+      expect((runStrategistLoop as Mock).mock.lastCall![0].config.llmPlayers[1]).toEqual({ strategist: 'a', searchDifficulty: 'King' });
+      expect((await startSetup({ llmPlayers, repetition: 3 })).status).toBe(200);
+      expect((runStrategistLoop as Mock).mock.lastCall![0]).toMatchObject({ maxRepetitions: 3, config: { gameMode: 'start', llmPlayers } });
+    });
+
     it('refuses a retention section, which only headless runs support, before starting the loop', async () => {
       (runStrategistLoop as Mock).mockClear();
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
-      const res = await request(app)
-        .post('/api/session/start')
-        .send({ config: { llmPlayers: { 0: {} }, autoPlay: true, retention: {} } });
+      const res = await startSetup({ autoPlay: true, retention: {} });
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/--headless/);
       expect(runStrategistLoop).not.toHaveBeenCalled();
@@ -199,9 +223,7 @@ describe('session routes', () => {
     it.each([0, 2])('accepts tactical inference mode %i before starting desktop Civ V', async tacticalInference => {
       (runStrategistLoop as Mock).mockClear();
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
-      const res = await request(app)
-        .post('/api/session/start')
-        .send({ config: { llmPlayers: { 0: {} }, autoPlay: true, game: { tacticalInference } } });
+      const res = await startSetup({ llmPlayers: { 0: {} }, autoPlay: true, game: { tacticalInference } });
       expect(res.status).toBe(200);
       expect(runStrategistLoop).toHaveBeenCalledOnce();
     });
@@ -210,9 +232,8 @@ describe('session routes', () => {
       beforeEach(() => { (runStrategistLoop as Mock).mockClear(); });
 
       /** Ask for a start, answering about the game with process 100, and read how it was answered. */
-      async function start(gameMode: string, openGame?: string, config: object = { llmPlayers: { 1: {} } }) {
-        const { status, body } = await request(app).post('/api/session/start')
-          .send({ config, gameMode, ...(openGame && { openGame, openGamePid: 100 }) });
+      async function start(gameMode: string, openGame?: string, extra: object = {}) {
+        const { status, body } = await startSetup(extra, { gameMode, ...(openGame && { openGame, openGamePid: 100 }) });
         return { status, body, played: (runStrategistLoop as Mock).mock.calls.length, closed: services.closeOpenGame.mock.calls.length };
       }
 
@@ -220,7 +241,6 @@ describe('session routes', () => {
         ['start', 'inGame', 'open'],
         ['start', 'launched', 'open'],
         ['start', 'other', 'open'],
-        ['load', 'other', 'openWithoutMods'],
         ['wait', 'other', 'openWithoutMods'],
       ])('asks the player before a %s with Civ V %s', async (gameMode, state, reason) => {
         services.openGameState.mockResolvedValue(civ(state));
@@ -228,16 +248,15 @@ describe('session routes', () => {
       });
 
       it.each([
-        ['load', 'inGame', undefined, true],
-        ['wait', 'inGame', undefined, true],
-        ['wait', 'launched', undefined, true],
-        ['wait', 'other', 'join', true],
+        ['wait', 'inGame', undefined, true, true],
+        ['wait', 'launched', undefined, true, false],
+        ['wait', 'other', 'join', true, false],
         // The player closed the game before answering.
-        ['wait', 'closed', 'join', false],
-        ['wait', 'closed', undefined, false],
-      ])('goes on with a %s and Civ V %s when the answer is %s', async (gameMode, state, openGame, joined) => {
+        ['wait', 'closed', 'join', false, false],
+        ['wait', 'closed', undefined, false, false],
+      ])('goes on with a %s and Civ V %s when the answer is %s', async (gameMode, state, openGame, joined, inGame) => {
         services.openGameState.mockResolvedValue(civ(state));
-        expect(await start(gameMode, openGame)).toMatchObject({ status: 200, body: { joined }, played: 1, closed: 0 });
+        expect(await start(gameMode, openGame)).toMatchObject({ status: 200, body: { joined, inGame }, played: 1, closed: 0 });
       });
 
       it.each([
@@ -271,10 +290,9 @@ describe('session routes', () => {
         ['no repetitions', { repetition: 0 }],
         ['repetitions that are not a number', { repetition: '3' }],
         ['an unknown difficulty', { game: { difficulty: 'Impossible' } }],
-        ['another kind of session', { type: 'narrator-script' }],
       ])('closes nothing for a setup that could not start, with %s', async (_case, extra) => {
         services.openGameState.mockResolvedValue(civ('inGame'));
-        expect(await start('start', 'close', { llmPlayers: { 1: {} }, ...extra })).toMatchObject({ status: 400, played: 0, closed: 0 });
+        expect(await start('start', 'close', extra)).toMatchObject({ status: 400, played: 0, closed: 0 });
       });
 
       it('gives up on closing once another session is active', async () => {
@@ -315,7 +333,7 @@ describe('session routes', () => {
       let finish!: () => void;
       (runStrategistLoop as Mock).mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
       const config = { name: 'Friday', llmPlayers: { 1: {} } };
-      await request(app).post('/api/session/start').send({ config, gameMode: 'wait' });
+      await startSetup({}, { gameMode: 'wait' });
       const remove = () => request(app).delete('/api/session/config/Friday.json');
       const rename = () => request(app).post('/api/session/save').send({ filename: 'Saturday', previousName: 'Friday', config });
       expect([(await remove()).status, (await rename()).status]).toEqual([409, 409]);
@@ -332,7 +350,7 @@ describe('session routes', () => {
       (runStrategistLoop as Mock).mockClear();
       let answer!: (found: object) => void;
       services.openGameState.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }));
-      const start = () => request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } } });
+      const start = () => startSetup();
       const first = start().then(res => res.status);
       await vi.waitFor(() => expect(services.openGameState).toHaveBeenCalled());
       const second = await start();
@@ -348,7 +366,7 @@ describe('session routes', () => {
         active.mockReturnValue(true);
         return civ('closed');
       });
-      const start = async () => (await request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } } })).status;
+      const start = async () => (await startSetup()).status;
       expect(await start()).toBe(400);
       expect(runStrategistLoop).not.toHaveBeenCalled();
       active.mockReturnValue(false);
@@ -358,7 +376,7 @@ describe('session routes', () => {
     it('refuses another start until the started games end, also before their session registers', async () => {
       let finish!: () => void;
       (runStrategistLoop as Mock).mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
-      const start = async () => (await request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } } })).status;
+      const start = async () => (await startSetup()).status;
       expect(await start()).toBe(200);
       expect(sessionRegistry.hasActiveSession()).toBe(false);
       expect(await start()).toBe(400);
@@ -368,20 +386,19 @@ describe('session routes', () => {
     });
 
     it('can start again after a start that was refused or failed', async () => {
-      const start = async (config: object) => (await request(app).post('/api/session/start').send({ config })).status;
-      const config = { llmPlayers: { 1: {} } };
-      expect(await start({})).toBe(400);
-      expect(await start({ ...config, retention: {} })).toBe(400);
+      const start = async (extra?: object) => (await startSetup(extra)).status;
+      expect((await request(app).post('/api/session/start').send({ name: 'Missing' })).status).toBe(404);
+      expect(await start({ retention: {} })).toBe(400);
       services.openGameState.mockResolvedValueOnce(civ('inGame'));
-      expect(await start(config)).toBe(409);
+      expect(await start()).toBe(409);
       services.openGameState.mockRejectedValueOnce(new Error('no process list'));
-      expect(await start(config)).toBe(500);
-      expect(await start(config)).toBe(200);
+      expect(await start()).toBe(500);
+      expect(await start()).toBe(200);
     });
 
     it('reports why a game failed until the next start', async () => {
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
-      const start = () => request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } }, gameMode: 'wait' });
+      const start = () => startSetup({}, { gameMode: 'wait' });
       const failure = async () => (await request(app).get('/api/session/status')).body.failure;
       (runStrategistLoop as Mock).mockRejectedValueOnce(new Error('no such model'));
       await start();
@@ -390,28 +407,36 @@ describe('session routes', () => {
       expect(await failure()).toBeUndefined();
     });
 
-    it('starts the strategist loop with the request game mode, not a stored mode', async () => {
-      (runStrategistLoop as Mock).mockClear();
-      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
-      const res = await request(app)
-        .post('/api/session/start')
-        .send({
-          config: {
-            llmPlayers: { 0: {} },
-            gameMode: 'wait',
-            filename: 'listed.json',
-            updatedAt: '2026-08-01T12:00:00.000Z',
-          },
-          gameMode: 'load',
-        });
-      expect(res.status).toBe(200);
-      expect(runStrategistLoop).toHaveBeenCalledTimes(1);
-      expect(runStrategistLoop).toHaveBeenCalledWith(expect.objectContaining({
-        config: expect.objectContaining({ gameMode: 'load' }),
-      }));
-      const runtimeConfig = (runStrategistLoop as Mock).mock.calls[0]![0].config;
-      expect(runtimeConfig).not.toHaveProperty('filename');
-      expect(runtimeConfig).not.toHaveProperty('updatedAt');
+  });
+
+  describe('POST /api/session/setup', () => {
+    /** Ask to switch a game, with a session that answers whether it is being played. */
+    async function change(body: object, answer: () => Promise<boolean>) {
+      const switchSetup = vi.fn(answer);
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ switchSetup } as never);
+      setups.saved = { Weekend: { llmPlayers: {} }, Stream: { llmPlayers: {}, autoPlay: true }, Odd: { llmPlayers: {}, game: { tacticalSearchDifficulty: 'Impossible' } } };
+      return { status: (await request(app).post('/api/session/setup').send(body)).status, calls: switchSetup.mock.calls };
+    }
+
+    it('switches the game the page shows', async () => {
+      expect(await change({ gameID: 'g', name: 'Weekend' }, async () => true)).toEqual({ status: 200, calls: [['g', 'Weekend-id']] });
+    });
+
+    it.each([
+      ['a game that is not being played', { gameID: 'g', name: 'Weekend' }, async () => false, 409],
+      ['a setup that is gone', { gameID: 'g', name: 'Deleted' }, async () => true, 404],
+      ['a setup that plays the player\'s own civilization', { gameID: 'g', name: 'Stream' }, async () => true, 400],
+      ['a setup that could not be played', { gameID: 'g', name: 'Odd' }, async () => true, 400],
+      ['a request without a game', { name: 'Weekend' }, async () => true, 400],
+      ['a record that cannot be written', { gameID: 'g', name: 'Weekend' }, async () => { throw new Error('read-only'); }, 500],
+    ])('refuses %s', async (_case, body, answer, status) => {
+      expect((await change(body, answer)).status).toBe(status);
+    });
+
+    it('has nothing to switch without a session', async () => {
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue(undefined);
+      setups.saved = { Weekend: { llmPlayers: {} } };
+      expect((await request(app).post('/api/session/setup').send({ gameID: 'g', name: 'Weekend' })).status).toBe(409);
     });
   });
 
@@ -514,8 +539,17 @@ describe('session routes', () => {
       expect(stop).toHaveBeenCalled();
     });
 
+    it('stops only the game the page shows when it names one', async () => {
+      const stop = vi.fn(async () => {});
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', stop, getStatus: () => ({ gameID: 'b' }) } as never);
+      expect((await request(app).post('/api/session/stop').send({ gameID: 'a' })).status).toBe(409);
+      expect(stop).not.toHaveBeenCalled();
+      expect((await request(app).post('/api/session/stop').send({ gameID: 'b' })).status).toBe(200);
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
+
     describe('for games started here', () => {
-      const start = () => request(app).post('/api/session/start').send({ config: { llmPlayers: { 1: {} } } });
+      const start = () => startSetup();
       const stop = async () => (await request(app).post('/api/session/stop')).status;
       /** Whether the loop of the latest start may go on to another game. */
       const stopped = () => (runStrategistLoop as Mock).mock.lastCall![0].shouldStop();
@@ -563,8 +597,7 @@ describe('session routes', () => {
         services.openGameState.mockResolvedValue(civ('inGame'));
         let goOn!: () => void;
         step.mockReturnValueOnce(new Promise(resolve => { goOn = () => resolve(result); }));
-        const starting = request(app).post('/api/session/start')
-          .send({ config: { llmPlayers: { 1: {} } }, openGame: 'close', openGamePid: 100 }).then(res => res.status);
+        const starting = startSetup({}, { openGame: 'close', openGamePid: 100 }).then(res => res.status);
         await vi.waitFor(() => expect(step).toHaveBeenCalled());
         expect(await stop()).toBe(200);
         goOn();

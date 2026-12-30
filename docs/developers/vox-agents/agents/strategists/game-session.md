@@ -34,7 +34,7 @@ Sessions are configured by JSON files in `vox-agents/configs/` (type `Strategist
 | `game` | New-game settings: map, size, city-states, difficulty, speed, era, climate, sea level, victories and a civilization per seat. See [Game settings](#game-settings). |
 | `mapScript` | Same as `game.mapScript`, kept for older configs. See [Game settings](#game-settings). |
 | `retention` | What each headless autoplay game keeps. See [Keep selected files per game](#keep-selected-files-per-game). |
-| `formerNames` | Names the setup had before the dashboard renamed it. Games played under them still find it. |
+| `id` | Identifies the setup to the games played with it. The dashboard adds it, and keeps it when the setup is edited or renamed. Remove it from a file you copy by hand. Two setups with the same one are refused. |
 
 Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat. They are described in [Files](../../workspace/files.md), [Tiers and triage](../../models/tiers-and-triage.md), and [Prompt files](../../framework/prompt-files.md).
 
@@ -66,7 +66,7 @@ How the game starts is chosen at launch and is not saved in a config:
 | `--wait`, `-w` | Wait for a manual start. |
 | `--headless` | Run autoplay in the local VP64 Release server. Supports `--load`; requires AI seats and no visual production. |
 
-From the dashboard, `POST /api/session/start` takes the same choice as `gameMode`. There, `wait` also [follows the player's games](#following-the-players-games), which `--wait` does not.
+From the dashboard, `POST /api/session/start` takes `start` or `wait` as `gameMode`. There, `wait` also [follows the player's games](#following-the-players-games), which `--wait` does not.
 
 Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay`/`-a`, `--repetition`/`-r`, and `--seed`.
 
@@ -514,7 +514,7 @@ The player's own launch settings are back in place by then, so a restarted game 
 
 ### Leaving a game for the main menu
 
-Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **Start**, **Open Civ V**, **Load a game** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
+Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **New game**, **Open Civ V** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
 
 The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works.
 
@@ -522,27 +522,31 @@ To check it in the game, open Civ V from Vox Deorum, leave a game for the main m
 
 ## Following the player's games
 
-A game started from the dashboard follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a dashboard **Start**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
+A game started from the dashboard follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a dashboard **New game**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
 
 When a game is bound, the session picks its setup:
 
 | Game | Setup |
 | --- | --- |
 | Played before with a saved setup | That setup, as it is saved now. Editing a setup changes every game that uses it. |
-| New, from before Vox Deorum, or with a deleted setup | The config the session was launched with, such as three LLM leaders from turn 120 on. The game then remembers that choice. |
+| New, or without a setup that still exists | The setup the session was launched with, such as three LLM leaders from turn 120 on. The game then remembers it. |
 
-In `wait` mode the leaders are checked once the game's setup is known, so a missing model in the leaders chosen last does not block a save with a working setup.
+In `wait` mode the leaders are checked once the game's setup is known, so a missing model in the launched setup does not block a save with a working setup.
 
-The game's `setup` metadata holds the setup's name, or nothing for leaders chosen without a setup. Older games have only `experiment`, which is read when `setup` is empty. `experiment` stays the archive group, and is `none` without a name. A game with a recorded `seedMismatch` stays in `none` when it is loaded again.
+The game's `setup` metadata holds the setup's `id`. Games recorded by name, before setups had IDs, count as games without a setup. `experiment` holds the setup's name, which is the archive group.
 
-**Seats.** The session asks the game which major players it has, then `seatSetup` (`src/strategist/seats/seat-setup.ts`) places the setup on them. A seat keeps the player recorded in `seatingMap`, then takes the player with its own number, then the first free player. Seats without a player are left out. For example, eight LLM leaders in a four-player game lead the three rivals. Computer players beyond the setup get a `none-strategist` seat, so each of them has a diplomat. While a person plays seat 0, a leader configured for that seat does not run. A config with an empty `llmPlayers` adds no seats, and leader screens then show **Chat is unavailable**.
+**Switching.** `switchSetup` writes another setup's ID to the running game's metadata. It applies when another session binds the game, for example after **Apply now** on Play. Loading the same game again within a session does not apply it.
+
+**Watched games.** The `autoPlay` metadata says whether the person only watched. A setup with `autoPlay` does not take over a game the person played, or a save without this record: the session stops with an error and leaves the game to them. This happens when the game's setup was changed to `autoPlay`, or when the person loads an old save while a watched game's session runs. A game with a recorded `seedMismatch` stays in `none` when it is loaded again with its setup.
+
+**Seats.** The session asks the game which major players it has, then `seatSetup` (`src/strategist/seats/seat-setup.ts`) places the setup on them. A seat keeps the player recorded in `seatingMap` if the same setup recorded it (`seatingSetup`), then takes the player with its own number, then the first free player. Seats without a player are left out. For example, eight LLM leaders in a four-player game lead the three rivals. Computer players beyond the setup get a `none-strategist` seat, so each of them has a diplomat. While a person plays seat 0, a leader configured for that seat does not run. A config with an empty `llmPlayers` adds no seats, and leader screens then show **Chat is unavailable**.
 
 **What applies.** The setup's leaders, files, prompts and production mode apply, and OBS starts if the setup needs it. So do its [tactical search limits](#tactical-search-in-games-vox-deorum-did-not-start). Its other new-game settings, seeds, per-player `difficulty` and learned tactics do not, since the game already has its own. The observer mod and skipped animations are fixed when Civ V launches.
 
-**When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the dashboard shows. Civ V stays open, and the game keeps the name of its setup.
+**When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the dashboard shows. Civ V stays open, and the game keeps its setup.
 
 **When the game's records change.** The session writes the setup, seating, seeds and archive group only after every seat is prepared. A game whose setup could not start keeps what it had.
 
 **When the player opens another game during a switch,** or is leaving the game for the menu, the session drops the unfinished switch and goes on with the next game. Metadata writes, including the seats' own, name their game, so MCP refuses one that arrives late. Any other refused write of the game's setup or seating stops the session.
 
-The dashboard's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the dashboard. Renaming a setup moves its file, seating record and last-played time, and adds the old name to `formerNames`. Deleting one also deletes its seating record. Neither is possible while the setup is being played. Saving a renamed setup is refused when the setup it came from no longer exists. If a new setup takes the old name, games played under that name get the new setup.
+The dashboard's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the dashboard. Renaming a setup moves its file, seating record and last-played time, and keeps its `id`. A file without an `id` gets one when it is saved, started or switched to. Deleting one also deletes its seating record. Neither is possible while the setup is being played. Saving a renamed setup is refused when the setup it came from no longer exists. A new setup that takes an old name has its own `id`, so earlier games do not get it.

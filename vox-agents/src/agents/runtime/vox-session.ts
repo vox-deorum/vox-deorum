@@ -66,6 +66,11 @@ export abstract class VoxSession<TConfig extends SessionConfig = SessionConfig> 
   /** Get current session status for API responses */
   abstract getStatus(): SessionStatus;
 
+  /** Give the game being played another setup for the next time it is opened. Returns false when it is not being played. */
+  async switchSetup(_gameID: string, _setupID: string): Promise<boolean> {
+    return false;
+  }
+
   /** Return the strategist's per-seat agent assignments when the session provides them. */
   getPlayerAssignments(): Record<number, PlayerAssignment> | undefined {
     return undefined;
