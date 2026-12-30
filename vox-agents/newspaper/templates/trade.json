@@ -775,10 +775,10 @@
           "stance": "industrialist",
           "genre": "analysis",
           "when": "merge.values.allPlundered && revised && otherMarket !== null && currentRoutes > 0 && currentRoutes * totalRoutes < routes * currentTotal",
-          "headline": "A Fragile Recovery for Our Merchants",
+          "headline": "Trade recovery focuses on {{partner}}",
           "subheadline": "Plundering of {{merge.values.lostPartner}} routes forces reliance on {{partner}}",
           "body": [
-            "The sudden plunder of {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}} shattered our trade balance. By {{observedTurn}}, {{partner}} filled the void, claiming {{routePercentage}} of our routes, and today they hold {{currentRoutes}} out of {{currentTotal}}, with {{otherMarket}} absorbing the remaining overflow."
+            "The plunder of {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}} left our merchants reeling. By {{observedTurn}}, we pivoted toward {{partner}}, who now takes {{currentRoutes}} of our {{currentTotal}} routes. While {{otherMarket}} takes the scraps, our economic survival currently rests on the whims of one partner."
           ]
         },
         {
@@ -861,10 +861,10 @@
         "stance": "industrialist",
         "genre": "analysis",
         "when": "currentRoutes > routes && currentRoutes * 2 > currentTotal && currentTotal - currentRoutes > totalRoutes - routes",
-        "headline": "{{partner}} Captures Our Export Market",
+        "headline": "{{partner}} holds the keys to our export market",
         "subheadline": "A dangerous concentration of trade routes",
         "body": [
-          "On {{observedTurn}}, {{routes}} of our {{totalRoutes}} outgoing routes converged on {{partner}}. That figure has since climbed to {{currentRoutes}} out of {{currentTotal}}. If the markets in {{partner}} should cool, the resulting surplus would leave our warehouses overflowing and our workers idle."
+          "On {{observedTurn}}, {{routes}} of our {{totalRoutes}} routes were tied to {{partner}}, a figure that has since risen to {{currentRoutes}} of {{currentTotal}}. Relying so heavily on one partner is a gamble our merchants cannot afford to lose. One diplomatic spat could leave our warehouses bursting with unsellable goods."
         ],
         "weight": { "base": 3 }
       },
@@ -886,9 +886,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "revised && currentTotal > 0",
-        "headline": "Updated Accounts of Outgoing Trade",
+        "headline": "A Shift in the Commercial Balance",
         "body": [
-          "{{partner}} held a dominant position on {{observedTurn}} with {{routes}} of our {{totalRoutes}} trade routes; the current volume now stands at {{currentRoutes}} out of a total of {{currentTotal}}, thus altering the expected balance of our commercial interests."
+          "We are informed that {{partner}} first assumed a dominant share of our outgoing trade on {{observedTurn}}, commanding {{routes}} of {{totalRoutes}} routes. In the intervening period, the total volume of our commerce has evolved to {{currentTotal}} routes, of which {{currentRoutes}} now seek the markets of {{partner}}."
         ]
       },
       {
@@ -897,9 +897,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "revised && currentTotal === 0",
-        "headline": "National trade maps go empty",
+        "headline": "{{terms.civilization}}'s outgoing trade network collapses",
         "body": [
-          "All outgoing trade routes of {{terms.civilization}} have ceased to function. On {{observedTurn}}, {{partner}} held {{routes}} of our {{totalRoutes}} total routes, but the ledger now shows zero active connections. Merchants are now scrambling to find new markets."
+          "The national trade ledger now shows a total cessation of outgoing commerce. On {{observedTurn}}, {{partner}} dominated our trade with {{routes}} of our {{totalRoutes}} routes, but all connections have since vanished. The {{terms.civic.government}} has not yet explained the cause of the total shutdown."
         ]
       },
       {
@@ -908,9 +908,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "revised && currentRoutes > 0 && currentRoutes * 2 <= currentTotal",
-        "headline": "{{partner}} no longer holds trade majority",
+        "headline": "Trade Reliance on {{partner}} Eases",
         "body": [
-          "Good evening. {{partner}} has fallen from the dominant position they held on {{observedTurn}}. Of our {{currentTotal}} total routes, only {{currentRoutes}} now lead to {{partner}}."
+          "Good evening. Our trade maps show a significant shift: {{partner}} no longer holds a majority of our outgoing routes. While they dominated our exports starting on {{observedTurn}}, they now account for only {{currentRoutes}} of our {{currentTotal}} total routes. This move toward a more balanced portfolio suggests {{terms.civilization}} is reducing its economic vulnerability to any single foreign power."
         ],
         "weight": { "base": 3 }
       }
@@ -984,10 +984,10 @@
         "stance": "industrialist",
         "genre": "analysis",
         "when": "warDeclared && plundered === previousRoutes && totalRoutes < previousTotalRoutes",
-        "headline": "The Cost of Silence in the Mills",
-        "subheadline": "The Plunder of Our Trade with {{partner}}",
+        "headline": "The Toll of Hostilities on the Working Man",
+        "subheadline": "The Loss of Trade with {{partner}}",
         "body": [
-          "We are informed that, following the declaration of war, all {{previousRoutes}} of our trade routes to {{partner}} have been plundered. As the total number of our outgoing routes has declined from {{previousTotalRoutes}} to {{totalRoutes}}, a heavy silence now descends upon the warehouses that once buzzed with activity."
+          "We are informed that, upon the declaration of war, our entire contingent of {{previousRoutes}} trade routes to {{partner}} was plundered on {{observedTurn}}. While the {{terms.civic.government}} speaks of national honor, the sudden decline of our total trade from {{previousTotalRoutes}} to {{totalRoutes}} routes leaves our finest workshops devoid of essential imports. One must wonder if the glory of the sword is worth the silence of the loom and the empty pockets of the laborer."
         ],
         "weight": { "base": 4 }
       },
@@ -997,10 +997,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "!warDeclared && plundered === 0 && completed === previousRoutes",
-        "headline": "Economic Drift Between {{terms.civilization}} and {{partner}}",
-        "subheadline": "Merchant contracts expire across {{previousRoutes}} routes",
+        "headline": "The Logic of Trade Termination",
+        "subheadline": "All {{previousRoutes}} routes to {{partner}} expire",
         "body": [
-          "By {{observedTurn}}, all {{previousRoutes}} trade routes to {{partner}} have reached their natural end. The failure to renew a single contract suggests a fundamental shift in the demand for our exports."
+          "On {{observedTurn}}, the total expiration of {{previousRoutes}} routes to {{partner}} marked the end of a significant economic era. The absence of renewal suggests that the cost of transport now outweighs the market value of the exchanged goods. This vacancy provides an ideal opportunity to establish more lucrative contracts with emerging markets."
         ],
         "weight": { "base": 3 }
       }

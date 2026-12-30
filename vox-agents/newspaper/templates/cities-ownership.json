@@ -566,17 +566,17 @@
         {
           "id": "city-liberated-after-capture",
           "when": "liberatedPlace !== liberated",
-          "headline": "{{liberator}} returns {{liberatedPlace}} to {{liberated}}",
+          "headline": "{{liberator}} restores {{liberatedPlace}} to {{liberated}}",
           "body": [
-            "On {{observedTurn}}, {{liberator}} handed over {{liberatedPlace}} to {{liberated}}. The transfer was completed peacefully at the city gates."
+            "{{liberator}} formally transferred control of {{liberatedPlace}} back to {{liberated}} on {{observedTurn}}. The handover included a transfer of the city's administrative records and keys to the main gate. Diplomatic envoys from both nations confirmed the agreement during a brief ceremony."
           ]
         },
         {
           "id": "city-state-liberated-after-capture",
           "when": "liberatedPlace === liberated",
-          "headline": "{{liberated}} regains its independence",
+          "headline": "{{liberator}} restores sovereignty to {{liberated}}",
           "body": [
-            "{{liberator}} restored the sovereignty of {{liberated}} on {{observedTurn}}. Residents have gathered in the square to celebrate the return of their self-governance."
+            "The forces of {{liberator}} evacuated {{liberated}} on {{observedTurn}}, restoring the city-state's independence. Local residents held a gathering in the central plaza to mark the occasion. The council is now seeking to re-establish its trade connections with neighboring powers."
           ]
         }
       ]

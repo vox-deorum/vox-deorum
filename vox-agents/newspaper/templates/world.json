@@ -20,9 +20,9 @@
         "voice": "press",
         "stance": "pluralist",
         "genre": "analysis",
-        "headline": "{{faith}} leads in most known cities",
+        "headline": "{{faith}} secures majority in {{cityPercentage}} of known cities",
         "body": [
-          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+          "{{faith}} now dominates {{faithCities}} of the {{knownCities}} cities we have charted, claiming a {{cityPercentage}} majority. Such overwhelming spiritual hegemony is rare in the modern world and risks stifling the creative friction that comes from religious diversity. Whether this represents a genuine spiritual awakening or merely a cultural tide, the world will be watching to see if {{faith}} permits room for the minority voice."
         ]
       },
       {
@@ -30,9 +30,9 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "report",
-        "headline": "{{faith}} leads in most known cities",
+        "headline": "{{faith}} attains dominance over the known world",
         "body": [
-          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+          "On {{turn}}, it is recorded that {{faith}} has become the majority faith in {{faithCities}} of the {{knownCities}} known cities. This expanse, encompassing {{cityPercentage}} of the world's centers, is seen by the faithful as a sign of divine favor. The scribes note that few other paths now hold such sway over the people."
         ]
       },
       {
@@ -40,9 +40,9 @@
         "voice": "crier",
         "stance": "devout",
         "genre": "notice",
-        "headline": "{{faith}} leads in most known cities",
+        "headline": "{{faith}} claims the majority of known cities",
         "body": [
-          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+          "Hear me, {{terms.civic.people}}! {{faith}} has claimed the majority in {{cityPercentage}} of known cities. The heavens have chosen, the heavens have chosen!"
         ]
       },
       {
@@ -50,9 +50,9 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{faith}} leads in most known cities",
+        "headline": "One Faith, One World!",
         "body": [
-          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
+          "{{faith}} now holds the hearts of {{cityPercentage}} of all known cities! In {{faithCities}} cities, the old prayers still ring true. This is the triumph of tradition over the chaos of heresy! {{terms.civic.leaderAddress}}, strengthen our ties to these brothers in faith and purge the last of the doubters!"
         ]
       }
     ]
@@ -68,9 +68,9 @@
         "voice": "gazette",
         "stance": "devout",
         "genre": "obituary",
-        "headline": "No known city follows {{faiths}}",
+        "headline": "{{faiths}} Fades from the Known World",
         "body": [
-          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+          "We are informed that the last known city to harbor a majority of {{faiths}} has seen its altars abandoned. It was once a creed of formidable reach, shaping the laws and lives of countless thousands in an age of great fervor. Now, only the silence of empty cathedrals remains to mark its departure."
         ]
       },
       {
@@ -78,9 +78,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "No known city follows {{faiths}}",
+        "headline": "{{faiths}} recedes from the known world",
         "body": [
-          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+          "The archives note that no known city now holds a majority that follows {{faiths}}. While secret devotees may yet cling to the old rites in the shadows, the public light of this faith has been extinguished. We record this as the end of an era of devotion."
         ]
       },
       {
@@ -88,9 +88,9 @@
         "voice": "press",
         "stance": "pluralist",
         "genre": "analysis",
-        "headline": "No known city follows {{faiths}}",
+        "headline": "{{faiths}} loses its final majority",
         "body": [
-          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+          "With the latest census, {{faiths}} no longer holds a majority in any known city. The transition from a public power to a whispered minority is a sobering reminder that no altar is permanent. The question now is whether {{faiths}} will survive as a cherished heirloom of the past or fade entirely into the silence of history."
         ]
       },
       {
@@ -98,9 +98,9 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "No known city follows {{faiths}}",
+        "headline": "A Holy Flame Extinguished!",
         "body": [
-          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+          "Woe to us! {{faiths}} has lost its last majority among the cities of the world. Is this a trial sent to test our own resolve, or a warning of the darkness to come? We cannot remain indifferent to such a spiritual collapse! {{terms.civic.people}}, return to the shrines and pray that we are spared this fate!"
         ]
       },
       {
@@ -108,9 +108,9 @@
         "voice": "spoken",
         "stance": "devout",
         "genre": "proverb",
-        "headline": "No known city follows {{faiths}}",
+        "headline": "{{faiths}} fades from the world",
         "body": [
-          "No city we know still has a majority that follows {{faiths}}. There may be followers elsewhere, or in cities we have not seen."
+          "Word is that the last temple of {{faiths}} has fallen silent across the lands we know. The elders say, this too shall pass."
         ]
       }
     ]
@@ -126,9 +126,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "headline": "Only {{remainingCount|civilization remains|civilizations remain}} in the global order",
         "body": [
-          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+          "The list of surviving major powers has shrunk to {{remaining}}. While the {{terms.civic.government}} maintains that our current borders are secure, the sudden disappearance of so many peers creates a dangerous power vacuum. The question is no longer who will lead the world, but who will be the last to survive."
         ]
       },
       {
@@ -136,9 +136,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "headline": "The world shrinks to {{remainingCount}} powers",
         "body": [
-          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+          "The archives show that only {{remaining}} remain as sovereign powers with cities to their name. Where once a dozen voices spoke, now only a few remain to tell the story of the earth. The legacy of the fallen now rests with the survivors."
         ]
       },
       {
@@ -146,9 +146,9 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "headline": "{{remainingCount|known civilization remains|known civilizations remain}} to Witness the End of an Era",
         "body": [
-          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+          "The disappearance of so many great houses leaves us with a sobering reality: only {{remaining}} still maintain a foothold upon this earth. Such a precarious state of affairs suggests that only the most disciplined and unified of nations shall survive the coming tides. May {{terms.civic.leaderTitle}} {{terms.leader}} steer the {{terms.civilizationAdjective}} people toward a strength that ensures we are the last to stand."
         ]
       },
       {
@@ -156,9 +156,9 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "headline": "Only the strong endure",
         "body": [
-          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+          "Hear it, {{terms.civic.people}}! Only {{remaining}} stand against the end! Only the strongest survive the storm. Survive the storm!"
         ]
       },
       {
@@ -166,9 +166,9 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "{{remainingCount|known civilization remains|known civilizations remain}}",
+        "headline": "THE WORLD IS OURS FOR THE TAKING!",
         "body": [
-          "Of the major civilizations in our records, only {{remaining}} still hold a city."
+          "The great empires of old have fallen, leaving only {{remaining}} to share the earth with us. Why should we be content with a slice of the world when the whole feast is laid out? It is time to expand our borders and fill the void. To the horizon, {{terms.civic.people}}!"
         ]
       }
     ]
@@ -188,9 +188,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{first}} and {{second}} are at war",
+        "headline": "Conflict between {{first}} and {{second}} persists",
         "body": [
-          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+          "This war, which began on {{observedTurn}}, remains the earliest recorded conflict still active in the known world. While both nations have poured immense resources into the fight, neither side has achieved a decisive breakthrough. The endurance of this struggle suggests a deep-seated hatred that may outlast the empires fighting it."
         ]
       },
       {
@@ -198,9 +198,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{first}} and {{second}} are at war",
+        "headline": "{{first}} and {{second}} break the world's peace",
         "body": [
-          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+          "The archives note that the earliest war we have seen began on {{observedTurn}} between {{first}} and {{second}}. No earlier blood was spilled between major powers in our records. This enduring war serves as the first scar upon the history of the age."
         ]
       },
       {
@@ -210,7 +210,7 @@
         "genre": "notice",
         "headline": "{{first}} and {{second}} are at war",
         "body": [
-          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+          "Hear it, {{terms.civic.people}}! {{first}} and {{second}} have started the first war on {{observedTurn}}! The era of peace is over. Peace is over!"
         ]
       },
       {
@@ -218,9 +218,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{first}} and {{second}} are at war",
+        "headline": "The Weight of History",
+        "byline": "A Lover of Harmony",
         "body": [
-          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+          "Sir, we are informed that the conflict between {{first}} and {{second}}, first seen on {{observedTurn}}, continues unabated. May the world learn from this enduring tragedy that the only victory worth pursuing is the one that restores harmony between brothers of different flags."
         ]
       },
       {
@@ -228,9 +229,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{first}} and {{second}} are at war",
+        "headline": "DISTANT KINGS, REAL HUNGER!",
         "body": [
-          "Our records first show {{first}} and {{second}} at war on {{observedTurn}}. They show no earlier war in the known world."
+          "{{first}} and {{second}} are at war, and they care nothing for the cost! While their palaces argue over borders, the markets in {{terms.civilization}} will feel the pinch of lost trade. Who will pay for the rising price of salt and spice? The {{terms.civic.government}} must secure our trade routes immediately before the common folk starve for a foreign quarrel!"
         ]
       }
     ]
@@ -255,9 +256,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "Known major civilizations are at peace",
+        "headline": "A rare stillness falls over the world",
         "body": [
-          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+          "The archives record that no major war has occurred among the {{majorCount|major civilization|major civilizations}} for {{quietTurns}}. In an age defined by the sword, such a respite is an anomaly. We note this peace with a mixture of relief and suspicion."
         ]
       },
       {
@@ -265,9 +266,9 @@
         "voice": "crier",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Known major civilizations are at peace",
+        "headline": "Peace prevails among the great powers",
         "body": [
-          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+          "Hear it, traders of the coast! For {{quietTurns}}, the {{majorCount|major civilization|major civilizations}} have known no war! Peace in the lands!"
         ]
       },
       {
@@ -275,9 +276,9 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Known major civilizations are at peace",
+        "headline": "The Deceptive Silence of the World",
         "body": [
-          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+          "For {{quietTurns}}, a strange and unsettling peace has held between the {{majorCount}} powers of the world. While the poets may sing of harmony, the soldier knows that such lulls are merely breaths taken before a greater plunge. We must utilize this respite to double our garrisons and refine our steel, for the next war will be won by those who prepared during the quiet."
         ]
       },
       {
@@ -285,9 +286,9 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "Known major civilizations are at peace",
+        "headline": "Great realms remain at peace",
         "body": [
-          "We know of no war between the {{majorCount|major civilization|major civilizations}} in our records. The last one we recorded was {{quietTurns}} ago."
+          "They say no great kings have fought for {{quietTurns}}. For once, the farmers may plant their seed without fear of boots in the soil. A soft answer turneth away wrath."
         ]
       }
     ]
@@ -350,9 +351,9 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "editorial",
-        "headline": "The {{era}} Era ends across the known world",
+        "headline": "The {{era}} Era is officially dead!",
         "body": [
-          "{{lastCivilizations}} moved on from the {{era}} Era during this period. Every major civilization we know has now reached the {{nextEra}} Era or a later one."
+          "Look to the charts, {{terms.civic.people}}! With {{lastCivilizations}} now in the {{nextEra}}, the {{era}} Era is nothing more than an obsolete memory. We have proven that calculated study beats blind luck every time. We must not linger in nostalgia. {{terms.civic.leaderAddress}}, order the universities to push even further into the {{nextEra}} today!"
         ]
       }
     ]
@@ -403,9 +404,9 @@
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{warCount|war|wars}} rage across the known world",
+        "headline": "TRADE IN ASHES!",
         "body": [
-          "{{warCount|war is|wars are}} being fought between the major civilizations we know. {{belligerentCount|civilization is|civilizations are}} taking part."
+          "{{warCount}} wars are tearing the world apart! With {{belligerentCount}} civilizations fighting, who is left to trade? Our ports are emptying and our markets are falling silent. Let the great powers cease their quarrels and rediscover the shared profit of peace!"
         ]
       },
       {

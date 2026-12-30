@@ -95,10 +95,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "theirLead > 0 && theirLead === previousLead && ourTech !== null",
-        "headline": "Measuring the Technological Gap with {{team}}",
-        "subheadline": "{{team}} masters {{tech}} as we focus on {{ourTech}}",
+        "headline": "Measuring a Static Lead",
+        "subheadline": "{{team}} and {{terms.civilization}} maintain technological distance",
         "body": [
-          "{{team}} has mastered {{tech}}. We have countered this by finalizing our own work on {{ourTech}}. The lead of {{theirLead|technology|technologies}} held by {{team}} remains unchanged."
+          "Despite {{team}} mastering {{tech}}, our completion of {{ourTech}} ensures that the lead of {{theirLead|technology|technologies}} remains unchanged. This stability is deceptive; while the count is the same, the practical application of {{ourTech}} may provide a hidden advantage. We must now quantify the actual industrial utility of our respective discoveries."
         ],
         "weight": { "base": 2 }
       },
@@ -119,9 +119,10 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "theirLead > 0 && previousLead > theirLead && ourTech !== null",
-        "headline": "A Narrowing Divide in the Arts of Learning",
+        "headline": "A Stirring in the Halls of Learning",
+        "subheadline": "The Gap Between Nations Shrinks",
         "body": [
-          "{{team}} has mastered {{tech}}, though they now hold a lead of only {{theirLead|technology|technologies}}. The brilliance of our own recent breakthrough in {{ourTech}} proves that our intellectuals possess a vitality that rivals any foreign court."
+          "We are informed that the scholars of {{team}} have successfully mastered {{tech}}, a feat that further cements their standing in the arts of science. However, the distance between our respective achievements now dwindles to {{theirLead|technology|technologies}}, a testament to the relentless vigor of our own researchers. Our recent breakthrough in {{ourTech}} signals a changing tide, and we must now press forward with an unwavering spirit to surpass all rivals."
         ],
         "weight": { "base": 2 }
       },
@@ -131,9 +132,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "theirLead === 0 && ourTech !== null",
-        "headline": "{{terms.civilization}} and {{team}} stand equal in learning",
+        "headline": "The Equivalence of Learning",
         "body": [
-          "Our scholars have mastered {{ourTech}}, those of {{team}} have mastered {{tech}}, and the two nations now count the same number of technologies. The keepers of the records have wisely left it to the scholars to dispute which discovery is the greater."
+          "In {{turn}}, {{team}} mastered {{tech}}, while {{terms.civilization}} had previously mastered {{ourTech}}. This event brings the two nations to an equal count of known technologies. While the breadth of knowledge is now symmetric, the practical application of these discoveries may yet create a disparity in the strength or wealth of the respective civilizations."
         ]
       },
       {
@@ -142,9 +143,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "ourResearchTurns !== null",
-        "headline": "{{team}} beats us to {{tech}}",
+        "headline": "{{team}} Seizes the Scientific Initiative",
         "body": [
-          "The news from {{team}} comes as a disappointment to our scholars, who expect to master {{tech}} in {{ourResearchTurns}}. The honour of the discovery has gone abroad. The first practical use of it may yet be ours."
+          "Scholars of {{team}} have successfully mastered {{tech}}, leaving us to finish our own research in {{ourResearchTurns}}. In a world defined by technical superiority, every turn of delay is a strategic risk. We must now evaluate how {{team}} will weaponize or monetize this discovery before our own labs catch up."
         ],
         "weight": { "base": 4 }
       },
@@ -154,9 +155,9 @@
         "stance": "rationalist",
         "genre": "report",
         "when": "ourResearchTurns !== null",
-        "headline": "Traveler claims {{team}} has mastered {{tech}}",
+        "headline": "Traveler describes {{tech}} in {{team}}",
         "body": [
-          "A caravan driver claims {{team}} has mastered the principles of {{tech}}. Although we lack official confirmation, our scholars estimate we are {{ourResearchTurns}} from the same discovery."
+          "A visiting scholar describes the application of {{tech}} within {{team}}, noting a measurable increase in their productivity. We have not yet verified the methodology, but our engineers estimate we are {{ourResearchTurns}} from achieving a comparable result. The objective is now to accelerate our progress to match their output."
         ],
         "weight": { "base": 3 }
       },
@@ -212,9 +213,9 @@
         "voice": "rumor",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "A student brings news of {{tech}} from {{team}}",
+        "headline": "A visiting student claims {{team}} has mastered {{tech}}",
         "body": [
-          "A student home from {{team}} claims their scholars have mastered {{tech}}. He tried to sketch the secret on a tavern wall with a piece of charcoal. The innkeeper told him to stop ruining the stone and go find a real job."
+          "A student visiting from {{team}} insists their libraries now hold the secrets of {{tech}}. He spent the morning lecturing a baffled goat-herd on the theory of the craft. The herder responded by showing the student a very stubborn goat."
         ]
       },
       {
@@ -357,9 +358,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "theirLead > 0",
-        "headline": "The Paradox of {{tech}}",
+        "headline": "The Mirage of Scientific Preeminence",
         "body": [
-          "We are informed that {{team}} has finally mastered {{tech}}, a discovery that may seem quaint given that our own scholars achieved it long ago. Despite our early advantage, {{team}} still maintains a lead of {{theirLead|technology|technologies}} over us."
+          "We are informed that {{team}} has mastered {{tech}}, a feat our own scholars achieved long ago. While it is comforting to believe we lead in this specific art, the sobering truth is that {{team}} still maintains a lead of {{theirLead|technology|technologies}} over us. We must ask why our early discoveries have failed to translate into a general superiority of mind."
         ],
         "weight": { "base": 3 }
       },
@@ -369,9 +370,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "previousLead < 0 && theirLead === 0",
-        "headline": "{{team}} draws level with {{terms.civilization}}",
+        "headline": "An Equality of Discoveries",
         "body": [
-          "On {{observedTurn}} the scholars of {{team}} mastered {{tech}}, a subject already taught in {{terms.capital}}. The two nations now count an equal number of discoveries. The keeper of the library has asked for a copy of their list, that he may see which books are wanting on our shelves."
+          "On {{turn}}, the mastery of {{tech}} by {{team}} brought their total number of technologies level with those of {{terms.civilization}}. Until this date, our records had consistently shown a superior count of mastered sciences. It remains for the keepers of the rolls to determine if this parity is a lasting equilibrium or a prelude to a foreign lead."
         ],
         "weight": { "base": 4 }
       },
@@ -381,9 +382,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "theirLead < 0 && previousLead === theirLead",
-        "headline": "{{team}} catches up on {{tech}}",
+        "headline": "{{team}} achieves mastery of {{tech}}",
         "body": [
-          "Good morning. Reports confirm that {{team}} has mastered {{tech}}, a discovery we made some time ago. Our science desk notes that for every step they take, our own researchers are matching that pace. It seems {{team}} is running hard just to stay in the same place."
+          "Good evening. Reports indicate that {{team}} has caught up to us in the field of {{tech}}. It's a predictable outcome of the global exchange of ideas, yet it leaves {{terms.civilization}} as the clear intellectual vanguard. As {{team}} begins to apply this tech, our advantage shifts from what we know to how effectively we can lead the world using it."
         ],
         "weight": { "base": 2 }
       },
@@ -406,9 +407,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "theirLead === 0 && previousLead === 0",
-        "headline": "On the Mastery of {{tech}} by {{team}}",
+        "headline": "An Evaluation of Foreign Mastery of {{tech}}",
         "body": [
-          "On {{observedTurn}}, the scholars of {{team}} achieved mastery of {{tech}}. {{terms.civilization}} had already secured this knowledge, yet the two powers remain exactly equal in their total sum of discoveries."
+          "It was recorded on {{observedTurn}} that {{team}} gained knowledge of {{tech}}. While this discovery was not new to {{terms.civilization}}, the resulting tally of technologies shows no lead for either party. This parity implies that our current pace of invention is no longer sufficient to maintain a distinct intellectual superiority over the scholars of {{team}}."
         ],
         "weight": { "base": 2 }
       }

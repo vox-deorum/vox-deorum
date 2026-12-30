@@ -217,9 +217,9 @@
       {
         "id": "foreign-city-project-completed-report",
         "when": "place",
-        "headline": "{{player}} completes the {{project}} in {{city}}",
+        "headline": "{{player}} completes {{project}} in {{place}}",
         "body": [
-          "On {{observedTurn}}, {{player}} finished the {{project}} in {{city}}. The builders put the city's name first on the dedication plaque, above the names of the ministers."
+          "Intelligence reports indicate that {{player}} finished the {{project}} in {{place}} on {{observedTurn}}. The completion of this work is expected to bolster the city's capacity. Scholars are analyzing the potential long-term effects of this project."
         ]
       },
       {
@@ -228,9 +228,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!place",
-        "headline": "{{player}} completes the {{project}}",
+        "headline": "{{player}} completes {{project}}",
         "body": [
-          "{{player}} finished the {{project}} on {{observedTurn}}. Our correspondents have confirmed the date but have yet to learn which city did the work."
+          "Intelligence reports confirm that {{player}} completed the {{project}} on {{observedTurn}}. While the date of completion is certain, the specific city responsible for the work has not yet been identified. Experts are analyzing the potential impact of this project on {{player}}'s capabilities."
         ]
       },
       {
@@ -239,10 +239,11 @@
         "stance": "industrialist",
         "genre": "letter",
         "when": "place",
-        "headline": "{{player}} finishes the {{project}} in {{city}}",
+        "headline": "The Cost of Progress in {{place}}",
         "body": [
-          "Editor, you gave us the names of the ministers who saw {{player}} finish the {{project}} in {{city}}. Could you spare a line for the firms that supplied the tools? I should like to see their prices."
-        ]
+          "Sir, it has come to our attention that the {{project}} in {{place}} was finished by {{player}} on {{observedTurn}}. I find myself pondering the quality of the steel and the precision of the instruments used for such a feat, for it is an opportunity for us to refine our own manufacturing."
+        ],
+        "byline": "Silas Thorne, Toolmaker"
       },
       {
         "id": "foreign-city-project-completed-broadcast-report",
@@ -250,9 +251,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "place",
-        "headline": "{{player}} announces the completion of the {{project}}",
+        "headline": "{{player}} unveils new {{project}}",
         "body": [
-          "That cheering comes from {{city}}, where {{player}} finished the {{project}} on {{observedTurn}}. Our correspondent says the foreman has tried three times to read out the names of his crew."
+          "A new landmark has appeared in {{place}}. {{player}} completed the {{project}} on {{observedTurn}}, and the images coming back show a completed facility. We are waiting for an official statement from {{player}}'s government."
         ]
       },
       {
@@ -261,9 +262,9 @@
         "stance": "rationalist",
         "genre": "report",
         "when": "!place",
-        "headline": "JUST IN: {{player}} finishes the {{project}}",
+        "headline": "JUST IN: {{player}} completes {{project}}",
         "body": [
-          "{{player}} completed the {{project}} on {{observedTurn}}. Several maps of the site are circulating. So far, no two put it in the same city."
+          "Intelligence confirms {{player}} finished the {{project}} on {{observedTurn}}. While the project is now operational, the specific city of construction remains unverified in our datasets. We are currently analyzing regional resource spikes to pinpoint the exact location."
         ]
       }
     ]
@@ -281,9 +282,9 @@
       {
         "id": "public-works-completed-report",
         "when": "place",
-        "headline": "{{city}} completes {{project}}",
+        "headline": "{{city}} completes {{project}} program",
         "body": [
-          "{{city}} finished its {{project}} program on {{observedTurn}}. The improvements ease the strain on local services. The city will pay for their upkeep out of its regular budget."
+          "On {{observedTurn}}, {{city}} finished its program of {{project}}. The upgraded infrastructure is intended to improve the efficiency of local transport and trade. The {{terms.civic.government}} has officially signed off on the completed works."
         ]
       },
       {
@@ -292,9 +293,9 @@
         "stance": "local",
         "genre": "notice",
         "when": "place",
-        "headline": "{{city}} closes the books on {{project}}",
+        "headline": "Notice regarding the {{project}} in {{place}}",
         "body": [
-          "{{city}} completed its {{project}} program on {{observedTurn}}. Suppliers should bring their final bills to the town clerk. Please give the name of the street where the crew took delivery."
+          "On {{observedTurn}}, the {{project}} in {{place}} was declared complete. We trust that the laborers have been paid in full and that the resulting improvements shall not be used as a pretext for further levies upon our town."
         ]
       },
       {
@@ -305,7 +306,7 @@
         "when": "place",
         "headline": "{{city}} FINISHES {{project}}!",
         "body": [
-          "On {{observedTurn}}, the {{project}} in {{city}} was finally completed. A retired stonemason says the old way was faster. He also says he can't find the entrance."
+          "{{city}} has completed the {{project}}. A veteran foreman says the old blueprints were easier to read. He has been holding the new ones upside down for a week."
         ]
       },
       {
@@ -314,9 +315,9 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "place",
-        "headline": "{{city}} finishes {{project}} in time for market day",
+        "headline": "{{place}} completes {{project}}",
         "body": [
-          "The first person across the square was a woman with a cart full of eggs. {{city}} had just finished its {{project}} program. She counted the eggs at her stall and, for once, sold the whole dozen."
+          "A stone-cutter in {{place}} finally set down his hammer on {{observedTurn}}. The {{terms.civic.government}} takes the credit for the {{project}}, but his calloused hands tell the real story. He walked home through the dust, clutching a small piece of leftover limestone for his daughter to paint."
         ]
       },
       {
@@ -325,9 +326,9 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "place",
-        "headline": "{{city}} finishes {{project}} and the bills begin",
+        "headline": "{{city}} finishes {{project}} at a terrible price",
         "body": [
-          "{{city}} completed its {{project}} program on {{observedTurn}}. We welcome the repairs. Before the council orders another round, let it publish what we must pay each year to keep this one in good order."
+          "Finally, {{city}} has completed {{project}} on {{observedTurn}}! But look at the streets—where are the laborers who broke their backs for this glory? The {{terms.civic.government}} claims victory, but the {{terms.civic.people}} are the ones who bled. We demand fair wages and pensions for every man who laid a single stone!"
         ]
       },
       {
@@ -336,9 +337,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!place",
-        "headline": "{{terms.civilization}} completes a {{project}} program",
+        "headline": "{{terms.civilization}} completes Public Works program",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} finished a round of {{project}} in one of our cities. The improvements will ease the burden on local services and add to the cost of upkeep."
+          "The {{terms.civic.government}} announced on {{observedTurn}} the completion of Public Works in one of our urban centers. The program aimed to modernize existing facilities to better serve the {{terms.civic.people}}. These improvements are expected to increase the city's operational capacity."
         ]
       }
     ]
@@ -365,9 +366,9 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "notice",
-        "headline": "Boundary change between {{claimant}} and {{former}}",
+        "headline": "Notice of territorial adjustment on {{observedTurn}}",
         "body": [
-          "The register now lists {{count|plot|plots}} under {{claimant}}. Holders of deeds bearing the seal of {{former}} are asked to bring them to the clerk for inspection."
+          "The boundaries between {{claimant}} and {{former}} have shifted, with {{count|plot|plots}} now under the sovereignty of {{claimant}}. We await the arrival of the new surveyors to determine if any local property rights have been disturbed by this decree."
         ]
       },
       {
@@ -375,9 +376,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{claimant}} gains ground at the expense of {{former}}",
+        "headline": "{{claimant}} seizes {{count|plot|plots}} from {{former}}",
         "body": [
-          "A map seller had just hung his new edition in the window when word came that {{claimant}} had taken {{count|plot|plots}} from {{former}}. He took it down again."
+          "A farmer on the outskirts of town woke on {{observedTurn}} to find {{claimant}}'s surveyors hammering new stakes into his pasture. He looked across the fence at the {{former}} officers, who were already packing their trunks. The fence remained, but the flag had changed."
         ]
       },
       {
@@ -385,9 +386,9 @@
         "voice": "crier",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{former}} loses land to {{claimant}}",
+        "headline": "{{former}} loses territory to {{claimant}}",
         "body": [
-          "Hear the change at the border! As of {{observedTurn}}, {{claimant}} holds {{count|plot|plots}} that once belonged to {{former}}. Let all who travel that way take heed."
+          "Hear it, surveyors of the realm! {{claimant}} has seized {{count|plot|plots}} from {{former}} on {{observedTurn}}! The maps must be redrawn!"
         ]
       },
       {
@@ -395,9 +396,9 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{claimant}} extends its border into {{former}}",
+        "headline": "Border shift: {{claimant}} takes {{count|plot|plots}} from {{former}}",
         "body": [
-          "We have an update on the border change. Our correspondent counts {{count|plot|plots}} taken by {{claimant}} from {{former}} on {{observedTurn}}."
+          "Breaking news on the frontier. {{claimant}} has expanded its borders, absorbing {{count|plot|plots}} previously held by {{former}} on {{observedTurn}}. Local officials say the transition happened quickly."
         ]
       }
     ]
@@ -425,9 +426,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "discovery",
-        "headline": "Our scouts find {{discovery}} in the ruins!",
+        "headline": "Ancient ruins yield {{tech}} for {{terms.civilization}}",
         "body": [
-          "Gather round, {{terms.civic.people}}! A runner has come from our explorers. On {{observedTurn}} they followed an old road to the fallen walls of a settlement and made their discovery there."
+          "Listen close, {{terms.civic.people}}! {{discovery}} has yielded the secrets of {{tech}}! {{tech}}! Our explorers reached the ruins on {{observedTurn}} and found these ancient truths waiting in the rubble for our people to find."
         ]
       },
       {
@@ -436,10 +437,11 @@
         "stance": "local",
         "genre": "letter",
         "when": "discovery",
-        "headline": "Expedition reports {{discovery}}",
+        "headline": "Wisdom in the Capital",
         "body": [
-          "Editor, we nearly turned back at the first broken wall. A narrow path led us into the ruins, where we found {{discovery}}. Please give our guide a line of thanks in your paper."
-        ]
+          "Madam, it is said that {{discovery}} has been recovered from the dust of ages, yet I fear the knowledge shall linger in the libraries of {{terms.capital}}. We in {{city}} wonder when such newfound wisdom shall translate into tangible prosperity for the honest tradesmen of our own streets."
+        ],
+        "byline": "A Local Clerk"
       },
       {
         "id": "ancient-ruins-press-anecdote",
@@ -447,9 +449,9 @@
         "stance": "neutral",
         "genre": "anecdote",
         "when": "discovery",
-        "headline": "An extra day among the ruins pays off",
+        "headline": "{{terms.civilization}} recovers {{tech}} from the dust",
         "body": [
-          "Our explorers put down their packs to spend one more day searching the ruins. By nightfall they had found {{discovery}}."
+          "A field scout nearly collapsed from exhaustion on {{observedTurn}} before spotting {{discovery}} wedged in a limestone cleft. The find yielded the core principles of {{tech}}. The scout now holds the recovered tablet like a holy relic, his fingers still stained with ancient silt."
         ]
       },
       {
@@ -466,9 +468,9 @@
         "stance": "traditional",
         "genre": "notice",
         "when": "!discovery && !tech",
-        "headline": "Old stones yield a new discovery",
+        "headline": "Ruins yield a bounty",
         "body": [
-          "Let the keepers of our records make a mark beside {{observedTurn}}. On that day our explorers brought news of a find in the ruins of an earlier age."
+          "Hear it, {{terms.civic.people}}! Our explorers have disturbed the peace of ancient ruins on {{observedTurn}}. They bring back a remnant of the past. A remnant of the past!"
         ]
       },
       {
@@ -485,9 +487,9 @@
         "stance": "traditional",
         "genre": "proverb",
         "when": "tech",
-        "headline": "Our explorers learn {{tech}} from the ancients",
+        "headline": "Explorers uncover {{tech}} in the wild",
         "body": [
-          "A fallen wall can still teach the builder. From the ruins our explorers have brought us knowledge of {{tech}}."
+          "Hear it, {{terms.civic.people}}! The ancients have taught us {{tech}} from beyond the grave! From beyond the grave! As they say, a fallen tree still makes a bridge."
         ]
       }
     ]
@@ -509,9 +511,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "notice",
-        "headline": "Baktun {{baktun}} begins!",
+        "headline": "A new Baktun dawns",
         "body": [
-          "Hear the daykeepers! Baktun {{previous}} has run its course. From this day forth, the first number of our Long Count is {{baktun}}."
+          "Listen, {{terms.civic.people}}! The sacred calendar marks the passing of Baktun {{previous}} on {{observedTurn}}. We honor the arrival of Baktun {{baktun}}. Baktun {{baktun}}!"
         ]
       },
       {
@@ -519,9 +521,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "A new date for the public record",
+        "headline": "The Long Count advances to baktun {{baktun}}",
         "body": [
-          "Our Long Count entered baktun {{baktun}} on {{observedTurn}}. Scribes copying older deeds should preserve the date on the original."
+          "On {{observedTurn}}, the sacred Long Count has formally transitioned from baktun {{previous}} to baktun {{baktun}}. We kindly request that {{terms.civic.people}} update their personal ledgers to ensure all future correspondence aligns with this new era."
         ]
       },
       {
@@ -529,9 +531,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "Baktun {{baktun}} catches a scribe by surprise",
+        "headline": "{{terms.civilization}} enters baktun {{baktun}}",
         "body": [
-          "The first scribe to enter a birth in the new baktun began the date with {{previous}} out of habit. The child's grandmother caught the error. She had been waiting all night for baktun {{baktun}}."
+          "Thousands gathered in the plaza on {{observedTurn}} to watch the high priest signal the end of baktun {{previous}}. When the shout went up, a young woman wept, knowing she would grow old in the light of baktun {{baktun}}. She held a single jade bead tight in her palm."
         ]
       },
       {
@@ -539,9 +541,9 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "What shall we leave to the next baktun?",
+        "headline": "A New Baktun Dawns!",
         "body": [
-          "Our Long Count has turned from baktun {{previous}} to baktun {{baktun}}. We can still read the dates our ancestors carved in stone. Let us choose with care what we set beside our own."
+          "The Long Count has shifted from baktun {{previous}} to {{baktun}}. For generations, we have walked the path laid by the ancients. Will we maintain the sacred rhythms, or let the new age erode our heritage? {{terms.civic.leaderAddress}}, let us honor the old calendars with a great feast for all {{terms.civic.people}}!"
         ]
       }
     ]

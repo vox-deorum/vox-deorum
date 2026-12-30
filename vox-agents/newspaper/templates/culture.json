@@ -936,10 +936,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "unit === 'Great Scientist'",
-        "headline": "{{person}} Leaves Permanent Academic Legacy",
-        "subheadline": "Great Scientist concludes final labor for {{civilization}}",
+        "headline": "The Intellectual Dividend of {{person}}",
+        "subheadline": "Scientific breakthroughs recorded on {{observedTurn}}",
         "body": [
-          "{{person}} finished their final work on {{observedTurn}}, transferring a lifetime of insight into the public archives of {{civilization}}. If the {{player.civic.people}} can replicate these results, the long-term growth of the nation's knowledge base will accelerate."
+          "On {{observedTurn}}, {{person}} completed the final transfer of their research to the archives of {{civilization}}. By converting a lifetime of intuitive genius into documented methodology, the scientist has provided a permanent boost to our intellectual capital. The critical question now is how quickly our engineers can apply these formulas to industrial production."
         ]
       },
       {

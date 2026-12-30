@@ -415,9 +415,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{denouncer}} denounces {{denounced}}",
+        "headline": "Diplomatic rift opens as {{denouncer}} condemns {{denounced}}",
         "body": [
-          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+          "The government of {{denouncer}} has issued a formal denunciation of {{denounced}}. This public break follows a period of growing tension, though the specific catalyst remains undisclosed by official channels. With communication lines now strained, the international community is watching to see if {{denounced}} will respond with similar hostility or seek a quiet path toward reconciliation."
         ]
       },
       {
@@ -425,9 +425,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{denouncer}} denounces {{denounced}}",
+        "headline": "{{denouncer}} Issues Public Condemnation of {{denounced}}",
         "body": [
-          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+          "Word has reached us that {{denouncer}} has pronounced a formal denunciation against {{denounced}}, an act that risks unsettling the delicate balance of international peace. It would be a tragedy if a temporary disagreement should dissolve the bonds of kinship and trade that unite our world. We hope for a swift apology and a renewed commitment to the quiet paths of diplomacy."
         ]
       },
       {
@@ -435,9 +435,9 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "{{denouncer}} denounces {{denounced}}",
+        "headline": "{{denouncer}} declares {{denounced}} an enemy",
         "body": [
-          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+          "Hear it, {{terms.civic.people}}! {{denouncer}} casts {{denounced}} as an enemy! Diplomacy fails and the drums of war begin. The drums of war!"
         ]
       },
       {
@@ -455,9 +455,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "letter",
-        "headline": "{{denouncer}} denounces {{denounced}}",
+        "headline": "{{denouncer}} Casts Aside {{denounced}}!",
         "body": [
-          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
+          "Sir, it is a relief to see {{denouncer}} finally distance themselves from such a tasteless regime as {{denounced}}. Why should a refined power endure the company of the uncouth? Order is restored when the proper boundaries are drawn! Signed, Julian Vane, Magistrate."
         ]
       }
     ]
@@ -477,9 +477,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "notice",
-        "headline": "{{first}} and {{second}} declare friendship",
+        "headline": "{{first}} and {{second}} Pledged to Mutual Harmony",
         "body": [
-          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+          "We are informed that a spirit of cooperation now guides the relations between {{first}} and {{second}}, ensuring that any future disagreements may be resolved through the grace of diplomacy rather than the hardship of conflict."
         ]
       },
       {
@@ -487,9 +487,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{first}} and {{second}} declare friendship",
+        "headline": "{{first}} and {{second}} enter formal friendship",
         "body": [
-          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+          "{{first}} and {{second}} have declared a state of formal friendship, aligning their interests in a public show of solidarity. The pact stops short of a defensive military alliance, leaving the door open for either party to maintain a degree of strategic independence. Nevertheless, this alignment creates a powerful new diplomatic bloc that may unsettle rival powers in the region."
         ]
       },
       {
@@ -497,9 +497,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{first}} and {{second}} declare friendship",
+        "headline": "The World Shifts!",
         "body": [
-          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+          "{{first}} and {{second}} have found common ground. While they whisper of friendship, we must speak the language of steel! {{terms.civic.people}}, keep your muskets clean and your walls high. We shall see how long this friendship lasts when faced with true strength!"
         ]
       },
       {
@@ -507,9 +507,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "proverb",
-        "headline": "{{first}} and {{second}} declare friendship",
+        "headline": "{{first}} and {{second}} find friendship",
         "body": [
-          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+          "They say {{first}} and {{second}} have found friendship, though no blood-oath was sworn. The elders say, better a lean peace than a fat war."
         ]
       },
       {
@@ -517,9 +517,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{first}} and {{second}} declare friendship",
+        "headline": "{{first}} and {{second}} shake hands",
         "body": [
-          "{{first}} and {{second}} have signed a declaration of friendship. No defensive pact between them was announced with it."
+          "A shipment of fine silks arrived today, and the clerk said it was a courtesy from {{second}} to {{first}}. The high lords are exchanging gifts and smiles while we just pay the customs tax."
         ]
       }
     ]
@@ -539,9 +539,9 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "headline": "A Silent Severing: The Friendship of {{first}} and {{second}} Ends",
         "body": [
-          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+          "Word has reached us that the cordial pact uniting {{first}} and {{second}} has lapsed into oblivion. It was a union that once promised a lasting epoch of shared prosperity and concord, yet it has vanished without the dignity of a quarrel. Now, there is only a hollow peace where a true kinship once resided."
         ]
       },
       {
@@ -549,9 +549,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "headline": "Friendship between {{first}} and {{second}} expires",
         "body": [
-          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+          "The formal friendship between {{first}} and {{second}} has lapsed, returning the two nations to a state of neutral indifference. No formal denunciation accompanied the end of the pact, nor has war been declared. This quiet drifting apart suggests that the shared interests which once bound them have simply evaporated, leaving a diplomatic vacuum where a partnership once stood."
         ]
       },
       {
@@ -569,9 +569,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "headline": "The Pact Crumbles!",
         "body": [
-          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+          "The friendship between {{first}} and {{second}} is dead! Their hollow promises have finally failed. This is the natural end for those who lack a true military bond. Now is the time for {{terms.civilization}} to move in and seize the advantage!"
         ]
       },
       {
@@ -579,9 +579,9 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "Friendship between {{first}} and {{second}} lapses",
+        "headline": "{{first}} and {{second}} part ways",
         "body": [
-          "The declaration of friendship between {{first}} and {{second}} is no longer in force. The two remain at peace, and neither has denounced the other."
+          "They say {{first}} and {{second}} have let their friendship slip away like sand. The folk in the markets wonder if the peace will hold. Time and tide wait for no man."
         ]
       }
     ]
@@ -602,9 +602,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{first}} and {{second}} denounce each other",
+        "headline": "{{first}} and {{second}} exchange formal denunciations",
         "body": [
-          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+          "In a rare and volatile escalation, {{first}} and {{second}} have denounced each other simultaneously. This mutual rejection represents a total breakdown of diplomacy, leaving no neutral ground for mediation. With both governments now publicly condemning the other, the risk of an accidental or intentional military clash has reached its highest point in years."
         ]
       },
       {
@@ -612,9 +612,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{first}} and {{second}} denounce each other",
+        "headline": "A Cycle of Bitterness Between {{first}} and {{second}}",
         "body": [
-          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+          "We are informed that {{first}} and {{second}} have entered into a state of mutual denunciation, each casting the other into the depths of public disfavor. Such mirrored enmity only serves to insulate both nations from the benefits of reason and the joys of cooperation. We pray that a mediator may soon intervene to extinguish this fire before it consumes the possibility of future peace."
         ]
       },
       {
@@ -624,7 +624,7 @@
         "genre": "notice",
         "headline": "{{first}} and {{second}} denounce each other",
         "body": [
-          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+          "Hear it, {{terms.civic.people}}! {{first}} and {{second}} have denounced one another! Neither will bend, and only one shall survive. Only one shall survive!"
         ]
       },
       {
@@ -642,9 +642,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "letter",
-        "headline": "{{first}} and {{second}} denounce each other",
+        "headline": "The Great Falling Out!",
         "body": [
-          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
+          "Madam, {{first}} and {{second}} have finally turned on one another! Is this not a prudent development? Let the uncouth prune their own gardens while we maintain the dignity of the civilized world! Who among us would wish to mediate this mess? Signed, Baronet Percival Finch."
         ]
       }
     ]
@@ -665,10 +665,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "headline": "{{vassal}} restores full sovereignty",
         "body": [
-          "{{vassal}} no longer answers to {{formerMaster}} as its master."
-        ]
+          "{{vassal}} has ceased its vassalage to {{formerMaster}}, regaining full control over its internal and foreign affairs. The transition appears to be a formal separation rather than a violent rebellion, though the political tension remains high. The restoration of sovereignty allows {{vassal}} to pursue its own interests, but it also leaves the nation without the protection of a powerful patron."
+        ],
+        "subheadline": "Former vassalage to {{formerMaster}} ends"
       },
       {
         "id": "foreign-vassal-breaks-free-pamphlet-editorial",
@@ -685,9 +686,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "headline": "{{vassal}} Casts Off the Yoke",
         "body": [
-          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+          "Hear it, {{terms.civic.people}}! {{vassal}} has broken free from the rule of {{formerMaster}}! No longer a servant, they stand alone! Let us seek a new alliance with this free people!"
         ]
       },
       {
@@ -695,9 +696,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "headline": "{{vassal}} severs bonds with {{formerMaster}}",
         "body": [
-          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+          "In {{turn}}, the civilization of {{vassal}} ceased its service to {{formerMaster}}. The ties of vassalage have been cut, returning the sovereignty of the state to its own house. Such a break in loyalty often brings an era of uncertainty for the borders of both lands."
         ]
       },
       {
@@ -705,9 +706,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{vassal}} is no longer a vassal of {{formerMaster}}",
+        "headline": "On the Sovereignty of {{vassal}}",
+        "byline": "A Hopeful Trader",
         "body": [
-          "{{vassal}} no longer answers to {{formerMaster}} as its master."
+          "Madam, we are informed that {{vassal}} has ceased its vassalage to {{formerMaster}}. It is my fervent hope that this new independence shall foster a spirit of friendly competition, for surely two sovereign nations may trade more freely than a master and his servant."
         ]
       }
     ]
@@ -729,9 +731,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "headline": "{{vassal}} replaces {{formerMaster}} with {{newMaster}} as master",
         "body": [
-          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+          "In a stunning diplomatic pivot, {{vassal}} has abandoned its submission to {{formerMaster}} in favor of {{newMaster}}. While the administrative details of the transfer remain vague, the geopolitical impact is immediate. {{newMaster}} now gains a strategic foothold in a region where {{formerMaster}} once held sway, altering the balance of power significantly."
         ]
       },
       {
@@ -739,9 +741,9 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "headline": "{{newMaster}} Extends Its Shadow over {{vassal}}",
         "body": [
-          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+          "News has reached us that {{vassal}}, once bound to {{formerMaster}}, has now pledged its sword and service to {{newMaster}}. This consolidation of power is a bold maneuver that elevates {{newMaster}} to a position of dangerous dominance in the region. Our {{terms.civic.government}} would do well to strengthen our fortifications before this new hegemony turns its gaze toward us."
         ]
       },
       {
@@ -749,9 +751,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "headline": "{{vassal}} transfers allegiance to {{newMaster}}",
         "body": [
-          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+          "In {{turn}}, {{vassal}} abandoned its oaths to {{formerMaster}} to seek the protection of {{newMaster}}. The loyalty that once bound them to the old master has been transferred to a new throne. This shift in patronage alters the balance of power in the region."
         ]
       },
       {
@@ -759,9 +761,9 @@
         "voice": "crier",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "headline": "{{vassal}} shifts allegiance to {{newMaster}}",
         "body": [
-          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+          "Hear me, people of the ports! {{vassal}} no longer answers to {{formerMaster}}, but bows now to {{newMaster}}! The bond has shifted!"
         ]
       },
       {
@@ -769,9 +771,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
-        "headline": "{{vassal}} leaves {{formerMaster}} for {{newMaster}}",
+        "headline": "{{vassal}} swaps masters!",
         "body": [
-          "{{vassal}} is no longer a vassal of {{formerMaster}}. It now answers to {{newMaster}} instead."
+          "Editor, why do {{vassal}}'s lords jump from {{formerMaster}} to {{newMaster}} like fleas on a dog? Will this new master demand more grain from the peasants? Who actually benefits when the palaces change their allegiances while we do the work? Signed, A Grain Dealer"
         ]
       }
     ]
@@ -791,9 +793,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "headline": "{{vassal}} voluntarily enters vassalage under {{master}}",
         "body": [
-          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+          "In an unexpected move, {{vassal}} has accepted {{master}} as its sovereign master without the pressure of military defeat. This voluntary submission suggests that {{vassal}} views the benefits of {{master}}'s protection as more valuable than its own absolute independence. It is a rare admission of weakness that grants {{master}} immense influence without the cost of a war."
         ]
       },
       {
@@ -801,9 +803,9 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "headline": "{{master}} Triumphs Without a Sword",
         "body": [
-          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+          "We are informed that {{vassal}} has voluntarily submitted to the authority of {{master}}, choosing the chain of servitude over the risk of isolation. This bloodless acquisition grants {{master}} a formidable strategic advantage and a wealth of new resources. We must acknowledge that the prestige of {{master}} has grown, and we must respond by increasing our own military readiness."
         ]
       },
       {
@@ -811,9 +813,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "headline": "{{vassal}} submits to {{master}}",
         "body": [
-          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+          "In {{turn}}, {{vassal}} voluntarily entered into a bond of vassalage with {{master}}. Without the compulsion of war or the ruins of defeat, the state chose the safety of submission over the risks of independence. They trade their autonomy for the shield of a greater power."
         ]
       },
       {
@@ -821,9 +823,9 @@
         "voice": "crier",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "headline": "{{vassal}} enters voluntary vassalage under {{master}}",
         "body": [
-          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+          "Hear me, people of the square! {{vassal}} has freely chosen {{master}} as its sovereign! A voluntary bond, it is!"
         ]
       },
       {
@@ -831,9 +833,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
-        "headline": "{{vassal}} becomes a vassal of {{master}}",
+        "headline": "{{vassal}} bows to {{master}}!",
         "body": [
-          "{{vassal}} has accepted {{master}} as its master. The agreement was voluntary and did not follow a surrender."
+          "Editor, {{vassal}} has given away its freedom to {{master}} for nothing but a promise! What happens when {{master}} decides the price of loyalty is our sons' lives in a foreign war? This is a tragedy! Signed, A Grieving Mother"
         ]
       }
     ]

@@ -172,9 +172,9 @@
         "stance": "traditional",
         "genre": "analysis",
         "when": "returned && other === null && turnsApart > 0",
-        "headline": "{{cityState}} Returns to the Fold",
+        "headline": "The Restoration of {{cityState}}",
         "body": [
-          "For {{turnsApart}}, the city of {{cityState}} had walked a separate path, leaving our influence diminished and our diplomatic reach strained. On {{observedTurn}}, {{cityState}} renewed its pledge of loyalty to {{terms.civilization}}."
+          "On {{observedTurn}}, the city of {{cityState}} returned to the alliance of {{terms.civilization}}. For {{turnsApart}}, this bond was severed, leaving our borders less secure than in the days of our ancestors. One must ask if a loyalty so easily broken can ever truly be trusted again, or if the {{terms.civic.government}} has merely invited a recurring instability into our foreign affairs."
         ],
         "weight": { "base": 3 }
       },
@@ -184,9 +184,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "returned",
-        "headline": "{{cityState}} resumes alliance with {{terms.civilization}}",
+        "headline": "{{cityState}} restores alliance with {{terms.civilization}}",
         "body": [
-          "Diplomatic cables confirm that {{cityState}} has resumed its alliance with {{terms.civilization}} on {{observedTurn}}. No formal explanation for the sudden flip was provided."
+          "Diplomatic ties between {{terms.civilization}} and {{cityState}} were formally restored on {{observedTurn}}. Analysts suggest the move reflects a change in the city-state's strategic priorities."
         ]
       },
       {
@@ -195,9 +195,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!returned && other !== null",
-        "headline": "{{cityState}} switches alliance to {{other}}",
+        "headline": "{{cityState}} switches allegiance to {{other}}",
         "body": [
-          "Good evening. {{cityState}}, which had recently joined our alliance, has now switched its allegiance to {{other}}. Our analysts are currently reviewing the diplomatic cables to determine what prompted such a rapid shift in loyalty."
+          "We open with a diplomatic shakeup. {{cityState}} has switched its allegiance to {{other}}, effectively reversing its recent decision to partner with us. Analysts are debating whether this marks a broader trend in regional partnerships."
         ]
       },
       {
@@ -206,9 +206,9 @@
         "stance": "local",
         "genre": "report",
         "when": "!returned && other === null",
-        "headline": "The Brief Friendship of {{cityState}}",
+        "headline": "The Fickle Alliances of {{cityState}}",
         "body": [
-          "We are informed that {{cityState}} has withdrawn from our alliance just as the first hopes of renewed trade began to stir among the guilds of this town."
+          "We are informed that {{cityState}} has withdrawn from our protection in just {{turnsApart}}, proving that the promises of the {{terms.civic.government}} are as fleeting as the summer breeze. Our {{terms.civic.people}} have been asked to contribute their taxes to support a foreign diplomacy that cannot even maintain a friendship for a handful of weeks."
         ]
       },
       {
@@ -217,9 +217,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "returned && turnsApart === 0 && other !== null",
-        "headline": "{{cityState}} restores alliance with {{terms.civilization}}",
+        "headline": "{{cityState}} renews its pact with {{terms.civilization}}",
         "body": [
-          "On {{observedTurn}}, {{cityState}} formally broke its ties with {{terms.civilization}} in favor of {{other}}. Before the day had passed, however, {{cityState}} renounced that pact and returned to the friendship of {{terms.civilization}}."
+          "The annals record that on {{observedTurn}}, {{cityState}} sought the protection of {{other}}. This arrangement proved ephemeral, as {{cityState}} severed those ties before the turn had concluded to once more pledge its loyalty to {{terms.civilization}}."
         ],
         "weight": { "base": 3 }
       },
@@ -229,9 +229,10 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "!returned && turnsApart === 1 && other !== null",
-        "headline": "The Fleeting Favor of {{cityState}}",
+        "headline": "The Fickle Affections of {{cityState}}",
+        "subheadline": "A diplomatic failure of the highest order",
         "body": [
-          "{{cityState}} has severed ties with us to seek the patronage of {{other}}, a transition occurring with a haste that borders on the insulting. This reversal follows our own celebratory reports of alliance by a mere interval of one turn, leaving our foreign office in a state of profound confusion."
+          "{{cityState}} has cast aside our friendship to embrace the patronage of {{other}}, a reversal of loyalty that transpired in a single, dizzying turn. One must inquire why the {{terms.civic.government}} believed its grip so secure, only to be discarded with such callous efficiency. Such a public snub suggests a profound rot in our diplomatic corps that cannot be ignored."
         ],
         "weight": { "base": 4 }
       },
@@ -241,9 +242,9 @@
         "stance": "local",
         "genre": "analysis",
         "when": "!returned && turnsApart > 0 && other === null",
-        "headline": "{{cityState}} severs ties after {{turnsApart}}",
+        "headline": "{{cityState}} abandons alliance after {{turnsApart}}",
         "body": [
-          "After just {{turnsApart}}, {{cityState}} has withdrawn from our alliance. Local guardsmen, who had grown complacent relying on the ally's intelligence, now find themselves blind to movements across the border."
+          "{{cityState}} has severed its ties with {{terms.civilization}} after only {{turnsApart}}. Local merchants had just begun adjusting their prices to account for the new trade concessions, and several warehouses are now filled with unsellable imports. While the {{terms.civic.government}} calls this a diplomatic formality, our shopkeepers are the ones facing the deficit."
         ],
         "weight": { "base": 3 }
       }
@@ -332,9 +333,9 @@
         {
           "id": "city-state-alliance-break-report",
           "when": "merge.values.covered && !!merge.values.changes",
-          "headline": "Diplomatic break with {{cityState}}",
+          "headline": "{{terms.civilization}} and {{cityState}} sever diplomatic ties",
           "body": [
-            "Our formal alliance with {{cityState}} ended on {{observedTurn}}. {{merge.values.changes}} Our ambassadors have already departed the city."
+            "Our diplomatic pact with {{cityState}} came to an end on {{observedTurn}}. {{merge.values.changes}} Local trade agents are currently reviewing the impact on shipments moving through the city-state."
           ]
         },
         {
@@ -1144,9 +1145,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "Betrayal at {{cityState}}!",
+        "headline": "{{civilization}} Grabs Control of {{cityState}}!",
         "body": [
-          "Citizens! On {{observedTurn}}, {{cityState}} threw its lot in with {{civilization}}. Is the {{terms.civic.government}} blind to this danger? We must build more walls and sharpen every blade!"
+          "Citizens! On {{observedTurn}}, {{cityState}} has fallen under the influence of {{civilization}}. Will the {{terms.civic.government}} stand by while {{civilization}} tightens its grip on the region?"
         ]
       },
       {
@@ -1501,17 +1502,17 @@
       {
         "id": "city-state-protection-reversal-withdrawn",
         "when": "action === 'PlayerRevoked'",
-        "headline": "{{civilization}} withdraws protection from {{cityStates}}",
+        "headline": "{{civilization}} ends security guarantees for {{cityStates}}",
         "body": [
-          "{{civilization}} revoked its pledge to defend {{cityStates}} on {{observedTurn}}. Local guards in {{cityStates}} have reportedly increased their patrols."
+          "The security pact between {{civilization}} and {{cityStates}} was terminated on {{observedTurn}}. While no immediate conflict is reported, the withdrawal of protection changes the regional balance of power. Local councils are now reviewing their defensive capabilities."
         ]
       },
       {
         "id": "city-state-protection-reversal-renewed",
         "when": "action === 'PlayerProtected'",
-        "headline": "{{civilization}} renews protection of {{cityStates}}",
+        "headline": "Security pact reinstated between {{civilization}} and {{cityStates}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} reinstated its pledge to defend {{cityStates}} after a previous period of withdrawal. Official proclamations were read in the squares this morning."
+          "{{civilization}} formally renewed its commitment to the defense of {{cityStates}} on {{observedTurn}}. The announcement was welcomed by local administrators who had been managing their own security. Regular patrols from {{civilization}} are expected to resume shortly."
         ]
       }
     ]
@@ -1539,9 +1540,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} issues security guarantees for {{cityStates}}",
+        "headline": "{{civilization}} extends security guarantees to {{cityStates}}",
         "body": [
-          "{{civilization}} formally pledged protection to {{cityStates}} on {{observedTurn}}. Military observers note that this commitment alters the local balance of power."
+          "On {{observedTurn}}, {{civilization}} formally pledged its protection to {{cityStates}}, promising military intervention against any aggressor. This commitment effectively brings these city-states under the security umbrella of {{civilization}}. Local administrators have noted the move as a stabilizing force in the region."
         ]
       },
       {

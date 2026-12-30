@@ -2474,9 +2474,10 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "ourDelegates !== null && ourDelegates < shortfall",
-        "headline": "Even our votes would leave {{civilization}} short",
+        "headline": "{{civilization}} secures diplomatic majority",
+        "subheadline": "{{delegates}} delegates place them in lead",
         "body": [
-          "With {{delegates}} delegates, {{civilization}} is {{shortfall|vote|votes}} short of the {{votesNeeded}} needed for Global Hegemony. Even if we pledged our entire delegation of {{ourDelegates}}, the envoys of {{civilization}} would have at least one more capital to visit."
+          "As of {{observedTurn}}, {{civilization}} controls {{delegates}} delegates, surpassing the halfway mark toward the {{votesNeeded}} required for Global Hegemony. Even if {{terms.civilization}} pledged its own delegation of {{ourDelegates}}, the gap of {{shortfall|vote|votes}} remains too wide to bridge in a single cycle. The international community now watches to see if other nations will form a coalition to block this ascent."
         ],
         "weight": { "base": 4 }
       },
@@ -2544,9 +2545,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "ourDelegates !== null && ourDelegates >= shortfall",
-        "headline": "The Balance of World Power in Our Hands",
+        "headline": "The Weight of the Balance of Power",
         "body": [
-          "{{civilization}} has gathered {{delegates}} delegates, needing only {{shortfall|vote|votes}} more to reach the {{votesNeeded}} required for diplomatic victory. With {{ourDelegates|vote|votes}} under our own control, the {{terms.civic.leaderTitle}} must consider carefully if the price of our support is too high, or if the cost of opposition is higher still."
+          "Reports confirm that {{civilization}} has ascended to a position of unprecedented influence, gathering {{delegates}} of the {{votesNeeded}} delegates required for total victory. With a shortfall of only {{shortfall|vote|votes}}, they look to the remaining powers for the final keys to the kingdom. As {{terms.civilization}} possesses {{ourDelegates}} votes, our {{terms.civic.leaderTitle}} now holds the balance of power, a position that demands both extreme caution and bold ambition."
         ],
         "weight": { "base": 4 }
       }
@@ -2648,9 +2649,10 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "margin === 0",
-        "headline": "{{civilization}} needs every last vote",
+        "headline": "The balance of power tips toward {{civilization}}",
+        "subheadline": "{{delegates}} delegates mark the victory line",
         "body": [
-          "On {{observedTurn}}, {{civilization}} had {{delegates}} delegates, exactly enough to carry the vote for Global Hegemony. A single abstention would force its envoys to seek support abroad. Our correspondent reports an unusual interest in the health of every member of the delegation."
+          "{{civilization}} has hit the {{votesNeeded}} delegate mark, fulfilling the requirement for a diplomatic victory on {{observedTurn}}. Because the margin is exactly zero, any shift in the geopolitical landscape could strip them of this status. The {{player.civic.government}} is reportedly operating on high alert to ensure no one in their orbit wavers."
         ],
         "weight": { "base": 4 }
       },
@@ -2822,9 +2824,10 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "influentialHere === true",
-        "headline": "{{civilization}} wins an audience here at home",
+        "headline": "The cultural hegemony of {{civilization}} expands",
+        "subheadline": "{{terms.civilization}} among those influenced",
         "body": [
-          "By {{observedTurn}}, {{civilization}} had brought {{influentialCivs}} of its {{civsNeeded}} rivals under its cultural influence, including {{terms.civilization}}. Our music critic walked out halfway through last night's concert of works by a composer from {{civilization}}. He missed both encores."
+          "{{civilization}} now holds influence over {{influentialCivs}} of the {{civsNeeded}} required nations, with {{terms.civilization}} now officially counting among them. Experts are divided on whether this is a natural evolution of taste or a calculated campaign of soft power. Regardless, the dominance of {{civilization}}'s philosophy is now a tangible force in our own streets."
         ],
         "weight": { "base": 3 }
       },
@@ -2879,9 +2882,9 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "A World Enthralled by {{civilization}}",
+        "headline": "A Shadow of Splendor",
         "body": [
-          "{{civilization}}'s songs and sculptures have now won the hearts of {{influentialCivs}} of their {{civsNeeded}} rivals, establishing a cultural hegemony that few can resist. We find ourselves among the {{remaining}} who hold fast to our own traditions."
+          "News reaches us that {{civilization}} now exerts a dominant influence over {{influentialCivs}} of the {{civsNeeded}} nations, weaving its narrative into the very fabric of foreign courts. Our own shores have thus far resisted this tide, yet we are few in our defiance. One wonders if the world's memory will eventually be written in the ink of {{civilization}}, erasing the unique songs of those who could not compete with such brilliance."
         ],
         "weight": { "base": 3 }
       }
@@ -2961,10 +2964,10 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "holdout !== null",
-        "headline": "A World Converted",
-        "subheadline": "{{holdout}} is the last remaining cultural rival",
+        "headline": "The Global Stage Falls to {{terms.civilizationAdjective}} Art",
+        "subheadline": "{{holdout}} remains the lone cultural holdout",
         "body": [
-          "With {{influentialCivs}} of {{civsNeeded}} civilizations now under our cultural sway, the global standard is clearly {{terms.civilizationAdjective}}. The stubborn refusal of {{holdout}} to acknowledge our brilliance is the only blemish on an otherwise perfect record."
+          "As of {{observedTurn}}, our cultural influence has swept {{influentialCivs}} of {{civsNeeded}} rivals, leaving only {{holdout}} resisting the tide. This near-total hegemony proves that our philosophy and arts are the undisputed world standard. The question now is how quickly {{holdout}} will surrender its identity. We should double our efforts in the arts to ensure their capitulation is total and swift."
         ],
         "weight": { "base": 5 }
       }
@@ -2986,10 +2989,10 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "The Defense of {{terms.civilization}}",
-        "subheadline": "Only {{terms.civilization}} stands between {{civilization}} and cultural victory",
+        "headline": "{{civilization}} nears total cultural dominance",
+        "subheadline": "Only our borders remain unbreached",
         "body": [
-          "By {{observedTurn}}, {{civilization}} had won over {{influentialCivs}} of its {{civsNeeded}} rivals. We alone hold out. When our correspondent asked who would lead the defense, the {{terms.civic.government}} referred him to the army. He has gone to interview a playwright."
+          "{{civilization}} has successfully influenced {{influentialCivs}} of {{civsNeeded}} rivals, leaving us as the only nation that has not succumbed to their cultural lure. Critics argue that our refusal to adopt their ways isolates us from the modern world. Others believe that preserving the {{terms.civilizationAdjective}} spirit is the only thing preventing total homogenization."
         ],
         "weight": { "base": 5 }
       },
@@ -3048,9 +3051,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "influentialHere === true",
-        "headline": "Who Still Holds Out Against {{civilization}}?",
+        "headline": "One Nation Stands Against {{civilization}}",
         "body": [
-          "{{civilization}} has won over {{influentialCivs}} of its {{civsNeeded}} rivals. Readers who take pride in the independence of our tastes will be disappointed to learn that we are among the {{influentialCivs}}. We thank the gentleman who sent us a patriotic song in protest. We recognized the tune. It comes from {{civilization}}."
+          "As of {{observedTurn}}, {{civilization}} has captured the allegiance of {{influentialCivs}} out of {{civsNeeded}} major powers. We are among those who have embraced their ways, yet one rival remains stubbornly independent. The question is no longer if {{civilization}} will lead the world, but how long that last bastion of resistance can possibly endure."
         ],
         "weight": { "base": 4 }
       },
@@ -3060,9 +3063,9 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "The World Turns to {{civilization}}",
+        "headline": "The Global Harmony of {{civilization}}",
         "body": [
-          "Good evening. Reports confirm that {{civilization}} has won the admiration of {{influentialCivs}} of {{civsNeeded}} rivals. Our galleries are still filled with our own canvases, but the fashion in the streets is shifting toward their bold, foreign colors."
+          "Good evening. We begin with a staggering figure: {{civilization}} has captured the hearts of {{influentialCivs}} of {{civsNeeded}} nations. Our own theaters are still playing our dramas, but the melodies drifting from the neighboring capitals are unmistakably {{terms.civilizationAdjective}}. If one more nation yields to this siren song, the world's cultural map will be painted in a single color."
         ],
         "weight": { "base": 3 }
       }

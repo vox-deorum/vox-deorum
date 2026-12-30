@@ -102,9 +102,9 @@
         {
           "id": "congress-results-report",
           "when": "merge.values.included",
-          "headline": "World Congress announces results",
+          "headline": "World Congress concludes voting session",
           "body": [
-            "On {{observedTurn}}, the World Congress {{merge.values.results}}. The official minutes are being distributed to every capital."
+            "On {{observedTurn}}, the World Congress reached decisions on several key measures. Detailed reports on the voting patterns are now being compiled for the member nations."
           ]
         },
         {
@@ -113,10 +113,11 @@
           "stance": "neutral",
           "genre": "ledger",
           "when": "merge.values.included",
-          "headline": "World Congress Issues Final Tallies",
+          "headline": "The World Congress Concludes its Session",
           "body": [
-            "Session Date: {{observedTurn}}",
-            "Resolution Tally: {{merge.values.minutes}}"
+            "Turn of Record: {{observedTurn}}",
+            "Resolved Measures: {{merge.values.minutes}}",
+            "The variance in these outcomes reflects the fragile balance of power currently existing among the great civilizations."
           ]
         },
         {
@@ -125,10 +126,9 @@
           "stance": "government-critical",
           "genre": "editorial",
           "when": "merge.values.included && merge.members.some(m => m.event && m.ours && !m.event.passed)",
-          "headline": "Congress Exposes our Diplomatic Weakness",
-          "subheadline": "{{terms.civic.government}} loses the World Congress vote",
+          "headline": "The {{terms.civic.government}}'s Vision Collapses",
           "body": [
-            "The World Congress {{merge.values.results}}. We need negotiators who can actually deliver, not just decorate the delegation."
+            "The World Congress has spoken, and the result is a humiliation: {{merge.values.results}}. Our delegation spent months and mountains of gold preparing this motion, only to be laughed out of the chamber. The {{terms.civic.government}} must explain why such a flawed strategy was pursued at the expense of the {{terms.civic.people}}."
           ]
         }
       ]

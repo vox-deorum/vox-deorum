@@ -140,9 +140,10 @@
         "stance": "local",
         "genre": "analysis",
         "when": "unhappyCity !== null && nationalHappiness >= 50",
-        "headline": "The Illusion of National Contentment",
+        "headline": "The Mirage of National Prosperity",
+        "subheadline": "{{count}} cities suffer {{complaint}} despite official reports",
         "body": [
-          "The {{terms.civic.government}} observes that national happiness stands at a commendable {{nationalHappiness}}, yet such averages offer little comfort to the residents of {{unhappyCity}}. We find that {{count}} cities are now plagued by {{complaint}}, proving that the center's peace does not extend to every corner of {{terms.civilization}}."
+          "While the {{terms.civic.government}} may boast that national happiness reaches {{nationalHappiness}}, such a figure is but a mathematical curtain drawn over the struggles of the provinces. In {{unhappyCity}}, the proliferation of {{complaint}} has left the {{terms.civic.people}} in a state of considerable agitation. Should the capital continue to ignore these local cries in favor of grand averages, they may find that a single spark of discontent in the periphery can ignite the whole realm."
         ],
         "weight": { "base": 2 }
       },
@@ -152,10 +153,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "unhappyCity !== null && nationalHappiness !== null && nationalHappiness < 50",
-        "headline": "The Cost of {{complaint}}",
-        "subheadline": "National happiness stands at {{nationalHappiness}}",
+        "headline": "The Mathematics of Discontent",
+        "subheadline": "National happiness drops to {{nationalHappiness}}",
         "body": [
-          "{{count}} cities now report {{complaint}} as their chief grievance, creating a dangerous alignment of public anger. If the trend in {{unhappyCity}} persists, we can expect a sharp decline in productivity across the {{terms.civilizationAdjective}} heartland."
+          "The data is undeniable: {{count}} cities now identify {{complaint}} as their primary grievance. With national happiness currently at {{nationalHappiness}}, this is no longer a series of local complaints but a systemic failure of infrastructure. If the {{terms.civic.government}} cannot resolve the issue in {{unhappyCity}} immediately, the resulting productivity loss will likely trigger a nationwide economic contraction."
         ],
         "weight": { "base": 3 }
       },
@@ -165,9 +166,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50",
-        "headline": "{{count}} cities agree on their chief complaint",
+        "headline": "A Common Complaint Amidst General Plenty",
         "body": [
-          "The keepers of the rolls record {{complaint}} as the chief grievance of {{count}} cities. With happiness at {{nationalHappiness}} across {{terms.civilization}}, the {{terms.civic.leaderTitle}} called for a separate reckoning in each. In no city on the list did the unhappy outnumber the happy."
+          "In {{turn}}, the rolls of {{count}} cities record {{complaint}} as a primary grievance. Though national happiness stands at {{nationalHappiness}}, which suggests a state of general contentment, the persistence of this specific complaint indicates a localized dissatisfaction. It remains to be seen if these voices represent a genuine systemic failure or merely the restlessness of a prospering populace."
         ],
         "weight": { "base": 2 }
       },
@@ -177,9 +178,9 @@
         "stance": "local",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50 && key === 'specialists'",
-        "headline": "Degrees of Discontent",
+        "headline": "The Price of Prestige",
         "body": [
-          "Good evening. Across {{count}} cities, the top complaint is the rising number of specialists. We spoke with a local baker who says the scholars are wonderful, but they don't help pave the roads."
+          "Good evening. In {{count}} cities, the primary grievance is the rise of the specialist class. While the {{terms.civic.government}} sees this as progress, the {{terms.civic.people}} here are wondering who will do the heavy lifting once the scholars are finished talking. We must ensure that prestige doesn't come at the expense of productivity."
         ],
         "weight": { "base": 3 }
       },
@@ -189,9 +190,9 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "key === 'culture' && balanced && nationalHappiness >= 50",
-        "headline": "The Dreaming Cities",
+        "headline": "The Silence of the Squares",
         "body": [
-          "A curious restlessness has settled upon {{count}} of our settlements, where the primary complaint is a profound boredom. While the absence of strife is a blessing, a city without a song is but a collection of stones."
+          "In {{count}} of our settlements, a strange lethargy has taken hold, manifesting as a pervasive boredom among the {{terms.civic.people}}. While no blood is spilled and the belly is full, the absence of a stirring melody or a daring play leaves the heart empty. If we cannot inspire our people to wonder, our monuments will become nothing more than silent tombstones to a forgotten passion."
         ],
         "weight": { "base": 3 }
       },
@@ -201,9 +202,10 @@
         "stance": "local",
         "genre": "analysis",
         "when": "key === 'science' && unhappyCity !== null",
-        "headline": "The Silence of the Schoolhouse",
+        "headline": "The Fading Light of Local Learning",
+        "subheadline": "{{count}} cities suffer from a lack of science",
         "body": [
-          "In {{unhappyCity}}, the lack of basic letters has become a source of profound unrest. It is a bitter irony that the {{terms.civic.people}} are expected to obey laws that many of them cannot actually read."
+          "The prevalence of {{complaint}} in {{unhappyCity}} is not merely a personal tragedy for the student, but a strategic failure for the town. As other centers of {{terms.civilization}} embrace the new sciences, we find our own {{terms.civic.people}} unable to keep pace with the changing world. If the {{terms.civic.leaderTitle}} continues to prioritize the frontiers over the schoolhouse, {{unhappyCity}} shall soon become a relic of a simpler, and far more impoverished, age."
         ]
       }
     ]

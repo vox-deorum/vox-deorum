@@ -9,9 +9,12 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "Army exceeds its supply limit",
+        "headline": "The {{terms.civic.government}} neglects the army's bread",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+          "Forces in the Field: {{units}}",
+          "Capacity for Sustenance: {{supply}}",
+          "Unsupported Regiments: {{excess}}",
+          "One must ask who shall suffer most when these unsupported men find their bellies empty while the ministers remain sated in {{terms.capital}}."
         ]
       },
       {
@@ -19,9 +22,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Army exceeds its supply limit",
+        "headline": "Logistics crisis as army exceeds supply limit",
+        "subheadline": "{{excess|unit|units}} beyond capacity",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+          "Our military now counts {{units}} units, far exceeding the {{supply}} we are capable of supplying. This gap of {{excess|unit|units}} creates a dangerous strain on our logistics network, risking attrition and reduced effectiveness in the field. The {{terms.civic.government}} must now decide whether to expand our infrastructure or reduce the size of the army."
         ]
       },
       {
@@ -41,7 +45,7 @@
         "genre": "notice",
         "headline": "Army exceeds its supply limit",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+          "Hear it, {{terms.civic.people}}! Our army exceeds its supply by {{excess|regiment|regiments}}! We have the steel, but the bellies are empty. Bellies are empty!"
         ]
       },
       {
@@ -49,9 +53,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "Army exceeds its supply limit",
+        "headline": "HUNGRY SOLDIERS AT THE GATE",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply, and we can support only {{supply}}. The excess is {{excess|unit|units}}."
+          "The sergeant at the gate looks thin, and his men look thinner. They've got {{excess}} more mouths than the {{terms.civic.government}} can feed. They're starting to eye our larders with desperate eyes."
         ]
       }
     ]
@@ -66,9 +70,12 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "Army nears its supply limit",
+        "headline": "Report on the Logistics of the Army",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+          "Active Regiments: {{units}}",
+          "Supply Capacity: {{supply}}",
+          "Remaining Reserve: {{spare}}",
+          "The current muster nearly exhausts our available provisions, leaving the state with precious little room for further recruitment."
         ]
       },
       {
@@ -96,9 +103,9 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "Army nears its supply limit",
+        "headline": "The Maintenance of the {{terms.civilizationAdjective}} Host",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+          "On {{turn}}, the number of regiments under arms reached {{units}}, leaving but {{spare}} remaining in the current capacity of {{supply}}. The {{terms.civic.government}} marks this growth as a sign of national strength. To ensure no soldier goes without bread or iron, the {{terms.civic.leaderTitle}} has ordered a formal review of the granaries and supply lines."
         ]
       },
       {
@@ -106,9 +113,10 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
-        "headline": "Army nears its supply limit",
+        "headline": "NO MORE BREAD!",
+        "byline": "Elara Vance, Farmer",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
+          "Sir, we have {{units}} regiments eating our winter stores while we only have room for {{supply}}. The {{terms.civic.government}} thinks numbers on a page feed a man. My cellar is empty."
         ]
       }
     ]
@@ -123,9 +131,11 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "ledger",
-        "headline": "National culture passes {{milestone}} per turn",
+        "headline": "{{terms.civilizationAdjective}} Artistry Reaches New Heights",
         "body": [
-          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+          "Current Cultural Radiance: {{output}}",
+          "Former Measure: {{previousOutput}}",
+          "Having ascended past {{milestone}}, the spirit of our people now flows as a river that shall carve its name into the eternal stone of history."
         ]
       },
       {
@@ -143,9 +153,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "National culture passes {{milestone}} per turn",
+        "headline": "{{terms.civilization}} reaches new heights of culture",
         "body": [
-          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+          "Hear it, {{terms.civic.people}}! Our arts and songs now reach {{output}} points of culture every turn. {{terms.civilization}} is becoming the light of the world. A beacon of culture!"
         ]
       },
       {
@@ -153,9 +163,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
-        "headline": "National culture passes {{milestone}} per turn",
+        "headline": "Our culture rises to {{output}}!",
         "body": [
-          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+          "Editor, we have passed {{milestone}} in cultural output! Is this to be our only victory? While the lords attend operas, the common folk are still scrubbing floors! Who is this 'culture' actually for? Signed, A Scullery Maid"
         ]
       },
       {
@@ -163,9 +173,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "National culture passes {{milestone}} per turn",
+        "headline": "National culture reaches {{output}} per turn",
         "body": [
-          "The nation now produces {{output}} culture per turn. The figure was {{previousOutput}} at the last count."
+          "The archives record that our cultural influence now grows by {{output}} per turn, an increase from the {{previousOutput}} measured previously. We have crossed the threshold of {{milestone}}, marking a season of great learning. The wisdom of our ancestors finds new expression in this age."
         ]
       }
     ]
@@ -190,9 +200,9 @@
         "voice": "press",
         "stance": "pluralist",
         "genre": "analysis",
-        "headline": "National faith passes {{milestone}} per turn",
+        "headline": "Spiritual energy surges to {{output}} per turn",
         "body": [
-          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+          "{{terms.civilization}} has crossed the {{milestone}} threshold in faith production, up from {{previousOutput}}. In {{terms.capital}}, the air is thick with the debates of a dozen different sects competing for the souls of the {{terms.civic.people}}. Such vigorous spiritual competition suggests a healthy, pluralistic society, provided the state does not attempt to crown one faith as the official favorite."
         ]
       },
       {
@@ -200,9 +210,9 @@
         "voice": "crier",
         "stance": "devout",
         "genre": "notice",
-        "headline": "National faith passes {{milestone}} per turn",
+        "headline": "The gods bless the shrines of {{terms.civilization}}",
         "body": [
-          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+          "Listen, {{terms.civic.people}}! Our prayers have climbed from {{previousOutput}} to {{output}} faith per turn. A holy increase, a holy increase!"
         ]
       },
       {
@@ -220,9 +230,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "National faith passes {{milestone}} per turn",
+        "headline": "National faith reaches {{output}} per turn",
         "body": [
-          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
+          "The chronicles note that our faith now produces {{output}} per turn, rising from {{previousOutput}}. In passing the {{milestone}} mark, we affirm our commitment to the old ways and the holy rites. The piety of our {{terms.civic.people}} remains the bedrock of the state."
         ]
       }
     ]
@@ -237,9 +247,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Foreign traders reach our cities",
+        "headline": "New Markets Open to {{terms.civilizationAdjective}} Industry",
         "body": [
-          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+          "We are informed that {{routes|a foreign trade route|foreign trade routes}} now connect our workshops to distant lands as of {{turn}}, ensuring that our manufactured goods find their way to the farthest reaches of the globe."
         ]
       },
       {
@@ -257,9 +267,9 @@
         "voice": "crier",
         "stance": "conciliatory",
         "genre": "notice",
-        "headline": "Foreign traders reach our cities",
+        "headline": "Hear it! Kind guests bring trade to {{terms.civilization}}",
         "body": [
-          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+          "Hear it, {{terms.civic.people}}! {{routes|a foreign caravan|foreign caravans}} reached our gates on {{turn}}. Prosperity comes from far lands, prosperity from far lands!"
         ]
       },
       {
@@ -267,9 +277,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "Foreign traders reach our cities",
+        "headline": "EXOTIC TREASURES ARRIVE!",
         "body": [
-          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+          "A caravan from across the sea rolled through the gates today. The children chased the strange beasts and the air smelled of cinnamon. Finally, there is something new and expensive to buy."
         ]
       },
       {
@@ -277,9 +287,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Foreign traders reach our cities",
+        "headline": "Trade Comes to {{terms.civilization}}!",
         "body": [
-          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities. There were none at the last count."
+          "For the first time, foreign caravans enter our gates! We have waited too long for this wealth. Now, let us trade our goods for the resources we need to dominate the continent. {{terms.civic.leaderAddress}}, secure the best deals and prepare for war!"
         ]
       }
     ]
@@ -294,9 +304,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "obituary",
-        "headline": "Foreign trade routes to our cities end",
+        "headline": "The Great Merchant Lines Vanish from {{terms.capital}}",
         "body": [
-          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+          "We lament the passing of those bustling trade routes that once served as the very lifeblood of our industrial districts. For years, the steady influx of foreign coin permitted our mills to expand and our wages to rise, creating a prosperity that echoed through every workshop in the land. Only the empty ledger books remain to testify to that vanished abundance."
         ]
       },
       {
@@ -314,9 +324,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "Foreign trade routes to our cities end",
+        "headline": "{{terms.capital}} and other cities lose foreign trade",
         "body": [
-          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+          "In {{turn}}, the connection to foreign markets was lost as the final trade routes vanished. The loss of these ties leaves our warehouses emptier and our horizons narrower."
         ]
       },
       {
@@ -324,9 +334,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "Foreign trade routes to our cities end",
+        "headline": "THE LAST CARAVAN LEAVES",
         "body": [
-          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+          "The last of the foreign wagons left at dawn. The spice stalls are empty and the air feels dull again. We're back to eating the same old porridge and wearing the same old wool."
         ]
       },
       {
@@ -334,9 +344,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
-        "headline": "Foreign trade routes to our cities end",
+        "headline": "THE MERCHANTS HAVE FLED!",
         "body": [
-          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
+          "Editor, trade routes have vanished from our cities! Where did the foreign silks and spices go? The {{terms.civic.government}} says all is well, but my shelves are empty and my pockets are lighter! Signed, A Shopkeeper"
         ]
       }
     ]
@@ -351,9 +361,10 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "letter",
-        "headline": "Trade routes stand idle",
+        "headline": "The Idle Hands of the Transport Guild",
+        "byline": "Marcus Gable, Warehouse Foreman",
         "body": [
-          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+          "Madam, the sight of {{idleRoutes|a trade route|trade routes}} failing to move goods for {{idleTurns}} is a blight upon our docks. There are a hundred hands currently without work who could be securing our prosperity, provided the {{terms.civic.government}} possesses the foresight to open new lanes of commerce."
         ]
       },
       {
@@ -371,9 +382,9 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "Trade routes stand idle",
+        "headline": "Open the Roads to Greatness!",
         "body": [
-          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+          "We possess the means to forge {{idleRoutes|a new trade route|more trade routes}}, yet we have done nothing for {{idleTurns}}! Do we wish to be a backwater village or a global power? Forge these connections now, {{terms.civic.leaderAddress}}! Let the world know that {{terms.civilization}} is expanding its reach!"
         ]
       },
       {
@@ -381,9 +392,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "joke",
-        "headline": "Trade routes stand idle",
+        "headline": "WHERE ARE THE CARAVANS?",
         "body": [
-          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+          "{{terms.civilization}} has had {{idleRoutes|an idle trade route|idle trade routes}} sitting empty for {{idleTurns}}. The {{terms.civic.government}} says the merchants are currently studying the art of the nap."
         ]
       },
       {
@@ -391,9 +402,9 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "proverb",
-        "headline": "Trade routes stand idle",
+        "headline": "Empty roads lead nowhere",
         "body": [
-          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
+          "They say we have had room for {{idleRoutes|another trade route|more trade routes}} for {{idleTurns}}, yet our warehouses remain half-empty. The merchants say, strike while the iron is hot."
         ]
       }
     ]
@@ -408,9 +419,11 @@
         "voice": "gazette",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "National income passes {{milestone}} gold per turn",
+        "headline": "National Income Surpasses the {{milestone}} Gold Threshold",
         "body": [
-          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+          "Last Recorded Revenue: {{previousOutput}} gold",
+          "Current Recorded Revenue: {{output}} gold",
+          "To see our income climb so decisively past {{milestone}} is a testament to the prudent management of our estates and the enduring wisdom of those born to lead."
         ]
       },
       {
@@ -418,9 +431,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "National income passes {{milestone}} gold per turn",
+        "headline": "{{terms.civilization}} breaks {{milestone}} gold barrier",
         "body": [
-          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+          "Our net income has climbed to {{output}} gold per turn, up from {{previousOutput}}. This surge validates the {{terms.civic.government}}'s recent investments in trade infrastructure and industrial efficiency. While maintenance costs for these new projects are rising, the sheer volume of trade now flowing through {{terms.capital}} more than compensates. This financial surplus ensures that our next wave of modernization will be fully funded."
         ]
       },
       {
@@ -428,9 +441,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "National income passes {{milestone}} gold per turn",
+        "headline": "National wealth surges in {{terms.civilization}}",
         "body": [
-          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+          "Hear it, {{terms.civic.people}}! The treasury now grows by {{output}} gold every turn. {{terms.civilization}} possesses a wealth that will sustain us through any storm. A wealth for the ages!"
         ]
       },
       {
@@ -448,9 +461,10 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
-        "headline": "National income passes {{milestone}} gold per turn",
+        "headline": "GOLD FOR WHOM?",
+        "byline": "Kaelen Reed, Laborer",
         "body": [
-          "The treasury now takes in {{output}} gold per turn after expenses. The figure was {{previousOutput}} at the last count."
+          "Sir, the {{terms.civic.government}} brags that we now make {{output}} gold per turn. That is a jump from {{previousOutput}}, yet the mud on my street has not moved. Give us the gold, not the bragging."
         ]
       }
     ]
@@ -469,9 +483,9 @@
         "voice": "gazette",
         "stance": "elitist",
         "genre": "obituary",
-        "headline": "No more {{resource}} in our stores",
+        "headline": "The Departure of {{resource}} from our Stores",
         "body": [
-          "We no longer have any {{resource}} available. There was some at the last count."
+          "The supply of {{resource}} has finally been exhausted, bringing to a close a most elegant chapter in our national history. At its zenith, this rare treasure provided a luster to the salons of {{terms.civilization}} that was the envy of the known world, marking the distinct refinement of the upper classes. While the stores are now empty, the memory of such splendor shall remain a standard of taste for generations to come."
         ]
       },
       {
@@ -479,9 +493,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "No more {{resource}} in our stores",
+        "headline": "{{resource}} reserves fully exhausted",
+        "subheadline": "Domestic supply chain collapse",
         "body": [
-          "We no longer have any {{resource}} available. There was some at the last count."
+          "Our stores of {{resource}} have officially run dry as of {{turn}}. While the {{terms.civic.government}} insists that alternative sources are being sought, the sudden absence of this luxury is already causing friction among the {{terms.civic.people}}. If a new trade agreement is not secured quickly, the dip in public contentment could lead to wider civil unrest."
         ]
       },
       {
@@ -489,9 +504,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "No more {{resource}} in our stores",
+        "headline": "WHERE IS OUR {{resource}}?",
         "body": [
-          "We no longer have any {{resource}} available. There was some at the last count."
+          "A grocer in {{terms.capital}} scrubbed a clean spot on his shelf where the {{resource}} used to sit. He told a crowd of waiting {{terms.civic.people}} that the shipments simply stopped. The palaces will keep their stock, but the streets are empty."
         ]
       },
       {
@@ -499,9 +514,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "joke",
-        "headline": "No more {{resource}} in our stores",
+        "headline": "THE {{resource}} ROBBERY!",
         "body": [
-          "We no longer have any {{resource}} available. There was some at the last count."
+          "Not a scrap of {{resource}} remains for the people! The {{terms.civic.government}} says the supply was distributed for the 'common good.' They just forgot to mention that the 'common' people live in the palace!"
         ]
       },
       {
@@ -509,9 +524,9 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "proverb",
-        "headline": "No more {{resource}} in our stores",
+        "headline": "Our {{resource}} has vanished",
         "body": [
-          "We no longer have any {{resource}} available. There was some at the last count."
+          "They say the {{terms.civic.government}} can no longer find {{resource}} for our {{terms.civic.people}}. As the farmers say, you don't miss the water 'til the well runs dry."
         ]
       }
     ]
@@ -536,9 +551,12 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "headline": "The Wasting of Our Industrial Might",
         "body": [
-          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+          "Previous Tally: {{previousOutput}}",
+          "Present Tally: {{output}}",
+          "Percentage Lost: {{dropPercentage}}",
+          "It is with a heavy heart that we report this slump, as any reduction in {{product}} is a surrender of wealth that ought to be flowing through our markets."
         ]
       },
       {
@@ -556,9 +574,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "headline": "THE HAMMERS HAVE STOPPED",
         "body": [
-          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+          "The great hammer in the forge stopped mid-swing today. With {{product}} down by {{dropPercentage}}, the workers are just sitting on their crates. The soot is finally settling over the city."
         ]
       },
       {
@@ -566,9 +584,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "headline": "National {{product}} output falters",
         "body": [
-          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
+          "In {{turn}}, we observed a {{dropPercentage}} decrease in our {{product}}, leaving us with only {{output}} per turn. We once produced {{previousOutput}}, and the loss of this productivity is a blow to our national strength. We must look to the old ways to restore our industry."
         ]
       }
     ]
@@ -583,9 +601,12 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "National production passes {{milestone}} per turn",
+        "headline": "{{terms.civilization}} Attains a Grand Industrial Milestone",
         "body": [
-          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+          "Previous Production: {{previousOutput}}",
+          "Current Production: {{output}}",
+          "Milestone Reached: {{milestone}}",
+          "The relentless roar of the forge has elevated us to a new height of prosperity, ensuring that no vein of ore remains untapped."
         ]
       },
       {
@@ -593,9 +614,9 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "National production passes {{milestone}} per turn",
+        "headline": "{{terms.civilization}} hits production milestone of {{milestone}}",
         "body": [
-          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+          "Our cities are churning out {{output}} per turn, a massive jump from {{previousOutput}}. This surge in output means the factories never sleep and the forges stay hot. If this pace holds, the {{terms.civic.government}} will have the materials to outbuild any rival on the map."
         ]
       },
       {
@@ -603,9 +624,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "National production passes {{milestone}} per turn",
+        "headline": "The Hammers Strike Harder",
         "body": [
-          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+          "Hear it, {{terms.civic.people}}! Our cities now forge {{output}} per turn! {{milestone}} and beyond, we build! Let us put this strength to work on a monument that will dwarf the world!"
         ]
       },
       {
@@ -613,9 +634,9 @@
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "National production passes {{milestone}} per turn",
+        "headline": "THE SMOKE GROWS THICKER!",
         "body": [
-          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+          "{{terms.civilization}} now produces {{output}} per turn! But at what cost to our lungs and our skies? We have leaped from {{previousOutput}}, yet the rivers run grey with the filth of these workshops. {{terms.civic.leaderAddress}}, stop this blind rush and invest in the health of the land before we choke on our own success!"
         ]
       },
       {
@@ -623,9 +644,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "National production passes {{milestone}} per turn",
+        "headline": "NO REST FOR THE WEARY!",
         "body": [
-          "Our cities now produce {{output}} per turn between them. The figure was {{previousOutput}} at the last count."
+          "Overtime bells are ringing across {{terms.civilization}}, pushing our output past {{milestone}}. A young apprentice in {{terms.capital}} hasn't seen his bed in two days. The palaces get the glory, but the streets get the calluses."
         ]
       }
     ]
@@ -640,9 +661,12 @@
         "voice": "gazette",
         "stance": "rationalist",
         "genre": "ledger",
-        "headline": "National science passes {{milestone}} per turn",
+        "headline": "{{terms.civilization}} Expands Its Scientific Capacity",
         "body": [
-          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+          "Current Research Rate: {{output}}",
+          "Previous Research Rate: {{previousOutput}}",
+          "Established Milestone: {{milestone}}",
+          "This measured ascent in our intellectual output provides an empirical confirmation that our investment in the academy yields a most satisfactory and quantifiable return."
         ]
       },
       {
@@ -650,9 +674,10 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "National science passes {{milestone}} per turn",
+        "headline": "The {{milestone}} Threshold Reached",
+        "subheadline": "National science output climbs to {{output}} per turn",
         "body": [
-          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+          "{{terms.civilization}} now generates {{output}} science per turn, a significant increase from the previous mark of {{previousOutput}}. Crossing the {{milestone}} threshold indicates that our research infrastructure has reached a critical mass. At this rate of discovery, the time required to master any remaining foundational technologies will be reduced by nearly a third."
         ]
       },
       {
@@ -660,9 +685,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "National science passes {{milestone}} per turn",
+        "headline": "Our Wisdom Expands",
         "body": [
-          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+          "Hear it, {{terms.civic.people}}! Our scholars now produce {{output}} points of knowledge! {{milestone}} reached, the mind expands! The secrets of the universe are almost ours to hold!"
         ]
       },
       {
@@ -670,9 +695,9 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "National science passes {{milestone}} per turn",
+        "headline": "Stop the Obsession with Invention!",
         "body": [
-          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+          "The {{terms.civic.government}} boasts that we now produce {{output}} science per turn. They celebrate passing {{milestone}}, but they ignore the crumbling traditions of our fathers! Who will guard the old ways while the professors play with their vials? Return our funding to the temples and the arts!"
         ]
       },
       {
@@ -680,9 +705,9 @@
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "report",
-        "headline": "National science passes {{milestone}} per turn",
+        "headline": "The Scholars of {{terms.civilization}} Expand Their Reach",
         "body": [
-          "The nation now produces {{output}} science per turn. The figure was {{previousOutput}} at the last count."
+          "On {{turn}}, the scholarly output of {{terms.civilization}} reached {{output}} points per turn, having risen from {{previousOutput}}. This progress marks the crossing of the {{milestone}} threshold, a testament to the {{terms.civic.government}}'s commitment to fostering a learned class above the distractions of the common street."
         ]
       }
     ]
@@ -701,9 +726,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "New supply of {{resource}} secured",
+        "headline": "A New Wealth Extracted from the Soil",
         "body": [
-          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+          "The discovery of {{resource}} on {{turn}} transforms once idle earth into a fountain of productivity, promising a surge in wages and output for every {{terms.civilizationAdjective}} worker."
         ]
       },
       {
@@ -711,9 +736,9 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "New supply of {{resource}} secured",
+        "headline": "{{resource}} flows into {{terms.civilization}}'s forges",
         "body": [
-          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+          "The discovery of {{resource}} provides a vital catalyst for our industrial sector, with {{supply}} units now secured. This supply removes the bottleneck that has hindered our heavy machinery production for years. The mill owners are already drafting plans for larger, more efficient works."
         ]
       },
       {
@@ -721,9 +746,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "New supply of {{resource}} secured",
+        "headline": "{{resource}} Secured for the Realm",
         "body": [
-          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+          "Hear it, {{terms.civic.people}}! We have secured a supply of {{resource}}! Our armies shall be unstoppable! Let the forge burn hot to arm our soldiers!"
         ]
       },
       {
@@ -731,9 +756,9 @@
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "New supply of {{resource}} secured",
+        "headline": "THE EARTH BLEEDS {{resource}}!",
         "body": [
-          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+          "We have found {{resource}}, but look at the gaping wound left in the hillside to get it! The {{terms.civic.government}} cheers for this new supply, but who will heal the broken slopes and the frightened wildlife? We must strictly regulate these pits or we will lose the mountain itself!"
         ]
       },
       {
@@ -741,9 +766,9 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "New supply of {{resource}} secured",
+        "headline": "Word of {{resource}} reaches the square",
         "body": [
-          "Our national supply now includes {{resource}}. It was not in our supply at the last count."
+          "A traveler arrived yesterday, dusty from a month's journey, claiming {{terms.civilization}} finally has {{resource}}. He says the earth gave up its secret after a long season of digging. We hope it brings us wealth, but the tax-man likely already has his ledger open. He watches the road with hungry eyes."
         ]
       }
     ]
@@ -762,9 +787,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Shortage of {{resource}}",
+        "headline": "Urgent Shortage of {{resource}} Reported",
         "body": [
-          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+          "A deficit of {{resource}} has appeared on {{turn}}, threatening to stifle the rhythm of our workshops and leave our most vital machinery standing idle."
         ]
       },
       {
@@ -792,9 +817,9 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "Shortage of {{resource}}",
+        "headline": "{{resource}} supplies run dry",
         "body": [
-          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+          "Hear it, {{terms.civic.people}}! Our stores of {{resource}} have run dry! We must seize what we need from the world. Seize what we need!"
         ]
       },
       {
@@ -802,9 +827,10 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "report",
-        "headline": "Shortage of {{resource}}",
+        "headline": "{{resource}} RUNS DRY!",
+        "subheadline": "Shortage hits the streets",
         "body": [
-          "We are using more {{resource}} than we have. There was no shortfall at the last count."
+          "Our stocks of {{resource}} have vanished. {{terms.civic.leaderTitle}} {{terms.leader}} is pushing for more glory in {{terms.capital}}, but the {{terms.civic.people}} here are the ones feeling the pinch."
         ]
       }
     ]
@@ -875,9 +901,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "turnsLeft >= long && (sinceDeficitTurns === null || sinceDeficitTurns > long)",
-        "headline": "A Calculation of Fiscal Decline",
+        "headline": "A Measurement of National Expenditure",
         "body": [
-          "The treasury of {{terms.civilization}} recorded a deficit of {{deficit}} gold per turn on {{turn}}. With current reserves of {{gold}} gold, the state possesses a buffer of {{turnsLeft}} before the coffers are empty."
+          "In {{turn}}, the treasury of {{terms.civilization}} shifted to a deficit of {{deficit}} per turn. While the reserves of {{gold}} gold permit the {{terms.civic.government}} to maintain current spending for {{turnsLeft}}, such a trajectory is unsustainable. The question remains whether the {{terms.civic.leaderTitle}} will prioritize new infrastructure or seek to restore a positive balance."
         ],
         "weight": { "base": 4 }
       },
@@ -887,9 +913,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "sinceDeficitTurns !== null && sinceDeficitTurns <= long && turnsLeft >= long",
-        "headline": "The Return of the Fiscal Deficit",
+        "headline": "The Recurrence of Fiscal Insolvency in {{terms.civilization}}",
         "body": [
-          "The records of {{turn}} reveal that {{terms.civilization}} is once more losing {{deficit}} gold per turn. Although the remaining gold provides a cushion of {{turnsLeft}}, the same patterns of expenditure that plagued the treasury {{sinceDeficitTurns}} ago have resurfaced."
+          "In {{turn}}, the records of the {{terms.civic.government}} show a renewed deficit of {{deficit}} per turn. This failure follows a respite of only {{sinceDeficitTurns}}, suggesting that no true corrections were made to the state's spending. As the remaining reserves will vanish in {{turnsLeft}}, the question remains: which of the {{terms.civic.people}} will be taxed to cover the gaps left by the {{terms.civic.leaderTitle}}?"
         ],
         "weight": { "base": 4 }
       },
@@ -899,9 +925,10 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "turnsLeft !== null && turnsLeft > 0 && turnsLeft <= short",
-        "headline": "The Counting of the Final Coins",
+        "headline": "The Cost of Grandeur",
+        "subheadline": "Luxury amidst an empty chest",
         "body": [
-          "With a deficit of {{deficit}} gold per turn, our national coffers now hold a mere {{gold}}, leaving us but {{turnsLeft}} before the treasury is entirely void. {{terms.civic.leaderAddress}}, will you announce a plan for austerity, or shall we simply wait for the day the coin stops falling?"
+          "The treasury now faces a deficit of {{deficit}} per turn, and the remaining {{gold}} will suffice for only {{turnsLeft}}. It is a bitter irony that our city remains adorned with expensive ornaments while the foundation of our economy crumbles into dust. {{terms.civic.leaderAddress}}, will you continue to paint the walls while the house itself is being sold from beneath us?"
         ],
         "weight": { "base": 4 }
       }
@@ -1200,9 +1227,11 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "headline": "{{topCity}} Ascends as the Premier Center of Industry",
         "body": [
-          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+          "New Leader: {{topCity}} ({{production}})",
+          "Former Leader: {{formerCity}} ({{formerCityProduction}})",
+          "The industrious spirit of {{topCity}} has finally eclipsed that of {{formerCity}}, proving that the most diligent workshops shall always inherit the mantle of leadership."
         ]
       },
       {
@@ -1210,9 +1239,9 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "headline": "{{topCity}} emerges as the new industrial capital",
         "body": [
-          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+          "{{topCity}} has surged ahead with {{production}} production per turn, overtaking {{formerCity}}'s {{formerCityProduction}}. The sheer density of workshops and smokestacks in {{topCity}} now defines our national output. Capital is flowing into the city's new districts as the center of gravity shifts."
         ]
       },
       {
@@ -1220,9 +1249,9 @@
         "voice": "crier",
         "stance": "local",
         "genre": "notice",
-        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "headline": "{{topCity}} outproduces {{formerCity}}",
         "body": [
-          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+          "Hear it, {{terms.civic.people}}! {{topCity}} has beaten {{formerCity}} for the lead, hitting {{production}} production! Beaten {{formerCity}}! Will this bring new trade to our streets, or just more demands from the {{terms.civic.leaderTitle}}?"
         ]
       },
       {
@@ -1230,9 +1259,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{topCity}} overtakes {{formerCity}} in production",
+        "headline": "{{topCity}} takes the crown!",
         "body": [
-          "{{topCity}} is now our most productive city, with {{production}} production per turn. {{formerCity}}, which led before, produces {{formerCityProduction}}."
+          "A smith from {{topCity}} walked into the tavern and laughed. He says their fires are hotter and their steel is stronger than anything in {{formerCity}} now. The bragging has officially shifted."
         ]
       },
       {

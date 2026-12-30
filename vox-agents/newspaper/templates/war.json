@@ -76,9 +76,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "headline": "{{target}} besieged by {{opponentCount|civilization|civilizations}}",
+        "subheadline": "A global coalition forms against one",
         "body": [
-          "{{target}} is now at war with {{opponents}} at the same time."
+          "{{target}} is currently engaged in simultaneous conflicts with {{opponents}}, a strategic nightmare that threatens to collapse their military infrastructure. Some analysts suggest this is a coordinated effort to dismantle a rising power, while others see a series of opportunistic strikes. The ability of {{target}} to sustain multiple fronts is now under severe doubt."
         ]
       },
       {
@@ -96,9 +97,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "headline": "{{target}} faces a coalition of foes",
         "body": [
-          "{{target}} is now at war with {{opponents}} at the same time."
+          "In {{turn}}, the civilization of {{target}} found itself besieged by {{opponentCount}} nations. They now wage war against {{opponents}} simultaneously. Such a concentrated assault is a peril rarely seen, and the fate of {{target}} hangs in the balance."
         ]
       },
       {
@@ -106,9 +107,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "headline": "The Desperate Plight of {{target}}",
         "body": [
-          "{{target}} is now at war with {{opponents}} at the same time."
+          "We are informed that {{target}} now finds itself embroiled in conflict with {{opponentCount|civilization|civilizations}}, including {{opponents}}, a burden that would strain the resolve of any nation. To stand alone against such a coalition is a perilous venture that promises only ruin and sorrow. We call upon the belligerents to grant a reprieve and seek a peace that restores stability to the ravaged lands."
         ]
       },
       {
@@ -116,9 +117,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "headline": "A Feast for the Bold!",
         "body": [
-          "{{target}} is now at war with {{opponents}} at the same time."
+          "{{target}} is drowning in a war against {{opponents}}! While they bleed each other dry, we have the perfect opening. {{terms.civic.leaderAddress}}, do not let this chaos go to waste! We must seize strategic territory while the world's eyes are on {{target}}!"
         ]
       }
     ]
@@ -206,9 +207,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "headline": "The war between {{first}} and {{second}} reaches {{warTurns}}",
+        "subheadline": "A conflict of attrition",
         "body": [
-          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+          "The struggle between {{first}} and {{second}} has persisted for {{warTurns}}, evolving from a war of movement into a grinding stalemate. While {{leader|none}} may hold a slight tactical edge, the sheer duration of the conflict suggests that neither side possesses the strength to win decisively. The global trade in war materiel is the only industry currently thriving from the carnage."
         ]
       },
       {
@@ -216,9 +218,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "headline": "{{first}} and {{second}} endure a long war",
         "body": [
-          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+          "The conflict between {{first}} and {{second}} has now endured for {{warTurns}}. Such a long struggle exhausts the blood of the young and the gold of the treasury, defying the wisdom of those who seek a swift resolution. We record this milestone as a testament to a hatred that refuses to fade."
         ]
       },
       {
@@ -226,9 +228,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "headline": "A Prayer for Peace",
+        "byline": "A Grieving Mother",
         "body": [
-          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+          "Sir, we are informed that the strife between {{first}} and {{second}} has endured for {{warTurns}}. I pray that the leaders of both realms might look upon the waste of youth and find a common path toward a peace that serves all their people."
         ]
       },
       {
@@ -246,9 +249,10 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{first}} and {{second}} at war for at least {{warTurns}}",
+        "headline": "{{warTurns}} OF CARNAGE!",
+        "subheadline": "No peace for {{first}} and {{second}}",
         "body": [
-          "The war between {{first}} and {{second}} has lasted at least {{warTurns}}. We know of no peace between them."
+          "For {{warTurns}}, the borders of {{first}} and {{second}} have been nothing but a graveyard. The losing forces are fighting for every inch of mud while their capitals bleed dry. When the smoke clears, only one flag will be flying."
         ]
       }
     ]
@@ -338,9 +342,10 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "headline": "The Crumbling of {{trailing}}",
+        "subheadline": "{{leader}} secures a decisive lead in the war score",
         "body": [
-          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+          "The war score has climbed to {{score}} in favor of {{leader}}, leaving {{trailing}} in a position of catastrophic weakness. This imbalance creates a power vacuum that {{leader}} will likely exploit to force a humiliating surrender or a total annexation."
         ]
       },
       {
@@ -348,9 +353,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "headline": "The Shifting Fortunes of Foreign Conflict",
         "body": [
-          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+          "Current Margin: {{score}} in favor of {{leader}}",
+          "Previous Standing: {{previousScore}}",
+          "The momentum of this struggle has shifted decisively, placing {{trailing}} in a most precarious position."
         ]
       },
       {
@@ -358,9 +365,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "headline": "{{leader}} establishes a clear advantage over {{trailing}}",
         "body": [
-          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+          "The records of the ongoing conflict indicate that {{leader}} has secured a significant lead. With the war score reaching {{score}}, the balance of power has shifted decisively in favor of {{leader}}'s forces."
         ]
       },
       {
@@ -370,7 +377,7 @@
         "genre": "notice",
         "headline": "{{leader}} gains the upper hand against {{trailing}}",
         "body": [
-          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+          "Hear it, {{terms.civic.people}}! {{leader}} has broken the back of {{trailing}}! The score is {{score}} in favor of the victor. In favor of the victor!"
         ]
       },
       {
@@ -378,9 +385,9 @@
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{leader}} gains the upper hand against {{trailing}}",
+        "headline": "A Chance for Peace!",
         "body": [
-          "{{leader}} now holds the advantage in its war with {{trailing}}. The war score stands at {{score}} in its favor."
+          "{{leader}} now holds a clear advantage, with a score of {{score}} over {{trailing}}! Why waste more lives when the outcome is so evident? Let {{trailing}} accept a fair treaty today so that both peoples can finally return to their plows and their shops!"
         ]
       }
     ]
@@ -1016,10 +1023,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "The Attrition Cost of a Stalled Offensive",
-        "subheadline": "Military progress flatlines for {{stalledTurns}}",
+        "headline": "Audit of a Stalled Offensive",
+        "subheadline": "Conflict with {{opponent}} remains at score {{score}}",
         "body": [
-          "With the war score stuck at {{score}}, the campaign against {{opponent}} has entered a phase of pure attrition. We hold the upper hand, but the cost of maintaining this pressure is beginning to outweigh the marginal gains."
+          "For {{stalledTurns}}, the war score against {{opponent}} has not moved from {{score}}, indicating a complete cessation of momentum. This plateau suggests that we have hit a wall of logistical or tactical resistance. Unless the {{terms.civic.government}} introduces a new technological or strategic variable, this war will simply bleed resources without changing the map."
         ]
       },
       {
@@ -1149,9 +1156,10 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "score !== null && Math.abs(score) < 25",
-        "headline": "{{turns}} at war with {{opponent}}",
+        "headline": "{{turns}} since the conflict with {{opponent}} began",
+        "subheadline": "A war of attrition",
         "body": [
-          "After {{turns}} of fighting, neither {{terms.civilization}} nor {{opponent}} has much of an advantage. When the war began our readers wanted to know how soon we could win it. More of the letters we receive now ask what terms {{opponent}} would accept."
+          "The war with {{opponent}} has persisted for {{turns}} without a decisive outcome, leaving both nations exhausted. With the military balance remaining even, the conflict has shifted from a tactical struggle to a test of national will. Many now ask if the original goals of the war are still worth the price of the stalemate."
         ],
         "weight": { "base": 3 }
       },
@@ -1194,9 +1202,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "The Struggle against {{opponent}} Reaches {{turns}}",
+        "headline": "The Conflict with {{opponent}} Persists for {{turns}}",
         "body": [
-          "In {{turn}}, the war with {{opponent}} reached {{turns}}. While the {{terms.civic.government}} records a score of {{score}}, reflecting a clear mastery of the field, the prolonged mobilization of the {{terms.civic.people}} has strained the rural provinces."
+          "In {{turn}}, the war between {{terms.civilization}} and {{opponent}} reached the milestone of {{turns}}. With a score of {{score}}, the {{terms.civic.government}} has secured a dominant tactical position upon the field. However, the continued diversion of the youth from the harvest to the legions suggests that while the realm's prestige grows, its internal foundation is being tested for the sake of ultimate hegemony."
         ],
         "weight": { "base": 3 }
       },
@@ -1220,7 +1228,7 @@
         "when": "wearinessPercent >= 50",
         "headline": "{{turns}} of war with {{opponent}}",
         "body": [
-          "Can you hear the shouting behind me? That is the sound of {{terms.civic.people}} who have had enough. After {{turns}} of fighting {{opponent}}, war weariness has climbed to {{wearinessPercent}}."
+          "Good evening. We have now spent {{turns}} fighting {{opponent}}, and the cost is written on every face in this city. War weariness has hit {{wearinessPercent}}, a number that reflects the empty chairs at dinner tables across {{terms.civilization}}. While the {{terms.civic.government}} talks of strategic objectives from their polished offices, the {{terms.civic.people}} are simply asking when the killing will stop."
         ],
         "weight": { "base": 4 }
       },
@@ -1823,9 +1831,9 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "previousScore !== null && previousScore > score",
-        "headline": "On the Necessity of Concord",
+        "headline": "A Reflection Upon Our Diminishing Fortune",
         "body": [
-          "We observe with concern that our standing against {{opponent}} has slipped from {{previousScore}} to {{score}}. It is far more noble to admit a mistake in judgment than to persist in a struggle that drains the national spirit."
+          "The recent decline of our position, slipping from {{previousScore}} to {{score}}, reveals a profound misalignment between our ambitions and the reality of the field. Though we sought a swift resolution, the increasing strength of {{opponent}} suggests that our current course is but a mirror of futility. We would be wise to seek a diplomatic bridge, for a peace brokered today is infinitely more precious than a surrender forced tomorrow."
         ],
         "weight": { "base": 4 }
       },
@@ -1835,9 +1843,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "previousScore !== null && score > previousScore",
-        "headline": "{{opponent}} Loses a Little of Its Swagger",
+        "headline": "Resistance Finds Its Footing",
         "body": [
-          "{{opponent}} still has the better of the fighting, but our war score has improved from {{previousScore}} to {{score}}. An officer home on leave brought us a copy of the enemy's paper. For the first time in weeks we had to turn to the back page to find news of the war."
+          "The conflict with {{opponent}} remains grim, but the shift from {{previousScore}} to {{score}} indicates a stabilization of our lines. Our regiments are finally coordinating effectively enough to claw back small gains. The question is whether these tactical successes can be translated into a strategic reversal."
         ],
         "weight": { "base": 3 }
       }
@@ -1866,10 +1874,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "previousScore !== null && previousScore < 25",
-        "headline": "Our Envoys Take Their Turn",
-        "subheadline": "{{terms.civilization}} gains the upper hand against {{opponent}}",
+        "headline": "The Momentum Shifts",
         "body": [
-          "Our war score against {{opponent}} has risen from {{previousScore}} to {{score}}. The army has given our envoys the upper hand at last. The men at the front will be reading the peace terms closely to see what the {{terms.civic.government}} got for their trouble."
+          "{{terms.civilization}} has seized the upper hand, with our war score against {{opponent}} jumping from {{previousScore}} to {{score}}. This crossing of the threshold marks a fundamental change in the war's trajectory. We are no longer merely surviving; we are now dictating the pace of the conflict."
         ],
         "weight": { "base": 3 }
       },
@@ -1924,9 +1931,9 @@
         "stance": "hawkish",
         "genre": "analysis",
         "when": "previousScore >= 25 && score > previousScore",
-        "headline": "The Crumbling Resolve of {{opponent}}",
+        "headline": "The Waning Might of {{opponent}}",
         "body": [
-          "Our strategic position against {{opponent}} has seen a most welcome ascent, with the war score climbing from {{previousScore}} to {{score}}. It is therefore imperative that the {{terms.civic.government}} transforms this advantage into permanent territorial gains before the season turns."
+          "Our military standing has ascended from {{previousScore}} to {{score}}, a testament to the unwavering discipline of our regiments. Yet, one must wonder if {{opponent}} merely retreats to a more fortified position to lure our forces into a precarious trap. Should we hesitate now, we risk granting the enemy the very respite they require to recover their strength and challenge our dominance."
         ],
         "weight": { "base": 3 }
       }
@@ -1966,9 +1973,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "A National Will Renewed",
+        "headline": "The Will to Win",
         "body": [
-          "With war weariness falling to {{wearinessPercent}} and a commanding war score of {{score}}, the nation is once again aligned behind the war effort. We are now perfectly positioned to deliver a decisive blow to {{opponent}}."
+          "With war weariness falling to {{wearinessPercent}} and a score of {{score}}, the national mood has shifted from endurance to ambition. The evidence of success has rekindled a resolve that had begun to flicker. This surge in support provides the necessary mandate for a final, decisive offensive against {{opponent}}."
         ]
       },
       {
@@ -2099,17 +2106,17 @@
           "stance": "neutral",
           "genre": "report",
           "when": "merge.values.paired && !merge.values.peace",
-          "headline": "Multiple war declarations target {{terms.civilization}}",
+          "headline": "{{merge.values.attackers}} declare war on {{terms.civilization}}",
           "body": [
-            "Formal notices of war arrived from {{merge.values.attackers}} on {{observedTurn}}. High command is currently assessing the strength of the city-state militias."
+            "Formal declarations of war were received from {{merge.values.attackers}} on {{observedTurn}}. The simultaneous nature of these notices suggests a coordinated effort to pressure {{terms.civilization}}. High command is currently mobilizing forces to secure the borders."
           ]
         },
         {
           "id": "city-state-declarations-peace",
           "when": "merge.values.paired && !!merge.values.peace",
-          "headline": "War and peace for {{terms.civilization}}",
+          "headline": "City-state relations shift on {{observedTurn}}",
           "body": [
-            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}, but the situation at the border has left observers bewildered. {{merge.values.peace}} Diplomats are struggling to keep up with the conflicting orders."
+            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}, while other city-states moved toward peace. {{merge.values.peace}} The contradictory nature of these diplomatic shifts has created confusion among the border garrisons."
           ]
         }
       ]

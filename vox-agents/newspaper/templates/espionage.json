@@ -359,10 +359,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "fromGives !== null && toGives !== null && event.tradedItems.some(item => item.get('itemType') === 'Resources')",
-        "headline": "Market Value Shifts After {{from}}-{{to}} Deal",
-        "subheadline": "{{from}} and {{to}} finalize commercial exchange",
+        "headline": "Evaluating the {{from}}-{{to}} Accord",
+        "subheadline": "Analysis of commercial exchange on {{observedTurn}}",
         "body": [
-          "{{from}} has secured {{toGives}} in exchange for {{fromGives}}, a deal finalized on {{observedTurn}}. The exchange provides a clear window for our own diplomats to offer more competitive terms to either party."
+          "{{from}} has traded {{fromGives}} in exchange for {{toGives}} from {{to}}, a move that indicates a high strategic value for those specific goods. The asymmetry of this exchange suggests that one party is prioritizing immediate industrial growth over long-term reserve stability. This opening allows {{terms.civilization}} to enter the market as a more stable alternative."
         ]
       },
       {
