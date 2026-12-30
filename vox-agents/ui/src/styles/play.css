@@ -2,6 +2,12 @@
 
 .play-header {
   --play-gap: 1.25rem;
+  /* The text and the map behind it overlap. The map fades in where the text ends, at any width of the page. */
+  --play-text: min(50rem, 64cqw);
+  --play-map: min(41rem, 72cqw);
+  --play-fade: max(0rem, var(--play-text) + var(--play-map) - 100cqw - var(--vd-page-pad) - 9rem);
+
+  container-type: inline-size;
 
   position: relative;
   isolation: isolate;
@@ -26,7 +32,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--play-gap);
-  width: min(33rem, 56%);
+  width: var(--play-text);
 }
 
 /* The button that opens the menu sits in this corner. */
@@ -67,9 +73,12 @@
   overflow-wrap: anywhere;
 }
 
-/* Taller than the text, but the line keeps its height. */
 .play-state > :is(.pi, .p-tag, .p-button) {
   flex: none;
+}
+
+/* Taller than the text, but the line keeps its height. A button needs its space. */
+.play-state > :is(.pi, .p-tag) {
   margin-block: -0.75rem;
 }
 
@@ -174,18 +183,22 @@
   font-size: 1.125rem;
 }
 
+/* Without setups the buttons follow the title, whose letters reach below its line. */
+.play-text h1 + .play-actions {
+  margin-top: 0.625rem;
+}
+
 /* The map behind it */
 .player-map {
   position: absolute;
   z-index: -1;
   top: 0;
   right: calc(-1 * var(--vd-page-pad));
-  width: 41rem;
-  max-width: 72%;
+  width: var(--play-map);
   height: min(100%, 20rem);
   overflow: hidden;
   pointer-events: none;
-  mask: linear-gradient(90deg, transparent, #000 48%), linear-gradient(0deg, transparent, #000 22%);
+  mask: linear-gradient(90deg, transparent var(--play-fade), #000 calc(var(--play-fade) + 19.5rem)), linear-gradient(0deg, transparent, #000 22%);
   mask-composite: intersect;
 }
 
@@ -245,22 +258,19 @@
 /* On a wide screen the map ends in the middle of the page, so it fades out there too. */
 @media (min-width: 99rem) {
   .player-map {
-    mask: linear-gradient(90deg, transparent, #000 48%, #000 86%, transparent), linear-gradient(0deg, transparent, #000 22%);
+    mask: linear-gradient(90deg, transparent var(--play-fade), #000 calc(var(--play-fade) + 19.5rem), #000 86%, transparent), linear-gradient(0deg, transparent, #000 22%);
     mask-composite: intersect;
   }
 }
 
 @media (max-width: 1100px) {
-  .play-text {
-    width: 75%;
+  .play-header {
+    --play-text: 75cqw;
+    --play-map: min(41rem, 62cqw);
   }
 
   .play-text h1 {
     font-size: 2.25rem;
-  }
-
-  .player-map {
-    max-width: 62%;
   }
 
   .player-map svg {
@@ -290,7 +300,6 @@
     right: auto;
     order: -1;
     width: calc(100% + 2 * var(--vd-page-pad));
-    max-width: none;
     height: 8.5rem;
     margin: 0 calc(-1 * var(--vd-page-pad));
     mask: linear-gradient(0deg, transparent, #000 26%);
