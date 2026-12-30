@@ -11,7 +11,7 @@ Talk to a spokesperson to learn about a civilization; talk to a diplomat and the
 
 A third agent, the **negotiator**, works behind the diplomat and makes the actual deal decisions.
 
-Envoys work in chat threads that can span many turns. In-game and dashboard chats share the runner in `src/web/chat/turn.ts`. See [Web API](../../web-api.md) for the HTTP routes and [Diplomacy](../../../diplomacy.md) for the in-game path.
+Envoys work in chat threads that can span many turns. In-game and portal chats share the runner in `src/web/chat/turn.ts`. See [Web API](../../web-api.md) for the HTTP routes and [Diplomacy](../../../diplomacy.md) for the in-game path.
 
 ## Source layout
 

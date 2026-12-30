@@ -43,7 +43,7 @@ export function mountNewspaperRoutes(app: Express, options: NewspaperHostOptions
   app.use('/newspaper', (_req, res) => { sendError(res, 404, 'Reader is not built or the asset is unavailable.'); });
 }
 
-/** Start an isolated renderer test host without importing dashboard or MCP startup. */
+/** Start an isolated renderer test host without importing portal or MCP startup. */
 export async function startNewspaperHost(options: NewspaperHostOptions & { port?: number } = {}) {
   const app = express();
   app.use(requireLoopbackRequest);

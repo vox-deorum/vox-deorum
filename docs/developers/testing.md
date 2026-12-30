@@ -134,7 +134,7 @@ The browser tier uses installed Edge or Chrome to render built assets from a loo
 
 `vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. Tests under `tests/mock/**` mirror the app: the API client, stores, composables, router, presentation helpers, utilities, views, and components for chat, config, deals, logging, sessions, telemetry and shared widgets.
 
-Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Agents UI](vox-agents/ui.md).
+Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Portal](vox-agents/ui.md).
 
 ### Lua test scripts
 
@@ -151,6 +151,7 @@ lua51 scripts/tests/deal-transport.lua
 lua51 scripts/tests/start-game-settings.lua
 lua51 scripts/tests/keep-mods-active.lua
 lua51 scripts/tests/leave-game.lua
+lua51 scripts/tests/portal-menu.lua
 ```
 
 ## Headless game checks
@@ -178,7 +179,7 @@ node scripts/tests/isolated-launcher-check.mjs
 node scripts/tests/isolated-headless-check.mjs
 ```
 
-Run `sloth run vd-isolated-launcher` on Windows with Node and project dependencies. Fake services exercise busy ports, an idle dashboard waking, Bridge replacement, shutdown, startup guidance and real-tier argument and exit forwarding without a game.
+Run `sloth run vd-isolated-launcher` on Windows with Node and project dependencies. Fake services exercise busy ports, an idle portal waking, Bridge replacement, shutdown, startup guidance and real-tier argument and exit forwarding without a game.
 
 The game check needs Windows, the matching [Release gamecore and server](civ5-dll/building.md) built in a separate checkout, and readable activated mod inputs: Civ V with the mods that the [game data builder](vox-agents/agents/strategists/game-session.md#game-data) reads installed and enabled, including readable installed `VoxDeorum_Text.xml` files. No deployment or model keys are needed. It creates its own config and runs a two-seat built-in AI game through settings, turn advance, pause and recovery, checking the Deity tactical search override in the initial and recovered games, then loads a checkpoint alongside a second Duel and a desktop stand-in. It checks archive ownership against a newer save, interrupts Bridge, exits the loaded session and checks that the second batch completes with code 0. It also checks forced teardown, the game's refusal of bad decoder overrides (including a typo that stops the launcher before play), the refusal of a gamecore that ignores the beam selection, and that default listeners and installed texts are unchanged. See [`isolated-headless-check.mjs`](../../scripts/tests/isolated-headless-check.mjs) for its assertions. In Sloth run `sloth run vd-build-release`, then `sloth run vd-isolated-headless`.
 

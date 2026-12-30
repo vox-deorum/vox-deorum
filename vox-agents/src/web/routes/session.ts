@@ -74,7 +74,7 @@ let lastFailure: string | undefined;
 
 /**
  * The start in progress or the games being played, including between two of them, with their setup's name.
- * Set before a start first waits for anything, so of two dashboard tabs only one can start.
+ * Set before a start first waits for anything, so of two portal tabs only one can start.
  * `stopped` is set when the player stops it, so no further game starts.
  */
 let running: { setup?: string; stopped: boolean } | undefined;
@@ -100,7 +100,7 @@ function followingConfig(setup: StrategistSessionConfig): StrategistSessionConfi
 
 /** Why a setup cannot be played on this computer, or undefined. Models and prompts are checked once it runs. */
 function playProblem(setup: StrategistSessionConfig): string | undefined {
-  // The dashboard always starts desktop Civ V.
+  // The portal always starts desktop Civ V.
   const hostProblem = retentionProblem(setup, false) ?? tacticalInferenceProblem(setup);
   if (hostProblem) return hostProblem;
   try {

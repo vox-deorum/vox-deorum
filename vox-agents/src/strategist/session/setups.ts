@@ -202,7 +202,7 @@ async function moveRecords(dir: string, oldName: string, newName: string): Promi
   });
 }
 
-/** The last change to a setup file. Each one waits for it, so two dashboard tabs cannot overwrite each other. */
+/** The last change to a setup file. Each one waits for it, so two portal tabs cannot overwrite each other. */
 let lastChange: Promise<unknown> = Promise.resolve();
 
 /** Run a change to the setup files after the ones before it. */

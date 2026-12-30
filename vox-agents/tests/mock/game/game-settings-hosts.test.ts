@@ -40,7 +40,7 @@ const examples: [string, Pick<StrategistSessionConfig, 'llmPlayers' | 'mapScript
   ['late era, rocky climate and low sea level', {
     llmPlayers: seats(4), game: { era: 'Information', climate: 'Rocky', seaLevel: 'Low', difficulty: 'Deity', speed: 'Marathon' },
   }],
-  ['type keys, as the dashboard stores them', {
+  ['type keys, as the portal stores them', {
     llmPlayers: seats(8),
     game: {
       mapSize: 'WORLDSIZE_LARGE', difficulty: 'HANDICAP_KING', speed: 'GAMESPEED_EPIC', era: 'ERA_MODERN', climate: 'CLIMATE_ARID',

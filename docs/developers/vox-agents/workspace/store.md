@@ -91,7 +91,7 @@ A turn notification that arrives while the seat is busy pauses the game, and res
 
 ## Reading the store from outside
 
-Export through the CLI or dashboard:
+Export through the CLI or portal:
 
 | Tool | Use |
 | --- | --- |

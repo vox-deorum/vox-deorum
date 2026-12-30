@@ -1,6 +1,6 @@
 # Operations
 
-This page is for a checkout that already builds and runs ([Setup](setup.md) covers getting there). For routine updates, run `git pull` and `npm install` from the repository root on your current branch. If dependencies, dashboard UI dependencies or submodules change, follow [Setup](setup.md) instead. The rest of this page covers the maintenance scripts, log locations and debugger attachment; read the cleanup options before running a manual update.
+This page is for a checkout that already builds and runs ([Setup](setup.md) covers getting there). For routine updates, run `git pull` and `npm install` from the repository root on your current branch. If dependencies, portal UI dependencies or submodules change, follow [Setup](setup.md) instead. The rest of this page covers the maintenance scripts, log locations and debugger attachment; read the cleanup options before running a manual update.
 
 ## Maintenance scripts
 
@@ -27,7 +27,7 @@ The script refreshes live code and assets in an existing VP64 installation of St
 
 Release caches `scripts/.dll-cache/vd-x64-<commit>/VD64-desktop.zip` and checks it on every run. A damaged or missing archive downloads again. If a fresh download still fails the check, deleting the cache will not help; report the release to a maintainer. Debug caches the official VP64 package separately under `temp/vp64/cache/` (or `VD_BUILD_DIR`); if it fails its check, remove the file the message names and retry.
 
-Only after deployment succeeds does the script check whether Node is on `PATH` (including `node/`) and install it if missing, without checking its version. It then installs workspace and dashboard dependencies, builds MCP and creates `vox-agents/.env` if needed.
+Only after deployment succeeds does the script check whether Node is on `PATH` (including `node/`) and install it if missing, without checking its version. It then installs workspace and portal dependencies, builds MCP and creates `vox-agents/.env` if needed.
 
 ### Updating an existing checkout
 
@@ -84,7 +84,7 @@ Each service writes `error.log` (errors only) and `combined.log` alongside its c
 
 `LOG_LEVEL` sets console verbosity for each service and defaults to `info`. Each service defines its file transports in `src/utils/logger.ts`; `combined.log` is fixed at `debug`, so it records debug output regardless of `LOG_LEVEL`. The Bridge Service also reads `logging.level` from its `config.json`, which sets its shared logger level and is overridden by `LOG_LEVEL` ([bridge configuration](../bridge-service/configuration.md)).
 
-Vox Agents also streams logs to its web dashboard over SSE. For tracing and the live log view, see [observability](../vox-agents/framework/observability.md).
+Vox Agents also streams logs to its portal over SSE. For tracing and the live log view, see [observability](../vox-agents/framework/observability.md).
 
 ## Running the Codex proxy in the foreground
 

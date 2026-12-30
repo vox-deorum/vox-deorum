@@ -26,11 +26,11 @@ The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b10
 
 ## First launch
 
-Start **Vox Deorum** from the Start menu. Keep its console window open while you play. If the dashboard doesn't open in your browser, use the address printed in that window. Closing a tab leaves Vox Deorum running.
+Start **Vox Deorum** from the Start menu. Keep its console window open while you play. If the portal doesn't open in your browser, use the address printed in that window. Closing a tab leaves Vox Deorum running.
 
 To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is active. For a controlled desktop game, **Also close Civilization V** starts checked. Save before closing, or clear the box to keep playing. In the console, press **Q** to leave the game open or **K** to request that it close, then **Y** to confirm. Check the game window after requesting closure. A headless game always closes with its launch. Other launches keep running.
 
-The dashboard opens with a short overview, then asks how you would like to play:
+The portal opens with a short overview, then asks how you would like to play:
 
 | Choice | What you need |
 | --- | --- |
@@ -42,13 +42,19 @@ With LLM leaders, also choose how many there are. If you ask for more than the g
 
 - **New game** starts a game right away.
 - **Open Civ V** opens the game with the mods enabled, so you can choose the map and rules there or load a save.
-- **All options** lets you choose the players, map and rules in the dashboard first.
+- **All options** lets you choose the players, map and rules in the portal first.
 
-Your answers are saved as a [setup](playing.md#saved-setups) you can play again. Civilization V takes a few minutes to open, and the dashboard tells you what comes next.
+Your answers are saved as a [setup](playing.md#saved-setups) you can play again. Civilization V takes a few minutes to open, and the portal tells you what comes next.
 
 If your choice needs a model and none is connected, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game. The question returns each time you start Vox Deorum, with your last choice selected.
 
 Right after installing, Vox Deorum needs a moment to read your game's maps and civilizations. The setup editor fills in its lists when that is done. If it asks you to open Civ V instead, choose **Open Civ V** on a setup once, wait for the game's menu, and return to the editor.
+
+## Return to the portal
+
+Choose **VOX DEORUM** in the game's **Esc** menu to open the portal in your browser, for example to change a setup or read the logs. If Vox Deorum opened Civilization V, the main menu has the row too.
+
+The row shows while Vox Deorum is connected to Civilization V. If it is missing after you restarted Vox Deorum, load your game or choose **Start** on the **Play** page to connect again.
 
 ## Game options
 

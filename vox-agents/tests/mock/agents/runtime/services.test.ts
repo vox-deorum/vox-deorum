@@ -22,7 +22,7 @@ class Child extends EventEmitter {
   }
 }
 
-/** Let this dashboard take the desktop claim, with services that start at once. */
+/** Let this portal take the desktop claim, with services that start at once. */
 function mockControlledDesktop() {
   vi.doMock('node:net', async importOriginal => ({
     ...await importOriginal<typeof import('node:net')>(),
@@ -58,7 +58,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('directs a contender to the controlling dashboard until the claim and game disappear', async () => {
+it('directs a contender to the controlling portal until the claim and game disappear', async () => {
   vi.stubEnv('VD_LAUNCH_MODE', 'webui');
   vi.stubEnv('gamepipe_ID', 'fixture');
   const pipes = ['tmp-app.fixture', 'vox-deorum-desktop-controller'];
@@ -108,7 +108,7 @@ it('keeps a failed MCP start visible after unwind and excludes error details fro
     return bridge;
   }).mockImplementationOnce(() => { throw new Error('key=secret /private/config'); });
   const runtime = await import('../../../../src/agents/runtime/services.js');
-  runtime.dashboardBound('http://127.0.0.1:5556', vi.fn(), '0.15.0 (123abcd)');
+  runtime.portalBound('http://127.0.0.1:5556', vi.fn(), '0.15.0 (123abcd)');
   await expect(runtime.ensureServices()).rejects.toThrow('secret');
   const status = runtime.launchServices(false);
   expect(bridge.exitCode).toBe(0);
@@ -140,7 +140,7 @@ it.each(['interactive', 'unattended'])('rebinds MCP and handles Bridge exhaustio
   });
   const runtime = await import('../../../../src/agents/runtime/services.js');
   const failure = vi.fn();
-  runtime.dashboardBound('http://localhost', failure);
+  runtime.portalBound('http://localhost', failure);
   try {
     await runtime.ensureServices();
     const survivor = children[1];

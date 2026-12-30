@@ -36,7 +36,7 @@ Because each run carries its own state, a strategist can finish an older turn wh
 
 `execute()` and `callAgent()` only work inside a run, because the run supplies their parameters. Calling them outside one is a programming error.
 
-While the loop runs, it can stream text and tool events to a callback. The dashboard's chat view uses this.
+While the loop runs, it can stream text and tool events to a callback. The portal's chat view uses this.
 
 ## Parameters
 

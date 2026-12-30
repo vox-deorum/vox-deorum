@@ -1,6 +1,6 @@
 # Web API
 
-The [Agents UI](ui.md) uses the API to control sessions, run chats, and read telemetry and logs.
+The [portal](ui.md) uses the API to control sessions, run chats, and read telemetry and logs.
 
 ```
 browser (Vue app, vox-agents/ui/)
@@ -9,7 +9,7 @@ browser (Vue app, vox-agents/ui/)
 Express backend (src/web/)  ── same Node process ──  agents, registries, telemetry exporter
 ```
 
-The backend reads the agents' in-memory registries and telemetry exporter directly, so there is no network hop between the dashboard and the agents.
+The backend reads the agents' in-memory registries and telemetry exporter directly, so there is no network hop between the portal and the agents.
 
 ## The backend
 
@@ -52,7 +52,7 @@ An unknown setup gets a 404. A setup whose settings, seats, seeds or repetition 
 - `openGame: "close"` asks Civ V to close and waits up to 30 seconds, never forcing it. Send the refusal's `pid` back as `openGamePid`. If another Civ V has opened since, the player is asked again. If it stays open, the answer is a 409 without a `reason`.
 - `openGame: "join"` keeps it open. A `start` cannot join, so it gets a 400.
 
-A successful start answers with `joined`, which is true when it joined an open Civ V, and `inGame`, which is true when a game was already loaded there. When another dashboard controls the game, the 409 names that dashboard. A second start gets a 400 until the first one's last game ends.
+A successful start answers with `joined`, which is true when it joined an open Civ V, and `inGame`, which is true when a game was already loaded there. When another portal controls the game, the 409 names that portal. A second start gets a 400 until the first one's last game ends.
 
 ### Saving and switching setups
 
@@ -80,6 +80,6 @@ In a rotating setup, other VD processes can hold every remaining game. The conso
 
 ### Debug routes
 
-`GET /api/debug/launch` reports the bound dashboard, game, service states and recovery options without scanning log folders. Send its `target` back with `POST /api/debug/retry` (and the offered `service`) or `POST /api/debug/exit` (with `confirmed` and `closeDesktop`). Active games require confirmation. Only a verified desktop can receive a close request. HTTP 202 acknowledges the exit request before shutdown drains the web server.
+`GET /api/debug/launch` reports the bound portal, game, service states and recovery options without scanning log folders. Send its `target` back with `POST /api/debug/retry` (and the offered `service`) or `POST /api/debug/exit` (with `confirmed` and `closeDesktop`). Active games require confirmation. Only a verified desktop can receive a close request. HTTP 202 acknowledges the exit request before shutdown drains the web server.
 
 The routes under `/api/debug` in `src/web/routes/debug.ts` report the log files of each source and whether Civ 5 logging is on, turn Civ 5 logging on or off in its `config.ini`, return the last 512 KB of one log file, and stream the log bundle as a zip. A log file request accepts only filenames from the folder listing. Discovery and zip creation live in `src/utils/debug/log-sources.ts` and `log-bundle.ts`, and the `config.ini` updates in `src/game/civ5-ini.ts`.

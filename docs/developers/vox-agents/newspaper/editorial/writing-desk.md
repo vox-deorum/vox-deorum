@@ -29,7 +29,7 @@ npm run newspaper:export-drafts
 
 Use **More models…** to add a chat model from a saved provider connection for this visit. If the copy is being drafted in the wrong [style](editorial.md#variant-styles), use **Edit style**. Saving a style change clears that variant's generated drafts and leaves its copy and review mark in place.
 
-To inspect a model call, open the `newspaper-desk` database (`telemetry/newspaper/newspaper-desk-player-0.db`) in [Telemetry](../../ui.md#the-dashboard). Search by variant or model and open the `agent.newspaper-writer` trace for the prompt and reply.
+To inspect a model call, open the `newspaper-desk` database (`telemetry/newspaper/newspaper-desk-player-0.db`) in [Telemetry](../../ui.md#views). Search by variant or model and open the `agent.newspaper-writer` trace for the prompt and reply.
 The desk shows the provider's input and output token totals for the batch. Telemetry lists visible output and reasoning tokens separately when available.
 
 For the implementation, start with the [Writing Desk view](../../../../../vox-agents/ui/src/views/WritingDeskView.vue), [catalogue and writer code](../../../../../vox-agents/src/newspaper/desk/), or [writer prompt](../../../../../vox-agents/prompts/newspaper-writer.md).

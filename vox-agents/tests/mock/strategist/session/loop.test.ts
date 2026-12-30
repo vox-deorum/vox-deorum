@@ -139,8 +139,8 @@ it.each([
   expect(state.places).toEqual({ 0: expect.objectContaining({ status: 'pending', failureCount: 1 }) });
 });
 
-/** Games from the dashboard, in the order their seats rotate. */
-const dashboardGames = {
+/** Games from the portal, in the order their seats rotate. */
+const portalGames = {
   config: {
     name: 'rotating', type: 'strategist', autoPlay: true, gameMode: 'start', randomizeSeating: true,
     llmPlayers: { 1: { strategist: 'none-strategist' } },
@@ -152,7 +152,7 @@ const cell: SeatingClaim = { rotation: 0, seedIndex: 0, seatingMap: { 1: 0 }, se
 
 it('plays no further game once the player stops the current one', async () => {
   const claimNext = vi.spyOn(SeatingStateManager.prototype, 'claimNextCell').mockResolvedValue(cell);
-  await runStrategistLoop({ ...dashboardGames, shouldStop: () => events.length > 0 });
+  await runStrategistLoop({ ...portalGames, shouldStop: () => events.length > 0 });
   expect(events).toHaveLength(2);
   expect(claimNext).toHaveBeenCalledOnce();
 });
@@ -160,7 +160,7 @@ it('plays no further game once the player stops the current one', async () => {
 it('plays no further game once the player quits Civ V, but goes on after a finished one', async () => {
   const claimNext = vi.spyOn(SeatingStateManager.prototype, 'claimNextCell').mockResolvedValue(cell);
   outcomes.push('success', 'quit');
-  await runStrategistLoop(dashboardGames);
+  await runStrategistLoop(portalGames);
   expect(events.filter(event => event !== 'shutdown')).toHaveLength(2);
   expect(claimNext).toHaveBeenCalledTimes(2);
 });
@@ -169,24 +169,24 @@ it('gives the seats back when the player stops while they are being claimed', as
   let stopped = false;
   vi.spyOn(SeatingStateManager.prototype, 'claimNextCell').mockImplementation(async () => { stopped = true; return cell; });
   const giveBack = vi.spyOn(SeatingStateManager.prototype, 'cancelClaim').mockResolvedValue();
-  await runStrategistLoop({ ...dashboardGames, shouldStop: () => stopped });
+  await runStrategistLoop({ ...portalGames, shouldStop: () => stopped });
   expect(events).toEqual([]);
   expect(giveBack).toHaveBeenCalledWith(cell);
 });
 
 it('passes on whether to wait for seats that others hold, and why none was free', async () => {
   const claimNext = vi.spyOn(SeatingStateManager.prototype, 'claimNextCell').mockRejectedValue(new Error('all taken'));
-  await expect(runStrategistLoop(dashboardGames)).rejects.toThrow('all taken');
-  await expect(runStrategistLoop({ ...dashboardGames, waitForSeats: undefined })).rejects.toThrow('all taken');
+  await expect(runStrategistLoop(portalGames)).rejects.toThrow('all taken');
+  await expect(runStrategistLoop({ ...portalGames, waitForSeats: undefined })).rejects.toThrow('all taken');
   expect(claimNext.mock.calls).toEqual([[false], [undefined]]);
   expect(events).toEqual([]);
 });
 
 it('tells the player when a setup has no game left, but ends quietly after its last one', async () => {
   const claimNext = vi.spyOn(SeatingStateManager.prototype, 'claimNextCell').mockResolvedValue(null);
-  await expect(runStrategistLoop(dashboardGames)).rejects.toThrow();
-  await runStrategistLoop({ ...dashboardGames, waitForSeats: undefined });
+  await expect(runStrategistLoop(portalGames)).rejects.toThrow();
+  await runStrategistLoop({ ...portalGames, waitForSeats: undefined });
   claimNext.mockResolvedValueOnce(cell);
-  await runStrategistLoop(dashboardGames);
+  await runStrategistLoop(portalGames);
   expect(events).toHaveLength(2);
 });

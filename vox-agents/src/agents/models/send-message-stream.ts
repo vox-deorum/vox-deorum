@@ -235,7 +235,7 @@ export function createSendMessageStreamer(
   return {
     handleChunk(chunk: StreamChunk): boolean {
       // Provider-executed tools are host activity, even when a built-in reuses the
-      // send-message name. Leave them intact for telemetry and dashboard rendering.
+      // send-message name. Leave them intact for telemetry and portal rendering.
       if (chunk.providerExecuted === true) return false;
 
       switch (chunk.type) {

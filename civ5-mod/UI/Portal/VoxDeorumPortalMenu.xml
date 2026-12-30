@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vox Deorum's row in the main menu and in the Esc menu of a game. It opens the portal.
+
+  This context draws nothing itself. The same-named Lua builds the row below into the menu's own button
+  stack and shows it only while Vox Deorum runs. In a game the mod loads this context as an addin. The
+  main menu loads no addins, so vox-agents/scripts/KeepModsActive.lua loads it there.
+-->
+<Context ColorSet="Beige_Black_Alpha" Font="TwCenMT22" FontStyle="Shadow">
+	<!-- The same size, style, hover frame and divider as the menus' own rows. -->
+	<Instance Name="PortalRow">
+		<GridButton ID="Button" Anchor="C,T" Size="320,45" Style="ZoomButton" String="TXT_KEY_VD_PORTAL_MENU" ToolTip="TXT_KEY_VD_PORTAL_MENU_TT">
+			<ShowOnMouseOver>
+				<AlphaAnim Anchor="L,T" Size="320,48" Pause="0" Cycle="Bounce" Speed="1" AlphaStart="1.5" AlphaEnd="1">
+					<Grid Size="320,48" Offset="0,-2" Padding="0,0" Style="Grid9FrameTurnsHL"/>
+				</AlphaAnim>
+			</ShowOnMouseOver>
+			<Image Anchor="C,T" AnchorSide="I.O" Offset="0,0" Texture="bar300x2.dds" Size="300,1"/>
+		</GridButton>
+	</Instance>
+</Context>

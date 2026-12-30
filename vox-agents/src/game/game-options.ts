@@ -2,7 +2,7 @@
  * @module game/game-options
  *
  * What the setup editor can offer, read from the player's own game. Civ V's cache matches the last
- * game and comes first. Without a usable one, the dashboard builds the same data once from the
+ * game and comes first. Without a usable one, the portal builds the same data once from the
  * installed files, in the background, as soon as Vox Agents starts.
  */
 
@@ -137,7 +137,7 @@ export async function buildGameOptions(job: Omit<GameOptionsJob, 'copy'>): Promi
 
 /**
  * Get the options ready in the background: from Civ V's cache, else by building the game's data.
- * Never throws, so a failure leaves the dashboard running with the reason to show.
+ * Never throws, so a failure leaves the portal running with the reason to show.
  */
 export async function prepareGameOptions(): Promise<void> {
   preparing = true;

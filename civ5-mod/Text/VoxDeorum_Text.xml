@@ -498,5 +498,8 @@
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_VOTE_DOWN"><Text>Doubtful</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_NOTIFICATION"><Text>New newspaper issue</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_NOTIFICATION_TT"><Text>Read {1_Str}.</Text></Row>
+		<!-- Row in the main menu and the Esc menu that opens the portal. All-caps like the rows around it. -->
+		<Row Tag="TXT_KEY_VD_PORTAL_MENU"><Text>VOX DEORUM</Text></Row>
+		<Row Tag="TXT_KEY_VD_PORTAL_MENU_TT"><Text>Open the Vox Deorum portal in your browser.</Text></Row>
 	</Language_en_US>
 </GameData>

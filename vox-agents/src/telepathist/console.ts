@@ -183,7 +183,7 @@ async function main() {
 
 main().catch((error) => {
   // Preflight now runs before the web server, so a bad model reference must report
-  // itself here rather than surfacing as an unhandled rejection with no dashboard.
+  // itself here rather than surfacing as an unhandled rejection with no portal.
   logger.error('Telepathist failed to start:', error);
   void processManager.fail();
 });

@@ -10,8 +10,8 @@ flowchart TD
     M --> A["OnModActivated<br/>four database scripts"]
     A --> O["IPC_CHANNEL and EVENTS_* set"]
     O --> S["Connection service live<br/>named pipe to the Bridge Service"]
-    M --> E["Eight entry points<br/>one map script, seven UI addins"]
-    E --> I["In-game surfaces<br/>human control, diplomacy, deals, newspaper"]
+    M --> E["Nine entry points<br/>one map script, eight UI addins"]
+    E --> I["In-game surfaces<br/>human control, diplomacy, deals, newspaper, portal row"]
     E --> L["Lua addins<br/>observer relay, leave notice"]
     M --> R["Reference tooltips<br/>included on demand"]
 ```
@@ -26,13 +26,13 @@ The mod declares three dependencies. All three must already be active by the tim
 | **(2) Vox Populi** | The rules overhaul that the mod's database edits and UI assume. |
 | **(3a) VP - EUI Compatibility Files** | The seat-resolution work in [ui.md](ui.md) lives partly in files that ship with EUI. |
 
-`VoxDeorum.modinfo` is the manifest. It names every shipped file, the database scripts that run on activation, and the eight entry points the game loads.
+`VoxDeorum.modinfo` is the manifest. It names every shipped file, the database scripts that run on activation, and the nine entry points the game loads.
 
 Sources are grouped by responsibility. Each screen folder keeps its XML and Lua together, along with its transport module and mock driver when it has them, and `UI/Shared/` holds helpers used across screens. The native overrides, `LeaderHeadRoot` and `ExitConfirm.lua`, sit directly under `UI/`. The manifest lists full paths, while Lua includes keep their VFS module names, such as `VoxDeorumSeat`.
 
 ## What the mod adds
 
-Beyond arming the DLL, the mod ships a research map script, two standalone Lua addins, a reference tooltip script, four in-game surfaces, and the text and data they need.
+Beyond arming the DLL, the mod ships a research map script, two standalone Lua addins, a reference tooltip script, five in-game surfaces, and the text and data they need.
 
 | Addition | Source | What it does |
 | --- | --- | --- |
@@ -46,7 +46,8 @@ Beyond arming the DLL, the mod ships a research map script, two standalone Lua a
 | Diplomacy panel | `UI/Diplomacy/VoxDeorumDiploPanel`, `UI/Diplomacy/VoxDeorumConverse.lua`, and the `UI/LeaderHeadRoot` override | The conversation panel, with its own transport module, mock driver, and XML. The Converse launcher and the `LeaderHeadRoot` override add the Converse button that opens the conversation from the leader screen. See [diplomacy-panel.md](diplomacy-panel.md) and [diplomacy.md](../diplomacy.md) for the round trip across the whole stack. |
 | Deal screen | `UI/Deals/VoxDeorumDealScreen` | The trade editor, with its own transport module, mock driver, and XML. See [deal-screen.md](deal-screen.md). |
 | Newspaper | `UI/Newspaper/VoxDeorumNewspaper` and its archive and data helpers | Adds the Newspaper menu entry, native issue list, and scrollable reader. See [in-game UI](../vox-agents/newspaper/reader/in-game.md#newspaper). |
-| Text | `Text/VoxDeorum_Text.xml` | Localization for human control (`TXT_KEY_VD_HUMAN_*`), deals (`TXT_KEY_VD_DEAL_*`), diplomacy (`TXT_KEY_VD_DIPLO_*` and `TXT_KEY_VD_CONVERSE*`), and the newspaper (`TXT_KEY_VD_NEWSPAPER_*`). Also defines the tooltip for native actions disabled in human-strategist mode. |
+| Portal row | `UI/Portal/VoxDeorumPortalMenu` | Adds **VOX DEORUM** to the Esc menu and the main menu, which opens the portal in the browser. See [in-game UI](ui.md#the-portal-row). |
+| Text | `Text/VoxDeorum_Text.xml` | Localization for human control (`TXT_KEY_VD_HUMAN_*`), deals (`TXT_KEY_VD_DEAL_*`), diplomacy (`TXT_KEY_VD_DIPLO_*` and `TXT_KEY_VD_CONVERSE*`), the newspaper (`TXT_KEY_VD_NEWSPAPER_*`), and the portal row (`TXT_KEY_VD_PORTAL_*`). Also defines the tooltip for native actions disabled in human-strategist mode. |
 | Vanilla opinion phrases | `Text/VoxDeorum_Text.sql` | Overrides four vanilla diplomacy opinion phrases. |
 | Native notifications | `XML/VoxDeorum_Notifications.xml` | Registers types for diplomacy outcomes and new newspaper issues. Clicking one opens the corresponding conversation or issue. |
 
@@ -58,7 +59,7 @@ Loading follows the standard Civ V mod lifecycle, declared entirely in `VoxDeoru
 | --- | --- |
 | 1. Enable | The player enables **"(5) Vox Deorum"** in the game's MODS menu. |
 | 2. Activate | `OnModActivated` runs four `UpdateDatabase` scripts in order: `SQL/VoxDeorum_Options.sql`, `Text/VoxDeorum_Text.xml`, `Text/VoxDeorum_Text.sql`, and `XML/VoxDeorum_Notifications.xml`. Activation sets `IPC_CHANNEL` and the `EVENTS_*` options, so the connection service comes alive when the game starts. |
-| 3. Start | The eight entry points take effect. The map script generates the world, and seven `InGameUIAddin` entries load into the UI runtime. Five of the seven point at an `.xml` context (the human panel, human trigger, diplomacy panel, newspaper reader, and deal screen), and each context pulls in its Lua. `VoxDeorumTest.lua` and `VoxDeorumLeaveGame.lua` are standalone Lua addins with no XML. `VoxDeorumReference.lua` has no entry point; the MCP server includes it with the client script target when it first asks for tooltips. |
+| 3. Start | The nine entry points take effect. The map script generates the world, and eight `InGameUIAddin` entries load into the UI runtime. Six of the eight point at an `.xml` context (the human panel, human trigger, diplomacy panel, newspaper reader, deal screen, and portal row), and each context pulls in its Lua. `VoxDeorumTest.lua` and `VoxDeorumLeaveGame.lua` are standalone Lua addins with no XML. `VoxDeorumReference.lua` has no entry point; the MCP server includes it with the client script target when it first asks for tooltips. |
 
 The manifest and the deploy scripts together define the packaging details.
 
@@ -67,7 +68,7 @@ The manifest and the deploy scripts together define the packaging details.
 | Saved games | The mod is marked as affecting saved games. |
 | Supported modes | Single-player, multiplayer, and hot-seat. |
 | VFS files | `import="1"` exposes files the game resolves by name, such as shared Lua, the reference tooltip script, the map script, and the native `LeaderHeadRoot` and `ExitConfirm.lua` overrides. |
-| Files loaded by the manifest | `import="0"` covers the database actions and XML contexts loaded by entry points. An addin can also load Lua directly by path, as `VoxDeorumTest.lua` shows. |
+| Files loaded by the manifest | `import="0"` covers the database actions and XML contexts loaded by entry points. A context that is also loaded by name needs `import="1"`, such as `VoxDeorumPortalMenu.xml`, which the main menu loads. An addin can also load Lua directly by path, as `VoxDeorumTest.lua` shows. |
 | File hashes | `deploy.bat` runs `update_md5.py` to refresh the manifest hashes and aborts if that step fails. |
 | Local install | The script copies into the current user's Documents folder at `My Games\Sid Meier's Civilization 5\MODS\(5) Vox Deorum` for in-game testing. It skips top-level batch scripts. |
 | Load order | The game loads mods alphabetically by folder name, so the folder must sort after (3a) for the mod's `LeaderHeadRoot` override to win. |

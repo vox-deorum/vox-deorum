@@ -534,7 +534,7 @@ describe('SeatingStateManager — no-claim outcomes', () => {
   });
 });
 
-describe('SeatingStateManager without waiting, for a player at the dashboard', () => {
+describe('SeatingStateManager without waiting, for a player at the portal', () => {
   const deadPid = 999_999, alivePid = 999_998, protectedPid = 999_997;
 
   beforeEach(() => {

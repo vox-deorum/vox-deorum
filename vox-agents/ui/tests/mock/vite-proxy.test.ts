@@ -6,7 +6,7 @@ describe('vite dev server proxy', () => {
     expect(apiProxy({ SLOTH_TEST_SERVER: '1', WEBUI_PORT: '5555' })).toBeUndefined()
   })
 
-  it('forwards /api to the default dashboard port for developers', () => {
+  it('forwards /api to the default portal port for developers', () => {
     expect(apiProxy({})).toEqual({
       '/api': {
         target: 'http://127.0.0.1:5555',

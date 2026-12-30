@@ -2,7 +2,7 @@
  * @module gamedata/store
  *
  * The Windows store of complete game data builds under `temp/gamedata`, or under a folder of the
- * caller's own such as `temp/gamedata-options` for the dashboard's game options. One process at a time
+ * caller's own such as `temp/gamedata-options` for the portal's game options. One process at a time
  * resolves the inputs, builds or reuses the matching build, copies it to its caller and prunes
  * obsolete builds, holding a write transaction on a separate SQLite lock database. The OS
  * releases that lock when a process dies, so an interrupted build never leaves the store locked.

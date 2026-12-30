@@ -6,7 +6,7 @@ import { api } from '@/api/client';
 import type { DebugLaunch } from '@/utils/types';
 
 const launch: DebugLaunch = {
-  target: 'this-game', dashboard: 'http://127.0.0.1:5556', game: 'desktop',
+  target: 'this-game', portal: 'http://127.0.0.1:5556', game: 'desktop',
   name: 'Duel', turn: 20, bridge: 52184, mcp: 4000, exiting: false,
 };
 

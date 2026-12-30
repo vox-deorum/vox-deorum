@@ -114,7 +114,7 @@ async function exit() {
 
 <template>
   <div v-if="launch?.exiting" class="panel-container h-auto p-3" role="status">
-    <h2>{{ offline ? 'Dashboard offline' : 'Exiting Vox Deorum…' }}</h2>
+    <h2>{{ offline ? 'Portal offline' : 'Exiting Vox Deorum…' }}</h2>
     {{ outcome }}
     <p v-if="offline">You can close this tab. Check the console for shutdown details.</p>
   </div>
@@ -124,17 +124,17 @@ async function exit() {
     <div class="flex align-items-center justify-content-between flex-wrap gap-2">
       <div>
         <h2 class="mb-0">{{ heading }}</h2>
-        <span>{{ launch.dashboard }}</span>
+        <span>{{ launch.portal }}</span>
       </div>
       <Button label="Exit Vox Deorum" size="small" severity="danger" outlined :disabled="busy" @click="askExit" />
     </div>
     <div class="services" role="status">
-      <div><strong>Dashboard</strong> <Tag severity="success" value="Ready" /></div>
+      <div><strong>Portal</strong> <Tag severity="success" value="Ready" /></div>
       <div><strong>Bridge</strong> <Tag :severity="severity(launch.bridge)" :value="service(launch.bridge)" /></div>
       <div><strong>MCP</strong> <Tag :severity="severity(launch.mcp)" :value="service(launch.mcp)" /></div>
     </div>
     <Message v-if="launch.ownerUrl" severity="info">
-      Another dashboard controls Civilization V. Open <a :href="launch.ownerUrl">{{ launch.ownerUrl }}</a> to manage that game.
+      Another portal controls Civilization V. Open <a :href="launch.ownerUrl">{{ launch.ownerUrl }}</a> to manage that game.
     </Message>
     <Message v-else-if="launch.failure" severity="warn">
       <div class="flex flex-wrap align-items-center gap-2">

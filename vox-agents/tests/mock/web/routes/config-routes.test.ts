@@ -1,4 +1,4 @@
-/** Supertest coverage for the dashboard config router and its loopback guard. */
+/** Supertest coverage for the portal config router and its loopback guard. */
 import { afterEach, describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import request from 'supertest';
 import express from 'express';
@@ -75,8 +75,8 @@ describe('config routes', () => {
     const blockedRequests = [
       ['a foreign origin', '127.0.0.1:3000', 'https://attacker.test'],
       ['a malformed origin', '127.0.0.1:3000', 'not an origin'],
-      ['a DNS-rebinding host without Origin', 'dashboard.test:3000', undefined],
-      ['a DNS-rebinding host with its own origin', 'dashboard.test:3000', 'http://dashboard.test:3000'],
+      ['a DNS-rebinding host without Origin', 'portal.test:3000', undefined],
+      ['a DNS-rebinding host with its own origin', 'portal.test:3000', 'http://portal.test:3000'],
     ] as const;
 
     it.each(blockedRequests)('should reject %s before writing config or exposing secrets', async (_label, host, origin) => {

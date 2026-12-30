@@ -1,5 +1,5 @@
 /**
- * A dashboard session follows the game a player opens in Civ V: a game played with a saved setup
+ * A portal session follows the game a player opens in Civ V: a game played with a saved setup
  * gets that setup back, and any other game gets the one Civ V was opened with.
  *
  * MCP is mocked with one metadata store per game. Seats are stand-ins that record who leads whom.
@@ -175,7 +175,7 @@ async function open(gameID: string, turn = 0, startTurn = 0) {
   await flush();
 }
 
-/** Launch a session the way the dashboard does, or without setups the way the console does. */
+/** Launch a session the way the portal does, or without setups the way the console does. */
 async function launch(config: StrategistSessionConfig, setups: SetupLibrary | null = library) {
   const manager = new SeatingStateManager(buildSeatingManagerOptions(config));
   const claim = config.gameMode === 'start' ? await manager.claimNextCell() : null;

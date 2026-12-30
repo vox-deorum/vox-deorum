@@ -28,7 +28,7 @@
   <Blocks />
   <Files>
     <File md5="4BC7A08E88BA22D79F8AD615AC00F891" import="0">SQL/VoxDeorum_Options.sql</File>
-    <File md5="20DE2FBB832B83E05C70DC8D523C4104" import="0">Text/VoxDeorum_Text.xml</File>
+    <File md5="5E15FE9690E218ABC220A486BDA8191E" import="0">Text/VoxDeorum_Text.xml</File>
     <File md5="33CA4604421E8178D0D7591CC340CB11" import="0">Text/VoxDeorum_Text.sql</File>
     <File md5="EC57063AC2747B932E023B4F53931150" import="1">Mapscripts/Vox_Deorum.lua</File>
     <File md5="5D7335597E59C93C21783DDB3335B80C" import="0">Lua/VoxDeorumTest.lua</File>
@@ -58,6 +58,8 @@
     <File md5="FCF5CE7E0E1F8A8A2DF0D8D672B5165E" import="1">UI/Deals/VoxDeorumDealTransport.lua</File>
     <File md5="F65AF944110455EC083AD869B54FAB2A" import="1">UI/Deals/VoxDeorumDealScreenMock.lua</File>
     <File md5="AF58EE013D739E6E59222F0BEBD0C46E" import="0">UI/Deals/VoxDeorumDealScreen.xml</File>
+    <File md5="DFDC1C1BBA5BD32F92EA0D46ED091EDC" import="1">UI/Portal/VoxDeorumPortalMenu.lua</File>
+    <File md5="D1626B4150B8DF4339FFA36F5FFB93DF" import="1">UI/Portal/VoxDeorumPortalMenu.xml</File>
     <File md5="D974FD68BBC18E6D73334C7DE22A5735" import="0">XML/VoxDeorum_Notifications.xml</File>
   </Files>
   <Actions>
@@ -100,6 +102,10 @@
     <EntryPoint type="InGameUIAddin" file="UI/Deals/VoxDeorumDealScreen.xml">
       <Name>VoxDeorumDealScreen</Name>
       <Description>Native-shaped Vox Deorum deal authoring and review screen</Description>
+    </EntryPoint>
+    <EntryPoint type="InGameUIAddin" file="UI/Portal/VoxDeorumPortalMenu.xml">
+      <Name>VoxDeorumPortalMenu</Name>
+      <Description>Row in the Esc menu that opens the Vox Deorum portal</Description>
     </EntryPoint>
   </EntryPoints>
 </Mod>

@@ -28,7 +28,7 @@ Start with **[Architecture](developers/architecture.md)**: the components, how d
 
 Each component has its own folder under [developers/](developers/): the [civ5-dll](developers/civ5-dll/), the [civ5-mod](developers/civ5-mod/), the [bridge-service](developers/bridge-service/), the [mcp-server](developers/mcp-server/), and [Vox Agents](developers/vox-agents/overview.md). Before pulling VP64 or VP32 changes into the DLL, read [who owns what in an upstream merge](developers/civ5-dll/merge-ownership.md).
 
-The Vox Agents guides separate [editorial](developers/vox-agents/newspaper/editorial/overview.md) from [reading and delivery](developers/vox-agents/newspaper/reader/renderer.md), and the [Web API](developers/vox-agents/web-api.md) from the [dashboard](developers/vox-agents/ui.md).
+The Vox Agents guides separate [editorial](developers/vox-agents/newspaper/editorial/overview.md) from [reading and delivery](developers/vox-agents/newspaper/reader/renderer.md), and the [Web API](developers/vox-agents/web-api.md) from the [portal](developers/vox-agents/ui.md).
 
 ## Release history
 

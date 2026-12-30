@@ -69,7 +69,7 @@ const applying = ref<SessionStatus | null>(null);
 const switching = ref(false);
 /** The running session, or the one that is reconnecting. */
 const shownSession = computed(() => applying.value ?? (sessionStatus.value?.active ? sessionStatus.value.session : undefined));
-/** The setup of the running session. The dashboard only runs strategist sessions. */
+/** The setup of the running session. The portal only runs strategist sessions. */
 const usedSetup = computed(() => shownSession.value?.config as StrategistSessionConfig | undefined);
 /** Whether a game runs or is on its way, so no other can start. */
 const playing = computed(() => !!sessionStatus.value?.active || !!sessionStatus.value?.starting || !!applying.value);

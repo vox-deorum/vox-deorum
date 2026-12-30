@@ -16,7 +16,7 @@ Use the game's **Newspaper** menu to open [published issues](../editorial/live.m
 
 1. Load Civilization V with the current Vox Deorum mod and an active civilization seat. A pure observer needs a seat override to receive the sample.
 2. In a source checkout, run `npm run build:newspaper` from the repository root. A capture needs installed Microsoft Edge or Chrome, in that order.
-3. On the Vox Deorum **Debug** page, choose **Show newspaper**. It exports the packaged Steam-Press Broadsheet sample for the current seat and reports success once the game accepts the matching delivery for the next UI frame. The dashboard toast reports only that acceptance; look at the game to confirm the issue appears.
+3. On the Vox Deorum **Debug** page, choose **Show newspaper**. It exports the packaged Steam-Press Broadsheet sample for the current seat and reports success once the game accepts the matching delivery for the next UI frame. The portal toast reports only that acceptance; look at the game to confirm the issue appears.
 
 Closing a debug or FireTuner-reopened sample hides it, while closing a live issue returns to its issue list. Calling the `VoxDeorumNewspaperOpen` Lua event in FireTuner with no argument reopens the last successfully displayed fixture for the same seat, including a live issue, in debug mode without recapture. The reader keeps the section, scroll position, and votes for that issue and resets them for another issue, seat, or load. A changed paper width or zoom invalidates the prepared view, while a height change alone does not need a new export. An open issue can use the native layout when its cached view no longer matches.
 

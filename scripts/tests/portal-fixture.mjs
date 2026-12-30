@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
   process.env.VD_LAUNCH_MODE = 'webui';
   const dir = process.env.VD_TEST_RUN_DIR;
   const services = await import('../runtime/services.js');
-  services.dashboardBound('http://127.0.0.1:5555');
+  services.portalBound('http://127.0.0.1:5555');
   // Simulate tasklist and taskkill only. No test ever invokes a desktop command.
   let running = true;
   const commands = [];
@@ -20,8 +20,8 @@ import { setTimeout as delay } from 'node:timers/promises';
   await assert.rejects(services.desktopCloser(1234, run), Error, 'desktopCloser refuses before a desktop claim');
   assert.deepEqual(commands, []);
   try {
-    assert.equal(await services.publisherAwake(), false, 'dashboard starts idle');
-    console.log('idle dashboard');
+    assert.equal(await services.publisherAwake(), false, 'portal starts idle');
+    console.log('idle portal');
     while (!await services.publisherAwake()) await delay(100);
     const [first, second] = await Promise.all([services.ensureServices(), services.ensureServices()]);
     assert.equal(first, second, 'concurrent ensureServices shares one launch');
@@ -53,7 +53,7 @@ import { setTimeout as delay } from 'node:timers/promises';
     await restored;
     assert.notEqual(await (await fetch(bridgeUrl)).text(), before, 'Bridge restarted as a new process');
     assert.equal(await services.ensureServices(), first);
-    console.log('ready dashboard');
+    console.log('ready portal');
     while (!existsSync(join(dir, 'vox-finish'))) await delay(50);
 
   } finally {

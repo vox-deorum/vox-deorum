@@ -81,7 +81,7 @@ class ProcessManager {
           void this.shutdown('SIGINT');
         }
       });
-      this.register('dashboard-input', async () => { process.stdin.setRawMode(false); });
+      this.register('portal-input', async () => { process.stdin.setRawMode(false); });
     }
   }
 

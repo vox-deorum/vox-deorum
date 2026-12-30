@@ -226,7 +226,7 @@ router.get('/models', async (_req: Request, res: Response<ConfiguredModelsRespon
   });
 });
 
-/** Starts Codex authentication without holding the dashboard request open. */
+/** Starts Codex authentication without holding the portal request open. */
 router.post('/codex/login', (_req: Request, res: Response<CodexLoginResponse | ErrorResponse>) => {
   codexLoginError = null;
   void ensureCodexProxy().catch((error) => {
@@ -258,7 +258,7 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
 
     try {
       // Reject an invalid root prompt folder before writing anything, so it is never saved and the
-      // dashboard shows the reason.
+      // portal shows the reason.
       if (configDiff !== undefined) {
         validatePromptsSetting((config as VoxAgentsConfig).prompts ?? false, 'config.prompts');
       }

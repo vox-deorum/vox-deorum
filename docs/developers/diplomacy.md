@@ -13,7 +13,7 @@ This page follows one proposal from the player's screen to the agents and back. 
 
 The bridge service carries this traffic between the game and the MCP server unchanged.
 
-Two thin clients render a conversation that vox-agents runs: the in-game panel, and the dashboard's chat and deal views. `vox-agents/src/diplomacy/deal/deal-actions.ts` makes an accept mean the same thing on either screen.
+Two thin clients render a conversation that vox-agents runs: the in-game panel, and the portal's chat and deal views. `vox-agents/src/diplomacy/deal/deal-actions.ts` makes an accept mean the same thing on either screen.
 
 ```mermaid
 flowchart LR
@@ -67,7 +67,7 @@ Registration is the inbound half of the transport. `VoxDeorumDiploTransport.lua`
 
 The deal screen has its own driver, which resolves pending actions by watching the rows that arrive through the callbacks. The mod's reference tooltips script registers its own function separately.
 
-From the dashboard, the same conversation opens through `POST /api/agents/chat` (`vox-agents/src/web/chat/factory.ts`). Threads are keyed by the ordered player pair, so both clients see one conversation.
+From the portal, the same conversation opens through `POST /api/agents/chat` (`vox-agents/src/web/chat/factory.ts`). Threads are keyed by the ordered player pair, so both clients see one conversation.
 
 ## Crossing into the AI stack
 
@@ -97,7 +97,7 @@ While the leaderhead or trade scene is up, the engine stops ticking `CvGame::upd
 
 The diplomat turns player chat into a transcript-backed conversation turn.
 
-A chat message becomes a call to `runChatTurn` (`vox-agents/src/web/chat/turn.ts`), the same function the dashboard route calls. The voiced agent is a `Diplomat` (`vox-agents/src/envoy/agents/diplomat.ts`), a [live envoy](vox-agents/agents/diplomacy/envoys.md) restricted to diplomacy threads.
+A chat message becomes a call to `runChatTurn` (`vox-agents/src/web/chat/turn.ts`), the same function the portal route calls. The voiced agent is a `Diplomat` (`vox-agents/src/envoy/agents/diplomat.ts`), a [live envoy](vox-agents/agents/diplomacy/envoys.md) restricted to diplomacy threads.
 
 - The diplomat never writes free text. It speaks through the `send-message` tool (`vox-agents/src/envoy/tools/send-message-tool.ts`), which appends the durable transcript row as part of delivering the line. A thread opens only for an agent that speaks solely through this tool.
 - `close-conversation` stages a farewell that the turn commits last. A closed conversation cannot reopen until a later turn.
@@ -267,7 +267,7 @@ Use these checklists when a change crosses component boundaries.
 3. `mcp-server/src/diplomacy/deals/deal-format.ts`: the friendly label agents and prompts read.
 4. `vox-agents/src/envoy/ledger/ledger-grammar.ts` and `ledger-resolver.ts`: the authored label and how it resolves to a directed item, plus `give-receive-menu.ts` if it needs its own menu category.
 5. `civ5-mod/UI/Deals/VoxDeorumDealScreen.lua` and `civ5-mod/UI/Shared/VoxDeorumDealUtils.lua`: building and reading the native deal object, and validating the wire payload.
-6. `vox-agents/ui/src/utils/deal/`: the dashboard editor's catalog and renderer.
+6. `vox-agents/ui/src/utils/deal/`: the portal editor's catalog and renderer.
 
 Drift-guard tests in `vox-agents/tests/mock/envoy/ledger/` assert that the ledger labels still match the canonical metadata tables, so a mismatch between steps 1 and 4 fails the suite rather than surfacing as an unparseable term at runtime.
 

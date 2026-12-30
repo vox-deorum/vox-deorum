@@ -9,9 +9,13 @@
 -- The skipped call would also have reloaded the DLL and with it cleared the last game's setup, such
 -- as the civilizations a Vox Deorum setup picked. PreGame.Reset() clears it instead, as Civ V's own
 -- scenario screens do. The main menu loads the player's saved settings right after.
+--
+-- The main menu loads no mod screens of its own, so this script also adds Vox Deorum's row to it.
 
 -- Modding tables made here, so no menu is protected twice.
 local menuApis = setmetatable({}, { __mode = "k" })
+-- Main menus that already got Vox Deorum's row.
+local menusWithRow = setmetatable({}, { __mode = "k" })
 -- The metatable this script last put on Civ V's list of Lua contexts.
 local contextWatcher
 
@@ -29,6 +33,14 @@ local function isVoxDeorumOn(api)
     and hasVoxDeorum(api.GetEnabledModsByActivationOrder(), "ModID")
 end
 
+-- Load the row that opens the portal into one main menu, once. The screen comes with Vox Deorum's mod.
+local function addPortalRow(env)
+  if menusWithRow[env] then return end
+  local ok, err = pcall(function() env.ContextPtr:LoadNewContext("VoxDeorumPortalMenu") end)
+  menusWithRow[env] = ok or nil
+  if not ok then print("[VDProxy] failed: portal row: " .. tostring(err)) end
+end
+
 -- Give one main menu its own Modding table. Civ V's shared table stays as it is, so other screens
 -- can still change the active mods. Returns false while the menu has no Modding table yet.
 local function protectMenu(env)
@@ -41,6 +53,7 @@ local function protectMenu(env)
     if select("#", ...) == 0 and checked and isOn then
       env.PreGame.Reset()
       print("[VDProxy] skipped MainMenu reset")
+      addPortalRow(env)
       return
     end
     return api.ActivateDLC(...)
@@ -107,8 +120,14 @@ end
 local function keepModsActive()
   local ok, err = pcall(function()
     local threads = debug.getregistry()._LOADED._G.Threads
+    local menus = {}
     for _, env in pairs(threads) do
-      if env.StateName == "MainMenu" then protectMenu(env) end
+      if env.StateName == "MainMenu" and protectMenu(env) then table.insert(menus, env) end
+    end
+    -- A menu that is already open is not shown again, so it gets its row here. Loading the row adds
+    -- a context to Threads, which must not happen while the loop above goes through it.
+    for _, env in ipairs(menus) do
+      if isVoxDeorumOn(env.Modding) then addPortalRow(env) end
     end
     local inner = getmetatable(threads)
     if inner and inner == contextWatcher then return end

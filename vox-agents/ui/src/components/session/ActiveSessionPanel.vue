@@ -34,7 +34,7 @@ const emit = defineEmits<{
   apply: [];
 }>();
 
-/** The setup as this game uses it. The dashboard only runs strategist sessions. */
+/** The setup as this game uses it. The portal only runs strategist sessions. */
 const used = computed(() => props.session.config as StrategistSessionConfig);
 
 /** How the player left the game, while the session waits for the next one. Quitting Civ V ends the session instead. */

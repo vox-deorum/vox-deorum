@@ -2,7 +2,7 @@
 
 A game session runs one game of Civilization V from launch to victory. If the player restarts or starts a new game in the same Civ V process, the session follows that game instead (see [New game inside Civ V](#new-game-inside-civ-v)). It starts the game, creates a player loop for each AI seat, reacts to game events, and shuts everything down at the end. Its engine-control Lua, including load-screen transitions, voluntary game close and strategic view, uses the `client` script target and keeps each transition in one script.
 
-`StrategistSession` (`src/strategist/session/strategist-session.ts`) is the class. It starts from the console (`npm run strategist`, `src/strategist/console.ts`) or from the dashboard's Session view.
+`StrategistSession` (`src/strategist/session/strategist-session.ts`) is the class. It starts from the console (`npm run strategist`, `src/strategist/console.ts`) or from the portal's Session view.
 
 ## Lifecycle
 
@@ -34,7 +34,7 @@ Sessions are configured by JSON files in `vox-agents/configs/` (type `Strategist
 | `game` | New-game settings: map, size, city-states, difficulty, speed, era, climate, sea level, victories and a civilization per seat. See [Game settings](#game-settings). |
 | `mapScript` | Same as `game.mapScript`, kept for older configs. See [Game settings](#game-settings). |
 | `retention` | What each headless autoplay game keeps. See [Keep selected files per game](#keep-selected-files-per-game). |
-| `id` | Identifies the setup to the games played with it. The dashboard adds it, and keeps it when the setup is edited or renamed. Remove it from a file you copy by hand. Two setups with the same one are refused. |
+| `id` | Identifies the setup to the games played with it. The portal adds it, and keeps it when the setup is edited or renamed. Remove it from a file you copy by hand. Two setups with the same one are refused. |
 
 Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat. They are described in [Files](../../workspace/files.md), [Tiers and triage](../../models/tiers-and-triage.md), and [Prompt files](../../framework/prompt-files.md).
 
@@ -66,7 +66,7 @@ How the game starts is chosen at launch and is not saved in a config:
 | `--wait`, `-w` | Wait for a manual start. |
 | `--headless` | Run autoplay in the local VP64 Release server. Supports `--load`; requires AI seats and no visual production. |
 
-From the dashboard, `POST /api/session/start` takes `start` or `wait` as `gameMode`. There, `wait` also [follows the player's games](#following-the-players-games), which `--wait` does not.
+From the portal, `POST /api/session/start` takes `start` or `wait` as `gameMode`. There, `wait` also [follows the player's games](#following-the-players-games), which `--wait` does not.
 
 Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay`/`-a`, `--repetition`/`-r`, and `--seed`.
 
@@ -94,7 +94,7 @@ The optional `game` block describes the new game. Both hosts read it the same wa
 }
 ```
 
-Every field is optional. A field with named values accepts either the game's type key, such as `HANDICAP_EMPEROR`, or the short name in the table below, such as `Emperor`. Both give the same game. The dashboard stores type keys, read from [the player's own game data](#game-options-in-the-dashboard), so a mod's era such as `ERA_ENLIGHTENMENT` works too. Short names are matched exactly, with one spelling each:
+Every field is optional. A field with named values accepts either the game's type key, such as `HANDICAP_EMPEROR`, or the short name in the table below, such as `Emperor`. Both give the same game. The portal stores type keys, read from [the player's own game data](#game-options-in-the-portal), so a mod's era such as `ERA_ENLIGHTENMENT` works too. Short names are matched exactly, with one spelling each:
 
 | Field | Accepted values |
 | --- | --- |
@@ -178,7 +178,7 @@ When the session joins a Civ V that was already open, it also clears tactical ov
 
 If the game refuses the limits, the session stops with the reason. A Civ V game the person opened stays open.
 
-The gamecore's difficulties fall into three steps. Within a step only the number of completed positions grows, so the dashboard offers just the strongest of each:
+The gamecore's difficulties fall into three steps. Within a step only the number of completed positions grows, so the portal offers just the strongest of each:
 
 | Difficulties | Branches and choices per unit | Completed positions | Offered |
 | --- | --- | --- | --- |
@@ -295,7 +295,7 @@ Under `temp/instances/<id>`, look in `data` for knowledge, `telemetry` for seats
 
 For a private headless launch, `--load C:\Saves\game.Civ5Save` copies that file into the private single-player folder. Bare `--load` compares eligible saves in the real profile and inactive instances' autosave folders. It skips instances marked with `test-run`, which retain saves for diagnosis. Recovery uses the copy or a completed numbered slot from this host. MCP checks the verified host prefix when archiving, even between games in one batch.
 
-After verifying the campaign, MCP reuses local knowledge or imports the newest inactive unfinished copy and its seat databases. On first migration it checks `mcp-server/data` and the configured telemetry directory. The dashboard lists older seats under their instance names or `@legacy`. For example, after Q leaves desktop Civ V running, reopening the same campaign carries its events and seat notes into a new folder.
+After verifying the campaign, MCP reuses local knowledge or imports the newest inactive unfinished copy and its seat databases. On first migration it checks `mcp-server/data` and the configured telemetry directory. The portal lists older seats under their instance names or `@legacy`. For example, after Q leaves desktop Civ V running, reopening the same campaign carries its events and seat notes into a new folder.
 
 Call `finishInstance(root)` only after writers stop. On startup, `reclaimInstances(install)` skips uncertain owners or children. Report the returned folders for recovery. Cleanup keeps saves, databases, captures, failed publications and diagnostics.
 
@@ -347,13 +347,13 @@ If game data cannot be built, the launch prints one `Game data:` line naming the
 
 After a change to the builder or to VP or VD's database files, compare a fresh build with desktop Civ V's cache using `npm run gamedata -w vox-agents -- --compare`, as described in [Game data comparison](../../../testing.md#game-data-comparison). Headless play does not need this check.
 
-#### Game options in the dashboard
+#### Game options in the portal
 
-The setup editor offers only what the player's own game has. `src/game/game-options.ts` reads civilizations, maps, sizes, difficulties and the other lists, with their English names, as soon as the dashboard starts:
+The setup editor offers only what the player's own game has. `src/game/game-options.ts` reads civilizations, maps, sizes, difficulties and the other lists, with their English names, as soon as the portal starts:
 
 1. It reads `Civ5DebugDatabase.db` and `Localization-Merged.db` in Civ V's `cache` folder. A cache without Vox Deorum's data, left by a game without the mods, is not used.
 2. Without a usable cache on Windows, a worker thread builds the same databases with the steps above. It uses the checkout's `temp\vp64\release\bin`, or the `VP64` folder inside the installed Community Patch. It builds the mods in `VD_GAMEDATA_MODS`, or the four mods Vox Deorum needs when that is unset.
-3. When neither works, the reason is logged and kept for the editor. The dashboard keeps running, and the next start tries again.
+3. When neither works, the reason is logged and kept for the editor. The portal keeps running, and the next start tries again.
 
 This build has its own store in `temp\gamedata-options`, because a store keeps only its newest build and headless games may use other mods. Vox Deorum checks the cache again whenever the editor asks for the options, so opening Civ V with the mods once is enough after a failed build. Shutdown stops a build in progress.
 
@@ -391,7 +391,7 @@ To add an optional mod, append its ID. For example, append `,3645dbca-bdfb-4d86-
 | Malformed list | An empty entry, a repeated ID or an entry that matches no installed mod is refused with the entry's position and the expected form. |
 | Declared files | Every file a listed mod's `.modinfo` declares under `<Files>` must be installed; a missing one stops the build with its path and `Reinstall the mod`. With VP - EUI Compatibility Files listed, files under the top-level `LUA/` folders of Community Patch and Vox Populi may be absent, because the EUI installer leaves those folders out. Files present there are still read, and database action files are always required. A Mods menu build keeps building from the declared files that are present. |
 
-The setting belongs to game data resolution, so every build in a process that has it set follows it: `--fingerprint`, `--compare`, `npm run package:linux`, Windows headless games and the dashboard's [game options](#game-options-in-the-dashboard). Desktop Civ V games are not affected, since Civ V keeps using its own Mods menu.
+The setting belongs to game data resolution, so every build in a process that has it set follows it: `--fingerprint`, `--compare`, `npm run package:linux`, Windows headless games and the portal's [game options](#game-options-in-the-portal). Desktop Civ V games are not affected, since Civ V keeps using its own Mods menu.
 
 A build from the list records it in its fingerprint and `manifest.json`, so it never shares a fingerprint with a Mods menu build, even for the same mods. Changing the list, its order, the installed version of a listed mod or any byte of a listed mod's files gives a new fingerprint. The store keeps one build, so a checkout that alternates between the two modes builds again on each switch, which added 42 seconds per build in the December 2026 verification on the [testing page](../../../testing.md#real-tier-tests-with-a-private-headless-game).
 
@@ -417,7 +417,7 @@ For large batches, add an optional `retention` section to a headless autoplay co
 }
 ```
 
-Only `--headless` autoplay accepts `retention`, on Windows and Linux, for new games and `--load`. A desktop start, including Start in the dashboard, refuses such a config and asks you to run with `--headless` or remove the section, since desktop Civ V shares its saves with the player. Unnamed games without `retention` use the ordinary archive path.
+Only `--headless` autoplay accepts `retention`, on Windows and Linux, for new games and `--load`. A desktop start, including Start in the portal, refuses such a config and asks you to run with `--headless` or remove the section, since desktop Civ V shares its saves with the player. Unnamed games without `retention` use the ordinary archive path.
 
 `"retention": {}` uses the defaults. Each option works on its own:
 
@@ -491,7 +491,7 @@ A closed connection looks the same after a crash and after a player's choice, so
 | The DLL disconnects | Starts no deadline. The player can stay at the main menu for as long as they like. |
 | The next game connects (`GameSwitched` or `DLLConnected`) | Goes on with that game as usual. |
 | After `load`, a later turn arrives from the same game | Forgets the notice, since the save failed to load. |
-| Civ V closes, for whatever reason | Ends without an error and does not open Civ V again. A run of several games ends too. The unfinished game counts like one stopped from the dashboard. |
+| Civ V closes, for whatever reason | Ends without an error and does not open Civ V again. A run of several games ends too. The unfinished game counts like one stopped from the portal. |
 | VD's own services restart | Does not wait for the old game or check it. A notice that arrives during such a check ends it. |
 
 - **Late turns.** `PlayerLeftGame` skips MCP's event queue, so turns played before it can arrive later. Only a turn with a higher event ID, from a connection that has not ended, shows that a load failed. After `menu` and `quit` no turn counts, because a computer player can still finish one before the game unloads. The notice names the connection it ended (`Timeline`).
@@ -516,13 +516,13 @@ The player's own launch settings are back in place by then, so a restarted game 
 
 Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **New game**, **Open Civ V** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
 
-The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works.
+The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works. The script also adds the [portal row](../../../civ5-mod/ui.md#the-portal-row) to each of these main menus.
 
 To check it in the game, open Civ V from Vox Deorum, leave a game for the main menu and look in `Lua.log` for `[VDProxy] skipped MainMenu reset`. A line with `[VDProxy] failed` names the problem.
 
 ## Following the player's games
 
-A game started from the dashboard follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a dashboard **New game**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
+A game started from the portal follows what the player does in Civ V. This covers `wait` mode, which opens Civ V at its menu, and a game the player loads or starts from inside Civ V after a portal **New game**. The console has no saved setups to look up, so it keeps the config it was started with. A setup with rotating seats or several seed sets also keeps its own config, because its games belong to a schedule.
 
 When a game is bound, the session picks its setup:
 
@@ -543,10 +543,10 @@ The game's `setup` metadata holds the setup's `id`. Games recorded by name, befo
 
 **What applies.** The setup's leaders, files, prompts and production mode apply, and OBS starts if the setup needs it. So do its [tactical search limits](#tactical-search-in-games-vox-deorum-did-not-start). Its other new-game settings, seeds, per-player `difficulty` and learned tactics do not, since the game already has its own. The observer mod and skipped animations are fixed when Civ V launches.
 
-**When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the dashboard shows. Civ V stays open, and the game keeps its setup.
+**When a setup cannot run,** for example because its model is gone or its file is damaged, the session stops with an error that the portal shows. Civ V stays open, and the game keeps its setup.
 
 **When the game's records change.** The session writes the setup, seating, seeds and archive group only after every seat is prepared. A game whose setup could not start keeps what it had.
 
 **When the player opens another game during a switch,** or is leaving the game for the menu, the session drops the unfinished switch and goes on with the next game. Metadata writes, including the seats' own, name their game, so MCP refuses one that arrives late. Any other refused write of the game's setup or seating stops the session.
 
-The dashboard's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the dashboard. Renaming a setup moves its file, seating record and last-played time, and keeps its `id`. A file without an `id` gets one when it is saved, started or switched to. Deleting one also deletes its seating record. Neither is possible while the setup is being played. Saving a renamed setup is refused when the setup it came from no longer exists. A new setup that takes an old name has its own `id`, so earlier games do not get it.
+The portal's setups are the files in the configs directory (`src/strategist/session/setups.ts`). `.last-played.json` beside them holds the time each setup was last used by a game started from the portal. Renaming a setup moves its file, seating record and last-played time, and keeps its `id`. A file without an `id` gets one when it is saved, started or switched to. Deleting one also deletes its seating record. Neither is possible while the setup is being played. Saving a renamed setup is refused when the setup it came from no longer exists. A new setup that takes an old name has its own `id`, so earlier games do not get it.

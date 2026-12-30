@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-/** Stable dashboard names for telemetry roots. Never resolve a client-supplied instance path. */
+/** Stable portal names for telemetry roots. Never resolve a client-supplied instance path. */
 export function telemetryRoots(local: string): Map<string, string> {
   const instance = process.env.VD_INSTANCE_DIR;
   if (!instance) return new Map([['', local]]);
@@ -26,7 +26,7 @@ export function importingSeat(root: string, filename: string): boolean {
   return existsSync(knowledge + '.seeding') && !existsSync(knowledge);
 }
 
-/** Resolve dashboard selections within a listed root, keeping unqualified local links working. */
+/** Resolve portal selections within a listed root, keeping unqualified local links working. */
 export function resolveTelemetry(local: string, name: string): string | undefined {
   let root = local;
   if (process.env.VD_INSTANCE_DIR && name.startsWith('@')) {

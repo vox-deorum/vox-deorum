@@ -1,17 +1,17 @@
-# Web UI
+# Portal
 
-Vox Agents ships a web dashboard for players and power users. From it you can start and stop games, chat with agents, read logs, and browse telemetry. The strategist, telepathist, Oracle, and Archivist consoles start the dashboard automatically; the main service (`npm run dev` in `vox-agents/`) starts it when `webui.enabled` is true in the config.
+The portal is the set of browser pages Vox Agents serves to players and power users. From it you can start and stop games, chat with agents, read logs, and browse telemetry. The strategist, telepathist, Oracle, and Archivist consoles start the portal automatically; the main service (`npm run dev` in `vox-agents/`) starts it when `webui.enabled` is true in the config.
 
-The dashboard uses the [Web API](web-api.md) for requests and live updates. The player-facing tool for rewatching a finished game is a separate project, the Vox Deorum Replayer (`vox-deorum-replay`), covered in the players' documentation.
+The portal uses the [Web API](web-api.md) for requests and live updates. The player-facing tool for rewatching a finished game is a separate project, the Vox Deorum Replayer (`vox-deorum-replay`), covered in the players' documentation.
 
-## The dashboard
+## Views
 
 The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for long lists.
 
 | View | Use |
 | --- | --- |
 | **Play** (`/session`) | Play a setup and manage saved setups (`SetupList.vue`), and see, switch, pause or stop the running game (`ActiveSessionPanel.vue`). See [Starting a game](#starting-a-game). |
-| **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. New chats start from `AgentSelectDialog`, which asks for the agent and then, for a live game, the user identity. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. An envoy chat has **Propose deal**, which opens the deal editor (`components/deal/DealScreen.vue`), and **Close conversation**. The [Diplomacy guide](../diplomacy.md) owns the shared conversation and deal rules for the dashboard and the in-game panel. |
+| **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. New chats start from `AgentSelectDialog`, which asks for the agent and then, for a live game, the user identity. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. An envoy chat has **Propose deal**, which opens the deal editor (`components/deal/DealScreen.vue`), and **Close conversation**. The [Diplomacy guide](../diplomacy.md) owns the shared conversation and deal rules for the portal and the in-game panel. |
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. Upload a database with **Upload Database**, and when a stored database has a seat workspace, **Files** downloads the seat's workspace files as a zip (see [workspace store](workspace/store.md#reading-the-store-from-outside)). A stored database can also start a telepathist chat. |
 | **Debug** | Logs from every service in one place. |
 | **Settings** (`/config`) | Edit models, per-agent model assignments, API keys, game paths (`PathSettingsSection`), and game launch settings (`GameSettingsSection`), plus open the **Setup wizard** (see [Setup wizard](models/configuration.md#the-setup-wizard)). |
@@ -52,7 +52,7 @@ When a setup needs a model and none is connected, Play goes to `/config?setup=ll
 - Saving an edited setup sends `previousName`, and a new name renames it, so saved games still find it. Saving without `previousName` creates a setup, and the server refuses a name that is taken.
 - An entry for player 0 in a game the person plays has no effect, and stays as the file has it.
 
-**Game options.** The editor's civilizations, maps, sizes and rules, and the names in the setups list, come from [the player's own game](agents/strategists/game-session.md#game-options-in-the-dashboard) through `GET /api/session/options`. `stores/game-options.ts` holds the answer while Play is open, and `presentation/game-options.ts` turns keys into names.
+**Game options.** The editor's civilizations, maps, sizes and rules, and the names in the setups list, come from [the player's own game](agents/strategists/game-session.md#game-options-in-the-portal) through `GET /api/session/options`. `stores/game-options.ts` holds the answer while Play is open, and `presentation/game-options.ts` turns keys into names.
 
 | State | The editor shows |
 | --- | --- |
@@ -76,7 +76,7 @@ The dialog stays open while the answer is carried out, and shows a failure there
 
 ### Look and themes
 
-The dashboard opens in dark mode. The **Light Mode** button in the side menu switches it, and the browser remembers the choice. A short script in `index.html` applies the mode before the first paint. Fonts are bundled, so the page needs no outside requests.
+The portal opens in dark mode. The **Light Mode** button in the side menu switches it, and the browser remembers the choice. A short script in `index.html` applies the mode before the first paint. Fonts are bundled, so the page needs no outside requests.
 
 Play, Chat, and Settings use larger text. Telemetry, Debug, and Writing Desk use the `.page-dense` class for smaller text and tighter rows.
 
@@ -143,7 +143,7 @@ npm run dev  # in vox-agents/ui/
 ```
 
 - To run a second pair, set `WEBUI_PORT` (for example, `5557`) in both terminals and start the second UI with `npm run dev -- --port 5174`.
-- Sloth trials set `SLOTH_TEST_SERVER=1`, which disables the `/api` proxy so trial pages get no API data and cannot reach a live dashboard.
+- Sloth trials set `SLOTH_TEST_SERVER=1`, which disables the `/api` proxy so trial pages get no API data and cannot reach a live portal.
 - `npm run build` in `vox-agents/ui/` runs the type check alongside the Vite build and writes to `vox-agents/dist-ui/`. The build in `vox-agents/` includes the UI.
 - In `ui/`, both `npm test` and `npm run type-check` build MCP if the required deal metadata or declarations are missing. After changing MCP sources, rebuild MCP explicitly to refresh existing output.
 - Run `npm run type-check` to check the UI and its tests with `vue-tsc --build`. A bare `vue-tsc --noEmit` skips the test files.

@@ -30,7 +30,7 @@ On a skipped turn, the player still calls `keep-status-quo` to refresh the curre
 
 If the game-state refresh fails, the turn ends without a decision and the game resumes. The event cursor stays where it was, so the next turn fetches the missed events again.
 
-Two failed refreshes in a row **pause the session**: without game state no seat can decide, so letting the game play on would waste turns. The second failure logs an error naming the player and the cause. The player's next turn is then held in the game until someone resumes the session from the dashboard or the console. A game crash fails the refresh in flight, and [crash recovery](game-session.md#crash-recovery) of the same game keeps the players, so the count restarts when the DLL reconnects or the player reloads to an earlier turn. A refresh cut short by cancellation does not count.
+Two failed refreshes in a row **pause the session**: without game state no seat can decide, so letting the game play on would waste turns. The second failure logs an error naming the player and the cause. The player's next turn is then held in the game until someone resumes the session from the portal or the console. A game crash fails the refresh in flight, and [crash recovery](game-session.md#crash-recovery) of the same game keeps the players, so the count restarts when the DLL reconnects or the player reloads to an earlier turn. A refresh cut short by cancellation does not count.
 
 ## One run per turn
 

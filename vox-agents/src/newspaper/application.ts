@@ -1,4 +1,4 @@
-/** Own the dashboard's lazy shared renderer, sample delivery, and draining shutdown. */
+/** Own the portal's lazy shared renderer, sample delivery, and draining shutdown. */
 import { readFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

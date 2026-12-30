@@ -67,7 +67,7 @@ Two environment variables are one-way, because of how `config.ts` combines them:
 - `EVENTPIPE_ENABLED` can only turn the event pipe **on**. It is compared against the string `true`, and any other value falls through to `config.json` and then the default. Setting it to `false` will not disable a pipe that `config.json` enabled.
 - `MCP_CORS_CREDENTIALS` can only turn credentials **off**. It is compared against the string `false`; any other value falls through to `config.json` and then the default.
 
-The Windows dashboard passes the owned Bridge URL and event pipe to MCP. Its HTTP child retries a busy port with port 0 and reports the actual port over IPC after initialization. Desktop database files can open when the game connects.
+The Windows portal passes the owned Bridge URL and event pipe to MCP. Its HTTP child retries a busy port with port 0 and reports the actual port over IPC after initialization. Desktop database files can open when the game connects.
 
 `MCP_PORT` is not one-way. Set it to `0` to have the operating system assign any free port, as external supervisors can request: the server then writes the port it actually bound to `MCP_SHUTDOWN_URL_FILE`. An unparseable value still falls through to `config.json` and then the default.
 

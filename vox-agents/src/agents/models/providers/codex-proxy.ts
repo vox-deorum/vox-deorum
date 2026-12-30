@@ -52,7 +52,7 @@ export const codexProxyPortScanLimit = 10;
 /** The explicit lifecycle states exposed for focused tests and diagnostics. */
 export type CodexProxyState = 'stopped' | 'starting' | 'ready';
 
-/** The non-secret device-login details the dashboard may show to the operator. */
+/** The non-secret device-login details the portal may show to the operator. */
 export interface CodexLoginPrompt {
   verificationUrl: string;
   userCode: string;

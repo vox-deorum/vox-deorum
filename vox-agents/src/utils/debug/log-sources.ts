@@ -1,7 +1,7 @@
 /**
  * @module utils/debug/log-sources
  *
- * Locates the log folders shown on the dashboard's Debug page and reads files from them.
+ * Locates the log folders shown on the portal's Debug page and reads files from them.
  * The three services sit side by side in the install folder, each writing to its own `logs`
  * folder, and Civ 5 writes to `Logs` under its My Games folder.
  */

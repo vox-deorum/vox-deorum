@@ -1,5 +1,5 @@
 /**
- * Main entry point for Vox Agents with Web UI
+ * Main entry point for Vox Agents with the portal
  * This file starts the web server and makes agents available through the UI
  */
 
@@ -13,13 +13,13 @@ import config from './agents/config/load.js';
 const voxLogger = createLogger('VoxAgents');
 
 /**
- * Main function to start Vox Agents with Web UI
+ * Main function to start Vox Agents with the portal
  */
 async function main() {
   try {
-    // Check if web UI is enabled
+    // Check if the portal is enabled
     if (!config.webui.enabled) {
-      voxLogger.warn('Web UI is disabled in configuration');
+      voxLogger.warn('The portal is disabled in configuration');
       process.exit(0);
     }
 
@@ -32,11 +32,11 @@ async function main() {
       logStartup('Vox Agents', '1.0.0', actualPort);
       // Open browser after successful startup
       const url = `http://127.0.0.1:${actualPort}`;
-      voxLogger.info(`Opening GUI at ${url}...`);
+      voxLogger.info(`Opening the portal at ${url}...`);
 
       // Dynamic import to handle ESM module
       const open = (await import('open')).default;
-      await open(url).catch(() => voxLogger.warn('Open the dashboard in your browser: ' + url));
+      await open(url).catch(() => voxLogger.warn('Open the portal in your browser: ' + url));
     }
   } catch (error) {
     voxLogger.error('Failed to start Vox Agents:', error);

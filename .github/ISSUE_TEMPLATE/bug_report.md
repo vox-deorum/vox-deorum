@@ -15,7 +15,7 @@ assignees: ""
 <!-- Where do you see the problem? Check all that apply -->
 
 - [ ] Installer
-- [ ] Dashboard or console window
+- [ ] Portal or console window
 - [ ] Civilization V (crash, graphics, in-game screens)
 - [ ] AI opponents or diplomat
 - [ ] Not sure
@@ -36,14 +36,14 @@ assignees: ""
 
 ## Environment
 
-- **Vox Deorum Version:** <!-- Shown at the bottom of the dashboard menu -->
+- **Vox Deorum Version:** <!-- Shown at the bottom of the portal menu -->
 - **LLM Provider:** [e.g., OpenRouter, OpenAI, Google AI]
 
 ## Logs
 
-<!-- In the dashboard, open Debug, choose Download all and attach the zip here.
+<!-- In the portal, open Debug, choose Download all and attach the zip here.
 To include Civ 5's own logs, first turn on Civ 5 logging, restart Civ 5 and repeat the problem.
-If the dashboard won't open, paste the message from the console below. -->
+If the portal won't open, paste the message from the console below. -->
 
 ```
 [Paste messages here]

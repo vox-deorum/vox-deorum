@@ -437,7 +437,7 @@ try {
   await pairing(batch);
   const other = await live(batch);
   assert.notEqual(batch.gameId, gameId);
-  for (const field of ['dashboard', 'bridge', 'mcp', 'eventPipe', 'gamepipe']) {
+  for (const field of ['portal', 'bridge', 'mcp', 'eventPipe', 'gamepipe']) {
     assert.equal(new Set([desktop, run, batch].map(item => item.endpoints[field])).size, 3, field);
   }
   const newer = await waitFor(batch, 'newer competing save', 120_000, async () => {

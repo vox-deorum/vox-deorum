@@ -1,6 +1,6 @@
 # Configuration
 
-Use the dashboard's **Setup wizard** to choose an AI service and model for agentic opponents. To use Vox Populi AI for every computer player, choose **With Vox Populi leaders** when Vox Deorum starts, which skips model setup. You can configure a model later in **Settings**.
+Use the portal's **Setup wizard** to choose an AI service and model for agentic opponents. To use Vox Populi AI for every computer player, choose **With Vox Populi leaders** when Vox Deorum starts, which skips model setup. You can configure a model later in **Settings**.
 
 ## Choosing a provider
 

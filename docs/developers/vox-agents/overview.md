@@ -30,7 +30,7 @@ Vox Agents never talks to the game directly. It is an MCP client of the [MCP ser
 | [workspace/](workspace/) | The optional per-seat file workspace: the `bash` tool, its folders, and the record and note store. |
 | [agents/](agents/) | Each agent family. Strategists have their own subfolder. |
 | [Web API](web-api.md) | Express routes and live updates. |
-| [Agents UI](ui.md) | The developer dashboard. |
+| [Portal](ui.md) | The pages players and developers use in the browser. |
 | [Game capture](agents/strategists/recording.md) and [narration](agents/oracle-and-archivist/narration.md) | Recording games and assembling episodes. |
 | [Newspaper editorial](newspaper/editorial/overview.md) | Authored stories, evidence, and publication. |
 | [Newspaper reader](newspaper/reader/renderer.md) | Issue design, browser reading, rendering, and delivery to Civilization V. |
@@ -55,7 +55,7 @@ Suggested reading order:
 | `src/telepathist/`, `src/oracle/`, `src/archivist/`, `src/narrators/` | Post-game tools. |
 | `src/knowledge/` | Game-state sections, records, reference data, knowledge database access, event and report filters, and episode retrieval. |
 | `src/utils/` | Small shared helpers such as logging, guards, errors, and random values. |
-| `src/web/` and `ui/` | The dashboard backend and the Vue app. |
+| `src/web/` and `ui/` | The portal backend and the Vue app. |
 | `src/newspaper/` and `newspaper/` | Newspaper publication and reader contracts, browser-safe renderer, Node export/cache delivery, local host, and DOM reader. |
 | `prompts/` | System prompt templates. |
 | `configs/` | Session configurations. |

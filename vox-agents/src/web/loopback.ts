@@ -1,9 +1,9 @@
 /**
  * @module web/loopback
  *
- * Loopback request policy shared by the dashboard server and other local hosts.
+ * Loopback request policy shared by the portal server and other local hosts.
  * Keeping it here lets a local host reject cross-origin and DNS-rebinding requests without
- * importing the dashboard app.
+ * importing the portal app.
  */
 
 import type { NextFunction, Request, Response } from 'express';
@@ -30,8 +30,8 @@ export function isAllowedLoopbackOrigin(origin: string | undefined): boolean {
   }
 }
 
-/** Reports whether a request may access a sensitive local-dashboard endpoint. */
-export function isAllowedDashboardRequest(hostname: string, origin: string | undefined): boolean {
+/** Reports whether a request may access a sensitive local portal endpoint. */
+export function isAllowedPortalRequest(hostname: string, origin: string | undefined): boolean {
   return isLoopbackHostname(hostname) && isAllowedLoopbackOrigin(origin);
 }
 
@@ -45,7 +45,7 @@ export function allowLoopbackCorsOrigin(
 
 /** Rejects browser and Host-header requests that do not identify a loopback host. */
 export function requireLoopbackRequest(req: Request, res: Response<ErrorResponse>, next: NextFunction): void {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
+  if (!isAllowedPortalRequest(req.hostname, req.get('origin'))) {
     sendError(res, 403, 'This request is not allowed to access the local service.');
     return;
   }

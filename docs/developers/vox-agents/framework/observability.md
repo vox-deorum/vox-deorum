@@ -3,7 +3,7 @@
 Vox Agents records agent requests, responses, tools, and decisions with OpenTelemetry. Spans are stored in SQLite for live debugging and post-game analysis.
 
 ```
-agent runs ──spans──► SQLite (one file per seat) ──► dashboard, telepathist, oracle, archivist
+agent runs ──spans──► SQLite (one file per seat) ──► portal, telepathist, oracle, archivist
 ```
 
 Other parts of the system are built on that record:
@@ -13,7 +13,7 @@ Other parts of the system are built on that record:
 | [Telepathist](../agents/diplomacy/telepathist.md) | Explain what happened. |
 | [Oracle](../agents/oracle-and-archivist/oracle.md) | Replay turns with changes. |
 | [Archivist](../agents/oracle-and-archivist/archivist.md) | Mine past games for similar situations. |
-| [Web UI](../ui.md) | Browse it live. |
+| [Portal](../ui.md) | Browse it live. |
 
 ## Tracing
 
@@ -42,7 +42,7 @@ The hierarchy follows a few conventions worth knowing before writing queries. Th
 
 ## Logging
 
-Modules use named Winston loggers from `src/utils/logger.ts`; `console.log` is banned in production code. Output goes to the console, `logs/error.log`, and `logs/combined.log`. When the web server runs, an SSE stream feeds the dashboard's Debug page, with source and level filters.
+Modules use named Winston loggers from `src/utils/logger.ts`; `console.log` is banned in production code. Output goes to the console, `logs/error.log`, and `logs/combined.log`. When the web server runs, an SSE stream feeds the portal's Debug page, with source and level filters.
 
 Startup version information comes from `version.json`. `src/agents/config/version.ts` adds a Git commit hash when the project root has `.git` metadata. Otherwise it uses the `commit` a Linux export writes into `version.json`, or none, so installed builds need no Git.
 
@@ -50,7 +50,7 @@ Startup version information comes from `version.json`. `src/agents/config/versio
 
 The usual workflow when an agent does something puzzling:
 
-1. Open the dashboard's **Telemetry** view ([dashboard guide](../ui.md)), either the live context while the game runs or the stored database afterward, and find the turn's trace.
+1. Open the portal's **Telemetry** view ([portal guide](../ui.md)), either the live context while the game runs or the stored database afterward, and find the turn's trace.
 2. Walk the span hierarchy. The step spans show exactly what the model was sent and what it answered; the tool spans show what the game reported back.
 3. For a conversational view of the same record, open a [telepathist](../agents/diplomacy/telepathist.md) chat on the database and ask. `get-conversation-log` reconstructs the full exchange per agent.
 4. To test a hypothesis ("would it have attacked with a different briefing?"), feed the turn to the [oracle](../agents/oracle-and-archivist/oracle.md) and replay it with the prompt changed.

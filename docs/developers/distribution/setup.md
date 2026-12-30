@@ -19,7 +19,7 @@ The [stack](../architecture.md) has five components: a C++ game DLL, a Civ V mod
 
 ## Clone and install
 
-The repository uses git submodules (the DLL is one) and npm workspaces. Clone recursively and install from the root, including the separate dashboard package:
+The repository uses git submodules (the DLL is one) and npm workspaces. Clone recursively and install from the root, including the separate portal package:
 
 ```bash
 git clone --recursive https://github.com/CIVITAS-John/vox-deorum.git
@@ -29,7 +29,7 @@ npm install --prefix vox-agents/ui --include=dev
 npm run build:all
 ```
 
-Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install together from the root through npm workspaces; run installs and package additions from the root. The dashboard, `vox-agents/ui`, is a separate package outside those workspaces. `npm run build:all` builds every workspace, and the `vox-agents` build also builds the web UI. The matching root scripts are `npm run test:all`, `npm run lint:all`, and `npm run clean:all`; the clean script runs only in workspaces that define one. Each service has its own `build`, `dev`, `test`, `lint`, and `type-check` scripts if you want to work on just one.
+Dependencies for `bridge-service`, `mcp-server`, and `vox-agents` install together from the root through npm workspaces; run installs and package additions from the root. The portal, `vox-agents/ui`, is a separate package outside those workspaces. `npm run build:all` builds every workspace, and the `vox-agents` build also builds the portal. The matching root scripts are `npm run test:all`, `npm run lint:all`, and `npm run clean:all`; the clean script runs only in workspaces that define one. Each service has its own `build`, `dev`, `test`, `lint`, and `type-check` scripts if you want to work on just one.
 
 ## Building the DLL
 
@@ -82,13 +82,13 @@ scripts\vox-deorum.cmd
 scripts\vox-deorum.cmd strategist
 ```
 
-The launcher defaults to the dashboard. `--config <name>.json` selects a session config from `vox-agents\configs\` (or `CONFIGS_DIR`). For a headless batch, see [Isolated Windows headless checks](#isolated-windows-headless-checks).
+The launcher defaults to the portal. `--config <name>.json` selects a session config from `vox-agents\configs\` (or `CONFIGS_DIR`). For a headless batch, see [Isolated Windows headless checks](#isolated-windows-headless-checks).
 
-Vox Agents binds the dashboard first; use the address in the console. The dashboard, Bridge and MCP prefer ports 5555, 5000 and 4000 respectively. If a port is busy, Windows assigns a free loopback port for this launch, and saved settings stay unchanged. Browsing telemetry, retrieving Oracle records and replaying with cached schemas need no services; a schema miss starts services without contacting the desktop game. A game command starts Bridge and MCP immediately, the main dashboard waits for a live action or the desktop DLL pipe, and a second desktop controller reports the first dashboard's address.
+Vox Agents binds the portal first; use the address in the console. The portal, Bridge and MCP prefer ports 5555, 5000 and 4000 respectively. If a port is busy, Windows assigns a free loopback port for this launch, and saved settings stay unchanged. Browsing telemetry, retrieving Oracle records and replaying with cached schemas need no services; a schema miss starts services without contacting the desktop game. A game command starts Bridge and MCP immediately, the main portal waits for a live action or the desktop DLL pipe, and a second desktop controller reports the first portal's address.
 
-In the dashboard or strategist console, press Q to exit and leave the desktop game running, or K to exit and ask Civilization V to close. Press Y to confirm. In a headless session, only Q is accepted; press Q, then Y to confirm, to exit and close that launch's game. Vox Agents verifies the game process before sending a close request and reports if it cannot identify the game or the game stays open. A completed batch stops MCP and Bridge and returns 0 without prompting.
+In the portal or strategist console, press Q to exit and leave the desktop game running, or K to exit and ask Civilization V to close. Press Y to confirm. In a headless session, only Q is accepted; press Q, then Y to confirm, to exit and close that launch's game. Vox Agents verifies the game process before sending a close request and reports if it cannot identify the game or the game stays open. A completed batch stops MCP and Bridge and returns 0 without prompting.
 
-The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the launcher builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the dashboard in a temporary stage under `temp/launch-build/`, then publishes the files into the workspace outputs. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder; the lock ends before services start.
+The launcher prefers a bundled Node under `node/` and falls back to a system install. Installed copies always use packaged outputs. In a checkout, the launcher builds Bridge, MCP, Vox Agents, the newspaper reader and sample, and the portal in a temporary stage under `temp/launch-build/`, then publishes the files into the workspace outputs. Later launches reuse those outputs until sources, build settings, lockfiles or outputs change. Concurrent launches wait up to five minutes for the current builder; the lock ends before services start.
 
 Use `scripts\vox-deorum.cmd --rebuild` to force a fresh build, for example after changing dependencies locally. If compilation fails, fix the reported step or use `scripts\vox-deorum.cmd --no-build` to run the previous build; a missing output requires a rebuild. The launcher replaces individual files and removes stale files so editors can keep output directories open. If publishing stops partway through, it marks the build incomplete and `--no-build` refuses to use it; close any program locking the reported file and launch normally to rebuild. Later imports in a running game can see newly published code. Explicit `npm run build:all` writes to the same workspace outputs, so run it separately from launcher builds.
 

@@ -1,5 +1,5 @@
 /**
- * Type definitions for the Vox Agents UI
+ * Type definitions for the portal
  * Re-exports shared types from the backend and adds UI-specific types
  */
 

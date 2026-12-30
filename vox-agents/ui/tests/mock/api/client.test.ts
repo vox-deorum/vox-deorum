@@ -100,7 +100,7 @@ describe('ApiClient REST methods', () => {
     const fetchFn = mockFetch(() => jsonResponse({ traces: [] }))
     await api.getDatabaseTraces('sessions/game #7.db', 50, 10)
     const [url] = fetchFn.mock.calls[0]! as [string]
-    const parsed = new URL(url, 'http://dashboard.test')
+    const parsed = new URL(url, 'http://portal.test')
     expect(parsed.pathname).toBe('/api/telemetry/db/sessions%2Fgame%20%237.db/traces')
     expect(parsed.searchParams.get('limit')).toBe('50')
     expect(parsed.searchParams.get('offset')).toBe('10')

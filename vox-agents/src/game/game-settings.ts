@@ -4,7 +4,7 @@
  * The one place that turns a session config's new-game settings into a checked list both hosts
  * apply. Names such as "Emperor" become game type keys such as `HANDICAP_EMPEROR`; each host
  * then looks the keys up in its own game data to get numeric IDs, so no ID is written here.
- * The dashboard also imports this file, so it must stay free of Node imports.
+ * The portal also imports this file, so it must stay free of Node imports.
  */
 
 import type { GameSettingsConfig, StrategistSessionConfig } from '../types/config.js';

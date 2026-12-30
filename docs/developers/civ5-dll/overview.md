@@ -44,6 +44,7 @@ The **connection service** is the heart of the modification: a singleton in `CvC
 | **Unit AI steering** | Five military tactical **flavors** (numeric preferences for AI decisions) steer unit choices. The operational loop (`VOX_TACTICAL_OPERATIONAL_LOOP`) schedules combat and movement for non-barbarian AI players while the Vox Deorum Tactical Search game option is ticked. | [unit-ai/overview.md](unit-ai/overview.md) |
 | **RL capture** | Optional recording of game state and actions for reinforcement learning. | [building.md](building.md#rl-capture-and-header-compatibility) |
 | **Gameplay deal entry points** | `Game.GetScratchDeal()` and `Game.GetCurrentDeals(playerID)` give gameplay Lua a clean native scratch deal and copied current-deal data without the UI deal surfaces. | [diplomacy.md](../diplomacy.md#gameplay-deal-entry-points) |
+| **Portal from the game's menus** | The Lua table `VoxDeorumPortal` tells the menus whether VD runs and opens its portal in the browser. | [ui.md](../civ5-mod/ui.md#the-portal-row) |
 
 **Activation gate:** the channel is compiled into the gamecore but dormant until the gamecore option `IPC_CHANNEL` (`NewCustomModOptions.xml`, default 0) is on. The [(5) Vox Deorum mod](../civ5-mod/overview.md#what-the-mod-adds) sets it in `SQL/VoxDeorum_Options.sql`; without that option, `Setup` never runs and the channel stays closed.
 

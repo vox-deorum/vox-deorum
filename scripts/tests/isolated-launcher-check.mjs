@@ -30,7 +30,7 @@ async function makeCheckout() {
     await writeFile(join(checkout, name, 'src', 'index.ts'), '');
     await writeFile(join(checkout, name, 'package.json'), JSON.stringify({ type: 'module' }));
   }
-  // Use the real child manager with a short dashboard stand-in and fake children.
+  // Use the real child manager with a short portal stand-in and fake children.
   for (const name of ['agents/runtime/services', 'game/instance', 'game/windows-process']) {
     const source = await readFile(join(root, 'vox-agents/src', name + '.ts'), 'utf8');
     const output = join(checkout, 'vox-agents/dist', name + '.js');
@@ -49,7 +49,7 @@ async function makeCheckout() {
     'export const logsDir = join(process.cwd(), "logs");',
   ].join('\n'));
   await mkdir(join(agents, 'dist/agents/workspace'));
-  await cp(join(root, 'scripts/tests/dashboard-fixture.mjs'), join(agents, 'dist/agents/workspace/console.js'));
+  await cp(join(root, 'scripts/tests/portal-fixture.mjs'), join(agents, 'dist/agents/workspace/console.js'));
   await cp(join(root, 'vox-agents/bootstrap.mjs'), join(agents, 'bootstrap.mjs'));
   await writeFile(join(agents, 'launch-build.mjs'), 'export async function prepareBuild() {}');
   return checkout;
@@ -95,17 +95,17 @@ try {
   const cmd = ['/d', '/c', 'scripts\\vox-deorum.cmd'];
   const failure = await run(process.env.ComSpec, [...cmd, '--no-build', '--rebuild']).finish(1);
   assert.match(failure, /--no-build.*--rebuild/);
-  // The workspace entry stands in for the dashboard, avoiding browser and instrumentation imports.
-  const dashboard = run(process.env.ComSpec, [...cmd, 'workspace'], {
+  // The workspace entry stands in for the portal, avoiding browser and instrumentation imports.
+  const portal = run(process.env.ComSpec, [...cmd, 'workspace'], {
     VD_TEST_RUN_DIR: fixture, gamepipe_ID: id, PORT: '5000', MCP_PORT: '4000',
   });
   try {
-    await dashboard.wait('idle dashboard');
+    await portal.wait('idle portal');
     pipe.listen('\\\\.\\pipe\\tmp-app.' + id);
-    await dashboard.wait('ready dashboard');
-    const observed = processTree(dashboard.child.pid);
+    await portal.wait('ready portal');
+    const observed = processTree(portal.child.pid);
     await writeFile(join(fixture, 'vox-finish'), '');
-    await dashboard.finish(0);
+    await portal.finish(0);
     await processesGone(observed);
   } finally {
     await writeFile(join(fixture, 'vox-finish'), '');
@@ -126,7 +126,7 @@ try {
   }
   assert.deepEqual(defaultOwners(), defaults.original);
   assert.equal(defaults.requests, 0);
-  console.log('PASS: startup remedy, idle dashboard, busy ports, Bridge replacement, shutdown and real-tier forwarding.');
+  console.log('PASS: startup remedy, idle portal, busy ports, Bridge replacement, shutdown and real-tier forwarding.');
   await rm(fixture, { recursive: true, force: true });
 } finally {
   pipe.close();

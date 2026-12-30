@@ -52,7 +52,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-/** Tool-call shape retained from the provider stream for dashboard rendering. */
+/** Tool-call shape retained from the provider stream for portal rendering. */
 interface DisplayToolCall {
   type: 'tool-call';
   toolCallId: string;

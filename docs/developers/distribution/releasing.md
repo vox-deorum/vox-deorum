@@ -141,7 +141,7 @@ scripts\packaging\build-installer.cmd
 ```
 
 1. [VP64 preparation](../../../scripts/packaging/prepare-vp64.py) downloads the pinned bundle, or reuses the copy under `scripts/.dll-cache/`, and verifies the ZIP digest and all three individual binary digests. It stages the desktop server, compositor, proxy, helper and x64 gamecore in `temp/installer-vp64/`, checks the runtime and purity list against the manifest and the proxy against its compositor, and includes the standard 22-civ x86 fallback, EUI, Modpack Maker and Vox Deorum. It needs no game and compiles nothing.
-2. The script fetches portable Node.js 22.23.3 if absent or different, installs workspace and dashboard dependencies separately including development tools, then acquires the pinned DDS converter.
+2. The script fetches portable Node.js 22.23.3 if absent or different, installs workspace and portal dependencies separately including development tools, then acquires the pinned DDS converter.
 3. It runs `npm run build:all`, prunes to production dependencies, prepares `scripts/dist/` and compiles [the installer](../../../scripts/installer.iss) with Inno Setup.
 
 Look for `scripts/dist/VoxDeorum-<version>.exe` using the current `MyAppVersion`. A local build leaves the version unchanged. The installer bundles the compiled services and Node.js. Players still need the [supported Steam DirectX 11 game](../../players/getting-started.md), build 4390913 or 26577625. Setup refuses other builds before it changes anything. An upgrade replaces the Community Patch folder even if a local build changed the proxy. It keeps the previous installer’s backups for changed replacements.

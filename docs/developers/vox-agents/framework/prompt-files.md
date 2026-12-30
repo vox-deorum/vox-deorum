@@ -53,7 +53,7 @@ The `prompts` setting names a folder relative to `vox-agents/`. Lookup checks th
 | --- | --- |
 | A session starts | `StrategistSession.start` calls `reloadPromptSets` with every folder the session uses, before any player loop. |
 | The web server starts, and before summary preparation | `reloadRootPrompts` loads and checks the root folder. |
-| A dashboard config save | `validatePromptsSetting` checks the new value before anything is written, and refuses an invalid folder with the reason. |
+| A portal config save | `validatePromptsSetting` checks the new value before anything is written, and refuses an invalid folder with the reason. |
 
 Each folder is read and checked once. An invalid folder fails with an error naming the file:
 

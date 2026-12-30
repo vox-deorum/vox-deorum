@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 
 const desktop = process.argv[2] === 'desktop';
 if (desktop) {
-  // Stand in for the player dashboard without opening a browser or using the desktop DLL pipe.
+  // Stand in for the player portal without opening a browser or using the desktop DLL pipe.
   await prepareBuild('index.js', false, false);
   process.chdir(resolve(import.meta.dirname, '../../vox-agents'));
   const { createInstance } = await import('../../vox-agents/dist/game/instance.js');
@@ -18,7 +18,7 @@ if (desktop) {
 }
 const services = await import('../../vox-agents/dist/agents/runtime/services.js');
 const { processManager } = await import('../../vox-agents/dist/agents/runtime/process-manager.js');
-/** Use the same shutdown as a dashboard request, including when the check disappears. */
+/** Use the same shutdown as a portal request, including when the check disappears. */
 function stop() {
   if (!processManager.isShuttingDown) void processManager.shutdown('http-shutdown');
 }

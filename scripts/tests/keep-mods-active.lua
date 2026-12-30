@@ -1,6 +1,7 @@
 -- Run each launch template against a fake front end and check that Vox Deorum's mods stay on when the
--- player returns to the main menu. The fake builds Lua contexts the way Civ V does: each screen gets
--- its own environment, listed in the shared Threads table before its keys are filled in one by one.
+-- player returns to the main menu, and that each main menu gets the portal row. The fake builds Lua
+-- contexts the way Civ V does: each screen gets its own environment, listed in the shared Threads table
+-- before its keys are filled in one by one.
 local voxDeorum = "04C67CA5-D408-4B9E-BE1B-BBC00E67FD8E"
 
 -- Read a whole file.
@@ -17,7 +18,7 @@ local realPrint, realTime = print, os.time
 -- Start one template on a fake Civ V, up to the point where the mods are active.
 -- moddingLast fills in Modding after every other key.
 local function launch(templateName, moddingLast)
-  local game = { active = false, enabled = true, unloads = 0, printed = {}, frame = nil, handlers = {}, civilization = -1 }
+  local game = { active = false, enabled = true, unloads = 0, printed = {}, rows = {}, frame = nil, handlers = {}, civilization = -1 }
   -- What Civ V shares with every screen. Its Modding table must stay untouched.
   game.Modding = {
     GetLatestInstalledModVersion = function() return 1 end,
@@ -34,6 +35,12 @@ local function launch(templateName, moddingLast)
   function game.build(name)
     local env = { StateName = name }
     Threads[{}] = env
+    env.ContextPtr = { LoadNewContext = function(_, file)
+      if game.rowFails then error("no such screen") end
+      game.rows[env] = (game.rows[env] or 0) + 1
+      assert(file == "VoxDeorumPortalMenu")
+      game.build(file)
+    end }
     local keys = { { "UI", {} }, { "Modding", game.Modding }, { "PreGame", game.PreGame }, { "include", function() end }, { "Controls", {} }, { "Events", {} } }
     if moddingLast then table.insert(keys, table.remove(keys, 2)) end
     for _, pair in ipairs(keys) do env[pair[1]] = pair[2] end
@@ -93,7 +100,10 @@ for _, name in ipairs({ "LoadMods", "StartGame", "LoadGame" }) do
   for _, moddingLast in ipairs({ false, true }) do
     local game = launch(name, moddingLast)
 
-    -- The menu that was open when the mods came on keeps them.
+    -- The menu that was open when the mods came on has the portal row before it is shown again.
+    assert(game.rows[game.menu] == 1, name .. ": the open menu has no portal row")
+
+    -- It also keeps the mods.
     game.show(game.menu)
     assert(game.active, name .. ": the first menu turned the mods off")
 
@@ -105,6 +115,7 @@ for _, name in ipairs({ "LoadMods", "StartGame", "LoadGame" }) do
       game.show(menu)
       game.show(menu)
       assert(game.active, name .. ": the mods went off after game " .. round)
+      assert(game.rows[menu] == 1, name .. ": the menu after game " .. round .. " needs one portal row")
       assert(game.civilization == -1, name .. ": the last game's setup was kept")
       -- The Community Patch still sees every context, and no listener of ours is left on one.
       assert(game.patched[screen] and game.patched[menu], name .. ": the Community Patch missed a context")
@@ -116,8 +127,10 @@ for _, name in ipairs({ "LoadMods", "StartGame", "LoadGame" }) do
 
     -- Unticking the mod in the Mods menu and pressing Back turns it off, although it is still active.
     game.enabled = false
-    game.show(game.build("MainMenu"))
+    local plain = game.build("MainMenu")
+    game.show(plain)
     assert(game.unloads == 1 and not game.active, name .. ": the unticked mod stayed on")
+    assert(not game.rows[plain], name .. ": a menu without the mods got the portal row")
 
     -- With the mods off, the main menu resets as usual even when the mod is ticked.
     game.enabled = true
@@ -140,6 +153,17 @@ for _, name in ipairs({ "LoadMods", "StartGame", "LoadGame" }) do
     unnamed.Controls = {}
     assert(getmetatable(unnamed) == nil)
     assertNoFailure(game)
+
+    -- A row that cannot load leaves the menu working and names the problem in the log.
+    -- The menu gets its row the next time it is shown.
+    game.rowFails = true
+    local late = game.build("MainMenu")
+    game.show(late)
+    assert(game.active, name .. ": a missing portal row turned the mods off")
+    assert(game.printed[#game.printed]:find("failed: portal row", 1, true))
+    game.rowFails = false
+    game.show(late)
+    assert(game.rows[late] == 1, name .. ": the portal row was not tried again")
   end
 end
 

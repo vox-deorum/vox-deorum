@@ -21,7 +21,7 @@ import { createAgentMessageRoutes } from './chat/message.js';
 import { createAgentDealStatusRoutes } from './chat/deal.js';
 import sessionRoutes from './routes/session.js';
 import { createDebugRoutes } from './routes/debug.js';
-import { dashboardBound } from '../agents/runtime/services.js';
+import { portalBound } from '../agents/runtime/services.js';
 import { processManager } from '../agents/runtime/process-manager.js';
 import type { HealthStatus, ErrorResponse } from '../types/index.js';
 import { allowLoopbackCorsOrigin, requireLoopbackRequest } from './loopback.js';
@@ -218,13 +218,13 @@ function tryListen(port: number): Promise<number | null> {
       activePort = actualPort;
       processManager.register('web-server', shutdownWebServer);
 
-      dashboardBound(getWebServerUrl(), reason => {
+      portalBound(getWebServerUrl(), reason => {
         webLogger.error(reason);
         process.exitCode = 1;
         if (!processManager.isShuttingDown) void processManager.shutdown('service-exit');
       }, config.versionInfo?.version);
       if (process.env.VD_LAUNCH_MODE) {
-        processManager.register('dashboard-session', async () => {
+        processManager.register('portal-session', async () => {
           const { sessionRegistry } = await import('../agents/runtime/session-registry.js');
           await sessionRegistry.getActive()?.stop();
         });

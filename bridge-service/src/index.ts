@@ -292,7 +292,7 @@ async function startServer(): Promise<void> {
       const address = server.address();
       if (!address || typeof address === 'string') throw new Error('Missing HTTP listener');
       process.once('disconnect', shutdown);
-      // Dashboard-only launches have no strategist tracking the game process.
+      // Portal-only launches have no strategist tracking the game process.
       const reportConnection = () => {
         if (process.connected) process.send!({ connected: dllConnector.isConnected() });
       };

@@ -1,5 +1,5 @@
 /**
- * Shared fixtures for the dashboard deal tests (deal catalog and helper logic, plus the CentralOffer,
+ * Shared fixtures for the portal deal tests (deal catalog and helper logic, plus the CentralOffer,
  * InventoryPanel and DealScreen components): a typed tradable-range builder, the PrimeVue control
  * stubs, and a sample promise target.
  */

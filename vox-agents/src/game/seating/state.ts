@@ -370,7 +370,7 @@ export class SeatingStateManager {
    * The wait short-circuits when `processManager.isShuttingDown` flips, in
    * which case we also return `null` so the caller exits cleanly.
    *
-   * With `wait` false, a player is at the dashboard and must not wait for days.
+   * With `wait` false, a player is at the portal and must not wait for days.
    * Instead of sleeping, cells left by a dead process on this computer go back
    * to `pending` and one is claimed. They come last, so a crashed game keeps its
    * cell while others are free, and they cost no failure: the player starts each

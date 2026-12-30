@@ -748,7 +748,7 @@ export interface DebugStatusResponse {
 /** GET /api/debug/launch. No session configuration or log contents. */
 export interface DebugLaunch {
   target: string;
-  dashboard: string;
+  portal: string;
   ownerUrl?: string;
   game: 'desktop' | 'headless' | 'session' | 'none';
   name?: string;

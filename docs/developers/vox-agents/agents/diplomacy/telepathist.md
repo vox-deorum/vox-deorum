@@ -63,4 +63,4 @@ npm run telepathist -- -d <database>
 
 Bare filenames resolve under `telemetry/`. Use `-a` to select a different agent, and `--prepare` to run summarization only.
 
-The same experience is available in the dashboard. Create a chat with a database path instead of a live context, and the web backend builds the telepathist context, runs initialization with streamed progress, and chats over the same SSE channel. See [Web UI](../../ui.md).
+The same experience is available in the portal. Create a chat with a database path instead of a live context, and the web backend builds the telepathist context, runs initialization with streamed progress, and chats over the same SSE channel. See [Portal](../../ui.md).

@@ -43,6 +43,8 @@ This table names the parts that are easy to lose. It is not a full list, so keep
 | `CvPlot.cpp` | `CvDangerReachCache` calls | `UpdateClosestCityByPlots` |
 | `CvLuaPlayer.cpp`, `UnitsInSquad` | Iterator state handling | Filter by `GetSquadNumberShown()` |
 | `64bit/proxy/src/proxy_rt.cpp`, `64bit/shell/composite/shell_composite.cpp` | Plot and frame timing for `lockstep_probe` | Its other changes |
+| `64bit/proxy/src/proxy_lua.cpp` | The include of `proxy_vd_portal.h` and the `ProxyVdPortal::AddTable` call | Its other changes |
+| `Shutdown` in `64bit/proxy/src/proxy_rt.cpp` | The `ProxyVdPortal::Finish` call | Its other changes |
 | `64bit/tools/installer/notices.py` | `report_url`, optional Inno Setup licence | `rebuilt` |
 | `update_commit_id.*`, `build_vp_clang_wine.py`, `build.py` | `--match 'vd-x64-*'` | `--match 'Release-*'` |
 | Files with `#line` | No `#line` where VD removed it | Elsewhere, take upstream's number and shift it by the lines VD adds or removes above it, not counting lines inside `VP64_SPEED_*` and `VP64_MT_*` blocks. In `CvAStar.cpp`, also leave out the block VD moved to the top, before the first `#line`. A wrong number only changes the line shown in asserts and logs |

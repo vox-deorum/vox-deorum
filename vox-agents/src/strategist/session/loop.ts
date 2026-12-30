@@ -9,7 +9,7 @@
  * `claimNextCell` returns `null` when the cycle is finished (every cell
  * terminal, can't auto-reset); the loop exits cleanly on that signal. Wait
  * cases (peers still mid-game) are handled inside `claimNextCell` itself, so
- * the loop body stays trivial. The dashboard sets `waitForSeats: false`, and
+ * the loop body stays trivial. The portal sets `waitForSeats: false`, and
  * the loop then fails instead of waiting.
  *
  * Only `start` mode claims a cell up front. `load`/`wait` bind to a game
@@ -48,7 +48,7 @@ export interface StrategistLoopOptions {
   stopAfterCurrentCycle?: boolean;
   /**
    * Whether to wait while other processes play every remaining game of a seating × seed cycle.
-   * Defaults to true. With false the loop fails at once, so a player at the dashboard learns why.
+   * Defaults to true. With false the loop fails at once, so a player at the portal learns why.
    */
   waitForSeats?: boolean;
   /**

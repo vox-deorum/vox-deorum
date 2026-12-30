@@ -31,7 +31,7 @@ The optional `GOOGLE_VERTEX_BASE_URL` overrides the publisher base URL and must 
 | File | Role |
 | --- | --- |
 | `src/agents/config/load.ts` | Loads the config. |
-| `src/agents/config/diff.ts` | Merges entries and computes the diff the dashboard's Config view shows. |
+| `src/agents/config/diff.ts` | Merges entries and computes the diff the portal's Config view shows. |
 
 The `llms` block maps a name to a provider and model, for example `openai/gpt-5-mini`. Some names are special:
 
@@ -105,7 +105,7 @@ The rules scope automatic prompt middleware for open-weight models to `openai-co
 
 ## The Setup wizard
 
-The dashboard's Setup wizard writes model settings for players:
+The portal's Setup wizard writes model settings for players:
 
 | Choice | Saved as |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Vox Agents
 
-Vox Agents runs the language-model agents. See the [developer overview](../docs/developers/vox-agents/overview.md) and the [UI guide](ui/AGENTS.md) when working on the dashboard.
+Vox Agents runs the language-model agents. See the [developer overview](../docs/developers/vox-agents/overview.md) and the [UI guide](ui/AGENTS.md) when working on the portal.
 
 ## Commands and tests
 

@@ -1,6 +1,6 @@
-# Vox Agents UI
+# Vox Agents portal
 
-The Vue 3 dashboard is for players and power users. It uses PrimeVue and PrimeFlex. See the [dashboard developer guide](../../docs/developers/vox-agents/ui.md) for setup and examples.
+The Vue 3 portal is for players and power users. It uses PrimeVue and PrimeFlex. See the [portal developer guide](../../docs/developers/vox-agents/ui.md) for setup and examples.
 
 ## Commands and tests
 

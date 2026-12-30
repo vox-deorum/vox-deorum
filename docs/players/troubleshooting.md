@@ -6,18 +6,18 @@ Find your symptom below for a quick fix or more detailed steps. For general help
 | --- | --- |
 | [Installer can't find Civilization V](#the-installer-couldnt-find-civilization-v) | Select the game folder in the installer. |
 | [Installer refuses your game version](#the-installer-refuses-your-game-version) | Vox Deorum needs Steam build 4390913 or 26577625. |
-| [Dashboard doesn't open](#the-dashboard-doesnt-open) | Wait a few seconds, then open the dashboard address shown in the console. |
+| [Portal doesn't open](#the-portal-doesnt-open) | Wait a few seconds, then open the portal address shown in the console. |
 | [Startup reports `ERR_PACKAGE_PATH_NOT_EXPORTED`](#startup-reports-a-package-export-error) | Close Vox Deorum and run the installer again. |
 | [Setup rejects a key or can't load models](#setup-rejects-my-key-or-cannot-load-models) | Check the key, your connection, or the model server. |
-| [Codex login doesn't start or finish](#codex-login-doesnt-start-or-finish) | Use the sign-in link and code shown in the dashboard. |
-| [Mod doesn't seem active](#the-mod-doesnt-seem-active) | Start the game from the dashboard's **Play** page. |
+| [Codex login doesn't start or finish](#codex-login-doesnt-start-or-finish) | Use the sign-in link and code shown in the portal. |
+| [Mod doesn't seem active](#the-mod-doesnt-seem-active) | Start the game from the portal's **Play** page. |
 | [Game won't start or looks wrong](#the-game-wont-start-or-looks-wrong-when-it-does) | Make sure **Use DX11** is on in **Settings**. |
 | [Turn or AI looks frozen](#the-ai-isnt-doing-anything-or-a-turn-seems-stuck) | Make sure the game isn't paused. |
 | [Game names appear in the wrong language](#game-names-appear-in-the-wrong-language) | Check for an older setting that forces English. |
 | [Game crashed or lost its connection](#the-ai-stops-responding-partway-through-a-game) | Give Vox Deorum time to reconnect or restart the game. |
 | [The diplomat doesn't reply](#the-diplomat-doesnt-reply) | Check your sign-in or API key and look for console errors. |
 | [Responses are slow or costly](#responses-are-slow-or-the-game-costs-more-than-expected) | Try a faster or cheaper model. |
-| [Need to report a bug](#collecting-logs-for-a-bug-report) | Download logs from the dashboard's **Debug** page. |
+| [Need to report a bug](#collecting-logs-for-a-bug-report) | Download logs from the portal's **Debug** page. |
 
 ## The installer couldn't find Civilization V
 
@@ -27,15 +27,15 @@ Install Civilization V through Steam before running the Vox Deorum installer. Th
 
 Setup accepts Civilization V's DirectX 11 game from Steam build 4390913 or 26577625. If `CivilizationV_DX11.exe` is missing, unreadable or from another build, setup stops before changing any files. Check that you selected the right game folder.
 
-## The dashboard doesn't open
+## The portal doesn't open
 
 Give it a few seconds, then open the address shown in this launch's console. Ports can differ between launches. See [First launch](getting-started.md#first-launch) for startup and exit.
 
 If startup stops, follow the remedy in the console. For example, repair the installation if a bundled file is missing. Look in the logs folder printed there. If startup stopped before logs began, copy the message before pressing Enter.
 
-If the dashboard opens but Bridge or MCP fails to start, open **Debug** and check that service's log and **Agents**. Correct the reported problem and start the session again from **Play**. **On demand** means the service hasn't been needed yet.
+If the portal opens but Bridge or MCP fails to start, open **Debug** and check that service's log and **Agents**. Correct the reported problem and start the session again from **Play**. **On demand** means the service hasn't been needed yet.
 
-If you open Vox Deorum twice, **Debug** links to the dashboard that controls Civilization V. Use that dashboard to manage the game. You can still browse telemetry in the second dashboard.
+If you open Vox Deorum twice, **Debug** links to the portal that controls Civilization V. Use that portal to manage the game. You can still browse telemetry in the second portal.
 
 ## Startup reports a package export error
 
@@ -56,7 +56,7 @@ See [Configuration](configuration.md) for connection options.
 
 ## Codex login doesn't start or finish
 
-The dashboard and console both show the sign-in link and one-time code. You can use them to sign in from another device.
+The portal and console both show the sign-in link and one-time code. You can use them to sign in from another device.
 
 - **Browser never opened.** Open the link yourself and enter the code, or restart Vox Deorum to begin again.
 - **Port busy.** Vox Deorum tries the next ports on its own. If the console says they are all occupied, close the programs using them, such as another Vox Deorum, and try again.
@@ -66,7 +66,7 @@ If login still fails, the [developer Operations page](../developers/distribution
 
 ## The mod doesn't seem active
 
-Start the game from the dashboard's **Play** page to launch Civilization V with the mods and AI enabled. If the game still can't find the mods, run the installer again to replace the mod files and clear the game's cached text.
+Start the game from the portal's **Play** page to launch Civilization V with the mods and AI enabled. If the game still can't find the mods, run the installer again to replace the mod files and clear the game's cached text.
 
 ## The game won't start, or looks wrong when it does
 
@@ -102,9 +102,9 @@ Try a smaller model or assign fewer civilizations to it. A local model can help 
 
 ## Collecting logs for a bug report
 
-The dashboard's **Debug** page collects the logs that help us diagnose a problem:
+The portal's **Debug** page collects the logs that help us diagnose a problem:
 
-1. Open the dashboard and select **Debug**.
+1. Open the portal and select **Debug**.
 2. Turn on the **Civ 5 logging** switch, then restart Civ 5. The game reads this setting only when it starts.
 3. Reproduce the problem in the game.
 4. Click **Download all** to save a zip containing the latest Vox Deorum and Civ 5 log files plus a short setup summary.

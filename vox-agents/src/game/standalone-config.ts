@@ -105,7 +105,7 @@ export async function readSaveMods(file: string): Promise<string[]> {
 
 /** Detect game data without Vox Deorum's IPC channel or text before launching a server without IPC. */
 function checkDatabase(file: string, query: string, fix: string): void {
-  // No waiting for a lock: Civ V may be writing its cache, and this can run on the dashboard's thread.
+  // No waiting for a lock: Civ V may be writing its cache, and this can run on the portal's thread.
   const db = new Database(file, { readonly: true, timeout: 0 });
   try {
     if (!db.prepare(query).get()) throw new Error(`Missing Vox Deorum data in ${file}. ${fix}`);

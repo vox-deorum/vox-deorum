@@ -86,7 +86,7 @@ describe('web server', () => {
   });
 
   it('rejects API requests whose Host header is not loopback', async () => {
-    const response = await request(app).get('/api/health').set('Host', 'dashboard.test');
+    const response = await request(app).get('/api/health').set('Host', 'portal.test');
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual({ error: expect.any(String) });
@@ -100,7 +100,7 @@ describe('web server', () => {
     expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('should handle newspaper exports before the smaller dashboard JSON parser and reject oversized input', async () => {
+  it('should handle newspaper exports before the smaller portal JSON parser and reject oversized input', async () => {
     const cached = { key: 'a'.repeat(64), directory: 'private-cache-path', bundle: createNewspaperBundle() };
     vi.spyOn(NewspaperApplication.prototype, 'exportIssue').mockResolvedValue(cached);
     const response = await request(app).post('/api/newspaper/export').send({ article: 'a'.repeat(150 * 1024) });
@@ -109,7 +109,7 @@ describe('web server', () => {
     await request(app).post('/api/newspaper/export').send({ article: 'a'.repeat(2 * 1024 * 1024) }).expect(413);
   });
 
-  it('should guard newspaper assets and exports before parsing and keep missing assets out of the dashboard fallback', async () => {
+  it('should guard newspaper assets and exports before parsing and keep missing assets out of the portal fallback', async () => {
     await request(app).post('/api/newspaper/export').set('Host', 'attacker.test')
       .set('Content-Type', 'application/json').send('{invalid-json').expect(403);
     await request(app).get('/newspaper/export.html').set('Origin', 'https://attacker.test').expect(403);
@@ -159,7 +159,7 @@ describe('web server', () => {
     expect(response.body.error).toMatch(/chat id/i);
   });
 
-  it('serves dashboard JavaScript and CSS with their standard types and UTF-8 charset', async () => {
+  it('serves portal JavaScript and CSS with their standard types and UTF-8 charset', async () => {
     const distUi = path.resolve(import.meta.dirname, '../../../dist-ui');
     const createdDir = !fs.existsSync(distUi);
     const name = `vd-server-test-${process.pid}`;

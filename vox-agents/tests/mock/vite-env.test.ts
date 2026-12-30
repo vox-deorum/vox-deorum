@@ -6,14 +6,14 @@ import { expect, it, vi } from 'vitest';
 import bridge from '../../../bridge-service/vitest.config.js';
 import mcp from '../../../mcp-server/vitest.config.js';
 import newspaper from '../../newspaper/vite.config.js';
-import dashboard from '../../ui/vitest.config.js';
+import portal from '../../ui/vitest.config.js';
 import agents from '../../vitest.config.js';
 
 const marker = 'VITE_VD_TEST_ENV_MARKER';
 
 it.each([
   ['Vox Agents', agents],
-  ['dashboard', dashboard],
+  ['portal', portal],
   ['Bridge Service', bridge],
   ['MCP Server', mcp],
   ['newspaper test build', newspaper],

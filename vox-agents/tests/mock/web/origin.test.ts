@@ -1,8 +1,8 @@
-/** Tests for the loopback policy shared by the dashboard server and sensitive routes. */
+/** Tests for the loopback policy shared by the portal server and sensitive routes. */
 
 import { describe, expect, it } from 'vitest';
 import {
-  isAllowedDashboardRequest,
+  isAllowedPortalRequest,
   isAllowedLoopbackOrigin,
   isLoopbackHostname,
 } from '../../../src/web/loopback.js';
@@ -13,7 +13,7 @@ describe('loopback origin policy', () => {
     ['127.0.0.1', true],
     ['::1', true],
     ['[::1]', true],
-    ['dashboard.test', false],
+    ['portal.test', false],
   ])('should recognize %s as a loopback hostname only when appropriate', (hostname, expected) => {
     expect(isLoopbackHostname(hostname)).toBe(expected);
   });
@@ -31,11 +31,11 @@ describe('loopback origin policy', () => {
   });
 
   it('should require a loopback request hostname even when Origin is absent', () => {
-    expect(isAllowedDashboardRequest('127.0.0.1', undefined)).toBe(true);
-    expect(isAllowedDashboardRequest('dashboard.test', undefined)).toBe(false);
+    expect(isAllowedPortalRequest('127.0.0.1', undefined)).toBe(true);
+    expect(isAllowedPortalRequest('portal.test', undefined)).toBe(false);
   });
 
-  it('should allow a loopback dashboard origin on another port', () => {
-    expect(isAllowedDashboardRequest('127.0.0.1', 'http://localhost:5173')).toBe(true);
+  it('should allow a loopback portal origin on another port', () => {
+    expect(isAllowedPortalRequest('127.0.0.1', 'http://localhost:5173')).toBe(true);
   });
 });

@@ -34,7 +34,7 @@ const save = (filename: string, strategist = 'new', previousName?: string, extra
 /** Save the player's choices, which need no name of their own. */
 const saveChoices = (filename: string, strategist: string, extra: object = {}) => request(app).post('/api/session/save')
   .send({ filename, automatic: true, config: { name: filename, type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra } });
-/** The setups the dashboard lists, by name. */
+/** The setups the portal lists, by name. */
 const listed = async () => Object.fromEntries((await request(app).get('/api/session/configs')).body.configs
   .map((config: { name: string }) => [config.name, config]));
 /** The strategist of the setup with a name. */

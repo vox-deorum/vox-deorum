@@ -18,7 +18,7 @@ const mode = process.env.VD_LAUNCH_MODE;
 const host = '127.0.0.1';
 /** How long a player gets to answer Civ V's own quit or save question. */
 const closeWaitMs = 30_000;
-let dashboard: string;
+let portal: string;
 let version = 'unknown';
 const eventPipe = 'events_' + randomUUID();
 let failed: ((reason: string) => void) | undefined;
@@ -46,7 +46,7 @@ let launching: ServiceName | undefined;
 let startupFailure: ServiceName | 'Game connection' | undefined;
 let ownerUrl: string | undefined;
 
-/** This dashboard does not control the desktop game. Expected when opening a second dashboard. */
+/** This portal does not control the desktop game. Expected when opening a second portal. */
 export class DesktopControlledError extends Error {}
 
 /** Only the release, platform and fixed failure category go to GitHub. */
@@ -62,15 +62,15 @@ function failureDetails(): NonNullable<DebugLaunch['failure']> {
   return { reason, remedy, issue: 'https://github.com/CIVITAS-John/vox-deorum/issues/new?' + params };
 }
 
-/** Give terminal failures a route to the files even after the dashboard shuts down. */
-export function reportFailure(keepDashboard = false) {
+/** Give terminal failures a route to the files even after the portal shuts down. */
+export function reportFailure(keepPortal = false) {
   if (ownerUrl) return;
   const { reason, remedy, issue } = failureDetails();
   const source = exhausted ? (bridge.port ? 'mcp-server' : 'bridge-service')
     : startupFailure === 'Bridge' ? 'bridge-service' : startupFailure === 'MCP' ? 'mcp-server' : 'vox-agents';
-  const advice = exhausted && !keepDashboard ? 'Check the logs below before relaunching.' : remedy;
+  const advice = exhausted && !keepPortal ? 'Check the logs below before relaunching.' : remedy;
   logger.error(`${reason} ${advice}\nLogs: ${resolve(logsDir, '../..', source, 'logs')}` +
-    (keepDashboard ? `\nDiagnostics: ${dashboard}/debug > Download all` : '') +
+    (keepPortal ? `\nDiagnostics: ${portal}/debug > Download all` : '') +
     `\nReport on GitHub: ${issue}`);
 }
 
@@ -86,7 +86,7 @@ export function launchServices(boundDesktop: boolean) {
     return launching === name ? 'Starting' : 'On demand';
   };
   return {
-    dashboard, ownerUrl, bridge: state('Bridge', bridge.port), mcp: state('MCP', mcp.port), retry,
+    portal, ownerUrl, bridge: state('Bridge', bridge.port), mcp: state('MCP', mcp.port), retry,
     failure: exhausted || startupFailure ? failureDetails() : undefined,
     controlsDesktop: !!claim && (boundDesktop || bridge.connected),
     desktopPending: !!claim && (exhausted || repairing),
@@ -100,15 +100,15 @@ export async function ensureSchemas() {
   await ensureServices();
 }
 
-/** The dashboard can launch desktop games only on a desktop transport. */
+/** The portal can launch desktop games only on a desktop transport. */
 export async function ensureDesktop() {
-  if (mode === 'headless' || schemaOnly) throw new Error('Open a separate desktop dashboard for this game.');
+  if (mode === 'headless' || schemaOnly) throw new Error('Open a separate desktop portal for this game.');
   await ensureServices();
 }
 
 /** Hold an OS-owned claim for the lifetime of the desktop connection. */
 async function claimDesktop() {
-  const server = createServer(socket => socket.on('error', () => {}).end(dashboard));
+  const server = createServer(socket => socket.on('error', () => {}).end(portal));
   try {
     await new Promise<void>((accept, reject) => {
       server.once('error', reject);
@@ -122,9 +122,9 @@ async function claimDesktop() {
       socket.once('error', reject);
       socket.once('data', data => { socket.destroy(); accept(data.toString()); });
     });
-    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(owner)) throw new Error('Invalid desktop dashboard address.');
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(owner)) throw new Error('Invalid desktop portal address.');
     ownerUrl = owner;
-    const message = 'Another dashboard controls Civilization V. Use ' + owner;
+    const message = 'Another portal controls Civilization V. Use ' + owner;
     logger.info(message);
     throw new DesktopControlledError(message);
   }
@@ -157,14 +157,14 @@ export async function openGameState(): Promise<{ state: OpenGameState; pid?: num
   return { state: inGame ? 'inGame' : game.launched ? 'launched' : 'other', pid: game.pid };
 }
 
-/** Only the main dashboard waits for a game. Other publishers connect immediately. */
+/** Only the main portal waits for a game. Other publishers connect immediately. */
 export async function publisherAwake() {
   if (!mode || mode === 'strategist' || starting) return true;
   if (mode !== 'webui' && mode !== 'start') return false;
   const pipes = await readdir('\\\\.\\pipe\\');
   const present = hasGamePipe(pipes);
   // A failed start needs a fresh game signal or an explicit action. A contender
-  // can take over as soon as the first dashboard releases its claim.
+  // can take over as soon as the first portal releases its claim.
   if (!present) failedOnPipe = false;
   if (!pipes.includes(claimName)) ownerUrl = undefined;
   return present && !ownerUrl && !failedOnPipe;
@@ -396,7 +396,7 @@ async function launch(bridgeOnly = false) {
 /** Return only endpoints initialized by this owner, including after a replacement. */
 export function launchEndpoints() {
   return {
-    dashboard, eventPipe,
+    portal, eventPipe,
     bridge: bridge.port && 'http://' + host + ':' + bridge.port,
     mcp: mcp.port && 'http://' + host + ':' + mcp.port + '/mcp',
     gamepipe: process.env.gamepipe_ID,
@@ -420,17 +420,17 @@ export async function ensureServices() {
   return 'http://' + host + ':' + mcp.port + '/mcp';
 }
 
-/** Publish the bound dashboard before a command or publisher can claim desktop control. */
-export function dashboardBound(url: string, onFailure: (reason: string) => void, release?: string) {
+/** Publish the bound portal before a command or publisher can claim desktop control. */
+export function portalBound(url: string, onFailure: (reason: string) => void, release?: string) {
   failed = onFailure;
-  dashboard = url;
+  portal = url;
   version = release?.match(/^\d+\.\d+\.\d+\b/)?.[0] ?? 'unknown';
   if (mode === 'webui' || mode === 'start') logger.info('Bridge and MCP will start when needed.');
 }
 
 /** Capture K's target before the session forgets its binding. Keep the claim through termination. */
 export async function desktopCloser(bound: number | null, run?: CommandRunner) {
-  if (!claim) throw new DesktopControlledError('This dashboard does not control Civilization V. Close the game yourself.');
+  if (!claim) throw new DesktopControlledError('This portal does not control Civilization V. Close the game yourself.');
   return desktopTarget(bound, bridge.connected, run);
 }
 
@@ -438,7 +438,7 @@ export async function desktopCloser(bound: number | null, run?: CommandRunner) {
  * Ask the Civ V the player agreed to close, `agreed`, to do so, never forcing it. Returns whether no
  * Civ V is open afterwards. Starting services takes a while, so `cancelled` is asked right before.
  * Call it only without an active session, which would relaunch the closed game.
- * Throws DesktopControlledError, closing nothing, when this dashboard does not control the desktop.
+ * Throws DesktopControlledError, closing nothing, when this portal does not control the desktop.
  */
 export async function closeOpenGame(agreed: number, cancelled: () => boolean, run?: CommandRunner): Promise<boolean> {
   await ensureDesktop();

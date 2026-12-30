@@ -68,7 +68,7 @@ if !errorlevel! equ 0 (
         popd
 
         if exist "!PROJECT_ROOT!\vox-agents\ui\package.json" (
-            echo   Installing WebUI dependencies...
+            echo   Installing portal dependencies...
             pushd "!PROJECT_ROOT!\vox-agents\ui"
             call npm install
             if errorlevel 1 exit /b 1

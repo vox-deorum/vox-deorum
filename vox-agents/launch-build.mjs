@@ -36,7 +36,7 @@ function verify(base, entry, remedy) {
     verifyFile(path, remedy);
     if (!file.endsWith('.html')) continue;
 
-    // Vite emits /assets/ for the dashboard and ./assets/ for the reader and exporter.
+    // Vite emits /assets/ for the portal and ./assets/ for the reader and exporter.
     const html = readFileSync(path, 'utf8');
     const assets = /<(?:script|link)\b[^>]*?\s(?:src|href)=["'](?:\.?\/)?(assets\/[^"'?#]+)/gi;
     for (const [, asset] of html.matchAll(assets)) {

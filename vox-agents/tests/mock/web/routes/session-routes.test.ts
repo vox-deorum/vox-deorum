@@ -1,4 +1,4 @@
-/** Supertest coverage for the dashboard session router. */
+/** Supertest coverage for the portal session router. */
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import request from 'supertest';
 import express from 'express';
@@ -306,9 +306,9 @@ describe('session routes', () => {
         expect(await start('start', 'close')).toMatchObject({ status: 400, played: 0 });
       });
 
-      it('names the dashboard that controls the game, whether it has to close or not', async () => {
+      it('names the portal that controls the game, whether it has to close or not', async () => {
         vi.stubEnv('VD_LAUNCH_MODE', 'webui');
-        const owner = 'Another dashboard controls Civilization V. Use http://127.0.0.1:5555';
+        const owner = 'Another portal controls Civilization V. Use http://127.0.0.1:5555';
         services.openGameState.mockResolvedValue(civ('inGame'));
         services.closeOpenGame.mockRejectedValue(new DesktopControlledError(owner));
         services.ensureDesktop.mockRejectedValue(new DesktopControlledError(owner));

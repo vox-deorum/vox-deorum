@@ -13,7 +13,7 @@ This page covers sessions, how a session launches the game, the global registrie
 
 ## Sessions
 
-`VoxSession` (`src/agents/runtime/vox-session.ts`) is the base class. The dashboard reports these states, defined by `SessionState` in `src/types/api.ts`:
+`VoxSession` (`src/agents/runtime/vox-session.ts`) is the base class. The portal reports these states, defined by `SessionState` in `src/types/api.ts`:
 
 | State      | Meaning                                          |
 | ---------- | ------------------------------------------------ |
