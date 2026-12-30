@@ -282,7 +282,7 @@
         "genre": "analysis",
         "headline": "New Commercial Ties Reach {{terms.civilization}}",
         "body": [
-          "As of {{turn}}, {{routes|a foreign trade route|foreign trade routes}} now connect our markets to distant shores. While our domestic production is strong, the introduction of foreign luxuries and raw materials will stimulate a new wave of urban growth. By welcoming these merchants with courtesy, we do more than grow our treasury; we build a diplomatic bridge that makes future conflict unthinkable."
+          "As of {{turn}}, {{routes|foreign trade route now connects|foreign trade routes now connect}} our markets to distant shores. While our domestic production is strong, the introduction of foreign luxuries and raw materials will stimulate a new wave of urban growth. By welcoming these merchants with courtesy, we do more than grow our treasury; we build a diplomatic bridge that makes future conflict unthinkable."
         ],
         "subheadline": "Foreign trade routes established as of {{turn}}",
         "settled": true
@@ -316,7 +316,7 @@
         "genre": "editorial",
         "headline": "MAKE THEM BEG FOR OUR GOODS!",
         "body": [
-          "Look! The world finally recognizes {{terms.civilizationAdjective}} superiority! Now that {{routes|a merchant|merchants}} have arrived, we hold the leash of their economy. Why settle for fair trade when we can make them dependent on us? {{terms.civic.leaderAddress}}, dictate the terms and bend these strangers to our will!"
+          "Look! The world finally recognizes {{terms.civilizationAdjective}} superiority! Now that {{routes|merchant has|merchants have}} arrived, we hold the leash of their economy. Why settle for fair trade when we can make them dependent on us? {{terms.civic.leaderAddress}}, dictate the terms and bend these strangers to our will!"
         ],
         "settled": true
       }
@@ -410,7 +410,7 @@
         "headline": "Idle trade routes signal economic stagnation",
         "subheadline": "{{idleTurns}} of wasted commercial potential",
         "body": [
-          "Our logistics network has the capacity to run {{idleRoutes}} more trade routes, yet this potential has been ignored for {{idleTurns}}. Every day of this vacancy represents lost gold and missed opportunities for expansion. The {{terms.civic.government}} is effectively paying for an infrastructure it is too timid to actually utilize."
+          "Our logistics network has the capacity to run {{idleRoutes|more trade route|more trade routes}}, yet this potential has been ignored for {{idleTurns}}. Every idle day costs us gold and a chance to expand. The {{terms.civic.government}} is paying to keep up a network it is too timid to use."
         ],
         "settled": true
       },
@@ -530,7 +530,7 @@
         "genre": "obituary",
         "headline": "The Departure of {{resource}} from our Stores",
         "body": [
-          "The supply of {{resource}} has finally been exhausted, bringing to a close a most elegant chapter in our national history. At its zenith, this rare treasure provided a luster to the salons of {{terms.civilization}} that was the envy of the known world, marking the distinct refinement of the upper classes. While the stores are now empty, the memory of such splendor shall remain a standard of taste for generations to come."
+          "The supply of {{resource}} has finally been exhausted, bringing to a close a most elegant chapter in our national history. At its zenith, this rare treasure gave the salons of {{terms.civilization}} a luster that was the envy of the known world. It was the very mark of refinement among the upper classes. While the stores are now empty, the memory of such splendor shall remain a standard of taste for generations to come."
         ],
         "settled": true
       },
@@ -727,7 +727,7 @@
           "Current Research Rate: {{output}}",
           "Previous Research Rate: {{previousOutput}}",
           "Established Milestone: {{milestone}}",
-          "This measured ascent in our intellectual output provides an empirical confirmation that our investment in the academy yields a most satisfactory and quantifiable return."
+          "This measured ascent confirms that our investment in the academy yields a most satisfactory and quantifiable return."
         ],
         "settled": true
       },
@@ -739,7 +739,7 @@
         "headline": "The {{milestone}} Point",
         "subheadline": "Research output rises to {{output}} per turn",
         "body": [
-          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. Crossing the {{milestone}} threshold is not merely a symbolic victory, but a sign that our intellectual infrastructure is now scaling exponentially. The evidence suggests that we are now producing knowledge at a rate that will fundamentally shorten the development cycle for all future inventions."
+          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. Crossing the {{milestone}} threshold is not merely a symbolic victory, but a sign that each discovery now speeds the next. The evidence suggests that all our future inventions will take less time to develop."
         ],
         "settled": true
       },
@@ -1062,7 +1062,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} Treasury Hits {{gold}}",
         "body": [
-          "The {{terms.civic.government}} confirms a recent increase of {{gain}} gold in state reserves. This growth is consistent with current fiscal projections and ensures the liquidity required for imminent technical investments. Data indicates a healthy upward trend in national solvency."
+          "The {{terms.civic.government}} confirms a recent increase of {{gain}} gold in state reserves. This growth matches current projections and covers the technical investments we have planned next. Data shows our finances are healthy and improving."
         ],
         "settled": true
       },

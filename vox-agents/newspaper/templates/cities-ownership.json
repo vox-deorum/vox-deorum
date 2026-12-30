@@ -674,7 +674,7 @@
         "genre": "analysis",
         "headline": "Consolidation at the Border",
         "body": [
-          "{{owner}} has officially integrated {{city}} into its central administration. The transition from a self-government to a direct province streamlines the {{owner.civic.government}}'s command, but also signals a more aggressive stance toward territorial control. With {{city}} no longer operating as a separate entity, the diplomatic gray zone in the region has vanished. We must evaluate how this change in {{owner}}'s ranks affects the regional balance of power."
+          "{{owner}} has officially integrated {{city}} into its central administration. Now that the city is a direct province, the {{owner.civic.government}} can command it more easily, but the move also signals a more aggressive appetite for territory. With {{city}} no longer half independent, the diplomatic gray zone in the region has vanished. We must evaluate how this change in {{owner}}'s ranks affects the regional balance of power."
         ],
         "subheadline": "The {{owner.civic.government}} absorbs {{city}}",
         "settled": true
@@ -787,7 +787,7 @@
         "headline": "The Cost of Direct Administration",
         "byline": "A Merchant of the Guild",
         "body": [
-          "Sir, we are informed that {{city}} has been fully absorbed into the direct embrace of {{owner}}. One must wonder if the expenses of this new bureaucracy shall be settled by the annexed town, or if the {{terms.civic.people}} of our own parish shall find their purses lightened to pay for this administrative triumph."
+          "Sir, we are informed that {{city}} has been fully absorbed into the direct embrace of {{owner}}. Who shall pay for all these new clerks? If the annexed town does not, I fear the {{terms.civic.people}} of our own parish shall find their purses lightened for this administrative triumph."
         ],
         "settled": true
       },

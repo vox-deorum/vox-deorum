@@ -684,7 +684,7 @@
         "genre": "report",
         "headline": "{{terms.civic.government}} Adopts the Path of {{ideology}}",
         "body": [
-          "The {{terms.civic.government}} has formally embraced the tenets of {{ideology}}, a transition which, though touted as a necessity of the era, risks severing the delicate threads of our ancestral customs. While the {{terms.civic.leaderTitle}} speaks of a bright horizon, many among the {{terms.civic.people}} fear the loss of the steady virtues that have long sustained us."
+          "The {{terms.civic.government}} has formally embraced the tenets of {{ideology}}. Though touted as a necessity of the era, this change risks severing the delicate threads of our ancestral customs. While the {{terms.civic.leaderTitle}} speaks of a bright horizon, many among the {{terms.civic.people}} fear the loss of the steady virtues that have long sustained us."
         ],
         "settled": true
       },
@@ -998,7 +998,7 @@
         "genre": "analysis",
         "headline": "{{terms.civilization}} implements {{policy}}",
         "body": [
-          "The {{terms.civic.government}} adopted {{policy}} on {{observedTurn}} to streamline national operations. Early data indicates that the shift will increase systemic efficiency by optimizing the allocation of {{terms.civic.people}}. The risk remains in the transition period, where old habits may clash with new mandates. If successful, the resulting productivity surge will be measurable within a few quarters."
+          "The {{terms.civic.government}} adopted {{policy}} on {{observedTurn}} to streamline national operations. Early data indicates that the shift will raise efficiency by putting {{terms.civic.people}} where they are most needed. The risk remains in the transition period, where old habits may clash with new mandates. If successful, the resulting productivity surge will be measurable within a few quarters."
         ],
         "settled": true
       },
@@ -1526,7 +1526,7 @@
         "genre": "analysis",
         "headline": "{{civilization}} Shifts Strategic Focus",
         "body": [
-          "{{civilization}} has officially adopted the {{branch}} policy branch, signaling a fundamental change in its national priorities. This pivot suggests a long-term commitment to a specific form of statecraft that may put them in direct conflict with us. We must analyze the implications of this shift before it manifests as a military threat."
+          "{{civilization}} has officially adopted the {{branch}} policy branch, signaling a fundamental change in its national priorities. This pivot suggests they have settled on a long-term path, one that may put them in direct conflict with us. We must work out what this shift means before it becomes a military threat."
         ],
         "subheadline": "New {{branch}} policy opened on {{observedTurn}}",
         "settled": true
@@ -1942,7 +1942,7 @@
         "genre": "analysis",
         "headline": "{{civilization}} clears path for Space Race",
         "body": [
-          "We start our science report with news from {{civilization}}, where the Apollo Program was completed on {{observedTurn}}, a triumph for {{player.civic.leaderTitle}} {{player.leader}}. Our science correspondent says the next race will be held in the factories, as the rest of the world must now decide if they can accelerate their own programs to keep pace."
+          "We start our science report with news from {{civilization}}, where the Apollo Program was completed on {{observedTurn}}, a triumph for {{player.civic.leaderTitle}} {{player.leader}}. Our science correspondent says the next race will be held in the factories. The rest of the world must now decide if they can speed up their own programs to keep pace."
         ],
         "settled": true
       }
@@ -2719,7 +2719,7 @@
         "when": "margin > 0",
         "headline": "The World Congress and the Rise of {{civilization}}",
         "body": [
-          "On {{observedTurn}}, it was recorded that {{civilization}} attained {{delegates}} delegates, well beyond the {{votesNeeded}} necessary for a diplomatic triumph. This surplus of {{margin|delegate|delegates}} implies that {{civilization}} has established a redundancy in its alliances, rendering them immune to the loss of a single minor partner. The international community must now decide if it is possible to counterbalance such an imbalance of power."
+          "On {{observedTurn}}, it was recorded that {{civilization}} attained {{delegates}} delegates, well beyond the {{votesNeeded}} necessary for a diplomatic triumph. With {{margin|delegate|delegates}} to spare, {{civilization}} may lose a minor ally and still prevail. The other nations must now decide if such an imbalance of power can yet be righted."
         ],
         "weight": {
           "base": 3

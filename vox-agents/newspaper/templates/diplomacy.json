@@ -87,7 +87,7 @@
         "genre": "analysis",
         "headline": "{{ally}} and {{terms.civilization}} Sever Ties",
         "body": [
-          "On {{turn}}, the formal military agreement with {{ally}} expired. This dissolution suggests a cooling of relations or a shift in {{ally}}'s strategic priorities. Without the guarantee of mutual support, the risk profile of our rest of the region has increased, and our army must now prepare for a more isolated defense."
+          "On {{turn}}, the formal military agreement with {{ally}} expired. This dissolution suggests a cooling of relations or a shift in {{ally}}'s strategic priorities. Without the guarantee of mutual support, the region has become more dangerous for us, and our army must now prepare to stand alone."
         ],
         "subheadline": "The end of a shared defense",
         "settled": true
@@ -360,7 +360,7 @@
         "genre": "analysis",
         "headline": "{{first}} and {{second}} dissolve defense pact",
         "body": [
-          "The mutual defense agreement between {{first}} and {{second}} has come to an end, leaving both nations to face regional threats alone. Analysts suggest that diverging strategic interests made the pact untenable. This separation creates a power vacuum that other regional actors may soon seek to exploit, increasing the likelihood of conflict in the borderlands."
+          "The mutual defense agreement between {{first}} and {{second}} has come to an end, leaving both nations to face regional threats alone. Analysts suggest that the two nations' interests had drifted too far apart for the pact to last. Other powers in the region may soon try to exploit the opening, making conflict in the borderlands more likely."
         ],
         "settled": true
       },
@@ -484,7 +484,7 @@
         "genre": "notice",
         "headline": "{{first}} and {{second}} Pledged to Mutual Harmony",
         "body": [
-          "We are informed that a spirit of cooperation now guides the relations between {{first}} and {{second}}, ensuring that any future disagreements may be resolved through the grace of diplomacy rather than the hardship of conflict."
+          "We are informed that a spirit of cooperation now guides the relations between {{first}} and {{second}}. Any future disagreements may thus be resolved through the grace of diplomacy rather than the hardship of conflict."
         ],
         "settled": true
       },
@@ -687,7 +687,7 @@
         "genre": "analysis",
         "headline": "{{vassal}} asserts full independence from {{formerMaster}}",
         "body": [
-          "{{vassal}} has formally ended its status as a vassal of {{formerMaster}}, regaining total control over its legislative and military decisions. The international community is now observing whether {{vassal}} can maintain its internal stability without the structural support of a sovereign protector."
+          "{{vassal}} has formally ended its status as a vassal of {{formerMaster}}, regaining full control over its laws and its armies. The world is now watching to see whether {{vassal}} can keep order at home without a protector behind it."
         ],
         "settled": true
       },
@@ -757,7 +757,7 @@
         "genre": "analysis",
         "headline": "{{vassal}} replaces {{formerMaster}} with {{newMaster}} as master",
         "body": [
-          "In a stunning diplomatic pivot, {{vassal}} has abandoned its submission to {{formerMaster}} in favor of {{newMaster}}. While the administrative details of the transfer remain vague, the geopolitical impact is immediate. {{newMaster}} now gains a strategic foothold in a region where {{formerMaster}} once held sway, altering the balance of power significantly."
+          "In a stunning diplomatic pivot, {{vassal}} has abandoned its submission to {{formerMaster}} in favor of {{newMaster}}. The details of the transfer remain vague, but the balance of power has already shifted. {{newMaster}} now has a foothold in a region where {{formerMaster}} once held sway."
         ],
         "settled": true
       },
@@ -1094,7 +1094,7 @@
         "genre": "analysis",
         "headline": "Strategic Vacuum in {{vassal}}",
         "body": [
-          "{{terms.civilization}} has lost its grip on {{vassal}}, ending a period of direct influence over the region. While the formal agreement has dissolved, the sudden departure of our administrative oversight creates a dangerous power void. If we do not move to secure new alliances, {{vassal}} will inevitably fall into the orbit of a more aggressive neighbor."
+          "{{terms.civilization}} has lost its grip on {{vassal}}, ending a period of direct influence over the region. The formal agreement has dissolved, and the sudden departure of our officials leaves a dangerous void. If we do not move to secure new alliances, {{vassal}} will inevitably fall into the orbit of a more aggressive neighbor."
         ],
         "subheadline": "Loss of suzerainty leaves border exposed",
         "settled": true

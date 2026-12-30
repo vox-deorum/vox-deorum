@@ -98,7 +98,7 @@
         "headline": "Measuring a Static Lead",
         "subheadline": "{{team}} and {{terms.civilization}} maintain technological distance",
         "body": [
-          "Despite {{team}} mastering {{tech}}, our completion of {{ourTech}} ensures that the lead of {{theirLead|technology|technologies}} remains unchanged. This stability is deceptive; while the count is the same, the practical application of {{ourTech}} may provide a hidden advantage. We must now quantify the actual industrial utility of our respective discoveries."
+          "{{team}} mastered {{tech}}, but we completed {{ourTech}}, so their lead of {{theirLead|technology|technologies}} remains unchanged. This stability is deceptive: the count is the same, but {{ourTech}} may give us a hidden advantage once it is put to use. We must now measure how much each discovery is really worth to industry."
         ],
         "weight": {
           "base": 2
@@ -141,7 +141,7 @@
         "when": "theirLead === 0 && ourTech !== null",
         "headline": "The Equivalence of Learning",
         "body": [
-          "In {{turn}}, {{team}} mastered {{tech}}, while {{terms.civilization}} had previously mastered {{ourTech}}. This event brings the two nations to an equal count of known technologies. While the breadth of knowledge is now symmetric, the practical application of these discoveries may yet create a disparity in the strength or wealth of the respective civilizations."
+          "In {{turn}}, {{team}} mastered {{tech}}, while {{terms.civilization}} had previously mastered {{ourTech}}. This event brings the two nations to an equal count of known technologies. Though the two now stand equal in learning, the uses they make of these discoveries may yet render one stronger or wealthier than the other."
         ],
         "settled": true
       },
@@ -168,7 +168,7 @@
         "when": "ourResearchTurns !== null",
         "headline": "Traveler describes {{tech}} in {{team}}",
         "body": [
-          "A visiting scholar describes the application of {{tech}} within {{team}}, noting a measurable increase in their productivity. We have not yet verified the methodology, but our engineers estimate we are {{ourResearchTurns}} from achieving a comparable result. The objective is now to accelerate our progress to match their output."
+          "A visiting scholar describes {{tech}} at work in {{team}} and notes a measurable increase in their productivity. We have not yet verified the scholar's methods, but our engineers estimate we are {{ourResearchTurns}} from a comparable result. The task now is to speed up our own research and match their output."
         ],
         "weight": {
           "base": 3
@@ -284,7 +284,7 @@
         "headline": "Closing the Technological Gap",
         "subheadline": "{{team}} masters {{tech}}",
         "body": [
-          "While we still hold the lead, the empirical evidence suggests that {{team}} is prioritizing the exact same development path as {{terms.civilization}}, nullifying our first-mover advantage. We must now determine if this is a result of targeted espionage or a genuine increase in their academic capacity before they reach parity."
+          "We still hold the lead, but the evidence suggests that {{team}} is following the very same path of discovery as {{terms.civilization}}, and our head start is shrinking. Are their spies at work, or have their scholars simply improved? We must find out before they catch up."
         ],
         "weight": { "base": 3 },
         "settled": true
@@ -435,7 +435,7 @@
         "when": "theirLead === 0 && previousLead === 0",
         "headline": "An Evaluation of Foreign Mastery of {{tech}}",
         "body": [
-          "It was recorded on {{observedTurn}} that {{team}} gained knowledge of {{tech}}. While this discovery was not new to {{terms.civilization}}, the resulting tally of technologies shows no lead for either party. This parity implies that our current pace of invention is no longer sufficient to maintain a distinct intellectual superiority over the scholars of {{team}}."
+          "It was recorded on {{observedTurn}} that {{team}} gained knowledge of {{tech}}. While this discovery was not new to {{terms.civilization}}, the resulting tally of technologies shows no lead for either party. This parity implies that our current pace of invention is no longer enough to set us above the scholars of {{team}}."
         ],
         "weight": {
           "base": 2
@@ -626,7 +626,7 @@
         "genre": "analysis",
         "headline": "Economic Regression Following the Loss of {{tech}}",
         "body": [
-          "{{terms.civilization}} ceased to possess the mastery of {{tech}} on {{observedTurn}}. This regression removes the primary cost-saving measure previously used in our civic projects. Our engineers report that the alternative, more primitive methods will double the time required for completion. The state must now account for this delay in the upcoming budget projections."
+          "{{terms.civilization}} ceased to possess the mastery of {{tech}} on {{observedTurn}}. This regression strips our civic projects of their chief means of saving money. Our engineers report that the older, more primitive methods will take twice as long. The state must now account for this delay in the upcoming budget projections."
         ],
         "settled": true
       },

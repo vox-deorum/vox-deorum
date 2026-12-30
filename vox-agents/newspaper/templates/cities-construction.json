@@ -403,7 +403,7 @@
         "headline": "The Price of Speed in {{city}}",
         "subheadline": "{{building}} purchased with {{currency}}",
         "body": [
-          "A {{building}} now stands in {{city}}, purchased outright with {{currency}} rather than built by hand. This rapid deployment suggests an urgent need for the building's capabilities that the {{terms.civic.government}} could not ignore. However, the use of {{currency}} as a shortcut bypasses the traditional labor market, leaving local guilds to wonder if efficiency has come at the cost of employment."
+          "A {{building}} now stands in {{city}}, purchased outright with {{currency}} rather than built by hand. The haste suggests an urgent need that the {{terms.civic.government}} could not ignore. However, using {{currency}} as a shortcut passes over the local workers, and their guilds wonder if the speed has cost them jobs."
         ],
         "settled": true
       },

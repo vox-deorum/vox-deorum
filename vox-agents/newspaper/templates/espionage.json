@@ -101,7 +101,7 @@
         "when": "influence !== null",
         "headline": "Analysis of the {{cityState}} Political Pivot",
         "body": [
-          "On {{observedTurn}}, the political alignment of {{cityState}} shifted by {{influence}} in favor of {{terms.civilization}}. This result follows a calculated application of pressure by our agents. The complication arises from the city-state's history of volatile voting patterns. The {{terms.civic.government}} must now determine if this influence is sustainable or a temporary spike."
+          "On {{observedTurn}}, the political alignment of {{cityState}} shifted by {{influence}} in favor of {{terms.civilization}}. This result follows a calculated application of pressure by our agents. But the city-state's voters have a history of changing their minds. The {{terms.civic.government}} must now determine if this influence will last or is only a temporary spike."
         ],
         "settled": true
       },
@@ -362,7 +362,7 @@
         "headline": "Strategic Interdependence",
         "subheadline": "{{from}} and {{to}} finalize trade on {{observedTurn}}",
         "body": [
-          "The treaty between {{from}} and {{to}} involving {{fromGives}} and {{toGives}} creates a fragile equilibrium of mutual reliance. While this secures their immediate production needs, it ties the fate of {{from}}'s industry to the stability of {{to}}'s borders. Such a tight bond creates a strategic vacuum that {{terms.civilization}} could fill by offering alternative shipments of similar value."
+          "The treaty between {{from}} and {{to}}, trading {{fromGives}} for {{toGives}}, leaves each side relying on the other in a fragile balance. While this secures their immediate production needs, it ties the fate of {{from}}'s industry to the stability of {{to}}'s borders. That gives {{terms.civilization}} an opening to offer shipments of similar value."
         ],
         "settled": true
       },
@@ -427,7 +427,7 @@
         "genre": "report",
         "headline": "Our envoy arrives in {{capital}}",
         "body": [
-          "Good evening. Our top story: a {{terms.civilizationAdjective}} diplomat has arrived in {{capital}}. At the press conference this morning, the envoy announced her goal as to ensure our overseas interests. It is time for {{civilization}} to see we are watching their every move."
+          "Good evening. Our top story: a {{terms.civilizationAdjective}} diplomat has arrived in {{capital}}. At the press conference this morning, the envoy said her goal is to protect our overseas interests. It is time for {{civilization}} to see we are watching their every move."
         ],
         "settled": true
       },
@@ -699,7 +699,7 @@
         "when": "possibleTechnology !== null",
         "headline": "{{terms.civilization}} Seeks New Path to {{possibleTechnology}}",
         "body": [
-          "We are informed that a most unfortunate incident has transpired in {{city}}, where an agent of the {{terms.civic.government}} was detected by the authorities of {{target}}. Let this exposure serve as a catalyst for a more vigorous program of study, ensuring that the glory of this discovery eventually belongs to {{terms.civilization}} alone."
+          "We are informed that a most unfortunate incident has transpired in {{city}}, where an agent of the {{terms.civic.government}} was detected by the authorities of {{target}}. Let this exposure spur our own scholars to more vigorous study, so that the glory of the discovery we sought may yet belong to {{terms.civilization}} alone."
         ],
         "settled": true
       },
@@ -880,7 +880,7 @@
         "when": "turnsLeft === null",
         "headline": "{{civilization}} prioritizes {{production}} in {{city}}",
         "body": [
-          "A secure dispatch reveals that {{civilization}} is currently producing {{production}} within the walls of {{city}}. While the exact completion date remains unverified, the shift suggests a specific strategic focus for the region. Analysts are now monitoring the city's output to determine how this development alters the regional balance of power."
+          "A secure dispatch reveals that {{civilization}} is currently producing {{production}} within the walls of {{city}}. The completion date is still unknown, but the choice hints at what {{civilization}} is planning for the region. Analysts are now watching the city's output to see how it will alter the regional balance of power."
         ],
         "settled": true
       },

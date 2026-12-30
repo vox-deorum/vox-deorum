@@ -601,7 +601,7 @@
         "genre": "analysis",
         "headline": "Strategic Survey of {{feature}}",
         "body": [
-          "Our scouts reached {{feature}} on {{observedTurn}}, marking the first official record of the site. The wonder's position creates a significant geographical anchor that dictates the flow of regional movement and trade. However, the harsh environment makes permanent habitation difficult for our research teams. This site must be secured as a navigational pivot to control the interior of the continent."
+          "Our scouts reached {{feature}} on {{observedTurn}}, marking the first official record of the site. The wonder anchors the whole region, and travelers and traders must plot their routes around it. However, the harsh environment makes permanent habitation difficult for our research teams. We must secure this site if we mean to control the interior of the continent."
         ],
         "settled": true
       },

@@ -135,7 +135,7 @@
         "genre": "analysis",
         "headline": "{{religion}} takes root in {{city}}",
         "body": [
-          "{{religion}} has officially become the majority faith in {{city}}, marking a significant cultural shift for the people of {{cityState}}. While some traditionalists fret over the change, the city's marketplaces are humming with a new energy as believers and skeptics debate the tenets of our faith openly. This spiritual expansion suggests that {{cityState}} is becoming a crossroads of belief, a development that should strengthen its cosmopolitan character and trade ties."
+          "{{religion}} has officially become the majority faith in {{city}}, marking a significant cultural shift for the people of {{cityState}}. While some traditionalists fret over the change, the city's marketplaces are humming with a new energy as believers and skeptics debate the tenets of our faith openly. {{cityState}} is becoming a crossroads of belief, which should make it more cosmopolitan and strengthen its trade ties."
         ],
         "subheadline": "New spiritual landscape in {{cityState}}",
         "settled": true
@@ -1257,7 +1257,7 @@
         "when": "!ours",
         "headline": "{{civilization}} establishes pantheon in {{city}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} founded its pantheon, {{belief}}, in {{city}}. Records indicate that the local administration has already begun organizing the necessary shrines and allocating the funds for their upkeep. It remains to be seen how this specific spiritual framework will affect the growth rate of their urban centers."
+          "On {{observedTurn}}, {{civilization}} founded its pantheon, {{belief}}, in {{city}}. Records indicate that the local administration has already begun organizing the necessary shrines and allocating the funds for their upkeep. It remains to be seen how this belief will affect the growth of their cities."
         ],
         "settled": true
       },

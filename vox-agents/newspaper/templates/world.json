@@ -338,7 +338,7 @@
         "genre": "analysis",
         "headline": "{{nextEra}} standards now universal among powers",
         "body": [
-          "The entry of {{lastCivilizations}} into the {{nextEra}} Era removes the last remaining holdouts of {{era}} Era methodology. Engineers can now assume a global minimum of technical literacy when drafting international treaties or trade agreements. However, the speed of this final migration varies wildly between nations. The {{terms.civic.government}} must now calculate how to compete in a world where the most basic industrial advantages are now universal."
+          "With the entry of {{lastCivilizations}} into the {{nextEra}} Era, no known power still works by the methods of the {{era}} Era. Engineers who help draft treaties or trade agreements can now assume that every nation knows the basics. However, the speed of this final migration varies wildly between nations. The {{terms.civic.government}} must now calculate how to compete in a world where everyone has the most basic industrial advantages."
         ],
         "settled": true
       },

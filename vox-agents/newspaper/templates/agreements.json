@@ -144,7 +144,7 @@
         "id": "embassy-agreement-receive-report",
         "headline": "{{terms.civilization}} establishes diplomatic presence in {{partner}}",
         "body": [
-          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} {{terms.civic.leaderTitle}} are appointing emissaries to lead the new mission and represent our interests abroad."
+          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} The {{terms.civic.leaderTitle}} is appointing emissaries to lead the new mission and represent our interests abroad."
         ],
         "settled": true
       },
@@ -273,7 +273,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} secures research access to {{partner}}",
         "body": [
-          "Hello, and thank you for joining us. Tonight, {{terms.civilization}} and {{partner}} have signed a research agreement. {{dealTerms}} By leveraging {{partner}}'s documented findings, our scholars can now bypass several trial-and-error phases in our current projects. Stay with us for the full report."
+          "Hello, and thank you for joining us. Tonight, {{terms.civilization}} and {{partner}} have signed a research agreement. {{dealTerms}} With {{partner}}'s findings in hand, our scholars can now skip several rounds of trial and error in their current projects. Stay with us for the full report."
         ],
         "settled": true
       }
@@ -664,7 +664,7 @@
         "when": "angle === 'gave'",
         "headline": "{{terms.civilization}} optimizes diplomatic ties with {{partner}}",
         "body": [
-          "{{terms.civilization}} gave a world map to {{partner}} on {{observedTurn}}. {{extraTerms}} Using map data to purchase a new alliance is a textbook example of resource efficiency. The {{terms.civic.government}} must now leverage this goodwill to secure a more favorable trade agreement."
+          "{{terms.civilization}} gave a world map to {{partner}} on {{observedTurn}}. {{extraTerms}} Buying a new friend with a map is a textbook example of efficiency. The {{terms.civic.government}} must now use this goodwill to secure a better trade agreement."
         ],
         "settled": true
       },
@@ -1176,7 +1176,7 @@
         "id": "defensive-pact-renewal-report",
         "headline": "{{terms.civilization}} and {{partner}} renew defensive pact",
         "body": [
-          "{{terms.civilization}} and {{partner}} have extended their defensive agreement. {{terms.civic.government}} confirmed the renewal on {{turn}}. This ensures that both nations will continue to provide mutual aid in the event of an attack. {{extraTerms}}"
+          "{{terms.civilization}} and {{partner}} have extended their defensive agreement. The {{terms.civic.government}} confirmed the renewal on {{turn}}. This ensures that both nations will continue to provide mutual aid in the event of an attack. {{extraTerms}}"
         ],
         "settled": true
       },
@@ -1557,7 +1557,7 @@
           "Sovereign: {{partner}}",
           "Agreement Date: {{observedTurn}}",
           "Stipulations: {{dealTerms}}",
-          "This union transforms our geopolitical standing, turning a tenuous peace into a dominant partnership."
+          "This union raises our standing in the world and turns a shaky peace into a dominant partnership."
         ],
         "settled": true
       },
@@ -2053,7 +2053,7 @@
         "id": "friendship-deal-report",
         "headline": "{{terms.civilization}} enters friendship pact with {{partner}}",
         "body": [
-          "A deal has been struck between {{terms.civilization}} and {{partner}} to establish friendship. {{extraTerms}}. Envoys from both capitals are coordinating the official signing."
+          "A deal has been struck between {{terms.civilization}} and {{partner}} to establish friendship. {{extraTerms}} Envoys from both capitals are coordinating the official signing."
         ],
         "settled": true
       },
@@ -2062,7 +2062,7 @@
         "when": "angle === 'even'",
         "headline": "{{terms.civilization}} and {{partner}} sign balanced friendship pact",
         "body": [
-          "{{terms.civilization}} and {{partner}} have established a friendship based on equal terms. {{extraTerms}}. Both nations agree to maintain a balance of mutual benefit."
+          "{{terms.civilization}} and {{partner}} have established a friendship based on equal terms. {{extraTerms}} Both nations agree to maintain a balance of mutual benefit."
         ],
         "settled": true
       },
@@ -2071,7 +2071,7 @@
         "when": "angle === 'they-paid'",
         "headline": "{{partner}} pays for friendship with {{terms.civilization}}",
         "body": [
-          "{{partner}} has provided payment to secure a friendship with {{terms.civilization}}. {{extraTerms}}. The {{terms.civic.government}} has accepted the terms of the offer."
+          "{{partner}} has provided payment to secure a friendship with {{terms.civilization}}. {{extraTerms}} The {{terms.civic.government}} has accepted the terms of the offer."
         ],
         "settled": true
       },
@@ -2091,7 +2091,7 @@
         "genre": "joke",
         "headline": "{{terms.civilization}} BUYS A FRIEND!",
         "body": [
-          "{{terms.civilization}} and {{partner}} are now friends, and {{dealTerms}}. A taxpayer asked what we actually gained. The {{terms.civic.government}} replied, \"A very nice handshake.\""
+          "{{terms.civilization}} and {{partner}} are now friends. {{dealTerms}} A taxpayer asked what we actually gained. The {{terms.civic.government}} replied, \"A very nice handshake.\""
         ],
         "settled": true
       }
@@ -2111,7 +2111,7 @@
         "id": "friendship-renewal-report",
         "headline": "{{terms.civilization}} and {{partner}} renew friendship",
         "body": [
-          "{{terms.civilization}} has renewed its friendship with {{partner}} on {{observedTurn}}. {{extraTerms}}. Diplomatic envoys are currently celebrating the restoration of ties."
+          "{{terms.civilization}} has renewed its friendship with {{partner}} on {{observedTurn}}. {{extraTerms}} Diplomatic envoys are currently celebrating the restoration of ties."
         ],
         "settled": true
       },

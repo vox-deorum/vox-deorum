@@ -143,7 +143,7 @@
         "headline": "The Mirage of National Prosperity",
         "subheadline": "{{count}} cities suffer {{complaint}} despite official reports",
         "body": [
-          "While the {{terms.civic.government}} may boast that national happiness reaches {{nationalHappiness}}, such a figure is but a mathematical curtain drawn over the struggles of the provinces. In {{unhappyCity}}, the proliferation of {{complaint}} has left the {{terms.civic.people}} in a state of considerable agitation. Should the capital continue to ignore these local cries in favor of grand averages, they may find that a single spark of discontent in the periphery can ignite the whole realm."
+          "While the {{terms.civic.government}} may boast that national happiness reaches {{nationalHappiness}}, such a figure is but a mathematical curtain drawn over the struggles of the provinces. In {{unhappyCity}}, the spread of {{complaint}} has left the {{terms.civic.people}} greatly agitated. Should the capital go on preferring its grand averages to these local cries, a single spark of discontent may yet ignite the whole realm."
         ],
         "weight": {
           "base": 2
@@ -159,7 +159,7 @@
         "headline": "The Stability Risk in {{unhappyCity}}",
         "subheadline": "National happiness recorded at {{nationalHappiness}}",
         "body": [
-          "Data from {{count}} cities confirms that {{complaint}} is the primary driver of current civil unrest. If the instability in {{unhappyCity}} is not addressed through immediate resource reallocation, we can expect a sharp decline in industrial productivity across the region."
+          "Data from {{count}} cities confirms that {{complaint}} is the primary driver of current civil unrest. If resources are not sent to {{unhappyCity}} at once, we can expect industry across the region to slow sharply."
         ],
         "weight": { "base": 3 },
         "settled": true
@@ -172,7 +172,7 @@
         "when": "balanced && nationalHappiness >= 50",
         "headline": "A Common Complaint Amidst General Plenty",
         "body": [
-          "In {{turn}}, the rolls of {{count}} cities record {{complaint}} as a primary grievance. Though national happiness stands at {{nationalHappiness}}, which suggests a state of general contentment, the persistence of this specific complaint indicates a localized dissatisfaction. It remains to be seen if these voices represent a genuine systemic failure or merely the restlessness of a prospering populace."
+          "In {{turn}}, the rolls of {{count}} cities record {{complaint}} as a primary grievance. National happiness stands at {{nationalHappiness}}, and the realm is for the most part content, yet this one complaint persists. It remains to be seen if these voices speak of a true failing or merely of the restlessness of a prospering populace."
         ],
         "weight": {
           "base": 2
@@ -420,7 +420,7 @@
         "genre": "ledger",
         "headline": "A Dire Account from {{city}}",
         "body": [
-          "We are credibly informed that a severe dearth has befallen the people of {{city}}, though no enemy army invests the walls to block our trade.",
+          "We are credibly informed that a severe dearth has befallen the people of {{city}}, though no enemy army stands at the walls to block our trade.",
           "Current Stores: {{foodStored}}; Daily Shortfall: {{shortfall}}",
           "The {{terms.civic.government}} continues to speak of national prosperity, yet this tally reveals a tragedy of administrative neglect."
         ],

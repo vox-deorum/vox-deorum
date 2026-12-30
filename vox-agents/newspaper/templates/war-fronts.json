@@ -36,7 +36,7 @@
         "genre": "analysis",
         "headline": "Force Concentration Measured at {{city}}",
         "body": [
-          "Records indicate that {{ourUnits}} of our regiments are deployed opposite {{theirUnits}} regiments from {{opponent}} on the {{front}} near {{city}}. The presence of such high density in a single sector indicates a critical pivot point in the campaign. The outcome now depends on which side can maintain a superior supply chain to sustain these numbers."
+          "Records indicate that {{ourUnits}} of our regiments are deployed opposite {{theirUnits}} regiments from {{opponent}} on the {{front}} near {{city}}. So much force packed into a single sector suggests a turning point in the campaign. The outcome now depends on which side can keep its numbers supplied."
         ],
         "settled": true
       },
@@ -101,7 +101,7 @@
         "genre": "analysis",
         "headline": "Security Deficit at {{city}}",
         "body": [
-          "A total of {{barbarians}} barbarian units have been identified within the immediate perimeter of {{city}}. This breach of the outer security zone represents a failure in regional reconnaissance and patrol efficiency. The {{terms.civic.government}} must now determine if the current garrison is mathematically sufficient to repel a coordinated assault."
+          "A total of {{barbarians}} barbarian units have been identified within the immediate perimeter of {{city}}. Our scouts and patrols should have caught them long before they came this close. The {{terms.civic.government}} must now do the arithmetic: is the current garrison large enough to repel a coordinated assault?"
         ],
         "settled": true
       },
@@ -219,7 +219,7 @@
           "Civic Authority: {{civilization}}",
           "Damage Incurred: {{damage}}",
           "Fortification Strength: {{wallStrength}}",
-          "This loss of fortitude far exceeds any prior engagements in this theater."
+          "This loss of fortitude far exceeds that of any prior engagement in this theater."
         ],
         "settled": true
       },
@@ -286,7 +286,7 @@
         "when": "previousPosture !== 'NONE'",
         "headline": "{{civilization}} Shifts to Offensive Posture",
         "body": [
-          "The {{front}} near {{city}} has seen a marked change in {{civilization}}'s behavior, moving from {{previousPosture}} to {{posture}} as of {{observedTurn}}. Data suggests this is a preparatory phase for a concentrated strike on the city's primary defenses. The window for a preemptive counter-move is closing rapidly as the enemy completes its deployment."
+          "The {{front}} near {{city}} has seen a marked change in {{civilization}}'s behavior, moving from {{previousPosture}} to {{posture}} as of {{observedTurn}}. Data suggests {{civilization}} is preparing a concentrated strike. Our chance to hit first is closing fast as the enemy completes its deployment."
         ],
         "settled": true
       },
@@ -573,7 +573,7 @@
         "genre": "editorial",
         "headline": "Our Skies are Secure",
         "body": [
-          "The downing of {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}} proves that our air defenses are second to none. The {{terms.civic.government}}'s investment in our military infrastructure is paying off. This victory ensures that {{terms.civilization}} remains untouchable from above."
+          "We downed {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}}. This proves that our air defenses are second to none. The {{terms.civic.government}}'s investment in our military infrastructure is paying off. This victory ensures that {{terms.civilization}} remains untouchable from above."
         ],
         "settled": true
       },
@@ -724,7 +724,7 @@
         "id": "enemy-unique-units-lost-in-combat-report",
         "headline": "{{leadCount|unit|units}} of enemy design defeated",
         "body": [
-          "Our forces have succeeded in destroying {{leadCount|unit|units}} of the enemy's specialized design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The loss of these unique troops is a blow to the opposing military."
+          "Our forces have destroyed {{leadCount|unit|units}} of the enemy's own design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The loss of these unique troops is a blow to the opposing military."
         ],
         "settled": true
       },
@@ -1382,7 +1382,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} Assumes the Martial Lead over {{neighbor}}",
         "body": [
-          "We are informed that the martial capabilities of {{neighbor}} have been eclipsed by the growing might of {{terms.civilization}}, which now boasts a strength of {{ourStrength}} compared to the opposing {{theirStrength}}. Such a triumph of organization speaks to the unwavering resolve of the {{terms.civic.government}} in safeguarding the prosperity of all {{terms.civic.people}}."
+          "We are informed that the martial capabilities of {{neighbor}} have been eclipsed by the growing might of {{terms.civilization}}. Our strength now stands at {{ourStrength}}, against their {{theirStrength}}. Such a triumph of organization speaks to the unwavering resolve of the {{terms.civic.government}} in safeguarding the prosperity of all {{terms.civic.people}}."
         ],
         "settled": true
       },
@@ -1682,7 +1682,7 @@
         "id": "units-lost-in-combat-loss",
         "headline": "{{terms.civilization}} loses unit in combat",
         "body": [
-          "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost during a fierce engagement. Families of the fallen are being notified."
+          "The report for {{observedTurn}} confirms the loss of {{roster}}{{opponentPhrase}}. The unit was destroyed during a fierce engagement. Families of the fallen are being notified."
         ],
         "settled": true
       },
@@ -1728,7 +1728,7 @@
         "genre": "editorial",
         "headline": "Humiliated by {{opponent}}!",
         "body": [
-          "Our {{roster}} were wiped out on {{observedTurn}}{{opponentPhrase}}! How can we claim strength when our lines break so easily? The council in the palace must answer for this failure! We demand better equipment for our boys or an immediate end to this slaughter!"
+          "Our {{roster}} fell{{opponentPhrase}} on {{observedTurn}}! How can we claim strength when our lines break so easily? The council in the palace must answer for this failure! We demand better equipment for our boys or an immediate end to this slaughter!"
         ],
         "settled": true
       }
@@ -1841,7 +1841,7 @@
         "headline": "Heavy losses for the {{terms.civilizationAdjective}} air arm",
         "subheadline": "{{leadCount}} aircraft fallen{{opponentContext}}",
         "body": [
-          "On {{observedTurn}}, our skies grew quieter as {{leadRoster}} were shot down{{opponentPhrase}}. While the airframes are replaceable, the seasoned pilots lost in these engagements are not. The {{terms.civic.government}} must decide if the current offensive is worth the hemorrhage of our most skilled aviators.{{extraLine}}"
+          "On {{observedTurn}}, our skies grew quieter as {{leadRoster}} fell{{opponentPhrase}}. While the airframes are replaceable, the seasoned pilots lost in these engagements are not. The {{terms.civic.government}} must decide if the current offensive is worth the hemorrhage of our most skilled aviators.{{extraLine}}"
         ],
         "settled": true
       },
@@ -2290,7 +2290,7 @@
         "when": "count === 1",
         "headline": "New {{roster}} enters service",
         "body": [
-          "A new {{roster}} has been raised{{productionPlace}}. While some see a spiritual calling, the data suggests this is an investment in cultural hegemony. The {{terms.civic.government}} should deploy this asset to the regions with the highest conversion potential to maximize our ideological reach."
+          "A new {{roster}} has been raised{{productionPlace}}. Some see a spiritual calling, but the data points to an investment in our cultural influence. The {{terms.civic.government}} should send the newcomer where people are most ready to convert."
         ],
         "settled": true
       },
@@ -2453,7 +2453,7 @@
         "when": "count === 1",
         "headline": "{{terms.civilization}} expands the workforce",
         "body": [
-          "Hear it, {{terms.civic.people}} of {{productionPlace}}! {{terms.civilization}} has raised a new {{unit}} on {{observedTurn}}. This is the fruit of {{terms.civic.leaderTitle}}'s vision for our city. New hands for the work! New hands!"
+          "Hear it, {{terms.civic.people}}{{productionPlace}}! {{terms.civilization}} has raised a new {{unit}} on {{observedTurn}}. This is the fruit of the {{terms.civic.leaderTitle}}'s vision for our city. New hands for the work! New hands!"
         ],
         "settled": true
       }
@@ -2566,7 +2566,7 @@
         "when": "count > 1",
         "headline": "The Expansion of Our Maritime Sovereignty",
         "body": [
-          "The delivery of {{leadCount}} new vessels, specifically {{leadRoster}}, on {{observedTurn}} stands as a testament to the foresight of the {{terms.civic.government}}. By securing our sea lanes, we ensure that the wealth of distant shores continues to flow into our ports without interruption. May these ships bring an era of unprecedented commercial prosperity to all {{terms.civic.people}}."
+          "Our navy took delivery of {{leadCount}} new vessels on {{observedTurn}}: {{leadRoster}}. They stand as a testament to the foresight of the {{terms.civic.government}}. By securing our sea lanes, we ensure that the wealth of distant shores continues to flow into our ports without interruption. May these ships bring an era of unprecedented commercial prosperity to all {{terms.civic.people}}."
         ],
         "settled": true
       },
@@ -2951,7 +2951,7 @@
         "genre": "analysis",
         "headline": "{{terms.civilization}} Modernizes Military Assets",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} finalized {{count|unit upgrade|unit upgrades}}.{{typesLine}} Logistics records show a precise transition of hardware from the factories to the field, though the sheer volume of new equipment creates a temporary bottleneck at the regional depots. "
+          "On {{observedTurn}}, {{terms.civilization}} finalized {{count|unit upgrade|unit upgrades}}.{{typesLine}} Logistics records show the new equipment moving in good order from the factories to the field. There is so much of it, though, that the regional depots are backed up for now. "
         ],
         "settled": true
       },

@@ -153,7 +153,7 @@
         "genre": "analysis",
         "headline": "The Ebbing Tide of {{rival}}",
         "body": [
-          "The cultural grip of {{rival}} over {{terms.civilization}} has slipped from {{previousLevel}} to {{level}}, a decline that marks a turning point in our national identity. For too long, the fashions and philosophies of {{rival}} dominated our salons and universities. This shift suggests that the {{terms.civic.people}} are rediscovering their own heritage. If this trend continues, the soft power of {{rival}} will be reduced to a mere curiosity rather than a governing force in our daily lives."
+          "The cultural grip of {{rival}} over {{terms.civilization}} has slipped from {{previousLevel}} to {{level}}, a decline that marks a turning point in our national identity. For too long, the fashions and philosophies of {{rival}} dominated our salons and universities. This shift suggests that the {{terms.civic.people}} are rediscovering their own heritage. If this trend continues, the ways of {{rival}} will cease to govern our daily lives and become a mere curiosity."
         ],
         "settled": true
       },
@@ -939,7 +939,7 @@
         "headline": "The New Scientific Baseline",
         "subheadline": "{{person}} leaves permanent mark on {{civilization}}",
         "body": [
-          "On {{observedTurn}}, {{person}} integrated their final findings into the archives of {{civilization}}. This transfer replaces a single point of intuitive genius with a set of reproducible formulas, effectively accelerating the national research timeline. While the loss of the individual's active insight is a setback, the resulting data provides a permanent baseline for all future study."
+          "On {{observedTurn}}, {{person}} handed their final findings to the archives of {{civilization}}. What was one person's intuitive genius is now a set of formulas that any scholar can reproduce. Losing {{person}}'s insight is a setback, but the nation's research will move faster, with a permanent baseline for all future study."
         ],
         "settled": true
       },
@@ -1301,7 +1301,7 @@
         "genre": "anecdote",
         "headline": "The legacy of Admiral {{person}}",
         "body": [
-          "I spoke with a sailor who served under Admiral {{person}}. He described a voyage of impossible wonders now filling our warehouses. The {{terms.civic.government}} has ensured these riches benefit every {{terms.civic.people}} of {{civilization}}. A mountain of iridescent pearls glowing in the shade."
+          "I spoke with a sailor who served under Admiral {{person}}. He described a voyage of impossible wonders now filling our warehouses. The {{terms.civic.government}} has ensured these riches benefit all the {{terms.civic.people}} of {{civilization}}. A mountain of iridescent pearls glowing in the shade."
         ],
         "settled": true
       },
@@ -1352,7 +1352,7 @@
         "genre": "analysis",
         "headline": "The Weight of Culture",
         "body": [
-          "Does {{city}} have room for more? The latest arrival of {{added}} great works brings the city's total to {{total}}, pushing the boundaries of its galleries. While the {{terms.civic.people}} celebrate the growth of their city, this concentration of wealth and art in one location creates a target for envy and an island of privilege. True national unity requires that the cultural elevation of {{city}} eventually lifts the rest of the nation with it."
+          "Does {{city}} have room for more? The latest arrival of {{added}} great works brings the city's total to {{total}}, pushing the boundaries of its galleries. The {{terms.civic.people}} celebrate the growth of their city, but so much wealth and art in one place makes it a target for envy and an island of privilege. For the sake of national unity, the rise of {{city}} must one day lift the rest of the nation with it."
         ],
         "settled": true
       },
@@ -1608,7 +1608,7 @@
         "genre": "analysis",
         "headline": "The {{wonder}} Race Ends in Failure",
         "body": [
-          "On {{observedTurn}}, {{builder}} finished the {{wonder}}, leaving {{city}} to face the humiliation of a redundant site. Our intelligence failed to track the speed of {{builder}}'s progress, leaving {{terms.civic.people}} to fund a race we were never going to win. This lapse in foresight suggests a dangerous disconnect between the {{terms.civic.government}} and the reality of global competition."
+          "On {{observedTurn}}, {{builder}} finished the {{wonder}}, leaving {{city}} to face the humiliation of a redundant site. Our intelligence failed to track the speed of {{builder}}'s progress, leaving {{terms.civic.people}} to fund a race we were never going to win. This lapse in foresight suggests that the {{terms.civic.government}} is dangerously out of touch with the world it must compete in."
         ],
         "settled": true
       },

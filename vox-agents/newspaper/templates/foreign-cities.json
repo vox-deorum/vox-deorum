@@ -532,7 +532,7 @@
         "genre": "report",
         "headline": "{{owner}} purchases {{building}} in {{city}}",
         "body": [
-          "On {{observedTurn}}, {{owner}} spent {{currency}} to complete a {{building}} in {{city}}. This bypass of traditional construction suggests a push for rapid strategic expansion. Our observers warn that such financial agility allows a rival to fortify their position overnight."
+          "On {{observedTurn}}, {{owner}} spent {{currency}} to complete a {{building}} in {{city}}. Buying a building outright suggests a push to expand quickly. Our observers warn that a rival who can pay this way can fortify its position overnight."
         ],
         "settled": true
       },
@@ -1053,7 +1053,7 @@
         "genre": "analysis",
         "headline": "{{owner}} Claims the Verdant Wilds of {{city}}",
         "body": [
-          "We are informed that {{owner}} established the settlement of {{city}} on {{observedTurn}}, claiming a tract of land previously known for its ancient and towering groves. While the founding of a new center of commerce may please the merchants, one must wonder how many centuries of growth were felled in a single afternoon to make room for paving stones. Such a sacrifice of the green world suggests a future where the wind howls through empty clearings rather than whispering through leaves."
+          "We are informed that {{owner}} founded {{city}} on {{observedTurn}}, on land once known for its ancient and towering groves. The merchants may be pleased with their new center of commerce. Yet one must wonder how many centuries of growth were felled in a single afternoon to make room for paving stones. After such a sacrifice of the green world, the wind shall howl through empty clearings where it once whispered through leaves."
         ],
         "subheadline": "The Cost of Urban Expansion",
         "settled": true
@@ -1224,7 +1224,7 @@
         "genre": "analysis",
         "headline": "The Consolidation of {{city}} by {{owner}}",
         "body": [
-          "On {{observedTurn}}, the construction of the {{building}} in {{city}} reached completion. While the edifice is ostensibly for the administration of law, such a structure serves primarily to tighten the grip of {{owner}} over a restless population. By ensuring domestic stability, the foreign power now transforms a fragile outpost into a secure bastion from which to project strength toward our own borders."
+          "On {{observedTurn}}, the construction of the {{building}} in {{city}} reached completion. While the edifice is ostensibly for the administration of law, such a structure serves primarily to tighten the grip of {{owner}} over a restless population. Once the city is quiet, a fragile outpost becomes a secure bastion, from which the foreign power may turn its strength toward our own borders."
         ],
         "settled": true
       },

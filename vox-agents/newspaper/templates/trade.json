@@ -617,7 +617,7 @@
         "id": "trade-network-opens-account-report",
         "headline": "First foreign trade route opened",
         "body": [
-          "For the first time, our trade network has {{routes}} outgoing routes. Carts are carrying goods toward foreign markets. {{terms.civilization}}'s merchants are eager to learn from these early journeys, while the {{terms.civic.government}} is counting for their profits."
+          "For the first time, our trade network has {{routes|outgoing route|outgoing routes}}. Carts are carrying goods toward foreign markets. {{terms.civilization}}'s merchants are eager to learn from these early journeys, while the {{terms.civic.government}} is counting on their profits."
         ],
         "weight": {
           "base": 1
@@ -631,7 +631,7 @@
         "genre": "notice",
         "headline": "Hear it! Our trade roads are open",
         "body": [
-          "Hear it, people of {{terms.civilization}}! Our goods now travel to foreign markets by {{routes}} trade routes. Our merchants carry our goods beyond {{terms.civilizationAdjective}} borders, and money is pouring in!"
+          "Hear it, people of {{terms.civilization}}! Our goods now travel to foreign markets by {{routes|trade route|trade routes}}. Our merchants carry our goods beyond {{terms.civilizationAdjective}} borders, and money is pouring in!"
         ],
         "weight": {
           "base": 1
@@ -689,7 +689,7 @@
         "id": "we-plunder-foreign-trade-route-account-report",
         "headline": "Our forces seize goods from {{originCiv}}",
         "body": [
-          "Our soldiers stopped a foreign shipment from {{originCiv}} to {{destinationCiv}} and seized its goods. The cargo is now in our hands, earing a considerable income for {{terms.civic.government}}. The government of {{destinationCiv}} has protested this incident."
+          "Our soldiers stopped a foreign shipment from {{originCiv}} to {{destinationCiv}} and seized its goods. The cargo is now in our hands, earning a considerable income for the {{terms.civic.government}}. The government of {{destinationCiv}} has protested this incident."
         ],
         "weight": {
           "base": 1
@@ -881,7 +881,7 @@
         "when": "previousRoutes === routes && !revised",
         "headline": "The Perils of Monolithic Trade",
         "body": [
-          "Our reliance on {{partner}} has surged to {{routePercentage}} of our outgoing commerce, despite the number of routes remaining static at {{routes}}. This shift, caused by a contraction of total trade from {{previousTotalRoutes}} to {{totalRoutes}}, creates a dangerous strategic bottleneck. Should the relationship with {{partner}} sour, the {{terms.civilizationAdjective}} economy would find itself hard to absorb the shock."
+          "Our reliance on {{partner}} has surged to {{routePercentage}} of our outgoing commerce, despite the number of routes remaining static at {{routes}}. The cause is a contraction of our total trade from {{previousTotalRoutes}} to {{totalRoutes}}, which creates a dangerous strategic bottleneck. Should the relationship with {{partner}} sour, the {{terms.civilizationAdjective}} economy would find it hard to absorb the shock."
         ],
         "weight": {
           "base": 3
@@ -920,7 +920,7 @@
         "when": "revised && currentRoutes > 0 && currentRoutes * 2 <= currentTotal",
         "headline": "Trade Reliance on {{partner}} Eases",
         "body": [
-          "Good evening. Our trade maps show a significant shift: {{partner}} no longer holds a majority of our outgoing routes. While they dominated our exports starting on {{observedTurn}}, they now account for only {{currentRoutes}} of our {{currentTotal}} total routes. This move toward a more balanced portfolio suggests {{terms.civilization}} is reducing its economic vulnerability to any single foreign power."
+          "Good evening. Our trade maps show a significant shift: {{partner}} no longer holds a majority of our outgoing routes. While they dominated our exports starting on {{observedTurn}}, they now account for only {{currentRoutes}} of our {{currentTotal}} total routes. With its trade spread more evenly, {{terms.civilization}} now has less to fear from a quarrel with any single foreign power."
         ],
         "weight": {
           "base": 3
@@ -1000,7 +1000,7 @@
         "headline": "A Calamity for the Urban Artisan",
         "subheadline": "War brings silence to the mills",
         "body": [
-          "We are informed that on {{observedTurn}}, the sudden eruption of war saw all {{previousRoutes}} of our trade routes to {{partner}} fall to plundering. This abrupt contraction of our commercial network, now reduced from {{previousTotalRoutes}} to {{totalRoutes}} routes, strips our weavers and clockmakers of their most coveted foreign markets. It is a grave error to believe that the fortunes of war can replace the steady, certain wages born of a flourishing industrial peace."
+          "We are informed that on {{observedTurn}}, the sudden eruption of war saw all {{previousRoutes}} of our trade routes to {{partner}} fall to plundering. Our commercial network is abruptly reduced from {{previousTotalRoutes}} to {{totalRoutes}} routes, and our weavers and clockmakers are stripped of their most coveted foreign markets. It is a grave error to believe that the fortunes of war can replace the steady, certain wages born of a flourishing industrial peace."
         ],
         "weight": { "base": 4 },
         "settled": true
@@ -1014,7 +1014,7 @@
         "headline": "The Logic of Trade Termination",
         "subheadline": "All {{previousRoutes}} routes to {{partner}} expire",
         "body": [
-          "On {{observedTurn}}, the total expiration of {{previousRoutes}} routes to {{partner}} marked the end of a significant economic era. The absence of renewal suggests that the cost of transport now outweighs the market value of the exchanged goods. This vacancy provides an ideal opportunity to establish more lucrative contracts with emerging markets."
+          "On {{observedTurn}}, the last of our {{previousRoutes}} routes to {{partner}} expired, ending a significant economic era. No one has renewed them, which suggests that the goods no longer fetch enough to cover the cost of carrying them. Our merchants are now free to seek more lucrative contracts in emerging markets."
         ],
         "weight": {
           "base": 3

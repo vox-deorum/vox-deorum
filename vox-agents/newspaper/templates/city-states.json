@@ -163,7 +163,7 @@
         "headline": "{{cityState}} abandons alliance for {{other}}",
         "subheadline": "A blow to {{terms.civilizationAdjective}} prestige",
         "body": [
-          "After {{turnsApart}} of cooperation, {{cityState}} has severed ties with {{terms.civilization}} to join {{other}}. We must ask the {{terms.civic.government}} why our intelligence failed to detect this drift toward {{other}}, and who will be held accountable for the resulting security gap."
+          "After {{turnsApart}} of cooperation, {{cityState}} has severed ties with {{terms.civilization}} to join {{other}}. Why did our intelligence fail to detect this drift toward {{other}}? The {{terms.civic.government}} must say who will answer for the gap it leaves in our security."
         ],
         "weight": { "base": 4 },
         "settled": true
@@ -176,7 +176,7 @@
         "when": "returned && other === null && turnsApart > 0",
         "headline": "The Restoration of {{cityState}}",
         "body": [
-          "On {{observedTurn}}, the city of {{cityState}} returned to the alliance of {{terms.civilization}}. For {{turnsApart}}, this bond was severed, leaving our borders less secure than in the days of our ancestors. One must ask if a loyalty so easily broken can ever truly be trusted again, or if the {{terms.civic.government}} has merely invited a recurring instability into our foreign affairs."
+          "On {{observedTurn}}, the city of {{cityState}} returned to the alliance of {{terms.civilization}}. For {{turnsApart}}, this bond was severed, leaving our borders less secure than in the days of our ancestors. One must ask if a loyalty so easily broken can ever truly be trusted again. Perhaps the {{terms.civic.government}} has merely welcomed back a friend who shall leave us once more."
         ],
         "weight": {
           "base": 3
@@ -227,7 +227,7 @@
         "when": "returned && turnsApart === 0 && other !== null",
         "headline": "{{cityState}} renews its pact with {{terms.civilization}}",
         "body": [
-          "The annals record that on {{observedTurn}}, {{cityState}} sought the protection of {{other}}. This arrangement proved ephemeral, as {{cityState}} severed those ties before the turn had concluded to once more pledge its loyalty to {{terms.civilization}}."
+          "The annals record that on {{observedTurn}}, {{cityState}} sought the protection of {{other}}. This arrangement proved ephemeral. Before the turn had concluded, {{cityState}} severed those ties and once more pledged its loyalty to {{terms.civilization}}."
         ],
         "weight": {
           "base": 3
@@ -618,7 +618,7 @@
         "genre": "analysis",
         "headline": "{{friend}} Gains Influence in {{cityState}}",
         "body": [
-          "The transition of {{cityState}}'s loyalty to {{friend}} raises questions about the shifting currents of power. Although {{terms.civic.people}} may miss the direct benefits of the alliance, the courtesy shown by {{friend}} suggests a shared vision for the future. If two friendly powers can manage the needs of {{cityState}} together, the entire region avoids the costly frictions of competition."
+          "{{cityState}} has turned its loyalty to {{friend}}, and the currents of power are shifting. Although {{terms.civic.people}} may miss the direct benefits of the alliance, the courtesy shown by {{friend}} suggests a shared vision for the future. If two friendly powers can look after {{cityState}} together, the entire region is spared a costly rivalry."
         ],
         "settled": true
       },
@@ -958,7 +958,7 @@
         "genre": "report",
         "headline": "Missed deadline costs {{terms.civilization}} reward",
         "body": [
-          "{{terms.civilization}} has failed to meet the conditions set by {{cityState}}. {{questTermsLine}} Our records indicate the deadline of {{previousDeadline}} has passed without verification of completion. This represents a measurable loss in potential diplomatic capital."
+          "{{terms.civilization}} has failed to meet the conditions set by {{cityState}}. {{questTermsLine}} We had until {{previousDeadline}}, and our records show no sign that the work was done. The goodwill we might have earned is lost."
         ],
         "settled": true
       },
@@ -1407,7 +1407,7 @@
         "genre": "analysis",
         "headline": "{{civilization}} annexes {{cityStates}}",
         "body": [
-          "{{civilization}} formally incorporated {{cityStates}} into its territory on {{observedTurn}}. While the transaction was financial, the sudden change in status leaves local administrators scrambling to integrate foreign laws. The shift removes several independent buffers from the map, potentially accelerating direct friction between the remaining major powers."
+          "{{civilization}} formally incorporated {{cityStates}} into its territory on {{observedTurn}}. While the transaction was financial, the sudden change in status leaves local administrators scrambling to integrate foreign laws. With fewer independent buffers on the map, the remaining major powers are more likely to clash directly."
         ],
         "settled": true
       },
@@ -1596,11 +1596,11 @@
         "genre": "ledger",
         "headline": "{{civilization}} pledges security to {{cityStates}}",
         "body": [
-          "We are informed that {{civilization}} has formally assumed the role of protector for the residents of {{cityStates}}, ensuring their future safety.",
+          "We are informed that {{civilization}} has formally assumed the role of protector for the residents of {{cityStates}}.",
           "Date of Agreement: {{observedTurn}}",
           "Guarantor: {{civilization}}",
           "Beneficiaries: {{cityStates}}",
-          "The expansion of such protective ties suggests a coming era of tranquility, wherein the security of the few contributes to the peace of the many."
+          "Such ties promise an era of tranquility, wherein the security of the few contributes to the peace of the many."
         ],
         "settled": true
       }
