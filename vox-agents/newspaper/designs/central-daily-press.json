@@ -20,6 +20,7 @@
       "assets": { "ornamentAssetId": "central-daily-press.nameplate" }
     },
     "rendering": {
+      "registerEntries": {},
       "mastheadDate": "register",
       "mastheadNameplate": {
         "title": "The State Affairs Daily",

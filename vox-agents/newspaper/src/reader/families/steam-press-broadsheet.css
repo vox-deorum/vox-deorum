@@ -1,0 +1,130 @@
+/* Three ruled columns of whole stories. Each column hangs from the top and ends where its stories end. */
+.vd-newspaper[data-publication-design="steam-press-broadsheet"] {
+  & .vd-storylist[data-layout] {
+    display: block;
+    column-count: 3;
+    column-gap: clamp(24px, 2.9cqi, 34px);
+    column-rule: 1px solid var(--vd-rule);
+    column-fill: balance;
+    padding-top: 14px;
+  }
+
+  /* Two reports take half the sheet each, in larger type. */
+  & .vd-storylist[data-layout]:not(:has(> .vd-story:nth-child(3))) {
+    --bs-copy: clamp(17px, 1.66cqi, 20px);
+    --bs-head: clamp(27px, 2.9cqi, 35px);
+    column-count: 2;
+    column-gap: clamp(32px, 4cqi, 48px);
+  }
+
+  /* A story is never cut. The lead is held together piece by piece, because its headline leaves the column. */
+  & .vd-storylist.vd-storylist[data-layout][data-layout] > .vd-story {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    break-inside: avoid;
+  }
+  & .vd-storylist.vd-storylist[data-layout][data-layout] > .vd-story.vd-story--lead { break-inside: auto; }
+  & .vd-storylist[data-layout] .vd-story-content { display: block; }
+  & .vd-storylist[data-layout] .vd-prose { break-inside: avoid; }
+
+  /* Headlines stand in stacked, centered lines at the head of their column. */
+  & .vd-storylist[data-layout] .vd-story .vd-headline {
+    max-width: none;
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    break-after: avoid;
+    break-inside: avoid;
+    font-size: calc(var(--bs-head, clamp(23px, 2.35cqi, 28px)) * var(--vd-text-scale));
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* The lead sets its headline over all three columns. Its report opens the first column. */
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+    column-span: all;
+    margin: 0 0 16px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--vd-ink);
+    font-size: calc(clamp(34px, 4.5cqi, 54px) * var(--vd-text-scale));
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline::after { display: none; }
+
+  /* War news prints a red banner between double rules. */
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    margin: 0 0 16px;
+    padding: 8px 0 12px;
+    border-bottom: 4px double var(--vd-ink);
+    color: var(--vd-accent);
+    font-size: calc(clamp(36px, 5.2cqi, 62px) * var(--vd-text-scale));
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
+    break-after: avoid;
+    break-inside: avoid;
+    text-wrap: balance;
+  }
+
+  & .vd-storylist[data-layout] .vd-prose {
+    font-size: calc(var(--bs-copy, clamp(16px, 1.55cqi, 18px)) * var(--vd-text-scale));
+    text-align: start;
+    text-wrap: wrap;
+    hyphens: manual;
+  }
+
+  /* A picture or table stands above or below its text, since a column has no room beside it. The votes follow it. */
+  & .vd-storylist[data-layout] :is(.vd-breaking-columns, .vd-analysis-columns) {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  & .vd-storylist[data-layout] .vd-column-main { display: contents; }
+  & .vd-storylist[data-layout] .vd-evidence {
+    margin-top: 8px;
+    padding-left: 0;
+    border-left: 0;
+
+    /* Columns follow their words, so headings never break inside one. */
+    & table { table-layout: auto; overflow-wrap: normal; }
+    & thead th { font-size: calc(14px * var(--vd-text-scale)); letter-spacing: 0; }
+    & .vd-evidence-note { font-size: calc(14px * var(--vd-text-scale)); }
+  }
+
+  /* The votes stand on the cut-off rule under each story. */
+  & .vd-storylist[data-layout] .vd-story .vd-story-footer {
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 10px;
+    min-height: 0;
+    margin: 6px 0 14px;
+    padding: 0;
+    break-before: avoid;
+    break-inside: avoid;
+
+    &::before, &::after {
+      flex: 1;
+      height: 0;
+      border-top: 1px solid var(--vd-rule);
+      content: "";
+    }
+    & .vd-votes { order: 0; margin: 0; }
+    & .vd-story-links { display: flex; order: -1; flex: 0 0 100%; justify-content: center; }
+    & .vd-story-links:empty { display: none; }
+  }
+}
+
+/* On a phone the stories follow each other in one column. */
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="steam-press-broadsheet"] {
+    & .vd-storylist.vd-storylist[data-layout][data-layout] { column-count: 1; }
+    & .vd-storylist[data-layout] .vd-prose { font-size: calc(17px * var(--vd-text-scale)); }
+  }
+}

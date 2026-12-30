@@ -1,4 +1,4 @@
-/** Draw the Knotted Cord Account's illustration from the positions of the copy. */
+/** Draw the Knotted Cord Account's main cord and the two strands that carry its reports, from the measured page. */
 const svgNamespace = "http://www.w3.org/2000/svg";
 
 const dyes = new Map([
@@ -7,153 +7,234 @@ const dyes = new Map([
   ["economy", "#5e3e27"], ["cities", "#4f5a39"], ["domestic", "#566a72"],
   ["international", "#36506a"], ["politics", "#6c3a52"],
 ]);
+const undyed = "#8d6f4b";
+const carrierColor = "#ba9c72";
+const plainCords = ["#b3946a", "#8d6f4b", "#c4aa80", "#9c5b3c", "#6f6a4c"];
 
-/** Add an SVG shape to the decoration. */
-function shape(parent: SVGElement, tag: string, attrs: Record<string, string | number>): void {
-  const element = document.createElementNS(svgNamespace, tag);
-  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));
-  parent.append(element);
+type Point = [number, number];
+type Curve = [Point, Point, Point, Point];
+
+/** One report's place inside the story list. */
+interface Report {
+  story: HTMLElement;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  /** Distance from the report's edge to its text. */
+  gutter: number;
+  dye: string;
+  headline: number;
+  paragraphs: number[];
 }
 
-/** Stroke a cotton strand with a dark edge and twisted highlights. */
-function strand(parent: SVGElement, d: string, color: string, width: number, ply: string): void {
-  const line = { d, fill: "none", "stroke-linecap": "round" };
-  shape(parent, "path", { ...line, stroke: "#45301d", "stroke-width": width + 1, "stroke-opacity": .56 });
-  shape(parent, "path", { ...line, stroke: color, "stroke-width": width });
-  shape(parent, "path", { ...line, stroke: ply, "stroke-width": width });
+/** Round to one decimal place to keep path data short. */
+const f = (value: number) => value.toFixed(1);
+
+/** Repeatable random numbers, so a page keeps its cords on every redraw. */
+function seeded(state: number): () => number {
+  return () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
 }
 
-/** Draw the loose threads at the end of a strand. */
-function fray(parent: SVGElement, x: number, y: number, color: string, width: number): void {
-  for (let i = -2; i <= 2; i++) {
-    const start = x + i * width / 5;
-    shape(parent, "path", {
-      d: `M${start} ${y - 2} q${i * .4} 4 ${i * 1.3 - .6} ${5 + (i + 3) % 4}`,
-      stroke: color, "stroke-width": .65, fill: "none", "stroke-opacity": .73,
-    });
-  }
+/** Return the point at one share of a cubic curve. */
+function pointAt([a, b, c, d]: Curve, t: number): Point {
+  const u = 1 - t;
+  /** Blend one coordinate of the four control points. */
+  const blend = (k: 0 | 1) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k];
+  return [blend(0), blend(1)];
 }
 
-/** Tie a long wrapped knot at a headline or a short knot at a paragraph. */
-function knot(parent: SVGElement, x: number, y: number, color: string, width: number, wraps: number): void {
-  const rx = width * .78;
-  const ry = wraps + width * .49;
-  shape(parent, "ellipse", {
-    cx: x, cy: y, rx, ry, fill: color, stroke: "#45301d", "stroke-width": .7,
-  });
+/** Draw the loose threads at a cut end. */
+function fray(x: number, y: number, color: string, width: number, lean = 0): string {
+  return [-2, -1, 0, 1, 2].map(i =>
+    `<path d="M${f(x + i * width / 5)} ${f(y - 2)} q${f(i * .5 + lean * 3)} 4 ${f(i * 1.5 + lean * 7)} ${f(6 + (i + 3) % 4)}" stroke="${color}" stroke-width=".8" stroke-opacity=".85"/>`).join("");
+}
+
+/** Tie one wrapped knot, turned with its cord. */
+function knot(x: number, y: number, color: string, width: number, wraps: number, turn = 0): string {
+  const rx = width * .86 + .5, ry = wraps * 1.05 + width * .52;
+  let art = `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(turn)})"><ellipse rx="${f(rx)}" ry="${f(ry)}" fill="${color}" stroke="#3f2c1b" stroke-opacity=".75" stroke-width=".8"/>`;
   for (let i = 0; i < wraps; i++) {
-    const at = y + (i - (wraps - 1) / 2) * 1.8;
-    shape(parent, "path", {
-      d: `M${x - rx + .7} ${at + .7} q${rx} -.2 ${rx * 2 - 1.4} -1.4`,
-      stroke: "#f6dfb8", "stroke-opacity": .42, "stroke-width": .85, fill: "none",
-    });
+    const at = (i - (wraps - 1) / 2) * 2.05;
+    art += `<path d="M${f(-rx + .8)} ${f(at + .8)} q${f(rx)} -.4 ${f(rx * 2 - 1.6)} -1.7" stroke="#f6dfb8" stroke-opacity=".5" stroke-width=".9"/>`;
   }
+  return art + "</g>";
 }
 
-/** Keep the hanging strands in their own gutter while the page reflows. */
+/** Return the right edge of a report's text. */
+function textEdge(story: HTMLElement, left: number): number {
+  const parts = story.querySelectorAll(".vd-headline, .vd-deck, .vd-prose, .vd-votes, .vd-story-art, .vd-evidence");
+  return Math.max(...Array.from(parts).flatMap(part => {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    return Array.from(range.getClientRects(), rect => rect.right - left);
+  }));
+}
+
+/** Keep the cords beside the copy while the page reflows. */
 export function mountCottonCords(publication: HTMLElement, instancePrefix: string) {
   const art = document.createElementNS(svgNamespace, "svg");
   art.setAttribute("class", "vd-cotton-cords");
   art.setAttribute("aria-hidden", "true");
-  publication.prepend(art);
-  const plyId = instancePrefix + "-cotton-ply";
-  const ply = `url(#${plyId})`;
-  const defs = document.createElementNS(svgNamespace, "defs");
-  const pattern = document.createElementNS(svgNamespace, "pattern");
-  pattern.id = plyId;
-  pattern.setAttribute("width", "4");
-  pattern.setAttribute("height", "4");
-  pattern.setAttribute("patternUnits", "userSpaceOnUse");
-  pattern.setAttribute("patternTransform", "rotate(-37)");
-  shape(pattern, "path", { d: "M.5 0V4", stroke: "#ffeac9", "stroke-opacity": .29, "stroke-width": 1.6 });
-  shape(pattern, "path", { d: "M2 0V4", stroke: "#432e1a", "stroke-opacity": .24, "stroke-width": .8 });
-  defs.append(pattern);
-  const drawing = document.createElementNS(svgNamespace, "g");
-  art.append(defs, drawing);
+  const ply = `${instancePrefix}-cotton-ply`;
 
-  /** Redraw the carrier, pendant cords and knots for the visible story list. */
+  /** Twist one cotton strand: worn edge, dye, ply. */
+  const strand = (d: string, color: string, width: number) =>
+    `<path d="${d}" stroke="#3f2c1b" stroke-opacity=".5" stroke-width="${width + 1.2}"/><path d="${d}" stroke="${color}" stroke-width="${width}"/><path d="${d}" stroke="url(#${ply})" stroke-width="${width}"/>`;
+  /** Loop a cord over the one that carries it. */
+  const hitch = (x: number, y: number, color: string, width: number) =>
+    strand(`M${f(x - width * .7)} ${f(y + 7)} C${f(x - width * 1.1)} ${f(y - 8)} ${f(x + width * 1.1)} ${f(y - 9)} ${f(x + width * .7)} ${f(y + 6)}`, color, width * .72);
+
+  /** Measure the reports on a page. */
+  function readReports(list: HTMLElement, box: DOMRect): Report[] {
+    return Array.from(list.querySelectorAll<HTMLElement>(":scope > .vd-story"), story => {
+      const rect = story.getBoundingClientRect();
+      /** Return an element's top inside the list. */
+      const top = (element: Element | null) => (element ?? story).getBoundingClientRect().top - box.top;
+      const topic = story.querySelector<HTMLElement>(".vd-story-topic")?.dataset.topic;
+      return {
+        story,
+        left: rect.left - box.left, right: rect.right - box.left, top: rect.top - box.top, bottom: rect.bottom - box.top,
+        gutter: parseFloat(getComputedStyle(story).paddingLeft),
+        dye: dyes.get(topic ?? "") ?? undyed,
+        headline: top(story.querySelector(".vd-headline")),
+        paragraphs: Array.from(story.querySelectorAll(".vd-prose > p"), top),
+      };
+    });
+  }
+
+  /** Redraw the cords for the visible page. */
   function redraw(): void {
-    const list = publication.querySelector(".vd-page:not([hidden]) .vd-storylist");
-    const header = publication.querySelector(".vd-header");
-    if (!list || !header) return;
-    const paper = publication.getBoundingClientRect();
-    if (paper.width === 0) return;
-    const rail = header.getBoundingClientRect().bottom - paper.top + 6;
-    const left = 6;
-    const right = paper.width - 13;
-    const carrierColor = "#ba9c72";
-    const carrierWidth = paper.width > 760 ? 8 : 6.5;
-    const carrier = (x: number) => rail + 3.2 * Math.sin(Math.PI * (x - left) / (right - left)) + .7 * Math.sin(x / 66);
-    const loops = new Map<number, { y: number; color: string }>();
-    const columns = new Map<number, HTMLElement[]>();
-    for (const story of list.querySelectorAll<HTMLElement>(":scope > .vd-story")) {
-      const x = Math.round(story.getBoundingClientRect().left - paper.left);
-      const column = columns.get(x) ?? [];
-      column.push(story);
-      columns.set(x, column);
-    }
-    const layer = document.createElementNS(svgNamespace, "g");
-    const lead = list.querySelector(".vd-story--lead")?.getBoundingClientRect();
-    for (const [leftEdge, stories] of columns) {
-      const gutter = parseFloat(getComputedStyle(stories[0]).paddingLeft);
-      const atText = leftEdge + gutter - 12;
-      const spacing = Math.min(7, (gutter - 16) / Math.max(1, stories.length - 1));
-      // A short carrier branches off below a full-width lead; right pendants never cross its copy.
-      let branch: number | undefined;
-      if (lead && lead.right - paper.left > leftEdge + gutter && lead.left - paper.left + 5 < leftEdge) {
-        const tie = lead.left - paper.left + gutter - 12;
-        branch = lead.bottom - paper.top + 2;
-        strand(layer, `M${tie} ${branch - 9} Q${tie + 6} ${branch - 2} ${tie + 16} ${branch - 2} Q${leftEdge - 60} ${branch + 2} ${atText + 5} ${branch}`, carrierColor, 4, ply);
-        fray(layer, atText + 5, branch, carrierColor, 3);
+    const page = publication.querySelector<HTMLElement>(".vd-page:not([hidden])");
+    const list = page?.querySelector<HTMLElement>(".vd-storylist");
+    const box = list?.getBoundingClientRect();
+    if (!page || !list || !box?.width) return;
+    if (art.parentElement !== list) list.append(art);
+    const reports = readReports(list, box);
+    if (!reports.length) return;
+    const wide = publication.getBoundingClientRect().width > 760, width = box.width, height = box.height;
+    const random = seeded(4021 + Array.from(page.parentElement!.children).indexOf(page));
+    // A lead hangs alone across the top. Its cord carries the one that holds the two strands.
+    const led = wide && reports[0].right - reports[0].left > width * .7;
+    const top = led ? reports[0].bottom + 24 : wide ? 12 : 15;
+    // The main cord falls from the first strand to the second, never quite even.
+    // Keep its drop in step with --fall in knotted-cord-account.css.
+    const upper = (x: number) => 11 + 5 * Math.sin(Math.PI * x / width) + 1.3 * Math.sin(x / 43) + .7 * Math.sin(x / 17);
+    const cord = (x: number) => {
+      const t = Math.max(0, Math.min(1, x / width));
+      const drop = wide ? 62 * (1 - Math.cos(Math.PI * Math.min(1, t * 1.16))) / 2 + 10 * Math.sin(Math.PI * t) : 7 * Math.sin(Math.PI * t);
+      return top + drop + 1.3 * Math.sin(x / 47) + .7 * Math.sin(x / 19);
+    };
+    let under = "", over = "";
+
+    /** Hang one cord straight down a gutter, then let it swing into the space below. */
+    const hang = (x: number, from: number, straightTo: number, toX: number, endY: number, color: string, w: number): Curve => {
+      const bow = (random() - .5) * 3, drop = endY - straightTo;
+      const swing: Curve = [[x, straightTo], [x + (random() - .5) * 2, straightTo + drop * .42], [toX - (toX - x) * .16, straightTo + drop * .5], [toX, endY]];
+      under += strand(`M${f(x)} ${f(from)} Q${f(x + bow)} ${f((from + straightTo) / 2)} ${f(x)} ${f(straightTo)} C${swing.slice(1).map(p => p.map(f).join(" ")).join(" ")}`, color, w)
+        + fray(toX, endY, color, w, Math.max(-.6, Math.min(.6, (toX - x) / Math.max(60, drop) * .4)));
+      if (drop <= 34) return swing;
+      // Units near the end, tens above them, as on a counted cord.
+      for (const [start, count] of [[.5, 1 + Math.floor(random() * 3)], [.8, 1 + Math.floor(random() * 4)]]) {
+        for (let k = 0; k < count; k++) {
+          const t = start + k * 7.5 / drop;
+          if (t > .95) break;
+          const at = pointAt(swing, t), next = pointAt(swing, Math.min(1, t + .03));
+          over += knot(at[0], at[1], color, w, 1, -Math.atan2(next[0] - at[0], next[1] - at[1]) * 57.3);
+        }
       }
-      stories.forEach((story, index) => {
-        const start = atText - index * spacing;
-        const rect = story.getBoundingClientRect();
-        const top = rect.top - paper.top;
-        const end = rect.bottom - paper.top - 3;
-        const startY = branch ?? carrier(start);
-        const bend = Math.max(startY, top - 11);
-        const y = (element: Element) => element.getBoundingClientRect().top - paper.top;
-        const topic = story.querySelector<HTMLElement>(".vd-story-topic")?.dataset.topic;
-        const color = dyes.get(topic ?? "") ?? "#ad916c";
-        const w = story.classList.contains("vd-story--lead") ? 6 : 4.7;
-        const curve = index ? `V${bend} C${start} ${bend + 7} ${atText} ${top - 1} ${atText} ${top + 6}` : "";
-        strand(layer, `M${start} ${startY}${curve} Q${atText - 2} ${(top + end) / 2} ${atText} ${end}`, color, w, ply);
-        fray(layer, atText, end, color, w);
-        loops.set(start, { y: startY, color });
-        const headline = story.querySelector(".vd-headline");
-        if (headline) knot(layer, atText, y(headline) + 12, color, w, 4);
-        for (const p of story.querySelectorAll(".vd-prose > p")) {
-          knot(layer, atText - .7, y(p) + 9, color, w, 1);
-        }
-        const prior = story.querySelector(".vd-story-links .vd-text-link");
-        if (prior) {
-          const tie = y(prior) + 6;
-          strand(layer, `M${atText - .5} ${tie - 16} q6 2 6 12 v12`, color, 2.6, ply);
-          knot(layer, atText + 5.5, tie - 2, color, 2.6, 1);
-          knot(layer, atText + 5.5, tie + 1.7, color, 2.6, 1);
-          fray(layer, atText + 5.5, tie + 8, color, 2.6);
-        }
+      return swing;
+    };
+    /** Hang a cord from the main cord by a loop. */
+    const hangFromCord = (x: number, straightTo: number, toX: number, endY: number, color: string, w: number): Curve => {
+      const swing = hang(x, cord(x), straightTo, toX, endY, color, w);
+      over += hitch(x, cord(x), color, w);
+      return swing;
+    };
+    /** Tie a report on with counted knots in its own dye: one for the first report, two for the second. */
+    const tie = (report: Report, x: number) => {
+      const count = reports.indexOf(report) + 1, y = report.headline + 14, end = y + (count - 1) * 14;
+      over += strand(`M${f(x + 3)} ${f(end + 1)} Q${f(x + 8)} ${f(end + 5)} ${f(x + 8)} ${f(end + 13)}`, report.dye, 2.6) + fray(x + 8, end + 13, report.dye, 2.4);
+      for (let k = 0; k < count; k++) over += knot(x + (random() - .5), y + k * 14, report.dye, 10.5, 2, (random() - .5) * 10);
+    };
+
+    /** Hang the lead from its own cord, whose end is tied round the cord that carries the strands. */
+    const hangLead = (report: Report) => {
+      const x = report.left + report.gutter - 19, y = cord(x);
+      under += strand(`M${f(x)} ${f(upper(x))} Q${f(x + 1.5)} ${f(y / 2)} ${f(x)} ${f(y)}`, report.dye, 8.4);
+      over += hitch(x, upper(x), report.dye, 8.4) + knot(x, y, report.dye, 9.5, 5);
+      tie(report, x);
+      // Plain counted cords hang in the cloth the lead leaves open.
+      const right = textEdge(report.story, box.left);
+      const lengths = [.92, .7, .82, .6, .95, .76, .66, .88, .72];
+      for (let at = width - 34, k = 0; at > right + 50 && k < lengths.length; k++, at -= k % 3 ? 15 + random() * 4 : 52) {
+        const from = upper(at), color = plainCords[(k * 2 + 1) % plainCords.length], w = 3.2 + random() * 1.3;
+        hang(at, from, from + 8, at + (random() - .5) * 8, from + (report.bottom - from - 4) * lengths[k], color, w);
+        over += hitch(at, from, color, w);
+      }
+    };
+
+    /** Carry whole reports down two thick strands, parted by a curtain of plain cords. */
+    const hangStrands = (hung: Report[]) => {
+      const split = hung.findIndex(report => report.left > width / 3);
+      const strands = split < 0 ? [hung] : [hung.slice(0, split), hung.slice(split)];
+      const floor = height - 8;
+      strands.forEach((tied, k) => {
+        const first = tied[0], last = tied[tied.length - 1], x = first.left + first.gutter - 19, room = floor - last.bottom;
+        // One thick cord carries the whole strand, past every report on it.
+        const spread = Math.min(230, 26 + room * .5);
+        const own = hangFromCord(x, last.bottom + 2, x + spread, floor - 4, first.dye, 8.4);
+        // The more cloth a short strand leaves, the more branches fan out at its end.
+        const branches = [[.2, -.1, .34], [.36, .42, .14], [.3, .72, .2], [.46, 1.25, .1], [.4, 1.6, .3]].slice(0, room < 90 ? 0 : room < 200 ? 2 : 5);
+        branches.forEach(([t, reach, rise], q) => {
+          const at = pointAt(own, t);
+          hang(at[0], at[1], at[1] + 5, x + spread * reach, floor - room * rise, q === 3 ? first.dye : plainCords[(k + q * 2 + 1) % plainCords.length], 3 + q % 2);
+        });
+        // A thinner cord keeps it company and stops where it likes.
+        const beside = x - 11, from = cord(beside), end = cord(x) + (height - cord(x)) * (k ? .62 : .74), color = plainCords[k + 1];
+        under = strand(`M${f(beside)} ${f(from)} Q${f(beside - 2)} ${f((from + end) / 2)} ${f(beside)} ${f(end)}`, color, 3.6) + fray(beside, end, color, 3.6) + under;
+        tied.forEach(report => tie(report, x));
+      });
+      if (strands.length < 2) return;
+      // The curtain: plain counted cords that part the two strands.
+      const left = strands[0][0].right + 14, right = strands[1][0].left + strands[1][0].gutter - 48, count = right - left > 40 ? 4 : 3;
+      for (let k = 0; k < count; k++) {
+        const x = left + (right - left) * k / (count - 1) + (random() - .5) * 3, from = cord(x);
+        const length = (floor - from) * [.93, .8, .97, .86][k], w = 3.2 + random() * 1.3;
+        hangFromCord(x, from + 8, x + (random() - .5) * 10, from + length, plainCords[[0, 3, 2, 4][k]], w);
+      }
+    };
+
+    if (wide) {
+      if (led) hangLead(reports[0]);
+      const hung = led ? reports.slice(1) : reports;
+      if (hung.length) hangStrands(hung);
+    } else {
+      // Stacked: every report still hangs from the one cord; each cord moves to the text when its turn comes.
+      const text = reports[0].left + reports[0].gutter - 13, step = Math.min(6.5, 28 / Math.max(1, reports.length - 1));
+      reports.forEach((report, i) => {
+        const x = text - i * step, y = cord(x), end = report.bottom + (i < reports.length - 1 ? 6 : 22), { dye } = report;
+        const bend = i ? `V${f(report.top - 24)} C${f(x)} ${f(report.top - 8)} ${f(text)} ${f(report.top - 14)} ${f(text)} ${f(report.top + 4)}` : "";
+        under = strand(`M${f(x)} ${f(y)} ${bend} L${f(text)} ${f(end)}`, dye, 4.4) + fray(text, end, dye, 4.4) + under;
+        over += knot(text, report.headline + 13, dye, 4.6, 4) + report.paragraphs.map(at => knot(text, at + 11, dye, 4.4, 1)).join("") + hitch(x, y, dye, 4.4);
       });
     }
-    for (const fraction of [.14, .25, .39, .62, .81, .92]) {
-      const x = left + (right - left) * fraction;
-      if (Array.from(loops.keys()).some((loop) => Math.abs(loop - x) < 17)) continue;
-      const end = carrier(x) + 8 + Math.round(x) % 9;
-      strand(layer, `M${x} ${carrier(x)} q-2 4 -1 ${end - carrier(x)}`, "#ae906a", 2.9, ply);
-      fray(layer, x - 1, end, "#ae906a", 2.9);
-      loops.set(x, { y: carrier(x), color: "#ae906a" });
-    }
-    let path = `M${left} ${carrier(left)}`;
-    for (let x = left + 12; x < right; x += 12) path += ` L${x} ${carrier(x)}`;
-    path += ` L${right} ${carrier(right)} q5 0 5 11`;
-    strand(layer, path, carrierColor, carrierWidth, ply);
-    knot(layer, left, carrier(left), carrierColor, carrierWidth * .62, 2);
-    fray(layer, right + 5, carrier(right) + 11, carrierColor, carrierWidth);
-    for (const [x, { y, color }] of loops) {
-      strand(layer, `M${x - 2} ${y + 3} q-1 -9 2 -9 q3 -1 2 8`, color, 2.1, ply);
-    }
-    drawing.replaceChildren(layer);
+
+    const carrierWidth = wide ? 11 : 8;
+    /** Draw one carrying cord from a tied start to a frayed, drooping end. */
+    const carrier = (y: (x: number) => number) => {
+      let d = `M-2 ${f(y(-2) + 1)}`;
+      for (let x = 8; x < width - 6; x += 8) d += ` L${x} ${f(y(x))}`;
+      return strand(`${d} Q${f(width + 1)} ${f(y(width) + 1)} ${f(width - 1)} ${f(y(width) + 17)}`, carrierColor, carrierWidth)
+        + knot(3, y(3), "#a98a60", carrierWidth * .75, 4, 90) + fray(width - 1, y(width) + 18, carrierColor, carrierWidth);
+    };
+    const carriers = (led ? carrier(upper) : "") + (led && reports.length === 1 ? "" : carrier(cord));
+    art.innerHTML = `<defs><pattern id="${ply}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-37)">`
+      + '<path d="M.5 0V4" stroke="#ffeac9" stroke-opacity=".32" stroke-width="1.6"/><path d="M2 0V4" stroke="#432e1a" stroke-opacity=".27" stroke-width=".8"/></pattern></defs>'
+      + `<g fill="none" stroke-linecap="round">${under}${carriers}${over}</g>`;
   }
 
   const observer = new ResizeObserver(redraw);

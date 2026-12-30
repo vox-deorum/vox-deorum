@@ -13,13 +13,7 @@
       repeating-linear-gradient(0deg, #543e2809 0 1px, transparent 1px 3px),
       repeating-linear-gradient(90deg, #543e2808 0 1px, transparent 1px 3px);
   }
-  & .vd-cotton-cords {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
+  & .vd-cotton-cords { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   & :is(.vd-header, .vd-page) { position: relative; background: transparent; }
   & .vd-header {
     display: flex;
@@ -45,22 +39,13 @@
     border-radius: 2px;
     background: var(--cord-twist), var(--cord-ochre);
   }
-  & .vd-page {
-    padding: 23px calc(11px + var(--vd-scrollbar-gutter)) 14px 7px;
-  }
-  & .vd-storylist[data-layout] {
-    align-items: start;
-    gap: 14px clamp(12px, 2cqi, 24px);
-  }
-  & .vd-storylist[data-layout] > .vd-story {
-    min-width: 0;
-    margin: 0;
-    border: 0;
-    padding: 4px 0 9px clamp(34px, 4.05cqi, 49px);
-  }
+  & .vd-page { padding-block: 0; }
+  /* The cords reach past the page's measured width into its margins. */
+  & .vd-storylist { position: relative; margin-inline: calc(10px - var(--vd-paper-padding)) calc(6px - var(--vd-paper-padding)); }
+  & .vd-storylist > .vd-story { min-width: 0; margin: 0; border: 0; }
   & .vd-story > .vd-story-content > .vd-headline {
     margin: 0 0 6px;
-    font-size: calc(clamp(22px, 2.5cqi, 30px) * var(--vd-text-scale));
+    font-size: calc(22px * var(--vd-text-scale));
     font-weight: 700;
     line-height: 1.13;
     letter-spacing: -.017em;
@@ -68,10 +53,7 @@
     text-transform: none;
     text-wrap: wrap;
   }
-  & .vd-storylist[data-layout] > .vd-story--lead > .vd-story-content > .vd-headline {
-    font-size: calc(clamp(26px, 3.3cqi, 42px) * var(--vd-text-scale));
-  }
-  & .vd-storylist[data-layout="breaking"] > .vd-story--lead { margin-bottom: 4px; }
+  & .vd-storylist[data-layout] > .vd-story--lead > .vd-story-content > .vd-headline { font-size: calc(26px * var(--vd-text-scale)); }
   & .vd-storylist .vd-story--lead .vd-deck {
     margin: 0 0 8px;
     padding: 0;
@@ -87,6 +69,9 @@
     line-height: 1.55;
   }
   & .vd-prose > p:not(:last-child) { margin-bottom: .68em; }
+  /* A picture keeps its own shape under the account. */
+  & .vd-story-art img { width: auto; max-width: 100%; height: auto; max-height: 260px; }
+  & .vd-breaking-columns .vd-story-art img { max-height: 350px; }
   & .vd-story-topic {
     display: inline-block;
     width: .99em;
@@ -114,7 +99,7 @@
     text-decoration-style: dotted;
     text-underline-offset: .16em;
   }
-  & .vd-story-links a { text-decoration: underline dotted; }
+  & .vd-story-links a { text-decoration-line: underline; }
   & .vd-number { color: var(--cord-ochre); font-weight: 700; }
   & .vd-votes { margin-inline-start: auto; gap: 5px; }
   & .vd-vote {
@@ -138,11 +123,15 @@
   }
   & .vd-vote[aria-pressed="true"] .vd-vote-icon { filter: brightness(0) invert(.96); }
   & .vd-evidence {
+    margin-top: 12px;
     padding-left: 11px;
     border-left: 2px solid #8b6c4a8c;
   }
+  & .vd-evidence table { table-layout: auto; }
+  & .vd-evidence caption strong { font-size: calc(23px * var(--vd-text-scale)); }
   & .vd-evidence td { color: var(--cord-ochre); }
-  & .vd-evidence th { position: relative; }
+  & .vd-evidence th { position: relative; overflow-wrap: normal; }
+  & .vd-evidence thead th { letter-spacing: .03em; }
   & .vd-evidence tbody th::before {
     content: "";
     position: absolute;
@@ -161,11 +150,69 @@
     background: url("./textures/knotted-cord-account/fibre-end.svg") center / contain no-repeat;
     transform: rotate(144deg);
   }
-  & .vd-end-rule { margin-top: 14px; }
+  & .vd-end-rule { display: none; }
 }
 
+/* Two strands hang from one falling main cord and carry whole reports, one tied below the other.
+   A lead hangs alone above them. A curtain of plain cords parts the strands, so a reader goes down the first strand and then down the second. */
 @container newspaper (width > 760px) {
   .vd-newspaper[data-publication-design="knotted-cord-account"] {
-    & .vd-storylist[data-layout="ordinary"] > .vd-story { grid-column: auto; }
+    /* Each strand is one column; its reports stack without lining up with the other strand. */
+    & .vd-storylist[data-layout] {
+      --gutter: 52px;
+      --curtain: 84px;
+      --wider: 14px;
+      --fall: 116px;
+      display: block;
+      columns: 2;
+      column-gap: 0;
+      padding: 0 0 58px;
+    }
+    & .vd-storylist[data-layout] > .vd-story {
+      break-inside: avoid;
+      width: calc(100% + var(--wider));
+      margin: 0;
+      padding: 30px 0 0 var(--gutter);
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) { padding-block-start: 56px; }
+    /* The second strand: the last report of two or three, the last two of four or five. */
+    & .vd-storylist[data-layout] > .vd-story:is(:nth-child(2):not(:has(~ .vd-story)), :nth-child(3):not(:has(~ .vd-story ~ .vd-story)), :nth-child(n+4)) {
+      width: calc(100% - var(--wider));
+      margin-inline-start: var(--wider);
+      padding-inline-start: calc(var(--curtain) + 26px);
+    }
+    & .vd-storylist[data-layout] > .vd-story:is(:nth-child(2):not(:has(~ .vd-story)), :nth-child(3):not(:has(~ .vd-story ~ .vd-story)), :nth-child(4):has(~ .vd-story)) {
+      break-before: column;
+      padding-block-start: var(--fall);
+    }
+    /* Three or five: the lead hangs alone across the top, and its cord carries the two strands below. */
+    & .vd-storylist[data-layout]:is(:has(> .vd-story:nth-child(5)), :not(:has(> .vd-story:nth-child(4))):has(> .vd-story:nth-child(3))) {
+      /* Restated so a narrower paper keeps the full drop under a lead. */
+      --fall: 116px;
+      & > .vd-story:nth-child(1) { column-span: all; width: auto; padding-block-start: 42px; }
+      & > .vd-story:nth-child(1) :is(.vd-prose, .vd-story-footer) { max-width: 700px; }
+      & > .vd-story:nth-child(1) .vd-prose { font-size: calc(18px * var(--vd-text-scale)); }
+      & > .vd-story:nth-child(2) { padding-block-start: 66px; }
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) > .vd-story-content > .vd-headline { font-size: calc(clamp(27px, 2.8cqi, 34px) * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout="breaking"] > .vd-story--lead:nth-child(1) > .vd-story-content > .vd-headline { font-size: calc(clamp(36px, 4.2cqi, 50px) * var(--vd-text-scale)); line-height: 1.05; }
+    & .vd-storylist > .vd-story:nth-child(n+2) > .vd-story-content > .vd-headline { font-size: calc(clamp(22px, 2.2cqi, 26px) * var(--vd-text-scale)); }
+  }
+}
+
+@container newspaper (width > 760px) and (width < 1080px) {
+  .vd-newspaper[data-publication-design="knotted-cord-account"] .vd-storylist[data-layout] {
+    --gutter: 40px;
+    --curtain: 56px;
+    --wider: 8px;
+    --fall: 112px;
+  }
+}
+
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="knotted-cord-account"] {
+    & .vd-storylist[data-layout] { gap: 26px; padding: 40px 0 34px; }
+    & .vd-storylist > .vd-story { padding: 0 0 0 44px; }
+    & .vd-evidence caption strong { font-size: calc(21px * var(--vd-text-scale)); }
   }
 }

@@ -2,11 +2,11 @@
  * Cut-and-Paste Zine: a short-run photocopied paste-up.
  *
  * Marker nameplate on a torn toner block, one staple and a copier shadow at the spine.
- * Typed copy in Courier Prime. Headlines are separate pasted strips in four cuts,
- * and real story categories become mismatched labels. Briefs sit on a 12-column
- * sheet with unequal widths and staggered starts, using one pattern for a front
- * without a lead and another after a lead. Three hand-drawn vote pairs repeat in
- * page order in the reader and game.
+ * Stories are different scraps pasted over one photocopied crowd, read across and then
+ * down: a wide opener with a newsprint cut at its right, a notebook leaf beside a black
+ * cut, then a pale slip. Every line of type is level, and every story is one column on
+ * plain paper. Typed copy is Courier Prime, and real story categories become labels.
+ * Three hand-drawn vote pairs repeat in page order in the reader and game.
  */
 .vd-newspaper[data-publication-design="cut-and-paste-zine"] {
   --zine-toner: #121110;
@@ -17,11 +17,15 @@
   --zine-shadow: rgb(19 18 16 / 52%);
   --zine-stock: url("./textures/cut-and-paste-zine/stock.svg?inline");
   --zine-dropout: url("./textures/cut-and-paste-zine/dropout.svg?inline");
-  --zine-rule-heavy: url("./textures/cut-and-paste-zine/rule-heavy.svg?inline");
-  --zine-rule-vertical: url("./textures/cut-and-paste-zine/rule-vertical.svg?inline");
   --vd-rule: var(--vd-ink);
   --vd-page-background: #3a3934;
-  --vd-vote-background: var(--vd-paper);
+  --vd-vote-background: #f3f0e8;
+  --cut-one: polygon(0.0% 1.9px, 25.0% 2.2px, 50.0% 2.4px, 75.0% 2.8px, 100.0% 2.2px, calc(100% - 0.1px) 33.3%, calc(100% - 1.4px) 66.7%, 100.0% calc(100% - 3.5px), 98.2% calc(100% - 2.7px), 96.4% calc(100% - 4.0px), 94.6% calc(100% - 1.1px), 92.9% calc(100% - 6.0px), 91.1% calc(100% - 2.5px), 89.3% calc(100% - 0px), 87.5% calc(100% - 4.8px), 85.7% calc(100% - 0px), 83.9% calc(100% - 3.0px), 82.1% calc(100% - 1.0px), 80.4% calc(100% - 1.2px), 78.6% calc(100% - 3.0px), 76.8% calc(100% - 3.2px), 75.0% calc(100% - 0px), 73.2% calc(100% - 0.2px), 71.4% calc(100% - 1.8px), 69.6% calc(100% - 0px), 67.9% calc(100% - 1.0px), 66.1% calc(100% - 0px), 64.3% calc(100% - 0px), 62.5% calc(100% - 1.6px), 60.7% calc(100% - 5.2px), 58.9% calc(100% - 8.6px), 57.1% calc(100% - 10.0px), 55.4% calc(100% - 12px), 53.6% calc(100% - 12px), 51.8% calc(100% - 12px), 50.0% calc(100% - 12px), 48.2% calc(100% - 9.0px), 46.4% calc(100% - 12px), 44.6% calc(100% - 11.5px), 42.9% calc(100% - 11.1px), 41.1% calc(100% - 6.5px), 39.3% calc(100% - 8.6px), 37.5% calc(100% - 4.9px), 35.7% calc(100% - 0px), 33.9% calc(100% - 0.8px), 32.1% calc(100% - 3.7px), 30.4% calc(100% - 0px), 28.6% calc(100% - 0.2px), 26.8% calc(100% - 4.0px), 25.0% calc(100% - 2.8px), 23.2% calc(100% - 6.4px), 21.4% calc(100% - 3.4px), 19.6% calc(100% - 6.9px), 17.9% calc(100% - 4.2px), 16.1% calc(100% - 0px), 14.3% calc(100% - 0px), 12.5% calc(100% - 0px), 10.7% calc(100% - 4.8px), 8.9% calc(100% - 4.0px), 7.1% calc(100% - 3.6px), 5.4% calc(100% - 6.1px), 3.6% calc(100% - 6.4px), 1.8% calc(100% - 10.3px), 0.0% calc(100% - 6.3px), 0.7px 66.7%, 0.2px 33.3%);
+  --cut-two: polygon(0.0% 1.2px, 3.3% 2.9px, 6.7% 5.8px, 10.0% 8px, 13.3% 7.0px, 16.7% 6.0px, 20.0% 6.1px, 23.3% 8.0px, 26.7% 5.4px, 30.0% 7.0px, 33.3% 8px, 36.7% 8px, 40.0% 4.9px, 43.3% 7.9px, 46.7% 5.1px, 50.0% 4.1px, 53.3% 4.8px, 56.7% 7.6px, 60.0% 6.5px, 63.3% 8px, 66.7% 8px, 70.0% 6.7px, 73.3% 5.5px, 76.7% 3.3px, 80.0% 0.5px, 83.3% 0px, 86.7% 1.3px, 90.0% 4.6px, 93.3% 2.3px, 96.7% 0px, 100.0% 3.3px, calc(100% - 1.6px) 25.0%, calc(100% - 0.9px) 50.0%, calc(100% - 2.4px) 75.0%, 100.0% calc(100% - 4.6px), 66.7% calc(100% - 0.3px), 33.3% calc(100% - 2.1px), 0.0% calc(100% - 2.3px), 0.5px 75.0%, 3.4px 50.0%, 2.0px 25.0%);
+  --cut-three: polygon(0.0% 2.8px, 33.3% 1.9px, 66.7% 2.4px, 100.0% 0.3px, calc(100% - 0.5px) 2.9%, calc(100% - 3.1px) 5.9%, calc(100% - 1.5px) 8.8%, calc(100% - 1.2px) 11.8%, calc(100% - 4.9px) 14.7%, calc(100% - 7.6px) 17.6%, calc(100% - 9px) 20.6%, calc(100% - 8.6px) 23.5%, calc(100% - 8.6px) 26.5%, calc(100% - 9px) 29.4%, calc(100% - 8.8px) 32.4%, calc(100% - 7.3px) 35.3%, calc(100% - 6.5px) 38.2%, calc(100% - 3.9px) 41.2%, calc(100% - 2.9px) 44.1%, calc(100% - 6.6px) 47.1%, calc(100% - 9px) 50.0%, calc(100% - 9px) 52.9%, calc(100% - 9.0px) 55.9%, calc(100% - 7.8px) 58.8%, calc(100% - 4.7px) 61.8%, calc(100% - 2.9px) 64.7%, calc(100% - 5.1px) 67.6%, calc(100% - 7.9px) 70.6%, calc(100% - 6.8px) 73.5%, calc(100% - 9.0px) 76.5%, calc(100% - 9px) 79.4%, calc(100% - 9px) 82.4%, calc(100% - 9px) 85.3%, calc(100% - 9px) 88.2%, calc(100% - 8.0px) 91.2%, calc(100% - 9px) 94.1%, calc(100% - 7.3px) 97.1%, 100.0% calc(100% - 3.8px), 66.7% calc(100% - 1.2px), 33.3% calc(100% - 2.8px), 0.0% calc(100% - 3.1px), 0.0px 66.7%, 1.2px 33.3%);
+  --cut-four: polygon(0.0% 2.0px, 33.3% 5.4px, 66.7% 3.7px, 100.0% 6.5px, calc(100% - 4.0px) 50.0%, 100.0% calc(100% - 2.8px), 66.7% calc(100% - 6.6px), 33.3% calc(100% - 5.9px), 0.0% calc(100% - 5.2px), 5.2px 50.0%);
+  --cut-five: polygon(0.0% 8.0px, 2.0% 10px, 4.0% 10px, 6.0% 10px, 8.0% 7.2px, 10.0% 10px, 12.0% 10px, 14.0% 9.8px, 16.0% 10px, 18.0% 10px, 20.0% 10px, 22.0% 7.2px, 24.0% 9.6px, 26.0% 10px, 28.0% 10px, 30.0% 9.3px, 32.0% 10px, 34.0% 10px, 36.0% 10px, 38.0% 10px, 40.0% 6.0px, 42.0% 3.2px, 44.0% 2.7px, 46.0% 3.9px, 48.0% 1.6px, 50.0% 3.1px, 52.0% 4.2px, 54.0% 0.4px, 56.0% 0.2px, 58.0% 0px, 60.0% 0px, 62.0% 0px, 64.0% 0px, 66.0% 0px, 68.0% 0px, 70.0% 0px, 72.0% 0px, 74.0% 0px, 76.0% 0.9px, 78.0% 1.7px, 80.0% 0px, 82.0% 3.4px, 84.0% 0px, 86.0% 0px, 88.0% 0px, 90.0% 0px, 92.0% 0px, 94.0% 2.8px, 96.0% 1.7px, 98.0% 0px, 100.0% 1.0px, calc(100% - 1.6px) 50.0%, 100.0% calc(100% - 3.3px), 75.0% calc(100% - 1.7px), 50.0% calc(100% - 3.3px), 25.0% calc(100% - 3.8px), 0.0% calc(100% - 2.3px), 1.7px 93.8%, 0.8px 87.5%, 3.2px 81.2%, 2.5px 75.0%, 2.0px 68.8%, 4.6px 62.5%, 8px 56.2%, 7.0px 50.0%, 8px 43.8%, 8px 37.5%, 5.0px 31.2%, 1.9px 25.0%, 1.5px 18.8%, 0.9px 12.5%, 3.3px 6.2%);
+  --cut-sheet: polygon(0.0% 4.7px, 1.4% 3.8px, 2.9% 0.1px, 4.3% 0px, 5.7% 6.3px, 7.1% 4.7px, 8.6% 10.9px, 10.0% 16px, 11.4% 16px, 12.9% 12.8px, 14.3% 16px, 15.7% 16.0px, 17.1% 14.8px, 18.6% 12.4px, 20.0% 16px, 21.4% 15.9px, 22.9% 13.0px, 24.3% 12.7px, 25.7% 7.6px, 27.1% 9.3px, 28.6% 8.5px, 30.0% 5.7px, 31.4% 9.5px, 32.9% 13.9px, 34.3% 7.4px, 35.7% 7.8px, 37.1% 4.8px, 38.6% 10.6px, 40.0% 14.4px, 41.4% 11.0px, 42.9% 7.9px, 44.3% 3.2px, 45.7% 9.8px, 47.1% 7.0px, 48.6% 8.5px, 50.0% 8.1px, 51.4% 10.1px, 52.9% 11.5px, 54.3% 14.7px, 55.7% 9.6px, 57.1% 13.1px, 58.6% 10.4px, 60.0% 10.9px, 61.4% 8.7px, 62.9% 5.9px, 64.3% 6.3px, 65.7% 5.9px, 67.1% 4.0px, 68.6% 7.3px, 70.0% 8.5px, 71.4% 2.3px, 72.9% 0px, 74.3% 0px, 75.7% 5.6px, 77.1% 10.8px, 78.6% 11.4px, 80.0% 4.9px, 81.4% 8.6px, 82.9% 7.7px, 84.3% 8.7px, 85.7% 11.5px, 87.1% 13.3px, 88.6% 13.0px, 90.0% 16px, 91.4% 14.5px, 92.9% 13.0px, 94.3% 16px, 95.7% 11.9px, 97.1% 9.2px, 98.6% 13.6px, 100.0% 7.8px, calc(100% - 10.2px) 2.5%, calc(100% - 9.5px) 5.0%, calc(100% - 7.3px) 7.5%, calc(100% - 10.2px) 10.0%, calc(100% - 12px) 12.5%, calc(100% - 8.4px) 15.0%, calc(100% - 8.2px) 17.5%, calc(100% - 8.7px) 20.0%, calc(100% - 8.7px) 22.5%, calc(100% - 6.9px) 25.0%, calc(100% - 3.5px) 27.5%, calc(100% - 4.3px) 30.0%, calc(100% - 7.5px) 32.5%, calc(100% - 3.1px) 35.0%, calc(100% - 0.4px) 37.5%, calc(100% - 3.6px) 40.0%, calc(100% - 6.6px) 42.5%, calc(100% - 8.2px) 45.0%, calc(100% - 3.4px) 47.5%, calc(100% - 5.7px) 50.0%, calc(100% - 10.5px) 52.5%, calc(100% - 12px) 55.0%, calc(100% - 12px) 57.5%, calc(100% - 7.5px) 60.0%, calc(100% - 10.9px) 62.5%, calc(100% - 8.1px) 65.0%, calc(100% - 9.5px) 67.5%, calc(100% - 12px) 70.0%, calc(100% - 12px) 72.5%, calc(100% - 8.3px) 75.0%, calc(100% - 6.2px) 77.5%, calc(100% - 10.4px) 80.0%, calc(100% - 6.9px) 82.5%, calc(100% - 8.0px) 85.0%, calc(100% - 7.2px) 87.5%, calc(100% - 3.7px) 90.0%, calc(100% - 5.0px) 92.5%, calc(100% - 0.4px) 95.0%, calc(100% - 0px) 97.5%, 100.0% calc(100% - 16px), 98.6% calc(100% - 16px), 97.1% calc(100% - 15.8px), 95.7% calc(100% - 14.6px), 94.3% calc(100% - 14.4px), 92.9% calc(100% - 9.6px), 91.4% calc(100% - 10.5px), 90.0% calc(100% - 6.4px), 88.6% calc(100% - 4.4px), 87.1% calc(100% - 0px), 85.7% calc(100% - 0px), 84.3% calc(100% - 1.5px), 82.9% calc(100% - 3.5px), 81.4% calc(100% - 2.0px), 80.0% calc(100% - 4.2px), 78.6% calc(100% - 7.8px), 77.1% calc(100% - 9.7px), 75.7% calc(100% - 8.0px), 74.3% calc(100% - 12.9px), 72.9% calc(100% - 8.6px), 71.4% calc(100% - 6.4px), 70.0% calc(100% - 0px), 68.6% calc(100% - 4.8px), 67.1% calc(100% - 8.5px), 65.7% calc(100% - 6.1px), 64.3% calc(100% - 0px), 62.9% calc(100% - 0px), 61.4% calc(100% - 3.1px), 60.0% calc(100% - 0.1px), 58.6% calc(100% - 6.4px), 57.1% calc(100% - 2.4px), 55.7% calc(100% - 4.8px), 54.3% calc(100% - 5.1px), 52.9% calc(100% - 0px), 51.4% calc(100% - 1.3px), 50.0% calc(100% - 0px), 48.6% calc(100% - 0px), 47.1% calc(100% - 2.3px), 45.7% calc(100% - 0px), 44.3% calc(100% - 5.0px), 42.9% calc(100% - 2.9px), 41.4% calc(100% - 0px), 40.0% calc(100% - 3.2px), 38.6% calc(100% - 0px), 37.1% calc(100% - 0px), 35.7% calc(100% - 2.6px), 34.3% calc(100% - 7.5px), 32.9% calc(100% - 7.3px), 31.4% calc(100% - 3.9px), 30.0% calc(100% - 7.2px), 28.6% calc(100% - 6.5px), 27.1% calc(100% - 9.7px), 25.7% calc(100% - 8.1px), 24.3% calc(100% - 7.4px), 22.9% calc(100% - 1.8px), 21.4% calc(100% - 1.8px), 20.0% calc(100% - 0px), 18.6% calc(100% - 3.1px), 17.1% calc(100% - 0.5px), 15.7% calc(100% - 6.4px), 14.3% calc(100% - 8.1px), 12.9% calc(100% - 2.2px), 11.4% calc(100% - 2.4px), 10.0% calc(100% - 1.0px), 8.6% calc(100% - 3.5px), 7.1% calc(100% - 4.4px), 5.7% calc(100% - 9.4px), 4.3% calc(100% - 4.3px), 2.9% calc(100% - 1.0px), 1.4% calc(100% - 0px), 0.0% calc(100% - 0.6px), 0.6px 75.0%, 0.1px 50.0%, 0.3px 25.0%);
 
   /* Paper: quiet specks everywhere, the dark copier shadow only in the spine margin. */
   & .vd-publication {
@@ -168,170 +172,32 @@
 
   & :is(a, button, [tabindex]):focus-visible { outline: 2px dashed var(--vd-ink); outline-offset: 3px; }
 
-  & .vd-page { padding-top: 16px; padding-bottom: 28px; }
-
-  /* Stories: no card frames. Spacing, rules and the pasted strips group them. */
-  & .vd-storylist[data-layout] > .vd-story {
-    position: relative;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  & .vd-story-content { position: relative; }
-  & .vd-story-content:where(:has(> .vd-headline > .vd-story-topic[data-topic])) {
-    padding-top: calc(30px * var(--vd-text-scale));
-  }
-
-  /* Each headline line is its own cut strip; the faint edge is the copy shadow. */
-  & .vd-storylist[data-layout] .vd-headline {
-    display: inline;
-    margin: 0;
-    padding: .05em .2em .02em .14em;
+  & .vd-page { padding-block: 10px 26px; overflow: clip; }
+  & .vd-end-rule { display: none; }
+  & .vd-motto {
     color: var(--vd-ink);
-    background: var(--zine-scrap);
-    box-shadow: 1.2px 1.3px 0 var(--zine-shadow), -.6px -.6px 0 rgb(19 18 16 / 18%);
+    font: 400 calc(15px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+    text-align: left;
+  }
+
+  /* Story type. Each headline line is its own cut strip; the faint edge is the copy shadow. */
+  & .vd-story-content { position: relative; }
+  & .vd-storylist[data-layout] .vd-headline {
+    text-align: left;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-    font: 700 calc(clamp(24px, 2.7cqi, 31px) * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
-    letter-spacing: -.035em;
-    text-align: left;
-    text-transform: none;
-    -webkit-text-stroke: .02em currentColor;
   }
   & .vd-storylist[data-layout] .vd-headline a { color: inherit; }
 
-  /* Four cuts of brief headline, by position among the page's briefs. */
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) .vd-headline {
-    background: var(--zine-bright);
-    font: 400 calc(clamp(32px, 3.6cqi, 42px) * var(--vd-text-scale)) / 1.12 var(--vd-font-masthead, var(--vd-font-display));
-    letter-spacing: .015em;
-    text-transform: uppercase;
-    -webkit-text-stroke: 0;
-  }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) .vd-headline {
-    background: var(--zine-newsprint);
-    font: 400 calc(clamp(24px, 2.65cqi, 30px) * var(--vd-text-scale)) / 1.26 var(--vd-font-display);
-    letter-spacing: -.02em;
-    -webkit-text-stroke: 0;
-  }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) .vd-headline {
-    padding: .12em .32em .08em .24em;
-    color: var(--zine-scrap);
-    background: var(--zine-toner);
-    box-shadow: none;
-    font: 700 calc(clamp(19px, 2.15cqi, 25px) * var(--vd-text-scale)) / 1.46 var(--vd-font-display);
-    letter-spacing: .005em;
-    text-transform: uppercase;
-    -webkit-text-stroke: 0;
-  }
-
-  /* Lead headlines: condensed capitals for an ordinary lead, dense grotesque for analysis. */
-  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
-    font: 400 calc(clamp(40px, 6cqi, 74px) * var(--vd-text-scale)) / 1.08 var(--vd-font-masthead, var(--vd-font-display));
-    letter-spacing: .012em;
-    text-transform: uppercase;
-    -webkit-text-stroke: 0;
-  }
-  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
-    padding: .04em .16em 0 .1em;
-    font: 700 calc(clamp(28px, 4.7cqi, 54px) * var(--vd-text-scale)) / 1.17 var(--vd-font-display);
-    letter-spacing: -.045em;
-    -webkit-text-stroke: .028em currentColor;
-  }
-  /* Breaking: white capitals reversed out of a cut toner block that runs off the right edge. */
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
-    position: relative;
-    display: block;
-    margin: 0 calc(-1 * (var(--vd-paper-padding) + var(--vd-scrollbar-gutter))) 0 -8px;
-    padding: 12px calc(var(--vd-paper-padding) + var(--vd-scrollbar-gutter)) 8px 18px;
-    color: var(--zine-scrap);
-    background: var(--zine-toner) var(--zine-dropout);
-    box-shadow: none;
-    font: 400 calc(clamp(52px, 10.6cqi, 120px) * var(--vd-text-scale)) / .9 var(--vd-font-masthead, var(--vd-font-display));
-    text-wrap: balance;
-    clip-path: polygon(0 7%, 100% 0, 100% 100%, 1.1% 95%);
-  }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline:has(> .vd-story-topic[data-topic]) {
-    padding-top: calc(22px + 28px * var(--vd-text-scale));
-  }
-  & .vd-storylist[data-layout="breaking"] > .vd-story--lead > .vd-story-content { padding-top: 0; }
-
-  /* Category labels: the story's real tag, set in a different cut for each brief position. */
+  /* Category labels: the story's real tag. */
   & .vd-story-topic { display: none; }
   & .vd-story-topic[data-topic] {
     position: absolute;
     z-index: 1;
-    top: 0;
-    left: -3px;
     display: block;
-    padding: 5px 9px 4px 8px;
-    color: var(--zine-scrap);
-    background: var(--zine-toner);
-    font: 700 calc(12.5px * var(--vd-text-scale)) / 1 var(--vd-font-body);
-    letter-spacing: .16em;
-    text-transform: uppercase;
     white-space: nowrap;
-    -webkit-text-stroke: 0;
-    clip-path: polygon(0 10%, 5% 0, 50% 7%, 96% 0, 100% 14%, 97% 100%, 52% 92%, 3% 100%);
-    transform: rotate(-2.5deg);
-    transform-origin: 0 100%;
   }
   & .vd-story-topic[data-topic]::before { content: attr(aria-label); }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-topic[data-topic] {
-    top: 20px;
-    left: 18px;
-    color: var(--vd-ink);
-    background: var(--zine-scrap);
-  }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) .vd-story-topic[data-topic] {
-    top: -2px;
-    left: 0;
-    padding: 0;
-    color: var(--zine-scrap);
-    background: none;
-    font: 700 calc(21px * var(--vd-text-scale)) / 1 var(--vd-font-display);
-    letter-spacing: -.035em;
-    text-transform: lowercase;
-    -webkit-text-stroke: 1.1px var(--vd-ink);
-    text-shadow: 2px 2px 0 var(--vd-ink);
-    clip-path: none;
-    transform: rotate(3deg);
-    transform-origin: 0 0;
-  }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) .vd-story-topic[data-topic] {
-    left: 0;
-    padding: 0 2px 2px 0;
-    border-bottom: 3px solid var(--vd-ink);
-    color: var(--vd-ink);
-    background: none;
-    font: 400 calc(22px * var(--vd-text-scale)) / 1 var(--vd-font-masthead, var(--vd-font-display));
-    letter-spacing: .07em;
-    clip-path: none;
-    transform: rotate(-1deg);
-  }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) .vd-story-topic[data-topic] {
-    left: 0;
-    padding: 0 14px 3px 0;
-    border-bottom: 2px solid var(--vd-ink);
-    color: var(--vd-ink);
-    background: none;
-    font: 400 calc(12.5px * var(--vd-text-scale)) / 1 var(--vd-font-display);
-    letter-spacing: .3em;
-    clip-path: none;
-    transform: rotate(1.5deg);
-  }
-  /* A drawn arrowhead finishes the fourth label's underline. */
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) .vd-story-topic[data-topic]::after {
-    position: absolute;
-    right: -2px;
-    bottom: -6px;
-    width: 9px;
-    height: 10px;
-    background: var(--vd-ink);
-    clip-path: polygon(0 0, 100% 50%, 0 100%);
-    content: "";
-  }
 
   /* Deck, byline and typed copy. */
   & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
@@ -356,8 +222,7 @@
     font: 400 calc(16px * var(--vd-text-scale)) / 1.52 var(--vd-font-body);
     text-shadow: 0 0 .45px rgb(19 18 16 / 55%);
   }
-  & .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-deck, .vd-byline),
-  & .vd-story--lead .vd-column-main > .vd-prose { max-width: 66ch; }
+  & .vd-story--lead .vd-story-content > :is(.vd-deck, .vd-byline) { max-width: 66ch; }
   & :is(.vd-prose, .vd-deck, .vd-byline, .vd-evidence, .vd-motto) a,
   & .vd-text-link,
   & .vd-number { color: inherit; }
@@ -367,10 +232,8 @@
 
   & .vd-story-footer {
     gap: 4px 14px;
-    margin-top: 10px;
     font-size: calc(15px * var(--vd-text-scale));
   }
-  & .vd-prose + .vd-story-footer:not(:has(.vd-text-link)) { margin-top: 4px; }
   & .vd-story-links { flex: 1 1 auto; }
   & .vd-text-link { font: 400 calc(14px * var(--vd-text-scale)) / 1.3 var(--vd-font-body); }
 
@@ -396,48 +259,222 @@
     background-color: color-mix(in srgb, var(--vd-ink) 8%, var(--vd-vote-background));
   }
 
-  /* A heavy pasted rule under a lead, cut short of the right edge. */
-  & .vd-storylist[data-layout] > .vd-story--lead { padding-bottom: 30px; }
-  & .vd-storylist[data-layout] > .vd-story--lead:not(:last-child)::after {
-    position: absolute;
-    right: 21%;
-    bottom: 8px;
-    left: -6px;
-    height: 6px;
-    background: var(--zine-rule-heavy) 0 0 / 100% 100% no-repeat;
-    content: "";
+  & .vd-storylist[data-layout] {
+    position: relative;
+    isolation: isolate;
+    margin: 0 -26px 0 -18px;
+    padding: 22px 26px 30px 18px;
   }
-  /* Hand-ruled column line beside every second brief; a heavy rule over every third. */
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief)::before {
-    position: absolute;
-    top: 2px;
-    bottom: 22px;
-    left: 8px;
-    width: 6px;
-    background: var(--zine-rule-vertical) 0 0 / 100% 100% no-repeat;
+  /* The toner sheet under everything, and the crowd on it. The crowd hangs from the foot of the opener. */
+  & .vd-storylist[data-layout]::before {
     content: "";
+    position: absolute;
+    z-index: -3;
+    inset: 0;
+    background: var(--zine-toner) var(--zine-dropout);
+    clip-path: var(--cut-sheet);
   }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief)::before {
-    position: absolute;
-    top: 8px;
-    right: 16%;
-    left: 0;
-    height: 5px;
-    background: var(--zine-rule-heavy) 0 0 / 100% 100% no-repeat;
+  & .vd-storylist[data-layout]::after {
     content: "";
+    position: absolute;
+    z-index: -2;
+    grid-row: 2 / auto;
+    inset: -262px 22px 20px 8px;
+    background: url("./textures/cut-and-paste-zine/crowd.png") center top / max(100%, 1130px) auto no-repeat;
+  }
+
+  /* Every story is a scrap: ::before is its paper, ::after the copier shadow it throws. */
+  & .vd-storylist[data-layout] > .vd-story {
+    --paper: var(--zine-scrap);
+    --cut: var(--cut-one);
+    --tilt: 0deg;
+    position: relative;
+    isolation: isolate;
+    align-self: start;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 22px 26px 16px;
+    border: 0;
+    color: var(--vd-ink);
+
+    &::before, &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      width: auto;
+      height: auto;
+      background: var(--paper);
+      clip-path: var(--cut);
+      transform: rotate(var(--tilt));
+    }
+    &::after {
+      z-index: -2;
+      background: #000;
+      opacity: .62;
+      translate: 5px 6px;
+    }
+    & > .vd-story-content { min-height: 0; padding: 30px 0 0; text-wrap: balance; }
+    & .vd-story-content > :not(.vd-headline) { text-wrap: wrap; }
+    & .vd-prose { max-width: none; }
+    & .vd-story-footer { margin-top: 8px; }
+
+    /* One plain cut to start from; each scrap changes what it needs. */
+    & .vd-headline {
+      position: static;
+      display: inline;
+      margin: 0;
+      padding: .05em .2em .02em .14em;
+      color: var(--vd-ink);
+      background: var(--zine-bright);
+      box-shadow: 1.2px 1.3px 0 var(--zine-shadow), -.6px -.6px 0 rgb(19 18 16 / 18%);
+      clip-path: none;
+      -webkit-text-stroke: 0;
+    }
+    & .vd-story-topic[data-topic] {
+      inset: 0 auto auto 0;
+      padding: 5px 9px 4px 8px;
+      border: 0;
+      color: var(--zine-scrap);
+      background: var(--zine-toner);
+      font: 700 calc(12.5px * var(--vd-text-scale)) / 1 var(--vd-font-body);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      text-shadow: none;
+      writing-mode: horizontal-tb;
+      -webkit-text-stroke: 0;
+      clip-path: polygon(0 10%, 5% 0, 50% 7%, 96% 0, 100% 14%, 97% 100%, 52% 92%, 3% 100%);
+      transform: none;
+      &::after { display: none; }
+    }
+
+    /* 1: the opener. Big condensed capitals straight on the paper. */
+    &:nth-child(1) {
+      --paper: var(--zine-stock) #f9f7f1;
+      --tilt: -.7deg;
+      z-index: 2;
+      padding: 20px 30px 18px;
+      & .vd-headline {
+        display: block;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        font: 400 calc(clamp(42px, 6.5cqi, 78px) * var(--vd-text-scale)) / .95 var(--vd-font-masthead, var(--vd-font-display));
+        letter-spacing: 0;
+        text-transform: uppercase;
+        text-wrap: balance;
+        -webkit-text-stroke: .012em currentColor;
+        & a { text-decoration-thickness: .035em; text-underline-offset: .05em; }
+      }
+    }
+
+    /* 2: a newsprint cut. */
+    &:nth-child(2) {
+      --paper: var(--zine-stock) #d9d5c8;
+      --cut: var(--cut-two);
+      --tilt: 1.1deg;
+      z-index: 3;
+      & .vd-headline {
+        /* Tall enough that a strip never covers the tails of the line above. */
+        font: 700 calc(clamp(24px, 2.6cqi, 31px) * var(--vd-text-scale)) / 1.46 var(--vd-font-display);
+        letter-spacing: -.035em;
+        text-transform: none;
+        -webkit-text-stroke: .02em currentColor;
+      }
+    }
+
+    /* 3: a leaf of ruled notebook paper. */
+    &:nth-child(3) {
+      --paper: radial-gradient(circle at 15px 50%, #1b1a18 5.5px, transparent 6.5px) 0 14px / 34px 92px repeat-y,
+        linear-gradient(90deg, #f3f0e6 34px, #8f8b80 34px 35px, #f3f0e6 35px);
+      --cut: var(--cut-three);
+      --tilt: -1.2deg;
+      z-index: 4;
+      padding-inline-start: 46px;
+      & .vd-headline {
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        font: 400 calc(clamp(34px, 3.7cqi, 44px) * var(--vd-text-scale)) / 1.08 var(--vd-font-masthead, var(--vd-font-display));
+        letter-spacing: .005em;
+        text-transform: uppercase;
+      }
+    }
+
+    /* 4: a black cut with a white edge and typed white copy. */
+    &:nth-child(4) {
+      --paper: #100f0e;
+      --cut: var(--cut-four);
+      --tilt: .6deg;
+      --vd-ink: #f7f5ef;
+      z-index: 3;
+      &::after { inset: -7px; background: #f7f5ef; opacity: 1; translate: none; }
+      & .vd-headline {
+        color: #131210;
+        font: 700 calc(clamp(21px, 2.3cqi, 27px) * var(--vd-text-scale)) / 1.42 var(--vd-font-display);
+        letter-spacing: -.01em;
+        text-transform: uppercase;
+      }
+      & .vd-story-topic[data-topic] {
+        padding: 0 14px 3px 0;
+        border-bottom: 2px solid var(--vd-ink);
+        color: var(--vd-ink);
+        background: none;
+        font: 400 calc(13px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+        letter-spacing: .3em;
+        clip-path: none;
+      }
+    }
+
+    /* 5: a last pale slip with reversed headline strips. */
+    &:nth-child(5) {
+      --paper: var(--zine-stock) #ece8dc;
+      --cut: var(--cut-five);
+      --tilt: -.5deg;
+      z-index: 5;
+      & .vd-headline {
+        padding: .12em .32em .08em .24em;
+        color: var(--zine-scrap);
+        background: var(--zine-toner);
+        box-shadow: none;
+        font: 400 calc(clamp(30px, 3.5cqi, 42px) * var(--vd-text-scale)) / 1.22 var(--vd-font-masthead, var(--vd-font-display));
+        letter-spacing: .02em;
+        text-transform: uppercase;
+      }
+      & .vd-story-topic[data-topic] {
+        padding: 0;
+        color: var(--zine-scrap);
+        background: none;
+        font: 700 calc(22px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+        letter-spacing: -.035em;
+        text-transform: lowercase;
+        -webkit-text-stroke: 0;
+        text-shadow: none;
+        clip-path: none;
+      }
+    }
+  }
+  & .vd-storylist[data-layout="breaking"] > .vd-story:nth-child(1) .vd-headline {
+    font-size: calc(clamp(54px, 10.6cqi, 128px) * var(--vd-text-scale));
+    line-height: .9;
   }
 
   /* Analysis evidence: a separate newsprint clipping. Only its paper tilts; the table stays upright. */
-  & .vd-analysis-columns { gap: clamp(20px, 3cqi, 38px); }
   & .vd-evidence {
     position: relative;
     isolation: isolate;
     align-self: start;
-    margin: 2px 6px 6px 0;
+    margin: 14px 6px 6px 0;
     padding: 16px 20px 14px;
     border: 0;
     font-family: var(--vd-font-display);
+    /* The clipping is pale on every scrap, so it keeps black ink on the black cut too. */
+    --vd-ink: var(--zine-toner);
+    color: var(--vd-ink);
   }
+  & .vd-evidence table { table-layout: auto; }
+  & .vd-evidence :is(thead th, td) { overflow-wrap: normal; }
   & .vd-evidence::before,
   & .vd-evidence::after {
     position: absolute;
@@ -462,6 +499,7 @@
     letter-spacing: -.02em;
   }
   & .vd-evidence th, & .vd-evidence td { padding: 6px 0; border-bottom: 1px solid var(--vd-ink); }
+  & .vd-evidence tr > * + * { padding-inline-start: 8px; }
   & .vd-evidence thead th {
     border-bottom-width: 1.5px;
     font: 700 calc(11.5px * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
@@ -482,6 +520,7 @@
   /* Story art is reduced to toner on the stock with the same copy shadow as the strips. */
   & .vd-story-art {
     margin: 14px 0;
+    color: var(--zine-toner);
     background-color: var(--vd-paper);
     box-shadow: 1.4px 1.6px 0 var(--zine-shadow);
     isolation: isolate;
@@ -492,126 +531,99 @@
     font: 400 calc(13px * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
   }
 
-  /* Foot: a dashed cut line instead of a printed rule. */
-  & .vd-motto {
-    color: var(--vd-ink);
-    font: 400 calc(15px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
-    text-align: left;
+  /* Pictures and figure tables stack under the text, ahead of the votes. */
+  & :is(.vd-analysis-columns, .vd-breaking-columns) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    > .vd-column-main { display: contents; }
+    & .vd-story-footer { order: 1; }
   }
-  & .vd-end-rule { justify-content: flex-start; margin-top: 30px; }
-  & .vd-end-rule::before {
-    flex: 0 1 52%;
-    height: 0;
-    border-top: 1.5px dashed var(--vd-ink);
-    background: none;
-  }
-  & .vd-end-rule::after { display: none; }
+  & .vd-breaking-columns .vd-story-art { margin-top: 14px; }
+  & :is(.vd-breaking-columns, .vd-evidence) .vd-story-art img { height: 230px; }
+}
 
-  @container newspaper (width > 760px) {
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="cut-and-paste-zine"] {
     & .vd-header { grid-template-columns: fit-content(62%) minmax(0, 1fr); }
     & .vd-tabs { margin-bottom: 8px; }
-    & .vd-analysis-columns { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 
     & .vd-storylist[data-layout] {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 0;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
       align-items: start;
+      /* The strip on the right may be long: only the second row stretches for it, so the crowd shows there. */
+      grid-template-rows: auto minmax(104px, 1fr);
+      gap: 0;
     }
-    & .vd-storylist[data-layout] > .vd-story--lead { grid-column: 1 / -1; }
+    & .vd-storylist[data-layout] > .vd-story {
+      &:nth-child(1) {
+        grid-area: 1 / 1 / 2 / 16;
+        margin-inline-start: -8px;
+        padding-inline-end: 72px;
+        & .vd-prose { max-width: 60ch; }
+      }
+      &:nth-child(2) {
+        grid-area: 1 / 15 / 3 / 25;
+        margin-block: 34px 22px;
+      }
+      &:nth-child(3) {
+        grid-area: 3 / 1 / 4 / 13;
+        align-self: stretch;
+        margin-block: -18px 8px;
+      }
+      &:nth-child(3):last-child { grid-column-end: 15; }
 
-    /* Front without a lead: wide and narrow, then an indented strip beside a lower, wider cut. */
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+1 of .vd-story--brief) {
-      grid-column: 1 / 8;
-      padding: 4px 34px 30px 0;
-    }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) {
-      grid-column: 8 / -1;
-      margin-top: 30px;
-      padding: 0 0 30px 30px;
-    }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) {
-      grid-column: 1 / 6;
-      padding: 26px 28px 26px 0;
-    }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) {
-      grid-column: 6 / -1;
-      margin-top: 44px;
-      padding: 0 0 26px 32px;
-    }
-
-    /* After a lead: narrow then wide, then a wide cut indented past an empty column beside a lower narrow one. */
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+1 of .vd-story--brief) {
-      grid-column: 1 / 6;
-      padding: 6px 30px 30px 0;
-    }
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) {
-      grid-column: 6 / -1;
-      margin-top: 22px;
-    }
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) {
-      grid-column: 1 / 8;
-      padding-right: 32px;
-    }
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) {
-      grid-column: 8 / -1;
-      margin-top: 52px;
-      padding-left: 26px;
-    }
-
-    /* A brief with no partner widens rather than leaving a hole. */
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(1 of .vd-story--brief):nth-last-child(1 of .vd-story--brief),
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief):nth-last-child(1 of .vd-story--brief) {
-      grid-column: 1 / 10;
-    }
-
-    /* The third brief's category runs up a narrow strip beside its copy, as on a packed gig page. */
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) > .vd-story-content {
-      min-height: calc(168px * var(--vd-text-scale));
-      padding: 0 0 0 calc(46px * var(--vd-text-scale));
-    }
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) > .vd-story-content {
-      padding-left: max(calc(46px * var(--vd-text-scale)), calc(100% / 7));
-    }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) .vd-story-topic[data-topic] {
-      top: 2px;
-      padding: 0 0 0 4px;
-      border-bottom: 0;
-      border-left: 3px solid var(--vd-ink);
-      font-size: calc(24px * var(--vd-text-scale));
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      transform-origin: 50% 50%;
+      &:nth-child(4) {
+        grid-area: 3 / 13 / 4 / 25;
+        margin: 0 14px 8px 4px;
+      }
+      &:nth-child(5) {
+        grid-area: 4 / 3 / 5 / 25;
+        margin-block-start: 4px;
+        & > .vd-story-content {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+          column-gap: 26px;
+        }
+        /* The headline is a slab of toner that runs off the slip. */
+        & .vd-headline {
+          position: relative;
+          display: block;
+          grid-row: 1 / span 5;
+          margin: -38px 0 -2px -12px;
+          padding: 40px 18px 14px 18px;
+          background: var(--zine-toner);
+          clip-path: polygon(0 3%, 97% 0, 100% 34%, 98% 71%, 99.4% 97%, 1% 100%);
+          text-wrap: balance;
+        }
+        & .vd-story-topic[data-topic] { inset: 11px auto auto 18px; }
+        & .vd-headline ~ * { grid-column: 2; }
+        & .vd-headline + * { margin-top: -26px; }
+      }
     }
   }
+}
 
-  @container newspaper (width <= 760px) {
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="cut-and-paste-zine"] {
     & .vd-header { gap: 8px; padding-top: 6px; }
     & .vd-tabs { gap: 6px 20px; padding: 9px 4px 8px 6px; }
-    & .vd-storylist[data-layout] > .vd-story + .vd-story { margin-top: 30px; }
-    & .vd-storylist[data-layout] > .vd-story--lead { padding-bottom: 24px; }
-
-    /* Stacked briefs still start in different places: a ruled indent, a heavy rule, a narrower last cut. */
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) { padding-left: 16px; }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief)::before {
-      top: 0;
-      bottom: 4px;
-      left: 0;
-    }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) { padding-top: 20px; }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief)::before { top: 0; right: 14%; }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) { margin-left: 18px; }
-
     & .vd-prose { font-size: calc(15.5px * var(--vd-text-scale)); line-height: 1.5; }
-    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
-      margin-left: -6px;
-      padding-left: 12px;
-    }
-    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-topic[data-topic] { left: 12px; }
-    & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
-      font-size: calc(clamp(26px, 7.6cqi, 40px) * var(--vd-text-scale));
-    }
-    & .vd-evidence { margin-top: 8px; }
     & .vd-evidence::before, & .vd-evidence::after { transform: rotate(.4deg); }
     & .vd-evidence td { font-size: calc(28px * var(--vd-text-scale)); }
+
+    & .vd-storylist[data-layout] { margin: 0 -14px 0 -8px; padding: 14px 10px 22px 8px; }
+    & .vd-storylist[data-layout]::after {
+      position: static;
+      grid-row: auto;
+      block-size: 150px;
+      margin: 0 6px 0 4px;
+      background: url("./textures/cut-and-paste-zine/crowd.png") 62% 45% / 640px auto no-repeat;
+    }
+    & .vd-storylist[data-layout] > .vd-story { padding: 18px 18px 12px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(3) { padding-inline-start: 44px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(5) .vd-story-topic[data-topic] { color: var(--vd-ink); }
+    & .vd-storylist[data-layout] > .vd-story + .vd-story { margin-top: 12px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(even) { margin-inline-start: 12px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(3) { margin-inline-end: 10px; }
   }
 }

@@ -40,11 +40,10 @@
     background-image: url("./textures/painted-screenfold/margin-right.svg");
     background-position: right top;
   }
-  & :is(.vd-header, .vd-page) {
-    position: relative;
-    padding-inline: var(--writing-gutters);
-    background: transparent;
-  }
+  & :is(.vd-header, .vd-page) { position: relative; background: transparent; }
+  & .vd-header { padding-inline: var(--writing-gutters); }
+  /* The page keeps the measured width the game export checks; its contents take the wider gutters. */
+  & .vd-page-content > * { margin-inline: calc(var(--margin-width) - var(--vd-paper-padding)); }
   & .vd-header {
     display: flex;
     flex-wrap: wrap;

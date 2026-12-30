@@ -97,7 +97,7 @@ The examples below are representative. Search the [stock design catalogue](../..
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and, in the browser, a page and contents rail for each report. Game pages keep the full reports and link from the overview. | E-Paper Edition |
 | `storyTurn` | Places the observation turn in a date box, margin docket, dateline, beside the headline or entry, or by the votes (`footer`). Without an observation turn, a dateline prints the issue turn labelled as such and the footer prints nothing. | Quayside Ledger (`dateline`), Potsherd Dispatches (`footer`) |
-| `registerEntries` | Splits a story into a heading cell and an account cell. `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | None in stock |
+| `registerEntries` | Splits a story into a heading cell and an account cell. `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Central Daily Press |
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks` | Shows comparable lead percentages as `crates` (equal units of ten with partial units, exact values, and a key), `bars` (scaled bars with exact values; a missing observation has no filled bar), or `dots` (a shared scale in table order; an open ring marks a missing observation, and the evidence table carries the exact values and labels). | Pictogram Bulletin (`crates`), Woodcut Tidings (`bars`), Caravan Manuscript (`dots`) |
@@ -109,13 +109,15 @@ The examples below are representative. Search the [stock design catalogue](../..
 | `titleOrnamentBefore` | Sets the words a masthead ornament appears before. When the title contains them after its first character, the ornament sits inside the title; otherwise it takes its normal masthead position. A nameplate design ignores this option. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
-| `frontPageBanner: true` | Prints the front page's headlines above the nameplate. | Evening Extra |
+| `frontPageBanner: true` | Prints the last story's headline above the nameplate, or the lead's on a breaking front. | Evening Extra |
+| `steppedOpener: true` | Sets each page's first story as a poster headline, with its first sentence as a deck, and sizes them to end level with the stories beside it. | Evening Extra |
+| `storyScenes: true` | Stands a drawn scene for its topic beside each story, without repeating one on a page. | Embroidered Frieze |
 | `mastheadLegend` | Adds a printed label with its language and an English gloss. `placement: "masthead"` keeps the label with the title when the date is in the register. | Ottoman Official Gazette |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
 | `storyGrouping` | `leaves` puts the lead on its own leaf and pairs briefs on leaves with a stitch between; `film-strips` pairs briefs on numbered strips and puts lead evidence in its own frame; `cover` puts the first story on a magazine cover, with the other headlines as links down its edge, and sets the rest on inside pages. | Bound Palm Leaves, Darkroom Contact Sheet, Newsstand Photo Monthly (`cover`) |
 | `storyCards: true` | Prints each story as a phone story card with progress segments, a topic label, its turn, and a sticker, and puts a round topic picture on each section tab. | Story Cards |
-| `overlay` | Draws a decorative layer: `cotton-cords` hangs cotton cords over the publication, `serpent-stone` fits one painted stone face behind the masthead and active page, `tanned-hide` fits an irregular hide and its painted marks around them, and `bark-cloth` draws a continuous fibrous sheet with a printed shoulder and a worn hem. | Knotted Cord Account (`cotton-cords`), Winter Count Hide (`tanned-hide`) |
+| `overlay` | Draws a decorative layer: `cotton-cords` hangs the reports on cotton cords, `serpent-stone` fits one painted stone face behind the masthead and active page, `tanned-hide` fits an irregular hide around them and paints a trail and figures between the stories, and `bark-cloth` draws a continuous fibrous sheet with a printed shoulder and a worn hem. | Knotted Cord Account (`cotton-cords`), Winter Count Hide (`tanned-hide`) |
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader, named for the behavior it provides. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
 
@@ -128,9 +130,18 @@ By default, a wide page pairs print briefs, and a page with a lead puts it above
 | Front | Arrangement | Examples |
 | --- | --- | --- |
 | Ordinary, wide | The lead takes the full row and briefs pair evenly below it. | Forum Bronze and most other fronts |
-| Ordinary, wide | The lead shares the first row with one brief; the remaining briefs pair below. | Steam-Press Broadsheet, Quayside Ledger, Central Daily Press |
+| Ordinary, wide | The lead shares the first row with one brief; the remaining briefs pair below. | Quayside Ledger, the default `broadsheet` family layout |
 | Breaking or analysis, wide | The lead takes the full row above paired briefs. | Most fronts |
-| Staggered, wide | Paired briefs start below the lead, and the right clipping may start a little lower than its partner. | Brocade Picture News, Cut-and-Paste Zine |
+| Staggered, wide | Paired briefs start below the lead, and the right one may start a little lower than its partner. | Brocade Picture News |
+| Pasted scraps, wide | Pairs of overlapping scraps over a picture ground, with a fifth story across the foot. | Cut-and-Paste Zine |
+| Columns, wide | Whole stories stand in columns, read down each column in turn. | Steam-Press Broadsheet (three ruled columns), Knotted Cord Account (two strands, with a lead above them) |
+| Poster and rail, wide | A large first story stands beside a rail of short ones. When the rail is full, the second story goes under the first. | Evening Extra |
+| Main piece and bank, wide | A large first story stands beside two smaller ones, with the rest across the foot. | Mission Console, Potsherd Dispatches |
+| Stepped, wide | One story to a row, each beside or over the last. | Embroidered Frieze, Scented Court Letters, Voyager’s Chart |
+| Trail, wide | Rows pair a wide story with a narrow one and swap sides on the way down. A lead stands above them. | Winter Count Hide |
+| Diagonal, wide | Stories step down the two sides of a diagonal cut. | Constructivist Journal |
+| Interlocking, wide | Each story is an L of heading and account, and the next fills its corner. | Central Daily Press |
+| Comic page, wide | The second story is set into the corner of the first, above tiers of uneven panels. | Sunday Funnies |
 | Two stacks, wide | An ordinary front flows down two stacks. A breaking or analysis lead gets a wider text column beside its picture or evidence, and later sections pair their stories. | Asymmetric Grid |
 | Single list | Briefs stay in one list. The contents directory can sit beside a breaking lead. | Teletext Screen |
 | Feed | Posts read as one feed. | Endless Scroll |
@@ -144,6 +155,7 @@ On a wide page that pairs briefs, a page without a lead pairs its stories from t
 
 ## Rendering constraints
 
+- Keep `.vd-page-content` at the measured width. The game export stops with an error when a design changes the page's side padding, although the page looks right in the browser. To reach into the margins, give the contents negative inline margins, as Embroidered Frieze does.
 - Pair print briefs when the paper is wider than 760 CSS pixels unless the design's [arrangement](#stock-front-arrangement) says otherwise. Use the margins in `vox-agents/src/newspaper/renderer/layout.ts` so the reader and export share the same geometry.
 - The browser styles the selected tab, and the game draws its own tab underline. Set `--vd-vote-background` when exported vote icons need a background; the export otherwise uses the paper color.
 - Use paper, ink, and accent tokens for rules and controls, and bundle artwork for intricate motifs. Give browser ornaments an export equivalent and avoid CSS filters. For example, the inscription's fixed bottom frieze ends the exported page.

@@ -79,6 +79,10 @@ export const designRenderingSchema = z
     storyGrouping: z.enum(["leaves", "film-strips", "cover"]).optional(),
     /** Print each story as a phone story card, with its place in the section, topic, turn, and sticker. */
     storyCards: z.literal(true).optional(),
+    /** Stand a drawn scene for its topic beside every story. */
+    storyScenes: z.literal(true).optional(),
+    /** Set each page's first story as a poster headline and deck, sized to end level with the stories beside it. */
+    steppedOpener: z.literal(true).optional(),
     /** Draw a decorative overlay around the publication. */
     overlay: z.enum(["cotton-cords", "serpent-stone", "tanned-hide", "bark-cloth"]).optional(),
   });

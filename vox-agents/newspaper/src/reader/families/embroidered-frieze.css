@@ -1,16 +1,27 @@
-﻿/* A linen hanging with stitched borders, a procession, and a shared writing field. */
+/* A linen hanging cut into strips: each story has its caption, account and scene between animal borders. */
 .vd-newspaper[data-publication-design="embroidered-frieze"] {
   --frieze-wool: #2a2c3a;
   --frieze-green: #46522f;
-  --frieze-gutter: clamp(34px, 5.3cqi, 64px);
   --frieze-stitch: url("./textures/embroidered-frieze/stitch.svg?inline");
-  --frieze-madder: url("./textures/embroidered-frieze/stitch-madder.svg?inline");
-  --frieze-sage: url("./textures/embroidered-frieze/stitch-green.svg?inline");
   --frieze-run: repeating-linear-gradient(90deg, #5b4a33 0 7px, transparent 7px 11px);
   --frieze-gold-thread: repeating-linear-gradient(118deg, #c49b52 0 2px, #a98439 2px 3.4px);
   --frieze-red-thread: repeating-linear-gradient(118deg, #a8573f 0 2px, #8a4231 2px 3.4px);
+  --strip-border: clamp(23px, 2.4cqi, 29px);
+  --strip-edge: clamp(18px, 3.4cqi, 41px);
   --vd-vote-background: #eee5d0;
   --vd-page-background: #393229;
+
+  & .vd-story[data-scene="war"] { --scene: url("./textures/embroidered-frieze/war.svg"); }
+  & .vd-story[data-scene="ship"] { --scene: url("./textures/embroidered-frieze/ship.svg"); }
+  & .vd-story[data-scene="comet"] { --scene: url("./textures/embroidered-frieze/comet.svg"); }
+  & .vd-story[data-scene="build"] { --scene: url("./textures/embroidered-frieze/build.svg"); }
+  & .vd-story[data-scene="town"] { --scene: url("./textures/embroidered-frieze/town.svg"); }
+  & .vd-story[data-scene="king"] { --scene: url("./textures/embroidered-frieze/king.svg"); }
+  & .vd-story[data-scene="smith"] { --scene: url("./textures/embroidered-frieze/smith.svg"); }
+  & .vd-story[data-scene="plough"] { --scene: url("./textures/embroidered-frieze/plough.svg"); }
+  & .vd-story[data-scene="church"] { --scene: url("./textures/embroidered-frieze/church.svg"); }
+  & .vd-story[data-scene="cart"] { --scene: url("./textures/embroidered-frieze/cart.svg"); }
+  & .vd-story[data-scene="wood"] { --scene: url("./textures/embroidered-frieze/wood.svg"); }
 
   & .vd-reader-viewport { box-shadow: 0 12px 32px rgb(0 0 0 / 40%); }
   & .vd-publication {
@@ -41,6 +52,7 @@
     content: "";
   }
 
+  /* The title is an inscription in a strip of its own. */
   & :is(.vd-header, .vd-page) { background: transparent; }
   & .vd-header {
     display: flex;
@@ -48,27 +60,21 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 2px 22px;
-    padding-block-start: 8px;
+    padding-block: 0;
+    padding-inline: var(--strip-edge);
   }
 
-  & .vd-header::before, & .vd-header::after {
-    content: "";
+  /* Borders and strips run to the cut edges of the paper. */
+  & .vd-header::before, & .vd-header::after, & .vd-end-rule {
     display: block;
-    flex: 0 0 100%;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: cover;
+    height: var(--strip-border);
+    flex: 0 0 calc(100% + 2 * var(--strip-edge));
+    margin: 0 calc(-1 * var(--strip-edge));
+    background: url("./textures/embroidered-frieze/upper-border.svg") 0 0 / auto 100% repeat-x;
   }
-
-  & .vd-header::before {
-    height: clamp(27px, 3cqi, 36px);
-    background-image: url("./textures/embroidered-frieze/upper-border.svg?inline");
-  }
-  & .vd-header::after {
-    height: clamp(65px, 8.3cqi, 96px);
-    background-image: url("./textures/embroidered-frieze/procession.svg?inline");
-  }
-  & .vd-masthead { max-width: 100%; padding: 9px 0 0; text-align: left; }
+  & .vd-header::before, & .vd-header::after { content: ""; }
+  & .vd-header::after { margin-block-start: 7px; background-image: url("./textures/embroidered-frieze/lower-border.svg"); }
+  & .vd-masthead { max-width: 100%; padding: 11px 0 0; text-align: left; }
   & .vd-title {
     color: var(--frieze-wool);
     font-size: calc(clamp(27px, 4.75cqi, 58px) * var(--vd-text-scale));
@@ -114,17 +120,47 @@
     background: repeating-linear-gradient(90deg, var(--vd-accent) 0 6px, transparent 6px 9px);
   }
 
-  & .vd-page { padding-block: 3px 9px; }
-  & .vd-storylist[data-layout] {
-    gap: 27px var(--frieze-gutter);
-    padding: clamp(13px, 2.5cqi, 28px) clamp(12px, 2.9cqi, 34px);
-    border: 8px solid transparent;
-    border-image: var(--frieze-stitch) 8 round;
-    background: rgb(250 246 234 / 42%);
-    background-clip: padding-box;
-    box-shadow: inset 0 0 22px rgb(105 80 45 / 17%);
+  /* The strips run past the page's measured width, which the exporter needs unchanged. */
+  & .vd-page { padding-block: 0; }
+  & :is(.vd-storylist[data-layout], .vd-end-rule) {
+    margin-inline: calc(-1 * var(--vd-paper-padding)) calc(-1 * (var(--vd-paper-padding) + var(--vd-scrollbar-gutter)));
   }
-  & .vd-storylist[data-layout] > .vd-story { position: relative; margin: 0; padding: 0; border: 0; }
+  & .vd-storylist[data-layout] { display: block; padding: 0; }
+  & .vd-storylist[data-layout] > .vd-story {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    padding: clamp(14px, 1.75cqi, 21px) var(--strip-edge) 12px;
+    border: 0;
+  }
+  & .vd-storylist[data-layout] > .vd-story + .vd-story { padding-block-start: calc(var(--strip-border) + clamp(13px, 1.6cqi, 19px)); }
+  & .vd-storylist > .vd-story + .vd-story::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--strip-border);
+    background: url("./textures/embroidered-frieze/upper-border.svg") -210px 0 / auto 100% repeat-x;
+    content: "";
+  }
+  & .vd-storylist > .vd-story:nth-child(odd)::before { background-image: url("./textures/embroidered-frieze/lower-border.svg"); background-position-x: -540px; }
+  & .vd-storylist[data-layout="breaking"] > .vd-story--lead { background: linear-gradient(90deg, #9a4e3a2e, #9a4e3a0f 60%, #9a4e3a24); }
+
+  /* A story picture takes the scene's place. */
+  & .vd-story::after {
+    display: block;
+    aspect-ratio: 400 / 172;
+    background: var(--scene) center bottom / contain no-repeat;
+    content: "";
+  }
+  & .vd-story:has(.vd-story-art)::after { display: none; }
+  & .vd-story .vd-story-art { margin: 0; text-align: center; }
+  & .vd-story-art img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 260px;
+    margin-inline: auto;
+  }
+
   & .vd-storylist[data-layout] .vd-story .vd-headline {
     margin: 0 0 8px;
     color: var(--frieze-wool);
@@ -140,6 +176,7 @@
   & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
     font-size: calc(clamp(29px, 4.25cqi, 51px) * var(--vd-text-scale));
   }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline { color: #842f22; }
   & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
     margin: 0 0 9px;
     padding: 0;
@@ -162,36 +199,12 @@
   }
   & .vd-story a:hover, & .vd-story .vd-text-link:hover { text-decoration-style: solid; }
   & .vd-number { color: var(--vd-ink); }
+  /* Names and numbers in a caption take the caption's thread. */
+  & .vd-story :is(.vd-headline, .vd-deck) .vd-name, & .vd-story .vd-headline .vd-number { color: inherit; }
   & .vd-story--lead .vd-story-content > .vd-prose { max-width: 69ch; }
   & .vd-story--lead .vd-story-content > .vd-prose + .vd-story-footer { max-width: 69ch; }
-  & .vd-storylist[data-layout="ordinary"] > .vd-story--lead {
-    padding-bottom: 20px;
-    background: var(--frieze-run) left bottom / 100% 2px no-repeat;
-  }
-  & .vd-storylist:is([data-layout="analysis"], [data-layout="breaking"]) > .vd-story--lead {
-    padding: clamp(12px, 2.2cqi, 26px);
-    border: 8px solid transparent;
-    border-image: var(--frieze-sage) 8 round;
-    background: #5d6a470d;
-    background-clip: padding-box;
-  }
-  & .vd-storylist[data-layout="breaking"] > .vd-story--lead {
-    border-image-source: var(--frieze-madder);
-    background-color: #9a4e3a0f;
-  }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline::after {
-    content: "";
-    display: block;
-    width: min(132px, 100%);
-    height: 7px;
-    margin: 8px 0 11px;
-    border-radius: 2px;
-    background: var(--frieze-red-thread);
-    box-shadow: 0 0 0 1px var(--frieze-wool);
-  }
-  & .vd-breaking-columns .vd-story-art img { height: auto; max-height: 350px; }
-  & .vd-analysis-columns { gap: clamp(14px, 2.5cqi, 30px); }
-  & .vd-story-footer { margin-block-start: 8px; }
+  & .vd-analysis-columns { grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 2.5cqi, 30px); }
+  & .vd-story-footer { margin-block-start: 0; }
   & .vd-votes { gap: 6px; margin-inline-start: auto; }
   & .vd-vote {
     display: grid;
@@ -219,6 +232,8 @@
     background: rgb(244 238 220 / 70%);
     background-clip: padding-box;
   }
+  /* Columns follow their words, so a heading never breaks inside one. */
+  & .vd-evidence table { table-layout: auto; overflow-wrap: break-word; }
   & .vd-evidence caption { margin-bottom: 5px; }
   & .vd-evidence caption strong {
     color: var(--frieze-wool);
@@ -252,41 +267,129 @@
   & .vd-evidence tbody tr:last-child .vd-feed-meter span { background: var(--frieze-red-thread); }
   & .vd-missing .vd-feed-meter { border: 1px dashed #8b7a5c; }
 
-  & .vd-end-rule {
-    display: block;
-    height: clamp(27px, 3cqi, 36px);
-    margin-top: 8px;
-    background: url("./textures/embroidered-frieze/lower-border.svg?inline") center / cover no-repeat;
-  }
+  & .vd-end-rule { margin-block: 0; background-image: url("./textures/embroidered-frieze/lower-border.svg"); }
   & .vd-end-rule::before, & .vd-end-rule::after { display: none; }
-}
 
-@container newspaper (width > 760px) {
-  /* Select the right brief in each pair even when a lead occupies the first row. */
-  .vd-newspaper[data-publication-design="embroidered-frieze"] .vd-storylist[data-layout] > :nth-child(even of .vd-story--brief)::before {
-    content: "";
-    position: absolute;
-    inset: 4px auto 4px calc(-1 * var(--frieze-gutter) / 2 - 8px);
-    width: 16px;
-    background: url("./textures/embroidered-frieze/vine.svg?inline") center top / 16px 44px repeat-y;
-  }
-}
-
-@container newspaper (width > 340px) {
-  .vd-newspaper[data-publication-design="embroidered-frieze"] .vd-evidence-reading {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 4.4em);
-    align-items: center;
-    gap: 6px;
-  }
-}
-
-@container newspaper (width <= 760px) {
-  .vd-newspaper[data-publication-design="embroidered-frieze"] {
-    & .vd-storylist[data-layout] { gap: 15px; }
-    & .vd-storylist[data-layout] > .vd-story + .vd-story--brief {
-      padding-top: 15px;
-      background: var(--frieze-run) left top / 100% 2px no-repeat;
+  @container newspaper (width > 340px) {
+    & .vd-evidence-reading {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 4.4em);
+      align-items: center;
+      gap: 6px;
     }
-    & .vd-storylist[data-layout="ordinary"] > .vd-story--lead { padding-bottom: 0; background: none; }
+  }
+
+  @container newspaper (width > 760px) {
+    & .vd-story {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 30cqi;
+      column-gap: 2.6cqi;
+      align-items: start;
+    }
+    & .vd-story::after { align-self: end; margin: -12px -1.4cqi -8px 0; }
+    /* A long account leaves sky over its scene, so birds cross it. */
+    & .vd-story--brief:has(.vd-prose p:nth-child(5))::after {
+      align-self: stretch;
+      aspect-ratio: auto;
+      background: var(--scene) center bottom / 100% auto no-repeat, url("./textures/embroidered-frieze/sky.svg") center 14px / 82% auto no-repeat;
+    }
+    /* Caption on the left with any subheadline and the votes under it, account and figures on the right. */
+    & .vd-story--brief .vd-story-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.72fr);
+      grid-template-rows: repeat(3, auto) 1fr;
+      column-gap: 2.4cqi;
+    }
+    & .vd-story--brief .vd-story-content > * { grid-column: 1; }
+    & .vd-story--brief .vd-prose { grid-area: 1 / 2 / -1; }
+    & .vd-story--brief .vd-evidence { grid-area: 5 / 2; margin-block-start: 8px; }
+    & .vd-story--brief .vd-story-footer {
+      grid-area: 4 / 1;
+      align-self: start;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      padding-block-start: 10px;
+    }
+    & .vd-story--brief .vd-votes { margin-inline: 0; }
+    & .vd-storylist[data-layout] .vd-story--brief .vd-deck {
+      margin: 7px 0 0;
+      font-size: calc(clamp(16px, 1.45cqi, 17.5px) * var(--vd-text-scale));
+      line-height: 1.25;
+    }
+    & .vd-storylist[data-layout] .vd-story--brief .vd-headline {
+      grid-row: 1;
+      margin: 0;
+      font-size: calc(clamp(22px, 2.5cqi, 31px) * var(--vd-text-scale));
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    & .vd-story .vd-prose { margin-block-start: -.18em; line-height: 1.42; }
+
+    /* Scenes change sides on the way down. */
+    & .vd-story:nth-child(even) {
+      grid-template-columns: 30cqi minmax(0, 1fr);
+      &::after { order: -1; margin-inline: -1.4cqi 0; }
+    }
+
+    /* The lead strip carries its caption over the account, beside a larger scene. */
+    & .vd-story.vd-story--lead { grid-template-columns: minmax(0, 1fr) 42cqi; }
+    & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+      margin-block-end: .22em;
+      font-size: calc(clamp(34px, 4.5cqi, 54px) * var(--vd-text-scale));
+      line-height: 1;
+      text-wrap: balance;
+    }
+
+    /* With a picture, the story's words and the picture share one grid. */
+    & .vd-story--brief:has(.vd-story-art):not(:has(.vd-evidence)) .vd-story-content {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.72fr) 30cqi;
+      & .vd-story-art { grid-area: 1 / 3 / -1; }
+    }
+    & .vd-story--brief:nth-child(even):has(.vd-story-art):not(:has(.vd-evidence)) .vd-story-content {
+      grid-template-columns: 30cqi minmax(0, 1fr) minmax(0, 1.72fr);
+      & > * { grid-column: 2; }
+      & .vd-prose { grid-column: 3; }
+      & .vd-story-art { grid-column: 1; }
+    }
+    & .vd-story--lead:has(.vd-story-content > .vd-story-art, .vd-breaking-columns .vd-story-art):not(:has(.vd-evidence)) .vd-story-content {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) 42cqi;
+      grid-template-rows: repeat(5, auto) 1fr;
+      column-gap: 2.6cqi;
+      align-items: start;
+      & > * { grid-column: 1; }
+      & .vd-breaking-columns { display: contents; }
+      & .vd-column-main { grid-column: 1; }
+      & .vd-story-art { grid-area: 1 / 2 / -1; }
+    }
+    /* A story with figures is tall enough for its picture to hang where the scene would. */
+    & .vd-story:has(.vd-evidence) .vd-story-art {
+      /* Measure the offsets from the strip, clear of any grid column. */
+      grid-area: auto;
+      position: absolute;
+      inset: clamp(14px, 1.75cqi, 21px) var(--strip-edge) auto auto;
+      width: 30cqi;
+    }
+    & .vd-story + .vd-story:has(.vd-evidence) .vd-story-art { top: calc(var(--strip-border) + clamp(13px, 1.6cqi, 19px)); }
+    & .vd-story:nth-child(even):has(.vd-evidence) .vd-story-art { inset-inline: var(--strip-edge) auto; }
+    & .vd-story:nth-child(even):has(.vd-evidence):has(.vd-story-art) .vd-story-content { grid-column: 2; }
+    & .vd-story.vd-story--lead:has(.vd-evidence) .vd-story-art { width: 42cqi; }
+  }
+
+  @container newspaper (width <= 760px) {
+    /* The scene stands at the foot of its strip, beside the votes. A picture stands there too. */
+    & .vd-story::after { width: min(100% - 96px, 340px); margin-block-start: -40px; }
+    & .vd-story:has(.vd-text-link)::after { margin-block-start: 0; }
+    /* A lead's table comes after the votes, so its scene starts below the table. */
+    & .vd-story--lead:has(.vd-evidence)::after { margin-block-start: 8px; }
+    & .vd-story:has(.vd-story-art) .vd-story-content {
+      display: flex;
+      flex-direction: column;
+      & .vd-breaking-columns { display: contents; }
+      & > .vd-story-art, & .vd-breaking-columns > .vd-story-art { order: 1; margin-block-start: 8px; }
+      & > .vd-evidence { align-self: stretch; }
+    }
+    & .vd-story .vd-evidence .vd-story-art { margin-block-start: 10px; }
   }
 }

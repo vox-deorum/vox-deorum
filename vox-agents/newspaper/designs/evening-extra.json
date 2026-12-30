@@ -29,7 +29,7 @@
         "mastheadFontAssetId": "font-unifrakturmaguntia-400"
       }
     },
-    "rendering": { "frontPageBanner": true },
+    "rendering": { "frontPageBanner": true, "steppedOpener": true },
     "layouts": [
       { "id": "city-desk", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "late-extra", "variant": "breaking", "weight": { "base": 10 } },

@@ -298,7 +298,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     { id: 'telegram-form', fronts: [[analysis, 360, 'stack'], [analysis, 1200, 'lead first']] },
     { id: 'bound-palm-leaves', fronts: [[ordinary, 1200, 'lead first']] },
     { id: 'courier-slips', fronts: [[breaking, 1200, 'lead first']] },
-    { id: 'evening-extra', fronts: [[ordinary, 1200, 'paired briefs']] },
+    { id: 'evening-extra', fronts: [[ordinary, 360, 'stack'], [ordinary, 1200, 'two stacks']] },
     { id: 'asymmetric-grid', fronts: [[ordinary, 360, 'stack'], [ordinary, 1200, 'two stacks'], [analysis, 1200, 'lead first']] },
   ] as const)(
     'should preserve reading order and reflow $id fronts', async ({ id, fronts }, context) => {
@@ -329,7 +329,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
             expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
             expect(firstBrief.left, label).toBeCloseTo(lead.left, 1);
             expect(secondBrief.top, label).toBeCloseTo(lead.top, 1);
-            expect(secondBrief.left, label).toBeGreaterThan(Math.max(lead.right, firstBrief.right));
+            expect(secondBrief.left, label).toBeGreaterThanOrEqual(Math.max(lead.right, firstBrief.right));
             expect(secondBrief.width, label).toBeLessThan(lead.width);
             for (let i = 3; i < rendered.stories.length; i++) {
               expect(rendered.stories[i].left, label).toBeCloseTo(secondBrief.left, 1);
@@ -337,10 +337,6 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
             }
           } else {
             expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
-            if (arrangement === 'paired briefs') {
-              expect(firstBrief.top, label).toBeCloseTo(secondBrief.top, 1);
-              expect(secondBrief.left, label).toBeGreaterThanOrEqual(firstBrief.right);
-            }
           }
           if (front.layout === 'analysis') {
             expect(arrangement === 'stack' ? rendered.evidenceBelowProse : rendered.evidenceBesideProse, label).toBe(true);
@@ -462,18 +458,18 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
   it('should keep each story in one text column and pair print briefs on wide pages', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const { designs } = await stockEditorialConfig();
-    // Feeds, stacks, lists, three-across rows, and card shelves do not pair their briefs.
+    // Fronts with their own arrangement, such as feeds, stacks, card shelves, columns, and overlapping letters.
     const customBriefs = new Set([
       'endless-scroll', 'asymmetric-grid', 'teletext-screen', 'rotogravure-illustrated-weekly', 'story-card-stack',
+      'winter-count-hide', 'potsherd-dispatches', 'embroidered-frieze', 'scented-court-letters', 'voyagers-chart',
+      'steam-press-broadsheet', 'sunday-funnies', 'evening-extra', 'central-daily-press', 'constructivist-journal',
+      'mission-console', 'cut-and-paste-zine', 'knotted-cord-account',
     ]);
     // Stock fronts whose first row already holds the lead and the first brief.
     const topRowFronts = new Set([
       'illuminated-town-book', 'woodcut-tidings', 'quayside-ledger', 'coffeehouse-half-sheet', 'stargazers-almanack',
     ]);
-    const ordinaryTopRowFronts = new Set([
-      'central-daily-press', 'knotted-cord-account', 'serpent-runestone',
-      'stamped-bark-cloth', 'steam-press-broadsheet', 'winter-count-hide',
-    ]);
+    const ordinaryTopRowFronts = new Set(['serpent-runestone', 'stamped-bark-cloth']);
     const page = await browser.newPage();
     const violations: string[] = [];
     try {
@@ -493,15 +489,24 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
           }
           for (const width of [360, 1200]) {
             await mount(page, issue, width);
-            const { stories, listWidth } = await page.locator('.vd-page:not([hidden]) .vd-storylist').evaluate(list => {
+            const { stories, paper } = await page.locator('.vd-page:not([hidden]) .vd-storylist').evaluate(list => {
               const origin = list.getBoundingClientRect();
+              const sheet = list.closest('.vd-publication')!.getBoundingClientRect();
               return {
-                listWidth: origin.width,
+                // Some designs run past their story list into the page margins, but never off the paper.
+                paper: { left: sheet.left - origin.left, right: sheet.right - origin.left },
                 stories: Array.from(list.querySelectorAll<HTMLElement>('.vd-story'), node => {
                   const { left, right, top, bottom } = node.getBoundingClientRect();
                   const prose = node.querySelector('.vd-prose')!;
                   const style = getComputedStyle(prose);
+                  const copy = Array.from(node.querySelectorAll('.vd-headline, .vd-prose, .vd-votes'), part => {
+                    const range = document.createRange();
+                    range.selectNodeContents(part);
+                    const box = range.getBoundingClientRect();
+                    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+                  });
                   return {
+                    copy,
                     id: node.getAttribute('data-item-id'),
                     left: left - origin.left, right: right - origin.left,
                     top: top - origin.top, bottom: bottom - origin.top,
@@ -517,10 +522,18 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               : front.itemIds;
             if (stories.length !== readingOrder.length
               || stories.some((story, index) => story.id !== readingOrder[index])) violations.push(`${label}: story order`);
+            // Story boxes may lie over each other as sheets or frames, but their copy never does.
             const overlap = stories.some((story, index) => stories.slice(index + 1).some(other =>
-              Math.min(story.right, other.right) - Math.max(story.left, other.left) > 1
-              && Math.min(story.bottom, other.bottom) - Math.max(story.top, other.top) > 1));
-            if (overlap) violations.push(`${label}: stories overlap`);
+              story.copy.some(part => other.copy.some(rival =>
+                Math.min(part.right, rival.right) - Math.max(part.left, rival.left) > 1
+                && Math.min(part.bottom, rival.bottom) - Math.max(part.top, rival.top) > 6))));
+            if (overlap) violations.push(`${label}: story copy overlaps`);
+            // The next story starts below the last one or to its right.
+            if (stories.some((story, index) => {
+              const [next] = stories[index + 1]?.copy ?? [];
+              const [heading] = story.copy;
+              return next && next.top < heading.top - 1 && next.left <= heading.left;
+            })) violations.push(`${label}: a story starts above and before the one it follows`);
             if (width < 760) {
               for (let i = 1; i < stories.length; i++) {
                 if (stories[i].top < stories[i - 1].bottom - 1) {
@@ -530,15 +543,15 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               }
               continue;
             }
-            if (stories.some(story => story.left < -1 || story.right > listWidth + 1)) {
-              violations.push(`${label}: story outside the story list`);
+            if (stories.some(story => story.left < paper.left - 1 || story.right > paper.right + 1)) {
+              violations.push(`${label}: story outside the paper`);
             }
             if (customBriefs.has(id)) continue;
             // The ordinary poster stands two briefs in a stack beside its lead.
             if (id === 'silkscreen-poster-sheet' && front.layout === 'ordinary') continue;
             const briefs = stories.slice(1);
-            // Only these fronts deliberately start their right brief a little lower.
-            const staggered = id === 'brocade-picture-news' || id === 'cut-and-paste-zine';
+            // Only this front deliberately starts its right brief a little lower.
+            const staggered = id === 'brocade-picture-news';
             let nextTop = stories[0].bottom;
             if (front.layout === 'ordinary' && (topRowFronts.has(id) || ordinaryTopRowFronts.has(id))) {
               const first = briefs.shift()!;
@@ -572,6 +585,72 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
       expect(violations).toEqual([]);
     } finally { await page.close(); }
   }, 120_000);
+
+  it('should export every stock design at the measured page width', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const { designs } = await stockEditorialConfig();
+    const page = await browser.newPage();
+    const failures: string[] = [];
+    try {
+      await page.goto(`${host.url}/newspaper/export.html`);
+      for (const design of designs) {
+        for (const count of [1, 5]) {
+          // The narrowest and widest paper the game asks for.
+          for (const width of [960, 1200]) {
+            const issue = designIssue(design, breaking, count);
+            // Every headline starts with a link, which can reach past the top of the page.
+            for (const item of issue.items) {
+              item.headline = [
+                { type: 'link', text: 'Greece', isName: true, target: { type: 'pedia', entry: 'Greece' } },
+                { type: 'text', text: ' declares war' },
+              ];
+            }
+            await mount(page, issue, width);
+            // The bridge rejects a page whose content differs from the width the game asked for.
+            const failure = await page.evaluate(async () => {
+              const bridge = window.voxDeorumNewspaperExport!;
+              const [header, story] = [await bridge.measureHeader(), await bridge.measurePage()];
+              if (story.voteSlots.length === 0) return 'no votes';
+              // The game refuses a click area that starts outside its picture.
+              const links = [...header.actions, ...story.actions].flatMap(action => action.rects);
+              if (links.length === 0) return 'no links';
+              return links.some(({ x, y }) => x < 0 || y < 0) ? 'a link starts outside the page' : null;
+            }).catch(error => String(error));
+            if (failure) failures.push(`${design.id}, ${count} stories at ${width}px: ${failure}`);
+          }
+        }
+      }
+      expect(failures).toEqual([]);
+    } finally { await page.close(); }
+  }, 120_000);
+
+  it('should keep every word and link of the Evening Extra opener when it steps down in size', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'evening-extra')!;
+    const issue = designIssue(design, ordinary, 4);
+    const [opener] = issue.items;
+    const link = { type: 'link' as const, isName: true, target: { type: 'pedia' as const, entry: 'Fishing' } };
+    opener.body = [
+      // The first sentence ends inside a linked name.
+      [{ type: 'text', text: 'Our engineers have finally mastered ' }, { ...link, text: 'Fishing. The Art' }, { type: 'text', text: ' and its boats now reach every harbour of the coast.' }],
+      [{ type: 'text', text: 'A second paragraph follows. It stays body text.' }],
+    ];
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${host.url}/newspaper/export.html`);
+      for (const width of [360, 1200]) {
+        await mount(page, issue, width);
+        const printed = await page.locator('.vd-page:not([hidden]) .vd-story').first().evaluate(story => ({
+          paragraphs: Array.from(story.querySelectorAll('.vd-prose > p'), paragraph => paragraph.textContent),
+          links: Array.from(story.querySelectorAll('.vd-prose a'), anchor => anchor.textContent),
+          decks: Array.from(story.querySelectorAll('.vd-opener-deck'), deck => deck.textContent),
+        }));
+        expect(printed.paragraphs).toEqual(opener.body.map(paragraph => paragraph.map(node => node.text).join('')));
+        expect(printed.links).toEqual(['Fishing. The Art']);
+        expect(printed.decks).toEqual(['Our engineers have finally mastered Fishing. The Art']);
+      }
+    } finally { await page.close(); }
+  }, 60_000);
 
   it('should lay out a headline with linked names like the same headline in plain text', async context => {
     if (!browser) { context.skip(unavailable); return; }

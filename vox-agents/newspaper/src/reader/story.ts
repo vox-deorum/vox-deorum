@@ -120,9 +120,9 @@ export function renderStory(
   const registerEntry = registerEntries !== undefined
     && (!registerEntries.briefsOnly || !lead)
     && (!registerEntries.pageLayouts || registerEntries.pageLayouts.includes(page.layout));
-  // Evidence belongs to any analysis story. Leads use the two-column treatment; briefs stack it below.
+  // Evidence belongs to any analysis story. Leads use the two-column treatment; briefs and register entries stack it below.
   const analysisEvidence = page.layout === "analysis" ? item.evidenceTable : undefined;
-  const analysisLead = lead && analysisEvidence !== undefined;
+  const analysisLead = lead && analysisEvidence !== undefined && !registerEntry;
   const evidenceFirst = rendering.evidenceFirst === true && analysisLead;
   const headingGroup = registerEntry ? createElement("div", "vd-register-heading") : content;
   const analysisMain = analysisLead ? createElement("div", "vd-column-main") : null;
@@ -179,7 +179,7 @@ export function renderStory(
     if (figure) content.append(figure);
     if (analysisEvidence) content.append(renderEvidence(analysisEvidence, null, "bars"));
     content.append(footer);
-  } else if (lead && page.layout === "breaking" && figure) {
+  } else if (lead && page.layout === "breaking" && figure && !registerEntry) {
     const columns = createElement("div", "vd-breaking-columns");
     const main = createElement("div", "vd-column-main");
     main.append(prose, footer);

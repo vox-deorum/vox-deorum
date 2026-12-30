@@ -1,7 +1,10 @@
-/* A single print color, wide banner type, and close rules on worn newsprint. */
+/* A single print color, condensed poster type, and close rules on worn newsprint. */
+@font-face { font-family: "Extra Condensed Gothic"; src: url("/assets/fonts/league-gothic.ttf"); }
+
 .vd-newspaper[data-publication-design="evening-extra"] {
   --vd-page-background: #b2aca0;
   --extra-head: var(--vd-font-display);
+  --extra-condensed: "Extra Condensed Gothic", "Arial Narrow", sans-serif;
   --extra-rule: color-mix(in srgb, var(--vd-ink) 70%, transparent);
 
   & .vd-publication {
@@ -37,26 +40,23 @@
 
   & .vd-front-banner { margin-block-end: 5px; text-align: center; }
   & .vd-front-banner:empty { display: none; }
+  /* The first story is already a poster below, so the line over the nameplate announces another. */
   & .vd-banner-headline {
     margin: 0;
-    font: 700 calc(clamp(19px, 3.65cqi, 41px) * var(--vd-text-scale)) / 1.07 var(--vd-font-body);
+    font: italic 700 calc(clamp(19px, 3.1cqi, 36px) * var(--vd-text-scale)) / 1.07 var(--vd-font-body);
     text-transform: uppercase;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
-  & .vd-banner-headline + .vd-banner-headline {
-    margin-block-start: 3px;
-    font-size: calc(clamp(15px, 2.7cqi, 29px) * var(--vd-text-scale));
-    font-style: italic;
-  }
+  /* A breaking headline runs over the nameplate in the same condensed face. */
   & .vd-front-banner .vd-headline {
-    width: 119%;
-    margin: 0 -9.5% 4px;
-    transform: scaleX(.84);
-    font: 800 calc(clamp(28px, 8.2cqi, 92px) * var(--vd-text-scale)) / .98 var(--extra-head);
-    letter-spacing: -.035em;
+    margin: 2px 0 6px;
+    font: 400 calc(clamp(40px, 9.6cqi, 116px) * var(--vd-text-scale)) / .95 var(--extra-condensed);
+    letter-spacing: 0;
     text-transform: uppercase;
     text-wrap: balance;
+    text-shadow: none;
+    & a { text-decoration-thickness: .025em; text-underline-offset: .07em; }
   }
   & .vd-front-banner .vd-deck {
     margin: 0;
@@ -149,26 +149,6 @@
 
   & .vd-page { padding-block: 0 18px; }
   & .vd-storylist[data-layout] { gap: 0; }
-  & .vd-storylist[data-layout] > .vd-story--lead {
-    padding: 12px 0 10px;
-    border-block-end: 4px double var(--vd-ink);
-  }
-  & .vd-storylist[data-layout] > .vd-story--lead .vd-headline {
-    max-width: none;
-    font: 700 calc(clamp(26px, 4.1cqi, 46px) * var(--vd-text-scale)) / 1.03 var(--vd-font-body);
-    text-align: center;
-    text-transform: uppercase;
-  }
-  & .vd-storylist[data-layout] > .vd-story--lead :is(.vd-deck, .vd-byline) {
-    text-align: center;
-    text-wrap: balance;
-  }
-  & .vd-storylist[data-layout] > .vd-story--lead .vd-deck { padding-block-end: 6px; }
-  & .vd-storylist[data-layout] > .vd-story--lead > .vd-story-content:not(:has(.vd-analysis-columns, .vd-breaking-columns)) {
-    width: min(100%, 680px);
-    margin-inline: auto;
-  }
-
   & .vd-storylist[data-layout] > .vd-story--brief {
     max-width: none;
     margin: 0;
@@ -188,11 +168,6 @@
     text-align: center;
     text-transform: uppercase;
   }
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n + 1 of .vd-story--brief) .vd-headline,
-  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n of .vd-story--brief) .vd-headline {
-    font: 800 calc(clamp(21px, 2.95cqi, 32px) * var(--vd-text-scale)) / 1.01 var(--extra-head);
-    letter-spacing: -.04em;
-  }
   & .vd-story--brief .vd-headline::after {
     display: block;
     width: 42px;
@@ -203,8 +178,63 @@
   & .vd-story--brief :is(.vd-deck, .vd-byline) {
     margin: 0 0 7px;
     font: italic calc(15px * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
+  }
+  & .vd-storylist[data-layout] > .vd-story :is(.vd-deck, .vd-byline) {
     text-align: center;
     text-wrap: balance;
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead .vd-deck { padding-block-end: 6px; }
+
+  /* The first story of a page is its poster: huge headline, a deck, then a column of body text. */
+  & .vd-storylist[data-layout] > .vd-story--opener {
+    padding: 18px 0 12px;
+    border: 0;
+
+    & > .vd-story-content {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+    & .vd-headline {
+      max-width: none;
+      margin: 0 0 16px;
+      font: 400 calc(var(--extra-size, clamp(50px, 15cqi, 96px)) * var(--vd-text-scale)) / .94 var(--extra-condensed);
+      letter-spacing: 0;
+      text-align: center;
+      text-transform: uppercase;
+      text-wrap: balance;
+      overflow-wrap: normal;
+      text-shadow: none;
+      & a { text-decoration-thickness: .025em; text-underline-offset: .07em; }
+    }
+    & .vd-headline::after { display: none; }
+    & .vd-deck { margin: 0 0 10px; font: italic 700 calc(clamp(19px, 2.3cqi, 27px) * var(--vd-text-scale)) / 1.2 var(--vd-font-body); }
+
+    /* The first sentence stands as a deck, parted from the column by a short dash. */
+    & :is(.vd-opener-deck, .vd-opener-column) { display: block; margin-inline: auto; }
+    & .vd-opener-deck {
+      font-size: calc(clamp(21px, 2.65cqi, 32px) * var(--extra-deck, 1) * var(--vd-text-scale));
+      font-weight: 700;
+      line-height: 1.16;
+      text-align: center;
+      text-wrap: balance;
+    }
+    & .vd-opener-column {
+      width: min(100%, 27em);
+      font-size: calc(clamp(17px, 1.6cqi, 19px) * min(1.4, var(--extra-deck, 1)) * var(--vd-text-scale));
+      font-weight: 400;
+      line-height: 1.45;
+      text-align: start;
+      text-wrap: pretty;
+    }
+    & .vd-opener-deck + .vd-opener-column::before {
+      display: block;
+      width: 74px;
+      margin: 11px auto 10px;
+      border-block-start: 2px solid var(--vd-ink);
+      content: "";
+    }
+    & .vd-story-footer { width: min(100%, calc(27 * clamp(17px, 1.6cqi, 19px) * min(1.4, var(--extra-deck, 1)) * var(--vd-text-scale))); margin: 0 auto; }
   }
   & .vd-prose {
     font-size: calc(clamp(16px, 1.56cqi, 18px) * var(--vd-text-scale));
@@ -217,14 +247,33 @@
   & .vd-prose p { margin: 0; }
   & .vd-prose p + p { text-indent: 1.05em; }
   & .vd-number { font-weight: 700; }
+  /* A picture or a figures table runs under the text at the full width of its story. */
+  & :is(.vd-breaking-columns, .vd-analysis-columns) {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    & > .vd-column-main { display: contents; }
+    & .vd-story-footer { order: 1; }
+  }
   & .vd-story-art {
     margin-block: 12px 0;
     padding: 3px;
     border: 1px solid var(--extra-rule);
   }
-  & .vd-breaking-columns .vd-story-art { margin-block: 0; }
-  & .vd-story-art img { height: auto; max-height: 330px; }
-  & .vd-evidence { padding-inline-start: 18px; border-inline-start: 1px solid var(--extra-rule); }
+  & .vd-story-art img { height: auto; max-height: 260px; }
+  & .vd-evidence {
+    align-self: stretch;
+    margin-block-start: 14px;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--extra-rule);
+    & table { table-layout: auto; overflow-wrap: break-word; }
+    & caption { text-align: center; }
+    & caption strong {
+      font: 700 calc(19px * var(--vd-text-scale)) / 1.2 var(--vd-font-body);
+      text-transform: uppercase;
+    }
+    & thead th { letter-spacing: .04em; }
+  }
   & .vd-story-footer { padding-block-start: 8px; margin-block-start: auto; }
   & .vd-votes { gap: 0; margin-inline-start: auto; }
   & .vd-vote {
@@ -241,18 +290,11 @@
   & .vd-end-rule::before, & .vd-end-rule::after { content: none; }
 }
 
-@container newspaper (width > 760px) {
-  .vd-newspaper[data-publication-design="evening-extra"] .vd-storylist[data-layout] > .vd-story--brief {
-    &:nth-child(odd of .vd-story--brief) { padding-inline-end: 18px; }
-    &:nth-child(even of .vd-story--brief) { padding-inline-start: 18px; border-inline-start: 1px solid var(--extra-rule); }
-    &:nth-child(2 of .vd-story--brief) { border-block-start: 0; }
-  }
-}
-
+/* In one column some stories keep a sans headline, so neighbours do not run together. */
 @container newspaper (width <= 760px) {
-  .vd-newspaper[data-publication-design="evening-extra"] {
-    & .vd-breaking-columns { gap: 12px; }
-    & .vd-evidence { padding-inline-start: 0; border-inline-start: 0; }
+  .vd-newspaper[data-publication-design="evening-extra"] .vd-storylist[data-layout] > .vd-story--brief:is(:nth-child(4n + 1 of .vd-story--brief), :nth-child(4n of .vd-story--brief)):not(.vd-story--opener) .vd-headline {
+    font: 800 calc(clamp(21px, 2.95cqi, 32px) * var(--vd-text-scale)) / 1.01 var(--extra-head);
+    letter-spacing: -.04em;
   }
 }
 
@@ -265,8 +307,47 @@
   }
 }
 
-@container newspaper (width <= 560px) {
-  .vd-newspaper[data-publication-design="evening-extra"] .vd-banner-headline + .vd-banner-headline {
-    display: none;
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="evening-extra"] .vd-storylist[data-layout] {
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+    column-gap: 0;
+
+    & > .vd-story--opener { grid-area: 1 / 1 / span 3; padding-inline: 0 22px; }
+    /* An opener that leads no story keeps a slightly narrower gutter. */
+    & > .vd-story--opener.vd-story--brief { padding-inline-end: 18px; }
+    /* Beside a long rail a short opener stands in the middle of its space, like a poster. */
+    &:has(> .vd-story--foot) > .vd-story--opener > .vd-story-content { justify-content: center; }
+    &:has(> .vd-story--foot):not(:has(> .vd-story:nth-child(5))) > .vd-story--opener { grid-row: 1 / span 2; }
+    & > .vd-story--brief:not(.vd-story--opener) {
+      grid-column: 2;
+      padding: 12px 0 10px 20px;
+      border-inline-start: 1px solid var(--extra-rule);
+      border-block-start: 1px solid var(--extra-rule);
+      & .vd-headline {
+        font: 400 calc(clamp(27px, 3.1cqi, 37px) * var(--vd-text-scale)) / .98 var(--extra-condensed);
+        letter-spacing: 0;
+      }
+      & .vd-headline::after { margin-block: 6px 7px; }
+      & .vd-story-footer { padding-block-start: 5px; }
+      &:nth-child(3) .vd-headline {
+        font: 700 calc(clamp(19px, 2.1cqi, 25px) * var(--vd-text-scale)) / 1.1 var(--vd-font-body);
+        letter-spacing: .01em;
+      }
+      &:nth-child(2) { border-block-start: 0; }
+      /* When the rail cannot hold every story, the second runs under the opener and the rail's last item stands beside both. */
+      .vd-story--foot + & { grid-row: 1; border-block-start: 0; }
+      .vd-story--foot + .vd-story + & { grid-row: 2; }
+      .vd-story--foot + .vd-story + &:last-child { grid-row: 2 / span 2; }
+      .vd-story--foot + .vd-story + .vd-story + & { grid-row: 3 / span 2; }
+      &.vd-story--foot { grid-column: 1; grid-row: 4; padding-inline: 0 22px; border-inline-start: 0; border-block-start: 4px double var(--vd-ink); }
+    }
+    /* One other story takes the whole rail in larger type. */
+    &:not(:has(> .vd-story:nth-child(3))) > .vd-story--brief:nth-child(2) {
+      grid-row: 1 / span 3;
+      & .vd-headline { font-size: calc(clamp(36px, 4.5cqi, 54px) * var(--vd-text-scale)); }
+      & .vd-deck { font-size: calc(clamp(17px, 1.7cqi, 20px) * var(--vd-text-scale)); }
+      & .vd-prose { font-size: calc(clamp(18px, 1.75cqi, 21px) * var(--vd-text-scale)); }
+      & .vd-story-footer { margin-block-start: 0; }
+    }
   }
 }

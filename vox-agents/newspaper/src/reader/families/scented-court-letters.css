@@ -5,7 +5,8 @@
   font-style: normal;
 }
 
-/* One sheet of uncoated paper, with soot ink and impressed vermilion seals. */
+/* Uncoated paper, soot ink and impressed vermilion seals. The first letter is written on the page;
+   each later one lies on its own torn, dyed sheet over the one before, its left hem left in view. */
 .vd-newspaper[data-publication-design="scented-court-letters"] {
   --letter-left: clamp(42px, 5.7cqi, 68px);
   --letter-right: clamp(48px, 6.5cqi, 78px);
@@ -79,38 +80,43 @@
     }
   }
 
-  & .vd-page { padding-block: 15px 32px; }
-  & .vd-storylist[data-layout], & .vd-motto {
+  & .vd-page { overflow: clip; }
+  & .vd-motto {
     margin-inline: calc(var(--letter-left) - var(--vd-paper-padding))
       calc(var(--letter-right) - var(--vd-paper-padding));
   }
-  & .vd-storylist[data-layout] { gap: 32px var(--letter-gap); }
   & .vd-storylist[data-layout] > .vd-story {
     position: relative;
-    padding: 0;
+    isolation: isolate;
     margin: 0;
     border: 0;
     min-width: 0;
     max-width: none;
   }
+  & .vd-storylist[data-layout] > .vd-story:nth-child(n + 2)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 auto auto var(--hem);
+    width: 1240px;
+    height: 3000px;
+    background: var(--leaf, none) 0 0 no-repeat, var(--letter-fibre) 40px 0 / 259px 259px, var(--sheet) 0 0 no-repeat;
+    pointer-events: none;
+  }
+  & .vd-story:nth-child(2) { --sheet: url("./textures/scented-court-letters/wisteria.svg"); }
+  & .vd-story:nth-child(3) { --sheet: url("./textures/scented-court-letters/indigo.svg"); }
+  & .vd-story:nth-child(4) { --sheet: url("./textures/scented-court-letters/moss.svg"); }
+  & .vd-story:nth-child(5) { --sheet: url("./textures/scented-court-letters/ochre.svg"); }
   & .vd-story-content { display: flex; flex-direction: column; height: 100%; }
   & .vd-storylist[data-layout] .vd-headline {
-    position: relative;
-    --letter-seal-size: calc(28px * var(--vd-text-scale));
     margin: 0 0 10px;
-    padding-inline-start: calc(var(--letter-seal-size) + 10px);
     font: 700 calc(25px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
     letter-spacing: .003em;
     text-align: start;
     text-transform: none;
     text-wrap: pretty;
   }
-  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
-    --letter-seal-size: calc(36px * var(--vd-text-scale));
-    max-width: 27em;
-    font-size: calc(clamp(33px, 3.7cqi, 44px) * var(--vd-text-scale));
-    line-height: 1.16;
-  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline { line-height: 1.16; }
   & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
     padding: 0;
     margin: 0 0 10px;
@@ -120,9 +126,12 @@
     text-align: start;
   }
   & .vd-storylist[data-layout] .vd-story .vd-byline { font-size: calc(16px * var(--vd-text-scale)); opacity: 1; }
+  /* The decks on dyed paper are a shade darker than the page's muted ink, so they stay clear. */
+  & .vd-storylist[data-layout] .vd-story:nth-child(n + 2) :is(.vd-deck, .vd-byline) { color: #40362d; }
   & .vd-prose { font-size: calc(19px * var(--vd-text-scale)); line-height: 1.61; }
   & .vd-prose p:not(:last-child) { margin-bottom: .65em; }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-prose { max-width: 36em; }
+  /* A picture keeps its own shape under the text. */
+  & .vd-story-art img { width: auto; max-width: 100%; height: auto; max-height: 250px; }
   & :is(.vd-prose, .vd-headline, .vd-deck, .vd-byline) a, & .vd-text-link {
     text-decoration-color: #1c191699;
   }
@@ -131,6 +140,11 @@
   & .vd-story-footer { margin-top: auto; padding-top: 6px; }
   & .vd-story-links { margin-inline-end: auto; }
   & .vd-votes { margin-inline-start: auto; }
+  /* The game's opaque vote icons need one flat color, so on a dyed sheet each pair sits on a pasted label of page paper. */
+  & .vd-story:nth-child(n + 2) .vd-votes {
+    background: var(--vd-paper);
+    clip-path: polygon(1% 6%, 34% 2%, 71% 5%, 99% 1%, 98% 42%, 100% 96%, 63% 98%, 30% 95%, 2% 99%, 0 55%);
+  }
   & .vd-prose + .vd-story-footer:not(:has(.vd-text-link)) { margin-top: auto; }
   &[data-mode="reader"] .vd-vote {
     width: auto;
@@ -156,6 +170,8 @@
     }
   }
   & .vd-analysis-columns { gap: 22px var(--letter-gap); }
+  & .vd-evidence { margin-top: 14px; }
+  & .vd-evidence table { overflow-wrap: normal; }
   & .vd-evidence-reading {
     display: grid;
     grid-template-columns: minmax(20px, 1fr) auto;
@@ -195,36 +211,86 @@
   & .vd-story-topic[data-topic="politics"] { --topic-seal: url("./icons/scented-court-letters/politics.svg?inline"); }
 }
 
-@container newspaper (width > 760px) {
-  .vd-newspaper[data-publication-design="scented-court-letters"] {
-    & .vd-storylist[data-layout]:not(:has(> .vd-story--lead)) > .vd-story--brief:nth-child(even),
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(odd) { padding-top: 18px; }
-    & .vd-storylist[data-layout]:not(:has(> .vd-story--lead)) > .vd-story--brief:nth-child(even)::before,
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(odd)::before {
-      content: "";
-      position: absolute;
-      inset: 24px auto 6px calc(-.5 * var(--letter-gap) - 2px);
-      width: 4px;
-      background: url("./textures/scented-court-letters/rule.svg?inline") center / 4px 100% no-repeat;
-      opacity: .17;
-      pointer-events: none;
-    }
-  }
-}
-
-@container newspaper (max-width: 760px) {
+@container newspaper (width <= 760px) {
   .vd-newspaper[data-publication-design="scented-court-letters"] {
     & .vd-header { padding: 14px calc(20px + var(--vd-scrollbar-gutter)) 0 20px; }
     & .vd-issue-register { flex-direction: column-reverse; align-items: stretch; }
     & .vd-issue-date { margin: 4px 0 0; font-size: calc(14px * var(--vd-text-scale)); }
     & .vd-title { font-size: calc(clamp(24px, 5.3cqi, 34px) * var(--vd-text-scale)); }
     & .vd-tab { font-size: calc(16px * var(--vd-text-scale)); }
-    & .vd-page { padding-block: 12px 24px; }
-    & .vd-storylist[data-layout], & .vd-motto { margin-inline: max(0px, 20px - var(--vd-paper-padding)); }
-    & .vd-storylist[data-layout] { row-gap: 23px; }
-    & .vd-storylist[data-layout] .vd-headline { --letter-seal-size: calc(26px * var(--vd-text-scale)); font-size: calc(21.5px * var(--vd-text-scale)); }
-    & .vd-storylist[data-layout] .vd-story--lead .vd-headline { --letter-seal-size: calc(32px * var(--vd-text-scale)); font-size: calc(29px * var(--vd-text-scale)); }
+    & .vd-page { padding-block: 12px 0; }
+    & .vd-motto { margin-inline: max(0px, 20px - var(--vd-paper-padding)); }
+    & .vd-storylist[data-layout] { --hem: -20px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n) {
+      padding: 50px 4px 16px 6px;
+      &:nth-child(1) { padding-top: 0; }
+      &:nth-child(3) { margin-left: 6px; }
+      &:nth-child(4) { margin-left: 12px; }
+      &:nth-child(5) { margin-left: 18px; }
+    }
+    & .vd-storylist[data-layout] .vd-headline {
+      position: relative;
+      --letter-seal-size: calc(26px * var(--vd-text-scale));
+      padding-inline-start: calc(var(--letter-seal-size) + 10px);
+      font-size: calc(21.5px * var(--vd-text-scale));
+    }
+    & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+      --letter-seal-size: calc(32px * var(--vd-text-scale));
+      max-width: 27em;
+      font-size: calc(29px * var(--vd-text-scale));
+    }
     & .vd-storylist[data-layout] .vd-story .vd-deck { font-size: calc(19px * var(--vd-text-scale)); }
     & .vd-prose { font-size: calc(17.5px * var(--vd-text-scale)); line-height: 1.6; }
+    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-prose { max-width: 36em; }
   }
 }
+
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="scented-court-letters"] {
+    & .vd-page { padding-block: 10px 0; }
+    & .vd-storylist[data-layout] {
+      --hem: -26px;
+      --step: 10.5cqi;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-inline: calc(var(--letter-left) - 14px - var(--vd-paper-padding)) calc(44px - var(--vd-paper-padding));
+      &:has(> .vd-story:nth-child(4)) { --step: 6.8cqi; }
+      &:has(> .vd-story:nth-child(5)) { --step: 5.8cqi; }
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n) {
+      padding: 38px 0 7px 52px;
+      &:nth-child(1) { padding-block: 0 12px; }
+      /* Leaf is strewn only on the bare left hem, and each headline wraps before the drawing on its sheet. */
+      &:nth-child(2) { --leaf: url("./textures/scented-court-letters/wisteria-leaf.svg"); --headline: 690px; margin-left: var(--step); }
+      &:nth-child(3) { --leaf: url("./textures/scented-court-letters/indigo-leaf.svg"); --headline: 610px; margin-left: calc(2 * var(--step)); }
+      &:nth-child(4) { --leaf: url("./textures/scented-court-letters/moss-leaf.svg"); --headline: 540px; margin-left: calc(3 * var(--step)); }
+      &:nth-child(5) { --leaf: url("./textures/scented-court-letters/ochre-leaf.svg"); --headline: 490px; margin-left: calc(4 * var(--step)); }
+      &:last-child { padding-bottom: 28px; }
+
+      & .vd-story-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 112px;
+        gap: 0 26px;
+        height: auto;
+        & > * { grid-column: 1; }
+        & > .vd-headline { grid-column: 1 / -1; }
+        & > .vd-story-footer { grid-column: 2; grid-row: 2 / span 4; align-self: end; margin: 0; padding: 0; }
+      }
+      & .vd-story-footer { flex-direction: column; align-items: flex-end; gap: 6px; }
+      & .vd-story-links { margin: 0; }
+      & .vd-prose { max-width: 39em; line-height: 1.55; }
+      & .vd-headline { margin-bottom: 7px; padding: 0; position: static; max-width: var(--headline, none); }
+      & .vd-story-topic { inset: 40px auto auto 2px; width: 36px; height: 36px; opacity: .95; }
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) {
+      & .vd-headline { font-size: calc(clamp(30px, 3.15cqi, 37.8px) * var(--vd-text-scale)); line-height: 1.16; }
+      & .vd-prose { font-size: calc(clamp(19px, 1.67cqi, 20px) * var(--vd-text-scale)); }
+      & .vd-story-topic { inset: 2px auto auto -2px; width: 42px; height: 42px; }
+    }
+    & .vd-storylist[data-layout="breaking"] > .vd-story:nth-child(1) .vd-headline {
+      font-size: calc(clamp(38px, 4.3cqi, 52px) * var(--vd-text-scale));
+    }
+  }
+}
+

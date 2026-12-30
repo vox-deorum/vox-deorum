@@ -149,7 +149,6 @@
     content: "";
   }
   & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]) .vd-story--lead {
-    grid-column: 1 / -1;
     border-bottom: 4px double var(--vd-ink);
   }
   & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]) .vd-story--lead .vd-headline {
@@ -171,7 +170,6 @@
   & .vd-prose p + p { text-indent: 1em; }
   & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a,
   & :is(.vd-text-link, .vd-number) { color: inherit; }
-  & .vd-breaking-columns:not(:has(.vd-story-art)) { display: block; }
   & .vd-story-footer {
     justify-content: flex-end;
     gap: 4px 12px;
@@ -191,9 +189,9 @@
     box-shadow: inset 0 0 0 1px var(--vd-ink);
     background: rgb(27 24 21 / 13%);
   }
-  & .vd-analysis-columns { gap: var(--daily-gutter); }
   & .vd-evidence {
-    margin: 3px;
+    align-self: stretch;
+    margin: 10px 3px 3px;
     padding: 0;
     border: 1px solid var(--vd-ink);
     outline: 1px solid var(--vd-ink);
@@ -211,9 +209,11 @@
     padding: 6px 8px;
     border: 1px solid var(--vd-ink);
   }
-  & .vd-evidence table { border-style: hidden; }
+  /* Columns fit their words, so a heading never breaks inside one. */
+  & .vd-evidence table { border-style: hidden; table-layout: auto; overflow-wrap: break-word; }
   & .vd-evidence thead th {
     font-family: var(--daily-clerical);
+    letter-spacing: .02em;
     background: rgb(27 24 21 / 7%);
   }
   & .vd-evidence td { font: 700 calc(17px * var(--vd-text-scale)) / 1.3 var(--vd-font-display); }
@@ -230,46 +230,6 @@
   & .vd-end-ornament,
   & .vd-end-rule::before,
   & .vd-end-rule::after { display: none; }
-}
-
-@container newspaper (width > 760px) {
-  .vd-newspaper[data-publication-design="central-daily-press"] {
-    & .vd-storylist[data-layout="ordinary"] > .vd-story--lead { grid-column: auto; }
-    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(odd),
-    & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]) > .vd-story--brief:nth-child(odd of .vd-story--brief) {
-      padding-inline-end: var(--daily-gutter);
-      background: var(--daily-rule-v) right / 1px 100% no-repeat, var(--daily-rule-h) left bottom / 100% 1px no-repeat;
-    }
-    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(even),
-    & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]) > .vd-story--brief:nth-child(even of .vd-story--brief) {
-      padding-inline-start: var(--daily-gutter);
-    }
-    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(3) { position: relative; }
-    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(3)::before {
-      position: absolute;
-      inset: -5px auto auto 0;
-      width: 200%;
-      height: 10px;
-      background: linear-gradient(180deg, transparent, rgb(255 253 244 / 32%) 36%, rgb(104 86 58 / 10%) 64%, transparent);
-      pointer-events: none;
-      content: "";
-    }
-    & .vd-storylist[data-layout="breaking"] > .vd-story--lead > .vd-story-content:has(> .vd-deck):not(:has(> .vd-breaking-columns)) {
-      display: grid;
-      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-      gap: 0 var(--daily-gutter);
-      & > .vd-headline { grid-column: 1 / -1; }
-      & > .vd-deck {
-        grid-column: 2;
-        grid-row: 2 / span 3;
-        align-self: start;
-        padding: 3px 0 3px var(--daily-gutter);
-        border-inline-start: 1px solid var(--vd-ink);
-      }
-      & > :is(.vd-byline, .vd-prose, .vd-story-footer) { grid-column: 1; }
-      & > .vd-byline { text-align: start; }
-    }
-  }
 }
 
 /* The game's separate header strip keeps the nameplate on the right. */
@@ -348,5 +308,174 @@
         linear-gradient(90deg, transparent, rgb(255 253 244 / 36%) 40%, rgb(96 80 54 / 12%) 62%, transparent)
           right calc(var(--daily-gutter) / 2 - 4px) top / 9px 100% no-repeat;
     }
+  }
+}
+
+/* Every story is an L: a heading arm and an account arm meet at a corner, and the next story fills the notch. */
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="central-daily-press"] .vd-storylist[data-layout] {
+    --cell: clamp(10px, 1.1cqi, 14px);
+    --gap: 6px;
+    /* The middle column as a share of itself and one side column. */
+    --middle: .4;
+    grid-template-columns: minmax(0, 36fr) minmax(0, 24fr) minmax(0, 36fr);
+    /* Headings keep their own height; accounts take up any slack. */
+    grid-template-rows: minmax(min-content, 1px) auto auto minmax(min-content, 1px) auto auto;
+    column-gap: 0;
+    border-top: 0;
+
+    /* Every story lies over the whole sheet, and its two arms pick their own places. */
+    & > .vd-story, & > .vd-story > .vd-story-content {
+      display: grid;
+      grid-template: subgrid / subgrid;
+      grid-area: 1 / 1 / -1 / -1;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      pointer-events: none;
+    }
+    & .vd-register-heading, & .vd-register-account { position: relative; min-width: 0; padding: var(--cell); pointer-events: auto; }
+    & .vd-register-heading { display: flex; flex-direction: column; justify-content: center; padding-block-end: 4px; }
+    & .vd-register-account { display: flex; flex-direction: column; padding-block-start: 5px; }
+    & .vd-story-footer { margin-block-start: auto; padding-block-start: 5px; }
+    & .vd-votes { margin-inline-start: auto; }
+    & .vd-vote { width: 34px; height: 34px; }
+
+    & > .vd-story .vd-headline { margin: 0; font-size: calc(clamp(23px, 2.5cqi, 30px) * var(--vd-text-scale)); line-height: 1.1; }
+    & > .vd-story .vd-deck { margin: 6px 0 0; font-size: calc(17px * var(--vd-text-scale)); line-height: 1.25; }
+
+    /* The long heading arm carries clerical capitals or broad brush type, the short one a stack of book type. */
+    & > .vd-story:nth-child(1) .vd-headline {
+      padding: 0;
+      border: 0;
+      outline: 0;
+      font: 400 calc(clamp(25px, 3.05cqi, 37px) * var(--vd-text-scale)) / 1.14 var(--daily-clerical);
+      letter-spacing: .01em;
+      text-align: center;
+      text-transform: uppercase;
+      -webkit-text-stroke: .5px;
+    }
+
+    /* No lead: stories 1 and 2 lock in a Z, stories 3 and 4 in an S. */
+    &:not(:has(> .vd-story--lead)) {
+      & > .vd-story:nth-child(1) { & .vd-register-heading { grid-area: 1 / 1 / 2 / 3; } & .vd-register-account { grid-area: 2 / 1 / 4 / 2; } }
+      & > .vd-story:nth-child(2) { & .vd-register-heading { grid-area: 1 / 3 / 2 / 4; } & .vd-register-account { grid-area: 2 / 2 / 3 / 4; } }
+      & > .vd-story:nth-child(3) { & .vd-register-heading { grid-area: 4 / 1 / 5 / 2; } & .vd-register-account { grid-area: 5 / 1 / 6 / 3; } }
+      & > .vd-story:nth-child(4) {
+        & .vd-register-heading { grid-area: 3 / 2 / 5 / 4; } & .vd-register-account { grid-area: 5 / 3 / 6 / 4; }
+        & .vd-headline { font: 700 calc(clamp(26px, 3.4cqi, 41px) * var(--vd-text-scale)) / 1.08 var(--vd-font-display); text-align: center; }
+      }
+    }
+    /* A picture or table makes rows tall, so the fourth heading drops to meet its account. */
+    &:not(:has(> .vd-story--lead)):has(.vd-story-art, .vd-evidence) > .vd-story:nth-child(4) .vd-register-heading { justify-content: flex-end; padding-block-end: 14px; }
+    /* Two stories alone: the first account widens and the frame runs to the foot. */
+    &:not(:has(> .vd-story--lead)):not(:has(> .vd-story:nth-child(3))) {
+      --middle: .29;
+      grid-template-columns: minmax(0, 45.3fr) minmax(0, 14.7fr) minmax(0, 36fr);
+      & > .vd-story:nth-child(2) .vd-register-account { grid-area: 2 / 2 / 4 / 4; }
+    }
+    /* A lead bends round story 2, story 3 closes the corner, and stories 4 and 5 lock in a Z below. */
+    &:has(> .vd-story--lead) {
+      --middle: .365;
+      --notch: .417;
+      grid-template-columns: minmax(0, 33fr) minmax(0, 23fr) minmax(0, 40fr);
+      & > .vd-story:nth-child(1) { & .vd-register-heading { grid-area: 1 / 1 / 2 / 4; } & .vd-register-account { grid-area: 2 / 1 / 3 / 3; } }
+      & > .vd-story:is(:nth-child(2), :nth-child(3)) > .vd-story-content { display: flex; flex-direction: column; & .vd-register-account { flex: 1; } }
+      & > .vd-story:nth-child(2) > .vd-story-content { grid-area: 2 / 3 / 4 / 4; }
+      & > .vd-story:nth-child(3) > .vd-story-content { grid-area: 3 / 1 / 4 / 3; }
+      & > .vd-story:nth-child(4) { & .vd-register-heading { grid-area: 4 / 1 / 5 / 3; } & .vd-register-account { grid-area: 5 / 1 / 6 / 2; } }
+      & > .vd-story:nth-child(5) { & .vd-register-heading { grid-area: 4 / 3 / 5 / 4; } & .vd-register-account { grid-area: 5 / 2 / 6 / 4; } }
+      & > .vd-story:nth-child(1) .vd-headline { font-size: calc(clamp(31px, 4.15cqi, 50px) * var(--vd-text-scale)); }
+      & > .vd-story:nth-child(1) .vd-prose { font-size: calc(clamp(18px, 1.9cqi, 23px) * var(--vd-text-scale)); line-height: 1.4; }
+      & > .vd-story:nth-child(4) .vd-headline { font-size: calc(clamp(25px, 2.8cqi, 34px) * var(--vd-text-scale)); }
+
+      & > .vd-story:nth-child(2) .vd-headline { font-size: calc(clamp(24px, 2.7cqi, 32px) * var(--vd-text-scale)); }
+
+      /* The nested story is a closed box; a rule parts story 3 from the lead's account. */
+      & > .vd-story:nth-child(2) > .vd-story-content { margin: var(--gap) 0 var(--gap) var(--gap); border: 4px double var(--vd-ink); }
+      & > .vd-story:nth-child(3) .vd-register-heading::before {
+        position: absolute;
+        inset: 0 var(--gap) auto 0;
+        height: 1px;
+        background: var(--daily-rule-h);
+        content: "";
+      }
+    }
+    /* A lead with two stories: a narrower box, so a short story 2 still fills it. */
+    &:has(> .vd-story--lead):not(:has(> .vd-story:nth-child(4))) {
+      --notch: .385;
+      grid-template-columns: minmax(0, 39fr) minmax(0, 20fr) minmax(0, 37fr);
+      & > .vd-story:nth-child(2) .vd-prose { font-size: calc(clamp(18px, 1.7cqi, 20px) * var(--vd-text-scale)); }
+    }
+
+    /* One frame bent round an L whose heading stands on the right: story 2, or story 5 below a lead. */
+    &:not(:has(> .vd-story--lead)) > .vd-story:nth-child(2), & > .vd-story:nth-child(5) {
+      --line: clamp(4px, .42cqi, 5px);
+      --style: solid;
+      & .vd-register-heading { margin: var(--gap) 0 0 var(--gap); border-inline-start: var(--line) var(--style) var(--vd-ink); }
+      & .vd-register-account { margin: 0 0 var(--gap) var(--gap); }
+      & .vd-register-account::before { inset-inline-start: calc(-1 * var(--line)); }
+    }
+    /* The same frame with the heading on the left: story 3. */
+    &:not(:has(> .vd-story--lead)) > .vd-story:nth-child(3) {
+      --line: 4px;
+      --style: double;
+      & .vd-register-heading { margin: var(--gap) var(--gap) 0 0; }
+      & .vd-register-account { margin: 0 var(--gap) var(--gap) 0; }
+      & .vd-register-account::before { inset-inline-end: calc(-1 * var(--line)); }
+    }
+    &:not(:has(> .vd-story--lead)) > .vd-story:is(:nth-child(2), :nth-child(3)), & > .vd-story:nth-child(5) {
+      & .vd-register-heading { border: var(--line) var(--style) var(--vd-ink); border-block-end: 0; }
+      & .vd-register-account { border: var(--line) var(--style) var(--vd-ink); border-block-start: 0; }
+      & .vd-register-account::before {
+        position: absolute;
+        inset-block-start: calc(-1 * var(--line));
+        width: calc(var(--middle) * (100% + 2 * var(--line) + var(--gap)) + var(--line));
+        border-block-start: var(--line) var(--style) var(--vd-ink);
+        content: "";
+      }
+    }
+
+    /* The wide account arms hold larger type, and a short notice stands in the middle of its frame. */
+    &:not(:has(> .vd-story--lead)) > .vd-story:is(:nth-child(2), :nth-child(3)), & > .vd-story:nth-child(5) {
+      & .vd-prose { font-size: calc(clamp(18px, 1.72cqi, 21px) * var(--vd-text-scale)); }
+    }
+    &:not(:has(> .vd-story--lead)) > .vd-story:is(:nth-child(2), :nth-child(3)), &:has(> .vd-story--lead) > .vd-story:is(:nth-child(2), :nth-child(5)) {
+      & .vd-prose { margin-block: auto; }
+    }
+    /* Beside a picture or table the frame is tall, so the text stays under its heading. */
+    &:has(.vd-story-art, .vd-evidence) > .vd-story.vd-story .vd-prose { margin-block: 0; }
+
+    /* Breaking news: the heavy frame moves to the lead and bends round story 2. */
+    &[data-layout="breaking"] {
+      & > .vd-story--lead {
+        --line: clamp(4px, .42cqi, 5px);
+        & .vd-register-heading { margin-block-start: var(--gap); border: var(--line) solid var(--vd-ink); border-block-end: 0; padding-block: 10px 8px; }
+        & .vd-register-account { border: var(--line) solid var(--vd-ink); border-block-start: 0; }
+        & .vd-register-heading::after {
+          position: absolute;
+          inset: auto calc(-1 * var(--line)) 0 auto;
+          width: calc(var(--notch) * (100% + 2 * var(--line)) + var(--line));
+          border-block-start: var(--line) solid var(--vd-ink);
+          content: "";
+        }
+        & .vd-headline { -webkit-text-stroke: 1px; }
+      }
+      & > .vd-story:nth-child(3) .vd-register-heading::before { content: none; }
+      & > .vd-story:nth-child(5) { --line: 4px; --style: double; }
+    }
+  }
+}
+
+/* One column: the frames stay, closed round every second story. */
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="central-daily-press"] .vd-storylist[data-layout] > .vd-story:nth-child(even) {
+    margin-block: 9px;
+    padding: 12px;
+    border: 4px solid var(--vd-ink);
+    background: none;
+
+    &:nth-child(4n) { border-style: double; }
   }
 }

@@ -16,7 +16,7 @@ import {
 import { getNewspaperAsset, getStoryVoteStyle } from "../../../src/newspaper/renderer/assets.js";
 import { getDesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { applyPublicationPresentation } from "./presentation.js";
-import { renderStory, applyVoteState } from "./story.js";
+import { renderStory, applyVoteState, getStoryTopic } from "./story.js";
 import {
   parseIssueDocument,
   parseRenderProfile,
@@ -45,6 +45,8 @@ import { numberTeletextStory, renderTeletextDirectory, teletextPageNumber } from
 import { mountEpaperEdition } from "./epaper-edition.js";
 import { arrangePhotoMonthly } from "./newsstand-photo-monthly.js";
 import { dressStoryCards } from "./story-card-stack.js";
+import { mountSteppedOpener } from "./stepped-opener.js";
+import { chooseScenes } from "./embroidered-frieze.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -135,11 +137,9 @@ export function mountReader(
   if (banner && frontPage) {
     header.dataset.frontLayout = frontPage.layout;
     if (frontPage.layout === "ordinary") {
-      // Reprint the outside headlines above the folded sheet. The complete stories remain below.
-      for (const itemId of new Set([frontPage.itemIds[0], frontPage.itemIds.at(-1)])) {
-        const item = itemId && itemById.get(itemId);
-        if (item) banner.append(createElement("p", "vd-banner-headline", inlineText(item.headline)));
-      }
+      // The first story is already a poster below, so announce the last one above the nameplate.
+      const item = itemById.get(frontPage.itemIds.at(-1) ?? "");
+      if (item) banner.append(createElement("p", "vd-banner-headline", inlineText(item.headline)));
     }
     header.append(banner);
   }
@@ -385,6 +385,9 @@ export function mountReader(
     if (splitAsymmetricFront) storyList.append(leftStack, rightStack);
     const leftCount = Math.floor(itemIds.length / 2);
     let leaf: HTMLElement | undefined;
+    const scenes = rendering.storyScenes
+      ? chooseScenes(itemIds.map(itemId => getStoryTopic(itemById.get(itemId)?.tags ?? [])?.[0]))
+      : undefined;
     itemIds.forEach((itemId, index) => {
       const item = itemById.get(itemId);
       if (!item) return;
@@ -402,6 +405,7 @@ export function mountReader(
         indexNumber: asymmetricGrid ? index + 1 : undefined,
         feedAccount,
       });
+      if (scenes) story.dataset.scene = scenes[index];
       if (teletext) numberTeletextStory(story, teletextPageNumber(pageIndex) + index + 1);
       if (banner && page === frontPage && page.layout === "breaking" && isLead) {
         // Keep the live headline and deck links on the printed banner.
@@ -496,7 +500,7 @@ export function mountReader(
   const presentation = applyPublicationPresentation(root, issue.publication, assetBaseUrl, instancePrefix);
   applyLayout();
   const splitExport = mode === "export" && !root.hasAttribute("data-preview-screenshot");
-  const overlay = mountOverlay();
+  const overlay = rendering.steppedOpener ? mountSteppedOpener(publication) : mountOverlay();
 
   /** Mount the artwork that follows the visible page as it reflows. */
   function mountOverlay() {

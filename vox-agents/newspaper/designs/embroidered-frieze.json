@@ -29,6 +29,6 @@
       { "id": "accounts", "variant": "analysis", "weight": { "base": 3 } }
     ],
     "pageLabels": { "front": "Front", "home": "Cities", "economy": "Trade", "abroad": "Abroad" },
-    "rendering": { "mastheadDate": "register", "evidenceMarks": "bars" }
+    "rendering": { "mastheadDate": "register", "evidenceMarks": "bars", "storyScenes": true }
   }
 ]

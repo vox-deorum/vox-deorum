@@ -24,10 +24,11 @@
     background: radial-gradient(ellipse 90% 650px at 50% 230px, #e2dfd9 0%, #d3cfc8 58%, #c5c0b8 100%);
   }
 
-  & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule, .vd-hide-count-flank) {
+  /* The writing field, held clear of the rim. */
+  & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule) {
     --hide-inset: max(14px, (100cqi - 1176px) / 2);
-    --hide-left: calc(var(--hide-inset) + 128px);
-    --hide-right: calc(var(--hide-inset) + 160px);
+    --hide-left: calc(var(--hide-inset) + 92px);
+    --hide-right: calc(var(--hide-inset) + 100px);
   }
   & :is(.vd-hide-definitions, .vd-hide-sheet, .vd-hide-interior, .vd-hide-texture, .vd-hide-rim) {
     position: absolute;
@@ -105,7 +106,7 @@
   &[data-mode="export"][data-preview-screenshot] .vd-tab[aria-selected="true"]::after { display: block; }
   &[data-mode="export"]:not([data-preview-screenshot]) .vd-tab { color: #5c4530; }
 
-  /* Placed around the skin, leaving the writing field completely open. */
+  /* Two pictographs share the title's shoulder; the trail's script paints the rest. */
   & .vd-hide-mark {
     position: absolute;
     display: block;
@@ -117,65 +118,57 @@
     opacity: .93;
     filter: var(--hide-mark-paint, none);
   }
-  & .vd-hide-count-head { grid-area: count; position: relative; align-self: stretch; min-height: 72px; margin-inline-end: -70px; }
-  & .vd-hide-count-flank {
-    position: absolute;
-    inset: 8px var(--hide-inset) auto;
-    height: var(--hide-flank-height, 0);
-    pointer-events: none;
-  }
-  & .vd-hide-count-foot { position: absolute; inset: 0 -70px 0 0; }
+  & .vd-hide-count-head { grid-area: count; position: relative; align-self: stretch; min-height: 72px; margin-inline-end: -12px; }
   & .vd-hide-grazer { left: 4%; top: -10px; width: 154px; transform: rotate(-2deg); background-image: url("./textures/winter-count-hide/grazer.svg"); }
   & .vd-hide-geese { right: 0; top: 26px; width: 116px; transform: rotate(-7deg); background-image: url("./textures/winter-count-hide/geese.svg"); }
-  & .vd-hide-hare { right: 74px; top: 33%; width: 76px; transform: rotate(14deg); background-image: url("./textures/winter-count-hide/hare.svg"); }
-  & .vd-hide-reeds { right: 86px; top: 58%; width: 58px; transform: rotate(-3deg); background-image: url("./textures/winter-count-hide/reeds.svg"); }
-  & .vd-hide-fox { right: 9%; top: 20px; width: 112px; transform: scaleX(-1) rotate(-4deg); background-image: url("./textures/winter-count-hide/fox.svg"); }
-  & .vd-hide-fish { left: 31%; top: 56px; width: 74px; transform: rotate(-8deg); background-image: url("./textures/winter-count-hide/fish.svg"); }
 
-  /* Paired reports in reading order, with open space in place of rules. */
+  /* Reports in reading order, with open space in place of rules. */
+  & :is(.vd-page, .vd-storylist) { position: relative; }
   & .vd-page { padding-block: 18px 26px; }
   & :is(.vd-storylist, .vd-motto, .vd-end-rule) {
     margin-inline: calc(var(--hide-left) - var(--vd-paper-padding))
       calc(var(--hide-right) - var(--vd-paper-padding) - var(--vd-scrollbar-gutter));
   }
-  & .vd-storylist[data-layout] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px 56px;
-  }
-  & .vd-storylist[data-layout] > .vd-story {
-    min-width: 0;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  & .vd-storylist[data-layout="ordinary"] > .vd-story--lead { grid-column: auto; }
-  & .vd-storylist[data-layout]:not([data-layout="ordinary"]) > .vd-story--lead {
-    grid-column: 1 / -1;
-    margin-block-end: 8px;
-  }
-  & .vd-story-content { display: flex; flex-direction: column; min-width: 0; height: 100%; }
-  & .vd-storylist[data-layout] .vd-story .vd-headline {
+  & .vd-storylist[data-layout] { grid-template-columns: minmax(0, 1fr); gap: 62px; }
+  & .vd-storylist > .vd-story { min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; }
+  & .vd-story-content { display: flex; flex-direction: column; min-width: 0; }
+  /* Lead rules name the story list to stand above folio's lead type. */
+  & .vd-storylist .vd-story .vd-headline {
     margin: 0 0 9px;
     color: var(--hide-head);
-    font: 800 calc(31px * var(--vd-text-scale)) / 1.06 var(--vd-font-display);
+    font: 800 calc(27px * var(--vd-text-scale)) / 1.06 var(--vd-font-display);
     letter-spacing: -.003em;
     text-align: start;
     text-transform: none;
     text-wrap: balance;
     filter: var(--hide-head-paint, none);
   }
-  & .vd-storylist[data-layout]:is([data-layout="analysis"], [data-layout="breaking"]) .vd-story--lead .vd-headline {
+  /* One painted stroke for the first report, two for the second. */
+  & .vd-story .vd-headline::before {
+    content: "";
+    display: block;
+    width: calc(var(--count) * 10px);
+    height: 19px;
+    margin: 0 0 6px -2px;
+    background: url("./textures/winter-count-hide/tally.svg") 0 0 / 50px 100% no-repeat;
+  }
+  & .vd-story:nth-child(1) { --count: 1; }
+  & .vd-story:nth-child(2) { --count: 2; }
+  & .vd-story:nth-child(3) { --count: 3; }
+  & .vd-story:nth-child(4) { --count: 4; }
+  & .vd-story:nth-child(5) { --count: 5; }
+  & .vd-hide-trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  & .vd-storylist:is([data-layout="analysis"], [data-layout="breaking"]) .vd-story--lead .vd-headline {
     margin-block-end: 10px;
-    font-size: calc(clamp(36px, 4.3cqi, 52px) * var(--vd-text-scale));
+    font-size: calc(36px * var(--vd-text-scale));
     line-height: 1;
   }
-  & .vd-storylist[data-layout="breaking"] .vd-story.vd-story--lead .vd-headline {
-    font-size: calc(clamp(48px, 5.8cqi, 70px) * var(--vd-text-scale));
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    font-size: calc(48px * var(--vd-text-scale));
     font-weight: 900;
     line-height: .96;
   }
-  & .vd-storylist[data-layout] .vd-story .vd-deck {
+  & .vd-storylist .vd-story .vd-deck {
     margin: 0 0 18px;
     padding: 0;
     border: 0;
@@ -183,7 +176,7 @@
     font: 500 calc(24px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
     text-align: start;
   }
-  & .vd-storylist[data-layout] .vd-story .vd-byline {
+  & .vd-storylist .vd-story .vd-byline {
     margin: 0 0 9px;
     color: var(--hide-soft);
     font: 500 calc(16px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
@@ -193,27 +186,29 @@
   & .vd-prose p { margin: 0 0 .55em; }
   & .vd-prose strong { font-weight: 750; color: #110904; }
   & .vd-number { color: inherit; }
-  & .vd-storylist[data-layout]:not([data-layout="ordinary"]) .vd-story--lead .vd-prose {
-    font-size: calc(19.5px * var(--vd-text-scale));
-  }
-  & .vd-storylist[data-layout]:not([data-layout="ordinary"]) .vd-story--lead .vd-story-content > .vd-prose { max-width: 38em; }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-content > .vd-prose { max-width: 70ch; }
-  & .vd-story-art img { height: auto; max-height: 350px; object-fit: contain; }
+  & .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-prose { font-size: calc(19.5px * var(--vd-text-scale)); }
+  & .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-story-content > .vd-prose { max-width: 38em; }
+  /* A picture keeps its own shape under the account. */
+  & .vd-story-art img { width: auto; max-width: 100%; height: auto; max-height: 260px; }
+  & .vd-breaking-columns .vd-story-art img { max-height: 350px; }
   & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a, & .vd-text-link {
     text-decoration-color: #1d2c459e;
     text-underline-offset: 3px;
   }
-  & .vd-text-link { color: var(--hide-link); text-decoration-thickness: 1.5px; }
-  & .vd-text-link { font: 500 calc(18.5px * var(--vd-text-scale)) / 1.3 var(--vd-font-display); }
+  & .vd-text-link {
+    color: var(--hide-link);
+    font: 500 calc(18.5px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
+    text-decoration-thickness: 1.5px;
+  }
 
   & .vd-story-content .vd-story-footer {
     justify-content: flex-end;
     align-items: center;
     gap: 8px 16px;
-    margin-top: auto;
+    margin-top: 0;
     padding-top: 6px;
   }
-  & .vd-storylist[data-layout]:not([data-layout="ordinary"]) .vd-story--lead .vd-story-footer { padding-top: 12px; }
+  & .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-story-footer { padding-top: 12px; }
   & .vd-story-links { margin-inline-end: auto; }
   & .vd-votes { gap: 6px; }
   & .vd-vote {
@@ -252,6 +247,7 @@
     border: 0;
     border-top: 3px solid #2a1c11;
   }
+  & .vd-story-content > .vd-evidence { align-self: stretch; }
   & .vd-evidence table { table-layout: auto; font-variant-numeric: lining-nums tabular-nums; }
   & .vd-evidence caption { margin: 0; padding-bottom: 10px; color: var(--hide-soft); font-size: calc(15.5px * var(--vd-text-scale)); }
   & .vd-evidence caption strong {
@@ -295,37 +291,70 @@
   }
   & .vd-evidence-note { margin: 10px 0 0; color: #3b2a1c; font: 500 calc(16.5px * var(--vd-text-scale)) / 1.4 var(--vd-font-display); }
 
-  & .vd-end-rule { display: block; position: relative; height: 156px; min-height: 0; margin-block: 0; }
+  & .vd-end-rule { display: block; position: relative; height: 46px; min-height: 0; margin-block: 0; }
   & .vd-end-rule::before, & .vd-end-rule::after { display: none; }
+}
+
+/* Reports stand in rows, read left to right, and a hoofprint trail bends around them like an S.
+   Each bend takes a lane from the report beside it, so no two rows share a width or an edge. */
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="winter-count-hide"] {
+    & .vd-page { padding-block-start: 22px; }
+    & .vd-storylist[data-layout] {
+      --lane: 50px;
+      --between: 52px;
+      grid-template-columns: var(--lane) minmax(0, 1fr) var(--between) minmax(0, .16fr) var(--between) minmax(0, 1fr) var(--lane);
+      gap: 68px 0;
+      align-items: start;
+      padding-block-end: 112px;
+    }
+    /* Wide then narrow, narrow then wide: the trail turns beside the narrow ones. */
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) { grid-area: 1 / 1 / 2 / 5; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(2) { grid-area: 1 / 6 / 2 / 7; margin-block-start: 48px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(3) { grid-area: 2 / 2 / 3 / 3; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(4) { grid-area: 2 / 4 / 3 / 8; }
+
+    /* Three or five: the lead stands above the trail, which starts under it. */
+    & .vd-storylist[data-layout]:has(> .vd-story:nth-child(3)):is(:not(:has(> .vd-story:nth-child(4))), :has(> .vd-story:nth-child(5))) {
+      & > .vd-story:nth-child(1) { grid-area: 1 / 1 / 2 / 8; }
+      & > .vd-story:nth-child(2) { grid-area: 2 / 1 / 3 / 5; margin-block-start: 0; }
+      & > .vd-story:nth-child(3) { grid-area: 2 / 6 / 3 / 7; }
+      & > .vd-story:nth-child(4) { grid-area: 3 / 2 / 4 / 3; }
+      & > .vd-story:nth-child(5) { grid-area: 3 / 4 / 4 / 8; }
+    }
+    & .vd-story--lead :is(.vd-story-content > .vd-prose, .vd-deck) { max-width: 36em; }
+    & .vd-story--lead .vd-story-content > .vd-story-footer { max-width: 700px; }
+    & .vd-storylist .vd-story .vd-headline { font-size: calc(clamp(27px, 2.5cqi, 30px) * var(--vd-text-scale)); }
+    & .vd-storylist > .vd-story:nth-child(1) .vd-headline { font-size: calc(clamp(32px, 3.3cqi, 40px) * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout="breaking"] > .vd-story--lead:nth-child(1) .vd-headline { font-size: calc(clamp(44px, 5.4cqi, 64px) * var(--vd-text-scale)); }
+  }
 }
 
 @container newspaper (width < 940px) {
   .vd-newspaper[data-publication-design="winter-count-hide"] {
-    & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule, .vd-hide-count-flank) {
-      --hide-left: calc(var(--hide-inset) + 76px);
-      --hide-right: calc(var(--hide-inset) + 108px);
-    }
     & .vd-header { padding-top: 68px; grid-template-columns: minmax(0, 1fr) 130px; column-gap: 20px; }
     & .vd-title { font-size: calc(clamp(32px, 4.8cqi, 44px) * var(--vd-text-scale)); line-height: .98; }
-    & .vd-hide-count-head { min-height: 80px; margin-inline-end: -50px; }
+    & .vd-hide-count-head { min-height: 80px; }
     & .vd-hide-grazer { left: 0; top: -6px; width: 98px; }
     & .vd-hide-geese { top: 32px; width: 72px; }
-    & .vd-hide-hare { right: 50px; width: 52px; }
-    & .vd-hide-reeds { right: 56px; width: 42px; }
-    & .vd-hide-count-foot { right: -50px; }
-    & .vd-hide-fox { top: 14px; width: 84px; }
-    & .vd-hide-fish { left: 30%; top: 50px; width: 56px; }
-    & .vd-end-rule { height: 116px; }
-    & .vd-storylist[data-layout] { gap: 32px 36px; }
-    & .vd-storylist[data-layout] .vd-story .vd-headline { font-size: calc(27px * var(--vd-text-scale)); }
     & .vd-analysis-columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "account" "evidence" "vote"; }
     & .vd-evidence { margin-top: 14px; max-width: 32em; }
   }
 }
 
+@container newspaper (width > 760px) and (width < 1080px) {
+  .vd-newspaper[data-publication-design="winter-count-hide"] {
+    & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule) {
+      --hide-left: calc(var(--hide-inset) + 68px);
+      --hide-right: calc(var(--hide-inset) + 74px);
+    }
+    & .vd-storylist[data-layout] { --lane: 42px; --between: 36px; row-gap: 62px; }
+  }
+}
+
 @container newspaper (width <= 640px) {
   .vd-newspaper[data-publication-design="winter-count-hide"] {
-    & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule, .vd-hide-count-flank) {
+    & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule) {
       --hide-inset: 6px;
       --hide-left: 38px;
       --hide-right: 36px;
@@ -334,26 +363,19 @@
     & .vd-title { font-size: calc(clamp(28px, 9cqi, 36px) * var(--vd-text-scale)); text-wrap: wrap; }
     & .vd-hide-count-head { align-self: start; min-height: 56px; margin-inline-end: -6px; }
     & .vd-hide-grazer { right: 0; left: auto; top: 2px; width: 84px; }
-    & :is(.vd-hide-geese, .vd-hide-hare) { display: none; }
-    & .vd-hide-count-flank { top: 6px; }
-    & .vd-hide-reeds { top: auto; bottom: 54px; right: 44%; width: 40px; }
-    & .vd-hide-count-foot { right: 0; }
-    & .vd-hide-fox { right: 4%; top: 12px; width: 74px; }
-    & .vd-hide-fish { left: 6%; top: 36px; width: 52px; }
-    & .vd-end-rule { height: 92px; }
+    & .vd-hide-geese { display: none; }
+    & .vd-end-rule { height: 60px; }
     & .vd-issue-register { margin-block-start: 4px; }
     & .vd-tabs { margin-inline-start: -8px; }
     & .vd-tab { padding: 7px 8px 11px; font-size: calc(18px * var(--vd-text-scale)); }
     & .vd-issue-date { font-size: calc(17.5px * var(--vd-text-scale)); }
     & .vd-page { padding-block: 14px; }
-    & .vd-storylist[data-layout] { grid-template-columns: minmax(0, 1fr); gap: 30px; }
-    & .vd-storylist[data-layout] .vd-story .vd-headline { font-size: calc(26px * var(--vd-text-scale)); }
-    & .vd-storylist[data-layout]:not([data-layout="ordinary"]) > .vd-story--lead { margin-block-end: 2px; }
-    & .vd-storylist[data-layout]:not([data-layout="ordinary"]) .vd-story--lead .vd-headline { font-size: calc(32px * var(--vd-text-scale)); }
-    & .vd-storylist[data-layout="breaking"] .vd-story.vd-story--lead .vd-headline { font-size: calc(42px * var(--vd-text-scale)); }
-    & .vd-storylist[data-layout] .vd-story .vd-deck { margin-block-end: 12px; font-size: calc(20px * var(--vd-text-scale)); }
+    & .vd-storylist .vd-story .vd-headline { font-size: calc(26px * var(--vd-text-scale)); }
+    & .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-headline { font-size: calc(32px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline { font-size: calc(42px * var(--vd-text-scale)); }
+    & .vd-storylist .vd-story .vd-deck { margin-block-end: 12px; font-size: calc(20px * var(--vd-text-scale)); }
     & .vd-prose { font-size: calc(17.5px * var(--vd-text-scale)); }
-    & .vd-storylist[data-layout]:not([data-layout="ordinary"]) .vd-story--lead .vd-prose { font-size: calc(18px * var(--vd-text-scale)); }
+    & .vd-storylist:not([data-layout="ordinary"]) .vd-story--lead .vd-prose { font-size: calc(18px * var(--vd-text-scale)); }
     & .vd-evidence caption strong { font-size: calc(22px * var(--vd-text-scale)); }
     & .vd-evidence td { font-size: calc(19px * var(--vd-text-scale)); }
     & .vd-evidence .vd-missing td { font-size: calc(17px * var(--vd-text-scale)); }

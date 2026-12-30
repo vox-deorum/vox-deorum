@@ -1,5 +1,6 @@
-/** Draw the Winter Count Hide study around the live masthead and reports. */
+/** Draw the Winter Count Hide artwork around the live masthead and reports. */
 import { createElement } from "./dom.js";
+import { createHideTrail } from "./winter-count-trail.js";
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 
@@ -353,10 +354,7 @@ export function mountWinterCountHide(publication: HTMLElement, instancePrefix: s
     title.replaceChildren(strokes);
   }
   header?.append(createMarkGroup("head", ["grazer", "geese"]));
-  publication.append(createMarkGroup("flank", ["hare", "reeds"]));
-  for (const foot of publication.querySelectorAll(".vd-end-rule")) {
-    foot.append(createMarkGroup("foot", ["fox", "fish"]));
-  }
+  const redrawTrail = createHideTrail(publication, prefix);
 
   const firstPage = publication.querySelector(".vd-page");
   let liveGeometry = "";
@@ -364,6 +362,7 @@ export function mountWinterCountHide(publication: HTMLElement, instancePrefix: s
 
   /** Read the base and writing field after the active section has reflowed. */
   function redraw(): void {
+    redrawTrail();
     const page = publication.querySelector<HTMLElement>(".vd-page:not([hidden])");
     const content = page?.querySelector(".vd-storylist");
     const foot = page?.querySelector(".vd-end-rule");
@@ -388,7 +387,6 @@ export function mountWinterCountHide(publication: HTMLElement, instancePrefix: s
     const geometry = JSON.stringify([width, height, lobe, field]);
     const cut = header.getBoundingClientRect().bottom - paper.top - top;
 
-    publication.style.setProperty("--hide-flank-height", `${height}px`);
     live.sheet.style.left = `${inset}px`;
     live.sheet.style.top = `${top}px`;
     if (geometry !== liveGeometry) {

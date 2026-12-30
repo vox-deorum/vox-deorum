@@ -65,9 +65,18 @@ function toRegionRect(rect: DOMRect, regionRect: DOMRect): Rect {
   };
 }
 
+/** Keep the part of a rectangle inside a region. A link in a tightly set headline can be taller than its line and pass the edge. */
+function trimToRegion(rect: DOMRect, regionRect: DOMRect): DOMRect {
+  const left = Math.max(rect.left, regionRect.left);
+  const top = Math.max(rect.top, regionRect.top);
+  return new DOMRect(left, top, Math.min(rect.right, regionRect.right) - left, Math.min(rect.bottom, regionRect.bottom) - top);
+}
+
 /** Collect the individual line rectangles for one interactive element. */
 function collectElementRects(element: Element, regionRect: DOMRect): Rect[] {
   return Array.from(element.getClientRects())
+    .filter((rect) => rect.width > 0 && rect.height > 0)
+    .map((rect) => trimToRegion(rect, regionRect))
     .filter((rect) => rect.width > 0 && rect.height > 0)
     .map((rect) => toRegionRect(rect, regionRect));
 }

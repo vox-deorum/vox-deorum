@@ -86,11 +86,12 @@ Sources: [Cueva de las Manos](https://commons.wikimedia.org/wiki/File:Cuevamanos
 
 ## Potsherd Dispatches
 
-The title sits on a broken rim above a collection of pottery fragments, one per report.
+One broken pot, laid out where its pieces belonged: the title on the rim, and one report on each piece below it.
 
-Sources: [Agora ostraka](https://commons.wikimedia.org/wiki/File:Ostraka_in_the_Ancient_Agora_Museum_03.jpg) for the arrangement (Dorieo, CC BY-SA 4.0), [letters from Arad](https://commons.wikimedia.org/wiki/File:Letters_Ink_Written_on_Pottery_%2843217168051%29.jpg) for the broken edges (Gary Todd, CC0), [the Met’s ostracon 30.8.242](https://www.metmuseum.org/art/collection/search/557643) for ink on clay (public domain), and [a Themistocles ostrakon](https://commons.wikimedia.org/wiki/File:AGMA_Ostrakon_Th%C3%A9mistocle_1.jpg) for scratches through dark glaze (Marsyas, CC BY-SA 2.5).
+Sources: [two fragments of a column-krater at the Met](https://commons.wikimedia.org/wiki/File:Two_fragments_of_a_terracotta_column-krater_MET_DT344831.jpg) for pieces of different sizes lying in their places on the pot (CC0), [Agora ostraka](https://commons.wikimedia.org/wiki/File:Ostraka_in_the_Ancient_Agora_Museum_03.jpg) for their outlines (Dorieo, CC BY-SA 4.0), [letters from Arad](https://commons.wikimedia.org/wiki/File:Letters_Ink_Written_on_Pottery_%2843217168051%29.jpg) for the broken edges (Gary Todd, CC0), [the Met’s ostracon 30.8.242](https://www.metmuseum.org/art/collection/search/557643) for ink on clay (public domain), and [a Themistocles ostrakon](https://commons.wikimedia.org/wiki/File:AGMA_Ostrakon_Th%C3%A9mistocle_1.jpg) for scratches through dark glaze (Marsyas, CC BY-SA 2.5).
 
 - **Material.** Dark gaps show the thickness of the fired clay. Pale lettering picks out the glazed fragment.
+- **Layout.** The first report takes a large belly piece whose point pushes between two smaller ones, and the last takes the foot. A painted row of birds or an ibex fills the belly when its report is short. Narrow paper stacks the pieces.
 - **Masthead.** A palmette and an olive spray flank the title on the rim.
 - **Type.** Marcellus headings pair with Cardo text. The observation turn sits beside the incised vote marks when the record supplies one; otherwise the fragment prints no turn.
 
@@ -190,9 +191,10 @@ An Inka khipu turned news page, with knots standing in for headlines and paragra
 | [Maxwell Museum of Anthropology, MMA 2000.6.1](https://maxwellmuseum.unm.edu/maxwell-at-home/objects/object-monday-inka-khipu) | Wrapped knots and red and green strands. | [Permission needed to reproduce](https://maxwellmuseum.unm.edu/about/frequently-asked-questions) |
 | [British Museum, Am1937,0213.84](https://www.britishmuseum.org/collection/object/E_Am1937-0213-84) | Pale and dark fibers twisted into one cord, with a worn knot. | Unverified |
 
-- **Cords and knots.** Stories hang from one cotton carrier drawn over the whole page. Long knots mark headlines, short knots mark paragraphs, and a thinner branch ties off an earlier report. The cord and knot conventions are original to Vox Deorum.
+- **Layout.** On wide paper two thick strands hang from one falling main cord and carry whole reports, one tied below the other. Reading goes down the first strand, then down the second. A curtain of plain cords parts them. A lead hangs alone above, and its cord carries the two strands.
+- **Cords and knots.** Counted knots beside each headline give its number. Loose ends fan out where a strand ends early. The cord and knot conventions are original to Vox Deorum.
 - **Missing observations.** In the analysis ledger, a frayed fibre end marks a missing record. It is styled with the evidence table, separately from the drawn cords.
-- **Width exceptions.** At 760 px and below the cords share one gutter and peel away as each story ends. With a full-width lead on wide paper, a side cord branches below the lead to carry the right-hand briefs and keep the copy clear.
+- **Narrow paper.** At 760 px and below the cords share one gutter and peel away as each story ends. Long knots mark headlines and short knots mark paragraphs.
 
 ## Scented Court Letters
 
@@ -204,7 +206,8 @@ An East Asian court sheet built from what Chinese, Japanese, and Korean court pa
 | [Fujiwara no Yukinari's letter, 1020](https://emuseum.nich.go.jp/detail?content_base_id=101325&content_part_id=001&content_pict_id=001&langId=en), Tokyo National Museum | Brush pressure and deliberate gaps in the writing. |
 | [Kim Su-yeon's royal certificate, 1434](https://archives.go.kr/next/newmanager/archivesRestoreSupport04.do?detail_no=1), National Archives of Korea | Loose fibers, broad gaps around the writing, and a square red impression on the worn paper. |
 
-- **Material and headlines.** One writing field keeps the fibers visible around the ink. The paired headlines start at slightly different heights.
+- **Layout.** The first letter is written on the page itself. Each later one lies on its own torn, dyed sheet, over the one before and a step further right, so the earlier hems stay in view like the layered sleeves of a court robe. The dyed papers, white torn edges, small pines, and birds come from two pages of the *Thirty-Six Poets* anthology at Nishi Hongan-ji, the [Lady Ise](https://commons.wikimedia.org/wiki/File:36poets_ISE_ISIYAMAGIRE.JPG) and [Shigeyuki](https://commons.wikimedia.org/wiki/File:36poets_collection_SHIGEYUKI.JPG) volumes (public domain).
+- **Material.** The dyes stay pale so the ink reads clearly, and fibers show around the writing.
 - **Type.** [Yuji Mai](https://github.com/Kinutafontfactory/Yuji) gives the English masthead its brush shapes, [New Tegomin](https://github.com/nagamaki008/NewTegomin) sets the section names, and Kaisei Tokumin carries the reports.
 - **Seals.** Each topic seal holds one shared traditional character, such as 商 for trade or 內 for domestic news. These are original category marks with a slight break in the color where a stamp would meet the fibers, as in [Takeda Shingen's 1546 letter](https://dl.ndl.go.jp/view/prepareDownload?contentNo=1&itemId=info%3Andljp%2Fpid%2F11481262).
 
@@ -219,7 +222,8 @@ An irregular tanned hide with painted figures that gather in loose groups around
 | [Lakota winter count on cotton canvas](https://americanindian.si.edu/collections-search/object/NMAI_131477) | The marks shift in scale and color. Wear affects the whole surface, with a quieter center. |
 
 - **Material.** Stains run along the hide's flanks and scuffs around the rim. The upper shoulder shows above the first line of writing.
-- **Figures.** Original painted figures vary in size and direction. They carry no assigned historical meanings.
+- **Layout.** Reports stand in rows read left to right, each wide one beside a narrower one. A painted trail of hoofprints bends around them like an S and ends at a small herd. A lead stands alone above the trail. The winding order follows the serpentine lines some winter counts use.
+- **Figures.** Tally strokes above each headline give its place in the order. Original painted animals stand where a short report leaves the skin open. They carry no assigned historical meanings.
 - **Type.** Alegreya gives the headlines a handworked weight; Vollkorn carries the reports.
 
 ## Stamped Bark Cloth
@@ -282,9 +286,11 @@ A civic register page organized by colored initials, red rubrics, and tightly ru
 
 ## Embroidered Frieze
 
-A stitched frieze where stories sit on one linen field between stitched animal borders. The [Bayeux panorama](https://commons.wikimedia.org/wiki/File:Tapisserie_de_Bayeux_31109.jpg) shows the proportions, the [stitch detail](https://commons.wikimedia.org/wiki/File:Tapestry_by_unknown_weaver_-_The_Bayeux_Tapestry_(detail)_-_WGA24163.jpg) shows how thread fills a shape, and the [coronation panel](https://commons.wikimedia.org/wiki/File:Bayeux_Tapestry_scene29-30-31_Harold_coronation.jpg) shows how captions share the field with the sewn borders.
+A stitched hanging where each story is one length of the frieze, between stitched animal borders. [Stothard's engraving of the Bayeux Tapestry](https://commons.wikimedia.org/wiki/File:Stothard_Bayeux_29_30_Plate_7.jpg) prints lengths of it stacked down one page. The [Bayeux panorama](https://commons.wikimedia.org/wiki/File:Tapisserie_de_Bayeux_31109.jpg) shows the proportions, the [stitch detail](https://commons.wikimedia.org/wiki/File:Tapestry_by_unknown_weaver_-_The_Bayeux_Tapestry_(detail)_-_WGA24163.jpg) shows how thread fills a shape, and the [coronation panel](https://commons.wikimedia.org/wiki/File:Bayeux_Tapestry_scene29-30-31_Harold_coronation.jpg) shows how captions share the field with the sewn borders.
 
-- **Ornament.** The procession is drawn in ochre, faded red, and dark wool so the stitches follow the figures. Colored stitches also carry the analysis bars.
+- **Layout.** A caption, the account, and an embroidered scene share each strip, and the scenes change sides on the way down. The lead gets a taller strip, and breaking news a madder red field.
+- **Scenes.** The story's topic picks the scene, such as horsemen for war or a ship for foreign news, and a page does not repeat one. The scene shows the topic, not the event. A story picture takes its place.
+- **Ornament.** The figures are drawn in ochre, faded red, and dark wool so the stitches follow them. Colored stitches also carry the analysis bars.
 - **Type.** Almendra SC sets the masthead, headlines, and short labels, echoing the open forms of the embroidered Latin captions. Gentium Book Plus sets the reports.
 
 ## Caravan Manuscript
@@ -366,16 +372,17 @@ A stitched American almanac where the calendar grid leads into four reports. Ben
 
 ## Steam-Press Broadsheet
 
-A Victorian illustrated weekly whose engraved waterfront and blackletter title form one masthead. These Library of Congress Prints and Photographs Division scans are the references. They have no known restrictions on publication.
+A Victorian illustrated weekly whose engraved waterfront and blackletter title form one masthead. The first three references are Library of Congress Prints and Photographs Division scans with no known restrictions on publication.
 
 | Source | What to look at |
 | --- | --- |
 | [*The Illustrated London News*, first issue, 14 May 1842](https://www.loc.gov/pictures/item/95514551/) | An engraved skyline integrated with the title, one issue line, and modest report headings over tightly ruled columns. |
 | [*Frank Leslie's Illustrated Newspaper*, 19 November 1859](https://www.loc.gov/item/2007683549/) | A main engraving with type set close around it. The portrait follows Martin M. Lawrence's photograph. |
 | [*How Illustrated Newspapers Are Made*, 2 August 1856](https://www.loc.gov/pictures/item/98510934/) | Hatched shadows and small cuts inserted within columns. |
+| [*The New York Herald*, 15 April 1865](https://commons.wikimedia.org/wiki/File:The_New_York_herald_(IA_newyorkherald18650415newy).pdf) (Wikimedia Commons) | Ruled columns with headlines stacked in one column and no line across the page. |
 
 - **Masthead.** The original waterfront engraving and blackletter title read as one masthead at game width. On a phone, the title sits just above the full engraving. The masthead is permanent, so the paper keeps its character when the issue has no story engravings.
-- **Layout.** One ruled line holds the issue details and section tabs when they fit, over Bodoni headlines and closely set Caslon copy. In a wide ordinary issue, a broad lead shares the first row with a brief; later briefs pair evenly. Breaking and analysis leads take the full row. Rules divide the reports without category icons.
+- **Layout.** One ruled line holds the issue details and section tabs when they fit, over Bodoni headlines and closely set Caslon copy. On wide paper whole stories stand in three ruled columns, read down each column in turn, and a page of two gives each story half the sheet. A story never continues in another column, so columns can end at different heights. A lead sets its headline over all three columns, in red capitals for war news. The votes stand on the short rule under each story, and there are no category icons.
 - **Story art.** An optional engraving sits close to the story with a thin double rule around it.
 
 ## Brocade Picture News
@@ -420,9 +427,9 @@ An evening extra whose blackletter nameplate sits under the front page's own hea
 | [16 June 1891, Extra](https://tile.loc.gov/image-services/iiif/service:ndnp:nn:batch_nn_isahakyan_ver01:data:sn83030193:00206539586:1891061603:0237/full/pct:12.5/0/default.jpg) | The two EXTRA labels put the edition on either side of the name. The price line separates the masthead from tightly packed reports. |
 | [20 April 1912, Latest Extra](https://www.loc.gov/item/sn83030193/1912-04-20/ed-1/) | Rectangular edition stamps and large display type make the breaking news clear. Narrow sans serif heads alternate with wider Roman heads below. |
 
-- **Front rule.** The ordinary front reprints two of its headlines above the blackletter nameplate; the full stories stay below. The breaking front moves its lead headline and deck there instead.
+- **Front rule.** The ordinary front announces its last story above the blackletter nameplate, since the first is already printed very large below. The breaking front moves its lead headline and deck there instead.
 - **Edition and price.** Oval edition marks become boxed EXTRA stamps, and the one-cent price line carries the reader's tabs.
-- **Layout.** Briefs pair with narrow rules and vary their headline faces. The breaking story's prose, links, and votes share one centered measure, with room beside the story when it has art. The body is flush left to keep word spacing even.
+- **Layout.** The first story steps down in size, as in the left column of the 1912 page: a condensed poster headline, its first sentence as a deck, then body text. The headline takes the largest size that still ends level with the rail of short items on its right. When the rail cannot hold every story, the second runs under the first, so each column reads down. The body is flush left to keep word spacing even.
 - **Material.** The newsprint has a slightly uneven edge, fine fibers, and wear near the margins, with the tone behind the text kept quiet enough for dark ink.
 
 ## Tendril Monthly
@@ -465,9 +472,9 @@ An early Sunday comic where panel rhythm, flat inks, and numbered corners guide 
 | [*Banana Oil* and *Count Screwloose of Tooloose*, 10 November 1929](https://1.bp.blogspot.com/-5R3_WgH8fkI/UIXvP7NyHWI/AAAAAAAAI1Q/Cg5OX3VFS0A/s1600/Screwball%2BSunday%2B3%2Bpage%2B1%2BMilt%2BGross%2B1929%2Bcount%2Bscrewloose.jpg) | Milt Gross, original public domain strips from the Paul Tumey collection in a 2012 presentation. | The original panels use a small palette of flat inks, warm paper inside the balloons, and expressive black contours. |
 
 - **Masthead.** The stock title, *The Sunday Colour*, splits into vermilion and blue panels, with the section tabs between them on wide sheets and beneath them on narrow ones. Other titles set live lettering on a single vermilion and blue block instead of the split nameplate.
-- **Layout.** Every panel has a numbered corner; a topic caption joins the number only when a story tag matches a news category. Briefs pair in alternating wide and narrow panels inside narrow gutters and slightly uneven black frames. Breaking and analysis leads get their own row.
+- **Layout.** On wide paper the first story is a splash panel with the second set into its corner, and the rest stand in tiers whose gutters never line up. Panels read left to right, then down. Each has a numbered corner, a caption box for the headline, a speech balloon for the report, and a drawn scene on its floor. A topic caption joins the number only when a story tag matches a news category. Wordless panels complete the second tier when there are two or three stories.
 - **Material.** The halftone dots stay in the colored bands, and the news sits on quiet warm paper.
-- **Recurring art.** The comic art lives in the parts of the page that always print. The wide margin tells a three-panel story about a rising sun, the footer closes with a sleeping moon, and the earlier-report link takes the shape of a speech balloon.
+- **Recurring art.** The comic art lives in the parts of the page that always print. The sun looks over the splash panel, or bursts on a red sky for breaking news. The footer closes with a sleeping moon, and the earlier-report link takes the shape of a speech balloon.
 
 ## Pictogram Bulletin
 
@@ -539,10 +546,11 @@ A hand-pasted punk zine of torn blocks, cut type, and copier shadow. The handmad
 | [*City Fun*, 6 November 1979](https://www.mdmarchive.co.uk/artefact/9433/Distractions-Fast-Cars-Slaughter-and-the-Dogs-Grass-Roots-Books-Fanzine-1979) | Grass Roots Books, contributed by Abigail to Manchester Digital Music Archive. The archive lists CC BY-NC-SA 4.0. | In a packed interior without photos, heavy cut titles and a narrow vertical strip of lettering break up straight typewritten columns. |
 
 - **Masthead and tabs.** The stock title, *The Paste-Up*, shows hand lettered nameplate artwork; other titles are set in live type on a pasted scrap. The nameplate sits over a torn toner block that runs into the spine, with one staple and a soft copier shadow. The section tabs are cut from different kinds of type, and the browser rings the current tab in felt tip.
-- **Material.** Most of the copier dropout stays in solid blacks so the copy stays clear. Whole clippings are staggered with varied widths and indents.
+- **Material.** Most of the copier dropout stays in solid blacks so the copy stays clear.
+- **Layout.** Every story is a different scrap pasted over a photocopied gig crowd: a wide torn sheet, a newsprint cut, a ring binder leaf, a black cut with white type, and a pale slip. Scraps end where their copy ends, so empty space becomes picture. Headlines and text stay level. The crowd is an original drawing.
 - **Category labels.** Each category label gets its own treatment by position, including an outlined word and a vertical strip.
 - **Type.** [Courier Prime](https://quoteunquoteapps.com/courierprime/) sets the upright body, with dark underlined links. Heros and League Gothic set the pasted headlines, and the breaking headline is reversed out of toner.
-- **Evidence.** The analysis table sits on a tilted newsprint backing beside the report on wide paper and below it on phones.
+- **Evidence.** The analysis table sits on a newsprint backing below the report.
 - **Controls.** Three pairs of hand drawn vote marks repeat in page order: circled plus and minus, arrows, and checked and crossed boxes. A selected mark is filled. The browser and game use the same artwork.
 
 ## Teletext Screen
@@ -574,9 +582,9 @@ A ground control console where a dark tube, recessed keys, and digit drums carry
 
 - **Console.** The masthead and recessed section keys sit in a short rail of painted metal, with screws and pull handles on the frame.
 - **Type.** Heros sets the engraved legends, and digit drums show the real issue turn. [IBM Plex Mono](https://github.com/IBM/plex) carries the screen text with a soft phosphor glow and brighter green for headings and figures.
-- **Screen.** The screen is recessed in a dark hood, with edge shadows, a soft reflection, and a fine raster showing the curve of the glass.
-- **Layout.** The issue stays on one tube. Ordinary briefs pair with thin rules. A breaking front lights the amber caution lamp and sets its lead in larger type above a double rule on the same glass.
-- **Evidence.** The analysis table sits beside the lead's prose on wide screens and below it on phones, with values aligned on the right and missing observations labeled in words.
+- **Screen.** Each screen is recessed in a dark hood, with edge shadows, a soft reflection, and a fine raster showing the curve of the glass.
+- **Layout.** The page is the painted console. The first story fills a large tube, the second and third run on smaller screens beside it across a rail of keys and dials, and later ones run on amber message displays along the foot. A plot of passes over a grid fills whatever the main tube's text leaves free. A breaking front lights the amber caution lamp and sets its lead in larger type.
+- **Evidence.** The analysis table sits below its story's prose, with values aligned on the right and missing observations labeled in words.
 
 ## Endless Scroll
 
@@ -659,7 +667,8 @@ An outlined lithographic weekly whose nameplate, hatched penwork, and faint ston
 
 A constructivist journal whose condensed display type and large blocks of flat ink come from [*LEF* no. 2 (1923)](https://www.moma.org/collection/works/15160) and [no. 2 (1924)](https://www.moma.org/collection/works/15163) at MoMA.
 
-- **Color.** Dark ink and green fill the nameplate and large report numbers.
+- **Layout.** One straight diagonal cuts the wide page into green and black, and upright stories step down its two sides. The stepped blocks and the cut follow [*LEF* no. 4 (1924) and *Novyi LEF* no. 8 (1928)](https://monoskop.org/LEF). The ink fills the space a short story leaves. On narrow paper the cut shrinks to a two-ink band.
+- **Color.** Dark ink and green fill the nameplate, the ground, and large report numbers.
 - **Type.** The reports stay in compact serif type, as on the [inside pages of no. 1 (1923)](https://ruslitrev1917.imli.ru/source/periodicals/LEF/LEF-1923-01/).
 - **Evidence.** In analysis, the bars share a percentage scale, and missing observations stay unfilled with a text label.
 
@@ -681,9 +690,10 @@ A Zulu letterpress weekly with a drawn isiZulu nameplate, for the Industrial and
 
 ## Voyager’s Chart
 
-A pale sea chart where reports sit in open water between island contours and shoals. *The Voyagers’ Record*, for Renaissance and Industrial Polynesia, follows [Tupaia’s chart](https://teara.govt.nz/en/map/46867/tupaias-chart), the [1776 Forster copy](https://www.uni-potsdam.de/en/iaa-cult/staff/schwarz/tupaias-map), and the [1778 Forster and Faden chart](https://www.sl.nsw.gov.au/collection-items/chart-representing-isles-south-sea).
+A pale sea chart where the reader follows a ship's track from report to report. *The Voyagers’ Record*, for Renaissance and Industrial Polynesia, follows [Tupaia’s chart](https://teara.govt.nz/en/map/46867/tupaias-chart), the [1776 Forster copy](https://www.uni-potsdam.de/en/iaa-cult/staff/schwarz/tupaias-map), and the [1778 Forster and Faden chart](https://www.sl.nsw.gov.au/collection-items/chart-representing-isles-south-sea).
 
-- **Material and layout.** Reports sit in the open water of a pale laid chart with the fold in the gutter. Island contours, shoals, and pen labels vary in scale.
+- **Layout.** Each report is a landfall on one inked track that runs from port to port down the page, as the tracks do on [Cook's *Chart of the Southern Hemisphere*, 1777](https://commons.wikimedia.org/wiki/File:James_Cook_-_A_Chart_of_the_Southern_Hemisphere_(1776).jpg). The dots along the track carry no data. On a phone it runs straight down the margin.
+- **Material.** The water of the pale laid chart stays open beside each report. Island contours, shoals, a compass rose, a double canoe, and pen labels vary in scale.
 - **Ornament.** A frigatebird, flying fish, shell, and dolphin occupy open spaces away from headlines and geographic marks. These original sketches draw on the practice of voyage notebooks such as [Sydney Parkinson’s](https://searcharchives.bl.uk/catalog/032-003410273).
 
 ## Central Daily Press
@@ -692,6 +702,7 @@ A Republican Chinese daily with a vertical brush nameplate and ruled story group
 
 - **Nameplate.** The stock title, *The State Affairs Daily*, prints as the hand drawn brush nameplate 國政日報 from a transparent PNG. Other titles use live type in its place.
 - **Wide sheet.** On a continuous sheet above 850 px (the browser reader and the design preview), the stock nameplate stands in a tall right rail with the cutoff set vertically beside it and the section list below. Game exports keep a separate header strip instead, with the nameplate on the right and the issue register on the left.
+- **Layout.** On wide paper a story's headline and its account meet at a right angle, so each story is an L and its neighbor fills the corner. A heavy frame bends round one L and a double frame round another, after the framed notice at the center of the lower half of the 1928 page. A lead's headline crosses the page, and in breaking news it takes the heavy frame.
 - **Material and runner.** The short English runner is set in blackletter over ruled story groups on pale groundwood stock with short pulp fibers.
 - **Type.** The type changes between headlines, deck, and copy, as in the reference. Compact Latin subsets of [WenKai](https://github.com/lxgw/LxgwWenkaiTC) and [Zhuque Fangsong](https://github.com/TrionesType/zhuque) set display text and reports. Broad, flared Latin capitals based on the stroke shapes of [clerical script](https://www.metmuseum.org/art/collection/search/36445) set the section tabs, the issue date, and breaking and analysis lead headlines.
 

@@ -1,8 +1,10 @@
-/* Painted rack hardware frames a single green phosphor display. */
+/*
+ * Painted rack hardware: one large plotting tube, a bank of smaller screens beside it,
+ * and message displays along the foot.
+ */
 .vd-newspaper[data-publication-design="mission-console"] {
   --console-paint: #bdb9ad;
   --console-phosphor: #4f8c5b;
-  --console-copy-size: calc(clamp(14px, 1.58cqi, 17px) * var(--vd-text-scale));
   --console-glow: 0 0 1px rgb(160 250 175 / 45%), 0 0 7px rgb(80 210 110 / 26%);
   --console-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .4 -.15'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
   --vd-rule: var(--console-phosphor);
@@ -141,52 +143,66 @@
     box-shadow: 0 3px 4px #38363170;
   }
 
-  /* The page keeps its measured width. Recess and reflection are drawn around and over the glass. */
-  & .vd-page { padding-block: clamp(18px, 2.4cqi, 29px) clamp(30px, 3.4cqi, 42px); }
+  /* The page is the painted console; every story owns its own glass. */
+  & .vd-page { --desk-gap: 14px; --desk-left: 26px; --desk-right: 40px; padding-block: 18px 28px; }
   & .vd-page-content {
-    --console-recess: clamp(8px, 1.55cqi, 19px);
     position: relative;
     isolation: isolate;
     min-width: 0;
-    padding: clamp(16px, 2.5cqi, 32px) clamp(14px, 3.5cqi, 42px) clamp(14px, 2cqi, 26px);
-    border-radius: clamp(13px, 2.05cqi, 25px);
+    text-shadow: var(--console-glow);
+  }
+  & .vd-page-content ::selection { background: var(--vd-ink); color: var(--vd-paper); text-shadow: none; }
+  & .vd-end-rule { display: none; }
+
+  /* The screens reach past the page's measured width into its margins. */
+  & .vd-storylist[data-layout] {
+    column-gap: 0;
+    margin-inline: calc(var(--desk-left) - var(--vd-paper-padding)) calc(var(--desk-right) - var(--vd-paper-padding) - var(--vd-scrollbar-gutter));
+    row-gap: calc(2 * var(--desk-gap) + 10px);
+    padding: var(--desk-gap);
+  }
+  & .vd-storylist[data-layout] > .vd-story {
+    --glass-dark: #050706;
+    --glass: #121914;
+    --recess: var(--desk-gap);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding: 20px 26px 16px;
+    border: 0;
+    border-radius: 22px;
     background: repeating-linear-gradient(0deg, #0003 0 1px, transparent 1px 3px),
-      linear-gradient(90deg, #050706, #0d120f 13%, #121914 50%, #0d120f 87%, #050706);
+      linear-gradient(90deg, var(--glass-dark), var(--glass) 50%, var(--glass-dark));
     box-shadow:
       0 0 0 2px #050605,
       0 3px 0 2px #4a4a44,
-      0 -3px 7px 1px #000c,
-      0 2px 0 var(--console-recess) #262724,
-      0 -3px 0 var(--console-recess) #101110,
-      0 3px 0 calc(var(--console-recess) + 2px) #e5e1d7,
-      0 -3px 0 calc(var(--console-recess) + 2px) #747169;
-    text-shadow: var(--console-glow);
+      0 2px 0 var(--recess) #262724,
+      0 -2px 0 var(--recess) #131412,
+      0 3px 0 calc(var(--recess) + 2px) #ece8dd,
+      0 -2px 0 calc(var(--recess) + 2px) #747169;
   }
-  & .vd-page-content::after {
+  /* Reflection and dark corners of each tube. */
+  & .vd-storylist[data-layout] > .vd-story::before {
     content: "";
     position: absolute;
-    z-index: 1;
+    z-index: -1;
     inset: 0;
     border-radius: inherit;
+    background: radial-gradient(closest-side, #e1f0e618, transparent) left 4% top 4px / 62% 190px no-repeat;
+    box-shadow: inset 0 0 26px 2px #000a, inset 0 1px #ffffff12, inset 0 -1px #c8ebd21c;
     pointer-events: none;
-    background:
-      radial-gradient(closest-side, #e1f0e614, #e1f0e607 55%, transparent) left 3% top 4px / min(65%, 560px) 245px no-repeat,
-      radial-gradient(closest-side, #e1f0e609, transparent) right 6% bottom 6px / 42% 130px no-repeat,
-      linear-gradient(#0008, #0002 22px, transparent 60px) top / 100% 60px no-repeat,
-      linear-gradient(transparent, #0007) bottom / 100% 34px no-repeat;
-    box-shadow: inset 0 0 clamp(15px, 3cqi, 39px) 1px #0009, inset 0 1px #ffffff0c, inset 0 -1px #c8ebd218;
   }
-  & .vd-page-content ::selection { background: var(--vd-ink); color: var(--vd-paper); text-shadow: none; }
+  & .vd-storylist[data-layout] > .vd-story > .vd-story-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  & .vd-storylist[data-layout] > .vd-story .vd-prose { max-inline-size: none; font-size: calc(clamp(16px, 1.42cqi, 17px) * var(--vd-text-scale)); line-height: 1.47; }
+  & .vd-storylist[data-layout] > .vd-story .vd-story-footer { max-inline-size: none; margin-top: 4px; }
 
-  & .vd-storylist[data-layout] { column-gap: 0; }
-  & .vd-storylist[data-layout] > .vd-story {
-    margin: 0;
-    padding: 15px 0 16px;
-    border: 0;
-  }
-  & .vd-storylist[data-layout] > .vd-story + .vd-story--brief { border-block-start: 1px solid var(--vd-rule); }
-  & .vd-storylist[data-layout] > .vd-story:first-child { padding-block-start: 0; }
-  & .vd-storylist[data-layout] > .vd-story--lead + .vd-story--brief { border-block-start: 3px double var(--vd-rule); }
   & .vd-storylist[data-layout] .vd-headline {
     color: var(--vd-accent);
     font-size: calc(clamp(17px, 1.85cqi, 21px) * var(--vd-text-scale));
@@ -198,14 +214,6 @@
     text-wrap: pretty;
     text-shadow: 0 0 1px #e0ffe499, 0 0 10px #6eeb8c57;
   }
-  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
-    font-size: calc(clamp(24px, 3.4cqi, 35px) * var(--vd-text-scale));
-    line-height: 1.16;
-  }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
-    font-size: calc(clamp(28px, 5.4cqi, 55px) * var(--vd-text-scale));
-    line-height: 1.07;
-  }
   & .vd-storylist[data-layout] .vd-story .vd-deck {
     padding: 0;
     border: 0;
@@ -214,10 +222,6 @@
     text-align: left;
   }
   & .vd-storylist[data-layout] .vd-byline { text-align: left; }
-  & .vd-prose { font-size: var(--console-copy-size); line-height: 1.6; }
-  & .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-story-footer) {
-    max-inline-size: calc(40 * var(--console-copy-size));
-  }
   & .vd-page :is(a:not(.vd-inline-link), .vd-text-link) { color: var(--vd-ink); }
   & .vd-page :is(a, .vd-text-link) {
     text-decoration-color: var(--vd-rule);
@@ -241,8 +245,8 @@
     padding-bottom: 12px;
     border-bottom: 1px solid var(--vd-rule);
   }
-  & .vd-analysis-columns { gap: clamp(14px, 2.6cqi, 30px); }
   & .vd-evidence table { table-layout: auto; }
+  & .vd-evidence :is(thead th, td) { overflow-wrap: normal; }
   & .vd-evidence caption strong {
     color: var(--vd-accent);
     font: 600 calc(17px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
@@ -260,12 +264,17 @@
   }
   & .vd-evidence :is(.vd-missing td, .vd-evidence-note) { color: var(--vd-ink); font-style: normal; }
 
-  & .vd-end-rule {
-    margin-block: 10px 4px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--vd-rule) 20% 80%, transparent);
+  /* Pictures and figure tables stack under the text, ahead of the votes. */
+  & :is(.vd-analysis-columns, .vd-breaking-columns) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    > .vd-column-main { display: contents; }
+    & .vd-story-footer { order: 1; }
   }
-  & .vd-end-rule::before, & .vd-end-rule::after { display: none; }
+  & .vd-evidence { margin-top: 14px; padding-block-start: 12px; border-block-start: 1px solid var(--vd-rule); }
+  & .vd-breaking-columns .vd-story-art { margin-top: 16px; }
+  & :is(.vd-breaking-columns, .vd-evidence) .vd-story-art img { height: 230px; }
+
   & .vd-page::after {
     content: "";
     position: absolute;
@@ -278,22 +287,76 @@
     background: linear-gradient(#f2f0e9, #c3bfb3 57%, #8a857b);
     box-shadow: 0 3px 4px #38363170;
   }
-}
 
-@container newspaper (width > 760px) {
-  .vd-newspaper[data-publication-design="mission-console"] {
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(odd of .vd-story--brief) { padding-inline-end: clamp(14px, 2.4cqi, 28px); }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(even of .vd-story--brief) {
-      padding-inline-start: clamp(14px, 2.4cqi, 28px);
-      border-inline-start: 1px solid var(--vd-rule);
-    }
-    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(2):not(.vd-story--lead + .vd-story--brief) {
-      border-block-start: 0;
-      padding-block-start: 0;
-    }
-    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(2 of .vd-story--brief) { border-block-start: 3px double var(--vd-rule); }
-    & .vd-evidence { border-inline-start: 1px solid var(--vd-rule); padding-inline-start: clamp(14px, 2.4cqi, 28px); }
+  /* First story: the plotting screen. The plot takes whatever height the words leave. */
+  & .vd-storylist[data-layout] > .vd-story:first-child {
+    padding: 30px 40px 0;
+    border-radius: 46px / 40px;
+    overflow: hidden;
+    overflow: clip;
   }
+  & .vd-storylist[data-layout] > .vd-story:first-child .vd-headline {
+    font-size: calc(clamp(26px, 3.05cqi, 37px) * var(--vd-text-scale));
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+  & .vd-storylist[data-layout] > .vd-story:first-child .vd-prose {
+    margin-top: 6px;
+    font-size: calc(clamp(16px, 1.62cqi, 19.5px) * var(--vd-text-scale));
+    line-height: 1.5;
+  }
+  & .vd-storylist[data-layout="breaking"] > .vd-story:first-child .vd-headline {
+    font-size: calc(clamp(30px, 4.35cqi, 57px) * var(--vd-text-scale));
+    line-height: 1.06;
+  }
+  & .vd-storylist[data-layout] > .vd-story:first-child > .vd-story-content::after {
+    content: "";
+    flex: 1 0 72px;
+    margin: 16px -40px 0;
+    border-block-start: 1px solid var(--vd-rule);
+    --tx: 44%;
+    --ty: 39.2%;
+    background:
+      url("./textures/mission-console/point.svg") calc(var(--tx) - 2.88px) calc(var(--ty) + -5.2px) no-repeat,
+      url("./textures/mission-console/station.svg") 86% 30% no-repeat,
+      url("./textures/mission-console/station.svg") 14% 82% no-repeat,
+      url("./textures/mission-console/track.svg") center / 100% 100% no-repeat,
+      url("./textures/mission-console/grid.svg") center;
+  }
+
+  & .vd-storylist[data-layout] > .vd-story:first-child:nth-last-child(2) .vd-prose { font-size: calc(clamp(16px, 1.5cqi, 18px) * var(--vd-text-scale)); }
+  /* A lone second screen fills what its words leave with a sweep scope. */
+  & .vd-storylist[data-layout] > .vd-story:nth-child(2):last-child > .vd-story-content::after {
+    content: "";
+    flex: 1 1 0;
+    margin: 14px -26px -16px;
+    background: url("./textures/mission-console/scope.svg") center / contain no-repeat;
+  }
+
+  /* Third story: a flat rack screen with a square metal frame. */
+  & .vd-storylist[data-layout] > .vd-story:nth-child(3) {
+    border-radius: 5px;
+    box-shadow:
+      0 0 0 2px #050605,
+      0 1px 0 var(--recess) #8f8b80,
+      0 -1px 0 var(--recess) #a9a599,
+      0 2px 0 calc(var(--recess) + 1px) #f0ede3,
+      0 0 0 calc(var(--recess) + 2px) #55524a;
+  }
+
+  /* Fourth and fifth: amber message displays. */
+  & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) {
+    --vd-ink: #ffc25c;
+    --vd-accent: #ffe0a3;
+    --vd-rule: #a9731d;
+    --console-glow: 0 0 1px rgb(255 200 110 / 45%), 0 0 7px rgb(240 160 40 / 26%);
+    --recess: 9px;
+    border-radius: 3px;
+    color: var(--vd-ink);
+    text-shadow: var(--console-glow);
+    background: radial-gradient(circle, #2a1b08 1.1px, transparent 1.5px) 0 0 / 5px 5px, linear-gradient(#120c05, #1a1208 50%, #0f0a04);
+  }
+  & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) .vd-headline { text-shadow: 0 0 1px #ffe0a399, 0 0 10px #f0a53357; }
 }
 
 @container newspaper (width <= 840px) {
@@ -312,9 +375,83 @@
   }
 }
 
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="mission-console"] {
+    & .vd-page { --rail: 64px; --end: 122px; }
+    & .vd-storylist[data-layout] {
+      grid-template-columns: minmax(0, 1.14fr) var(--rail) minmax(0, 1fr);
+      column-gap: calc(var(--desk-gap) + 11px);
+    }
+    /* Knobs, keys and switches stand between the main tube and the bank. */
+    & .vd-storylist[data-layout]::before {
+      content: "";
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      background: url("./textures/mission-console/rail-top.svg") center top / var(--rail) auto no-repeat,
+        url("./textures/mission-console/rail-mid.svg") center / var(--rail) auto no-repeat,
+        url("./textures/mission-console/rail-foot.svg") center bottom / var(--rail) auto no-repeat;
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(2) { grid-column: 3; grid-row: 1; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(3) { grid-column: 3; grid-row: 2; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(2):last-child { grid-row: 1 / span 2; }
+
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) {
+      grid-column: 1 / -1;
+      padding: 17px 22px;
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(4) { margin-inline-end: var(--end); }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(5) { margin-inline-start: var(--end); }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4)::after {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(100% + 16px);
+      inline-size: calc(var(--end) - 12px);
+      background: url("./textures/mission-console/dial.svg") center / contain no-repeat;
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(5)::after {
+      inset-inline: auto calc(100% + 16px);
+      background-image: url("./textures/mission-console/keys.svg");
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) > .vd-story-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr) auto;
+      grid-template-rows: auto auto 1fr;
+      column-gap: 24px;
+      align-content: start;
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) .vd-headline { grid-row: 1 / span 3; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) :is(.vd-prose, .vd-deck, .vd-byline, .vd-story-art, .vd-evidence) { grid-column: 2; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) .vd-story-footer {
+      grid-column: 3;
+      grid-row: 1 / span 3;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      margin: 0;
+    }
+  }
+}
+
+/* The smallest game window: a tighter desk leaves the width to the words. */
+@container newspaper (760px < width <= 1040px) {
+  .vd-newspaper[data-publication-design="mission-console"] {
+    & .vd-page { --desk-gap: 10px; --rail: 44px; --end: 88px; --desk-left: 18px; --desk-right: 34px; padding-block: 14px 24px; }
+    & .vd-storylist[data-layout] > .vd-story { padding: 15px 17px 12px; }
+    & .vd-storylist[data-layout] > .vd-story:first-child { padding: 22px 26px 0; }
+    & .vd-storylist[data-layout] > .vd-story:first-child > .vd-story-content::after { flex-basis: 56px; margin: 12px -26px 0; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) { padding: 14px 16px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 4) > .vd-story-content { column-gap: 16px; }
+  }
+}
+
 @container newspaper (width <= 760px) {
-  .vd-newspaper[data-publication-design="mission-console"] .vd-evidence {
-    padding-block-start: 12px;
-    border-block-start: 1px solid var(--vd-rule);
+  .vd-newspaper[data-publication-design="mission-console"] {
+    & .vd-page { --desk-gap: 8px; --desk-left: 8px; --desk-right: 22px; padding-block: 12px 28px; }
+    & .vd-storylist[data-layout] > .vd-story { padding: 16px 16px 12px; border-radius: 16px; }
+    & .vd-storylist[data-layout] > .vd-story:first-child { padding: 20px 18px 0; border-radius: 26px; }
+    & .vd-storylist[data-layout] > .vd-story:first-child > .vd-story-content::after { flex-basis: 96px; margin-inline: -18px; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(n + 3) { border-radius: 3px; }
   }
 }

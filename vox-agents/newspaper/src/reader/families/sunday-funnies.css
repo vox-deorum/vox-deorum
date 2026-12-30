@@ -1,6 +1,12 @@
-/* A four-colour Sunday supplement with lettered plates and a wordless side strip. */
+/*
+ * A four-colour Sunday supplement: a drawn comic page with lettered plates, read left to right and then down. The first
+ * story is a splash panel with the second set into its corner, and the rest stand in tiers whose gutters never line up.
+ * Each panel has a caption box (headline), a speech balloon (body), a scene on the panel floor, and the floor itself
+ * (votes). The scene takes up spare height.
+ */
 .vd-newspaper[data-publication-design="sunday-funnies"] {
   --comic-cream: #fbf5e4;
+  --comic-white: #fffaf0;
   --comic-red: #c8442b;
   --comic-blue: #4f7fa3;
   --comic-night: #2f4f6a;
@@ -15,9 +21,12 @@
   & .vd-publication { background: url("./textures/sunday-funnies/newsprint.svg") repeat, var(--vd-paper); }
   & :is(.vd-header, .vd-page) {
     --comic-inset: clamp(10px, 1.9cqi, 22px);
-    padding-inline: var(--comic-inset) calc(var(--comic-inset) + var(--vd-scrollbar-gutter));
     background: transparent;
   }
+  & .vd-header { padding-inline: var(--comic-inset) calc(var(--comic-inset) + var(--vd-scrollbar-gutter)); }
+  /* The panels reach past the page's measured width into its margins. */
+  & .vd-page { --comic-bleed: calc(var(--vd-paper-padding) - var(--comic-inset)); }
+  & .vd-page-content > * { margin-inline: calc(-1 * var(--comic-bleed)); }
   & .vd-header {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -123,32 +132,61 @@
   & .vd-comic-strip { display: none; }
   & .vd-storylist[data-layout] { gap: var(--comic-gap); }
   & .vd-storylist[data-layout] .vd-story {
-    --comic-floor: #a9c7d5;
+    --comic-scene-room: 58px;
+    --comic-scene-height: 150px;
+    --comic-floor-height: 42px;
+    --comic-floor: #dcb87a;
     --comic-copy-inset: clamp(12px, 2cqi, 20px);
+    position: relative;
     display: flex;
+    overflow: hidden;
     max-width: none;
     margin: 0;
     padding: 0;
     border: 2px solid var(--vd-ink);
     border-radius: var(--comic-frame);
+    background:
+      var(--comic-scene) left var(--comic-scene-x, 50%) bottom calc(var(--comic-floor-height) - 2px) / auto var(--comic-scene-height) no-repeat,
+      radial-gradient(#1c181424 .9px, transparent 1.25px) 0 0 / 5px 5px,
+      var(--comic-sky);
     box-shadow: 1px 1px #846e4c40;
   }
-  & .vd-storylist[data-layout] .vd-story:is([data-topic="trade"], [data-topic="economy"]) { --comic-floor: #f2d47f; }
   & .vd-storylist[data-layout] .vd-story:nth-child(even) { border-radius: 3px 2px 5px 3px / 2px 4px 2px 5px; }
+  /* The town grows with the splash, so a tall splash is not half empty sky. */
+  & .vd-storylist[data-layout] .vd-story:nth-child(1) { --comic-scene: url("./textures/sunday-funnies/town.svg"); --comic-scene-x: 0; --comic-scene-height: clamp(205px, 44%, 330px); --comic-scene-room: 92px; --comic-sky: #f3cfa6; --comic-floor: #e0a56f; }
+  & .vd-storylist[data-layout] .vd-story:nth-child(2) { --comic-scene: url("./textures/sunday-funnies/viaduct.svg"); --comic-scene-x: 100%; --comic-scene-height: 112px; --comic-scene-room: 78px; --comic-sky: #b9d3dc; --comic-floor: #8a9f63; }
+  & .vd-storylist[data-layout] .vd-story:nth-child(3) { --comic-scene: url("./textures/sunday-funnies/roofs.svg"); --comic-scene-x: 27%; --comic-sky: #f2d47f; --comic-floor: #d9a05f; }
+  & .vd-storylist[data-layout] .vd-story:nth-child(4) { --comic-scene: url("./textures/sunday-funnies/steamer.svg"); --comic-scene-x: 46%; --comic-scene-height: 128px; --comic-sky: #eec3a5; --comic-floor: #7ea3bd; }
+  & .vd-storylist[data-layout] .vd-story:nth-child(5) { --comic-scene: url("./textures/sunday-funnies/lighthouse.svg"); --comic-scene-x: calc(100% + 126px); --comic-scene-height: 216px; --comic-sky: #f0cf86; --comic-floor: #7ea3bd; }
+  /* A picture or table takes the place of the drawn scene, so the two never collide. */
+  & .vd-storylist[data-layout] .vd-story:has(> .vd-story-content :is(.vd-story-art, .vd-evidence)) {
+    --comic-scene: none;
+    --comic-scene-room: 42px;
+  }
+
+  /* War breaks over the same town: a red sky and a burst where the sun was. */
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead { border-top-width: 4px; }
+  & .vd-storylist[data-layout="breaking"] .vd-story:nth-child(1) {
+    --comic-sky: repeating-conic-gradient(from 3deg at 80% 118px, #c8442b 0 7deg, #d9623f 7deg 14deg);
+    --comic-floor: #e7af91;
+  }
+
   & .vd-story > .vd-story-content {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
   }
-  & .vd-storylist[data-layout] .vd-story-content > :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose, .vd-story-art, .vd-evidence, .vd-breaking-columns, .vd-analysis-columns) {
-    margin-inline: var(--comic-copy-inset);
-  }
+  /* The wrappers that set a picture or table beside the text are dropped, so it stacks under the balloon. */
+  & .vd-story-content :is(.vd-breaking-columns, .vd-analysis-columns, .vd-column-main) { display: contents; }
+
+  /* Caption box: number and topic in the corner, headline under them. */
   & .vd-comic-caption {
+    position: absolute;
+    inset: 0 auto auto 0;
     display: flex;
     align-items: center;
     gap: 9px;
-    margin-bottom: 6px;
     color: var(--vd-accent);
     font: 700 calc(11px * var(--vd-text-scale)) / 1.15 var(--comic-type);
     letter-spacing: .13em;
@@ -168,7 +206,10 @@
     font-size: calc(13px * var(--vd-text-scale));
   }
   & .vd-storylist[data-layout] .vd-story .vd-headline {
-    margin-block: 0 8px;
+    margin: 0;
+    padding: 27px var(--comic-copy-inset) 9px;
+    border-bottom: 2px solid var(--vd-ink);
+    background: var(--comic-cream);
     font: 700 calc(clamp(21px, 2.55cqi, 29px) * var(--vd-text-scale)) / 1.12 var(--comic-type);
     letter-spacing: -.015em;
     overflow-wrap: anywhere;
@@ -176,52 +217,92 @@
   & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
     font-size: calc(clamp(27px, 3.4cqi, 42px) * var(--vd-text-scale));
   }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead { --comic-floor: #e7af91; border-top-width: 4px; }
   & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
     font-size: calc(clamp(28px, 4.7cqi, 56px) * var(--vd-text-scale));
   }
+  & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
+    margin: 0;
+    padding: 6px var(--comic-copy-inset) 7px;
+    border-bottom: 2px solid var(--vd-ink);
+    background: var(--comic-cream);
+  }
   & .vd-storylist[data-layout] .vd-story .vd-deck {
-    margin-block: 0 10px;
-    border: 0;
-    padding: 0;
     font: italic calc(clamp(17px, 2cqi, 22px) * var(--vd-text-scale)) / 1.25 var(--comic-copy);
   }
-  & .vd-storylist[data-layout] .vd-story .vd-byline { margin-block: 0 8px; }
-  & .vd-prose {
-    margin-bottom: 12px;
-    font: 400 calc(clamp(16px, 1.7cqi, 18px) * var(--vd-text-scale)) / 1.55 var(--comic-copy);
+
+  /* Speech balloon. */
+  & .vd-storylist[data-layout] .vd-story > .vd-story-content .vd-prose {
+    position: relative;
+    margin: 14px 13px var(--comic-scene-room);
+    padding: 11px 19px 12px;
+    border: 2px solid var(--vd-ink);
+    border-radius: 30px 34px 28px 36px / 32px 27px 34px 29px;
+    background: var(--comic-white);
+    font: 400 calc(clamp(16px, 1.7cqi, 18px) * var(--vd-text-scale)) / 1.5 var(--comic-copy);
+
+    &::after {
+      position: absolute;
+      inset: calc(100% - 1px) auto auto 22%;
+      width: 30px;
+      height: 35px;
+      background: url("./textures/sunday-funnies/tail.svg") center / 100% 100% no-repeat;
+      content: "";
+    }
   }
   & .vd-prose a, & .vd-headline a {
     color: inherit;
     text-decoration-color: var(--comic-red);
   }
   & .vd-prose a:hover, & .vd-headline a:hover { background: #ebbd4550; }
-  & .vd-storylist[data-layout] .vd-story--lead .vd-story-content > .vd-prose,
-  & .vd-storylist[data-layout="ordinary"] .vd-story--lead .vd-story-content > :is(.vd-headline, .vd-deck, .vd-byline),
-  & .vd-story--lead .vd-story-content > .vd-story-footer .vd-story-links {
-    margin-inline: max(var(--comic-copy-inset), calc(50% - 22rem));
+
+  /* Pictures and tables are pasted under the balloon. */
+  & .vd-storylist[data-layout] .vd-story :is(.vd-story-art, .vd-evidence) {
+    margin: 0 var(--comic-copy-inset) 14px;
   }
-  & .vd-story .vd-story-art { margin-block: 6px 14px; }
-  & .vd-story .vd-story-art img { height: auto; max-height: 330px; object-fit: contain; }
-  & .vd-story .vd-story-art figcaption { text-align: center; }
+  & .vd-storylist[data-layout] .vd-story .vd-story-art {
+    & img {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 240px;
+      margin-inline: auto;
+      border: 2px solid var(--vd-ink);
+      object-fit: contain;
+    }
+    & figcaption { text-align: center; }
+  }
   & .vd-story .vd-evidence {
-    margin-block-end: 12px;
+    align-self: stretch;
     padding: 9px;
     border: 1px solid var(--vd-ink);
-    background: #a9c7d540;
+    background: var(--comic-cream);
+
+    /* Columns follow their words, so headings never break inside one. */
+    & table { table-layout: auto; overflow-wrap: normal; }
+    & thead th { letter-spacing: 0; }
+  }
+  /* The earlier report's bubble stands just above the floor, so leave it room. */
+  & .vd-storylist[data-layout] .vd-story:has(.vd-story-links:not(:empty)) :is(.vd-story-art, .vd-evidence) {
+    margin-bottom: 48px;
   }
 
+  /* The panel floor. */
   & .vd-story .vd-story-footer {
+    position: relative;
+    order: 1;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
     margin-block: auto 0;
+    border-top: 2px solid var(--vd-ink);
+    background: radial-gradient(#1c181424 .9px, transparent 1.25px) 0 0 / 5px 5px, var(--comic-floor);
   }
   & .vd-story-links:empty { display: none; }
-  & .vd-story-links {
+  & .vd-story .vd-story-links {
+    position: absolute;
+    inset: auto 0 calc(100% + 10px) auto;
     margin: 0 var(--comic-copy-inset) 14px;
   }
-  & .vd-column-main .vd-story-links { margin-inline: 0; }
   & .vd-text-link {
     position: relative;
     padding: 4px 12px;
@@ -246,13 +327,8 @@
     position: relative;
     justify-content: flex-end;
     gap: 6px;
-    min-height: 42px;
+    min-height: 40px;
     padding: 5px 9px;
-    border-top: 2px solid var(--vd-ink);
-    border-radius: 20% 15% 0 0 / 3px 4px 0 0;
-    background: var(--comic-dot) 0 0 / 4px 4px, var(--comic-floor);
-  }
-  & :is(.vd-breaking-columns, .vd-analysis-columns) .vd-votes {
     border: 0;
     background: none;
   }
@@ -280,7 +356,7 @@
   &[data-mode="export"] .vd-vote-icon { width: 20px; height: 20px; }
   & .vd-end-rule {
     display: block;
-    min-height: clamp(40px, 5.5cqi, 58px);
+    min-height: 44px;
     margin-top: var(--comic-gap);
     border: 2px solid var(--vd-ink);
     border-radius: var(--comic-frame);
@@ -307,50 +383,105 @@
       flex-wrap: nowrap;
     }
     & .vd-header:has(.vd-comic-nameplate) .vd-tab { flex-basis: 0; }
-    & .vd-storylist[data-layout] { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-    & .vd-storylist[data-layout] > .vd-story--brief { grid-column: span 3; }
-    & .vd-storylist[data-layout] > :is(:nth-child(4n + 1 of .vd-story--brief), :nth-child(4n + 4 of .vd-story--brief)) {
-      grid-column: span 5;
+    & .vd-page-content {
+      display: grid;
+      align-content: start;
+      justify-content: center;
+      grid-template-columns: repeat(24, calc((100% + 2 * var(--comic-bleed) - 23 * var(--comic-gap)) / 24));
+      gap: var(--comic-gap);
+    }
+    & :is(.vd-storylist[data-layout], .vd-comic-strip) { display: contents; }
+    & :is(.vd-motto, .vd-end-rule) { grid-column: 1 / -1; margin: 0; }
+    /* Any story past the fifth takes a tier of its own. */
+    & .vd-storylist[data-layout] > .vd-story { grid-column: 1 / -1; }
+    & .vd-comic-strip span {
+      display: none;
+      min-height: 0;
+      border: 2px solid var(--vd-ink);
+      border-radius: var(--comic-frame);
+      background: url("./textures/sunday-funnies/sunrise-1.svg") center bottom / 100% auto no-repeat, var(--comic-dot) 0 0 / 4px 4px, var(--comic-night);
+    }
+
+    /* Tier one: the splash, with the sun looking over the tall panel. */
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) {
+      --splash-sun: clamp(150px, 17cqi, 200px);
+      grid-area: 1 / 1 / 2 / -1;
+      &::before {
+        position: absolute;
+        inset: -10px 9% auto auto;
+        width: var(--splash-sun);
+        aspect-ratio: 1;
+        background: url("./textures/sunday-funnies/sun.svg") center / contain no-repeat;
+        content: "";
+      }
+      & > .vd-story-content > :is(.vd-headline, .vd-deck, .vd-byline) {
+        width: fit-content;
+        max-width: 56.5%;
+        border-right: 2px solid var(--vd-ink);
+        border-bottom-right-radius: 5px 7px;
+      }
+      & > .vd-story-content .vd-prose { width: 54%; margin-inline-start: 2.4%; }
+      /* A picture or table keeps to the same left part, clear of the inset panel. */
+      & > .vd-story-content :is(.vd-story-art, .vd-evidence) { width: 54%; margin-inline: 2.4% 0; }
+      & .vd-votes { margin-inline-end: calc(100% * 10 / 24 + 8px); }
+    }
+    & .vd-storylist[data-layout]:not([data-layout="breaking"]) > .vd-story:nth-child(1) .vd-headline { font-size: calc(clamp(32px, 3.55cqi, 43px) * var(--vd-text-scale)); }
+
+    & .vd-storylist[data-layout] > .vd-story:nth-child(1) .vd-story-links { inset-inline: 0 auto; }
+
+    /* The second panel is set into the splash and ends with it, so the next tier starts on one line. */
+    & .vd-storylist[data-layout] > .vd-story:nth-child(2) {
+      grid-area: 1 / 15 / 2 / -1;
+      z-index: 1;
+      margin-top: clamp(84px, 9.4cqi, 112px);
+      outline: var(--comic-gap) solid var(--vd-paper);
+    }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(3) { grid-area: 2 / 1 / 3 / 12; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(4) { grid-area: 2 / 12 / 3 / -1; }
+    & .vd-storylist[data-layout] > .vd-story:nth-child(5) {
+      grid-area: 3 / 1 / 4 / -1;
+      min-height: 264px;
+    }
+    /* Caption, balloon and lighthouse stand side by side in one long panel. A picture or table stacks instead. */
+    & .vd-storylist[data-layout] > .vd-story:nth-child(5):not(:has(.vd-story-art, .vd-evidence)) {
+      & > .vd-story-content { display: grid; grid-template-columns: 27% 55% 1fr; grid-template-rows: auto 1fr auto; }
+      & > .vd-story-content > :is(.vd-headline, .vd-deck, .vd-byline) { grid-column: 1; align-self: start; border-right: 2px solid var(--vd-ink); }
+      & > .vd-story-content > .vd-headline { border-bottom-right-radius: 5px 7px; }
+      & > .vd-story-content > .vd-prose { grid-area: 1 / 2 / 3 / 3; align-self: start; margin-bottom: 44px; }
+      & > .vd-story-content > .vd-story-footer { grid-column: 1 / -1; }
+    }
+
+    /* Wordless panels complete the second tier when there are two or three stories. */
+    & .vd-page-content:not(:has(.vd-story:nth-child(4))) {
+      & .vd-story:nth-child(3) { grid-column: 1 / 17; }
+      & .vd-comic-strip span:nth-child(1) { display: block; grid-area: 2 / 17 / 3 / -1; }
+    }
+    & .vd-page-content:not(:has(.vd-story:nth-child(3))) .vd-comic-strip span:is(:nth-child(1), :nth-child(2)) {
+      display: block;
+      grid-area: 2 / 1 / 3 / 10;
+      min-height: 168px;
+      background:
+        url("./textures/sunday-funnies/roofs.svg") left 27% bottom / auto 88% no-repeat,
+        radial-gradient(#1c181424 .9px, transparent 1.25px) 0 0 / 5px 5px,
+        var(--comic-sky);
+      &:nth-child(1) { --comic-sky: #f2d47f; }
+      &:nth-child(2) { --comic-sky: #eec3a5; grid-column: 10 / -1; background-image: url("./textures/sunday-funnies/steamer.svg"), radial-gradient(#1c181424 .9px, transparent 1.25px); background-position: left 46% bottom, 0 0; }
+    }
+
+    & .vd-storylist[data-layout="breaking"] > .vd-story:nth-child(1) {
+      &::before { inset: -26px 7% auto auto; width: calc(var(--splash-sun) * 1.15); background-image: url("./textures/sunday-funnies/burst.svg"); }
     }
   }
 }
 
-@container newspaper (width >= 1000px) {
+/* The smallest game window: tighter balloons. */
+@container newspaper (760px < width < 1080px) {
   .vd-newspaper[data-publication-design="sunday-funnies"] {
-    & .vd-page-content {
-      display: grid;
-      align-content: start;
-      grid-template-columns: clamp(86px, 9cqi, 104px) minmax(0, 1fr);
-      column-gap: var(--comic-gap);
-    }
-    & .vd-storylist { grid-column: 2; }
-    & :is(.vd-motto, .vd-end-rule) { grid-column: 1 / -1; }
-    & .vd-comic-strip {
-      grid-column: 1;
-      grid-row: 1;
-      display: flex;
-      flex-direction: column;
-      gap: var(--comic-gap);
-    }
-    & .vd-comic-strip span {
-      flex: 1;
-      min-height: 96px;
-      border: 2px solid var(--vd-ink);
-      border-radius: var(--comic-frame);
-      background: var(--comic-scene) center bottom / 100% auto no-repeat,
-        var(--comic-dot) 0 0 / 4px 4px, var(--comic-sky);
-    }
-    & .vd-comic-strip span:nth-child(1) {
-      --comic-scene: url("./textures/sunday-funnies/sunrise-1.svg");
-      --comic-sky: var(--comic-night);
-    }
-    & .vd-comic-strip span:nth-child(2) {
-      --comic-scene: url("./textures/sunday-funnies/sunrise-2.svg");
-      --comic-sky: #a9c7d5;
-    }
-    & .vd-comic-strip span:nth-child(3) {
-      --comic-scene: url("./textures/sunday-funnies/sunrise-3.svg");
-      --comic-sky: #f2d47f;
+    & .vd-storylist[data-layout] .vd-story { --comic-copy-inset: 14px; --comic-scene-room: 56px; }
+    & .vd-storylist[data-layout] .vd-story:nth-child(1) { --comic-scene-room: 74px; --comic-scene-height: clamp(180px, 44%, 330px); }
+    & .vd-storylist[data-layout] .vd-story > .vd-story-content .vd-prose {
+      margin: 11px 9px var(--comic-scene-room);
+      padding: 9px 15px 10px;
     }
   }
 }

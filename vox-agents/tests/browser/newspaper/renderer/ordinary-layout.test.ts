@@ -44,8 +44,8 @@ function createStory(id: string, sentences: number): IssueItem {
   };
 }
 
-/** Built-in design ids that carry each renderer family. */
-const designIds: Record<RendererFamily, string> = { inscription: 'forum-bronze', broadsheet: 'steam-press-broadsheet', feed: 'endless-scroll', folio: 'winged-sun-papyrus' };
+/** Design ids that carry each renderer family. The one stock broadsheet sets its own columns, so a custom id shows the family's layout. */
+const designIds: Record<RendererFamily, string> = { inscription: 'forum-bronze', broadsheet: 'civic-chronicle', feed: 'endless-scroll', folio: 'winged-sun-papyrus' };
 
 /** Historical formats that use paired rows in ordinary editions. */
 const pairedDesigns = ['hawkers-handbill', 'quayside-ledger', 'telegram-form', 'cuneiform-tablet', 'bound-palm-leaves', 'courier-slips'] as const;
@@ -173,7 +173,7 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
               if (index > 0) expect(story.top, label).toBeGreaterThan(layout.stories[index - 1].contentBottom);
             }
           } else {
-            // The wide Steam-Press front puts the lead beside the first brief.
+            // The wide broadsheet front puts the lead beside the first brief.
             let previousBottom = 0;
             for (let i = 0; i < layout.stories.length; i += 2) {
               const left = layout.stories[i];
