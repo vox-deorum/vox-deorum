@@ -15,7 +15,7 @@ const { confirmRequire, route } = vi.hoisted(() => ({
   route: { query: {} as Record<string, string> },
 }));
 
-vi.mock('vue-router', () => ({ useRoute: () => route }));
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: vi.fn() }) }));
 
 vi.mock('primevue/useconfirm', () => ({
   useConfirm: () => ({ require: confirmRequire }),
@@ -114,7 +114,12 @@ describe('ConfigView', () => {
     const firstRun = await mountView();
     expect(firstRun.findComponent(SetupWizard).props()).toMatchObject({ visible: true, playStyle: 'diplomats', start: undefined });
     route.query = { setup: 'llm', start: 'Friday', way: 'open' };
-    expect((await mountView()).findComponent(SetupWizard).props('start')).toEqual({ name: 'Friday', way: 'open' });
+    const resumed = await mountView();
+    expect(resumed.findComponent(SetupWizard).props('start')).toEqual({ name: 'Friday', way: 'open' });
+    await emitFrom(resumed, SetupWizard, 'update:visible', false);
+    await click(resumed, 'Setup wizard');
+    expect(resumed.findComponent(SetupWizard).props('start')).toBeUndefined();
+    expect(resumed.findComponent(SetupWizard).props('playStyle')).toBeUndefined();
   });
 
   it('hands unsaved edits to the wizard and saves what the wizard wrote', async () => {

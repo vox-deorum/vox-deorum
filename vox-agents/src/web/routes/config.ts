@@ -159,9 +159,9 @@ router.get('/', async (_req: Request, res: Response<ConfigResponse | ErrorRespon
 router.get('/check', async (_req: Request, res: Response<ConfigCheckResponse | ErrorResponse>) => {
   try {
     const config = loadVoxConfig('config.json');
-    const configured = Object.values(providerCredentials).some(({ required }) =>
-      required.some((key) => Boolean(process.env[key]?.trim()))
-    ) || config.llms.default !== defaultConfig.llms.default;
+    // A key for another service cannot connect the shipped local Main AI.
+    const configured = config.llms.default !== defaultConfig.llms.default
+      || Boolean(process.env.OPENAI_COMPATIBLE_URL?.trim());
     res.json({ configured });
   } catch (error) {
     logger.error('Error checking setup status', error);
@@ -236,8 +236,9 @@ router.post('/codex/login', (_req: Request, res: Response<CodexLoginResponse | E
   res.status(202).json({ state: codexProxyManager.state });
 });
 
-/** Returns Codex lifecycle state plus a non-secret login prompt or startup error. */
+/** Returns Codex lifecycle state plus a temporary login prompt or startup error. */
 router.get('/codex/status', (_req: Request, res: Response<CodexStatusResponse | ErrorResponse>) => {
+  res.set('Cache-Control', 'no-store');
   res.json({
     state: codexProxyManager.state,
     login: codexProxyManager.loginPrompt ?? null,
@@ -250,6 +251,7 @@ router.get('/codex/status', (_req: Request, res: Response<CodexStatusResponse | 
  * Update configuration in config.json and .env
  */
 router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, res: Response<{ success: boolean } | ErrorResponse>) => {
+  let keysWritten = false;
   try {
     const { config, apiKeys } = req.body;
     const configDiff = config === undefined
@@ -280,8 +282,9 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
       try {
         const existingContent = await fs.readFile(envPath, 'utf-8');
         existingKeys = dotenv.parse(existingContent);
-      } catch {
-        // .env doesn't exist yet, start fresh.
+      } catch (error) {
+        // Starting fresh on a read failure could overwrite keys we couldn't load.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
 
       let envContent: string;
@@ -292,6 +295,7 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
         return;
       }
       await fs.writeFile(envPath, envContent);
+      keysWritten = true;
       logger.info('Updated .env file');
 
       dotenv.config({ path: envPath, override: true });
@@ -313,7 +317,9 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
     res.json({ success: true });
   } catch (error) {
     logger.error('Error updating configuration', error);
-    sendError(res, 500, 'Failed to update configuration');
+    sendError(res, 500, keysWritten
+      ? 'The connection details were saved, but the configuration update failed. Check Settings and try again.'
+      : 'Failed to update configuration');
   }
 });
 

@@ -19,13 +19,21 @@ If you already use one of these services, start there. You can mix providers and
 
 ## Connecting a provider
 
-Follow the **Setup wizard** to sign in or enter your API key, then choose a model. Vox Deorum stores the key on your computer and sends it to the provider you selected. ChatGPT and Claude Code use your account sign-in. If setup can't connect, see [Troubleshooting](troubleshooting.md#setup-rejects-my-key-or-cannot-load-models).
+Choose how to connect, select your service and click **Continue**.
+
+- **ChatGPT:** Enter the one-time code on the Codex sign-in page. Vox Deorum shows the code while you sign in and doesn’t save it.
+- **Claude:** Sign in to Claude Code on this PC, then click **Find models**. Claude Code handles your password.
+- **API key:** Paste your key and click **Find models**. Vox Deorum sends the key to your provider to find and use models. It stores the key on this PC when you save your choice.
+
+If setup can't connect, see [Troubleshooting](troubleshooting.md#setup-rejects-my-key-or-cannot-load-models).
 
 ## Choosing a model
 
 Start with one model as your **Main AI**. Larger models generally make better decisions but cost more and take longer. A smaller model is a good place to start if you want a faster or cheaper game.
 
-Leave the optional **Judge AI** off for your first game. If you try it later, this experimental setting lets a judge choose when to use the **Quick AI** for routine jobs or the **Deep AI** for bigger decisions. You can also assign different models to individual jobs.
+If you came from **Play**, saving your model starts your new game or opens Civ V, depending on what you chose. To go back instead, choose **Change play style** on the first screen. If you opened the wizard from **Settings**, saving returns you there.
+
+**Customize models** lets you assign an experimental **Judge AI**, a **Quick AI** for routine jobs and a **Deep AI** for bigger decisions. Existing assignments stay in place unless you change them. [Automatic routing](../developers/vox-agents/models/tiers-and-triage.md#turning-triage-on) is a separate setting.
 
 ## Controlling cost
 
@@ -58,4 +66,4 @@ If a slow model repeatedly times out, try a faster model or increase the [respon
 
 ## Running local models
 
-Run a model with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), or another server compatible with OpenAI's API. Enter the server's address in the **Setup wizard**. Running a model on your computer can keep its requests local and avoid API charges. Larger models need more capable hardware.
+Run a model with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), or another server compatible with OpenAI's API. Choose **Run a model on this PC** in the **Setup wizard**, select your server, check the address and click **Find models**. Changing the address affects all models using that server. Reenter the key if the new address requires one. Running a model on your computer can keep its requests local and avoid API charges. Larger models need more capable hardware.

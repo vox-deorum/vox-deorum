@@ -105,13 +105,13 @@ The rules scope automatic prompt middleware for open-weight models to `openai-co
 
 ## The Setup wizard
 
-The portal's Setup wizard writes model settings for players:
+The Setup wizard prefers the player’s current model when the provider lists it, then a recommended model if available. Players can save from the list or use **Customize models** to edit the optional assignments.
 
 | Choice | Saved as |
 | --- | --- |
 | Main AI | The `default` alias, with any recommended settings from the rules. |
-| Judge AI (optional, off by default) | The shared `evaluator` alias. It is not recommended yet because triage is still being studied. |
-| Quick AI and Deep AI (offered only with a judge) | The `small` and `large` aliases. Without a judge, or when a tier stays on the Main AI, these aliases are removed. |
+| Judge AI (optional, off by default) | The shared `evaluator` entry. **Use Main AI** assigns the selected Main AI. |
+| Quick AI and Deep AI (offered only with a judge) | The `small` and `large` aliases. Choosing **Use Main AI** removes that tier’s alias. Turning off an existing Judge removes all three assignments. Leaving the Judge off preserves manually assigned tiers. |
 
 The wizard reads live model lists for API-backed and local providers. AWS Bedrock is set up by hand on the Settings page.
 

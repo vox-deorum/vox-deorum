@@ -46,7 +46,7 @@ With LLM leaders, also choose how many there are. If you ask for more than the g
 
 Your answers are saved as a [setup](playing.md#saved-setups) you can play again. Civilization V takes a few minutes to open, and the portal tells you what comes next.
 
-If your choice needs a model and none is connected, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game. The question returns each time you start Vox Deorum, with your last choice selected.
+If your choice needs a model and none is connected, the Setup wizard opens so you can connect an AI service and choose your Main AI. You can save directly from the model list. **Customize models** is optional. The question returns each time you start Vox Deorum, with your last choice selected.
 
 Right after installing, Vox Deorum needs a moment to read your game's maps and civilizations. The setup editor fills in its lists when that is done. If it asks you to open Civ V instead, choose **Open Civ V** on a setup once, wait for the game's menu, and return to the editor.
 

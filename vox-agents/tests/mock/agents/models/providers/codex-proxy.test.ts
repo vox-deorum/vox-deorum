@@ -500,12 +500,15 @@ describe('CodexProxyManager startup', () => {
     child.stderr.emit('data', 'Open https://login.example/?device_code=DEVI');
     child.stderr.emit('data', 'CESECRET with Bearer abc.def.ghi\n');
     child.stderr.emit('data', 'Open https://auth.openai.com/codex/device and enter code ABCD-1234.\n');
+    child.stderr.emit('data', 'WXYZ-4321\n');
     const output = logger.info.mock.calls.flat().join(' ');
 
+    expect(output).not.toContain('WXYZ-4321');
     expect(output).toContain('Open https://login.example/');
     expect(output).toContain('device_code=[redacted]');
     expect(output).toContain('Bearer [redacted]');
-    expect(output).toContain('enter code ABCD-1234');
+    expect(output).toContain('enter code [redacted]');
+    expect(output).not.toContain('ABCD-1234');
     expect(output).not.toContain('DEVICESECRET');
     expect(output).not.toContain('abc.def.ghi');
   });
@@ -618,8 +621,7 @@ describe('CodexProxyManager startup', () => {
     expect(openLoginUrl).toHaveBeenCalledWith('https://auth.openai.com/codex/device', process.platform);
     const announcements = logger.info.mock.calls.filter((call) => typeof call[0] === 'string' && call[0].includes('Codex sign-in required'));
     expect(announcements).toHaveLength(1);
-    expect(announcements[0][0]).toContain('https://auth.openai.com/codex/device');
-    expect(announcements[0][0]).toContain('ABCD-1234');
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain('ABCD-1234');
     const forwarded = logger.info.mock.calls.filter((call) => call[0] === 'Codex proxy:');
     expect(JSON.stringify(forwarded)).toContain('[redacted]');
     expect(JSON.stringify(forwarded)).not.toContain('ABCD-1234');

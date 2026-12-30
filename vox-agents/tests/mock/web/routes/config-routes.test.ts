@@ -166,11 +166,13 @@ describe('config routes', () => {
       expect(res.body).toEqual({ configured: false });
     });
 
-    it('reports configured for a required credential or changed default', async () => {
+    it('requires a local server for the shipped default, or a changed default', async () => {
       vi.stubEnv('OPENAI_API_KEY', 'configured-key');
+      await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: false } });
+      vi.stubEnv('OPENAI_COMPATIBLE_URL', 'http://localhost:1234/v1');
       await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: true } });
 
-      vi.stubEnv('OPENAI_API_KEY', '');
+      vi.stubEnv('OPENAI_COMPATIBLE_URL', '');
       (loadVoxConfig as Mock).mockReturnValue({ llms: { default: 'openai-compatible/MiniMax-M3' } });
       await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: true } });
     });
@@ -372,7 +374,7 @@ describe('config routes', () => {
       expect(routeMocks.ensureCodexProxy).toHaveBeenCalledOnce();
     });
 
-    it('reports the non-secret login prompt and latest startup error', async () => {
+    it('reports the temporary login prompt and latest startup error', async () => {
       routeMocks.proxy.state = 'starting';
       routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'ABCD-1234' };
       routeMocks.ensureCodexProxy.mockRejectedValue(new Error('Login unavailable'));
@@ -380,6 +382,7 @@ describe('config routes', () => {
       await new Promise((resolve) => setImmediate(resolve));
 
       const res = await request(app).get('/api/config/codex/status');
+      expect(res.headers['cache-control']).toBe('no-store');
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
         state: 'starting',
@@ -519,6 +522,21 @@ describe('config routes', () => {
       expect(res.body.error).toContain('no-such-prompt-folder');
       expect(writeFile).not.toHaveBeenCalled();
       expect(refreshConfig).not.toHaveBeenCalled();
+    });
+
+    it('preserves existing keys when the environment file cannot be read', async () => {
+      vi.spyOn(fs, 'readFile').mockRejectedValue(Object.assign(new Error('denied'), { code: 'EACCES' }));
+      const write = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined);
+      await request(app).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'new-key' } }).expect(500);
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it('reports a partial save when the environment was written before config.json failed', async () => {
+      vi.spyOn(fs, 'writeFile').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
+      const res = await request(app).post('/api/config')
+        .send({ apiKeys: { OPENAI_API_KEY: 'new-key' }, config: { llms: {} } }).expect(500);
+      expect(res.body.error).toContain('connection details were saved');
+      expect(res.text).not.toContain('new-key');
     });
 
     it('does not write config.json or refresh when the .env write fails', async () => {

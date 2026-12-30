@@ -9,6 +9,8 @@ defineProps<{
   values: Record<string, string>;
   /** Prefix for each input id, which its label's `for` points to, such as `setup` for `setup-<key>`. */
   idPrefix: string;
+  /** The wizard already explains key usage beside the form. */
+  usageExplained?: boolean;
 }>();
 
 const emit = defineEmits<{ update: [key: string, value: string] }>();
@@ -27,6 +29,7 @@ const emit = defineEmits<{ update: [key: string, value: string] }>();
           :aria-label="`Help finding ${field.label}`"
         ><i class="pi pi-question-circle" /></a>
         <button
+          v-if="!usageExplained && field.type === 'password'"
           type="button"
           class="setup-wizard-info"
           aria-label="About keys and costs"
@@ -35,7 +38,7 @@ const emit = defineEmits<{ update: [key: string, value: string] }>();
       </div>
       <Password
         v-if="field.type === 'password'"
-        :id="`${idPrefix}-${field.key}`"
+        :inputId="`${idPrefix}-${field.key}`"
         :modelValue="values[field.key]"
         toggleMask
         :feedback="false"

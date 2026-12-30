@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
 import ProgressSpinner from 'primevue/progressspinner';
 import { useConfirm } from 'primevue/useconfirm';
 import { api } from '../api/client';
 import { loadAgentCatalogue } from '../stores/agents';
-import { isPlayStyle, type PlayWay } from '@/utils/play-style';
+import { isPlayStyle, type PlayStyle, type PlayWay } from '@/utils/play-style';
 import { errorMessage } from '../utils/errors';
 import { logger } from '@/utils/logger';
 import type { AgentMapping, LLMConfig, VoxAgentsConfig, AgentInfo, DiscoveredModel, ModelSize } from '../utils/types';
@@ -36,16 +36,9 @@ const apiKeys = ref<Record<string, string>>({});
 const config = ref<VoxAgentsConfig | null>(null);
 const setupWizardVisible = ref(false);
 const route = useRoute();
-/** The kind of leaders the player wants, when Play sent them here to connect a model. */
-const playStyle = computed(() => {
-  const setup = route.query.setup;
-  return isPlayStyle(setup) ? setup : undefined;
-});
-/** The setup the player was starting when a model was missing, and how. */
-const requestedStart = computed(() => {
-  const { start, way } = route.query;
-  return typeof start === 'string' ? { name: start, way: (way === 'open' ? 'open' : 'new') as PlayWay } : undefined;
-});
+const router = useRouter();
+// Keep the launch request for this opening only. Reopening from Settings must never start a game.
+const launch = ref<{ playStyle?: PlayStyle; leaders?: number; start?: { name: string; way: PlayWay } }>({});
 
 // LLM Configuration State
 const agentMappings = ref<AgentMapping[]>([]);
@@ -204,7 +197,17 @@ onMounted(async () => {
 watch(
   () => route.query.setup,
   setup => {
-    if (isPlayStyle(setup)) setupWizardVisible.value = true;
+    if (!isPlayStyle(setup)) return;
+    const { start, way, leaders, ...query } = route.query;
+    delete query.setup;
+    const count = Number(leaders);
+    launch.value = {
+      playStyle: setup,
+      leaders: Number.isInteger(count) && count > 0 && count <= 22 ? count : undefined,
+      start: typeof start === 'string' ? { name: start, way: way === 'open' ? 'open' : 'new' } : undefined,
+    };
+    setupWizardVisible.value = true;
+    void router.replace({ query });
   },
   { immediate: true }
 );
@@ -387,7 +390,7 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
           label="Setup wizard"
           icon="pi pi-sparkles"
           severity="secondary"
-          @click="setupWizardVisible = true"
+          @click="launch = {}; setupWizardVisible = true"
           :disabled="loading || saving"
         />
         <Button
@@ -463,11 +466,11 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
     />
 
     <SetupWizard
+      v-if="wizardConfig"
       v-model:visible="setupWizardVisible"
       :apiKeys="apiKeys"
       :config="wizardConfig"
-      :playStyle="playStyle"
-      :start="requestedStart"
+      v-bind="launch"
       @update:apiKeys="apiKeys = $event"
       @update:config="updateWizardConfig"
     />

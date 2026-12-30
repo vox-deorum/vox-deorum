@@ -34,7 +34,7 @@ import {
   isPlayStyle, lastLlmLeaders, lastPlayStyle, lastTacticalDifficulty, launchSetup,
   rememberLlmLeaders, rememberPlayStyle, rememberTacticalDifficulty, type PlayStyle, type PlayWay
 } from '../utils/play-style';
-import { plainConfig, usesLlm } from '../utils/session-summary';
+import { countLlmLeaders, plainConfig, usesLlm } from '../utils/session-summary';
 import type {
   OpenGameAnswer, OpenGameReason, SessionConfigEntry, SessionStatus, SessionStatusResponse, StartSessionRefusal, StartSessionResponse, StrategistSessionConfig
 } from '../utils/types';
@@ -104,12 +104,18 @@ async function loadSetups(): Promise<void> {
 
 /**
  * Open the page to connect an AI when none is connected. Reports whether the player can go on.
- * `start` is the setup to play afterwards, and how.
+ * Carry the setup, play style and launch action through the wizard.
  */
-async function requireAi(start: { name: string; way: PlayWay }): Promise<boolean> {
+async function requireAi(setup: StrategistSessionConfig, way: PlayWay): Promise<boolean> {
   // An unanswered check must not stop the player. Starting the game reports a missing model.
   const connected = await api.checkSetupStatus().then(status => status.configured, () => true);
-  if (!connected) await router.push({ path: '/config', query: { setup: 'llm', start: start.name, way: start.way } });
+  if (!connected) {
+    const leaders = countLlmLeaders(setup);
+    await router.push({ path: '/config', query: {
+      ...(leaders ? { setup: 'llm', leaders: String(leaders) } : { setup: 'diplomats' }),
+      start: setup.name, way
+    } });
+  }
   return connected;
 }
 
@@ -172,7 +178,7 @@ async function startGame(setup: StrategistSessionConfig, way: PlayWay): Promise<
 
 /** Play a setup, connecting an AI first when it has LLM leaders or diplomats. Reports whether the player is done here. */
 async function playSetup(setup: StrategistSessionConfig, way: PlayWay): Promise<boolean> {
-  if (usesLlm(setup) && !await requireAi({ name: setup.name, way })) return true;
+  if (usesLlm(setup) && !await requireAi(setup, way)) return true;
   return startGame(setup, way);
 }
 
@@ -276,7 +282,7 @@ async function applySetup(): Promise<void> {
   if (!session || !setup || applying.value) return;
   applying.value = session;
   try {
-    if (usesLlm(setup) && !await requireAi({ name: setup.name, way: 'open' })) return;
+    if (usesLlm(setup) && !await requireAi(setup, 'open')) return;
     // The player may have loaded another game since the page last looked.
     await api.stopSession(session.gameID);
     if (!await waitForStatus(isIdle, 60)) throw new Error('The game is still stopping. Try again in a moment.');
@@ -377,7 +383,10 @@ function confirmStopSession() {
 async function resumeStart(name: string, way: PlayWay): Promise<void> {
   const [status] = await Promise.all([fetchFreshSessionStatus().catch(() => null), setupsLoaded]);
   const setup = setups.value.find(entry => entry.name === name);
-  if (!setup) return;
+  if (!setup) {
+    toast.add({ severity: 'warn', summary: 'Could not resume setup', detail: `Choose a setup on Play to continue. “${name}” is unavailable.`, life: 5000 });
+    return;
+  }
   if (!status?.session) await playSetup(setup, way);
   else if (setup.id !== undefined && setup.id === (status.session.nextSetup ?? usedSetup.value?.id)) await applySetup();
 }

@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import { isAbsolute, join, win32 } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { SpawnOptions } from 'node:child_process';
+import winston from 'winston';
 import { createLogger } from '../../../utils/logger.js';
 import { isRecord } from '../../../utils/guards.js';
 import { errorMessage } from '../../../utils/errors.js';
@@ -52,7 +53,13 @@ export const codexProxyPortScanLimit = 10;
 /** The explicit lifecycle states exposed for focused tests and diagnostics. */
 export type CodexProxyState = 'stopped' | 'starting' | 'ready';
 
-/** The non-secret device-login details the portal may show to the operator. */
+// An interactive terminal can finish sign-in without the portal. Never forward codes to files or Debug.
+const loginTerminal = process.stdout.isTTY ? winston.createLogger({
+  format: winston.format.simple(),
+  transports: [new winston.transports.Console()],
+}) : undefined;
+
+/** One-time device-login details shown only while sign-in is pending. */
 export interface CodexLoginPrompt {
   verificationUrl: string;
   userCode: string;
@@ -215,7 +222,6 @@ export class CodexProxyManager {
   private childFailure: CodexProxyError | undefined;
   private lifecycleRegistered = false;
   private readonly stderrBuffers = new Map<CodexProxyChild, string>();
-  private readonly openedDeviceLogins = new Map<CodexProxyChild, string>();
   private readonly ownedChildren = new Set<CodexProxyChild>();
   private loginPromptValue: CodexLoginPrompt | undefined;
   /** Set once the browser was opened for a login, so restarted proxies do not open more tabs. */
@@ -253,7 +259,7 @@ export class CodexProxyManager {
     return this.activePortValue ?? this.getConfig().port;
   }
 
-  /** Returns the current non-secret device-login prompt, if authentication is waiting. */
+  /** Returns the current device-login prompt, if authentication is waiting. */
   get loginPrompt(): CodexLoginPrompt | undefined {
     if (!this.loginPromptValue) return undefined;
     const { verificationUrl, userCode } = this.loginPromptValue;
@@ -453,7 +459,9 @@ export class CodexProxyManager {
     let record: unknown;
     try { record = JSON.parse(line); }
     catch {
-      const text = redactProxyText(stripVTControlCharacters(line)).trim();
+      const pending = this.loginPromptValue?.userCode;
+      const plain = stripVTControlCharacters(line);
+      const text = redactProxyText(pending ? plain.replaceAll(pending, '[redacted]') : plain).trim();
       if (text) this.dependencies.logger.info(`Codex proxy: ${text}`);
       return;
     }
@@ -462,7 +470,7 @@ export class CodexProxyManager {
     logProxyRecord(this.dependencies.logger, record);
   }
 
-  /** Opens the browser once per unfinished login, logging each device-login prompt while keeping proxy output on the redacted log path. */
+  /** Opens the browser once per unfinished login, keeping the pending code out of persistent logs. */
   private openDeviceLogin(child: CodexProxyChild, record: unknown): void {
     if (this.stopped || child !== this.child || !isChildAlive(child)) return;
     if (!isRecord(record) || record.event !== 'device_code_login_started') return;
@@ -473,16 +481,14 @@ export class CodexProxyManager {
     try { parsedUrl = new URL(verificationUrl); }
     catch { return; }
     if (parsedUrl.protocol !== 'https:') return;
-    const prompt = `${parsedUrl.href}\n${userCode}`;
-    if (this.openedDeviceLogins.get(child) === prompt) return;
-    this.openedDeviceLogins.set(child, prompt);
+    if (this.loginPromptValue?.userCode === userCode && this.loginPromptValue.verificationUrl === parsedUrl.href) return;
     this.loginPromptValue = { verificationUrl: parsedUrl.href, userCode };
-    // Deliberately unredacted: the operator needs the one-time code to finish sign-in from any device.
-    this.dependencies.logger.info(`Codex sign-in required: open ${parsedUrl.href} and enter code ${userCode}.`);
+    this.dependencies.logger.info('Codex sign-in required. See the Setup wizard or interactive terminal for the code.');
+    loginTerminal?.info(`Codex sign-in required: open ${parsedUrl.href} and enter code ${userCode}.`);
     if (this.loginBrowserOpened) return;
     this.loginBrowserOpened = true;
     void this.dependencies.openLoginUrl(parsedUrl.href, this.dependencies.platform).catch((error) => {
-      this.dependencies.logger.warn(`Could not open Codex login in the default browser: ${errorMessage(error)}. Open the verification URL from the Codex proxy logs to finish login.`);
+      this.dependencies.logger.warn(`Could not open Codex login in the default browser: ${errorMessage(error)}. Open the sign-in page from the Setup wizard or interactive terminal.`);
     });
   }
 
@@ -491,7 +497,6 @@ export class CodexProxyManager {
     const residual = this.stderrBuffers.get(child);
     this.stderrBuffers.delete(child);
     if (residual) this.logProxyStderrLine(child, residual);
-    this.openedDeviceLogins.delete(child);
   }
 
   /** Clears only the state owned by the matching child generation. */
@@ -714,6 +719,8 @@ function redactProxyRecord(value: unknown): unknown {
 /** Removes credentials from plain stderr while preserving device-login links and instructions. */
 function redactProxyText(value: string): string {
   return value
+    .replace(/(enter\s+(?:the\s+)?(?:one-time\s+)?code[:\s]+)[\w-]+/gi, '$1[redacted]')
+    .replace(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, '[redacted]')
     .replace(/(bearer\s+)[A-Za-z0-9._~-]+/gi, '$1[redacted]')
     .replace(/([?&](?:(?:access|refresh|id|device|user)_?)?(?:token|code)=)[^&#\s]+/gi, '$1[redacted]')
     .replace(/((?:(?:access|refresh|id|device|user)[ _-]?(?:token|code)|token|secret|password|authorization|api[ _-]?key)\s*[:=]\s*)[^\s,]+/gi, '$1[redacted]');

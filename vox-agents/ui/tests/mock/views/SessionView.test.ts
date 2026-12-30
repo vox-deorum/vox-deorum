@@ -205,9 +205,9 @@ describe('SessionView', () => {
     api.checkSetupStatus.mockResolvedValue({ configured: false });
     const { list, launch } = await open({ setup: 'launch' });
     await send(list, 'play', entry(), 'open');
-    expect(routerPush).toHaveBeenLastCalledWith({ path: '/config', query: { setup: 'llm', start: 'starter', way: 'open' } });
+    expect(routerPush).toHaveBeenLastCalledWith({ path: '/config', query: { setup: 'llm', leaders: '1', start: 'starter', way: 'open' } });
     await send(launch, 'choose', 'diplomats', 'new');
-    expect(routerPush).toHaveBeenLastCalledWith({ path: '/config', query: { setup: 'llm', start: api.saveChoices.mock.calls[0]![0].name, way: 'new' } });
+    expect(routerPush).toHaveBeenLastCalledWith({ path: '/config', query: { setup: 'diplomats', start: api.saveChoices.mock.calls[0]![0].name, way: 'new' } });
     expect(launch.props('visible')).toBe(false);
     expect(api.startSession).not.toHaveBeenCalled();
     await send(list, 'play', { ...entry('built-in'), llmPlayers: {} }, 'new');
@@ -319,7 +319,7 @@ describe('SessionView', () => {
       api.checkSetupStatus.mockResolvedValue({ configured: false });
       const page = await open();
       await send(page.panel(), 'apply');
-      expect(routerPush).toHaveBeenCalledWith({ path: '/config', query: { setup: 'llm', start: 'starter', way: 'open' } });
+      expect(routerPush).toHaveBeenCalledWith({ path: '/config', query: { setup: 'llm', leaders: '1', start: 'starter', way: 'open' } });
       expect(api.stopSession).not.toHaveBeenCalled();
       expect(page.panel().props('applying')).toBe(false);
     });

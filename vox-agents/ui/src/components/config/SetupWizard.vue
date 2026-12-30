@@ -1,29 +1,20 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import ProgressSpinner from 'primevue/progressspinner';
+import Select from 'primevue/select';
 import { api } from '@/api/client';
 import CredentialFields from '@/components/config/CredentialFields.vue';
 import ModelPickerList from '@/components/config/ModelPickerList.vue';
-import TierChoiceCard, { type TierOption } from '@/components/config/TierChoiceCard.vue';
+import { describeLeaders } from '@/utils/session-summary';
 import { useModelDiscovery } from '@/composables/useModelDiscovery';
-import type { DiscoveredModel, LLMConfig, VoxAgentsConfig } from '@/utils/types';
+import { isKnownNonChatModel, type DiscoveredModel, type LLMConfig, type VoxAgentsConfig } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import type { PlayStyle, PlayWay } from '@/utils/play-style';
 
-type SetupStep = 'path' | 'credentials' | 'models' | 'helpers' | 'judge' | 'confirm';
-type SetupDoor = 'subscription' | 'api' | 'local';
-
-/** A tier card answer: a preset value, or 'custom' with a model picked from the full list. */
-interface TierChoice {
-  choice: string;
-  customId: string;
-}
-
-/** Judge value that leaves an already configured evaluator in place. */
-const keepJudge = 'keep';
+type SetupStep = 'path' | 'credentials' | 'models' | 'custom';
 
 interface Props {
   visible: boolean;
@@ -31,6 +22,7 @@ interface Props {
   config: VoxAgentsConfig | null;
   /** The kind of leaders the player wants, passed on to the Play page after saving. */
   playStyle?: PlayStyle;
+  leaders?: number;
   /** The setup the player was starting, by name, and how. Play goes on with it. */
   start?: { name: string; way: PlayWay };
 }
@@ -41,7 +33,7 @@ interface Emits {
   (event: 'update:apiKeys', value: Record<string, string>): void;
 }
 
-const props = withDefaults(defineProps<Props>(), { playStyle: 'llm', start: undefined });
+const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const router = useRouter();
 const {
@@ -51,7 +43,6 @@ const {
   selectedModelId,
   discoveryPending,
   discoveryErrorKind,
-  selectedProviderLabel,
   credentialFields,
   selectedModel,
   recommendedDefaultModel,
@@ -68,326 +59,273 @@ const {
 } = useModelDiscovery({ isActive: () => props.visible });
 
 const currentStep = ref<SetupStep>('path');
-const selectedDoor = ref<SetupDoor | null>(null);
 const saving = ref(false);
 const saveError = ref('');
-const codexState = ref<'stopped' | 'starting' | 'ready'>('stopped');
+const heading = ref<HTMLElement | null>(null);
 const codexLogin = ref<{ verificationUrl: string; userCode: string } | null>(null);
 const codexError = ref('');
 const codeCopied = ref(false);
-let codexPollTimer: ReturnType<typeof setInterval> | null = null;
-let wizardGeneration = 0;
-let codexStartPending = false;
-let codexDiscoveryPending = false;
+let codexPollTimer: ReturnType<typeof setTimeout> | undefined;
+let generation = 0;
 
-const doorOptions: Array<{ value: SetupDoor; title: string }> = [
-  { value: 'subscription', title: 'I have a subscription' },
-  { value: 'api', title: 'I have an API account' },
-  { value: 'local', title: 'I have a local deployment' }
+const paths = [
+  {
+    value: 'subscription', title: 'Use a subscription', icon: 'pi-cloud', question: 'Which subscription?',
+    detail: 'Use your plan with ChatGPT, Claude, Synthetic.new or Chutes.ai.',
+    services: [
+      { label: 'ChatGPT', value: 'codex' }, { label: 'Claude', value: 'claude-code' },
+      { label: 'Synthetic.new', value: 'synthetic' }, { label: 'Chutes.ai', value: 'chutes' },
+    ],
+  },
+  {
+    value: 'api', title: 'Use an API key', icon: 'pi-key', question: 'Who issued your key?',
+    detail: 'Pay as you go with OpenRouter, Anthropic, OpenAI or Google AI.',
+    services: [
+      { label: 'OpenRouter', value: 'openrouter' }, { label: 'Anthropic', value: 'anthropic' },
+      { label: 'OpenAI', value: 'openai' }, { label: 'Google AI', value: 'google' },
+    ],
+  },
+  {
+    value: 'local', title: 'Run a model on this PC', icon: 'pi-desktop', question: 'Which server?',
+    detail: 'Use Ollama, LM Studio or another local server.',
+    services: [
+      { label: 'Ollama', value: 'ollama' }, { label: 'LM Studio', value: 'lm-studio' },
+      { label: 'Other server', value: 'other' },
+    ],
+  },
 ];
-
-const serviceOptions: Record<Exclude<SetupDoor, 'local'>, Array<{ label: string; value: string }>> = {
-  subscription: [
-    { label: 'ChatGPT', value: 'codex' },
-    { label: 'Claude', value: 'claude-code' },
-    { label: 'Synthetic.new', value: 'synthetic' },
-    { label: 'Chutes.ai', value: 'chutes' }
-  ],
-  api: [
-    { label: 'OpenRouter', value: 'openrouter' },
-    { label: 'Anthropic', value: 'anthropic' },
-    { label: 'OpenAI', value: 'openai' },
-    { label: 'Google AI', value: 'google' }
-  ]
+const addresses: Record<string, string> = {
+  ollama: 'http://127.0.0.1:11434/v1',
+  'lm-studio': 'http://127.0.0.1:1234/v1',
 };
+const pathId = ref('');
+const serviceId = ref('');
+const path = computed(() => paths.find(option => option.value === pathId.value));
+const service = computed(() => path.value?.services.find(option => option.value === serviceId.value));
+const local = computed(() => pathId.value === 'local');
+const serviceLabel = computed(() => serviceId.value === 'other' ? 'your server' : service.value?.label);
+const fields = computed(() => local.value ? credentialFields.value.map(field => field.type === 'password'
+  ? { ...field, label: 'API key (optional)' }
+  : { ...field, label: 'Server address', helpLink: undefined, placeholder: 'http://127.0.0.1:8000/v1' }
+) : credentialFields.value);
 
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: value => emit('update:visible', value)
+/** Name a saved alias or inline model without losing the service it belongs to. */
+function modelId(entry?: LLMConfig | string): string {
+  return typeof entry === 'string' ? entry : entry ? `${entry.provider}/${entry.name}` : '';
+}
+
+const currentId = computed(() => {
+  const id = modelId(props.config?.llms.default);
+  return id.startsWith('openai-compatible/') && !props.apiKeys.OPENAI_COMPATIBLE_URL ? '' : id;
 });
-
-const credentialsHeading = computed(() => {
-  if (selectedProvider.value === 'codex') return 'Sign in with ChatGPT';
-  if (selectedProvider.value === 'claude-code') return 'Use Claude Code';
-  if (selectedProvider.value === 'openai-compatible') return 'Connect your local deployment';
-  return `Connect your ${selectedProviderLabel.value} account`;
-});
-
-const visibleServiceOptions = computed(() => {
-  if (!selectedDoor.value || selectedDoor.value === 'local') return [];
-  return serviceOptions[selectedDoor.value];
-});
-
-const canContinueFromPath = computed(() => selectedDoor.value !== null && selectedProvider.value.length > 0);
-
-const quickChoice = ref<TierChoice>({ choice: '', customId: '' });
-const deepChoice = ref<TierChoice>({ choice: '', customId: '' });
-const judgeChoice = ref<TierChoice>({ choice: '', customId: '' });
-
-/** Turn a card answer into a model ID, or '' when the card saves no model. */
-function resolveChoice({ choice, customId }: TierChoice): string {
-  return choice === 'custom' ? customId : choice;
-}
-
-/** A card is complete unless the player opened the full list without picking a model. */
-function choiceComplete({ choice, customId }: TierChoice): boolean {
-  return choice !== 'custom' || customId !== '';
-}
-
-const quickModelId = computed(() => resolveChoice(quickChoice.value));
-const deepModelId = computed(() => resolveChoice(deepChoice.value));
-const judgeModelId = computed(() => resolveChoice(judgeChoice.value));
-
-/** Helpers are only reached through a judge routing work between tiers, so they follow one. */
-const hasJudge = computed(() => judgeChoice.value.choice !== '' && choiceComplete(judgeChoice.value));
-
-/** The evaluator already saved on this PC, if any. */
-const existingJudge = computed(() => props.config?.llms.evaluator);
-
-/** Visible steps in order; the helpers step only appears once a judge is chosen. */
-const steps = computed<SetupStep[]>(() => [
-  'path', 'credentials', 'models', 'judge', ...(hasJudge.value ? ['helpers' as const] : []), 'confirm'
-]);
-
-/** Heading prefix such as "Setup Step 3 of 6". */
-function stepPrefix(step: SetupStep): string {
-  return `Setup Step ${steps.value.indexOf(step) + 1} of ${steps.value.length}`;
-}
-
-/** Show a model by its display name, falling back to its ID. */
-function modelName(id: string): string {
-  return findModel(id)?.name ?? id;
-}
-
-/** Describe the configured evaluator for the keep option and the summary. */
-const existingJudgeLabel = computed(() => {
-  const judge = existingJudge.value;
-  if (judge === undefined) return '';
-  return typeof judge === 'string' ? judge : `${judge.provider}/${judge.name}`;
-});
-
-/** Quick AI presets: the service's routine pick (when known), then the Main AI. */
-const quickOptions = computed<TierOption[]>(() => [
-  ...(recommendedSmallModel.value
-    ? [{ value: recommendedSmallModel.value.id, label: recommendedSmallModel.value.name, detail: recommendedSmallModel.value.id, badge: 'Recommended' }]
-    : []),
-  { value: '', label: 'Same as Main AI', detail: selectedModel.value?.name }
-]);
-
-/** Deep AI presets: the service's high-stakes pick (when known), then the Main AI. */
-const deepOptions = computed<TierOption[]>(() => [
-  ...(recommendedLargeModel.value
-    ? [{ value: recommendedLargeModel.value.id, label: recommendedLargeModel.value.name, detail: recommendedLargeModel.value.id, badge: 'Recommended' }]
-    : []),
-  { value: '', label: 'Same as Main AI', detail: selectedModel.value?.name }
-]);
-
-/** Judge presets: none by default, then keeping a configured judge or using the Main AI. Nothing is recommended. */
-const judgeOptions = computed<TierOption[]>(() => [
-  { value: '', label: 'No judge', detail: 'The Main AI handles everything.' },
-  ...(existingJudge.value !== undefined
-    ? [{ value: keepJudge, label: 'Keep current judge', detail: existingJudgeLabel.value }]
-    : []),
-  ...(selectedModel.value
-    ? [{ value: selectedModel.value.id, label: 'Main AI', detail: selectedModel.value.name }]
-    : [])
-]);
-
-/** Name what the judge card saved, for the summary. */
-const judgeSummary = computed(() => {
-  if (judgeChoice.value.choice === keepJudge) return existingJudgeLabel.value;
-  return judgeModelId.value ? modelName(judgeModelId.value) : 'None';
-});
-
-/** Name what a tier card saved, for the summary. */
-function tierSummary(modelId: string): string {
-  return modelId ? modelName(modelId) : 'Same as Main AI';
-}
-
-/** Summary rows for the confirm step; helper rows only appear alongside a judge. */
-const summaryRows = computed(() => [
-  { icon: 'pi pi-star', label: 'Main AI', value: selectedModel.value?.name ?? '', role: 'most decisions' },
-  { icon: 'pi pi-sitemap', label: 'Judge AI', value: judgeSummary.value, role: 'picks the AI for each moment' },
-  ...(hasJudge.value
-    ? [
-        { icon: 'pi pi-bolt', label: 'Quick AI', value: tierSummary(quickModelId.value), role: 'small jobs' },
-        { icon: 'pi pi-lightbulb', label: 'Deep AI', value: tierSummary(deepModelId.value), role: 'big moments' }
-      ]
-    : []),
-  { icon: 'pi pi-user', label: 'Account', value: selectedProviderLabel.value, role: '' }
-]);
-
-/** Reset the wizard to a clean first step while preserving configuration passed by the host. */
-function resetWizard(): void {
-  invalidatePendingWork();
-  reset({ ...props.apiKeys });
-  currentStep.value = 'path';
-  selectedDoor.value = null;
-  saving.value = false;
-  saveError.value = '';
-  resetCodexState();
-}
-
-/** Clear service selection when the user chooses another setup door. */
-function selectDoor(door: SetupDoor): void {
-  selectedDoor.value = door;
-  selectedProvider.value = door === 'local' ? 'openai-compatible' : '';
-  clearDiscoveryError();
-}
-
-/** Move from path selection into the matching credential experience. */
-function continueFromPath(): void {
-  if (!canContinueFromPath.value) return;
-  currentStep.value = 'credentials';
-  clearDiscoveryError();
-  if (selectedProvider.value === 'openai-compatible' && !enteredCredentials.value.OPENAI_COMPATIBLE_URL) {
-    enteredCredentials.value.OPENAI_COMPATIBLE_URL = 'http://127.0.0.1:11434';
+const introduction = computed(() => {
+  if (props.playStyle === 'diplomats') return 'Vox Populi plans your rivals’ moves. A model handles your conversations.';
+  if (props.playStyle === 'llm') {
+    const who = props.leaders ? describeLeaders(props.leaders) : 'LLM leaders';
+    return `Your ${who} ${props.leaders === 1 ? 'needs' : 'need'} a model for strategy and diplomacy.`;
   }
-  if (selectedProvider.value === 'codex') void beginCodexLogin();
-}
+  return currentId.value ? `Your current Main AI is ${currentId.value}.` : 'Choose a service or run a model on your own computer.';
+});
+const modelHeading = computed(() => {
+  if (props.playStyle === 'diplomats') return 'Choose a model for your diplomats';
+  if (props.playStyle === 'llm') return `Choose a model for your ${props.leaders === 1 ? 'leader' : 'leaders'}`;
+  return 'Choose your Main AI';
+});
+const saveLabel = computed(() => {
+  if (props.start) return props.start.way === 'new' ? 'Save and start game' : 'Save and open Civ V';
+  return props.playStyle ? 'Save and continue' : 'Save changes';
+});
 
-/** Discover models and advance only while this wizard still owns the successful result. */
-async function discoverSelectedModels(): Promise<void> {
-  if (await discover()) {
-    currentStep.value = 'models';
-    invalidatePendingWork();
+const roles = [
+  { key: 'evaluator', name: 'Judge', icon: 'pi-sitemap', detail: 'Chooses a model for each job' },
+  { key: 'small', name: 'Quick', icon: 'pi-bolt', detail: 'Reports and small talk' },
+  { key: 'large', name: 'Deep', icon: 'pi-lightbulb', detail: 'War, peace and major deals' },
+] as const;
+type Role = typeof roles[number]['key'];
+type Assignments = Record<Role, string> & { enabled: boolean };
+// 'keep' preserves the saved entry, including inline definitions. 'main' follows the Main AI.
+const assignments = ref<Assignments>();
+const draft = ref<Assignments>();
+const existingJudge = computed(() => !!props.config?.llms.evaluator);
+const hasJudge = computed(() => assignments.value?.enabled ?? existingJudge.value);
+const automaticRouting = computed(() => {
+  const setting = props.config?.triage;
+  return Array.isArray(setting) ? setting.length > 0 : setting;
+});
+const changingServer = computed(() => local.value && props.apiKeys.OPENAI_COMPATIBLE_URL
+  && props.apiKeys.OPENAI_COMPATIBLE_URL !== enteredCredentials.value.OPENAI_COMPATIBLE_URL?.trim());
+const summary = computed(() => {
+  if (!hasJudge.value) {
+    if (existingJudge.value) return 'Saving will remove your Judge, Quick and Deep AI assignments.';
+    if (Object.entries(props.config?.llms ?? {}).some(([key, model]) =>
+      key !== 'default' && key !== 'embedder' && typeof model === 'string' && !key.includes('/'))) {
+      return 'Your other model assignments in Settings still apply.';
+    }
+    if (props.playStyle === 'diplomats') return 'Vox Populi still makes strategic decisions.';
+    return 'Your leaders use the Main AI for strategy and diplomacy.';
   }
+  return roles.map(({ key, name }) => {
+    const id = assignments.value?.[key] ?? 'keep';
+    const label = id === 'keep' ? modelId(props.config?.llms[key]) : findModel(id)?.name;
+    return `${name}: ${label || 'Main AI'}`;
+  }).join(' · ');
+});
+
+/** Start a cancellable edit. Offer recommended helpers only for a new judge. */
+function customize(): void {
+  const llms = props.config?.llms;
+  draft.value = assignments.value ? { ...assignments.value } : {
+    enabled: existingJudge.value,
+    evaluator: existingJudge.value ? 'keep' : 'main',
+    small: llms?.small ? 'keep' : existingJudge.value ? 'main' : recommendedSmallModel.value?.id ?? 'main',
+    large: llms?.large ? 'keep' : existingJudge.value ? 'main' : recommendedLargeModel.value?.id ?? 'main',
+  };
+  currentStep.value = 'custom';
 }
 
-/** Clear the visible ChatGPT login state without changing the current wizard path. */
-function resetCodexState(): void {
-  codexState.value = 'stopped';
+/** Keep existing roles available even when the new service cannot list them. */
+function roleOptions(key: Role) {
+  const current = modelId(props.config?.llms[key]);
+  return [
+    { label: 'Use Main AI', value: 'main' },
+    ...(current ? [{ label: `Keep ${current}`, value: 'keep' }] : []),
+    ...discoveredModels.value.map(model => ({ label: model.name, value: model.id })),
+  ];
+}
+
+/** Apply the draft only when Done is pressed. No configuration is written until Save. */
+function finishCustom(apply: boolean): void {
+  if (apply && draft.value) {
+    // Without a shared judge, manually configured tiers can still serve individual agents.
+    assignments.value = draft.value.enabled || existingJudge.value ? draft.value : undefined;
+  }
+  draft.value = undefined;
+  currentStep.value = 'models';
+}
+
+/** Stop any in-flight requests and forget the temporary sign-in prompt. */
+function stopWork(): void {
+  generation++;
+  invalidate();
+  clearTimeout(codexPollTimer);
   codexLogin.value = null;
   codexError.value = '';
   codeCopied.value = false;
-  codexStartPending = false;
-  codexDiscoveryPending = false;
 }
 
-/** Stop login polling and invalidate all pending login or discovery callbacks. */
-function invalidatePendingWork(): void {
-  wizardGeneration += 1;
-  invalidate();
-  if (codexPollTimer) {
-    clearInterval(codexPollTimer);
-    codexPollTimer = null;
+/** Start fresh, preselecting a known connection when opened from Settings. */
+function resetWizard(): void {
+  stopWork();
+  reset(props.apiKeys);
+  currentStep.value = 'path';
+  assignments.value = draft.value = undefined;
+  saveError.value = '';
+  pathId.value = serviceId.value = '';
+  if (props.playStyle) return;
+  const provider = currentId.value.split('/')[0];
+  const id = provider === 'openai-compatible'
+    ? Object.keys(addresses).find(key => addresses[key] === props.apiKeys.OPENAI_COMPATIBLE_URL) ?? 'other'
+    : provider;
+  const known = paths.find(option => option.services.some(item => item.value === id));
+  if (known && id) {
+    pathId.value = known.value;
+    serviceId.value = id;
   }
-  codexStartPending = false;
-  codexDiscoveryPending = false;
 }
 
-/** Start ChatGPT sign-in once and begin checking for its browser prompt. */
+/** Never carry a server's key over to a different address. */
+function editCredential(key: string, value: string): void {
+  if (key === 'OPENAI_COMPATIBLE_URL' && value !== enteredCredentials.value[key]) {
+    updateCredential('OPENAI_COMPATIBLE_API_KEY', '');
+  }
+  updateCredential(key, value);
+}
+
+/** Apply a local preset once, leaving the address editable when returning from the model list. */
+function connect(): void {
+  if (!service.value) return;
+  selectedProvider.value = local.value ? 'openai-compatible' : serviceId.value;
+  if (local.value) {
+    const saved = props.apiKeys.OPENAI_COMPATIBLE_URL ?? '';
+    const address = addresses[serviceId.value] ?? (Object.values(addresses).includes(saved) ? '' : saved);
+    updateCredential('OPENAI_COMPATIBLE_URL', address);
+    updateCredential('OPENAI_COMPATIBLE_API_KEY', address && address === saved ? props.apiKeys.OPENAI_COMPATIBLE_API_KEY ?? '' : '');
+  }
+  currentStep.value = 'credentials';
+  if (selectedProvider.value === 'codex') void beginCodexLogin();
+}
+
+/** Prefer a listed current choice over the service's recommendation. */
+async function discoverSelectedModels(): Promise<void> {
+  if (!await discover()) return;
+  stopWork();
+  discoveredModels.value = discoveredModels.value.filter(model =>
+    !isKnownNonChatModel(selectedProvider.value, model.name) && model.recommendedOptions?.embeddingSize === undefined);
+  selectedModelId.value = findModel(currentId.value)?.id ?? recommendedDefaultModel.value?.id ?? '';
+  currentStep.value = 'models';
+}
+
+/** Ask Codex to sign in and wait for its browser prompt or an existing session. */
 async function beginCodexLogin(): Promise<void> {
-  if (codexStartPending || codexPollTimer || currentStep.value !== 'credentials' || !props.visible) return;
-  invalidatePendingWork();
-  resetCodexState();
-  const generation = wizardGeneration;
-  codexStartPending = true;
-  codexState.value = 'starting';
+  stopWork();
+  clearDiscoveryError();
+  const request = generation;
   try {
     await api.startCodexLogin();
-    if (!props.visible || generation !== wizardGeneration || currentStep.value !== 'credentials') return;
-    await refreshCodexStatus(generation);
-    if (generation === wizardGeneration && currentStep.value === 'credentials') {
-      codexPollTimer = setInterval(() => void refreshCodexStatus(generation), 2000);
-    }
+    if (request === generation) await checkLogin(request);
   } catch (error) {
-    if (generation !== wizardGeneration) return;
-    codexState.value = 'stopped';
-    codexError.value = errorMessage(error, 'ChatGPT sign-in could not start.');
-  } finally {
-    if (generation === wizardGeneration) codexStartPending = false;
+    if (request === generation) codexError.value = errorMessage(error, 'ChatGPT sign-in could not start.');
   }
 }
 
-/** Refresh ChatGPT login status and advance once its model list is available. */
-async function refreshCodexStatus(generation: number): Promise<void> {
+/** Wait between completed checks so a slow response cannot overwrite a newer code. */
+async function checkLogin(request: number): Promise<void> {
   try {
     const status = await api.getCodexLoginStatus();
-    if (!props.visible || generation !== wizardGeneration || currentStep.value !== 'credentials') return;
-    codexState.value = status.state;
-    codexLogin.value = status.login;
-    codexError.value = status.error ?? '';
-    if (status.state === 'ready' && !codexDiscoveryPending) {
-      codexDiscoveryPending = true;
+    if (request !== generation || !props.visible) return;
+    if (status.error) {
+      codexLogin.value = null;
+      codexError.value = status.error;
+    } else if (status.state === 'ready') {
+      codexLogin.value = null;
+      codexError.value = '';
       await discoverSelectedModels();
+    } else {
+      if (codexLogin.value?.userCode !== status.login?.userCode) {
+        codeCopied.value = false;
+        codexError.value = '';
+        codexLogin.value = status.login;
+      }
+      codexPollTimer = setTimeout(() => void checkLogin(request), 2000);
     }
   } catch (error) {
-    if (generation !== wizardGeneration) return;
+    if (request !== generation) return;
+    codexLogin.value = null;
     codexError.value = errorMessage(error, 'ChatGPT sign-in status could not be checked.');
   }
 }
 
-/** Retry the complete ChatGPT login sequence after an error. */
-function retryCodexLogin(): void {
-  invalidatePendingWork();
-  void beginCodexLogin();
-}
-
 /** Copy the browser sign-in code when clipboard access is available. */
 async function copyCodexCode(): Promise<void> {
-  if (!codexLogin.value) return;
+  const prompt = codexLogin.value;
+  if (!prompt) return;
   try {
     if (!navigator.clipboard) throw new Error('Clipboard access is unavailable.');
-    await navigator.clipboard.writeText(codexLogin.value.userCode);
-    codeCopied.value = true;
+    await navigator.clipboard.writeText(prompt.userCode);
+    if (codexLogin.value === prompt) codeCopied.value = true;
   } catch {
+    if (codexLogin.value !== prompt) return;
     codexError.value = 'Copy is unavailable. Select the code and copy it manually.';
   }
 }
 
-/** Move back one step and stop work that belongs to the abandoned step. */
+/** Back out of model selection without starting a second Codex sign-in. */
 function goBack(): void {
-  if (saving.value) return;
-  if (currentStep.value === 'credentials') {
-    invalidatePendingWork();
-    resetCodexState();
-    currentStep.value = 'path';
-  } else if (currentStep.value === 'models') {
-    currentStep.value = 'credentials';
-    selectedModelId.value = '';
-    if (selectedProvider.value === 'codex') void beginCodexLogin();
-  } else if (currentStep.value === 'judge') {
-    currentStep.value = 'models';
-  } else if (currentStep.value === 'helpers') {
-    currentStep.value = 'judge';
-  } else if (currentStep.value === 'confirm') {
-    currentStep.value = hasJudge.value ? 'helpers' : 'judge';
-  }
+  stopWork();
   clearDiscoveryError();
-}
-
-/** Advance from the Main AI to the optional judge, which starts at none. */
-function continueFromModels(): void {
-  if (!selectedModel.value) return;
-  judgeChoice.value = { choice: '', customId: '' };
-  currentStep.value = 'judge';
-}
-
-/** Advance from the judge to the helpers when one is set, starting from the service's picks. */
-function continueFromJudge(): void {
-  if (!choiceComplete(judgeChoice.value)) return;
   saveError.value = '';
-  if (!hasJudge.value) {
-    currentStep.value = 'confirm';
-    return;
-  }
-  quickChoice.value = { choice: recommendedSmallModel.value?.id ?? '', customId: '' };
-  deepChoice.value = { choice: recommendedLargeModel.value?.id ?? '', customId: '' };
-  currentStep.value = 'helpers';
-}
-
-/** Advance from the helpers to the save summary. */
-function continueFromHelpers(): void {
-  if (!choiceComplete(quickChoice.value) || !choiceComplete(deepChoice.value)) return;
-  currentStep.value = 'confirm';
-}
-
-/** Skip the helpers so the Main AI does everything the judge would hand off. */
-function skipHelpers(): void {
-  quickChoice.value = { choice: '', customId: '' };
-  deepChoice.value = { choice: '', customId: '' };
-  currentStep.value = 'confirm';
+  assignments.value = undefined;
+  currentStep.value = currentStep.value === 'models' && selectedProvider.value !== 'codex' ? 'credentials' : 'path';
 }
 
 /** Build a selected model entry while retaining an explicit configured entry when one exists. */
@@ -419,28 +357,26 @@ function buildSetupLlms(config: VoxAgentsConfig, mainId: string): VoxAgentsConfi
     const model = findModel(id);
     if (model) llms[id] = selectedModelDefinition(model);
   };
-  /** Point a tier alias at its model, or drop it so the tier uses the Main AI. */
-  const setAlias = (alias: 'small' | 'large', id: string): void => {
-    if (!id) {
-      delete llms[alias];
-      return;
-    }
-    addModel(id);
-    llms[alias] = id;
-  };
 
-  addModel(mainId);
-  llms.default = mainId;
-  if (judgeChoice.value.choice !== keepJudge) {
-    if (judgeModelId.value) {
-      addModel(judgeModelId.value);
-      llms.evaluator = judgeModelId.value;
-    } else {
-      delete llms.evaluator;
+  // An inline default may have its own options even if the same model is also in the registry.
+  if (typeof llms.default !== 'object' || modelId(llms.default) !== mainId) {
+    addModel(mainId);
+    llms.default = mainId;
+  }
+  if (assignments.value) {
+    for (const { key } of roles) {
+      const id = assignments.value.enabled ? assignments.value[key] : 'main';
+      if (id === 'keep') continue;
+      if (id !== 'main') {
+        addModel(id);
+        llms[key] = id;
+      } else if (key === 'evaluator' && assignments.value.enabled) {
+        llms.evaluator = llms.default;
+      } else {
+        delete llms[key];
+      }
     }
   }
-  setAlias('small', hasJudge.value ? quickModelId.value : '');
-  setAlias('large', hasJudge.value ? deepModelId.value : '');
   return llms;
 }
 
@@ -448,6 +384,7 @@ function buildSetupLlms(config: VoxAgentsConfig, mainId: string): VoxAgentsConfi
 async function saveSetup(): Promise<void> {
   const model = selectedModel.value;
   if (!props.config || !model || saving.value) return;
+  const request = generation;
   saving.value = true;
   saveError.value = '';
   const updatedConfig: VoxAgentsConfig = {
@@ -458,15 +395,23 @@ async function saveSetup(): Promise<void> {
     Object.entries({ ...props.apiKeys, ...nonEmptySelectedCredentials() })
       .filter(([, value]) => value !== '')
   );
+  if (local.value && !enteredCredentials.value.OPENAI_COMPATIBLE_API_KEY?.trim()) {
+    savedKeys.OPENAI_COMPATIBLE_API_KEY = '';
+  }
   try {
     const update = Object.keys(savedKeys).length > 0
       ? { config: updatedConfig, apiKeys: savedKeys }
       : { config: updatedConfig };
     await api.updateCurrentConfig(update);
+    if (request !== generation || !props.visible) return;
     emit('update:config', updatedConfig);
     emit('update:apiKeys', { ...props.apiKeys, ...savedKeys });
-    dialogVisible.value = false;
-    await router.push({ path: '/session', query: { setup: props.playStyle, ...(props.start && { start: props.start.name, way: props.start.way }) } });
+    emit('update:visible', false);
+    if (!props.playStyle && !props.start) return;
+    await router.push({
+      path: '/session',
+      query: { setup: props.playStyle ?? 'llm', ...(props.start && { start: props.start.name, way: props.start.way }) },
+    });
   } catch (error) {
     saveError.value = errorMessage(error, 'Setup could not be saved.');
   } finally {
@@ -474,312 +419,207 @@ async function saveSetup(): Promise<void> {
   }
 }
 
-/** Close the wizard unless a save is currently committing configuration. */
-function closeWizard(): void {
-  if (saving.value) return;
-  invalidatePendingWork();
-  dialogVisible.value = false;
-}
+watch(() => props.visible, visible => {
+  if (visible) resetWizard();
+  else stopWork();
+}, { immediate: true });
 
-watch(
-  () => props.visible,
-  visible => {
-    if (visible) resetWizard();
-    else invalidatePendingWork();
-  },
-  { immediate: true }
-);
+watch(() => props.apiKeys, keys => {
+  if (props.visible && currentStep.value === 'path') enteredCredentials.value = { ...keys };
+});
 
-watch(
-  () => props.apiKeys,
-  keys => {
-    if (props.visible && currentStep.value === 'path') enteredCredentials.value = { ...keys };
-  }
-);
+watch(currentStep, async () => {
+  await nextTick();
+  heading.value?.focus();
+});
 
-onUnmounted(invalidatePendingWork);
+onUnmounted(stopWork);
 </script>
 
 <template>
   <Dialog
-    v-model:visible="dialogVisible"
-    modal
-    class="setup-wizard-dialog"
-    aria-labelledby="setup-wizard-title"
-    :closable="!saving"
-    :dismissableMask="!saving"
-    @hide="closeWizard"
+    :visible="visible" modal class="setup-wizard-dialog llm-setup-dialog" aria-labelledby="setup-wizard-title"
+    :closable="!saving" :closeOnEscape="!saving" @update:visible="emit('update:visible', false)"
   >
-    <section v-if="currentStep === 'path'" class="setup-wizard-step">
-      <div class="setup-wizard-heading">
-        <span class="setup-wizard-count">{{ stepPrefix('path') }}</span>
-        <h3 id="setup-wizard-title">How will you power your AI opponents?</h3>
-        <p>Pick the option that matches what you already have. Nothing is selected for you.</p>
-      </div>
-
-      <div class="setup-wizard-choices">
-        <div v-for="door in doorOptions" :key="door.value" class="setup-wizard-choice">
-          <input
-            :id="`setup-door-${door.value}`"
-            v-model="selectedDoor"
-            type="radio"
-            name="setup-door"
-            :value="door.value"
-            @change="selectDoor(door.value)"
-          />
-          <label :for="`setup-door-${door.value}`">
-            <strong>{{ door.title }}</strong>
-          </label>
-          <button
-            v-if="door.value === 'subscription'"
-            type="button"
-            class="setup-wizard-info"
-            aria-label="About subscriptions"
-            v-tooltip.top="'Flat monthly plans from ChatGPT, Claude, etc.'"
-          ><i class="pi pi-info-circle" /></button>
-          <button
-            v-else-if="door.value === 'api'"
-            type="button"
-            class="setup-wizard-info"
-            aria-label="About API accounts"
-            v-tooltip.top="'You pay for what you use.'"
-          ><i class="pi pi-info-circle" /></button>
-          <button
-            v-else
-            type="button"
-            class="setup-wizard-info"
-            aria-label="About running AI locally"
-            v-tooltip.top="'Run your LLMs locally with llama.cpp, etc.'"
-          ><i class="pi pi-info-circle" /></button>
+    <section class="setup-wizard-step" :inert="saving">
+      <template v-if="currentStep === 'path'">
+        <div class="setup-wizard-heading">
+          <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>How will you connect?</h2>
+          <p>{{ introduction }}</p>
         </div>
-      </div>
-
-      <div v-if="selectedDoor && selectedDoor !== 'local'" class="setup-wizard-field">
-        <label for="setup-service">Which service do you have?</label>
-        <select id="setup-service" v-model="selectedProvider" @change="clearDiscoveryError">
-          <option value="" disabled>Choose a service</option>
-          <option v-for="service in visibleServiceOptions" :key="service.value" :value="service.value">
-            {{ service.label }}
-          </option>
-        </select>
-      </div>
-    </section>
-
-    <section v-else-if="currentStep === 'credentials'" class="setup-wizard-step">
-      <div class="setup-wizard-heading">
-        <span class="setup-wizard-count">{{ stepPrefix('credentials') }}</span>
-        <h3 id="setup-wizard-title">{{ credentialsHeading }}</h3>
-        <p v-if="selectedProvider === 'openai-compatible'">
-          Start Ollama or LM Studio first, then enter the address it shows.
-        </p>
-        <p v-else-if="selectedProvider === 'claude-code'">
-          Vox Deorum lists the models available to your local Claude Code sign-in, then recommends Sonnet for the main job and Haiku for routine work.
-          <a
-            href="https://docs.anthropic.com/en/docs/claude-code/getting-started"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Set up Claude Code</a>
-        </p>
-        <p v-else-if="selectedProvider !== 'codex'">
-          Stored only on this PC.
-        </p>
-      </div>
-
-      <div v-if="selectedProvider === 'codex'" class="setup-wizard-login" aria-live="polite">
-        <template v-if="codexState === 'starting' && !codexLogin && !codexError">
-          <ProgressSpinner class="setup-wizard-spinner" />
-          <p>Preparing ChatGPT sign-in...</p>
-        </template>
-        <template v-else-if="codexLogin">
-          <p>Open the sign-in page and enter this code:</p>
-          <strong class="setup-wizard-code">{{ codexLogin.userCode }}</strong>
-          <div class="setup-wizard-inline-actions">
-            <a :href="codexLogin.verificationUrl" target="_blank" rel="noopener noreferrer" class="p-button">
-              Open sign-in page
-            </a>
-            <Button :label="codeCopied ? 'Copied' : 'Copy code'" icon="pi pi-copy" severity="secondary" @click="copyCodexCode" />
+        <div class="setup-wizard-choices" role="radiogroup" aria-label="Connection">
+          <label v-for="option in paths" :key="option.value" class="setup-wizard-choice">
+            <input v-model="pathId" name="setup-door" type="radio" :value="option.value" @change="serviceId = ''" />
+            <span><strong>{{ option.title }}</strong><small>{{ option.detail }}</small></span>
+            <span class="launch-needs"><i class="pi" :class="option.icon" aria-hidden="true" /></span>
+          </label>
+        </div>
+        <div v-if="path" role="radiogroup" :aria-label="path.question">
+          <strong>{{ path.question }}</strong>
+          <div class="setup-services">
+            <label v-for="item in path.services" :key="item.value" class="setup-wizard-choice">
+              <input v-model="serviceId" name="setup-service" type="radio" :value="item.value" />
+              <span>{{ item.label }}</span>
+            </label>
           </div>
-          <p>Waiting for sign-in. This will continue automatically.</p>
-          <p v-if="codexError" class="setup-wizard-error">{{ codexError }}</p>
-        </template>
-        <template v-else-if="codexError">
-          <p class="setup-wizard-error">{{ codexError }}</p>
-          <Button label="Retry" icon="pi pi-refresh" @click="retryCodexLogin" />
-        </template>
-      </div>
+        </div>
+      </template>
 
-      <CredentialFields
-        v-else
-        :fields="credentialFields"
-        :values="enteredCredentials"
-        id-prefix="setup"
-        @update="updateCredential"
-      />
-
-      <div v-if="discoveryErrorKind" class="setup-wizard-error-panel" aria-live="polite">
-        <strong>We could not check that connection.</strong>
-        <p>{{ discoveryStatusCopy }}</p>
-      </div>
-    </section>
-
-    <section v-else-if="currentStep === 'models'" class="setup-wizard-step">
-      <div class="setup-wizard-heading">
-        <span class="setup-wizard-count">{{ stepPrefix('models') }}</span>
-        <h3 id="setup-wizard-title">Pick your Main AI</h3>
-        <p>It makes most of your rivals' decisions, so choose the best one you're happy to run.</p>
-      </div>
-      <ModelPickerList
-        v-model="selectedModelId"
-        :models="discoveredModels"
-        :recommendedId="recommendedDefaultModel?.id"
-      />
-    </section>
-
-    <section v-else-if="currentStep === 'judge'" class="setup-wizard-step">
-      <div class="setup-wizard-heading">
-        <span class="setup-wizard-count">{{ stepPrefix('judge') }}</span>
-        <h3 id="setup-wizard-title">Add a Judge AI? (optional, experimental)</h3>
-        <p>A judge sizes up each moment and hands it to a quicker or deeper AI. We are still testing how well this works.</p>
-      </div>
-      <TierChoiceCard
-        v-model:choice="judgeChoice.choice"
-        v-model:customId="judgeChoice.customId"
-        name="setup-judge"
-        icon="pi pi-sitemap"
-        title="Judge AI"
-        purpose="Decides which AI handles each moment"
-        traits="experimental"
-        :options="judgeOptions"
-        :models="discoveredModels"
-      />
-    </section>
-
-    <section v-else-if="currentStep === 'helpers'" class="setup-wizard-step">
-      <div class="setup-wizard-heading">
-        <span class="setup-wizard-count">{{ stepPrefix('helpers') }}</span>
-        <h3 id="setup-wizard-title">Pick the AIs your judge hands work to</h3>
-        <p>Your judge sends small jobs to the Quick AI and big moments to the Deep AI.</p>
-      </div>
-      <div class="setup-tier-ladder" aria-hidden="true">
-        <span><i class="pi pi-bolt" /> Quick AI<small>small jobs</small></span>
-        <i class="pi pi-arrow-left" />
-        <span class="setup-tier-ladder-main"><i class="pi pi-star" /> Main AI<small>{{ selectedModel?.name }}</small></span>
-        <i class="pi pi-arrow-right" />
-        <span><i class="pi pi-lightbulb" /> Deep AI<small>big moments</small></span>
-      </div>
-      <div class="setup-tier-cards">
-        <TierChoiceCard
-          v-model:choice="quickChoice.choice"
-          v-model:customId="quickChoice.customId"
-          name="setup-quick"
-          icon="pi pi-bolt"
-          title="Quick AI"
-          purpose="Reports, summaries, and small talk"
-          traits="cheaper · faster"
-          :options="quickOptions"
-          :models="discoveredModels"
-        />
-        <TierChoiceCard
-          v-model:choice="deepChoice.choice"
-          v-model:customId="deepChoice.customId"
-          name="setup-deep"
-          icon="pi pi-lightbulb"
-          title="Deep AI"
-          purpose="War, peace, and major deals"
-          traits="smarter · slower · pricier"
-          :options="deepOptions"
-          :models="discoveredModels"
-        />
-      </div>
-    </section>
-
-    <section v-else class="setup-wizard-step">
-      <div class="setup-wizard-heading">
-        <span class="setup-wizard-count">{{ stepPrefix('confirm') }}</span>
-        <h3 id="setup-wizard-title">Ready to play</h3>
-        <p>Review these choices before Vox Deorum writes them to this PC.</p>
-      </div>
-      <div class="setup-wizard-summary">
-        <dl class="setup-wizard-tiers">
-          <div v-for="row in summaryRows" :key="row.label" class="setup-wizard-tier-row">
-            <dt><i :class="row.icon" /> {{ row.label }}</dt>
-            <dd>{{ row.value }}</dd>
-            <dd class="setup-wizard-tier-role">{{ row.role }}</dd>
+      <template v-else-if="currentStep === 'credentials'">
+        <template v-if="selectedProvider === 'codex'">
+          <div class="setup-wizard-heading">
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Sign in with ChatGPT</h2>
+            <p>Use your subscription to connect Vox Deorum through Codex.</p>
           </div>
-        </dl>
-        <p>You can change these choices anytime in Settings.</p>
-      </div>
-      <div v-if="saveError" class="setup-wizard-error-panel" aria-live="polite">
-        <strong>Setup was not saved.</strong>
-        <p>{{ saveError }}</p>
-      </div>
+          <div aria-live="polite">
+            <template v-if="codexLogin">
+              <ul class="launch-features">
+                <li>
+                  <i class="pi pi-key" aria-hidden="true" />
+                  <div><h3>Enter this code on the sign-in page</h3><p>Open the page in your browser and approve the connection.</p></div>
+                </li>
+              </ul>
+              <div class="setup-code-row">
+                <strong class="setup-wizard-code">{{ codexLogin.userCode }}</strong>
+                <Button :label="codeCopied ? 'Copied' : 'Copy code'" icon="pi pi-copy" severity="secondary" @click="copyCodexCode" />
+              </div>
+              <p class="setup-hint"><i class="pi pi-lock" /> Sign-in goes directly through Codex. Vox Deorum doesn’t save this one-time code.</p>
+            </template>
+            <div v-else-if="!codexError && !discoveryErrorKind" class="loading-container">
+              <ProgressSpinner class="setup-wizard-spinner" />
+              <p>{{ discoveryPending ? 'Finding models…' : 'Preparing ChatGPT sign-in…' }}</p>
+            </div>
+            <p v-if="codexError" class="setup-wizard-error" role="alert">{{ codexError }}</p>
+          </div>
+        </template>
+        <template v-else-if="selectedProvider === 'claude-code'">
+          <div class="setup-wizard-heading">
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Connect Claude Code</h2>
+            <p>Vox Deorum uses your Claude Code sign-in on this PC.</p>
+          </div>
+          <ul class="launch-features">
+            <li>
+              <i class="pi pi-desktop" aria-hidden="true" />
+              <div><h3>Already signed in?</h3><p>Choose Find models to see which models your plan includes.</p></div>
+            </li>
+            <li>
+              <i class="pi pi-sign-in" aria-hidden="true" />
+              <div>
+                <h3>First time using Claude Code?</h3>
+                <p><a href="https://docs.anthropic.com/en/docs/claude-code/getting-started" target="_blank" rel="noopener noreferrer">Install Claude Code</a>, sign in with your Claude account, then return here.</p>
+              </div>
+            </li>
+          </ul>
+          <p class="setup-hint"><i class="pi pi-lock" /> Claude Code handles sign-in. Vox Deorum doesn’t receive or save your password.</p>
+        </template>
+        <template v-else>
+          <div class="setup-wizard-heading">
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Connect to {{ serviceLabel }}</h2>
+            <p v-if="local">Start your server, load a model and check its OpenAI-compatible address below.</p>
+            <p v-else-if="pathId === 'subscription'">Use the API key included with your subscription.</p>
+            <p v-else>Your provider bills API usage separately from chat subscriptions.</p>
+          </div>
+          <ul v-if="!local" class="launch-features">
+            <li>
+              <i class="pi pi-key" aria-hidden="true" />
+              <div><h3>Get your key</h3><p>Open your {{ serviceLabel }} account and copy a key from the API keys page.</p></div>
+            </li>
+          </ul>
+          <CredentialFields :fields="fields" :values="enteredCredentials" id-prefix="setup" usageExplained @update="editCredential" />
+          <p class="setup-hint">
+            <i class="pi pi-lock" />
+            Vox Deorum sends {{ local ? 'any key you enter to this server' : `your key to ${serviceLabel}` }} to find and use models.
+            It stores the key on this PC when you save.
+          </p>
+        </template>
+        <div v-if="discoveryErrorKind" class="setup-wizard-error-panel" role="alert">
+          <strong>We could not check that connection.</strong>
+          <p>{{ discoveryStatusCopy }}</p>
+        </div>
+      </template>
+
+      <template v-else-if="currentStep === 'models'">
+        <div class="setup-wizard-heading">
+          <h2 id="setup-wizard-title" ref="heading" tabindex="-1">{{ modelHeading }}</h2>
+          <p class="setup-connected"><i class="pi pi-check-circle" /> Connected to {{ serviceLabel }}</p>
+        </div>
+        <ModelPickerList
+          v-model="selectedModelId" :models="discoveredModels" :recommendedId="recommendedDefaultModel?.id"
+          :currentId="currentId" compact
+        />
+        <div class="setup-model-review">
+          <div>
+            <strong>Main AI<template v-if="selectedModel">: {{ selectedModel.name }}</template></strong>
+            <p>{{ summary }}</p>
+          </div>
+          <Button label="Customize models" severity="secondary" icon="pi pi-sliders-h" :disabled="saving" @click="customize" />
+        </div>
+        <p v-if="changingServer" class="setup-hint"><i class="pi pi-info-circle" /> Saving changes the address and key for all models that use your local server, including embeddings.</p>
+        <div v-if="saveError" class="setup-wizard-error-panel" role="alert">
+          <strong>Could not finish setup.</strong><p>{{ saveError }}</p>
+        </div>
+      </template>
+
+      <template v-else-if="draft">
+        <div class="setup-wizard-heading">
+          <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Customize models</h2>
+          <p>A Judge AI can choose which model takes each job. Each decision adds a request and may cost more.</p>
+        </div>
+        <label class="flex align-items-center gap-2 cursor-pointer">
+          <input v-model="draft.enabled" type="checkbox" name="use-judge" />
+          <strong>Assign a Judge AI</strong><small>Experimental</small>
+        </label>
+        <template v-if="draft.enabled">
+          <div v-for="role in roles" :key="role.key" class="setup-model-role">
+            <label :for="role.key">
+              <i class="pi" :class="role.icon" />
+              <span><strong>{{ role.name }} AI</strong><small>{{ role.detail }}</small></span>
+            </label>
+            <Select
+              v-model="draft[role.key]" :inputId="role.key" :options="roleOptions(role.key)"
+              optionLabel="label" optionValue="value" :filter="discoveredModels.length > 4"
+              :virtualScrollerOptions="discoveredModels.length > 98 ? { itemSize: 40 } : undefined"
+            />
+          </div>
+        </template>
+        <ul v-else class="launch-features">
+          <li>
+            <i class="pi pi-star" aria-hidden="true" />
+            <div><h3>One model for everything</h3><p>You can add other models later in Settings.</p></div>
+          </li>
+        </ul>
+        <p v-if="draft.enabled && !automaticRouting" class="setup-hint"><i class="pi pi-info-circle" /> Automatic routing is off by default. Enable it separately in your game configuration.</p>
+        <p v-else class="setup-hint"><i class="pi pi-star" /> Main AI: {{ selectedModel?.name ?? 'Choose on the model screen' }}</p>
+      </template>
     </section>
 
     <template #footer>
       <div class="setup-wizard-footer">
-        <Button label="Cancel" severity="secondary" text :disabled="saving" @click="closeWizard" />
-        <div class="setup-wizard-footer-next">
+        <template v-if="currentStep === 'path'">
+          <Button v-if="playStyle" label="Change play style" icon="pi pi-arrow-left" severity="secondary" text @click="router.push({ path: '/session', query: { setup: playStyle } })" />
+          <Button v-else label="Cancel" severity="secondary" text @click="emit('update:visible', false)" />
+          <Button label="Continue" icon="pi pi-arrow-right" iconPos="right" :disabled="!service" @click="connect" />
+        </template>
+        <template v-else-if="currentStep === 'custom'">
+          <Button label="Cancel" severity="secondary" text @click="finishCustom(false)" />
+          <Button label="Done" icon="pi pi-check" @click="finishCustom(true)" />
+        </template>
+        <template v-else>
+          <Button label="Back" icon="pi pi-arrow-left" severity="secondary" text :disabled="saving" @click="goBack" />
           <Button
-            v-if="currentStep === 'path'"
-            label="Play without agentic AI"
-            severity="secondary"
-            @click="router.push('/session?setup=vp')"
+            v-if="currentStep === 'models'" :label="saveLabel" :icon="start?.way === 'new' ? 'pi pi-play' : 'pi pi-check'"
+            :loading="saving" :disabled="saving || !selectedModel || !config" @click="saveSetup"
           />
           <Button
-            v-if="currentStep !== 'path'"
-            label="Back"
-            severity="secondary"
-            :disabled="saving"
-            @click="goBack"
+            v-else-if="selectedProvider !== 'codex' || discoveryErrorKind"
+            :label="discoveryErrorKind ? 'Try again' : 'Find models'" icon="pi pi-arrow-right" iconPos="right"
+            :loading="discoveryPending" :disabled="discoveryPending" @click="discoverSelectedModels"
           />
-          <Button
-            v-if="currentStep === 'path'"
-            label="Next"
-            :disabled="!canContinueFromPath"
-            @click="continueFromPath"
-          />
-          <Button
-            v-else-if="currentStep === 'credentials' && selectedProvider !== 'codex'"
-            :label="discoveryErrorKind ? 'Try again' : 'Check and continue'"
-            :loading="discoveryPending"
-            :disabled="discoveryPending"
-            @click="discoverSelectedModels"
-          />
-          <Button
-            v-else-if="currentStep === 'credentials' && discoveryErrorKind"
-            label="Try again"
-            :loading="discoveryPending"
-            :disabled="discoveryPending"
-            @click="discoverSelectedModels"
-          />
-          <Button
-            v-else-if="currentStep === 'models'"
-            label="Next"
-            :disabled="!selectedModel"
-            @click="continueFromModels"
-          />
-          <template v-else-if="currentStep === 'helpers'">
-            <Button label="Skip: use Main AI for both" severity="secondary" @click="skipHelpers" />
-            <Button
-              label="Next"
-              :disabled="!choiceComplete(quickChoice) || !choiceComplete(deepChoice)"
-              @click="continueFromHelpers"
-            />
-          </template>
-          <Button
-            v-else-if="currentStep === 'judge'"
-            label="Next"
-            :disabled="!choiceComplete(judgeChoice)"
-            @click="continueFromJudge"
-          />
-          <Button
-            v-else-if="currentStep === 'confirm'"
-            label="Save & start playing"
-            :loading="saving"
-            :disabled="saving || !config"
-            @click="saveSetup"
-          />
-        </div>
+          <a v-else-if="codexLogin" :href="codexLogin.verificationUrl" target="_blank" rel="noopener noreferrer" class="p-button">
+            Open sign-in page <i class="pi pi-external-link" />
+          </a>
+          <Button v-else-if="codexError" label="Retry" icon="pi pi-refresh" @click="beginCodexLogin" />
+        </template>
       </div>
     </template>
   </Dialog>

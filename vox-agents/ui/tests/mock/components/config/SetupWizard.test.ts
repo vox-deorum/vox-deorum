@@ -36,9 +36,9 @@ const InputTextStub = defineComponent({
 });
 
 const PasswordStub = defineComponent({
-  props: ['modelValue', 'id'],
+  props: ['modelValue', 'inputId'],
   emits: ['update:modelValue'],
-  template: '<input :id="id" class="password-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+  template: '<input :id="inputId" class="password-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 });
 
 const config = {
@@ -63,6 +63,11 @@ const tieredConfig = {
 
 const global = {
   stubs: {
+    Select: {
+      props: ['modelValue', 'inputId', 'options'],
+      emits: ['update:modelValue'],
+      template: '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in options" :value="item.value">{{ item.label }}</option></select>',
+    },
     Dialog: DialogStub,
     Button: ButtonStub,
     InputText: InputTextStub,
@@ -113,15 +118,15 @@ function checked(wrapper: VueWrapper, selector: string): boolean {
 /** Choose a setup door and, when needed, a service. */
 async function choosePath(wrapper: VueWrapper, door: 'subscription' | 'api' | 'local', provider?: string): Promise<void> {
   await wrapper.get(`input[value="${door}"]`).setValue(true);
-  if (provider) await wrapper.get('#setup-service').setValue(provider);
-  await clickButton(wrapper, 'Next');
+  if (provider) await choose(wrapper, 'setup-service', provider);
+  await clickButton(wrapper, 'Continue');
 }
 
 /** Reach the Main AI list through OpenRouter with an entered key. */
 async function discoverOpenRouter(wrapper: VueWrapper): Promise<void> {
   await choosePath(wrapper, 'api', 'openrouter');
   await wrapper.get('#setup-OPENROUTER_API_KEY').setValue('entered-key');
-  await clickButton(wrapper, 'Check and continue');
+  await clickButton(wrapper, 'Find models');
   await flushPromises();
 }
 
@@ -133,24 +138,17 @@ async function discoverCodex(wrapper: VueWrapper): Promise<void> {
   await flushPromises();
 }
 
-/** Pick a radio choice in one named group, opening the full list for a custom model. */
-async function choose(wrapper: VueWrapper, group: string, value: string, customId?: string): Promise<void> {
+/** Pick a radio choice in one named group. */
+async function choose(wrapper: VueWrapper, group: string, value: string): Promise<void> {
   await wrapper.get(`input[name="${group}"][value="${value}"]`).setValue(true);
-  if (customId) await wrapper.get(`input[name="${group}-model"][value="${customId}"]`).setValue(true);
 }
 
-/** Save from the confirmation step and return the model entries sent to the server. */
-async function save(wrapper: VueWrapper): Promise<Record<string, unknown>> {
-  await clickButton(wrapper, 'Save & start playing');
+/** Save from the model list and return the model entries sent to the server. */
+async function save(wrapper: VueWrapper, label = 'Save changes'): Promise<Record<string, unknown>> {
+  await clickButton(wrapper, label);
   await flushPromises();
   const calls = api.updateCurrentConfig.mock.calls;
   return calls[calls.length - 1]![0].config.llms;
-}
-
-/** Return the confirmation summary as label and value pairs. */
-function summary(wrapper: VueWrapper): Record<string, string> {
-  return Object.fromEntries(wrapper.findAll('.setup-wizard-tier-row')
-    .map(row => [row.get('dt').text(), row.get('dd').text()]));
 }
 
 describe('SetupWizard', () => {
@@ -167,22 +165,24 @@ describe('SetupWizard', () => {
 
   it('marks the current step and requires a door and service before progressing', async () => {
     const wrapper = mountWizard();
-    expect(currentStep(wrapper)).toContain('power your AI');
-    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
+    expect(currentStep(wrapper)).toContain('connect');
+    expect(button(wrapper, 'Continue').attributes('disabled')).toBeDefined();
 
     await wrapper.get('input[value="subscription"]').setValue(true);
-    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
-    await wrapper.get('#setup-service').setValue('synthetic');
-    expect(button(wrapper, 'Next').attributes('disabled')).toBeUndefined();
+    expect(button(wrapper, 'Continue').attributes('disabled')).toBeDefined();
+    await choose(wrapper, 'setup-service', 'synthetic');
+    expect(button(wrapper, 'Continue').attributes('disabled')).toBeUndefined();
 
-    await clickButton(wrapper, 'Next');
-    expect(currentStep(wrapper)).toContain('account');
+    await clickButton(wrapper, 'Continue');
+    expect(currentStep(wrapper)).toContain('Connect to');
   });
 
-  it('opens game setup without discovering or saving models when agentic AI is skipped', async () => {
+  it('returns to the selected play style without resuming a start or saving models', async () => {
     const wrapper = mountWizard();
-    await clickButton(wrapper, 'Play without agentic AI');
-    expect(push).toHaveBeenCalledWith('/session?setup=vp');
+    await wrapper.setProps({ playStyle: 'llm', leaders: 1, start: { name: 'starter', way: 'new' } });
+    expect(wrapper.text()).toContain('1 LLM leader needs');
+    await clickButton(wrapper, 'Change play style');
+    expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'llm' } });
     expect(api.discoverModels).not.toHaveBeenCalled();
     expect(api.updateCurrentConfig).not.toHaveBeenCalled();
   });
@@ -195,7 +195,7 @@ describe('SetupWizard', () => {
 
     expect((wrapper.get('#setup-OPENROUTER_API_KEY').element as HTMLInputElement).value).toBe('loaded-key');
     await wrapper.get('#setup-OPENROUTER_API_KEY').setValue('new-key');
-    await clickButton(wrapper, 'Check and continue');
+    await clickButton(wrapper, 'Find models');
     await flushPromises();
 
     expect(api.discoverModels.mock.calls).toEqual([['openrouter', { OPENROUTER_API_KEY: 'new-key' }]]);
@@ -205,22 +205,54 @@ describe('SetupWizard', () => {
   it('sorts and filters models by stable id without losing the selection', async () => {
     api.discoverModels.mockResolvedValue({
       provider: 'openrouter',
-      models: [{ id: 'openrouter/zeta', name: 'Zeta' }, { id: 'openrouter/alpha', name: 'Alpha' }],
+      models: ['zeta', 'alpha', 'beta', 'gamma', 'delta'].map(name => ({ id: `openrouter/${name}`, name })),
     });
     const wrapper = mountWizard();
     await discoverOpenRouter(wrapper);
     const listed = () => wrapper.findAll('.setup-wizard-model strong').map(node => node.text());
-
-    expect(listed()).toEqual(['openrouter/alpha', 'openrouter/zeta']);
+    expect(listed()).toEqual(['alpha', 'beta', 'delta', 'gamma', 'zeta']);
     await choose(wrapper, 'setup-model', 'openrouter/alpha');
     await wrapper.get('#setup-model-filter').setValue('zeta');
-    expect(listed()).toEqual(['openrouter/zeta']);
+    expect(listed()).toEqual(['alpha', 'zeta']);
     await wrapper.get('#setup-model-filter').setValue('missing');
-    expect(listed()).toEqual([]);
+    expect(listed()).toEqual(['alpha']);
+    expect(wrapper.find('.setup-wizard-empty').exists()).toBe(true);
     await wrapper.get('#setup-model-filter').setValue('');
-
-    expect(listed()).toEqual(['openrouter/alpha', 'openrouter/zeta']);
     expect(checked(wrapper, 'input[value="openrouter/alpha"]')).toBe(true);
+  });
+
+  it('filters non-chat models before recommending or saving a Main AI', async () => {
+    api.discoverModels.mockResolvedValue({
+      models: [
+        { id: 'openai/text-embedding-test', name: 'text-embedding-test' },
+        { id: 'openai/chat', name: 'chat' },
+      ],
+      recommendedTiers: { default: 'openai/text-embedding-test' },
+    });
+    const wrapper = mountWizard();
+    await choosePath(wrapper, 'api', 'openai');
+    await wrapper.get('#setup-OPENAI_API_KEY').setValue('  test  ');
+    await clickButton(wrapper, 'Find models');
+    await flushPromises();
+    expect(api.discoverModels).toHaveBeenCalledWith('openai', { OPENAI_API_KEY: 'test' });
+    expect(wrapper.find('input[value="openai/text-embedding-test"]').exists()).toBe(false);
+    expect(button(wrapper, 'Save changes').attributes('disabled')).toBeDefined();
+    await choose(wrapper, 'setup-model', 'openai/chat');
+    expect((await save(wrapper)).default).toBe('openai/chat');
+  });
+
+  it('never sends a stored key to a different local server and clears it on save', async () => {
+    const wrapper = mountWizard({ OPENAI_COMPATIBLE_URL: 'http://server/v1', OPENAI_COMPATIBLE_API_KEY: 'private' });
+    api.discoverModels.mockResolvedValue({ models: [{ id: 'openai-compatible/local', name: 'local' }] });
+    await choosePath(wrapper, 'local', 'ollama');
+    await clickButton(wrapper, 'Find models');
+    await flushPromises();
+    expect(api.discoverModels).toHaveBeenCalledWith('openai-compatible', {
+      OPENAI_COMPATIBLE_URL: 'http://127.0.0.1:11434/v1', OPENAI_COMPATIBLE_API_KEY: '',
+    });
+    await choose(wrapper, 'setup-model', 'openai-compatible/local');
+    await save(wrapper);
+    expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys.OPENAI_COMPATIBLE_API_KEY).toBe('');
   });
 
   it('offers retry with recovery guidance that matches each discovery failure', async () => {
@@ -238,7 +270,7 @@ describe('SetupWizard', () => {
 
     for (const kind of kinds) {
       api.discoverModels.mockRejectedValueOnce(new ModelDiscoveryError('raw failure', kind));
-      await clickButton(wrapper, kind === kinds[0] ? 'Check and continue' : 'Try again');
+      await clickButton(wrapper, kind === kinds[0] ? 'Find models' : 'Try again');
       await flushPromises();
       guidance[kind] = wrapper.get('.setup-wizard-error-panel p').text();
       expect(button(wrapper, 'Try again').attributes('disabled')).toBeUndefined();
@@ -249,7 +281,7 @@ describe('SetupWizard', () => {
       expect(guidance[kind]).not.toContain('raw failure');
       for (const other of kinds) expect(cues[other].test(guidance[kind]!)).toBe(other === kind);
     }
-    expect(currentStep(wrapper)).toContain('account');
+    expect(currentStep(wrapper)).toContain('Connect to');
   });
 
   it('saves discovered and existing definitions, keeping user options and aliases', async () => {
@@ -274,11 +306,11 @@ describe('SetupWizard', () => {
 
     await discoverOpenRouter(wrapper);
     await choose(wrapper, 'setup-model', 'openrouter/new');
-    await clickButton(wrapper, 'Next');
-    await choose(wrapper, 'setup-judge', 'custom', 'openrouter/curated');
-    await clickButton(wrapper, 'Next');
-    expect(checked(wrapper, 'input[name="setup-quick"][value="openrouter/aliased"]')).toBe(true);
-    await clickButton(wrapper, 'Next');
+    await clickButton(wrapper, 'Customize models');
+    await wrapper.get('input[name="use-judge"]').setValue(true);
+    await wrapper.get('#evaluator').setValue('openrouter/curated');
+    expect((wrapper.get('#small').element as HTMLSelectElement).value).toBe('openrouter/aliased');
+    await clickButton(wrapper, 'Done');
 
     expect(await save(wrapper)).toEqual({
       existing: { provider: 'anthropic', name: 'old-model' },
@@ -292,26 +324,20 @@ describe('SetupWizard', () => {
     });
     expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys)
       .toEqual({ OPENAI_API_KEY: 'unrelated-key', OPENROUTER_API_KEY: 'entered-key' });
-    expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'llm' } });
+    expect(push).not.toHaveBeenCalled();
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 
-  it('defaults to no judge and clears earlier optional assignments when nothing is recommended', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [{ id: 'openrouter/model-a', name: 'Model A' }, { id: 'openrouter/model-b', name: 'Model B' }],
-    });
+  it('requires a main model and removes the previous roles only when explicitly disabled', async () => {
+    api.discoverModels.mockResolvedValue({ models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
     const wrapper = mountWizard({}, tieredConfig);
-
     await discoverOpenRouter(wrapper);
-    expect(checked(wrapper, 'input[value="openrouter/model-a"]')).toBe(false);
-    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
+    expect(button(wrapper, 'Save changes').attributes('disabled')).toBeDefined();
     await choose(wrapper, 'setup-model', 'openrouter/model-a');
-    await clickButton(wrapper, 'Next');
-    expect(checked(wrapper, 'input[name="setup-judge"][value=""]')).toBe(true);
-    await clickButton(wrapper, 'Next');
-
-    expect(currentStep(wrapper)).toContain('Ready to play');
+    await clickButton(wrapper, 'Customize models');
+    await wrapper.get('input[name="use-judge"]').setValue(false);
+    await clickButton(wrapper, 'Done');
+    expect(wrapper.text()).toContain('remove');
     const saved = await save(wrapper);
     expect(saved.default).toBe('openrouter/model-a');
     expect(saved).not.toHaveProperty('small');
@@ -319,49 +345,69 @@ describe('SetupWizard', () => {
     expect(saved).not.toHaveProperty('evaluator');
   });
 
-  it('keeps a current judge, previews recommended helpers and skips both of them', async () => {
+  it('keeps inline Main AI options and manual tiers when Done leaves the Judge off', async () => {
+    const main = { provider: 'codex', name: 'terra', options: { concurrencyLimit: 2 } };
+    const llms = { ...config.llms, default: main, small: 'existing', large: 'existing' };
+    const wrapper = mountWizard({}, { ...config, llms });
+    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+    api.discoverModels.mockResolvedValue(codexModels);
+    await clickButton(wrapper, 'Continue');
+    await flushPromises();
+    await clickButton(wrapper, 'Customize models');
+    await clickButton(wrapper, 'Done');
+    expect(await save(wrapper)).toEqual(llms);
+  });
+
+  it('ignores a late save response after navigating away', async () => {
+    const wrapper = mountWizard();
+    await wrapper.setProps({ playStyle: 'llm', start: { name: 'starter', way: 'new' } });
+    await discoverCodex(wrapper);
+    let finish!: () => void;
+    api.updateCurrentConfig.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
+    await clickButton(wrapper, 'Save and start game');
+    wrapper.unmount();
+    finish();
+    await flushPromises();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('keeps prior assignments when customization is cancelled after changing service', async () => {
     const wrapper = mountWizard({}, tieredConfig);
     await discoverCodex(wrapper);
     expect(checked(wrapper, 'input[value="codex/terra"]')).toBe(true);
-    await clickButton(wrapper, 'Next');
-    expect(wrapper.find('.setup-tier-card .setup-wizard-badge').exists()).toBe(false);
-    await choose(wrapper, 'setup-judge', 'keep');
-    await clickButton(wrapper, 'Next');
-
-    expect(currentStep(wrapper)).toContain('judge hands work to');
-    expect(checked(wrapper, 'input[name="setup-quick"][value="codex/luna"]')).toBe(true);
-    expect(checked(wrapper, 'input[name="setup-deep"][value="codex/sol"]')).toBe(true);
-    await clickButton(wrapper, 'Skip: use Main AI for both');
-
-    expect(currentStep(wrapper)).toContain('Ready to play');
-    const saved = await save(wrapper);
-    expect(saved).toMatchObject({ default: 'codex/terra', evaluator: 'existing' });
-    expect(saved).not.toHaveProperty('small');
-    expect(saved).not.toHaveProperty('large');
+    await clickButton(wrapper, 'Customize models');
+    await wrapper.get('input[name="use-judge"]').setValue(false);
+    await clickButton(wrapper, 'Cancel');
+    expect(api.updateCurrentConfig).not.toHaveBeenCalled();
+    expect(await save(wrapper)).toMatchObject({ ...tieredConfig.llms, default: 'codex/terra' });
   });
 
-  it('requires a model for a custom judge and saves a custom Deep AI while Quick uses Main', async () => {
+  it('saves a custom judge and Deep AI while Quick uses Main', async () => {
     const wrapper = mountWizard();
     await discoverCodex(wrapper);
-    await clickButton(wrapper, 'Next');
-    await choose(wrapper, 'setup-judge', 'custom');
-    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
-    await choose(wrapper, 'setup-judge-model', 'codex/luna');
-    await clickButton(wrapper, 'Next');
-
-    await choose(wrapper, 'setup-quick', '');
-    await choose(wrapper, 'setup-deep', 'custom');
-    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
-    await choose(wrapper, 'setup-deep-model', 'codex/nova');
-    await clickButton(wrapper, 'Next');
-
-    expect(summary(wrapper)).toMatchObject({
-      'Main AI': 'terra', 'Judge AI': 'luna', 'Quick AI': 'Same as Main AI', 'Deep AI': 'nova',
-    });
+    await clickButton(wrapper, 'Customize models');
+    expect(checked(wrapper, 'input[name="use-judge"]')).toBe(false);
+    await wrapper.get('input[name="use-judge"]').setValue(true);
+    await wrapper.get('#evaluator').setValue('codex/luna');
+    await wrapper.get('#small').setValue('main');
+    await wrapper.get('#large').setValue('codex/nova');
+    await clickButton(wrapper, 'Done');
+    expect(wrapper.get('.setup-model-review').text()).toContain('Judge: luna · Quick: Main AI · Deep: nova');
     const saved = await save(wrapper);
     expect(saved).toMatchObject({ default: 'codex/terra', evaluator: 'codex/luna', large: 'codex/nova' });
     expect(saved['codex/nova']).toEqual({ provider: 'codex', name: 'nova' });
     expect(saved).not.toHaveProperty('small');
+  });
+
+  it('prefers a listed saved model to the service recommendation when reopening Settings', async () => {
+    const wrapper = mountWizard({}, { ...config, llms: { default: 'codex/nova' } });
+    expect(checked(wrapper, 'input[value="codex"]')).toBe(true);
+    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+    api.discoverModels.mockResolvedValue(codexModels);
+    await clickButton(wrapper, 'Continue');
+    await flushPromises();
+    expect(checked(wrapper, 'input[value="codex/nova"]')).toBe(true);
+    expect((await save(wrapper)).default).toBe('codex/nova');
   });
 
   it('preserves non-empty API-key drafts when the selected service has no credential fields', async () => {
@@ -371,11 +417,9 @@ describe('SetupWizard', () => {
     });
     const wrapper = mountWizard({ OPENAI_API_KEY: 'unrelated-key' });
     await choosePath(wrapper, 'subscription', 'claude-code');
-    await clickButton(wrapper, 'Check and continue');
+    await clickButton(wrapper, 'Find models');
     await flushPromises();
     await choose(wrapper, 'setup-model', 'claude-code/claude-fable-5-1[1m]');
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Next');
 
     expect((await save(wrapper))['claude-code/claude-fable-5-1[1m]'])
       .toEqual({ provider: 'claude-code', name: 'claude-fable-5-1[1m]' });
@@ -388,9 +432,7 @@ describe('SetupWizard', () => {
     await wrapper.setProps({ playStyle: 'diplomats' });
     await discoverOpenRouter(wrapper);
     await choose(wrapper, 'setup-model', 'openrouter/model');
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Next');
-    await save(wrapper);
+    await save(wrapper, 'Save and continue');
 
     expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'diplomats' } });
   });
@@ -401,9 +443,7 @@ describe('SetupWizard', () => {
     await wrapper.setProps({ start: { name: 'Friday & friends', way: 'open' } });
     await discoverOpenRouter(wrapper);
     await choose(wrapper, 'setup-model', 'openrouter/model');
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Next');
-    await save(wrapper);
+    await save(wrapper, 'Save and open Civ V');
 
     expect(push).toHaveBeenLastCalledWith({ path: '/session', query: { setup: 'llm', start: 'Friday & friends', way: 'open' } });
   });
@@ -414,17 +454,15 @@ describe('SetupWizard', () => {
     const wrapper = mountWizard();
     await discoverOpenRouter(wrapper);
     await choose(wrapper, 'setup-model', 'openrouter/model');
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Next');
     await save(wrapper);
 
     expect(wrapper.get('.setup-wizard-error-panel').text()).toContain('The settings file is unavailable.');
-    expect(currentStep(wrapper)).toContain('Ready to play');
+    expect(currentStep(wrapper)).toContain('Main AI');
     expect(wrapper.emitted('update:visible')).toBeUndefined();
     expect(push).not.toHaveBeenCalled();
 
     await save(wrapper);
-    expect(push).toHaveBeenCalledWith({ path: '/session', query: { setup: 'llm' } });
+    expect(push).not.toHaveBeenCalled();
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 
@@ -459,7 +497,8 @@ describe('SetupWizard', () => {
     await flushPromises();
     expect(api.discoverModels).toHaveBeenCalledWith('codex', {});
     expect(currentStep(wrapper)).toContain('Main AI');
-    expect(wrapper.text()).toContain('codex/gpt-5');
+    expect(wrapper.text()).toContain('gpt-5');
+    expect(wrapper.text()).not.toContain('ABCD-EFGH');
   });
 
   it('stops checking ChatGPT sign-in after closing and after unmounting', async () => {
@@ -470,12 +509,11 @@ describe('SetupWizard', () => {
     api.getCodexLoginStatus.mockClear();
     await vi.advanceTimersByTimeAsync(2000);
     expect(api.getCodexLoginStatus).toHaveBeenCalled();
-    await clickButton(wrapper, 'Cancel');
+    await wrapper.setProps({ visible: false });
     api.getCodexLoginStatus.mockClear();
     await vi.advanceTimersByTimeAsync(5000);
     expect(api.getCodexLoginStatus).not.toHaveBeenCalled();
 
-    await wrapper.setProps({ visible: false });
     await wrapper.setProps({ visible: true });
     await choosePath(wrapper, 'subscription', 'codex');
     await flushPromises();

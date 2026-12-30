@@ -95,7 +95,7 @@ export function useModelDiscovery({ isActive }: UseModelDiscoveryOptions) {
 
   /** Build the selected provider's credential payload without unrelated stored keys. */
   function selectedCredentials(): Record<string, string> {
-    return Object.fromEntries(credentialKeys.value.map(key => [key, enteredCredentials.value[key] ?? '']));
+    return Object.fromEntries(credentialKeys.value.map(key => [key, enteredCredentials.value[key]?.trim() ?? '']));
   }
 
   /** Return only nonempty credential drafts for the selected provider. */

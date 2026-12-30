@@ -33,9 +33,9 @@ const InputTextStub = defineComponent({
 });
 
 const PasswordStub = defineComponent({
-  props: ['modelValue', 'id'],
+  props: ['modelValue', 'inputId'],
   emits: ['update:modelValue'],
-  template: '<input :id="id" class="password-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+  template: '<input :id="inputId" class="password-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 });
 
 const global = {

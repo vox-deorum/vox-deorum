@@ -56,7 +56,7 @@ See [Configuration](configuration.md) for connection options.
 
 ## Codex login doesn't start or finish
 
-The portal and console both show the sign-in link and one-time code. You can use them to sign in from another device.
+Use the sign-in link and one-time code in the Setup wizard or an interactive terminal. You can sign in from another device. Vox Deorum keeps the code out of saved logs and the Debug page.
 
 - **Browser never opened.** Open the link yourself and enter the code, or restart Vox Deorum to begin again.
 - **Port busy.** Vox Deorum tries the next ports on its own. If the console says they are all occupied, close the programs using them, such as another Vox Deorum, and try again.

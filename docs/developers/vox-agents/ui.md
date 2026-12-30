@@ -30,7 +30,7 @@ A **setup** is a saved session config, and every game has one. The list, the edi
 
 `launchSetup` (`utils/play-style.ts`) turns the answers into a setup with a name such as "3 LLM leaders, Deity tactics". Playing it [saves it automatically](web-api.md#saving-and-switching-setups), and **All options** opens the editor with it. The browser remembers the last choice.
 
-When a setup needs a model and none is connected, Play goes to `/config?setup=llm`. The Setup wizard returns to `/session?setup=<value>`. Both addresses also carry `start`, the setup's name, and `way`, `new` or `open`, when the player was starting a setup, and Play goes on with that.
+When a setup needs a model, Play checks for a changed Main AI or a server address for the shipped local model. If neither is present, it opens `/config?setup=llm&leaders=<count>` or `/config?setup=diplomats`. The wizard consumes the request once. Saving returns to `/session?setup=<value>` with the original `start` (setup name) and `way` (`new` or `open`). **Change play style** returns without those two values. Opening the wizard from Settings keeps the player there after saving.
 
 **Tactical Difficulty** sits below the three choices and in the setup editor. It sets `game.tacticalSearchDifficulty`, so a Prince game can keep its bonuses and get Deity tactics. The default, **Same as difficulty**, leaves the field out. The list has only [the levels whose search differs](agents/strategists/game-session.md#tactical-search-in-games-vox-deorum-did-not-start), plus one the setup already uses. A loaded game uses its own setup's level.
 
