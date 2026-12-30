@@ -420,7 +420,7 @@ The garrison term is `w_A × K_g / Z_T`:
 | Concept | Rule |
 | --- | --- |
 | Our side (`GroundSide`) | Teammates, master/vassal teams and their allied minors; hostility takes precedence. |
-| Presence (`PlotPresence`) | Cities and living military holders; aircraft and embarked units add none. |
+| Presence (`PlotPresence`) | Cities and living military holders; aircraft and embarked units add none. Another team's unit counts only while we can see it, except the target itself. For example, an undetected submarine beside a visible blockading ship does not lower the value of sinking the ship. |
 | Blockade | A military unit on a neighboring plot, same landmass, native domain, outside a city. Cities and garrisons do not blockade. |
 
 `TargetGround` computes `ΔG(t) = ground score with target − ground score without it`:
@@ -428,7 +428,7 @@ The garrison term is `w_A × K_g / Z_T`:
 | Part | Meaning | Scale |
 | --- | --- | --- |
 | Ground score | `GroundAround`: lost minus credited weight over owned plots at the target and its same-landmass neighbors. | Plot weight |
-| `ΔG(t)` | What removing only this target recovers, no cap. 0 when another hostile unit keeps the occupation or blockade. Freeing one ordinary plot gives 1 and ending its blockade 0.5, however much land we own, so empire size does not dilute it. | Plot weight |
+| `ΔG(t)` | What removing only this target recovers, no cap. A plot adds 0 when another hostile unit we can see keeps its occupation or blockade. Freeing one ordinary plot gives 1 and ending its blockade 0.5, however much land we own, so empire size does not dilute it. | Plot weight |
 | `w_G` | Hold-ground weight, setting `weight.holdGround` (0.05) at neutral. It turns plot weight into typical units: freeing one ordinary plot counts as a twentieth of killing a typical unit, so ground breaks ties between fights without outweighing unit loss. | Typical units per plot weight |
 
 **Ground example.** A full-health enemy spearman worth 400 occupies our iron mine on a workable hill and alone blockades three empty plots of ours (two open, one hill). Local units can kill it.
