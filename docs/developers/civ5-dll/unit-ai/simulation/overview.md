@@ -38,8 +38,10 @@ The search builds a tree of positions by adding assignments. Child positions reu
 | Assign movement strategy | Default [UnitAI role](../concepts.md#unitai-roles) and attack range select first line, second line, third line, support, or embarked, defining preferred enemy distance. |
 | Limit participants | Keep up to 19 participants, ranked by their best single moves, with each [aircraft group](air.md#aircraft-groups-and-limits) counting once. A group that needs its carrier to move takes a second slot for its carrier unless the carrier is already kept. With air search off, keep up to 13 land and naval units. Block excess units for later passes. |
 | Propose actions | Query [reachable plots](../pathfinding.md#reachable-plots) and ranged targets. Try moving, staying, attacking, pillaging, other valid special actions, and a blocked fallback. Scores and provisional safety narrow choices; friendly blockers can trigger a limited swap or one-step chain. |
-| Expand and prune | Start broad and best-first, then follow promising lines more deeply with fewer choices. Difficulty bounds branches, choices per unit, and complete positions. Discard equivalent siblings to avoid action permutations. |
+| Expand and prune | Start broad and best-first, then follow promising lines more deeply with fewer choices. Difficulty bounds branches, choices per unit, and complete positions. Discard equivalent positions reached through different action orders. |
 | Reveal a new enemy, capture a city or force a withdrawal the search cannot follow | Add a restart marker if any unit remains available or a land or naval unit on a temporary hold still has movement and survives the simulated actions. |
+
+After expanding a position, the search keeps its damage record for duplicate checks when air search is on or a defender has withdrawn. Plans with a withdrawal must agree on where the enemies ended up and how much damage each took.
 
 If no acceptable complete plan exists, the wrapper can drop unusable units and retry. [Acceptance and replay](#acceptance-and-replay) describes when a plan succeeds and how retries work.
 
