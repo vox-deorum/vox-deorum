@@ -156,12 +156,13 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "unhappyCity !== null && nationalHappiness !== null && nationalHappiness < 50",
-        "headline": "The Mathematics of Discontent",
-        "subheadline": "National happiness drops to {{nationalHappiness}}",
+        "headline": "The Stability Risk in {{unhappyCity}}",
+        "subheadline": "National happiness recorded at {{nationalHappiness}}",
         "body": [
-          "The data is undeniable: {{count}} cities now identify {{complaint}} as their primary grievance. With national happiness currently at {{nationalHappiness}}, this is no longer a series of local complaints but a systemic failure of infrastructure. If the {{terms.civic.government}} cannot resolve the issue in {{unhappyCity}} immediately, the resulting productivity loss will likely trigger a nationwide economic contraction."
+          "Data from {{count}} cities confirms that {{complaint}} is the primary driver of current civil unrest. If the instability in {{unhappyCity}} is not addressed through immediate resource reallocation, we can expect a sharp decline in industrial productivity across the region."
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       },
       {
         "id": "cities-share-grievance-chronicle-analysis",

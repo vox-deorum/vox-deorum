@@ -452,11 +452,12 @@
         "stance": "hawkish",
         "genre": "analysis",
         "when": "event.city.owner.relation(self).get('war') === true",
-        "headline": "A Provocation in Stone",
-        "subheadline": "{{owner}} completes {{building}} in {{city}}",
+        "headline": "Defiance in {{city}}",
+        "subheadline": "{{owner}} finishes {{building}} during wartime",
         "body": [
-          "{{owner}} has completed the {{building}} in {{city}} despite the ongoing conflict. We must reconsider our estimates of their production capacity before their next wave of regiments reaches our borders."
-        ]
+          "Reports confirm that {{owner}} completed a {{building}} in {{city}} on {{observedTurn}}. That this project was finished while the nation is at war indicates a dangerous level of industrial resilience."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-building-completed-notice",

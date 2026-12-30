@@ -2449,12 +2449,13 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The Threshold of Global Leadership",
-        "subheadline": "{{delegates}} votes bring us within reach of victory",
+        "headline": "Global Power Shifts Toward {{terms.civilization}}",
+        "subheadline": "Majority threshold passed with {{delegates}} delegates",
         "body": [
-          "As of {{observedTurn}}, we have secured {{delegates}} of the {{votesNeeded}} votes required for a diplomatic victory. We should not wait for the remaining {{shortfall|vote|votes}} to come to us; our embassies must launch a bold campaign of incentives to close the gap."
+          "On {{observedTurn}}, {{terms.civilization}} surpassed the critical midpoint, securing {{delegates}} of the {{votesNeeded}} votes required for diplomatic victory. While the {{terms.civic.government}} celebrates this milestone, the remaining {{shortfall|vote|votes}} will be the hardest to win as rivals grow desperate to block our ascent. To secure the final mandate, we must now expand our trade networks and offer the world an irresistible vision of the future."
         ],
-        "weight": { "base": 4 }
+        "weight": { "base": 4 },
+        "settled": true
       }
     ]
   },
@@ -2474,12 +2475,13 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "ourDelegates !== null && ourDelegates < shortfall",
-        "headline": "{{civilization}} secures diplomatic majority",
-        "subheadline": "{{delegates}} delegates place them in lead",
+        "headline": "{{civilization}} commands diplomatic majority",
+        "subheadline": "{{delegates}} of {{votesNeeded}} delegates secured",
         "body": [
-          "As of {{observedTurn}}, {{civilization}} controls {{delegates}} delegates, surpassing the halfway mark toward the {{votesNeeded}} required for Global Hegemony. Even if {{terms.civilization}} pledged its own delegation of {{ourDelegates}}, the gap of {{shortfall|vote|votes}} remains too wide to bridge in a single cycle. The international community now watches to see if other nations will form a coalition to block this ascent."
+          "As of {{observedTurn}}, {{civilization}} has crossed the critical threshold, controlling more than half of the delegates needed for global hegemony. Our own contribution of {{ourDelegates}} votes is insufficient to shift the balance, as the shortfall remains at {{shortfall|vote|votes}}. The world now wonders if other powers will set aside their differences to form a blocking coalition."
         ],
-        "weight": { "base": 4 }
+        "weight": { "base": 4 },
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-feed-anecdote",
@@ -2628,11 +2630,12 @@
         "stance": "national",
         "genre": "analysis",
         "when": "margin > 0",
-        "headline": "{{terms.civilization}} holds the winning hand",
+        "headline": "{{terms.civilization}} Secures Global Mandate",
         "body": [
-          "Good evening. The latest tally is in, and {{terms.civilization}} now holds {{delegates}} delegates. This margin of {{margin|vote|votes}} over the {{votesNeeded}} victory threshold provides us with a vital safety net against shifting international alliances."
+          "Welcome to the news hour. On {{observedTurn}}, our diplomatic corps confirmed we have hit {{delegates}} delegates, surpassing the {{votesNeeded}} needed for a global victory. But as we celebrate this milestone, the critical question is how we keep this fragile coalition together. With a surplus of {{margin|vote|votes}}, our national standing now depends entirely on the continued loyalty of our partners."
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       }
     ]
   },
@@ -2805,12 +2808,13 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "remaining > 1",
-        "headline": "The World Sings in Our Tongue",
-        "subheadline": "Cultural influence spreads to {{influentialCivs}} of {{civsNeeded}} nations",
+        "headline": "The World Yields to {{terms.civilizationAdjective}} Grace",
+        "subheadline": "{{influentialCivs}} of {{civsNeeded}} rivals now captivated",
         "body": [
-          "As of {{observedTurn}}, {{terms.civilizationAdjective}} style has become the global gold standard, with {{influentialCivs}} of {{civsNeeded}} rivals now under our cultural sway. If the final {{remaining}} rivals succumb, {{terms.civilization}} may find itself the curator of a world museum where the original exhibits have all been exported."
+          "As of {{observedTurn}}, the seductive pull of {{terms.civilization}}’s arts has won over {{influentialCivs}} of our {{civsNeeded}} rivals. We have bypassed the clumsy tools of diplomacy to capture the global imagination through sheer beauty. However, with only {{remaining}} rivals remaining, the challenge shifts from seduction to saturation. Can we refine our aesthetic further, or will the world grow weary of a single, dominant melody?"
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       }
     ]
   },

@@ -23,11 +23,12 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Logistics crisis as army exceeds supply limit",
-        "subheadline": "{{excess|unit|units}} beyond capacity",
+        "headline": "Military growth outpaces logistical reality",
+        "subheadline": "{{excess|regiment|regiments}} currently unsupported",
         "body": [
-          "Our military now counts {{units}} units, far exceeding the {{supply}} we are capable of supplying. This gap of {{excess|unit|units}} creates a dangerous strain on our logistics network, risking attrition and reduced effectiveness in the field. The {{terms.civic.government}} must now decide whether to expand our infrastructure or reduce the size of the army."
-        ]
+          "With {{units}} units now in the field, {{terms.civilization}} has pushed its supply network past the breaking point of {{supply}}. The resulting gap of {{excess|regiment|regiments}} puts immense pressure on the {{terms.civic.people}} tasked with transporting goods to the borders. The military command must now choose between scaling back the army or demanding an immediate increase in domestic production."
+        ],
+        "settled": true
       },
       {
         "id": "army-exceeds-supply-pamphlet-editorial",
@@ -86,10 +87,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Army nears its supply limit",
+        "headline": "The Logistics Ceiling",
+        "subheadline": "Supply limits threaten offensive momentum",
         "body": [
-          "We have {{units|military unit that needs|military units that need}} supply. The most we can support is {{supply}}."
-        ]
+          "Our military has grown to {{units}} regiments, leaving a razor-thin margin of {{spare}} before we hit our supply ceiling. {{terms.civic.leaderAddress}}, we must prioritize supply upgrades now or accept that our army has peaked."
+        ],
+        "settled": true
       },
       {
         "id": "army-nears-supply-limit-pamphlet-editorial",
@@ -106,9 +109,9 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "The Maintenance of the {{terms.civilizationAdjective}} Host",
+        "headline": "The Expansion of the {{terms.civilizationAdjective}} Army",
         "body": [
-          "On {{turn}}, the number of regiments under arms reached {{units}}, leaving but {{spare}} remaining in the current capacity of {{supply}}. The {{terms.civic.government}} marks this growth as a sign of national strength. To ensure no soldier goes without bread or iron, the {{terms.civic.leaderTitle}} has ordered a formal review of the granaries and supply lines."
+          "In {{turn}}, the {{terms.civilizationAdjective}} forces grew to {{units}} regiments, leaving a reserve of {{spare}} within the total capacity of {{supply}}. The {{terms.civic.government}} has noted this proximity to the limit with great care. To prevent any shortage of equipment or rations, {{terms.civic.leaderTitle}} {{terms.leader}} has directed the quartermasters to optimize the distribution of goods from {{terms.capital}}."
         ]
       },
       {
@@ -116,11 +119,12 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
-        "headline": "NO MORE BREAD!",
-        "byline": "Elara Vance, Farmer",
+        "headline": "WHO IS NEXT?",
+        "byline": "Elias Vance, Father",
         "body": [
-          "Sir, we have {{units}} regiments eating our winter stores while we only have room for {{supply}}. The {{terms.civic.government}} thinks numbers on a page feed a man. My cellar is empty."
-        ]
+          "Sir, the army has reached {{units}} regiments, nearly hitting the limit of {{supply}}. The {{terms.civic.government}} always claims the lines are full, then they come knocking for more sons. My eldest is already gone. If they push past the limit, they'll be dragging the children out of school."
+        ],
+        "settled": true
       }
     ]
   },
@@ -197,10 +201,13 @@
         "voice": "gazette",
         "stance": "devout",
         "genre": "ledger",
-        "headline": "National faith passes {{milestone}} per turn",
+        "headline": "The Altars of {{terms.civilization}} Abound",
         "body": [
-          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
-        ]
+          "Current Devotion: {{output}}",
+          "Previous Count: {{previousOutput}}",
+          "The crossing of the {{milestone}} mark is a clear sign of the divine favor bestowed upon our pious {{terms.civic.people}}."
+        ],
+        "settled": true
       },
       {
         "id": "faith-milestone-press-analysis",
@@ -229,10 +236,11 @@
         "voice": "spoken",
         "stance": "devout",
         "genre": "proverb",
-        "headline": "National faith passes {{milestone}} per turn",
+        "headline": "Devotion rises in {{terms.civilization}}",
         "body": [
-          "The nation now produces {{output}} faith per turn. The figure was {{previousOutput}} at the last count."
-        ]
+          "They say the smoke from our altars now carries {{output}} faith per turn, up from {{previousOutput}}. The elders say, a small spark can start a great fire."
+        ],
+        "settled": true
       },
       {
         "id": "faith-milestone-chronicle-report",
@@ -328,19 +336,21 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Foreign trade routes to our cities end",
+        "headline": "Foreign trade collapses in our cities",
+        "subheadline": "Our cities lose all foreign commercial ties",
         "body": [
-          "No foreign trade routes end in our cities any longer. There were {{routes}} at the last count."
-        ]
+          "Our records show that {{routes}} foreign trade routes have been severed, leaving {{terms.civilization}} without a single incoming merchant line. This is not a mere fluctuation, but a total collapse of international confidence. Who in the {{terms.civic.government}} allowed our trade infrastructure to become so precarious that it could vanish overnight?"
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-depart-chronicle-report",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{terms.capital}} and other cities lose foreign trade",
+        "headline": "{{terms.civilization}} loses all foreign trade ties",
         "body": [
-          "In {{turn}}, the connection to foreign markets was lost as the final trade routes vanished. The loss of these ties leaves our warehouses emptier and our horizons narrower."
+          "In {{turn}}, the bonds of commerce with foreign lands were severed, as the {{routes}} active trade routes were lost. {{terms.civic.leaderTitle}} {{terms.leader}} now oversees a realm isolated from the luxuries of the outside world. Our {{terms.civic.people}} must learn once more to find contentment in what their own soil provides."
         ]
       },
       {
@@ -389,10 +399,12 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Trade routes stand idle",
+        "headline": "Idle trade routes signal economic stagnation",
+        "subheadline": "{{idleTurns}} of wasted commercial potential",
         "body": [
-          "We can run {{idleRoutes|more trade route|more trade routes}} than we do now. Part of our capacity has gone unused for {{idleTurns}}."
-        ]
+          "Our logistics network has the capacity to run {{idleRoutes}} more trade routes, yet this potential has been ignored for {{idleTurns}}. Every day of this vacancy represents lost gold and missed opportunities for expansion. The {{terms.civic.government}} is effectively paying for an infrastructure it is too timid to actually utilize."
+        ],
+        "settled": true
       },
       {
         "id": "idle-trade-capacity-pamphlet-editorial",
@@ -452,10 +464,12 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} breaks {{milestone}} gold barrier",
+        "headline": "{{terms.civilization}} invests in the future of {{terms.civic.people}}",
+        "subheadline": "Income surpasses {{milestone}} gold mark",
         "body": [
-          "Our net income has climbed to {{output}} gold per turn, up from {{previousOutput}}. This surge validates the {{terms.civic.government}}'s recent investments in trade infrastructure and industrial efficiency. While maintenance costs for these new projects are rising, the sheer volume of trade now flowing through {{terms.capital}} more than compensates. This financial surplus ensures that our next wave of modernization will be fully funded."
-        ]
+          "{{terms.civilization}} now generates {{output}} gold per turn, a significant increase over the previous {{previousOutput}}. This growth is the direct result of the {{terms.civic.government}}'s commitment to urban industrialization. Even as the transition disrupts traditional labor, the resulting wealth provides the capital needed for sweeping civic improvements. The prosperity of {{terms.capital}} will soon be felt in every corner of the realm."
+        ],
+        "settled": true
       },
       {
         "id": "income-milestone-crier-notice",
@@ -517,11 +531,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{resource}} reserves fully exhausted",
-        "subheadline": "Domestic supply chain collapse",
+        "headline": "{{resource}} shortage triggers civic anxiety",
         "body": [
-          "Our stores of {{resource}} have officially run dry as of {{turn}}. While the {{terms.civic.government}} insists that alternative sources are being sought, the sudden absence of this luxury is already causing friction among the {{terms.civic.people}}. If a new trade agreement is not secured quickly, the dip in public contentment could lead to wider civil unrest."
-        ]
+          "Domestic stores of {{resource}} have officially run dry, leaving the {{terms.civic.people}} without a staple of their cultural life. While not a necessity for survival, the absence of {{resource}} is already creating visible tension in the markets of {{terms.capital}}. The {{terms.civic.government}} now faces the difficult task of managing public expectations while hunting for a new supplier."
+        ],
+        "settled": true
       },
       {
         "id": "luxury-supply-ends-tabloid-anecdote",
@@ -568,23 +582,26 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "National {{product}} falls by {{dropPercentage}}",
+        "headline": "National {{product}} collapses by {{dropPercentage}}",
+        "subheadline": "Output falls from {{previousOutput}} to {{output}} per turn",
         "body": [
-          "Our {{product}} has fallen from {{previousOutput}} to {{output}} per turn. That is a drop of {{dropPercentage}}."
-        ]
+          "Our national {{product}} has suffered a staggering drop of {{dropPercentage}}, plummeting to {{output}} per turn. This decline threatens to halt our most ambitious projects and leave our defenses outdated. The {{terms.civic.government}} must answer whether this is a result of industrial mismanagement or a broader collapse of our labor force."
+        ],
+        "settled": true
       },
       {
         "id": "national-output-slumps-gazette-ledger",
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "The Wasting of Our Industrial Might",
+        "headline": "{{terms.civilization}} Records a Lamentable Decrease in Output",
         "body": [
-          "Previous Tally: {{previousOutput}}",
-          "Present Tally: {{output}}",
-          "Percentage Lost: {{dropPercentage}}",
-          "It is with a heavy heart that we report this slump, as any reduction in {{product}} is a surrender of wealth that ought to be flowing through our markets."
-        ]
+          "Past Capacity: {{previousOutput}}",
+          "Present Capacity: {{output}}",
+          "Loss of Efficacy: {{dropPercentage}}",
+          "Such a shortfall in {{product}} represents a tragic abandonment of our national potential, for every unit lost is a coin removed from the pockets of the working man."
+        ],
+        "settled": true
       },
       {
         "id": "national-output-slumps-pamphlet-editorial",
@@ -611,9 +628,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "National {{product}} output falters",
+        "headline": "The {{product}} of {{terms.civilization}} falters",
         "body": [
-          "In {{turn}}, we observed a {{dropPercentage}} decrease in our {{product}}, leaving us with only {{output}} per turn. We once produced {{previousOutput}}, and the loss of this productivity is a blow to our national strength. We must look to the old ways to restore our industry."
+          "In {{turn}}, our national {{product}} decreased from {{previousOutput}} to {{output}}, a loss of {{dropPercentage}}. This decline marks a period of stagnation for {{terms.civic.leaderTitle}} {{terms.leader}}. We are reminded that prosperity is a fragile thing when the old virtues of hard labor are forgotten."
         ]
       }
     ]
@@ -652,20 +669,22 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "The Hammers Strike Harder",
+        "headline": "A New Peak of Power",
         "body": [
-          "Hear it, {{terms.civic.people}}! Our cities now forge {{output}} per turn! {{milestone}} and beyond, we build! Let us put this strength to work on a monument that will dwarf the world!"
-        ]
+          "Hear it, {{terms.civic.people}}! Our output has passed {{milestone}}! A new peak! Let us now build a wonder so grand that every rival capital trembles with envy!"
+        ],
+        "settled": true
       },
       {
         "id": "production-milestone-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "THE SMOKE GROWS THICKER!",
+        "headline": "POISON IN THE WELLS!",
         "body": [
-          "{{terms.civilization}} now produces {{output}} per turn! But at what cost to our lungs and our skies? We have leaped from {{previousOutput}}, yet the rivers run grey with the filth of these workshops. {{terms.civic.leaderAddress}}, stop this blind rush and invest in the health of the land before we choke on our own success!"
-        ]
+          "Our output has climbed from {{previousOutput}} to {{output}} in a heartbeat! But have you tasted the water in {{terms.capital}} lately? The runoff from these new works is seeping into the very earth that feeds us. {{terms.civic.leaderAddress}}, clean up this filth or the {{terms.civic.people}} will be too sick to work your machines!"
+        ],
+        "settled": true
       },
       {
         "id": "production-milestone-tabloid-anecdote",
@@ -704,11 +723,12 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The {{milestone}} Threshold Reached",
-        "subheadline": "National science output climbs to {{output}} per turn",
+        "headline": "The {{milestone}} Point",
+        "subheadline": "Research output rises to {{output}} per turn",
         "body": [
-          "{{terms.civilization}} now generates {{output}} science per turn, a significant increase from the previous mark of {{previousOutput}}. Crossing the {{milestone}} threshold indicates that our research infrastructure has reached a critical mass. At this rate of discovery, the time required to master any remaining foundational technologies will be reduced by nearly a third."
-        ]
+          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. Crossing the {{milestone}} threshold is not merely a symbolic victory, but a sign that our intellectual infrastructure is now scaling exponentially. The evidence suggests that we are now producing knowledge at a rate that will fundamentally shorten the development cycle for all future inventions."
+        ],
+        "settled": true
       },
       {
         "id": "science-milestone-crier-notice",
@@ -759,9 +779,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "A New Wealth Extracted from the Soil",
+        "headline": "New {{resource}} Deposits Fuel National Industry",
         "body": [
-          "The discovery of {{resource}} on {{turn}} transforms once idle earth into a fountain of productivity, promising a surge in wages and output for every {{terms.civilizationAdjective}} worker."
+          "On {{turn}}, the {{terms.civic.government}} confirmed the successful extraction of {{resource}}, a discovery that promises to bring steady employment to the {{terms.civic.people}} and a renewed vigor to our markets."
         ]
       },
       {
@@ -790,9 +810,9 @@
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "THE EARTH BLEEDS {{resource}}!",
+        "headline": "THE HILLS ARE FALLING!",
         "body": [
-          "We have found {{resource}}, but look at the gaping wound left in the hillside to get it! The {{terms.civic.government}} cheers for this new supply, but who will heal the broken slopes and the frightened wildlife? We must strictly regulate these pits or we will lose the mountain itself!"
+          "The discovery of {{resource}} is a triumph for the treasury, but a disaster for the soil! The deep pits are making the mountainsides tremble and slide. How many homes will be buried so that the {{terms.civic.government}} can have its riches? Stop the digging before the earth swallows us whole!"
         ]
       },
       {
@@ -833,10 +853,12 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Shortage of {{resource}}",
+        "headline": "Critical shortage of {{resource}}",
+        "subheadline": "Military readiness threatened by supply gap",
         "body": [
-          "We are using more {{resource}} than we have. There was no shortfall at the last count."
-        ]
+          "{{terms.civilization}} is now consuming more {{resource}} than it possesses, creating a shortfall that cannot be ignored. This shortage puts our advanced units at risk and halts vital construction. The {{terms.civic.government}}'s failure to secure steady imports or discover new deposits is a dereliction of national security."
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-shortage-pamphlet-editorial",
@@ -954,9 +976,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "sinceDeficitTurns !== null && sinceDeficitTurns <= long && turnsLeft >= long",
-        "headline": "The Recurrence of Fiscal Insolvency in {{terms.civilization}}",
+        "headline": "A Return to Deficit in the Accounts of {{terms.civilization}}",
         "body": [
-          "In {{turn}}, the records of the {{terms.civic.government}} show a renewed deficit of {{deficit}} per turn. This failure follows a respite of only {{sinceDeficitTurns}}, suggesting that no true corrections were made to the state's spending. As the remaining reserves will vanish in {{turnsLeft}}, the question remains: which of the {{terms.civic.people}} will be taxed to cover the gaps left by the {{terms.civic.leaderTitle}}?"
+          "In {{turn}}, the {{terms.civic.government}} again recorded a deficit of {{deficit}} per turn, ending a brief period of stability that lasted only {{sinceDeficitTurns}}. While the treasury currently holds enough to sustain this loss for {{turnsLeft}}, the recurrence proves that the {{terms.civic.leaderTitle}} has failed to curb unnecessary spending. One must ask if the promises of fiscal reform were merely words to quiet the {{terms.civic.people}}."
         ],
         "weight": { "base": 4 }
       },
@@ -1114,12 +1136,13 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "deficit >= previousDeficit && gold > previousGold",
-        "headline": "A Full Purse with a Hole in It",
-        "subheadline": "The treasury gains gold as the deficit persists",
+        "headline": "Vaults grow while waste persists",
+        "subheadline": "{{gold}} in reserve, yet {{deficit}} gold lost every turn",
         "body": [
-          "The treasurer opened the vaults to the press this morning. We counted {{gold}} gold, up from {{previousGold}}. At a loss of {{deficit}} gold a turn, that buys us {{turnsLeft}}. We asked why the money was still going out at least as fast as before. The tour was over."
+          "The treasury has grown to {{gold}} gold, up from {{previousGold}}, providing a buffer for {{turnsLeft}}. A larger reserve is meaningless if the structural spending remains this reckless."
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       }
     ]
   },

@@ -102,9 +102,9 @@
         {
           "id": "congress-results-report",
           "when": "merge.values.included",
-          "headline": "World Congress concludes voting session",
+          "headline": "World Congress settles multiple measures",
           "body": [
-            "On {{observedTurn}}, the World Congress reached decisions on several key measures. Detailed reports on the voting patterns are now being compiled for the member nations."
+            "Voting concluded in the World Congress on {{observedTurn}}. The finalized decisions are now being distributed to the respective capitals for implementation."
           ]
         },
         {
@@ -113,12 +113,12 @@
           "stance": "neutral",
           "genre": "ledger",
           "when": "merge.values.included",
-          "headline": "The World Congress Concludes its Session",
+          "headline": "The Proceedings of the World Congress",
           "body": [
-            "Turn of Record: {{observedTurn}}",
-            "Resolved Measures: {{merge.values.minutes}}",
-            "The variance in these outcomes reflects the fragile balance of power currently existing among the great civilizations."
-          ]
+            "Session Date: {{observedTurn}}",
+            "Resolved Items: {{merge.values.minutes}}"
+          ],
+          "settled": true
         },
         {
           "id": "congress-results-defeat",

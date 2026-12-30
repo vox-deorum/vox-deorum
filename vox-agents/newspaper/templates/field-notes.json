@@ -367,10 +367,11 @@
     "variants": [
       {
         "id": "land-grab-report",
-        "headline": "{{claimant}} takes land from {{former}}",
+        "headline": "{{former}} loses {{count|plot|plots}} to {{claimant}}",
         "body": [
-          "On {{observedTurn}}, {{claimant}} took control of {{count|plot|plots}} previously held by {{former}}. Surveyors have gone out to mark the new boundary."
-        ]
+          "On {{observedTurn}}, {{claimant}} took control of {{count|plot|plots}} previously held by {{former}}. Local administrators are currently updating the land registries to reflect the new ownership."
+        ],
+        "settled": true
       },
       {
         "id": "land-grab-gazette-notice",
@@ -430,10 +431,11 @@
       {
         "id": "ancient-ruins-report",
         "when": "discovery",
-        "headline": "Explorers find {{discovery}}",
+        "headline": "Explorers recover {{discovery}} from ruins",
         "body": [
-          "Our expedition made the discovery among ancient ruins on {{observedTurn}}. The party has marked the site on its map for anyone following the same trail."
-        ]
+          "Our explorers found {{discovery}} among the remains of a forgotten civilization on {{observedTurn}}. Scholars believe the find offers a glimpse into the culture that once thrived there."
+        ],
+        "settled": true
       },
       {
         "id": "ancient-ruins-crier",
@@ -441,9 +443,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "discovery",
-        "headline": "Ancient ruins yield {{tech}} for {{terms.civilization}}",
+        "headline": "{{terms.civilization}} recovers {{tech}} from the ruins",
         "body": [
-          "Listen close, {{terms.civic.people}}! {{discovery}} has yielded the secrets of {{tech}}! {{tech}}! Our explorers reached the ruins on {{observedTurn}} and found these ancient truths waiting in the rubble for our people to find."
+          "Listen well, {{terms.civic.people}}! The ruins have given us {{tech}}! {{tech}}! A party of explorers found {{discovery}} on {{observedTurn}} and returned with records of the old world. No one knows who first wrote these truths, but they are now ours to use."
         ]
       },
       {
@@ -464,18 +466,19 @@
         "stance": "neutral",
         "genre": "anecdote",
         "when": "discovery",
-        "headline": "{{terms.civilization}} recovers {{tech}} from the dust",
+        "headline": "{{terms.civilization}} recovers {{tech}} from ancient site",
         "body": [
-          "A field scout nearly collapsed from exhaustion on {{observedTurn}} before spotting {{discovery}} wedged in a limestone cleft. The find yielded the core principles of {{tech}}. The scout now holds the recovered tablet like a holy relic, his fingers still stained with ancient silt."
+          "Laborers cleared a mountain of rubble on {{observedTurn}} to reveal {{discovery}}. The find provided the missing link for {{tech}}, surprising the expedition's lead historian."
         ]
       },
       {
         "id": "ancient-ruins-survey",
         "when": "!discovery && !tech",
-        "headline": "Our explorers reach ancient ruins",
+        "headline": "Explorers locate ancient ruins",
         "body": [
-          "On {{observedTurn}}, our explorers sent word of a discovery among ancient ruins. The first dispatch gives no inventory of the find."
-        ]
+          "On {{observedTurn}}, a reconnaissance team discovered the site of ancient ruins. While the site has been mapped, the team has not yet reported any specific artifacts."
+        ],
+        "settled": true
       },
       {
         "id": "ancient-ruins-crier-notice",
@@ -492,10 +495,11 @@
       {
         "id": "ancient-ruins-tech",
         "when": "tech",
-        "headline": "Ancient ruins reveal the secrets of {{tech}}",
+        "headline": "Ruins yield knowledge of {{tech}}",
         "body": [
-          "Our explorers brought back enough evidence for scholars to piece together the art of {{tech}}. The discovery was recorded on {{observedTurn}}."
-        ]
+          "The study of ruins explored on {{observedTurn}} has led to a breakthrough in {{tech}}. Our scholars are now adapting these findings for modern use."
+        ],
+        "settled": true
       },
       {
         "id": "ancient-ruins-tech-proverb",
@@ -518,10 +522,11 @@
     "variants": [
       {
         "id": "maya-long-count-report",
-        "headline": "The Maya Long Count reaches baktun {{baktun}}",
+        "headline": "Maya Long Count enters baktun {{baktun}}",
         "body": [
-          "On {{observedTurn}}, our daykeepers closed the record of baktun {{previous}}. The first date of baktun {{baktun}} now heads a fresh page."
-        ]
+          "The sacred calendar transitioned from baktun {{previous}} to baktun {{baktun}} on {{observedTurn}}. Daykeepers across the land have updated the Long Count records to mark the shift."
+        ],
+        "settled": true
       },
       {
         "id": "maya-long-count-crier",

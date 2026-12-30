@@ -111,10 +111,11 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "theirLead > previousLead && previousLead > 0",
-        "headline": "{{team}} widens its lead in science",
+        "headline": "{{team}} surges ahead in science",
         "body": [
-          "With the discovery of {{tech}}, {{team}} now leads us by {{theirLead|technology|technologies}}. The {{terms.civic.government}} asks us to give our scholars time to catch up. Has it persuaded the scholars of {{team}} to wait?"
-        ]
+          "The mastery of {{tech}} by {{team}} has pushed their lead over us to {{theirLead|technology|technologies}}. The {{terms.civic.government}} must explain why we are falling further behind in a race where the prize is global dominance."
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-gazette-analysis",
@@ -280,12 +281,13 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "previousLead !== null && previousLead < theirLead && theirLead !== null && theirLead < 0",
-        "headline": "Technological Superiority Erodes",
-        "subheadline": "Lead narrows as {{team}} masters {{tech}}",
+        "headline": "Closing the Technological Gap",
+        "subheadline": "{{team}} masters {{tech}}",
         "body": [
-          "The window of advantage for {{terms.civilization}} is closing as {{team}} masters {{tech}}. We must now determine if they have found a more efficient method of learning that we have yet to adopt."
+          "While we still hold the lead, the empirical evidence suggests that {{team}} is prioritizing the exact same development path as {{terms.civilization}}, nullifying our first-mover advantage. We must now determine if this is a result of targeted espionage or a genuine increase in their academic capacity before they reach parity."
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-anecdote",
@@ -417,12 +419,13 @@
         "stance": "national",
         "genre": "analysis",
         "when": "theirLead < 0 && previousLead !== null && theirLead < previousLead",
-        "headline": "Our scholars pull further ahead",
-        "subheadline": "{{team}} catches up in {{tech}}",
+        "headline": "{{terms.civilization}} Accelerates Intellectual Lead",
+        "subheadline": "{{team}} gains {{tech}} but falls further behind",
         "body": [
-          "Our scholars can afford to be generous in their congratulations to {{team}} on mastering {{tech}}. We got there first. Better still, while {{team}} was catching up in one field, {{terms.civilization}} widened its lead in the total number of discoveries."
+          "On {{observedTurn}}, {{team}} achieved mastery of {{tech}}, a milestone our own scholars reached long ago. Even with this discovery, {{terms.civilization}} has pulled further ahead in the global tally of sciences. For every single step {{team}} takes toward the light of reason, {{terms.civilization}} leaps forward."
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-chronicle-rationalist-analysis",

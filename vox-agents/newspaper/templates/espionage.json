@@ -359,11 +359,12 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "fromGives !== null && toGives !== null && event.tradedItems.some(item => item.get('itemType') === 'Resources')",
-        "headline": "Evaluating the {{from}}-{{to}} Accord",
-        "subheadline": "Analysis of commercial exchange on {{observedTurn}}",
+        "headline": "Strategic Interdependence",
+        "subheadline": "{{from}} and {{to}} finalize trade on {{observedTurn}}",
         "body": [
-          "{{from}} has traded {{fromGives}} in exchange for {{toGives}} from {{to}}, a move that indicates a high strategic value for those specific goods. The asymmetry of this exchange suggests that one party is prioritizing immediate industrial growth over long-term reserve stability. This opening allows {{terms.civilization}} to enter the market as a more stable alternative."
-        ]
+          "The treaty between {{from}} and {{to}} involving {{fromGives}} and {{toGives}} creates a fragile equilibrium of mutual reliance. While this secures their immediate production needs, it ties the fate of {{from}}'s industry to the stability of {{to}}'s borders. Such a tight bond creates a strategic vacuum that {{terms.civilization}} could fill by offering alternative shipments of similar value."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-treaty-obtained-broadcast",

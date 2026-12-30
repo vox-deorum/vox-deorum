@@ -88,10 +88,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "{{target}} at war with {{opponentCount|civilization|civilizations}}",
+        "headline": "{{target}} SURROUNDED!",
         "body": [
-          "{{target}} is now at war with {{opponents}} at the same time."
-        ]
+          "{{target}} is now at war with {{opponents}}. There isn't enough stone in the walls to stop them all."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-coalition-war-chronicle-report",
@@ -210,11 +211,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "The war between {{first}} and {{second}} reaches {{warTurns}}",
-        "subheadline": "A conflict of attrition",
+        "headline": "War between {{first}} and {{second}} hits {{warTurns}}",
         "body": [
-          "The struggle between {{first}} and {{second}} has persisted for {{warTurns}}, evolving from a war of movement into a grinding stalemate. While {{leader|none}} may hold a slight tactical edge, the sheer duration of the conflict suggests that neither side possesses the strength to win decisively. The global trade in war materiel is the only industry currently thriving from the carnage."
-        ]
+          "For {{warTurns}}, the borders between {{first}} and {{second}} have been a scene of constant attrition. While {{leader}} may claim a marginal advantage, the sheer duration of the struggle points to a systemic failure of diplomacy. Both nations are now locked in a cycle of violence that neither can afford to continue, yet neither dares to end."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-duration-milestone-chronicle-report",
@@ -360,11 +361,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The Shifting Fortunes of Foreign Conflict",
+        "headline": "An Account of the Struggle between {{leader}} and {{trailing}}",
         "body": [
-          "Current Margin: {{score}} in favor of {{leader}}",
-          "Previous Standing: {{previousScore}}",
-          "The momentum of this struggle has shifted decisively, placing {{trailing}} in a most precarious position."
+          "Current Score: {{score}} favoring {{leader}}",
+          "Prior Standing: {{previousScore}}",
+          "The records indicate that {{trailing}} now faces a deficit of such magnitude that the prospects of a reversal seem remote."
         ]
       },
       {
@@ -1033,11 +1034,12 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "Audit of a Stalled Offensive",
-        "subheadline": "Conflict with {{opponent}} remains at score {{score}}",
+        "headline": "A Tactical Deadlock",
+        "subheadline": "War against {{opponent}} stalled for {{stalledTurns}}",
         "body": [
-          "For {{stalledTurns}}, the war score against {{opponent}} has not moved from {{score}}, indicating a complete cessation of momentum. This plateau suggests that we have hit a wall of logistical or tactical resistance. Unless the {{terms.civic.government}} introduces a new technological or strategic variable, this war will simply bleed resources without changing the map."
-        ]
+          "The war score against {{opponent}} has remained fixed at {{score}} for {{stalledTurns}}, indicating that our offensive has reached the limit of its current effectiveness. We are spending resources to maintain a line that is no longer advancing. To break this deadlock, the {{terms.civic.government}} must introduce a new tactical variable or accept that the current cost of victory exceeds the value of the objective."
+        ],
+        "settled": true
       },
       {
         "id": "war-advantage-stalls-letter",
@@ -1230,11 +1232,12 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "score !== null && score <= -25",
-        "headline": "{{opponent}} has the better of a long war",
+        "headline": "The Persistent Discord with {{opponent}}",
         "body": [
-          "After {{turns}} of war with {{opponent}}, we have the worse of the fighting. Our envoys may soon have to ask for terms they once had the pleasure of refusing. We hope, for their sakes and ours, that they refused politely."
+          "The conflict with {{opponent}} has now endured for {{turns}}, and we must candidly admit that the scales of fortune have tipped heavily against {{terms.civilization}}, leaving our standing at {{score}}. It is perhaps time to consider that a peace based on mutual respect would yield far greater riches than the hollow victory of a ruinous war."
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       },
       {
         "id": "war-duration-milestone-broadcast-analysis",
@@ -2101,12 +2104,13 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "turns > 0 && score !== null && score <= -25",
-        "headline": "How Long Is a Little Longer?",
-        "subheadline": "{{turns}} at war with {{opponent}}",
+        "headline": "The breaking point of the {{terms.civic.people}}",
+        "subheadline": "{{wearinessPercent}} weariness after {{turns}} of futile war",
         "body": [
-          "{{opponent}} holds the advantage after {{turns}} of fighting. With war weariness at {{wearinessPercent}}, the {{terms.civic.government}} asks the {{terms.civic.people}} for a little more patience. A woman whose sons are at the front sent us the same appeal clipped from an old edition of this paper. She had circled the date."
+          "With war weariness hitting {{wearinessPercent}} and a war score of {{score}}, the struggle against {{opponent}} has become an exercise in attrition. The {{terms.civic.government}} continues to demand sacrifice, but the results on the field do not justify the cost in blood. How many more lives must be spent on a failing strategy?"
         ],
-        "weight": { "base": 3 }
+        "weight": { "base": 3 },
+        "settled": true
       }
     ]
   },
@@ -2129,8 +2133,9 @@
           "when": "merge.values.paired && !merge.values.peace",
           "headline": "{{merge.values.attackers}} declare war on {{terms.civilization}}",
           "body": [
-            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}. The {{terms.civic.leaderTitle}} has called for an emergency meeting of the high command."
-          ]
+            "On {{observedTurn}}, {{merge.values.attackers}} severed diplomatic ties and declared war on {{terms.civilization}}. The {{terms.civic.leaderTitle}} is currently reviewing defensive strategies."
+          ],
+          "settled": true
         },
         {
           "id": "city-state-declarations-press",

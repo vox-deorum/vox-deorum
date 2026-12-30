@@ -936,11 +936,12 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "unit === 'Great Scientist'",
-        "headline": "The Intellectual Dividend of {{person}}",
-        "subheadline": "Scientific breakthroughs recorded on {{observedTurn}}",
+        "headline": "The New Scientific Baseline",
+        "subheadline": "{{person}} leaves permanent mark on {{civilization}}",
         "body": [
-          "On {{observedTurn}}, {{person}} completed the final transfer of their research to the archives of {{civilization}}. By converting a lifetime of intuitive genius into documented methodology, the scientist has provided a permanent boost to our intellectual capital. The critical question now is how quickly our engineers can apply these formulas to industrial production."
-        ]
+          "On {{observedTurn}}, {{person}} integrated their final findings into the archives of {{civilization}}. This transfer replaces a single point of intuitive genius with a set of reproducible formulas, effectively accelerating the national research timeline. While the loss of the individual's active insight is a setback, the resulting data provides a permanent baseline for all future study."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-expended-anecdote",

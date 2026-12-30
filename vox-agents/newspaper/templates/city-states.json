@@ -147,11 +147,12 @@
         "stance": "national",
         "genre": "analysis",
         "when": "returned && other !== null && turnsApart > 0",
-        "headline": "{{cityState}} comes home",
+        "headline": "A Return to Proper Allegiance",
         "body": [
-          "It took our envoys just {{turnsApart}} to win {{cityState}} back from {{other}}. There is some satisfaction in the speed of their work, though considerably less in the thought that {{other}} might do the same."
+          "On {{observedTurn}}, {{cityState}} returned to the fold of {{terms.civilization}}, having spent {{turnsApart}} under the stewardship of {{other}}. For the realm to maintain its standing, it must ensure that its allies find {{terms.civilizationAdjective}} protection not merely convenient, but indispensable."
         ],
-        "weight": { "base": 4 }
+        "weight": { "base": 4 },
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-press-analysis",
@@ -159,12 +160,13 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "!returned && other !== null && turnsApart > 0",
-        "headline": "{{turnsApart}} of friendship",
-        "subheadline": "{{cityState}} leaves us for {{other}}",
+        "headline": "{{cityState}} abandons alliance for {{other}}",
+        "subheadline": "A blow to {{terms.civilizationAdjective}} prestige",
         "body": [
-          "Our envoys were still accepting congratulations when word came that {{cityState}} had gone over to {{other}}. They had won us an ally for {{turnsApart}}. How much did the {{terms.civic.government}} pay for the privilege?"
+          "After {{turnsApart}} of cooperation, {{cityState}} has severed ties with {{terms.civilization}} to join {{other}}. We must ask the {{terms.civic.government}} why our intelligence failed to detect this drift toward {{other}}, and who will be held accountable for the resulting security gap."
         ],
-        "weight": { "base": 4 }
+        "weight": { "base": 4 },
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-chronicle-analysis",
@@ -211,9 +213,9 @@
         "stance": "local",
         "genre": "report",
         "when": "!returned && other === null",
-        "headline": "The Fickle Alliances of {{cityState}}",
+        "headline": "{{cityState}} Abandons the Alliance",
         "body": [
-          "We are informed that {{cityState}} has withdrawn from our protection in just {{turnsApart}}, proving that the promises of the {{terms.civic.government}} are as fleeting as the summer breeze. Our {{terms.civic.people}} have been asked to contribute their taxes to support a foreign diplomacy that cannot even maintain a friendship for a handful of weeks."
+          "We are informed that {{cityState}} has cast aside its ties to {{terms.civilization}} after only {{turnsApart}}, proving once more that the loyalties of city-states are as fragile as fine porcelain. While the {{terms.civic.leaderTitle}} may view this as a minor shift in the balance of power, the residents of this district find it an insult that their hard-earned taxes are spent on such fleeting friendships."
         ]
       },
       {
@@ -347,10 +349,11 @@
         {
           "id": "city-state-alliance-break-report",
           "when": "merge.values.covered && !!merge.values.changes",
-          "headline": "{{terms.civilization}} and {{cityState}} sever diplomatic ties",
+          "headline": "{{cityState}} ends alliance with {{terms.civilization}}",
           "body": [
-            "Our diplomatic pact with {{cityState}} came to an end on {{observedTurn}}. {{merge.values.changes}} Local trade agents are currently reviewing the impact on shipments moving through the city-state."
-          ]
+            "The formal alliance between {{terms.civilization}} and {{cityState}} was dissolved on {{observedTurn}}. {{merge.values.changes}}"
+          ],
+          "settled": true
         },
         {
           "id": "city-state-alliance-break-press",
@@ -358,11 +361,11 @@
           "stance": "government-critical",
           "genre": "editorial",
           "when": "merge.values.covered && !!merge.values.changes",
-          "headline": "How long is our list of allies?",
-          "subheadline": "{{cityState}} leaves our alliance",
+          "headline": "{{cityState}} Severs Ties",
           "body": [
-            "We lost {{cityState}} as an ally on {{observedTurn}}. {{merge.values.changes}} The next time the {{terms.civic.government}} boasts of all the friends we have abroad, we should like to hear their names."
-          ]
+            "{{cityState}} officially abandoned our alliance on {{observedTurn}}. {{merge.values.changes}} The {{terms.civic.leaderTitle}} must explain what went wrong before we lose more friends."
+          ],
+          "settled": true
         }
       ]
     }
@@ -1557,10 +1560,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} extends security guarantees to {{cityStates}}",
+        "headline": "{{civilization}} pledges defense for {{cityStates}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} formally pledged its protection to {{cityStates}}, promising military intervention against any aggressor. This commitment effectively brings these city-states under the security umbrella of {{civilization}}. Local administrators have noted the move as a stabilizing force in the region."
-        ]
+          "On {{observedTurn}}, {{civilization}} pledged its military resources to ensure the security of {{cityStates}}. Strategic analysts view the move as a consolidation of regional influence, while local officials describe it as a necessary precaution."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-protection-pledged-spoken-joke",
@@ -1624,12 +1628,13 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "An opening for our envoys",
+        "headline": "Power Vacuum in {{cityStates}}",
         "body": [
-          "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The next envoy to offer protection will find a willing audience. Ours should be the first through the door."
+          "{{civilization}} officially revoked its protection of {{cityStates}} on {{observedTurn}}. This is a clear signal of instability that {{terms.civilization}} can exploit to expand our own sphere of influence."
         ],
-        "subheadline": "{{civilization}} withdraws its protection from {{cityStates}}",
-        "when": "!ours"
+        "subheadline": "{{civilization}} abandons its protective role",
+        "when": "!ours",
+        "settled": true
       },
       {
         "id": "city-state-protection-revoked-pamphlet-joke",

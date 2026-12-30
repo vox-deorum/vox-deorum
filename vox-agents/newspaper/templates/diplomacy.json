@@ -415,10 +415,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Diplomatic rift opens as {{denouncer}} condemns {{denounced}}",
+        "headline": "Diplomatic freeze between {{denouncer}} and {{denounced}}",
         "body": [
-          "The government of {{denouncer}} has issued a formal denunciation of {{denounced}}. This public break follows a period of growing tension, though the specific catalyst remains undisclosed by official channels. With communication lines now strained, the international community is watching to see if {{denounced}} will respond with similar hostility or seek a quiet path toward reconciliation."
-        ]
+          "A formal decree from {{denouncer}} has placed {{denounced}} under a cloud of public condemnation. Analysts note that this public shaming often precedes a move toward military mobilization or severe economic sanctions. The critical question now is whether {{denounced}} will respond with a similar gesture or attempt to bridge the gap through a third party."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-denunciation-gazette-editorial",
@@ -447,10 +448,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "{{denouncer}} denounces {{denounced}}",
+        "headline": "{{denouncer}} SLAMS {{denounced}}!",
         "body": [
-          "{{denouncer}} has formally denounced {{denounced}}. Relations between the two have publicly broken down."
-        ]
+          "{{denouncer}} has formally denounced {{denounced}}. While the lords argue in their halls, merchants are already hiking prices on foreign imports. It is the poor who will pay for this grudge."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-denunciation-pamphlet-letter",
@@ -590,10 +592,11 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "{{first}} and {{second}} part ways",
+        "headline": "{{first}} and {{second}} are no longer friends",
         "body": [
-          "They say {{first}} and {{second}} have let their friendship slip away like sand. The folk in the markets wonder if the peace will hold. Time and tide wait for no man."
-        ]
+          "They say the kinship between {{first}} and {{second}} vanished like mist on a summer morning. Even the strongest rope eventually frays."
+        ],
+        "settled": true
       }
     ]
   },
@@ -646,10 +649,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "{{first}} and {{second}} denounce each other",
+        "headline": "{{first}} AND {{second}} AT EACH OTHER'S THROATS!",
         "body": [
-          "{{first}} has formally denounced {{second}}, and {{second}} has denounced {{first}}. Both denunciations are new."
-        ]
+          "{{first}} and {{second}} have officially denounced one another. It is a royal spat that puts every border village on edge."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-mutual-denunciation-pamphlet-letter",
@@ -680,11 +684,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{vassal}} restores full sovereignty",
+        "headline": "{{vassal}} asserts full independence from {{formerMaster}}",
         "body": [
-          "{{vassal}} has ceased its vassalage to {{formerMaster}}, regaining full control over its internal and foreign affairs. The transition appears to be a formal separation rather than a violent rebellion, though the political tension remains high. The restoration of sovereignty allows {{vassal}} to pursue its own interests, but it also leaves the nation without the protection of a powerful patron."
+          "{{vassal}} has formally ended its status as a vassal of {{formerMaster}}, regaining total control over its legislative and military decisions. The international community is now observing whether {{vassal}} can maintain its internal stability without the structural support of a sovereign protector."
         ],
-        "subheadline": "Former vassalage to {{formerMaster}} ends"
+        "settled": true
       },
       {
         "id": "foreign-vassal-breaks-free-pamphlet-editorial",

@@ -10,10 +10,14 @@
         "voice": "gazette",
         "stance": "devout",
         "genre": "ledger",
-        "headline": "{{faith}} leads in most known cities",
+        "headline": "A Great Spiritual Tide Sweeps the Earth",
         "body": [
-          "{{faith}} is the majority religion in {{faithCities|city|cities}} of the {{knownCities}} whose faith we know. That is {{cityPercentage}} of the total."
-        ]
+          "Prevalent Creed: {{faith}}",
+          "City Count: {{faithCities}} of {{knownCities}}",
+          "Global Reach: {{cityPercentage}}",
+          "We are informed of this immense spiritual tide, which reveals a world increasingly drawn toward a single, powerful vision of the divine."
+        ],
+        "settled": true
       },
       {
         "id": "faith-leads-known-world-press-analysis",
@@ -53,10 +57,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "One Faith, One World!",
+        "headline": "The World Returns to One Truth!",
         "body": [
-          "{{faith}} now holds the hearts of {{cityPercentage}} of all known cities! In {{faithCities}} cities, the old prayers still ring true. This is the triumph of tradition over the chaos of heresy! {{terms.civic.leaderAddress}}, strengthen our ties to these brothers in faith and purge the last of the doubters!"
-        ]
+          "{{faith}} now guides {{cityPercentage}} of our known world! For too long, the people have wandered between a thousand conflicting shrines and forgotten prayers. Is it not better to have one steady path than a thousand dead ends? {{terms.civic.leaderAddress}}, embrace this unity and lead our {{terms.civic.people}} toward a new age of spiritual stability!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -178,10 +183,11 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "THE WORLD IS OURS FOR THE TAKING!",
+        "headline": "WE SHALL BE THE GREATEST OF ALL!",
         "body": [
-          "The great empires of old have fallen, leaving only {{remaining}} to share the earth with us. Why should we be content with a slice of the world when the whole feast is laid out? It is time to expand our borders and fill the void. To the horizon, {{terms.civic.people}}!"
-        ]
+          "The world has shrunk until only {{remaining}} are left. Do we wish to be merely one of the last, or the absolute best? {{terms.civic.leaderTitle}} {{terms.leader}}, lead us to a peak of culture that makes the rest of the world look like ruins!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -200,10 +206,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Conflict between {{first}} and {{second}} persists",
+        "headline": "{{first}} and {{second}} remain locked in the world's first war",
         "body": [
-          "This war, which began on {{observedTurn}}, remains the earliest recorded conflict still active in the known world. While both nations have poured immense resources into the fight, neither side has achieved a decisive breakthrough. The endurance of this struggle suggests a deep-seated hatred that may outlast the empires fighting it."
-        ]
+          "The war between {{first}} and {{second}}, which began on {{observedTurn}}, remains the oldest active conflict in our recorded history. Its persistence serves as a grim reminder that once the machinery of war is set in motion, it is incredibly difficult to stop."
+        ],
+        "settled": true
       },
       {
         "id": "first-war-seen-chronicle-report",
@@ -371,10 +378,11 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "editorial",
-        "headline": "The {{era}} Era is officially dead!",
+        "headline": "The {{era}} Era fails the test!",
         "body": [
-          "Look to the charts, {{terms.civic.people}}! With {{lastCivilizations}} now in the {{nextEra}}, the {{era}} Era is nothing more than an obsolete memory. We have proven that calculated study beats blind luck every time. We must not linger in nostalgia. {{terms.civic.leaderAddress}}, order the universities to push even further into the {{nextEra}} today!"
-        ]
+          "Citizens! The evidence is clear: the {{era}} Era is gone. With {{lastCivilizations}} finally advancing, we now have a global minimum of technical literacy. The baseline is set, and the numbers show that the real competition for dominance starts today. Who will be the first to master the next breakthrough? {{terms.civic.leaderAddress}}, double the grants for our engineers so we can leave the rest behind!"
+        ],
+        "settled": true
       }
     ]
   },

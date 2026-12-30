@@ -775,10 +775,10 @@
           "stance": "industrialist",
           "genre": "analysis",
           "when": "merge.values.allPlundered && revised && otherMarket !== null && currentRoutes > 0 && currentRoutes * totalRoutes < routes * currentTotal",
-          "headline": "Trade recovery focuses on {{partner}}",
-          "subheadline": "Plundering of {{merge.values.lostPartner}} routes forces reliance on {{partner}}",
+          "headline": "Pivot to {{partner}} Following Market Collapse",
+          "subheadline": "Plundering of {{merge.values.lostPartner}} routes forces economic consolidation",
           "body": [
-            "The plunder of {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}} left our merchants reeling. By {{observedTurn}}, we pivoted toward {{partner}}, who now takes {{currentRoutes}} of our {{currentTotal}} routes. While {{otherMarket}} takes the scraps, our economic survival currently rests on the whims of one partner."
+            "The plunder of {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}} has left a vacuum that {{partner}} was quick to fill."
           ]
         },
         {
@@ -889,9 +889,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "revised && currentTotal > 0",
-        "headline": "A Shift in the Commercial Balance",
+        "headline": "The Ascendance of {{partner}} in Our Foreign Trade",
         "body": [
-          "We are informed that {{partner}} first assumed a dominant share of our outgoing trade on {{observedTurn}}, commanding {{routes}} of {{totalRoutes}} routes. In the intervening period, the total volume of our commerce has evolved to {{currentTotal}} routes, of which {{currentRoutes}} now seek the markets of {{partner}}."
+          "We are informed that {{partner}} first established a predominant position in our commerce on {{observedTurn}}, when they held {{routes}} of our {{totalRoutes}} outgoing routes."
         ]
       },
       {
@@ -991,12 +991,13 @@
         "stance": "industrialist",
         "genre": "analysis",
         "when": "warDeclared && plundered === previousRoutes && totalRoutes < previousTotalRoutes",
-        "headline": "The Toll of Hostilities on the Working Man",
-        "subheadline": "The Loss of Trade with {{partner}}",
+        "headline": "A Calamity for the Urban Artisan",
+        "subheadline": "War brings silence to the mills",
         "body": [
-          "We are informed that, upon the declaration of war, our entire contingent of {{previousRoutes}} trade routes to {{partner}} was plundered on {{observedTurn}}. While the {{terms.civic.government}} speaks of national honor, the sudden decline of our total trade from {{previousTotalRoutes}} to {{totalRoutes}} routes leaves our finest workshops devoid of essential imports. One must wonder if the glory of the sword is worth the silence of the loom and the empty pockets of the laborer."
+          "We are informed that on {{observedTurn}}, the sudden eruption of war saw all {{previousRoutes}} of our trade routes to {{partner}} fall to plundering. This abrupt contraction of our commercial network, now reduced from {{previousTotalRoutes}} to {{totalRoutes}} routes, strips our weavers and clockmakers of their most coveted foreign markets. It is a grave error to believe that the fortunes of war can replace the steady, certain wages born of a flourishing industrial peace."
         ],
-        "weight": { "base": 4 }
+        "weight": { "base": 4 },
+        "settled": true
       },
       {
         "id": "trade-partner-lost-press-analysis",
