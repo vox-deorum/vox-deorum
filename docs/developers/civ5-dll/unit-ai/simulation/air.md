@@ -40,7 +40,7 @@ Sinking a ship or capturing a city marks the base of its visible enemy aircraft 
 
 An air strike, ranged attack or melee attack that kills the garrison without taking the city leaves the city hostile. The search can still target it, and pathfinding respects its zone of control. A later capture counts the city once and skips the dead garrison.
 
-The search declines a strike or sweep that costs HP and leaves fewer than 3 HP, counting damage from earlier planned sorties. Missiles and other expendable aircraft can still attack, as can aircraft under `AL_BRAVEHEART`. The same rule applies to strikes valued by a sweep. Scoring and later sorties use average damage weighted by the chance of each outcome. If a visible interceptor could destroy the aircraft, the survival check alone squares the chance of getting through. For example, at 50% interception risk, the check gives the lethal outcome 75% weight. An interception can still destroy an aircraft that passes this check. The rule guides planning only; command legality stays the same.
+The search declines a strike or sweep that costs HP and could leave fewer than 3 HP, counting damage from earlier planned sorties. This check uses the highest damage roll of the target or swept interceptor. For example, a city that deals 29 to 38 damage turns away a bomber with 40 HP and accepts one with 41 HP. A damaged aircraft follows the same rule, with no separate HP limit, so a bomber with 20 HP can still attack a target that deals at most 10. Missiles and other expendable aircraft can still attack, as can aircraft under `AL_BRAVEHEART`. The same rule applies to strikes valued by a sweep. Scoring and later sorties use the average roll, weighted by the chance of each outcome. If a visible interceptor could destroy the aircraft, the survival check alone squares the chance of getting through. For example, at 50% interception risk, the check gives the lethal outcome 75% weight. An interception can still destroy an aircraft that passes this check. The rule guides planning only; command legality stays the same.
 
 ## Why a sweep can be worth choosing
 
@@ -87,7 +87,7 @@ Ranking a sweep rescores other groups' strikes, so the search caches values for 
 | Cached value | Kept for | Notes |
 | --- | --- | --- |
 | Strike damage | One search | Stored in the attack cache that land ranged attacks use. Damage never depends on interceptors, so the landing chance is still computed on every call against the interceptors the position has left. |
-| Interception damage | One search tree | Keyed by interceptor, attacker, target plot and the damage the position assumes for each. |
+| Interception damage | One search tree | Keyed by interceptor, attacker, target plot, the damage the position assumes for each, and the damage roll. |
 | Interceptor value over a plot | One search tree | Keyed by interceptor, target plot, and the damage and interceptions the position assumes for the interceptor. |
 | Positive air options per state | One search tree | Unsorted positive options for all leaders scored in one air state. Each expansion starts with no selected slot. A key longer than 1,024 integers bypasses the cache; the 512 slots collide by hash and a key mismatch clears the selected slot, so collisions discard rows rather than mixing states. |
 | Strike value per aircraft and target | One expansion | Leaders fill these values as they score strikes. Every sweep compares against them. |
@@ -102,6 +102,6 @@ Ranking a sweep rescores other groups' strikes, so the search caches values for 
 
 Aircraft receive no support-placement moves: their final positions and strikes are omitted from support checkpoints. A plan with only aircraft needs no support search.
 
-Replay issues `MISSION_RANGE_ATTACK`, which `CvUnit::PushMission` validates and converts to a move mission for aircraft. A sweep runs only if an interceptor is present. Replay skips aircraft that died earlier and leaves aircraft that did not act unprocessed so later patrol work can use them. Strike result checks still apply.
+Replay issues `MISSION_RANGE_ATTACK`, which `CvUnit::PushMission` validates and converts to a move mission for aircraft. A sweep runs only if an interceptor is present. Replay skips aircraft that died earlier and leaves aircraft that did not act unprocessed so later patrol work can use them. Strike result checks still apply, including the [surprise kill rule](overview.md#acceptance-and-replay) for ranged shots: a strike that unexpectedly kills its target lets the plan continue if no later row targets that tile.
 
 `PerformRangedOpportunityAttack` handles aircraft through its stationary, greedy branch. They reach the learned policy only through coordinated attack search.

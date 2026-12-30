@@ -107,7 +107,7 @@ Bookkeeping rows issue no mission: initial state, temporary finish, wait, double
 
 After a [certain defender withdrawal](scoring.md#defender-withdrawal), replay checks that the expected defender survived and left the target and that the attacker reached an allowed endpoint. A matching prediction lets replay continue up to the next restart marker. If the defender escaped elsewhere or the attacker ended on another tile than planned, replay stops immediately. As with an unresolved escape at a marker, the search starts again from the live board with the same settings, once per distinct defender without spending one of the four attempts. Death or failure to escape uses the ordinary retry rule. The restart itself counts as progress only if the action also revealed an enemy.
 
-Replay ignores ordinary danger stopping because planning has already evaluated danger. A plain surface ranged shot can unexpectedly kill its defender and still continue if no later row targets that tile. For example, another unit can finish on a different tile, but a planned follow-up attack on the same defender triggers a retry. A planned ranged kill that leaves the target alive also triggers a retry.
+Replay ignores ordinary danger stopping because planning has already evaluated danger. A plain ranged shot or air strike can unexpectedly kill its defender and still continue if no later row targets that tile. For example, another unit can finish on a different tile, but a planned follow-up attack on the same defender triggers a retry. A planned ranged kill that leaves the target alive also triggers a retry.
 
 A failed check before or after a mission returns to the wrapper, which tries up to four times and can drop unusable units when planning finds no complete position.
 

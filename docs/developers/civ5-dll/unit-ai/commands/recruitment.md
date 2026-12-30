@@ -98,13 +98,13 @@ A wounded unit takes two reductions: native's damage modifier and the explicit h
 
 | Tally | Rule |
 | --- | --- |
-| `L` (**local strength**) | `LocalStrength`: the sum of `str(u)` over the [strength filter](#battlefield-estimate). At our city, `LocalCityStrength` adds `CityStrength`. |
+| `L` (**local strength**) | `LocalStrength`: the sum of `str(u)` over the [strength filter](#battlefield-estimate). At our city, `LocalCityStrength` adds `CityStrength` and leaves the garrison out of the sum, since the city's strength already counts it. |
 | `T` (**enemy strength**) at our city | `EnemyCityStrength`: approach-list units by `UnitStrengthAgainstCity`, plus visible units that native danger finds able to attack the city plot, each counted once; aircraft are left out. |
 | `T` at an enemy center | `EnemyCenterStrength`: visible hostile land or sea units within 4 plots in the center's domains, by `UnitStrength`, plus hostile cities within 4 plots. A city at 0 HP still contributes with 1 HP; a hostile city other than the center counts only while its plot is visible, and a revealed center city counts even when fogged. A city's strength already includes its garrison, which is excluded from the unit tally. |
 
 Counted enemies feed [Reinforce retirement](overview.md#overlapping-offers): an executed Reinforce that moved a unit retires another enemy battlefield when its target lies in the executed estimate's counted set. Our cities' own offers are exempt.
 
-**Strength example.** All inputs are supplied and use a convenient scale: a unit at 40 of 100 HP with native strength 100; our city with strength value 1000 at 150 of 250 HP and local units totaling 100; a hostile city with strength value 1000 at 150 of 250 HP. `B_city` is a city's strength value, and `R_c` and `M_c` are its remaining and maximum HP.
+**Strength example.** All inputs are supplied and use a convenient scale: a unit at 40 of 100 HP with native strength 100; our city with strength value 1000 at 150 of 250 HP and local units besides the garrison totaling 100; a hostile city with strength value 1000 at 150 of 250 HP. `B_city` is a city's strength value, and `R_c` and `M_c` are its remaining and maximum HP.
 
 | Quantity | Calculation | Value |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ At an enemy city, selection fills the **capture role**: if neither a local stren
 | Aspect | This loop | Native `PlotReinforcementMoves` |
 | --- | --- | --- |
 | Scope | One selection per battlefield. | One per dominance zone. A coastal city has separate land and sea zones; the loop combines them. |
-| Capture | A role unit fills a missing capturer at an enemy city. | A melee-only mode when a zone with friendly overall and ranged dominance holds no friendly unit of its domain that can attack by moving. |
+| Capture | A role unit fills a missing capturer at an enemy city. | A melee-only mode when another team's city zone with friendly overall and ranged dominance holds no friendly unit of its domain that can attack by moving. Around our own city, any friendly strength of that domain is enough. |
 | Covering civilians | Excluded with no side effect. | Pushes a skip mission and marks the unit processed. |
 | Distance | Plain plot distance for reach and travel. | A step-finder flood within recruit range. |
 
