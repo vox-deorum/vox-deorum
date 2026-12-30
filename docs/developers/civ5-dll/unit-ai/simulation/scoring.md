@@ -67,7 +67,9 @@ Splash and area damage follow these rules:
 - As in the game, only a shot splashes: a ranged attack, or ranged support fire on a unit that can defend. An air strike never does.
 - Splash lands only on plots the attacker could strike. For example, an archer with splash shoots A from two tiles away: a wounded unit next to A dies only if it is also within the archer's range and sight.
 - Splash is no larger than the hit that lands on the target, which stops at the target's remaining HP (a city keeps 1). Finishing a unit with 5 HP left splashes at most 5.
-- An enemy that splash or area damage kills leaves the planned board at once and counts as one kill. Later units can move through its tile and cannot target it. A unit stacked with it that survives stays a target.
+- Splash and area damage hit both enemy combat units on a tile. For example, a splash of 5 kills an embarked warrior with 4 HP while the ship above it survives.
+- A ranged attacker with stationary tile damage (Siam's Suea Mop deals 15) also damages every enemy combat unit on the target's tile, up to the hit that lands. It must not have moved or attacked yet, in the game or in the plan. In a city this adds to the garrison's share of the hit: a garrison that absorbs 8 takes 23.
+- An enemy that any of this damage kills leaves the planned board at once and counts as one kill. Later units can move through its tile and cannot target it. A unit stacked with it that survives stays a target, and a city stays hostile without its units.
 - A plan with such a kill passes the progress test like one with a direct kill.
 
 ### Defender withdrawal
