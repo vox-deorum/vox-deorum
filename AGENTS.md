@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Stage and commit only when the owner asks or your Sloth role's instructions say to. Changes someone else staged are the human reviewer's work. Ask a question with a clear description and an example. Do not use asynchronous question tools.
+Stage, commit, or create branches only when the owner asks or your Sloth role's instructions say to. Changes someone else staged are the human reviewer's work. Ask a question with a clear description and an example. Do not use asynchronous question tools.
 
 ## Project Overview
 
