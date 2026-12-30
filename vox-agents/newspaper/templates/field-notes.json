@@ -443,9 +443,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "discovery",
-        "headline": "{{terms.civilization}} recovers {{tech}} from the ruins",
+        "headline": "Our explorers find {{discovery}}",
         "body": [
-          "Listen well, {{terms.civic.people}}! The ruins have given us {{tech}}! {{tech}}! A party of explorers found {{discovery}} on {{observedTurn}} and returned with records of the old world. No one knows who first wrote these truths, but they are now ours to use."
+          "Listen well, {{terms.civic.people}}! Our explorers reached the old ruins on {{observedTurn}} and found {{discovery}}! There among the stones! Among the stones! No one knows who first raised those walls. If your grandmother has a tale of the place, bring her to the square tonight!"
         ]
       },
       {
@@ -465,10 +465,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "anecdote",
-        "when": "discovery",
+        "when": "tech",
         "headline": "{{terms.civilization}} recovers {{tech}} from ancient site",
         "body": [
-          "Laborers cleared a mountain of rubble on {{observedTurn}} to reveal {{discovery}}. The find provided the missing link for {{tech}}, surprising the expedition's lead historian."
+          "A junior scribe sat by the lamp on {{observedTurn}}, copying the last of the markings our explorers had found in the ruins. Among the fragments was the lost knowledge of {{tech}}. The expedition's lead historian asked for a second copy before breakfast."
         ]
       },
       {
