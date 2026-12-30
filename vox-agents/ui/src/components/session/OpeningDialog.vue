@@ -22,15 +22,15 @@ defineEmits<{ 'update:visible': [value: boolean] }>();
 
 /** What happens or what to do, in order. */
 const steps = computed(() => props.way === 'new' ? [
-  { title: 'Your new game loads by itself', body: describeGame(props.setup, gameOptions.value) },
+  { title: 'Your new game starts by itself', body: describeGame(props.setup, gameOptions.value) },
   { title: isWatchOnly(props.setup) ? 'You watch' : 'You play', body: describePlayers(props.setup) },
 ] : [
   ...(props.needsMods ? [{
     title: 'Turn on the mods if they are off',
     body: 'In the main menu, choose Mods and turn on (1) Community Patch, (2) Vox Populi, (3a) VP - EUI Compatibility Files and (5) Vox Deorum. Then choose Next and Single Player.',
   }] : []),
-  { title: 'You start or load a game there', body: `A new game uses “${props.setup.name}”. A saved game keeps its own setup.` },
-  { title: 'Your leaders join by themselves', body: 'This page then shows your game.' },
+  { title: 'You start or load a game there', body: `A saved Vox Deorum game may keep its previous setup.` },
+  { title: 'Vox Deorum is loaded automatically', body: 'Enjoy your game!' },
 ]);
 </script>
 
@@ -38,8 +38,7 @@ const steps = computed(() => props.way === 'new' ? [
   <Dialog :visible="visible" modal class="opening-dialog" aria-labelledby="opening-title" @update:visible="$emit('update:visible', $event)">
     <template #header>
       <div>
-        <h2 id="opening-title" tabindex="-1" autofocus>{{ ready ? 'Civ V is ready' : 'Civ V is opening' }}</h2>
-        <p v-if="!ready" class="text-muted"><i class="pi pi-spinner pi-spin" aria-hidden="true" /> This takes a few minutes.</p>
+        <h2 id="opening-title" tabindex="-1" autofocus><i class="pi pi-spinner pi-spin" aria-hidden="true" /> {{ ready ? 'Civ V is ready' : 'Civ V is opening' }}</h2>
       </div>
     </template>
     <ol class="opening-steps">
