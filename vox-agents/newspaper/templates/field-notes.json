@@ -217,10 +217,11 @@
       {
         "id": "foreign-city-project-completed-report",
         "when": "place",
-        "headline": "{{player}} completes {{project}} in {{place}}",
+        "headline": "{{player}} completes {{project}} in {{city}}",
         "body": [
-          "Intelligence reports indicate that {{player}} finished the {{project}} in {{place}} on {{observedTurn}}. The completion of this work is expected to bolster the city's capacity. Scholars are analyzing the potential long-term effects of this project."
-        ]
+          "Intelligence reports indicate that {{player}} finished the {{project}} in {{city}} on {{observedTurn}}. The completion of this work is expected to bolster the city's capacity. Scholars are analyzing the potential long-term effects of this project."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-project-completed-brief",
@@ -231,7 +232,8 @@
         "headline": "{{player}} completes {{project}}",
         "body": [
           "Intelligence reports confirm that {{player}} completed the {{project}} on {{observedTurn}}. While the date of completion is certain, the specific city responsible for the work has not yet been identified. Experts are analyzing the potential impact of this project on {{player}}'s capabilities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-project-completed-gazette-letter",
@@ -239,11 +241,12 @@
         "stance": "industrialist",
         "genre": "letter",
         "when": "place",
-        "headline": "The Cost of Progress in {{place}}",
+        "headline": "The Cost of Progress in {{city}}",
         "body": [
-          "Sir, it has come to our attention that the {{project}} in {{place}} was finished by {{player}} on {{observedTurn}}. I find myself pondering the quality of the steel and the precision of the instruments used for such a feat, for it is an opportunity for us to refine our own manufacturing."
+          "Sir, it has come to our attention that the {{project}} in {{city}} was finished by {{player}} on {{observedTurn}}. I find myself pondering the quality of the steel and the precision of the instruments used for such a feat, for it is an opportunity for us to refine our own manufacturing."
         ],
-        "byline": "Silas Thorne, Toolmaker"
+        "byline": "Silas Thorne, Toolmaker",
+        "settled": true
       },
       {
         "id": "foreign-city-project-completed-broadcast-report",
@@ -253,8 +256,9 @@
         "when": "place",
         "headline": "{{player}} unveils new {{project}}",
         "body": [
-          "A new landmark has appeared in {{place}}. {{player}} completed the {{project}} on {{observedTurn}}, and the images coming back show a completed facility. We are waiting for an official statement from {{player}}'s government."
-        ]
+          "A new landmark has appeared in {{city}}. {{player}} completed the {{project}} on {{observedTurn}}, and the images coming back show a completed facility. We are waiting for an official statement from {{player}}'s government."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-project-completed-feed-report",
@@ -265,7 +269,8 @@
         "headline": "JUST IN: {{player}} completes {{project}}",
         "body": [
           "Intelligence confirms {{player}} finished the {{project}} on {{observedTurn}}. While the project is now operational, the specific city of construction remains unverified in our datasets. We are currently analyzing regional resource spikes to pinpoint the exact location."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -285,7 +290,8 @@
         "headline": "{{city}} completes {{project}} program",
         "body": [
           "On {{observedTurn}}, {{city}} finished its program of {{project}}. The upgraded infrastructure is intended to improve the efficiency of local transport and trade. The {{terms.civic.government}} has officially signed off on the completed works."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "public-works-completed-gazette-notice",
@@ -293,10 +299,11 @@
         "stance": "local",
         "genre": "notice",
         "when": "place",
-        "headline": "Notice regarding the {{project}} in {{place}}",
+        "headline": "Notice regarding the {{project}} in {{city}}",
         "body": [
-          "On {{observedTurn}}, the {{project}} in {{place}} was declared complete. We trust that the laborers have been paid in full and that the resulting improvements shall not be used as a pretext for further levies upon our town."
-        ]
+          "On {{observedTurn}}, the {{project}} in {{city}} were declared complete. We trust that the laborers have been paid in full and that the resulting improvements shall not be used as a pretext for further levies upon our town."
+        ],
+        "settled": true
       },
       {
         "id": "public-works-completed-tabloid-joke",
@@ -307,7 +314,8 @@
         "headline": "{{city}} FINISHES {{project}}!",
         "body": [
           "{{city}} has completed the {{project}}. A veteran foreman says the old blueprints were easier to read. He has been holding the new ones upside down for a week."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "public-works-completed-press-anecdote",
@@ -315,10 +323,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "place",
-        "headline": "{{place}} completes {{project}}",
+        "headline": "{{city}} completes {{project}}",
         "body": [
-          "A stone-cutter in {{place}} finally set down his hammer on {{observedTurn}}. The {{terms.civic.government}} takes the credit for the {{project}}, but his calloused hands tell the real story. He walked home through the dust, clutching a small piece of leftover limestone for his daughter to paint."
-        ]
+          "A stone-cutter in {{city}} finally set down his hammer on {{observedTurn}}. The {{terms.civic.government}} takes the credit for the {{project}}, but his calloused hands tell the real story. He walked home through the dust, clutching a small piece of leftover limestone for his daughter to paint."
+        ],
+        "settled": true
       },
       {
         "id": "public-works-completed-pamphlet-editorial",
@@ -329,7 +338,8 @@
         "headline": "{{city}} finishes {{project}} at a terrible price",
         "body": [
           "Finally, {{city}} has completed {{project}} on {{observedTurn}}! But look at the streets—where are the laborers who broke their backs for this glory? The {{terms.civic.government}} claims victory, but the {{terms.civic.people}} are the ones who bled. We demand fair wages and pensions for every man who laid a single stone!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "public-works-completed-press-report",
@@ -337,10 +347,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!place",
-        "headline": "{{terms.civilization}} completes Public Works program",
+        "headline": "{{terms.civilization}} completes {{project}} program",
         "body": [
-          "The {{terms.civic.government}} announced on {{observedTurn}} the completion of Public Works in one of our urban centers. The program aimed to modernize existing facilities to better serve the {{terms.civic.people}}. These improvements are expected to increase the city's operational capacity."
-        ]
+          "The {{terms.civic.government}} announced on {{observedTurn}} the completion of {{project}} in one of our urban centers. The program aimed to modernize existing facilities to better serve the {{terms.civic.people}}. These improvements are expected to increase the city's operational capacity."
+        ],
+        "settled": true
       }
     ]
   },
@@ -369,7 +380,8 @@
         "headline": "Notice of territorial adjustment on {{observedTurn}}",
         "body": [
           "The boundaries between {{claimant}} and {{former}} have shifted, with {{count|plot|plots}} now under the sovereignty of {{claimant}}. We await the arrival of the new surveyors to determine if any local property rights have been disturbed by this decree."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "land-grab-press-anecdote",
@@ -379,7 +391,8 @@
         "headline": "{{claimant}} seizes {{count|plot|plots}} from {{former}}",
         "body": [
           "A farmer on the outskirts of town woke on {{observedTurn}} to find {{claimant}}'s surveyors hammering new stakes into his pasture. He looked across the fence at the {{former}} officers, who were already packing their trunks. The fence remained, but the flag had changed."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "land-grab-crier",
@@ -389,7 +402,8 @@
         "headline": "{{former}} loses territory to {{claimant}}",
         "body": [
           "Hear it, surveyors of the realm! {{claimant}} has seized {{count|plot|plots}} from {{former}} on {{observedTurn}}! The maps must be redrawn!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "land-grab-broadcast",
@@ -399,7 +413,8 @@
         "headline": "Border shift: {{claimant}} takes {{count|plot|plots}} from {{former}}",
         "body": [
           "Breaking news on the frontier. {{claimant}} has expanded its borders, absorbing {{count|plot|plots}} previously held by {{former}} on {{observedTurn}}. Local officials say the transition happened quickly."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -471,7 +486,8 @@
         "headline": "Ruins yield a bounty",
         "body": [
           "Hear it, {{terms.civic.people}}! Our explorers have disturbed the peace of ancient ruins on {{observedTurn}}. They bring back a remnant of the past. A remnant of the past!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "ancient-ruins-tech",
@@ -490,7 +506,8 @@
         "headline": "Explorers uncover {{tech}} in the wild",
         "body": [
           "Hear it, {{terms.civic.people}}! The ancients have taught us {{tech}} from beyond the grave! From beyond the grave! As they say, a fallen tree still makes a bridge."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -514,7 +531,8 @@
         "headline": "A new Baktun dawns",
         "body": [
           "Listen, {{terms.civic.people}}! The sacred calendar marks the passing of Baktun {{previous}} on {{observedTurn}}. We honor the arrival of Baktun {{baktun}}. Baktun {{baktun}}!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "maya-long-count-gazette",
@@ -524,7 +542,8 @@
         "headline": "The Long Count advances to baktun {{baktun}}",
         "body": [
           "On {{observedTurn}}, the sacred Long Count has formally transitioned from baktun {{previous}} to baktun {{baktun}}. We kindly request that {{terms.civic.people}} update their personal ledgers to ensure all future correspondence aligns with this new era."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "maya-long-count-anecdote",
@@ -534,7 +553,8 @@
         "headline": "{{terms.civilization}} enters baktun {{baktun}}",
         "body": [
           "Thousands gathered in the plaza on {{observedTurn}} to watch the high priest signal the end of baktun {{previous}}. When the shout went up, a young woman wept, knowing she would grow old in the light of baktun {{baktun}}. She held a single jade bead tight in her palm."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "maya-long-count-editorial",
@@ -544,7 +564,8 @@
         "headline": "A New Baktun Dawns!",
         "body": [
           "The Long Count has shifted from baktun {{previous}} to {{baktun}}. For generations, we have walked the path laid by the ancients. Will we maintain the sacred rhythms, or let the new age erode our heritage? {{terms.civic.leaderAddress}}, let us honor the old calendars with a great feast for all {{terms.civic.people}}!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },

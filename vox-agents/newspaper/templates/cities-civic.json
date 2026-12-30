@@ -145,7 +145,10 @@
         "body": [
           "While the {{terms.civic.government}} may boast that national happiness reaches {{nationalHappiness}}, such a figure is but a mathematical curtain drawn over the struggles of the provinces. In {{unhappyCity}}, the proliferation of {{complaint}} has left the {{terms.civic.people}} in a state of considerable agitation. Should the capital continue to ignore these local cries in favor of grand averages, they may find that a single spark of discontent in the periphery can ignite the whole realm."
         ],
-        "weight": { "base": 2 }
+        "weight": {
+          "base": 2
+        },
+        "settled": true
       },
       {
         "id": "cities-share-grievance-press-analysis",
@@ -170,7 +173,10 @@
         "body": [
           "In {{turn}}, the rolls of {{count}} cities record {{complaint}} as a primary grievance. Though national happiness stands at {{nationalHappiness}}, which suggests a state of general contentment, the persistence of this specific complaint indicates a localized dissatisfaction. It remains to be seen if these voices represent a genuine systemic failure or merely the restlessness of a prospering populace."
         ],
-        "weight": { "base": 2 }
+        "weight": {
+          "base": 2
+        },
+        "settled": true
       },
       {
         "id": "cities-share-grievance-broadcast-analysis",
@@ -182,7 +188,10 @@
         "body": [
           "Good evening. In {{count}} cities, the primary grievance is the rise of the specialist class. While the {{terms.civic.government}} sees this as progress, the {{terms.civic.people}} here are wondering who will do the heavy lifting once the scholars are finished talking. We must ensure that prestige doesn't come at the expense of productivity."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "cities-share-grievance-gazette-artistic-analysis",
@@ -194,7 +203,10 @@
         "body": [
           "In {{count}} of our settlements, a strange lethargy has taken hold, manifesting as a pervasive boredom among the {{terms.civic.people}}. While no blood is spilled and the belly is full, the absence of a stirring melody or a daring play leaves the heart empty. If we cannot inspire our people to wonder, our monuments will become nothing more than silent tombstones to a forgotten passion."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "cities-share-grievance-gazette-illiteracy-analysis",
@@ -206,7 +218,8 @@
         "subheadline": "{{count}} cities suffer from a lack of science",
         "body": [
           "The prevalence of {{complaint}} in {{unhappyCity}} is not merely a personal tragedy for the student, but a strategic failure for the town. As other centers of {{terms.civilization}} embrace the new sciences, we find our own {{terms.civic.people}} unable to keep pace with the changing world. If the {{terms.civic.leaderTitle}} continues to prioritize the frontiers over the schoolhouse, {{unhappyCity}} shall soon become a relic of a simpler, and far more impoverished, age."
-        ]
+        ],
+        "settled": true
       }
     ]
   },

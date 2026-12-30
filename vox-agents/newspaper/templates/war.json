@@ -80,7 +80,8 @@
         "subheadline": "A global coalition forms against one",
         "body": [
           "{{target}} is currently engaged in simultaneous conflicts with {{opponents}}, a strategic nightmare that threatens to collapse their military infrastructure. Some analysts suggest this is a coordinated effort to dismantle a rising power, while others see a series of opportunistic strikes. The ability of {{target}} to sustain multiple fronts is now under severe doubt."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-coalition-war-tabloid-report",
@@ -100,7 +101,8 @@
         "headline": "{{target}} faces a coalition of foes",
         "body": [
           "In {{turn}}, the civilization of {{target}} found itself besieged by {{opponentCount}} nations. They now wage war against {{opponents}} simultaneously. Such a concentrated assault is a peril rarely seen, and the fate of {{target}} hangs in the balance."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-coalition-war-gazette-editorial",
@@ -110,7 +112,8 @@
         "headline": "The Desperate Plight of {{target}}",
         "body": [
           "We are informed that {{target}} now finds itself embroiled in conflict with {{opponentCount|civilization|civilizations}}, including {{opponents}}, a burden that would strain the resolve of any nation. To stand alone against such a coalition is a perilous venture that promises only ruin and sorrow. We call upon the belligerents to grant a reprieve and seek a peace that restores stability to the ravaged lands."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-coalition-war-pamphlet-editorial",
@@ -221,7 +224,8 @@
         "headline": "{{first}} and {{second}} endure a long war",
         "body": [
           "The conflict between {{first}} and {{second}} has now endured for {{warTurns}}. Such a long struggle exhausts the blood of the young and the gold of the treasury, defying the wisdom of those who seek a swift resolution. We record this milestone as a testament to a hatred that refuses to fade."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-duration-milestone-gazette-letter",
@@ -232,7 +236,8 @@
         "byline": "A Grieving Mother",
         "body": [
           "Sir, we are informed that the strife between {{first}} and {{second}} has endured for {{warTurns}}. I pray that the leaders of both realms might look upon the waste of youth and find a common path toward a peace that serves all their people."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-duration-milestone-pamphlet-editorial",
@@ -253,7 +258,8 @@
         "subheadline": "No peace for {{first}} and {{second}}",
         "body": [
           "For {{warTurns}}, the borders of {{first}} and {{second}} have been nothing but a graveyard. The losing forces are fighting for every inch of mud while their capitals bleed dry. When the smoke clears, only one flag will be flying."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -346,7 +352,8 @@
         "subheadline": "{{leader}} secures a decisive lead in the war score",
         "body": [
           "The war score has climbed to {{score}} in favor of {{leader}}, leaving {{trailing}} in a position of catastrophic weakness. This imbalance creates a power vacuum that {{leader}} will likely exploit to force a humiliating surrender or a total annexation."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-turns-gazette-ledger",
@@ -368,7 +375,8 @@
         "headline": "{{leader}} establishes a clear advantage over {{trailing}}",
         "body": [
           "The records of the ongoing conflict indicate that {{leader}} has secured a significant lead. With the war score reaching {{score}}, the balance of power has shifted decisively in favor of {{leader}}'s forces."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-turns-crier-notice",
@@ -378,7 +386,8 @@
         "headline": "{{leader}} gains the upper hand against {{trailing}}",
         "body": [
           "Hear it, {{terms.civic.people}}! {{leader}} has broken the back of {{trailing}}! The score is {{score}} in favor of the victor. In favor of the victor!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-turns-pamphlet-editorial",
@@ -388,7 +397,8 @@
         "headline": "A Chance for Peace!",
         "body": [
           "{{leader}} now holds a clear advantage, with a score of {{score}} over {{trailing}}! Why waste more lives when the outcome is so evident? Let {{trailing}} accept a fair treaty today so that both peoples can finally return to their plows and their shops!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -1161,7 +1171,10 @@
         "body": [
           "The war with {{opponent}} has persisted for {{turns}} without a decisive outcome, leaving both nations exhausted. With the military balance remaining even, the conflict has shifted from a tactical struggle to a test of national will. Many now ask if the original goals of the war are still worth the price of the stalemate."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "war-duration-milestone-chronicle",
@@ -1206,7 +1219,10 @@
         "body": [
           "In {{turn}}, the war between {{terms.civilization}} and {{opponent}} reached the milestone of {{turns}}. With a score of {{score}}, the {{terms.civic.government}} has secured a dominant tactical position upon the field. However, the continued diversion of the youth from the harvest to the legions suggests that while the realm's prestige grows, its internal foundation is being tested for the sake of ultimate hegemony."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "war-duration-milestone-gazette-analysis",
@@ -1230,7 +1246,10 @@
         "body": [
           "Good evening. We have now spent {{turns}} fighting {{opponent}}, and the cost is written on every face in this city. War weariness has hit {{wearinessPercent}}, a number that reflects the empty chairs at dinner tables across {{terms.civilization}}. While the {{terms.civic.government}} talks of strategic objectives from their polished offices, the {{terms.civic.people}} are simply asking when the killing will stop."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "war-duration-milestone-gazette-rationalist-analysis",
@@ -1835,7 +1854,10 @@
         "body": [
           "The recent decline of our position, slipping from {{previousScore}} to {{score}}, reveals a profound misalignment between our ambitions and the reality of the field. Though we sought a swift resolution, the increasing strength of {{opponent}} suggests that our current course is but a mirror of futility. We would be wise to seek a diplomatic bridge, for a peace brokered today is infinitely more precious than a surrender forced tomorrow."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "war-turns-against-us-press-analysis",
@@ -1847,7 +1869,10 @@
         "body": [
           "The conflict with {{opponent}} remains grim, but the shift from {{previousScore}} to {{score}} indicates a stabilization of our lines. Our regiments are finally coordinating effectively enough to claw back small gains. The question is whether these tactical successes can be translated into a strategic reversal."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },
@@ -1878,7 +1903,10 @@
         "body": [
           "{{terms.civilization}} has seized the upper hand, with our war score against {{opponent}} jumping from {{previousScore}} to {{score}}. This crossing of the threshold marks a fundamental change in the war's trajectory. We are no longer merely surviving; we are now dictating the pace of the conflict."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "war-turns-our-way-notice",
@@ -1935,7 +1963,10 @@
         "body": [
           "Our military standing has ascended from {{previousScore}} to {{score}}, a testament to the unwavering discipline of our regiments. Yet, one must wonder if {{opponent}} merely retreats to a more fortified position to lure our forces into a precarious trap. Should we hesitate now, we risk granting the enemy the very respite they require to recover their strength and challenge our dominance."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },
@@ -1976,7 +2007,8 @@
         "headline": "The Will to Win",
         "body": [
           "With war weariness falling to {{wearinessPercent}} and a score of {{score}}, the national mood has shifted from endurance to ambition. The evidence of success has rekindled a resolve that had begun to flicker. This surge in support provides the necessary mandate for a final, decisive offensive against {{opponent}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "war-weariness-eases-feed",
@@ -2109,15 +2141,17 @@
           "headline": "{{merge.values.attackers}} declare war on {{terms.civilization}}",
           "body": [
             "Formal declarations of war were received from {{merge.values.attackers}} on {{observedTurn}}. The simultaneous nature of these notices suggests a coordinated effort to pressure {{terms.civilization}}. High command is currently mobilizing forces to secure the borders."
-          ]
+          ],
+          "settled": true
         },
         {
           "id": "city-state-declarations-peace",
           "when": "merge.values.paired && !!merge.values.peace",
           "headline": "City-state relations shift on {{observedTurn}}",
           "body": [
-            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}, while other city-states moved toward peace. {{merge.values.peace}} The contradictory nature of these diplomatic shifts has created confusion among the border garrisons."
-          ]
+            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}. {{merge.values.peace}} The contradictory nature of these diplomatic shifts has created confusion among the border garrisons."
+          ],
+          "settled": true
         }
       ]
     }

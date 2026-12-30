@@ -100,7 +100,10 @@
         "body": [
           "Despite {{team}} mastering {{tech}}, our completion of {{ourTech}} ensures that the lead of {{theirLead|technology|technologies}} remains unchanged. This stability is deceptive; while the count is the same, the practical application of {{ourTech}} may provide a hidden advantage. We must now quantify the actual industrial utility of our respective discoveries."
         ],
-        "weight": { "base": 2 }
+        "weight": {
+          "base": 2
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-press-analysis",
@@ -124,7 +127,10 @@
         "body": [
           "We are informed that the scholars of {{team}} have successfully mastered {{tech}}, a feat that further cements their standing in the arts of science. However, the distance between our respective achievements now dwindles to {{theirLead|technology|technologies}}, a testament to the relentless vigor of our own researchers. Our recent breakthrough in {{ourTech}} signals a changing tide, and we must now press forward with an unwavering spirit to surpass all rivals."
         ],
-        "weight": { "base": 2 }
+        "weight": {
+          "base": 2
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-chronicle-analysis",
@@ -135,7 +141,8 @@
         "headline": "The Equivalence of Learning",
         "body": [
           "In {{turn}}, {{team}} mastered {{tech}}, while {{terms.civilization}} had previously mastered {{ourTech}}. This event brings the two nations to an equal count of known technologies. While the breadth of knowledge is now symmetric, the practical application of these discoveries may yet create a disparity in the strength or wealth of the respective civilizations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-press-national-analysis",
@@ -147,7 +154,10 @@
         "body": [
           "Scholars of {{team}} have successfully mastered {{tech}}, leaving us to finish our own research in {{ourResearchTurns}}. In a world defined by technical superiority, every turn of delay is a strategic risk. We must now evaluate how {{team}} will weaponize or monetize this discovery before our own labs catch up."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-rumor-report-rationalist",
@@ -159,7 +169,10 @@
         "body": [
           "A visiting scholar describes the application of {{tech}} within {{team}}, noting a measurable increase in their productivity. We have not yet verified the methodology, but our engineers estimate we are {{ourResearchTurns}} from achieving a comparable result. The objective is now to accelerate our progress to match their output."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-notice",
@@ -216,7 +229,8 @@
         "headline": "A visiting student claims {{team}} has mastered {{tech}}",
         "body": [
           "A student visiting from {{team}} insists their libraries now hold the secrets of {{tech}}. He spent the morning lecturing a baffled goat-herd on the theory of the craft. The herder responded by showing the student a very stubborn goat."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-rumor-anecdote",
@@ -362,7 +376,10 @@
         "body": [
           "We are informed that {{team}} has mastered {{tech}}, a feat our own scholars achieved long ago. While it is comforting to believe we lead in this specific art, the sobering truth is that {{team}} still maintains a lead of {{theirLead|technology|technologies}} over us. We must ask why our early discoveries have failed to translate into a general superiority of mind."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-chronicle-analysis",
@@ -374,7 +391,10 @@
         "body": [
           "On {{turn}}, the mastery of {{tech}} by {{team}} brought their total number of technologies level with those of {{terms.civilization}}. Until this date, our records had consistently shown a superior count of mastered sciences. It remains for the keepers of the rolls to determine if this parity is a lasting equilibrium or a prelude to a foreign lead."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-broadcast-analysis",
@@ -386,7 +406,10 @@
         "body": [
           "Good evening. Reports indicate that {{team}} has caught up to us in the field of {{tech}}. It's a predictable outcome of the global exchange of ideas, yet it leaves {{terms.civilization}} as the clear intellectual vanguard. As {{team}} begins to apply this tech, our advantage shifts from what we know to how effectively we can lead the world using it."
         ],
-        "weight": { "base": 2 }
+        "weight": {
+          "base": 2
+        },
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-press-national-analysis",
@@ -411,7 +434,10 @@
         "body": [
           "It was recorded on {{observedTurn}} that {{team}} gained knowledge of {{tech}}. While this discovery was not new to {{terms.civilization}}, the resulting tally of technologies shows no lead for either party. This parity implies that our current pace of invention is no longer sufficient to maintain a distinct intellectual superiority over the scholars of {{team}}."
         ],
-        "weight": { "base": 2 }
+        "weight": {
+          "base": 2
+        },
+        "settled": true
       }
     ]
   },

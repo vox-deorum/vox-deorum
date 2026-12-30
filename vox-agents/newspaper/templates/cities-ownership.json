@@ -569,7 +569,8 @@
           "headline": "{{liberator}} restores {{liberatedPlace}} to {{liberated}}",
           "body": [
             "{{liberator}} formally transferred control of {{liberatedPlace}} back to {{liberated}} on {{observedTurn}}. The handover included a transfer of the city's administrative records and keys to the main gate. Diplomatic envoys from both nations confirmed the agreement during a brief ceremony."
-          ]
+          ],
+          "settled": true
         },
         {
           "id": "city-state-liberated-after-capture",
@@ -577,7 +578,8 @@
           "headline": "{{liberator}} restores sovereignty to {{liberated}}",
           "body": [
             "The forces of {{liberator}} evacuated {{liberated}} on {{observedTurn}}, restoring the city-state's independence. Local residents held a gathering in the central plaza to mark the occasion. The council is now seeking to re-establish its trade connections with neighboring powers."
-          ]
+          ],
+          "settled": true
         }
       ]
     },

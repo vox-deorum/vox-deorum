@@ -176,7 +176,10 @@
         "body": [
           "On {{observedTurn}}, the city of {{cityState}} returned to the alliance of {{terms.civilization}}. For {{turnsApart}}, this bond was severed, leaving our borders less secure than in the days of our ancestors. One must ask if a loyalty so easily broken can ever truly be trusted again, or if the {{terms.civic.government}} has merely invited a recurring instability into our foreign affairs."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-press-report",
@@ -187,7 +190,8 @@
         "headline": "{{cityState}} restores alliance with {{terms.civilization}}",
         "body": [
           "Diplomatic ties between {{terms.civilization}} and {{cityState}} were formally restored on {{observedTurn}}. Analysts suggest the move reflects a change in the city-state's strategic priorities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-broadcast-report",
@@ -198,7 +202,8 @@
         "headline": "{{cityState}} switches allegiance to {{other}}",
         "body": [
           "We open with a diplomatic shakeup. {{cityState}} has switched its allegiance to {{other}}, effectively reversing its recent decision to partner with us. Analysts are debating whether this marks a broader trend in regional partnerships."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-gazette-report",
@@ -221,7 +226,10 @@
         "body": [
           "The annals record that on {{observedTurn}}, {{cityState}} sought the protection of {{other}}. This arrangement proved ephemeral, as {{cityState}} severed those ties before the turn had concluded to once more pledge its loyalty to {{terms.civilization}}."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-gazette-critical-analysis",
@@ -234,7 +242,10 @@
         "body": [
           "{{cityState}} has cast aside our friendship to embrace the patronage of {{other}}, a reversal of loyalty that transpired in a single, dizzying turn. One must inquire why the {{terms.civic.government}} believed its grip so secure, only to be discarded with such callous efficiency. Such a public snub suggests a profound rot in our diplomatic corps that cannot be ignored."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-press-local-analysis",
@@ -246,7 +257,10 @@
         "body": [
           "{{cityState}} has severed its ties with {{terms.civilization}} after only {{turnsApart}}. Local merchants had just begun adjusting their prices to account for the new trade concessions, and several warehouses are now filled with unsellable imports. While the {{terms.civic.government}} calls this a diplomatic formality, our shopkeepers are the ones facing the deficit."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },
@@ -1148,7 +1162,8 @@
         "headline": "{{civilization}} Grabs Control of {{cityState}}!",
         "body": [
           "Citizens! On {{observedTurn}}, {{cityState}} has fallen under the influence of {{civilization}}. Will the {{terms.civic.government}} stand by while {{civilization}} tightens its grip on the region?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-major-wins-city-state-joke",
@@ -1505,7 +1520,8 @@
         "headline": "{{civilization}} ends security guarantees for {{cityStates}}",
         "body": [
           "The security pact between {{civilization}} and {{cityStates}} was terminated on {{observedTurn}}. While no immediate conflict is reported, the withdrawal of protection changes the regional balance of power. Local councils are now reviewing their defensive capabilities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-state-protection-reversal-renewed",
@@ -1513,7 +1529,8 @@
         "headline": "Security pact reinstated between {{civilization}} and {{cityStates}}",
         "body": [
           "{{civilization}} formally renewed its commitment to the defense of {{cityStates}} on {{observedTurn}}. The announcement was welcomed by local administrators who had been managing their own security. Regular patrols from {{civilization}} are expected to resume shortly."
-        ]
+        ],
+        "settled": true
       }
     ]
   },

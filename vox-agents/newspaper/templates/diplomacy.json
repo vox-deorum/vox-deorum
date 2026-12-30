@@ -428,7 +428,8 @@
         "headline": "{{denouncer}} Issues Public Condemnation of {{denounced}}",
         "body": [
           "Word has reached us that {{denouncer}} has pronounced a formal denunciation against {{denounced}}, an act that risks unsettling the delicate balance of international peace. It would be a tragedy if a temporary disagreement should dissolve the bonds of kinship and trade that unite our world. We hope for a swift apology and a renewed commitment to the quiet paths of diplomacy."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-denunciation-crier-notice",
@@ -438,7 +439,8 @@
         "headline": "{{denouncer}} declares {{denounced}} an enemy",
         "body": [
           "Hear it, {{terms.civic.people}}! {{denouncer}} casts {{denounced}} as an enemy! Diplomacy fails and the drums of war begin. The drums of war!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-denunciation-tabloid-report",
@@ -458,7 +460,8 @@
         "headline": "{{denouncer}} Casts Aside {{denounced}}!",
         "body": [
           "Sir, it is a relief to see {{denouncer}} finally distance themselves from such a tasteless regime as {{denounced}}. Why should a refined power endure the company of the uncouth? Order is restored when the proper boundaries are drawn! Signed, Julian Vane, Magistrate."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -480,7 +483,8 @@
         "headline": "{{first}} and {{second}} Pledged to Mutual Harmony",
         "body": [
           "We are informed that a spirit of cooperation now guides the relations between {{first}} and {{second}}, ensuring that any future disagreements may be resolved through the grace of diplomacy rather than the hardship of conflict."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-begins-press-analysis",
@@ -490,7 +494,8 @@
         "headline": "{{first}} and {{second}} enter formal friendship",
         "body": [
           "{{first}} and {{second}} have declared a state of formal friendship, aligning their interests in a public show of solidarity. The pact stops short of a defensive military alliance, leaving the door open for either party to maintain a degree of strategic independence. Nevertheless, this alignment creates a powerful new diplomatic bloc that may unsettle rival powers in the region."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-begins-pamphlet-editorial",
@@ -500,7 +505,8 @@
         "headline": "The World Shifts!",
         "body": [
           "{{first}} and {{second}} have found common ground. While they whisper of friendship, we must speak the language of steel! {{terms.civic.people}}, keep your muskets clean and your walls high. We shall see how long this friendship lasts when faced with true strength!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-begins-spoken-proverb",
@@ -510,7 +516,8 @@
         "headline": "{{first}} and {{second}} find friendship",
         "body": [
           "They say {{first}} and {{second}} have found friendship, though no blood-oath was sworn. The elders say, better a lean peace than a fat war."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-begins-tabloid-anecdote",
@@ -520,7 +527,8 @@
         "headline": "{{first}} and {{second}} shake hands",
         "body": [
           "A shipment of fine silks arrived today, and the clerk said it was a courtesy from {{second}} to {{first}}. The high lords are exchanging gifts and smiles while we just pay the customs tax."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -542,7 +550,8 @@
         "headline": "A Silent Severing: The Friendship of {{first}} and {{second}} Ends",
         "body": [
           "Word has reached us that the cordial pact uniting {{first}} and {{second}} has lapsed into oblivion. It was a union that once promised a lasting epoch of shared prosperity and concord, yet it has vanished without the dignity of a quarrel. Now, there is only a hollow peace where a true kinship once resided."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-ends-press-analysis",
@@ -552,7 +561,8 @@
         "headline": "Friendship between {{first}} and {{second}} expires",
         "body": [
           "The formal friendship between {{first}} and {{second}} has lapsed, returning the two nations to a state of neutral indifference. No formal denunciation accompanied the end of the pact, nor has war been declared. This quiet drifting apart suggests that the shared interests which once bound them have simply evaporated, leaving a diplomatic vacuum where a partnership once stood."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-ends-chronicle-report",
@@ -572,7 +582,8 @@
         "headline": "The Pact Crumbles!",
         "body": [
           "The friendship between {{first}} and {{second}} is dead! Their hollow promises have finally failed. This is the natural end for those who lack a true military bond. Now is the time for {{terms.civilization}} to move in and seize the advantage!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-ends-spoken-proverb",
@@ -605,7 +616,8 @@
         "headline": "{{first}} and {{second}} exchange formal denunciations",
         "body": [
           "In a rare and volatile escalation, {{first}} and {{second}} have denounced each other simultaneously. This mutual rejection represents a total breakdown of diplomacy, leaving no neutral ground for mediation. With both governments now publicly condemning the other, the risk of an accidental or intentional military clash has reached its highest point in years."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-mutual-denunciation-gazette-editorial",
@@ -615,7 +627,8 @@
         "headline": "A Cycle of Bitterness Between {{first}} and {{second}}",
         "body": [
           "We are informed that {{first}} and {{second}} have entered into a state of mutual denunciation, each casting the other into the depths of public disfavor. Such mirrored enmity only serves to insulate both nations from the benefits of reason and the joys of cooperation. We pray that a mediator may soon intervene to extinguish this fire before it consumes the possibility of future peace."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-mutual-denunciation-crier-notice",
@@ -625,7 +638,8 @@
         "headline": "{{first}} and {{second}} denounce each other",
         "body": [
           "Hear it, {{terms.civic.people}}! {{first}} and {{second}} have denounced one another! Neither will bend, and only one shall survive. Only one shall survive!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-mutual-denunciation-tabloid-report",
@@ -645,7 +659,8 @@
         "headline": "The Great Falling Out!",
         "body": [
           "Madam, {{first}} and {{second}} have finally turned on one another! Is this not a prudent development? Let the uncouth prune their own gardens while we maintain the dignity of the civilized world! Who among us would wish to mediate this mess? Signed, Baronet Percival Finch."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -689,7 +704,8 @@
         "headline": "{{vassal}} Casts Off the Yoke",
         "body": [
           "Hear it, {{terms.civic.people}}! {{vassal}} has broken free from the rule of {{formerMaster}}! No longer a servant, they stand alone! Let us seek a new alliance with this free people!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-breaks-free-chronicle-report",
@@ -699,7 +715,8 @@
         "headline": "{{vassal}} severs bonds with {{formerMaster}}",
         "body": [
           "In {{turn}}, the civilization of {{vassal}} ceased its service to {{formerMaster}}. The ties of vassalage have been cut, returning the sovereignty of the state to its own house. Such a break in loyalty often brings an era of uncertainty for the borders of both lands."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-breaks-free-gazette-letter",
@@ -710,7 +727,8 @@
         "byline": "A Hopeful Trader",
         "body": [
           "Madam, we are informed that {{vassal}} has ceased its vassalage to {{formerMaster}}. It is my fervent hope that this new independence shall foster a spirit of friendly competition, for surely two sovereign nations may trade more freely than a master and his servant."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -734,7 +752,8 @@
         "headline": "{{vassal}} replaces {{formerMaster}} with {{newMaster}} as master",
         "body": [
           "In a stunning diplomatic pivot, {{vassal}} has abandoned its submission to {{formerMaster}} in favor of {{newMaster}}. While the administrative details of the transfer remain vague, the geopolitical impact is immediate. {{newMaster}} now gains a strategic foothold in a region where {{formerMaster}} once held sway, altering the balance of power significantly."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-changes-master-gazette-editorial",
@@ -744,7 +763,8 @@
         "headline": "{{newMaster}} Extends Its Shadow over {{vassal}}",
         "body": [
           "News has reached us that {{vassal}}, once bound to {{formerMaster}}, has now pledged its sword and service to {{newMaster}}. This consolidation of power is a bold maneuver that elevates {{newMaster}} to a position of dangerous dominance in the region. Our {{terms.civic.government}} would do well to strengthen our fortifications before this new hegemony turns its gaze toward us."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-changes-master-chronicle-report",
@@ -754,7 +774,8 @@
         "headline": "{{vassal}} transfers allegiance to {{newMaster}}",
         "body": [
           "In {{turn}}, {{vassal}} abandoned its oaths to {{formerMaster}} to seek the protection of {{newMaster}}. The loyalty that once bound them to the old master has been transferred to a new throne. This shift in patronage alters the balance of power in the region."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-changes-master-crier-notice",
@@ -764,7 +785,8 @@
         "headline": "{{vassal}} shifts allegiance to {{newMaster}}",
         "body": [
           "Hear me, people of the ports! {{vassal}} no longer answers to {{formerMaster}}, but bows now to {{newMaster}}! The bond has shifted!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-changes-master-pamphlet-letter",
@@ -774,7 +796,8 @@
         "headline": "{{vassal}} swaps masters!",
         "body": [
           "Editor, why do {{vassal}}'s lords jump from {{formerMaster}} to {{newMaster}} like fleas on a dog? Will this new master demand more grain from the peasants? Who actually benefits when the palaces change their allegiances while we do the work? Signed, A Grain Dealer"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -796,7 +819,8 @@
         "headline": "{{vassal}} voluntarily enters vassalage under {{master}}",
         "body": [
           "In an unexpected move, {{vassal}} has accepted {{master}} as its sovereign master without the pressure of military defeat. This voluntary submission suggests that {{vassal}} views the benefits of {{master}}'s protection as more valuable than its own absolute independence. It is a rare admission of weakness that grants {{master}} immense influence without the cost of a war."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-voluntary-vassalage-gazette-editorial",
@@ -806,7 +830,8 @@
         "headline": "{{master}} Triumphs Without a Sword",
         "body": [
           "We are informed that {{vassal}} has voluntarily submitted to the authority of {{master}}, choosing the chain of servitude over the risk of isolation. This bloodless acquisition grants {{master}} a formidable strategic advantage and a wealth of new resources. We must acknowledge that the prestige of {{master}} has grown, and we must respond by increasing our own military readiness."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-voluntary-vassalage-chronicle-report",
@@ -816,7 +841,8 @@
         "headline": "{{vassal}} submits to {{master}}",
         "body": [
           "In {{turn}}, {{vassal}} voluntarily entered into a bond of vassalage with {{master}}. Without the compulsion of war or the ruins of defeat, the state chose the safety of submission over the risks of independence. They trade their autonomy for the shield of a greater power."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-voluntary-vassalage-crier-notice",
@@ -826,7 +852,8 @@
         "headline": "{{vassal}} enters voluntary vassalage under {{master}}",
         "body": [
           "Hear me, people of the square! {{vassal}} has freely chosen {{master}} as its sovereign! A voluntary bond, it is!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-voluntary-vassalage-pamphlet-letter",
@@ -836,7 +863,8 @@
         "headline": "{{vassal}} bows to {{master}}!",
         "body": [
           "Editor, {{vassal}} has given away its freedom to {{master}} for nothing but a promise! What happens when {{master}} decides the price of loyalty is our sons' lives in a foreign war? This is a tragedy! Signed, A Grieving Mother"
-        ]
+        ],
+        "settled": true
       }
     ]
   },

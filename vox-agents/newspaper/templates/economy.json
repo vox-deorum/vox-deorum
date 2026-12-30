@@ -15,7 +15,8 @@
           "Capacity for Sustenance: {{supply}}",
           "Unsupported Regiments: {{excess}}",
           "One must ask who shall suffer most when these unsupported men find their bellies empty while the ministers remain sated in {{terms.capital}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "army-exceeds-supply-press-analysis",
@@ -46,7 +47,8 @@
         "headline": "Army exceeds its supply limit",
         "body": [
           "Hear it, {{terms.civic.people}}! Our army exceeds its supply by {{excess|regiment|regiments}}! We have the steel, but the bellies are empty. Bellies are empty!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "army-exceeds-supply-tabloid-anecdote",
@@ -76,7 +78,8 @@
           "Supply Capacity: {{supply}}",
           "Remaining Reserve: {{spare}}",
           "The current muster nearly exhausts our available provisions, leaving the state with precious little room for further recruitment."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "army-nears-supply-limit-press-analysis",
@@ -136,7 +139,8 @@
           "Current Cultural Radiance: {{output}}",
           "Former Measure: {{previousOutput}}",
           "Having ascended past {{milestone}}, the spirit of our people now flows as a river that shall carve its name into the eternal stone of history."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "culture-milestone-press-analysis",
@@ -156,7 +160,8 @@
         "headline": "{{terms.civilization}} reaches new heights of culture",
         "body": [
           "Hear it, {{terms.civic.people}}! Our arts and songs now reach {{output}} points of culture every turn. {{terms.civilization}} is becoming the light of the world. A beacon of culture!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "culture-milestone-pamphlet-letter",
@@ -166,7 +171,8 @@
         "headline": "Our culture rises to {{output}}!",
         "body": [
           "Editor, we have passed {{milestone}} in cultural output! Is this to be our only victory? While the lords attend operas, the common folk are still scrubbing floors! Who is this 'culture' actually for? Signed, A Scullery Maid"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "culture-milestone-chronicle-report",
@@ -176,7 +182,8 @@
         "headline": "National culture reaches {{output}} per turn",
         "body": [
           "The archives record that our cultural influence now grows by {{output}} per turn, an increase from the {{previousOutput}} measured previously. We have crossed the threshold of {{milestone}}, marking a season of great learning. The wisdom of our ancestors finds new expression in this age."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -203,7 +210,8 @@
         "headline": "Spiritual energy surges to {{output}} per turn",
         "body": [
           "{{terms.civilization}} has crossed the {{milestone}} threshold in faith production, up from {{previousOutput}}. In {{terms.capital}}, the air is thick with the debates of a dozen different sects competing for the souls of the {{terms.civic.people}}. Such vigorous spiritual competition suggests a healthy, pluralistic society, provided the state does not attempt to crown one faith as the official favorite."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-milestone-crier-notice",
@@ -213,7 +221,8 @@
         "headline": "The gods bless the shrines of {{terms.civilization}}",
         "body": [
           "Listen, {{terms.civic.people}}! Our prayers have climbed from {{previousOutput}} to {{output}} faith per turn. A holy increase, a holy increase!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-milestone-spoken-proverb",
@@ -233,7 +242,8 @@
         "headline": "National faith reaches {{output}} per turn",
         "body": [
           "The chronicles note that our faith now produces {{output}} per turn, rising from {{previousOutput}}. In passing the {{milestone}} mark, we affirm our commitment to the old ways and the holy rites. The piety of our {{terms.civic.people}} remains the bedrock of the state."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -249,8 +259,9 @@
         "genre": "notice",
         "headline": "New Markets Open to {{terms.civilizationAdjective}} Industry",
         "body": [
-          "We are informed that {{routes|a foreign trade route|foreign trade routes}} now connect our workshops to distant lands as of {{turn}}, ensuring that our manufactured goods find their way to the farthest reaches of the globe."
-        ]
+          "We are informed that {{routes|foreign trade route now connects|foreign trade routes now connect}} our workshops to distant lands as of {{turn}}, ensuring that our manufactured goods find their way to the farthest reaches of the globe."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-arrive-press-analysis",
@@ -269,8 +280,9 @@
         "genre": "notice",
         "headline": "Hear it! Kind guests bring trade to {{terms.civilization}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{routes|a foreign caravan|foreign caravans}} reached our gates on {{turn}}. Prosperity comes from far lands, prosperity from far lands!"
-        ]
+          "Hear it, {{terms.civic.people}}! {{routes|foreign caravan|foreign caravans}} reached our gates on {{turn}}. Prosperity comes from far lands, prosperity from far lands!"
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-arrive-tabloid-anecdote",
@@ -280,7 +292,8 @@
         "headline": "EXOTIC TREASURES ARRIVE!",
         "body": [
           "A caravan from across the sea rolled through the gates today. The children chased the strange beasts and the air smelled of cinnamon. Finally, there is something new and expensive to buy."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-arrive-pamphlet-editorial",
@@ -307,7 +320,8 @@
         "headline": "The Great Merchant Lines Vanish from {{terms.capital}}",
         "body": [
           "We lament the passing of those bustling trade routes that once served as the very lifeblood of our industrial districts. For years, the steady influx of foreign coin permitted our mills to expand and our wages to rise, creating a prosperity that echoed through every workshop in the land. Only the empty ledger books remain to testify to that vanished abundance."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-depart-press-analysis",
@@ -337,7 +351,8 @@
         "headline": "THE LAST CARAVAN LEAVES",
         "body": [
           "The last of the foreign wagons left at dawn. The spice stalls are empty and the air feels dull again. We're back to eating the same old porridge and wearing the same old wool."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-depart-pamphlet-letter",
@@ -347,7 +362,8 @@
         "headline": "THE MERCHANTS HAVE FLED!",
         "body": [
           "Editor, trade routes have vanished from our cities! Where did the foreign silks and spices go? The {{terms.civic.government}} says all is well, but my shelves are empty and my pockets are lighter! Signed, A Shopkeeper"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -364,8 +380,9 @@
         "headline": "The Idle Hands of the Transport Guild",
         "byline": "Marcus Gable, Warehouse Foreman",
         "body": [
-          "Madam, the sight of {{idleRoutes|a trade route|trade routes}} failing to move goods for {{idleTurns}} is a blight upon our docks. There are a hundred hands currently without work who could be securing our prosperity, provided the {{terms.civic.government}} possesses the foresight to open new lanes of commerce."
-        ]
+          "Madam, the sight of {{idleRoutes|trade route|trade routes}} failing to move goods for {{idleTurns}} is a blight upon our docks. There are a hundred hands currently without work who could be securing our prosperity, provided the {{terms.civic.government}} possesses the foresight to open new lanes of commerce."
+        ],
+        "settled": true
       },
       {
         "id": "idle-trade-capacity-press-analysis",
@@ -384,8 +401,9 @@
         "genre": "editorial",
         "headline": "Open the Roads to Greatness!",
         "body": [
-          "We possess the means to forge {{idleRoutes|a new trade route|more trade routes}}, yet we have done nothing for {{idleTurns}}! Do we wish to be a backwater village or a global power? Forge these connections now, {{terms.civic.leaderAddress}}! Let the world know that {{terms.civilization}} is expanding its reach!"
-        ]
+          "We possess the means to forge {{idleRoutes|new trade route|more trade routes}}, yet we have done nothing for {{idleTurns}}! Do we wish to be a backwater village or a global power? Forge these connections now, {{terms.civic.leaderAddress}}! Let the world know that {{terms.civilization}} is expanding its reach!"
+        ],
+        "settled": true
       },
       {
         "id": "idle-trade-capacity-tabloid-joke",
@@ -394,8 +412,9 @@
         "genre": "joke",
         "headline": "WHERE ARE THE CARAVANS?",
         "body": [
-          "{{terms.civilization}} has had {{idleRoutes|an idle trade route|idle trade routes}} sitting empty for {{idleTurns}}. The {{terms.civic.government}} says the merchants are currently studying the art of the nap."
-        ]
+          "{{terms.civilization}} has had {{idleRoutes|idle trade route|idle trade routes}} sitting empty for {{idleTurns}}. The {{terms.civic.government}} says the merchants are currently studying the art of the nap."
+        ],
+        "settled": true
       },
       {
         "id": "idle-trade-capacity-spoken-proverb",
@@ -404,8 +423,9 @@
         "genre": "proverb",
         "headline": "Empty roads lead nowhere",
         "body": [
-          "They say we have had room for {{idleRoutes|another trade route|more trade routes}} for {{idleTurns}}, yet our warehouses remain half-empty. The merchants say, strike while the iron is hot."
-        ]
+          "They say we have had room for {{idleRoutes|more trade route|more trade routes}} for {{idleTurns}}, yet our warehouses remain half-empty. The merchants say, strike while the iron is hot."
+        ],
+        "settled": true
       }
     ]
   },
@@ -424,7 +444,8 @@
           "Last Recorded Revenue: {{previousOutput}} gold",
           "Current Recorded Revenue: {{output}} gold",
           "To see our income climb so decisively past {{milestone}} is a testament to the prudent management of our estates and the enduring wisdom of those born to lead."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "income-milestone-press-analysis",
@@ -444,7 +465,8 @@
         "headline": "National wealth surges in {{terms.civilization}}",
         "body": [
           "Hear it, {{terms.civic.people}}! The treasury now grows by {{output}} gold every turn. {{terms.civilization}} possesses a wealth that will sustain us through any storm. A wealth for the ages!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "income-milestone-pamphlet-editorial",
@@ -465,7 +487,8 @@
         "byline": "Kaelen Reed, Laborer",
         "body": [
           "Sir, the {{terms.civic.government}} brags that we now make {{output}} gold per turn. That is a jump from {{previousOutput}}, yet the mud on my street has not moved. Give us the gold, not the bragging."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -486,7 +509,8 @@
         "headline": "The Departure of {{resource}} from our Stores",
         "body": [
           "The supply of {{resource}} has finally been exhausted, bringing to a close a most elegant chapter in our national history. At its zenith, this rare treasure provided a luster to the salons of {{terms.civilization}} that was the envy of the known world, marking the distinct refinement of the upper classes. While the stores are now empty, the memory of such splendor shall remain a standard of taste for generations to come."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "luxury-supply-ends-press-analysis",
@@ -507,7 +531,8 @@
         "headline": "WHERE IS OUR {{resource}}?",
         "body": [
           "A grocer in {{terms.capital}} scrubbed a clean spot on his shelf where the {{resource}} used to sit. He told a crowd of waiting {{terms.civic.people}} that the shipments simply stopped. The palaces will keep their stock, but the streets are empty."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "luxury-supply-ends-pamphlet-joke",
@@ -517,7 +542,8 @@
         "headline": "THE {{resource}} ROBBERY!",
         "body": [
           "Not a scrap of {{resource}} remains for the people! The {{terms.civic.government}} says the supply was distributed for the 'common good.' They just forgot to mention that the 'common' people live in the palace!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "luxury-supply-ends-spoken-proverb",
@@ -527,7 +553,8 @@
         "headline": "Our {{resource}} has vanished",
         "body": [
           "They say the {{terms.civic.government}} can no longer find {{resource}} for our {{terms.civic.people}}. As the farmers say, you don't miss the water 'til the well runs dry."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -607,7 +634,8 @@
           "Current Production: {{output}}",
           "Milestone Reached: {{milestone}}",
           "The relentless roar of the forge has elevated us to a new height of prosperity, ensuring that no vein of ore remains untapped."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "production-milestone-press-analysis",
@@ -647,7 +675,8 @@
         "headline": "NO REST FOR THE WEARY!",
         "body": [
           "Overtime bells are ringing across {{terms.civilization}}, pushing our output past {{milestone}}. A young apprentice in {{terms.capital}} hasn't seen his bed in two days. The palaces get the glory, but the streets get the calluses."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -667,7 +696,8 @@
           "Previous Research Rate: {{previousOutput}}",
           "Established Milestone: {{milestone}}",
           "This measured ascent in our intellectual output provides an empirical confirmation that our investment in the academy yields a most satisfactory and quantifiable return."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "science-milestone-press-analysis",
@@ -688,7 +718,8 @@
         "headline": "Our Wisdom Expands",
         "body": [
           "Hear it, {{terms.civic.people}}! Our scholars now produce {{output}} points of knowledge! {{milestone}} reached, the mind expands! The secrets of the universe are almost ours to hold!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "science-milestone-pamphlet-editorial",
@@ -698,7 +729,8 @@
         "headline": "Stop the Obsession with Invention!",
         "body": [
           "The {{terms.civic.government}} boasts that we now produce {{output}} science per turn. They celebrate passing {{milestone}}, but they ignore the crumbling traditions of our fathers! Who will guard the old ways while the professors play with their vials? Return our funding to the temples and the arts!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "science-milestone-chronicle-report",
@@ -708,7 +740,8 @@
         "headline": "The Scholars of {{terms.civilization}} Expand Their Reach",
         "body": [
           "On {{turn}}, the scholarly output of {{terms.civilization}} reached {{output}} points per turn, having risen from {{previousOutput}}. This progress marks the crossing of the {{milestone}} threshold, a testament to the {{terms.civic.government}}'s commitment to fostering a learned class above the distractions of the common street."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -749,7 +782,8 @@
         "headline": "{{resource}} Secured for the Realm",
         "body": [
           "Hear it, {{terms.civic.people}}! We have secured a supply of {{resource}}! Our armies shall be unstoppable! Let the forge burn hot to arm our soldiers!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-secured-pamphlet-editorial",
@@ -769,7 +803,8 @@
         "headline": "Word of {{resource}} reaches the square",
         "body": [
           "A traveler arrived yesterday, dusty from a month's journey, claiming {{terms.civilization}} finally has {{resource}}. He says the earth gave up its secret after a long season of digging. We hope it brings us wealth, but the tax-man likely already has his ledger open. He watches the road with hungry eyes."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -790,7 +825,8 @@
         "headline": "Urgent Shortage of {{resource}} Reported",
         "body": [
           "A deficit of {{resource}} has appeared on {{turn}}, threatening to stifle the rhythm of our workshops and leave our most vital machinery standing idle."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-shortage-press-analysis",
@@ -820,7 +856,8 @@
         "headline": "{{resource}} supplies run dry",
         "body": [
           "Hear it, {{terms.civic.people}}! Our stores of {{resource}} have run dry! We must seize what we need from the world. Seize what we need!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-shortage-tabloid-report",
@@ -831,7 +868,8 @@
         "subheadline": "Shortage hits the streets",
         "body": [
           "Our stocks of {{resource}} have vanished. {{terms.civic.leaderTitle}} {{terms.leader}} is pushing for more glory in {{terms.capital}}, but the {{terms.civic.people}} here are the ones feeling the pinch."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -905,7 +943,10 @@
         "body": [
           "In {{turn}}, the treasury of {{terms.civilization}} shifted to a deficit of {{deficit}} per turn. While the reserves of {{gold}} gold permit the {{terms.civic.government}} to maintain current spending for {{turnsLeft}}, such a trajectory is unsustainable. The question remains whether the {{terms.civic.leaderTitle}} will prioritize new infrastructure or seek to restore a positive balance."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "treasury-falls-into-deficit-chronicle-analysis-recurrence",
@@ -930,7 +971,10 @@
         "body": [
           "The treasury now faces a deficit of {{deficit}} per turn, and the remaining {{gold}} will suffice for only {{turnsLeft}}. It is a bitter irony that our city remains adorned with expensive ornaments while the foundation of our economy crumbles into dust. {{terms.civic.leaderAddress}}, will you continue to paint the walls while the house itself is being sold from beneath us?"
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       }
     ]
   },
@@ -1232,7 +1276,8 @@
           "New Leader: {{topCity}} ({{production}})",
           "Former Leader: {{formerCity}} ({{formerCityProduction}})",
           "The industrious spirit of {{topCity}} has finally eclipsed that of {{formerCity}}, proving that the most diligent workshops shall always inherit the mantle of leadership."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "workshop-city-changes-press-analysis",
@@ -1242,7 +1287,8 @@
         "headline": "{{topCity}} emerges as the new industrial capital",
         "body": [
           "{{topCity}} has surged ahead with {{production}} production per turn, overtaking {{formerCity}}'s {{formerCityProduction}}. The sheer density of workshops and smokestacks in {{topCity}} now defines our national output. Capital is flowing into the city's new districts as the center of gravity shifts."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "workshop-city-changes-crier-notice",
@@ -1252,7 +1298,8 @@
         "headline": "{{topCity}} outproduces {{formerCity}}",
         "body": [
           "Hear it, {{terms.civic.people}}! {{topCity}} has beaten {{formerCity}} for the lead, hitting {{production}} production! Beaten {{formerCity}}! Will this bring new trade to our streets, or just more demands from the {{terms.civic.leaderTitle}}?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "workshop-city-changes-tabloid-anecdote",
@@ -1262,7 +1309,8 @@
         "headline": "{{topCity}} takes the crown!",
         "body": [
           "A smith from {{topCity}} walked into the tavern and laughed. He says their fires are hotter and their steel is stronger than anything in {{formerCity}} now. The bragging has officially shifted."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "workshop-city-changes-pamphlet-editorial",

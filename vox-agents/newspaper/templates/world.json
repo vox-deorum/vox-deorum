@@ -23,7 +23,8 @@
         "headline": "{{faith}} secures majority in {{cityPercentage}} of known cities",
         "body": [
           "{{faith}} now dominates {{faithCities}} of the {{knownCities}} cities we have charted, claiming a {{cityPercentage}} majority. Such overwhelming spiritual hegemony is rare in the modern world and risks stifling the creative friction that comes from religious diversity. Whether this represents a genuine spiritual awakening or merely a cultural tide, the world will be watching to see if {{faith}} permits room for the minority voice."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-leads-known-world-chronicle-report",
@@ -33,7 +34,8 @@
         "headline": "{{faith}} attains dominance over the known world",
         "body": [
           "On {{turn}}, it is recorded that {{faith}} has become the majority faith in {{faithCities}} of the {{knownCities}} known cities. This expanse, encompassing {{cityPercentage}} of the world's centers, is seen by the faithful as a sign of divine favor. The scribes note that few other paths now hold such sway over the people."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-leads-known-world-crier-notice",
@@ -43,7 +45,8 @@
         "headline": "{{faith}} claims the majority of known cities",
         "body": [
           "Hear me, {{terms.civic.people}}! {{faith}} has claimed the majority in {{cityPercentage}} of known cities. The heavens have chosen, the heavens have chosen!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-leads-known-world-pamphlet-editorial",
@@ -71,7 +74,8 @@
         "headline": "{{faiths}} Fades from the Known World",
         "body": [
           "We are informed that the last known city to harbor a majority of {{faiths}} has seen its altars abandoned. It was once a creed of formidable reach, shaping the laws and lives of countless thousands in an age of great fervor. Now, only the silence of empty cathedrals remains to mark its departure."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-loses-last-known-city-chronicle-report",
@@ -81,7 +85,8 @@
         "headline": "{{faiths}} recedes from the known world",
         "body": [
           "The archives note that no known city now holds a majority that follows {{faiths}}. While secret devotees may yet cling to the old rites in the shadows, the public light of this faith has been extinguished. We record this as the end of an era of devotion."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-loses-last-known-city-press-analysis",
@@ -91,7 +96,8 @@
         "headline": "{{faiths}} loses its final majority",
         "body": [
           "With the latest census, {{faiths}} no longer holds a majority in any known city. The transition from a public power to a whispered minority is a sobering reminder that no altar is permanent. The question now is whether {{faiths}} will survive as a cherished heirloom of the past or fade entirely into the silence of history."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-loses-last-known-city-pamphlet-editorial",
@@ -101,7 +107,8 @@
         "headline": "A Holy Flame Extinguished!",
         "body": [
           "Woe to us! {{faiths}} has lost its last majority among the cities of the world. Is this a trial sent to test our own resolve, or a warning of the darkness to come? We cannot remain indifferent to such a spiritual collapse! {{terms.civic.people}}, return to the shrines and pray that we are spared this fate!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-loses-last-known-city-spoken-proverb",
@@ -111,7 +118,8 @@
         "headline": "{{faiths}} fades from the world",
         "body": [
           "Word is that the last temple of {{faiths}} has fallen silent across the lands we know. The elders say, this too shall pass."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -129,7 +137,8 @@
         "headline": "Only {{remainingCount|civilization remains|civilizations remain}} in the global order",
         "body": [
           "The list of surviving major powers has shrunk to {{remaining}}. While the {{terms.civic.government}} maintains that our current borders are secure, the sudden disappearance of so many peers creates a dangerous power vacuum. The question is no longer who will lead the world, but who will be the last to survive."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "few-civilizations-remain-chronicle-report",
@@ -139,7 +148,8 @@
         "headline": "The world shrinks to {{remainingCount}} powers",
         "body": [
           "The archives show that only {{remaining}} remain as sovereign powers with cities to their name. Where once a dozen voices spoke, now only a few remain to tell the story of the earth. The legacy of the fallen now rests with the survivors."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "few-civilizations-remain-gazette-editorial",
@@ -149,7 +159,8 @@
         "headline": "{{remainingCount|known civilization remains|known civilizations remain}} to Witness the End of an Era",
         "body": [
           "The disappearance of so many great houses leaves us with a sobering reality: only {{remaining}} still maintain a foothold upon this earth. Such a precarious state of affairs suggests that only the most disciplined and unified of nations shall survive the coming tides. May {{terms.civic.leaderTitle}} {{terms.leader}} steer the {{terms.civilizationAdjective}} people toward a strength that ensures we are the last to stand."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "few-civilizations-remain-crier-notice",
@@ -159,7 +170,8 @@
         "headline": "Only the strong endure",
         "body": [
           "Hear it, {{terms.civic.people}}! Only {{remaining}} stand against the end! Only the strongest survive the storm. Survive the storm!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "few-civilizations-remain-pamphlet-editorial",
@@ -201,7 +213,8 @@
         "headline": "{{first}} and {{second}} break the world's peace",
         "body": [
           "The archives note that the earliest war we have seen began on {{observedTurn}} between {{first}} and {{second}}. No earlier blood was spilled between major powers in our records. This enduring war serves as the first scar upon the history of the age."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "first-war-seen-crier-notice",
@@ -211,7 +224,8 @@
         "headline": "{{first}} and {{second}} are at war",
         "body": [
           "Hear it, {{terms.civic.people}}! {{first}} and {{second}} have started the first war on {{observedTurn}}! The era of peace is over. Peace is over!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "first-war-seen-gazette-letter",
@@ -222,7 +236,8 @@
         "byline": "A Lover of Harmony",
         "body": [
           "Sir, we are informed that the conflict between {{first}} and {{second}}, first seen on {{observedTurn}}, continues unabated. May the world learn from this enduring tragedy that the only victory worth pursuing is the one that restores harmony between brothers of different flags."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "first-war-seen-pamphlet-editorial",
@@ -232,7 +247,8 @@
         "headline": "DISTANT KINGS, REAL HUNGER!",
         "body": [
           "{{first}} and {{second}} are at war, and they care nothing for the cost! While their palaces argue over borders, the markets in {{terms.civilization}} will feel the pinch of lost trade. Who will pay for the rising price of salt and spice? The {{terms.civic.government}} must secure our trade routes immediately before the common folk starve for a foreign quarrel!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -259,7 +275,8 @@
         "headline": "A rare stillness falls over the world",
         "body": [
           "The archives record that no major war has occurred among the {{majorCount|major civilization|major civilizations}} for {{quietTurns}}. In an age defined by the sword, such a respite is an anomaly. We note this peace with a mixture of relief and suspicion."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "known-world-at-peace-crier-notice",
@@ -269,7 +286,8 @@
         "headline": "Peace prevails among the great powers",
         "body": [
           "Hear it, traders of the coast! For {{quietTurns}}, the {{majorCount|major civilization|major civilizations}} have known no war! Peace in the lands!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "known-world-at-peace-gazette-editorial",
@@ -279,7 +297,8 @@
         "headline": "The Deceptive Silence of the World",
         "body": [
           "For {{quietTurns}}, a strange and unsettling peace has held between the {{majorCount}} powers of the world. While the poets may sing of harmony, the soldier knows that such lulls are merely breaths taken before a greater plunge. We must utilize this respite to double our garrisons and refine our steel, for the next war will be won by those who prepared during the quiet."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "known-world-at-peace-spoken-proverb",
@@ -289,7 +308,8 @@
         "headline": "Great realms remain at peace",
         "body": [
           "They say no great kings have fought for {{quietTurns}}. For once, the farmers may plant their seed without fear of boots in the soil. A soft answer turneth away wrath."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -407,7 +427,8 @@
         "headline": "TRADE IN ASHES!",
         "body": [
           "{{warCount}} wars are tearing the world apart! With {{belligerentCount}} civilizations fighting, who is left to trade? Our ports are emptying and our markets are falling silent. Let the great powers cease their quarrels and rediscover the shared profit of peace!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "world-at-war-tabloid-report",

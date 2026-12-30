@@ -866,7 +866,10 @@
         "body": [
           "On {{observedTurn}}, {{routes}} of our {{totalRoutes}} routes were tied to {{partner}}, a figure that has since risen to {{currentRoutes}} of {{currentTotal}}. Relying so heavily on one partner is a gamble our merchants cannot afford to lose. One diplomatic spat could leave our warehouses bursting with unsellable goods."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "trade-partner-becomes-dominant-gazette-analysis",
@@ -900,7 +903,8 @@
         "headline": "{{terms.civilization}}'s outgoing trade network collapses",
         "body": [
           "The national trade ledger now shows a total cessation of outgoing commerce. On {{observedTurn}}, {{partner}} dominated our trade with {{routes}} of our {{totalRoutes}} routes, but all connections have since vanished. The {{terms.civic.government}} has not yet explained the cause of the total shutdown."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "trade-partner-becomes-dominant-broadcast-analysis",
@@ -912,7 +916,10 @@
         "body": [
           "Good evening. Our trade maps show a significant shift: {{partner}} no longer holds a majority of our outgoing routes. While they dominated our exports starting on {{observedTurn}}, they now account for only {{currentRoutes}} of our {{currentTotal}} total routes. This move toward a more balanced portfolio suggests {{terms.civilization}} is reducing its economic vulnerability to any single foreign power."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },
@@ -1002,7 +1009,10 @@
         "body": [
           "On {{observedTurn}}, the total expiration of {{previousRoutes}} routes to {{partner}} marked the end of a significant economic era. The absence of renewal suggests that the cost of transport now outweighs the market value of the exchanged goods. This vacancy provides an ideal opportunity to establish more lucrative contracts with emerging markets."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   }

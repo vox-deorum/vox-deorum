@@ -2549,7 +2549,10 @@
         "body": [
           "Reports confirm that {{civilization}} has ascended to a position of unprecedented influence, gathering {{delegates}} of the {{votesNeeded}} delegates required for total victory. With a shortfall of only {{shortfall|vote|votes}}, they look to the remaining powers for the final keys to the kingdom. As {{terms.civilization}} possesses {{ourDelegates}} votes, our {{terms.civic.leaderTitle}} now holds the balance of power, a position that demands both extreme caution and bold ambition."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       }
     ]
   },
@@ -2654,7 +2657,10 @@
         "body": [
           "{{civilization}} has hit the {{votesNeeded}} delegate mark, fulfilling the requirement for a diplomatic victory on {{observedTurn}}. Because the margin is exactly zero, any shift in the geopolitical landscape could strip them of this status. The {{player.civic.government}} is reportedly operating on high alert to ensure no one in their orbit wavers."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-spoken-proverb",
@@ -2829,7 +2835,10 @@
         "body": [
           "{{civilization}} now holds influence over {{influentialCivs}} of the {{civsNeeded}} required nations, with {{terms.civilization}} now officially counting among them. Experts are divided on whether this is a natural evolution of taste or a calculated campaign of soft power. Regardless, the dominance of {{civilization}}'s philosophy is now a tangible force in our own streets."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-spoken-joke",
@@ -2886,7 +2895,10 @@
         "body": [
           "News reaches us that {{civilization}} now exerts a dominant influence over {{influentialCivs}} of the {{civsNeeded}} nations, weaving its narrative into the very fabric of foreign courts. Our own shores have thus far resisted this tide, yet we are few in our defiance. One wonders if the world's memory will eventually be written in the ink of {{civilization}}, erasing the unique songs of those who could not compete with such brilliance."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },
@@ -2969,7 +2981,10 @@
         "body": [
           "As of {{observedTurn}}, our cultural influence has swept {{influentialCivs}} of {{civsNeeded}} rivals, leaving only {{holdout}} resisting the tide. This near-total hegemony proves that our philosophy and arts are the undisputed world standard. The question now is how quickly {{holdout}} will surrender its identity. We should double our efforts in the arts to ensure their capitulation is total and swift."
         ],
-        "weight": { "base": 5 }
+        "weight": {
+          "base": 5
+        },
+        "settled": true
       }
     ]
   },
@@ -2994,7 +3009,10 @@
         "body": [
           "{{civilization}} has successfully influenced {{influentialCivs}} of {{civsNeeded}} rivals, leaving us as the only nation that has not succumbed to their cultural lure. Critics argue that our refusal to adopt their ways isolates us from the modern world. Others believe that preserving the {{terms.civilizationAdjective}} spirit is the only thing preventing total homogenization."
         ],
-        "weight": { "base": 5 }
+        "weight": {
+          "base": 5
+        },
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-pamphlet-notice",
@@ -3055,7 +3073,10 @@
         "body": [
           "As of {{observedTurn}}, {{civilization}} has captured the allegiance of {{influentialCivs}} out of {{civsNeeded}} major powers. We are among those who have embraced their ways, yet one rival remains stubbornly independent. The question is no longer if {{civilization}} will lead the world, but how long that last bastion of resistance can possibly endure."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-broadcast-analysis",
@@ -3065,9 +3086,12 @@
         "when": "influentialHere === false",
         "headline": "The Global Harmony of {{civilization}}",
         "body": [
-          "Good evening. We begin with a staggering figure: {{civilization}} has captured the hearts of {{influentialCivs}} of {{civsNeeded}} nations. Our own theaters are still playing our dramas, but the melodies drifting from the neighboring capitals are unmistakably {{terms.civilizationAdjective}}. If one more nation yields to this siren song, the world's cultural map will be painted in a single color."
+          "Good evening. We begin with a staggering figure: {{civilization}} has captured the hearts of {{influentialCivs}} of {{civsNeeded}} nations. Our own theaters are still playing our dramas, but the melodies drifting from the neighboring capitals are unmistakably theirs. If one more nation yields to this siren song, the world's cultural map will be painted in a single color."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   }
