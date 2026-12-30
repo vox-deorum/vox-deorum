@@ -83,21 +83,24 @@ Land garrisons left unprocessed by the early pass can join zone attacks and city
 
 ## Garrisons
 
-Garrisons enter the current-turn pool like other independent units. `PlotGarrisonMoves` runs after army movement and before zone combat, with a second hold pass before regular reinforcement.
+Garrisons enter the current-turn pool like other independent units. `PlotGarrisonMoves` runs after army preparation or movement. With the [operational loop](../commands/overview.md) on, this pass handles existing garrisons and leaves potential recruits available for commands. An empty city can remain empty.
 
 ### Garrison pass order
 
 ```mermaid
 flowchart TD
-    A[Army movement and ordinary-movement contact<br/>can borrow nearby garrisons] --> G[Early garrison pass]
-    G --> T{Eligible land garrison<br/>faces 2 or more enemies,<br/>or city falls even with it?}
+    A[Army preparation or movement] --> G{City has a garrison?}
+    G -->|yes| T{Eligible land garrison<br/>faces 2 or more enemies,<br/>or city falls even with it?}
+    G -->|no| L{Operational loop on?}
     T -->|yes| D[Leave available for zone searches]
     T -->|no| H[Opportunity attack, then hold<br/>mark processed]
-    D --> N[Try a stronger garrison if needed<br/>unless the city is under siege]
-    H --> N
+    D --> L
+    H --> L
+    L -->|yes| C[Battlefield commands]
+    L -->|no| N[Recruit or replace a garrison if needed]
     N --> Z[Zone posture work]
-    Z --> F[Deferred garrison pass<br/>hold units that pass its checks]
-    F --> R[Regular reinforcement]
+    C --> F[Deferred garrison pass]
+    Z --> F
 ```
 
 The early pass handles border, blockaded, or exposed cities. Interior garrisons skip it and stay available. All searches still require usable, unprocessed units; upgraded, army-assigned, explorer, and dying units have their own gates.
@@ -110,12 +113,12 @@ The early pass handles border, blockaded, or exposed cities. Interior garrisons 
 | City garrison upgrade | An unhurt city garrison that can upgrade does so before the threat count when supply allows; the new unit is marked processed. |
 | Threat count | Count enemies adjacent to the city, plus enemies two plots away that can reach it this turn. A city falls only when projected damage is lethal and a surviving enemy can capture it. |
 | Early opportunity attack | For a garrison not deferred to zone work, allow movement only with fewer than two threats and more than one owned city. With movement off, ranged units shoot or step out and back; melee units avoid a killing advance out of the city. Then issue a skip mission and mark processed. |
-| Replacement | Prefer ranged land units. Keep the current garrison during a siege. Once a deferred garrison moves out, it can reinforce another zone or garrison another city if it has moves left. If it stays in the city, its zone keeps priority. The incoming garrison takes an opportunity attack and is processed. |
+| Recruitment and replacement (loop off only) | Prefer ranged land units. Keep the current garrison during a siege. Once a deferred garrison moves out, it can reinforce another zone or garrison another city if it has moves left. If it stays in the city, its zone keeps priority. The incoming garrison takes an opportunity attack and is processed. |
 | Naval units in these cities | Upgrade when possible; otherwise take an opportunity attack with movement allowed. Those that do not upgrade remain available to later passes. |
 
 ### Deferred hold
 
-`PlotDeferredGarrisonMoves` runs after zone work and before regular reinforcement:
+`PlotDeferredGarrisonMoves` runs after battlefield commands or, with the loop off, between zone work and regular reinforcement:
 
 | Check or action | Rule |
 | --- | --- |

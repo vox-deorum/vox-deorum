@@ -72,7 +72,7 @@ The loop's copy of `ProcessDominanceZones` keeps the surrounding native passes i
 
 | Step | Pass | What happens |
 | --- | --- | --- |
-| 1 | Global high priority | Healing, operation armies and garrisons. When `march.enabled` is nonzero, `PlotOperationalArmyMoves` prepares land, naval and combined combat armies for the loop. Other operations move natively. |
+| 1 | Global high priority | Heal units, handle operation armies and tend [existing garrisons](../tactics/engagements.md#garrisons) without recruiting replacements or filling empty cities. When `march.enabled` is nonzero, `PlotOperationalArmyMoves` prepares land, naval and combined combat armies for the loop. Other operations move natively. |
 | 2 | Emergency purchases | Every zone. |
 | 3 | Command loop | `RunCommandLoop` runs fights, Reinforce, Withdraw and Army March. When the loop ends, `FinishPreparedArmies` runs the safety move and native finish of every army it prepared. |
 | 4 | Later passes | Deferred garrison holds, global middle and low priority passes, then the review of unassigned units. |
