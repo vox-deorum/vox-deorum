@@ -227,7 +227,7 @@ Admitted units headed to the same city share one search, even when they come fro
 
 ## Closing the battlefield
 
-After a non-refused Withdraw, a recruit that changed plots or died goes into the turn's withdrawn list and cannot join another Withdraw. A recruit that stayed can qualify again if it still has movement. A surviving army member keeps its army assignment. Later Gather can use it only if it still has movement and the normal search or march has left it unprocessed.
+After a non-refused Withdraw, a recruit that changed plots or died goes into the turn's withdrawn list and cannot join another Withdraw. A recruit that stayed can qualify again if it still has movement. An upgrade gives the unit a new ID, so the command compares the replacement's plot: an upgrade in place counts as staying. A surviving army member keeps its army assignment. Later Gather can use it only if it still has movement and the normal search or march has left it unprocessed.
 
 | Event | Effect on this battlefield | Other battlefields |
 | --- | --- | --- |

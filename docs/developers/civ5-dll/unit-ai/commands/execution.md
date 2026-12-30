@@ -202,7 +202,7 @@ A Withdraw uses the label `AI_TACTICAL_WITHDRAW` and the destination in place of
 
 An Army March uses `AI_TACTICAL_OPERATION`. It spots, runs Gather around the prepared waypoint and tries an approach for unprocessed units that are still far away. Gather scores danger as part of positioning, and the fallback checks danger at the first-turn stop. New enemy contact can send the army back to the queue. See [Army March](march.md#offer-readiness-and-execution) for the contact and end-of-turn behavior.
 
-For all three commands, the record keeps the selection, whether the search ran, the units that moved or died, and whether any unit moved or died.
+For all three commands, the record keeps the selection, whether the search ran, the units that moved or died, and whether any unit moved or died. A unit that only upgraded on its plot did neither.
 
 ## Flavors and aggression
 

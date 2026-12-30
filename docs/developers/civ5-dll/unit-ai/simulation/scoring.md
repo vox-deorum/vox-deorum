@@ -258,7 +258,11 @@ The [scale table](#scale-of-the-scoring-items) shows where the two terms sit: ar
 | Intercept | 15 per route | One of our units is the defender that native trade movement meets on a step of an enemy route whose trade unit we can see, and that unit can plunder there. |
 | Guard | 10 per route | A penalty on our own route that has an endangered step. It is the full 10 when some endangered step has no guard, shrinks as the weakest guard's health rises and is zero when every endangered step is held at full health. |
 
-A step is **endangered** when a known enemy unit that could plunder there can move onto it. That unit must not be invisible there or embarked there, and must pass the ocean rule. A **guard** is one of our combat units on the step that is not embarked, is not an aircraft and is visible there to every threat.
+For our own route, the trade unit's current tile counts as a step too. The trade unit moves at the start of our next turn, so it stands on that tile throughout the enemy's turn. Example: a caravan and its guard share tile A, the caravan's next step is B, and an enemy horseman can reach both. Moving the guard to B leaves the caravan open on A, so it earns nothing.
+
+Plundering a trade unit where it stands takes a mission, so on that tile a threat must arrive with movement left. If tile A is a forest that uses up the horseman's movement, A is not endangered and moving the guard to B earns the bonus. The check ignores our zones of control, so it can count a threat that they would stop. (With `COMBATAI_TWO_PASS_DANGER` on, the danger map has already left some of those units out.) The threat may also be invisible on that tile, since the mission does not need our team to see it.
+
+A step is **endangered** when a known enemy unit that could plunder there can move onto it. That unit must not be embarked there, must pass the ocean rule and, except on the trade unit's current tile, must not be invisible there. A **guard** is one of our combat units on the step that is not embarked, is not an aircraft and is visible there to every threat.
 
 ### Scaling
 
@@ -286,7 +290,7 @@ An enemy route is taken at its earliest step where the first defender can plunde
 
 An embarked ally at war with the route team and with a lower player ID holds that first-defender slot on our ship's plot, so our ship cannot intercept there, as in native movement.
 
-An enemy that ends its turn on any endangered step of our route plunders it. A route is therefore only as safe as its least-held endangered step, and holding one of two endangered steps earns nothing.
+An enemy on any endangered step of our route plunders it: at once on the trade unit's current tile, or when the trade unit steps onto the tile where the enemy ended its turn. A route is therefore only as safe as its least-held endangered step, and holding one of two endangered steps earns nothing.
 
 - A step outside the search keeps its starting state in every plan, so a route doomed by an unheld step there stays doomed.
 - Killing the threat leaves no step endangered, which is worth the same as guarding every step at full health.
@@ -295,7 +299,7 @@ An enemy that ends its turn on any endangered step of our route plunders it. A r
 
 | Part | Role |
 | --- | --- |
-| `TacticalAIHelpers::SetSearchTradeRoutes` | At the root, before the unit cap, picks the routes that have a next step on the search's plots: our own, and those of teams at war with us whose trade unit we can see. It reads the threats to our steps from the danger map once and sets the gold weight and the root's trade score. |
+| `TacticalAIHelpers::SetSearchTradeRoutes` | At the root, before the unit cap, picks the routes that have a step on the search's plots: our own, counting the trade unit's current tile, and those of teams at war with us whose trade unit we can see. It reads the threats to our steps from the danger map once and sets the gold weight and the root's trade score. |
 | `CvTacticalPosition::computeTradeScore` | Scores those routes for the whole position. |
 | `addAssignment` | Recomputes the trade score after a scored assignment that touches a route step, kills, heals, or damages a unit whose death matters to the score, splash included. The change goes into the plan's trade gain. Moves, attacks that advance, kills of a threat and captures all count, whatever order units move in. |
 | `ScorePlotForCombatUnitMove` and melee attack scoring | Give every move and every melee attack its unit's own trade gain, judged by where the action leaves the unit, as a rank bonus. The rank bonus picks which moves each unit tries and their order, but never enters the plan score. |
@@ -304,7 +308,7 @@ An enemy that ends its turn on any endangered step of our route plunders it. A r
 | Situation | Rule |
 | --- | --- |
 | Capture | A route scores nothing once the plan captures its origin or destination, or a city on a sea route's path, since that capture cancels it. Enemy moves that would capture a city are left out of the threat list for the same reason. |
-| Invisibility | Judged at the step plot, against the detection on the map when the search runs, for interceptors, guards and threats alike. A stealthy guard that a threat cannot see does not hold the step, since that threat may share the plot. Planned kills and moves of detectors do not change that detection. |
+| Invisibility | Judged at the step plot, against the detection on the map when the search runs, for interceptors, guards and threats alike, except a threat that plunders the trade unit where it stands. A stealthy guard that a threat cannot see does not hold the step, since that threat may share the plot. Planned kills and moves of detectors do not change that detection. |
 | Threat list | Built from `CvDangerPlots::GetPossibleCapturers` when the search starts, so plots revealed later change nothing. It lists units that can move onto a step in their own domain, melee or ranged; a ranged unit that can only shoot the step, a city and terrain damage do not count. The danger map leaves out units that cannot attack, though such a unit could still walk onto a step and plunder. |
 | Step map | `TacticalAIHelpers::UpdateTradeSteps` rebuilds it only when a trade route changed since the last search. |
 
