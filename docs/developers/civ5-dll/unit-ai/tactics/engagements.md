@@ -110,7 +110,7 @@ The early pass handles border, blockaded, or exposed cities. Interior garrisons 
 | City garrison upgrade | An unhurt city garrison that can upgrade does so before the threat count when supply allows; the new unit is marked processed. |
 | Threat count | Count enemies adjacent to the city, plus enemies two plots away that can reach it this turn. A city falls only when projected damage is lethal and a surviving enemy can capture it. |
 | Early opportunity attack | For a garrison not deferred to zone work, allow movement only with fewer than two threats and more than one owned city. With movement off, ranged units shoot or step out and back; melee units avoid a killing advance out of the city. Then issue a skip mission and mark processed. |
-| Replacement | When the city needs a stronger garrison, prefer ranged land units. Avoid replacement during siege when a garrison is already present. A deferred old garrison can move to a free plot while remaining unprocessed; the incoming garrison takes an opportunity attack and is processed. |
+| Replacement | Prefer ranged land units. Keep the current garrison during a siege. Once a deferred garrison moves out, it can reinforce another zone or garrison another city if it has moves left. If it stays in the city, its zone keeps priority. The incoming garrison takes an opportunity attack and is processed. |
 | Naval units in these cities | Upgrade when possible; otherwise take an opportunity attack with movement allowed. Those that do not upgrade remain available to later passes. |
 
 ### Deferred hold
