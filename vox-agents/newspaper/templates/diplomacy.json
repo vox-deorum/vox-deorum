@@ -571,10 +571,11 @@
         "voice": "chronicle",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "{{first}} and {{second}} let their friendship lapse",
+        "headline": "The friendship between {{first}} and {{second}} concludes",
         "body": [
-          "By {{turn}}, the declaration of friendship between {{first}} and {{second}} had run its course, and it was not renewed. Neither court has denounced the other, and there is peace between them. The scribes have kept the old parchment, for the same words would serve again."
-        ]
+          "On {{turn}}, the formal bond of friendship between {{first}} and {{second}} reached its natural end. Although the official pact is no longer in force, no words of enmity have been exchanged between the two courts. It is recorded that they remain neighbors in peace, sharing the quiet stability of a world without war."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-friendship-ends-pamphlet-editorial",
@@ -698,7 +699,8 @@
         "headline": "{{vassal}} is free of {{formerMaster}}!",
         "body": [
           "{{vassal}} no longer bows to {{formerMaster}}! Its farmers used to answer to two masters, one at home and one abroad. Now there is only one. Will their bread get any cheaper? Rulers of {{vassal}}, strike the old master's share from the tax rolls before the next harvest!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-vassal-breaks-free-crier-notice",

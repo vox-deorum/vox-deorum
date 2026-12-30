@@ -210,13 +210,14 @@
       {
         "id": "city-state-ally-reversal-gazette-report",
         "voice": "gazette",
-        "stance": "local",
+        "stance": "hawkish",
         "genre": "report",
         "when": "!returned && other === null",
-        "headline": "{{cityState}} leaves the {{terms.civilizationAdjective}} alliance",
+        "headline": "The departure of {{cityState}} from the {{terms.civilizationAdjective}} fold",
         "body": [
-          "We are informed that {{cityState}} left its alliance with {{terms.civilization}} on {{observedTurn}}, having only lately entered into it. It has taken no new ally. In this town, where the banners to welcome its envoys were paid for by subscription, the committee wishes to know whether the cloth may be returned."
-        ]
+          "It has come to our attention that {{cityState}} has abandoned its recent pact with {{terms.civilization}} on {{observedTurn}}, seeking no other patron in its wake. While the {{terms.civic.government}} may view this as a mere diplomatic fluctuation, the {{player.civic.people}} now wonder if we are simply left more exposed."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-ally-reversal-chronicle-report",

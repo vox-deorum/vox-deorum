@@ -269,11 +269,12 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "analysis",
-        "headline": "What Shall We Do with the Peace?",
-        "subheadline": "No major war for {{quietTurns}}",
+        "headline": "Investing in the Great Stillness",
+        "subheadline": "No major war among the {{majorCount}} powers for {{quietTurns}}",
         "body": [
-          "No war divides the {{majorCount|major civilization|major civilizations}} of the known world, and none has for {{quietTurns}}. Envoys who used to haggle over prisoners now haggle over the price of wool. They should be given a standing hall to do it in, open to all {{majorCount}}. It would cost less than boots for a single regiment, and it is easier to build while nobody is marching."
-        ]
+          "The world has known a rare silence for {{quietTurns}}, with none of the {{majorCount}} major civilizations engaged in conflict. This respite allows us to redirect our military spending toward roads, schools, and hospitals that will benefit all. If we can institutionalize this peace through trade and cultural exchange, we ensure that the next generation will remember the sound of laughter rather than the roar of cannons."
+        ],
+        "settled": true
       },
       {
         "id": "known-world-at-peace-chronicle-report",

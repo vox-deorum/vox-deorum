@@ -443,10 +443,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "discovery",
-        "headline": "Hear it! Our explorers have found {{discovery}}",
+        "headline": "Hear it! Explorers bring back {{discovery}}",
         "body": [
-          "Gather round, {{terms.civic.people}}! Our explorers came upon old ruins on {{observedTurn}} and found {{discovery}}! Old ruins, and {{discovery}}! Their guide will be at the well until sundown. Ask him what you like, but bring your own stool!"
-        ]
+          "Gather round, {{terms.civic.people}}! On {{observedTurn}}, our explorers stumbled upon ancient ruins and brought back {{discovery}}! Brought back {{discovery}}!"
+        ],
+        "settled": true
       },
       {
         "id": "ancient-ruins-gazette-letter",
@@ -454,11 +455,12 @@
         "stance": "local",
         "genre": "letter",
         "when": "discovery",
-        "headline": "On ruins nearer home",
+        "headline": "Treasures for the Few",
         "body": [
-          "Madam, I read that our explorers entered some ancient ruins on {{observedTurn}} and came out with {{discovery}}. Our own street has possessed a ruin these many years. It is called the footbridge. If the same party could be sent to explore it, I believe they would find a cart, two geese, and the late constable's hat."
+          "Sir, while the recovery of {{discovery}} on {{observedTurn}} is undoubtedly a feat of some merit, I suspect this treasure shall be spirited away to a velvet cushion in {{terms.capital}}. It seems a hollow victory for the {{terms.civic.people}} of {{city}} to celebrate a marvel that shall remain forever hidden from their eyes by the whim of the {{terms.civic.leaderTitle}}."
         ],
-        "byline": "A Resident of the Lower Town"
+        "byline": "A Retired Schoolmaster",
+        "settled": true
       },
       {
         "id": "ancient-ruins-press-anecdote",
@@ -466,10 +468,11 @@
         "stance": "neutral",
         "genre": "anecdote",
         "when": "tech",
-        "headline": "{{terms.civilization}} learns {{tech}} from ancient ruins",
+        "headline": "{{terms.civilization}} scholars unlock {{tech}}",
         "body": [
-          "On {{observedTurn}}, our scouts came upon eleven clay tablets in the ruins and carried them out in a blanket. Ten were a list of debts. The eleventh explained {{tech}}. The scholar who read it aloud stopped halfway, sent for more lamps, and began again."
-        ]
+          "A shipment of debris arrived from the ruins on {{observedTurn}}. While sorting through the wreckage, a junior clerk discovered a schematic for {{tech}} etched into a slab of obsidian. He lowered his glasses, tracing the precise geometric lines with a trembling finger."
+        ],
+        "settled": true
       },
       {
         "id": "ancient-ruins-survey",

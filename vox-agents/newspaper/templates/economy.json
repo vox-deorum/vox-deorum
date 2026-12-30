@@ -56,10 +56,11 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "THE ARMY ATE OUR BREAD!",
+        "headline": "THE STARVING ARMY!",
         "body": [
-          "Rosa Finch baked forty loaves for her street on Monday. By noon a quartermaster had bought the lot. The army has {{excess|regiment|regiments}} more than it can supply, and some of the men are camped by our mill. Rosa's neighbors had porridge."
-        ]
+          "Little Tom saw the 'grand' army marching past, but the soldiers looked gaunt. The {{terms.civic.government}} has {{excess|regiment|regiments}} more men than rations. One soldier traded a brass button for a stale bun. The glory of {{terms.civilization}} looks hungry."
+        ],
+        "settled": true
       }
     ]
   },
@@ -109,10 +110,11 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "The army of {{terms.civilization}} nears the limit of its stores",
+        "headline": "An Account of the {{terms.civilizationAdjective}} Legions",
         "body": [
-          "By {{turn}}, the army of {{terms.civilization}} counted {{units|regiment|regiments}}, against the {{supply}} that its stores could sustain. Foreseeing the want, {{terms.civic.leaderTitle}} {{terms.leader}} commanded that the granaries of {{terms.capital}} be measured before another company was raised. The stewards have begun with the oldest barn, where the rats have been counting also."
-        ]
+          "By {{turn}}, the military strength of {{terms.civilization}} reached {{units|regiment|regiments}}, against a capacity of {{supply}}. Recognizing the narrow margin of {{spare}}, the {{terms.civic.government}} has directed that new recruitments be paused until the supply lines are strengthened. Thus, the foresight of  {{terms.leader}} prevents the chaos of an undersupplied camp."
+        ],
+        "settled": true
       },
       {
         "id": "army-nears-supply-limit-tabloid-letter",
@@ -151,11 +153,12 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "analysis",
-        "headline": "What the Culture Count Can't Hear",
-        "subheadline": "National output passes {{milestone}} per turn",
+        "headline": "A New Narrative in Stone and Song",
+        "subheadline": "Culture output passes {{milestone}}",
         "body": [
-          "{{terms.civilization}} now produces {{output}} culture per turn, up from {{previousOutput}}. The figure tells us the playhouses are busy. It cannot tell us which of this season's songs our grandchildren will know. For that, try the stage door in {{terms.capital}}, where the porters were whistling the second act before opening night was over."
-        ]
+          "The latest census of our creative spirit puts {{terms.civilization}} at {{output}} culture per turn, up from {{previousOutput}}. This climb past {{milestone}} is more than a statistic; it is the sound of a nation redefining its soul through a sudden explosion of the arts. As the galleries of {{terms.capital}} overflow, the world begins to feel the gravity of the story we are telling."
+        ],
+        "settled": true
       },
       {
         "id": "culture-milestone-crier-notice",
@@ -277,10 +280,12 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "analysis",
-        "headline": "Foreign merchants find a market in {{terms.civilization}}",
+        "headline": "New Commercial Ties Reach {{terms.civilization}}",
         "body": [
-          "{{routes|foreign trade route now ends|foreign trade routes now end}} in our cities, where there were none at the last count. The merchants come to sell cloth and lamp oil, and they go home with an opinion of us. A trader who was paid fairly and found a clean bed will speak well of {{terms.civilization}} at his own table. We could hardly send a better envoy."
-        ]
+          "As of {{turn}}, {{routes|a foreign trade route|foreign trade routes}} now connect our markets to distant shores. While our domestic production is strong, the introduction of foreign luxuries and raw materials will stimulate a new wave of urban growth. By welcoming these merchants with courtesy, we do more than grow our treasury; we build a diplomatic bridge that makes future conflict unthinkable."
+        ],
+        "subheadline": "Foreign trade routes established as of {{turn}}",
+        "settled": true
       },
       {
         "id": "foreign-merchants-arrive-crier-notice",
@@ -309,10 +314,11 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Ask the merchants what they saw!",
+        "headline": "MAKE THEM BEG FOR OUR GOODS!",
         "body": [
-          "Foreign traders are in our markets, where there were none before! Welcome them, feed them, and count them. The man who sells us cloth today has walked past our walls and knows how thick they are. What can he tell us of his own? {{terms.civic.leaderAddress}}, let no trader leave until he has shared a jug of wine with our captains!"
-        ]
+          "Look! The world finally recognizes {{terms.civilizationAdjective}} superiority! Now that {{routes|a merchant|merchants}} have arrived, we hold the leash of their economy. Why settle for fair trade when we can make them dependent on us? {{terms.civic.leaderAddress}}, dictate the terms and bend these strangers to our will!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -349,10 +355,11 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The foreign merchants depart from {{terms.civilization}}",
+        "headline": "The merchants of other lands abandon {{terms.civilization}}",
         "body": [
-          "By {{turn}}, no foreign trade route reached the cities of {{terms.civilization}}, where {{routes}} had lately ended. The dyers were the first to feel the want. They have sent for the old weavers, who remember how cloth was colored with walnut husk and onion skin, and the apprentices are set to gather both."
-        ]
+          "By {{turn}}, no merchant from a foreign land reached the borders of {{terms.civilization}}, where {{routes}} routes had once flourished. The courts of {{terms.civic.leaderTitle}} {{terms.leader}} now lack the scented oils and rare silks of distant shores. The stewards have ordered the inventory of the ancestral vaults to be opened once more."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-merchants-depart-tabloid-anecdote",
@@ -620,20 +627,22 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "NOBODY CAME FOR LUNCH!",
+        "headline": "BOOKS GATHERING DUST!",
         "body": [
-          "Dot Mercer had forty pies ready at noon. National {{product}} is down by {{dropPercentage}}, and the crowd that used to line up at her counter is at home mending fences. By four o'clock she was selling two for the price of one. The dog got three."
-        ]
+          "The town clerk found the inkwells dry on Wednesday. National {{product}} is down {{dropPercentage}}, and the grants for the local study have vanished. He watched a group of students trade their textbooks for copper coins."
+        ],
+        "settled": true
       },
       {
         "id": "national-output-slumps-chronicle-report",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The {{product}} of {{terms.civilization}} declines",
+        "headline": "The {{product}} of {{terms.civilization}} diminishes",
         "body": [
-          "By {{turn}}, the {{product}} of {{terms.civilization}} had fallen from {{previousOutput}} to {{output}} per turn, a loss of {{dropPercentage}}. The old masters recall that in their youth no apprentice left his bench until his work had been looked over. They have now been asked to stay the evening and look, and the lamp oil is charged to the {{terms.civic.government}}."
-        ]
+          "In {{turn}}, the national {{product}} fell from {{previousOutput}} to {{output}} per turn, a decline of {{dropPercentage}}. Many workshops in {{terms.capital}} have slowed their pace, and the sound of the hammer is less frequent than in years past. The elders suggest that the haste of the recent era has led to a neglect of the slow, steady methods of the fathers."
+        ],
+        "settled": true
       }
     ]
   },
@@ -661,11 +670,12 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "The Furnaces Outrun the Wagons",
-        "subheadline": "National production passes {{milestone}} per turn",
+        "headline": "Forge Capacity Reaches Critical Mass",
+        "subheadline": "{{terms.civilization}} surpasses {{milestone}} in output",
         "body": [
-          "The combined production of our cities has reached {{output}} per turn, up from {{previousOutput}}. The trouble has moved from the furnace to the loading yard. One foundry master in {{terms.capital}} says his finished girders wait three days for a wagon. Build him a second yard, and the next milestone will come sooner than this one did."
-        ]
+          "With an output of {{output}} per turn, up from {{previousOutput}}, the industrial heart of the nation is beating faster than ever. Every available acre in the industrial zones is now occupied by smoke and steel. If {{terms.civic.leaderTitle}} {{terms.leader}} wishes to maintain this growth, the {{terms.civic.government}} must find a way to expand the urban footprint."
+        ],
+        "settled": true
       },
       {
         "id": "production-milestone-crier-notice",
@@ -782,21 +792,23 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Notice to workshops in want of {{resource}}",
+        "headline": "Notice Regarding the Availability of {{resource}}",
         "body": [
-          "{{terms.civilization}} now has a supply of {{resource}}, where before it had none. Proprietors may lay their requests before the {{terms.civic.government}} from {{turn}}. They are kindly asked to state the quantity they need, and to leave out the quantity they would like."
-        ]
+          "We are pleased to announce that {{terms.civilization}} has secured a domestic supply of {{resource}}, effective from {{turn}}. Let every dormant forge be rekindled and every idle wheel set in motion for the prosperity of our {{terms.civic.people}}."
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-secured-press-analysis",
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "Who gets the {{resource}}?",
-        "subheadline": "{{terms.civilization}} secures {{supply|unit|units}}",
+        "headline": "Ending the Reliance on Imports",
+        "subheadline": "Domestic {{resource}} supply reaches {{supply|unit|units}}",
         "body": [
-          "{{terms.civilization}} now has {{supply|unit|units}} of {{resource}}, where it had none before. The army has already asked for its share, and so have the workshops. Whatever goes to the barracks, the workshops must do without. The owners want a written schedule from the {{terms.civic.government}}, and they would like to be at the top of it."
-        ]
+          "By securing {{supply|unit|units}} of {{resource}} from our own soil, {{terms.civilization}} has eliminated a dangerous vulnerability in our supply chain. No longer can foreign powers dictate the price of our industrial growth. The {{terms.civic.government}} should now move to incentivize private mining ventures to keep the flow steady."
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-secured-crier-notice",
@@ -814,10 +826,11 @@
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "The stream runs brown for {{resource}}!",
+        "headline": "SCARS UPON THE EARTH!",
         "body": [
-          "The {{terms.civic.government}} is celebrating our new supply of {{resource}}. Has anyone walked the road it came in by? The verge is churned to mud, and the ditch runs brown into the stream. {{terms.civic.leaderAddress}}, before the next cart passes, send men to mend the banks and plant the willows again!"
-        ]
+          "We have {{resource}} at last, but at what cost to the soil? Great pits now gape where wildflowers once bloomed, leaving the land raw and bleeding. Will we leave our children a wasteland of holes and dust? {{terms.civic.leaderAddress}}, mandate that every pit be filled and re-seeded with grass!"
+        ],
+        "settled": true
       },
       {
         "id": "strategic-resource-secured-spoken-anecdote",
@@ -980,11 +993,14 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "sinceDeficitTurns !== null && sinceDeficitTurns <= long && turnsLeft >= long",
-        "headline": "The treasury of {{terms.civilization}} falls again into deficit",
+        "headline": "An Inquiry into the Recurring Deficits of {{terms.civilization}}",
         "body": [
-          "By {{turn}}, the treasury of {{terms.civilization}} was again losing {{deficit}} gold per turn. We recorded such a loss only {{sinceDeficitTurns}} ago. The coffers can bear it for {{turnsLeft}}, and the {{terms.civic.government}} takes comfort in this. Its clerks do not. They have been told to leave room on the page for the next entry."
+          "By {{turn}}, the state of {{terms.civilization}} again suffered a deficit of {{deficit}} per turn, having emerged from a similar crisis only {{sinceDeficitTurns}} ago. The {{terms.civic.leaderTitle}} finds solace in the fact that the treasury remains sufficient for {{turnsLeft}}, yet this wealth acts as a veil for administrative incompetence. If the {{terms.civic.government}} treats the national reserve as a bottomless well, they ensure that the eventual collapse will be absolute."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "treasury-falls-into-deficit-gazette-analysis",
@@ -1128,11 +1144,14 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "deficit < previousDeficit && gold <= previousGold && turnsLeft > previousTurns",
-        "headline": "The treasury cuts its losses",
+        "headline": "Fiscal Stability Through Managed Attrition",
         "body": [
-          "The deficit has fallen from {{previousDeficit}} to {{deficit}} gold a turn, and the {{gold}} gold in the vaults will now last {{turnsLeft}}. At the last count, our reserves were sufficient for only {{previousTurns}}. Readers looking for a new source of gold may spare themselves the trouble. The barrel is no fuller than it was. Someone has at last attended to the leak."
+          "The {{terms.civic.government}} has successfully lowered the deficit from {{previousDeficit}} to {{deficit}}, thereby stretching our existing {{gold}} gold to last for {{turnsLeft}}. This extension of our financial viability by several turns is a victory of accounting over chaos. However, until the deficit is fully eradicated, no amount of courteous bookkeeping can disguise the realm's weakness."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "treasury-reserve-recovers-press-analysis",

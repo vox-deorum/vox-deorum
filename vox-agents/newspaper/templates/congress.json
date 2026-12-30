@@ -102,10 +102,11 @@
         {
           "id": "congress-results-report",
           "when": "merge.values.included",
-          "headline": "World Congress settles multiple measures",
+          "headline": "World Congress settles various international motions",
           "body": [
-            "On {{observedTurn}}, the World Congress {{merge.values.results}}. Envoys left the chamber at once to carry the results home."
-          ]
+            "A series of votes took place on {{observedTurn}} to resolve several pending proposals. According to the official record, {{merge.values.results}}. These rulings are now binding for all member civilizations."
+          ],
+          "settled": true
         },
         {
           "id": "congress-results-gazette",
@@ -126,11 +127,12 @@
           "stance": "government-critical",
           "genre": "editorial",
           "when": "merge.values.included && merge.members.some(m => m.event && m.ours && !m.event.passed)",
-          "headline": "A Motion Without Friends",
-          "subheadline": "The World Congress votes down a {{terms.civilizationAdjective}} proposal",
+          "headline": "{{terms.civilization}}'s Proposal Dies in Congress",
+          "subheadline": "A costly failure for the {{terms.civic.government}}",
           "body": [
-            "The World Congress {{merge.values.results}}. When our delegates rose to defend our own motion, who had promised to rise with them? The {{terms.civic.government}} should publish the list of envoys it met before the vote. If the list is short, we have found our answer."
-          ]
+            "The World Congress rejected the motion for {{measure}} on {{observedTurn}}. While {{terms.civic.leaderTitle}} speaks of global leadership, the record shows we spent months of diplomatic effort for zero result. {{terms.civic.leaderAddress}}, stop pretending we have a seat at the table and start building real alliances."
+          ],
+          "settled": true
         }
       ]
     }

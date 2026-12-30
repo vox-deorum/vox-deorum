@@ -121,10 +121,11 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{target}} has its hands full. Strike now!",
+        "headline": "{{target}} IS FALLING!",
         "body": [
-          "{{target}} is fighting {{opponents}} all at once! How many walls can one army guard? Every regiment it sends to one gate is missing from another. {{terms.civic.leaderAddress}}, find the thinnest wall and put our regiments in front of it before {{target}} makes peace with anyone!"
-        ]
+          "{{target}} is fighting {{opponentCount}} enemies at once! This is no longer a war; it is a slaughter. Why leave any scraps for {{opponents}}? {{terms.civic.leaderAddress}}, march our regiments into {{target}} now and seize the spoils of a dying empire!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -361,12 +362,13 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "{{leader}} advances against {{trailing}}",
+        "headline": "A New Balance of Power in the Conflict between {{leader}} and {{trailing}}",
         "body": [
-          "War Score in Favor of {{leader}}: {{score}}",
-          "The Same at Our Last Count: {{previousScore}}",
-          "{{leader}} stands further ahead than when we last reported, and gentlemen who wagered on {{trailing}} are asking for more time."
-        ]
+          "Current War Score: {{score}}",
+          "Duration of Hostilities: {{warTurns}}",
+          "It is reported that {{leader}} has at last attained a level of dominance that may well dictate the terms of any eventual peace."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-turns-chronicle-report",
@@ -1260,11 +1262,14 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "wearinessPercent > 0 && wearinessPercent < 50 && score !== null && Math.abs(score) < 25",
-        "headline": "After {{turns}}, how weary is {{opponent}}?",
+        "headline": "A Study in Strategic Inertia",
         "body": [
-          "The war with {{opponent}} has lasted {{turns}}, and neither side can show a clear advantage. Our own war weariness we can state with some confidence: it stands at {{wearinessPercent}}. Theirs must be inferred. A traveler lately returned from {{opponent}} reports that bells are rung there for victories as often as here, though nobody he met could name one."
+          "The war against {{opponent}} has persisted for {{turns}}, yet our standing remains stagnant at a score of {{score}}. While the {{terms.civic.people}} report a weariness of {{wearinessPercent}}, there is no evidence that the enemy is suffering a more profound collapse. We are witness to a failure of method, where the persistence of the effort is mistaken for the pursuit of a viable objective."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },
@@ -1656,10 +1661,11 @@
           "stance": "rationalist",
           "genre": "analysis",
           "when": "!!merge.values.allies",
-          "headline": "Who else will march in our {{count}} wars?",
+          "headline": "The Paradox of the Besieged State",
           "body": [
-            "Fresh declarations from {{merge.values.attackers}} leave us at war with {{enemies}}. A prudent reader will set the proclamations aside and count the neighbors who are bound to take part.{{merge.values.allies}} We advise every border town to learn those flags by heart, for one of them may be the first to come up the road."
-          ]
+            "With declarations from {{merge.values.attackers}} bringing our total enemies to {{count}}, we are now entangled with {{enemies}}. The evidence of alliance patterns, namely {{merge.values.allies}}, points to a complex geopolitical struggle. Nevertheless, the {{terms.civic.government}} must acknowledge that defending {{count}} frontiers with one army is a gamble that defies all military doctrine."
+          ],
+          "settled": true
         },
         {
           "id": "war-on-three-fronts-merged-press-notice",
@@ -1950,12 +1956,15 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "wearinessPercent >= 50",
-        "headline": "Winning Is the Time to Talk",
-        "subheadline": "War weariness reaches {{wearinessPercent}} as we gain on {{opponent}}",
+        "headline": "The Price of Victory",
+        "subheadline": "War score hits {{score}} as weariness climbs",
         "body": [
-          "Our war score against {{opponent}} stands at {{score}}, and war weariness at home stands at {{wearinessPercent}}. The first figure lets {{terms.civilization}} offer good terms. The second tells us how long the offer can wait. Families in {{opponent}} are tired too, and a fair peace would find them ready to listen. Our envoys should carry the first draft while the generals can still vouch for it."
+          "Our military standing against {{opponent}} has reached a dominant {{score}}, yet {{wearinessPercent}} of our own people now yearn for the end of hostilities. We hold the strategic advantage, but that advantage evaporates if the home front collapses. The most enduring victory is not the one won on the field, but the one that secures a just and lasting peace for the tired families of both nations."
         ],
-        "weight": { "base": 4 }
+        "weight": {
+          "base": 4
+        },
+        "settled": true
       },
       {
         "id": "war-turns-our-way-gazette-analysis",
@@ -2202,11 +2211,12 @@
           "stance": "conciliatory",
           "genre": "analysis",
           "when": "merge.values.distinctAttackers >= 3 && !!merge.values.allies",
-          "headline": "One Day, {{merge.values.distinctAttackers|Quarrel|Quarrels}}",
+          "headline": "Strength in Unity Amidst the Storm",
           "subheadline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
           "body": [
-            "On {{observedTurn}}, {{terms.civilization}} received declarations of war from {{merge.values.attackers}}.{{merge.values.allies}} Powers that seldom agree on anything have agreed on us. Yet each must have its own grievance, and grievances can be answered one at a time. The {{terms.civic.government}} should write to all {{merge.values.distinctAttackers}} at once and see who replies first."
-          ]
+            "On {{observedTurn}}, {{terms.civilization}} was struck by a coordinated wave of hostility from {{merge.values.attackers}}. While the scale of this aggression is unprecedented, we are not alone; {{merge.values.allies}} stand with us. This coalition of enemies may be numerous, but the bonds of our own alliances are forged in a shared desire for stability. Together, we can defend our borders and eventually lead our attackers back to the negotiating table."
+          ],
+          "settled": true
         },
         {
           "id": "incoming-war-wave-merged-press-anecdote",

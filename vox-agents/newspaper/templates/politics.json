@@ -2717,11 +2717,14 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "margin > 0",
-        "headline": "{{civilization}} holds {{margin|delegate|delegates}} more than it needs",
+        "headline": "The World Congress and the Rise of {{civilization}}",
         "body": [
-          "{{civilization}} now commands {{delegates}} delegates in the World Congress, where {{votesNeeded}} are enough for a diplomatic victory. To upset that sum, our envoys must win away more than {{margin|delegate|delegates}}. We asked the {{terms.civic.government}} how many they had won so far, and were shown to a very comfortable waiting room."
+          "On {{observedTurn}}, it was recorded that {{civilization}} attained {{delegates}} delegates, well beyond the {{votesNeeded}} necessary for a diplomatic triumph. This surplus of {{margin|delegate|delegates}} implies that {{civilization}} has established a redundancy in its alliances, rendering them immune to the loss of a single minor partner. The international community must now decide if it is possible to counterbalance such an imbalance of power."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       }
     ]
   },

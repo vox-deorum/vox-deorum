@@ -775,11 +775,12 @@
           "stance": "industrialist",
           "genre": "analysis",
           "when": "merge.values.allPlundered && revised && otherMarket !== null && currentRoutes > 0 && currentRoutes * totalRoutes < routes * currentTotal",
-          "headline": "Our merchants split their trade between {{partner}} and {{otherMarket}}",
-          "subheadline": "All routes to {{merge.values.lostPartner}} were plundered",
+          "headline": "Diversification After Disaster",
+          "subheadline": "Trade shifts from {{merge.values.lostPartner}} to {{partner}} and {{otherMarket}}",
           "body": [
-            "Raiders plundered all {{merge.values.lostRoutes}} of our routes to {{merge.values.lostPartner}}, and on {{observedTurn}} {{partner}} became our main market, with {{routes}} of our {{totalRoutes}} routes. That hold is already loosening. The latest count gives {{partner}} {{currentRoutes}} of {{currentTotal}}, and the rest go to {{otherMarket}}. Having lost one customer to raiders, our mill owners now keep two sets of crates by the door."
-          ]
+            "After raiders wiped out our {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}}, {{partner}} stepped in to dominate our trade on {{observedTurn}} with {{routes}} routes. However, the latest figures show a shift toward {{otherMarket}}, with {{partner}} now holding {{currentRoutes}} of {{currentTotal}}. The merchants are clearly wary of putting all their eggs in one basket again."
+          ],
+          "settled": true
         },
         {
           "id": "trade-partner-becomes-dominant-merged-gazette-analysis",
@@ -787,10 +788,11 @@
           "stance": "rationalist",
           "genre": "analysis",
           "when": "previousRoutes === routes && currentRoutes === routes",
-          "headline": "{{partner}} owes its rise to the raiders",
+          "headline": "The Forced Monopoly of {{partner}}",
           "body": [
-            "On {{observedTurn}}, {{partner}} became our chief customer, with {{routePercentage}} of our outgoing routes. We ran {{routes}} routes there before we lost all {{merge.values.lostRoutes}} of our routes to {{merge.values.lostPartner}}, and we run {{routes}} there still. The merchants of {{partner}} have sent us a handsome letter of thanks. It might more properly be addressed to the raiders."
-          ]
+            "On {{observedTurn}}, {{partner}} became our primary trade partner, controlling {{routePercentage}} of our routes. This status was not achieved through growth, for we still maintain only {{routes}} routes there, but through the sudden loss of {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}}. We are now tethered to {{partner}} not by choice or mutual benefit, but by the cold arithmetic of disaster."
+          ],
+          "settled": true
         }
       ]
     },
@@ -877,11 +879,14 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "previousRoutes === routes && !revised",
-        "headline": "{{partner}} leads our trade by standing still",
+        "headline": "The Perils of Monolithic Trade",
         "body": [
-          "{{partner}} now receives {{routePercentage}} of our outgoing trade routes, and a hasty reader might suppose that business there was booming. We sent {{routes}} routes to {{partner}} before, and we send {{routes}} now. It is the rest of the list that has shrunk, from {{previousTotalRoutes}} routes in all to {{totalRoutes}}. Congratulations to our merchants may wait until someone accounts for the difference."
+          "Our reliance on {{partner}} has surged to {{routePercentage}} of our outgoing commerce, despite the number of routes remaining static at {{routes}}. This shift, caused by a contraction of total trade from {{previousTotalRoutes}} to {{totalRoutes}}, creates a dangerous strategic bottleneck. Should the relationship with {{partner}} sour, the {{terms.civilizationAdjective}} economy would find itself hard to absorb the shock."
         ],
-        "weight": { "base": 3 }
+        "weight": {
+          "base": 3
+        },
+        "settled": true
       },
       {
         "id": "trade-partner-becomes-dominant-gazette-report",
@@ -889,10 +894,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "revised && currentTotal > 0",
-        "headline": "Our trade with {{partner}} shifts again",
+        "headline": "Revised Accounts of the Commerce with {{partner}}",
         "body": [
-          "We are informed that {{partner}} gained the greater part of our outgoing trade on {{observedTurn}}, with {{routes}} of our {{totalRoutes}} routes. The latest returns give it {{currentRoutes}} of {{currentTotal}}. The {{terms.civic.government}}'s engraver, who had just finished the first set of figures, begs our merchants to keep still until the plates are dry."
-        ]
+          "It was recorded on {{observedTurn}} that {{partner}} had become the principal destination for our trade, then accounting for {{routes}} of {{totalRoutes}} total routes. We are now informed that the figures have evolved, with {{currentRoutes}} of our {{currentTotal}} current routes now terminating in {{partner}}'s markets. Such a significant concentration of {{terms.civilizationAdjective}} wealth in a single foreign land is viewed with curiosity by the city's bankers."
+        ],
+        "settled": true
       },
       {
         "id": "trade-partner-becomes-dominant-press-report",
