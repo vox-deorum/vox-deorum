@@ -151,14 +151,14 @@
         "(() => { const prior = pair.get('before.warScore') ?? (pair.get('before.atWar') === false ? 0 : NaN); const side = Math.sign(pair.warScore); return [50, 25].find(mark => side * pair.warScore >= mark && side * prior < mark) ?? null; })()"
       ],
       "values": {
-        "previousScore": "pair.get('before.warScore') ?? 0",
-        "level": "[50, 25].find(mark => Math.abs(pair.warScore) >= mark && Math.sign(pair.warScore) * previousScore < mark)",
+        "previousScore": "Math.sign(pair.warScore) * (pair.get('before.warScore') ?? 0) || 0",
+        "level": "[50, 25].find(mark => Math.abs(pair.warScore) >= mark && previousScore < mark)",
         "score": "Math.abs(pair.warScore)",
         "leader": "pair.warScore > 0 ? pair.a.name : pair.b.name",
         "leaderId": "pair.warScore > 0 ? pair.a.id : pair.b.id",
         "trailing": "pair.warScore > 0 ? pair.b.name : pair.a.name",
         "trailingId": "pair.warScore > 0 ? pair.b.id : pair.a.id",
-        "reversal": "pair.warScore * previousScore < 0",
+        "reversal": "previousScore < 0",
         "warTurns": "pair.get('warTurns') ?? null"
       },
       "tier": "level >= 50 ? 'notable' : 'routine'",

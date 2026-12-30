@@ -34,7 +34,8 @@ describe('field notes', () => {
     const stories = run.stories(land);
     expect(stories).toHaveLength(3);
     const batch = stories.find(item => JSON.stringify(item).includes('2 plots'));
-    expect(batch?.headline).toEqual(expect.arrayContaining([
+    // The names can link from the headline or the body, depending on the variant drawn.
+    expect([...batch!.headline, ...batch!.body.flat()]).toEqual(expect.arrayContaining([
       expect.objectContaining({ text: 'Brazil', target: { type: 'civilization', civilizationId: '1' } }),
       expect.objectContaining({ text: 'Maya', target: { type: 'civilization', civilizationId: '0' } }),
     ]));

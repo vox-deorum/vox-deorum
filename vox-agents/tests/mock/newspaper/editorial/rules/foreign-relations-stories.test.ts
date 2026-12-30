@@ -230,8 +230,10 @@ describe('wars between other civilizations', () => {
   });
 
   it.each([
-    { before: 10, after: 30, tier: 'routine', values: { leader: 'Brazil', trailing: 'India', score: 30, level: 25, reversal: false } },
-    { before: 10, after: -55, tier: 'notable', values: { leader: 'India', trailing: 'Brazil', score: 55, level: 50, reversal: true } },
+    { before: 10, after: 30, tier: 'routine', values: { leader: 'Brazil', trailing: 'India', score: 30, previousScore: 10, level: 25, reversal: false } },
+    { before: -10, after: -30, tier: 'routine', values: { leader: 'India', trailing: 'Brazil', score: 30, previousScore: 10, level: 25, reversal: false } },
+    { before: 0, after: -30, tier: 'routine', values: { leader: 'India', score: 30, previousScore: 0, reversal: false } },
+    { before: 10, after: -55, tier: 'notable', values: { leader: 'India', trailing: 'Brazil', score: 55, previousScore: -10, level: 50, reversal: true } },
     { before: 30, after: 50, tier: 'notable', values: { leader: 'Brazil', level: 50 } },
   ])('should report the war score moving from $before to $after as $tier news', async ({ before, after, tier, values }) => {
     const result = await check([turns], scene([{ turn: 17, ties: [war(before)] }, { turn: 18, ties: [war(before)] },

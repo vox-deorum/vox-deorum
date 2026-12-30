@@ -117,7 +117,7 @@ An attack forecast counts Great Generals, Great Admirals and siege towers (units
 
 A general or admiral is measured to the tile the attack is made from, at full strength anywhere in range, and a siege tower to the city, at half strength on the edge of its range. Enemy support is never assumed to move, and aircraft get no assumed support.
 
-Reach uses the freed plots at the time of the attack. Suppose an enemy unit blocks the only path from our general to the tile our swordsman will attack from. If the plan's archer kills that blocker first, the swordsman's forecast includes the general. If only the swordsman's own attack would clear the path, it does not. Reaching a tile is not a promise: one general that could reach either of two distant attacks counts for both, and placement can keep it off a dangerous tile.
+Reach uses the freed plots at the time of the attack. Suppose an enemy unit blocks the only path from our general to the tile our swordsman will attack from. If the plan's archer kills that blocker first, the swordsman's forecast includes the general. If two defenders share that tile, it stays blocked until both are gone. If only the swordsman's own attack would clear the path, it does not. Reaching a tile is not a promise: one general that could reach either of two distant attacks counts for both, and placement can keep it off a dangerous tile.
 
 A predicted [withdrawal](#defender-withdrawal) limits what an attack can count, because no support moves before it:
 
