@@ -186,7 +186,7 @@ A Withdraw search replaces the enemy-distance table with its own two rows, uses 
 
 Intermediate moves receive provisional danger penalties. `ScoreCombatUnitTurnEnd` checks final positions against remaining HP, adjusts for experience, and penalizes isolation more heavily.
 
-- Nearby friendlies, terrain, air cover, and citadels can improve the result.
+- Nearby friendlies, terrain, and citadels can improve the result. Interceptors in range lower the danger from aircraft.
 - Formation and isolation count committed defenders by domain. A land unit and a ship sharing one tile, including a city, each count when the scorer uses both domains.
 - Embarked units give no adjacent cover.
 - Unsafe plots can be rejected outright.
@@ -213,7 +213,7 @@ flowchart LR
 
 `CvBasePosition::UpdateScore` accumulates damage and bonuses and keeps one provisional plot score per unit. At completion, each unit's positioning change replaces its provisional value.
 
-The search also scores friendly units outside the search on or next to a changed tile. `getScoreTotal` includes the [trade gain](#how-plans-keep-the-score):
+The search also scores friendly units outside the search on or next to a changed tile. When an interceptor moves or dies, that includes units under air threat whose [cover](../concepts.md#our-interceptors) changes. `getScoreTotal` includes the [trade gain](#how-plans-keep-the-score):
 
 `plan total = 10 × (cumulative damage delta + cumulative bonuses) + sum of unit positioning changes + trade gain`
 

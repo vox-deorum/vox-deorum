@@ -96,7 +96,7 @@ HOLD_CITY rewards damage to enemies that can threaten friendly cities:
 | Frontline bonus | Land units get +67 in a city or our own citadel within two plots of an enemy. Use +33 for range at most one with adjacent friendly land units and no adjacent enemy land units. Friendly-team cities add garrison value below | In a friendly-team city, x w(HOLD_CITY) at 50 or above, and x HOLD_CITY / 50 below it, so the whole bonus fades linearly to nothing at 0. A city captured during the search keeps the stock bonus. In our own citadel, x w(HOLD_GROUND) |
 | Terrain defense | Defense modifier / 5 | Same, unscaled |
 | Home ground | None | A land unit ending on a plot our team owns gets a HOLD_GROUND bonus on 5 + defense / 5. Below 50 the base is just 5, so a low flavor never makes cover look worse. |
-| Other terms | Friendlies, air cover, hiding, enemy citadels, domain, city distance, moves left | Same, unscaled |
+| Other terms | Friendlies, hiding, enemy citadels, domain, city distance, moves left | Same, unscaled |
 
 #### Friendly-city garrison value
 

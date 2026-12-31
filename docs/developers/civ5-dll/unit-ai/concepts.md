@@ -257,6 +257,27 @@ When tactical search predicts a defender retreat, it recalculates attack and cap
 | Garrisoned combat unit | A share of city damage plus improvement damage. Maximum when projected city damage reaches remaining city HP plus 50. |
 | `MOD_COMBATAI_TWO_PASS_DANGER` (off by default) | Normally reach ignores zone of control. With two passes, the first respects it and the second ignores plots of friendly combat units whose danger exceeds their HP. |
 
+### Our interceptors
+
+Danger adds up the damage of every aircraft in range, then takes off the share our interceptors are expected to stop:
+
+`danger = full danger - aircraft damage x min(50%, best chance)`
+
+For example, two bombers that would each deal 30 damage to a rifleman add 60 danger. With an anti-air gun in range that has a 30% chance to intercept, they add 42.
+
+| Question | Rule |
+| --- | --- |
+| Which interceptor counts | The one with the best chance in range, or the unit itself. Its chance falls with its health. |
+| Aircraft with evasion | Only the damage left after its evasion chance can be stopped. |
+| Interceptions already made | Ignored, because they reset before the enemy moves. |
+| Jammed land units | They give no cover while we can see the jammer. In a plan, a jammer that the plan kills no longer counts. |
+| Embarked units | They give no cover. |
+| Fighters | They count only on intercept duty. The AI takes them off duty when its turn starts and assigns patrols after its main attacks, so most tactical searches see none. |
+| Several bombers and one interceptor | Every bomber is reduced by the full chance. Danger already counts each bomber on every tile it can reach, so the estimate usually stays high. The 50% limit keeps one strong interceptor from making a tile look safe. |
+| Cities, garrisons and captures | Unchanged. City danger has its own interception rule. |
+
+Tactical search caches the full danger and the aircraft part together, then applies the cover of each plan, so moving a gun does not recalculate any strike.
+
 Danger steers civilian safety, Homeland positioning, and movement costs. [Pathfinding](pathfinding.md#danger-in-path-cost) covers how danger affects movement.
 
 ## Dominance zones
