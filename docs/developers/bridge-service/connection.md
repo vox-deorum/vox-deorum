@@ -188,7 +188,7 @@ The bridge can also run a second, outbound-only named pipe that broadcasts game 
 | Settings | `eventpipe.enabled` (built-in `false`; `true` in the committed `config.json`) and `eventpipe.name` (`vox-deorum-events`). |
 | On a client joining | A welcome message addressed to that client alone, so existing subscribers see nothing. |
 | On shutdown | One goodbye broadcast to everybody. |
-| Batching | The same 50 ms and 100-event window the SSE stream uses, with DLL status changes flushed immediately. An event with `snapshot` or `snapshotError` flushes the events before it and is then sent alone, on both SSE and the pipe. |
+| Batching | Both SSE and the pipe flush after 50 ms or at 100 events. A `dll_status` or `NewspaperRequest` event flushes the batch immediately. An event with `snapshot` or `snapshotError` flushes the events before it and is then sent alone. |
 | Transport | The same `node-ipc` raw-buffer mode and the same `!@#$%^!` delimiter as the DLL pipe, so a client buffers and splits incoming bytes exactly as the bridge does for the DLL. |
 
 The wire format is in [event-pipe.md](../../../bridge-service/docs/event-pipe.md), which also links a complete client example.

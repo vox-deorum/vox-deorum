@@ -18,22 +18,8 @@ export async function handleNewspaperRequest(
     ...(request.PaperID !== undefined ? { PaperID: request.PaperID } : {}),
   };
   if (request.Kind === 'list') {
-    if (scope.isCurrent()) void app.warm();
-    let reply;
-    try {
-      const result = liveIssueListSchema.parse(await callLiveTool('list-newspaper-issues', args));
-      reply = {
-        papers: result.Papers.map(({ PlayerID, Name, Own }) => ({ playerId: PlayerID, name: Name, own: Own })),
-        paperId: result.PaperID,
-        issues: result.Issues.map(({ IssueID, CutoffTurn, Title, ItemCount, LeadHeadline }) => ({
-          issueId: IssueID, cutoffTurn: CutoffTurn, title: Title, itemCount: ItemCount, leadHeadline: LeadHeadline,
-        })),
-      };
-    } catch (error) {
-      reply = { error: errorMessage(error) };
-    }
-    if (scope.isCurrent()) await game.notify('VoxDeorumNewspaperList', [request.RequestID, reply], scope);
-    return;
+    void app.warm();
+    return game.replyList(request.RequestID, readList(args), scope);
   }
 
   try {
@@ -51,6 +37,22 @@ export async function handleNewspaperRequest(
     if (scope.isCurrent()) {
       await game.notify('VoxDeorumNewspaperOpenFailed', [request.RequestID, errorMessage(error)], scope);
     }
+  }
+}
+
+/** Translate the archive result or lookup failure into the mod's list reply. */
+async function readList(args: Record<string, unknown>) {
+  try {
+    const result = liveIssueListSchema.parse(await callLiveTool('list-newspaper-issues', args));
+    return {
+      papers: result.Papers.map(({ PlayerID, Name, Own }) => ({ playerId: PlayerID, name: Name, own: Own })),
+      paperId: result.PaperID,
+      issues: result.Issues.map(({ IssueID, CutoffTurn, Title, ItemCount, LeadHeadline }) => ({
+        issueId: IssueID, cutoffTurn: CutoffTurn, title: Title, itemCount: ItemCount, leadHeadline: LeadHeadline,
+      })),
+    };
+  } catch (error) {
+    return { error: errorMessage(error) };
   }
 }
 

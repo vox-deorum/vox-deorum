@@ -14,7 +14,7 @@ The pipe is controlled by `eventpipe.enabled` and `eventpipe.name`, or by `EVENT
 | Mode | Named pipe using `node-ipc` in raw buffer mode. |
 | Delimiter | `!@#$%^!`, the same as the DLL pipe. |
 | Direction | Outbound only. The bridge is the server and accepts several clients. |
-| Batching | Events are flushed every 50 ms or at 100 events. `dll_status` events are flushed at once. An event with `snapshot` or `snapshotError` first flushes the events before it, then goes out alone at once. One write can carry several events, and one event can span many reads. |
+| Batching | Events are flushed after 50 ms or at 100 events. A `dll_status` or `NewspaperRequest` event flushes the batch immediately. An event with `snapshot` or `snapshotError` first flushes the events before it, then goes out alone at once. One write can carry several events, and one event can span many reads. |
 
 A client buffers incoming bytes and splits on the delimiter, exactly as the bridge does for the DLL. A raw socket (`net.createConnection` on the pipe path) works too, with the same buffering.
 

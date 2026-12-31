@@ -12,7 +12,7 @@ export interface NewspaperGameScope { gameId?: string; isCurrent: () => boolean 
 export interface PreparedNewspaper { requestId: string; receiver: number; view: NewspaperView; scope?: NewspaperGameScope }
 export type NewspaperGamePayload = ReturnType<typeof buildLuaFixturePayload>;
 type NewspaperClient = Pick<typeof mcpClient, 'connect' | 'callTool'>;
-type NewspaperNotification = 'VoxDeorumNewspaperList' | 'VoxDeorumNewspaperOpenFailed' | 'VoxDeorumNewspaperPublished';
+type NewspaperNotification = 'VoxDeorumNewspaperOpenFailed' | 'VoxDeorumNewspaperPublished';
 const connectionWaitMs = 8_000;
 
 /** Explain either a transport error object or a reader's explicit rejection. */
@@ -53,7 +53,13 @@ export class NewspaperGameDelivery {
     }
   }
 
-  /** Register before sending a reply or publication notice to the mod. */
+  /** Register the reader while MCP looks up the list, then send one reply to the original game. */
+  async replyList(requestId: string, reply: Promise<unknown>, scope: NewspaperGameScope): Promise<void> {
+    const [list] = await Promise.all([reply, this.register(scope)]);
+    if (scope.isCurrent()) await this.call('VoxDeorumNewspaperList', [requestId, list], scope);
+  }
+
+  /** Register before sending a failure or publication notice to the mod. */
   async notify(name: NewspaperNotification, args: unknown[], scope: NewspaperGameScope): Promise<void> {
     await this.register(scope);
     await this.call(name, args, scope);

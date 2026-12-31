@@ -557,7 +557,7 @@ events.onerror = () => {
 **Notes:**
 
 - A `ping` event is sent every 5 seconds
-- Game events are batched (50 ms timeout or 100 events max) before delivery, and `dll_status` events are flushed at once
+- Game events are batched (50 ms timeout or 100 events max). A `dll_status` or `NewspaperRequest` event flushes the batch immediately.
 - The stream sets a 1000 ms retry hint, so a browser `EventSource` reconnects about a second after a drop
 - See [message-types.md#game-event](message-types.md#game-event) for the blacklist and payload rules, and the [MCP event schemas](../../docs/developers/mcp-server/schemas/events.md) for event payload definitions
 

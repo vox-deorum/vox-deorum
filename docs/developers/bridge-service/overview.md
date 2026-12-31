@@ -31,7 +31,7 @@ A handler that returns a failure envelope through `handleAPIError` still sends H
 
 ### Server-Sent Events
 
-`routes/events.ts` registers each subscriber with a `better-sse` channel. The channel manages disconnected sessions; the route stops each subscriber's five-second ping timer on disconnect. Game events are batched for both the channel and the [event pipe](connection.md#the-event-pipe), with DLL status changes flushed immediately.
+`routes/events.ts` registers each subscriber with a `better-sse` channel. The channel manages disconnected sessions; the route stops each subscriber's five-second ping timer on disconnect. DLL status changes and newspaper requests flush the current batch immediately on both the channel and the [event pipe](connection.md#the-event-pipe).
 
 ## Pacing the game
 

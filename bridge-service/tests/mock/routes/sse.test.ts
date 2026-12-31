@@ -241,6 +241,24 @@ describe('SSE Service', () => {
     }
   }, 20000);
 
+  it('flushes earlier events and a newspaper request in order without waiting for the batch timer', async () => {
+    const client = openClient();
+    await waitForSSEEvent(client, 'connected');
+    const messages = collectMessages(client, 2);
+    const received = waitForDllGameEvents(2);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      sendGameEvents([
+        { id: 'earlier', event: 'PlayerDoTurn', payload: { PlayerID: 0 } },
+        { id: 'archive', event: 'NewspaperRequest', payload: { Kind: 'list' } },
+      ]);
+      await received;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await messages).map(message => message.id)).toEqual(['earlier', 'archive']);
+  });
+
   it('should flush at the size limit and on a DLL status change', async () => {
     const client = openClient();
     await waitForSSEEvent(client, 'connected');

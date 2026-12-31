@@ -120,6 +120,24 @@ describe('live newspaper reader requests', () => {
     }]);
   });
 
+  it('registers during the archive lookup and drops the pending reply on a game switch', async () => {
+    const lookup = deferred();
+    mcp.onTool('list-newspaper-issues', async () => {
+      await lookup.promise;
+      return structuredResult({ PaperID: null, Papers: [], Issues: [] });
+    });
+    const pending = notify('NewspaperRequest', { data: { Kind: 'list', PlayerID: 0, Turn: 30, RequestID: 'pending' } });
+    try {
+      await vi.waitFor(expectReaderRegistration);
+      expect(luaCalls()).toEqual([]);
+      await notify('GameSwitched', { gameID: 'new-game' });
+    } finally {
+      lookup.resolve();
+      await pending;
+    }
+    expect(luaCalls()).toEqual([]);
+  });
+
   it('should reply to a list tool error using the same request ID', async () => {
     mcp.respondWith('list-newspaper-issues', errorResult('fixture error'));
     await notify('NewspaperRequest', { data: { Kind: 'list', PlayerID: 0, Turn: 30, RequestID: 'failed-list' } });

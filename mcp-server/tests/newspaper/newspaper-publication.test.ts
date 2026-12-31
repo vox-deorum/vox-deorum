@@ -87,6 +87,16 @@ describe('live newspaper publication', () => {
     expect((await client.call({ ReaderID: 2, PaperID: 1 })).PaperID).toBe(2);
   });
 
+  it('offers a vassal paper without diplomats until the latest reader summary revokes access', async () => {
+    const db = store.getDatabase();
+    const vassal = { Relationships: { Civ1: ['Our Vassal (Voluntary)'] } };
+    await summary(db, 1, 2, 30, 0, { Player2: 2, ...vassal });
+    const request = { ReaderID: 2, PaperID: 1 };
+    expect((await client.call(request)).PaperID).toBe(1);
+    await summary(db, 2, 2, 30, 0, { Player2: 1, ...vassal });
+    expect((await client.call(request)).PaperID).toBe(2);
+  });
+
   it('offers a pure observer the living majors of the loaded save despite later recorded summaries', async () => {
     await seedPlayer(store, 21);
     currentTurn = 40;

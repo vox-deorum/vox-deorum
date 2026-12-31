@@ -19,6 +19,12 @@ const inactiveStates = new Set(['Unassigned', 'Traveling', 'Travelling', 'Making
 const diplomatRoles = new Set(['Diplomat', 'Vassal Diplomat']);
 const spyRoles = new Set(['Spy', 'Counterspy']);
 
+/** Rule out capital checks when no diplomat could meet the required network points. */
+export function hasDiplomatPoints(roster: RecordedRoster, minimum: number): boolean {
+  return Object.values(roster.Spies ?? {}).some(agent =>
+    diplomatRoles.has(agent?.Role) && Number.isFinite(agent.Network) && agent.Network >= minimum);
+}
+
 /** Read assignments to one host or city, leaving incomplete observations unknown. */
 function readPresence(
   roster: RecordedRoster | undefined, host: string,

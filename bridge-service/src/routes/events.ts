@@ -178,7 +178,7 @@ dllConnector.on('game_event', (eventData: GameEventMessage) => {
     visibility: eventData.visibility,
     snapshot: eventData.snapshot,
     snapshotError: eventData.snapshotError
-  });
+  }, eventData.event === 'NewspaperRequest');
 });
 
 // Send connection status events when DLL connects/disconnects
