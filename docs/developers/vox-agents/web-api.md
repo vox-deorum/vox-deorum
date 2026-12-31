@@ -73,9 +73,11 @@ In a rotating setup, other VD processes can hold every remaining game. The conso
 { "playerID": 5, "met": false, "contextId": "...-player-5" }
 ```
 
-A civilization the player has not met has no name, so the page cannot reveal it by accident. The page asks `GET /api/session/players-summary`, which names everyone, only after the player chooses to see a name. `contextId` is missing when no agent can answer for the leader. `lastTurn` is the turn of the last saved message with the player.
+A civilization the player has not met has no name, so the page cannot reveal it by accident. The page asks `GET /api/session/players-summary?everyone=true` only after the player chooses to see a name. `contextId` is missing when no agent can answer for the leader. `lastTurn` is the turn of the last saved message with the player.
 
-Both routes answer 404 without a session, and 409 until a game is loaded and its first turn is recorded. The leaders route also answers 409 while the session switches to another game, because the player's seat is not known until then.
+`GET /api/session/players-summary` serves the **Players** window on Play. It returns the data of each major civilization in `players`, and the IDs of those the player has not met in `unmet`. Unmet ones are missing from `players` unless the request has `everyone=true`. The data of a met civilization is complete, so its relationships can still name an unmet one. The window does not show those. When the person only watches, `unmet` is empty.
+
+Both routes answer 404 without a session, and 409 until a game is loaded and its first turn is recorded. They also answer 409 while the session switches to another game, because the player's seat is not known until then.
 
 ### Checking the Main AI
 

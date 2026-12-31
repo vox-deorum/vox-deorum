@@ -115,7 +115,7 @@ async function toggleLeader(id: number): Promise<void> {
   /** Whether this click still counts: the person did not take it back, and the game is the same. */
   const wanted = () => revealing.value.get(id) === click;
   try {
-    const { gameID, players } = await api.getPlayersSummary();
+    const { gameID, players } = await api.getPlayersSummary(true);
     // In another game this player ID is someone else.
     if (!wanted() || gameLeaders.value?.gameID !== gameID) return;
     const player = players[id];

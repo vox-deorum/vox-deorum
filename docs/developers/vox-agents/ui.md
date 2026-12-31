@@ -85,7 +85,7 @@ The dialog stays open while the answer is carried out, and shows a failure there
 | **Leaders in this game** | The person's own conversations, the same ones as in Civ V, latest first. A leader without a live context shows **No diplomat**. In a watched game every leader is named, and a click opens the **New chat** dialog. |
 | **Alternative chat** | Every other chat: those with a spokesperson, those held in the name of another civilization, and those about a stored database. A diplomacy chat of another game is left out. |
 
-**Spoilers.** The server leaves out the name of a leader the person has not met, so the page shows the same blurred placeholder for each. **Show** reads the name from `GET /api/session/players-summary`, which hides nothing. The page forgets it when it closes or another game is loaded. Alternative chats are not protected: the dialog names every leader.
+**Spoilers.** The server leaves out the name of a leader the person has not met, so the page shows the same blurred placeholder for each. **Show** reads the name from `GET /api/session/players-summary?everyone=true`. The **Players** window on Play (`PlayersSummaryDialog.vue`) blurs the whole row of an unmet civilization in the same way. Both forget it when they close or another game is loaded. Alternative chats are not protected: the dialog names every leader.
 
 **New chats.** `NewChatDialog.vue` asks for the leader, who answers (the spokesperson, or the diplomat, who negotiates for real) and as whom the person speaks. An observer can only talk to a spokesperson. The Telemetry page of a live session uses the same dialog. A chat about a stored database starts from Telemetry with `AgentSelectDialog.vue`, and first streams the telepathist's preparation progress.
 

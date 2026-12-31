@@ -657,7 +657,7 @@ describe('session routes', () => {
     it('should return only major players along with their AI assignments', async () => {
       const assignment: PlayerAssignment = { strategist: 'strategist', model: 'gpt-test', configSlot: 2 };
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
-        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPlayerAssignments: () => ({ 0: assignment }),
+        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPersonSeat: () => undefined, getPlayerAssignments: () => ({ 0: assignment }),
       } as never);
       mcp.respondWith(
         'get-players',
@@ -678,7 +678,7 @@ describe('session routes', () => {
     });
 
     it('returns 500 when the MCP call fails', async () => {
-      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }) } as never);
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPersonSeat: () => undefined } as never);
       mcp.failWith('get-players', new Error('mcp down'));
 
       const res = await request(app).get('/api/session/players-summary');
@@ -688,7 +688,7 @@ describe('session routes', () => {
 
     it('returns the existing not-ready response until summaries have been recorded', async () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
-        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPlayerAssignments: () => ({})
+        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPersonSeat: () => undefined, getPlayerAssignments: () => ({})
       } as never);
       mcp.respondWith('get-players', errorResult('NO_PICTURE'));
       expect((await request(app).get('/api/session/players-summary')).status).toBe(409);
@@ -696,6 +696,44 @@ describe('session routes', () => {
       const res = await request(app).get('/api/session/players-summary');
       expect(res.status).toBe(200);
       expect(Object.keys(res.body.players)).toEqual(['0']);
+    });
+
+    describe('with civilizations the person has not met', () => {
+      /** Run a game in which the person has the given seat and has met Polynesia but not Rome. */
+      const playing = (seat: number | undefined) => {
+        vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
+          id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPersonSeat: () => seat, getPlayerAssignments: () => ({}),
+        } as never);
+        mcp.onTool('get-players', args => structuredResult({
+          _Turn: 1,
+          0: { IsMajor: true, Civilization: 'Greece' },
+          1: { IsMajor: true, Civilization: 'Polynesia', ...(args.PlayerID === undefined ? { Gold: 50 } : {}) },
+          2: args.PlayerID === undefined ? { IsMajor: true, Civilization: 'Rome' } : 'Unmet Major Civilization',
+        }));
+      };
+
+      it('leaves them out for a person who plays, and keeps the full data of the others', async () => {
+        playing(0);
+        const res = await request(app).get('/api/session/players-summary');
+        expect(Object.keys(res.body.players)).toEqual(['0', '1']);
+        expect(res.body.players['1'].Gold).toBe(50);
+        expect(res.body.unmet).toEqual([2]);
+        expect(res.text).not.toContain('Rome');
+      });
+
+      it('includes them when everyone is asked for, still marked as unmet', async () => {
+        playing(0);
+        const res = await request(app).get('/api/session/players-summary?everyone=true');
+        expect(res.body.players['2'].Civilization).toBe('Rome');
+        expect(res.body.unmet).toEqual([2]);
+      });
+
+      it('hides nobody from a person who only watches', async () => {
+        playing(undefined);
+        const res = await request(app).get('/api/session/players-summary');
+        expect(res.body.players['2'].Civilization).toBe('Rome');
+        expect(res.body.unmet).toEqual([]);
+      });
     });
   });
 

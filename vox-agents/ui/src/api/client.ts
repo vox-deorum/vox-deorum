@@ -451,9 +451,10 @@ class ApiClient {
 
   /**
    * Get player summaries for the active session
+   * @param everyone - Include the civilizations the person has not met, which spoils who they are
    */
-  async getPlayersSummary(): Promise<PlayersSummaryResponse> {
-    return this.fetchJson<PlayersSummaryResponse>('/api/session/players-summary');
+  async getPlayersSummary(everyone = false): Promise<PlayersSummaryResponse> {
+    return this.fetchJson<PlayersSummaryResponse>(`/api/session/players-summary${everyone ? '?everyone=true' : ''}`);
   }
 
   /**

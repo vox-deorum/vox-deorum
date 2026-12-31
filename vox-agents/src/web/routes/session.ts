@@ -493,21 +493,27 @@ function sendPlayersError(res: Response<ErrorResponse>, error: unknown, action: 
 /**
  * GET /api/session/players-summary
  *
- * Get summary of all major players in the active session
+ * Get summary of all major players in the active session. Civilizations the person has not met are only
+ * listed by ID, unless `everyone=true` asks for them too. A person who only watches sees every one.
  */
-router.get('/players-summary', async (_req: Request, res: Response<PlayersSummaryResponse | ErrorResponse>) => {
+router.get('/players-summary', async (req: Request, res: Response<PlayersSummaryResponse | ErrorResponse>) => {
   const loaded = requireLoadedGame(res);
   if (!loaded) return;
   const { session, gameID } = loaded;
 
   try {
-    const players = Object.fromEntries(Object.entries(await readPlayers())
-      .filter(([, data]) => typeof data === 'object' && data !== null && data.IsMajor === true));
+    const seat = session.getPersonSeat();
+    const [everyone, seen] = await Promise.all([readPlayers(), seat === undefined ? undefined : readPlayers(seat)]);
+    const majors = Object.entries(everyone)
+      .filter(([, data]) => typeof data === 'object' && data !== null && data.IsMajor === true);
+    // The seat's own report has a line of text in place of a civilization it has not met.
+    const unmet = seen ? majors.map(([id]) => id).filter(id => typeof seen[id] !== 'object') : [];
+    const players = Object.fromEntries(req.query.everyone === 'true' ? majors : majors.filter(([id]) => !unmet.includes(id)));
     if (leftGame(session, gameID)) {
       sendError(res, 409, 'Game not loaded yet');
       return;
     }
-    res.json({ gameID, players, assignments: session.getPlayerAssignments() });
+    res.json({ gameID, players, unmet: unmet.map(Number), assignments: session.getPlayerAssignments() });
   } catch (error) {
     sendPlayersError(res, error, 'get players summary', leftGame(session, gameID));
   }

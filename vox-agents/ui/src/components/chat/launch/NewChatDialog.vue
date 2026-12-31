@@ -67,7 +67,7 @@ async function load(): Promise<void> {
   loadError.value = '';
   resetLaunch();
   try {
-    const [game, summary] = await Promise.all([api.getGameLeaders(), api.getPlayersSummary()]);
+    const [game, summary] = await Promise.all([api.getGameLeaders(), api.getPlayersSummary(true)]);
     if (count !== loadCount) return;
     if (game.gameID !== summary.gameID) throw new Error('Another game was loaded meanwhile.');
     identities.value = Object.fromEntries(Object.entries(summary.players).flatMap(([id, player]) =>

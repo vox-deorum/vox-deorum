@@ -699,8 +699,10 @@ export type ResumeSessionResponse = PauseSessionResponse;
 export interface PlayersSummaryResponse {
   /** The game these players are in. */
   gameID?: string;
-  /** Players report containing all major player data */
+  /** Players report containing all major player data. Unmet civilizations are left out unless everyone was asked for. */
   players: PlayersReport;
+  /** Players the person has not met, by ID. Empty when they only watch. */
+  unmet: number[];
   /** Map of actual player ID to their AI assignment (strategist/diplomat/negotiator agents,
    *  their models, and the original config slot). */
   assignments?: Record<number, PlayerAssignment>;

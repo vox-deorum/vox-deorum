@@ -2,6 +2,7 @@
 /**
  * PlayersSummaryDialog component - modal dialog for viewing all major players' in-game state
  * Polls the MCP server every 60 seconds while open
+ * A civilization the person has not met stays blurred until they click its row
  */
 
 import { ref, computed, watch, onUnmounted } from 'vue';
@@ -36,6 +37,12 @@ const error = ref<string | null>(null);
 const playersData = ref<Record<string, any>>({});
 const assignments = ref<Record<number, { strategist: string; model?: string; configSlot: number }>>({});
 const lastUpdated = ref<Date | null>(null);
+/** Players the person has not met. Empty when they only watch. */
+const unmet = ref<number[]>([]);
+/** Unmet players the person chose to see. Kept only while the dialog is open. */
+const revealed = ref(new Set<string>());
+let gameID: string | undefined;
+let loadCount = 0;
 let pollInterval: number | null = null;
 let releaseSessionPolling: (() => void) | null = null;
 
@@ -45,32 +52,55 @@ const dialogVisible = computed({
   set: (value: boolean) => emit('update:visible', value)
 });
 
-// Sorted players by Player ID
+// Players by ID. A hidden one carries no data, so the page source does not give it away.
 const sortedPlayers = computed(() => {
-  return Object.entries(playersData.value)
-    .map(([playerId, data]) => ({
-      playerId,
-      ...data
-    }))
+  const hidden = unmet.value.map(String);
+  return [...new Set([...Object.keys(playersData.value), ...hidden])]
+    .map(playerId => {
+      const isUnmet = hidden.includes(playerId);
+      const shown = !isUnmet || revealed.value.has(playerId);
+      return { playerId, unmet: isUnmet, data: shown ? playersData.value[playerId] : undefined };
+    })
     .sort((a, b) => parseInt(a.playerId) - parseInt(b.playerId));
 });
 
+/** What stands blurred in the columns of a hidden civilization. */
+const hiddenColumns = [
+  ['col-fixed-80', '000'], ['col-fixed-150', 'SOME ERA'], ['col-fixed-100', '0 / 00'], ['col-fixed-120', '000 (+00)'],
+  ['col-fixed-150', '0000 (00/00)'], ['col-fixed-80', '00'], ['col-expand', 'Some policies: 0'],
+] as const;
+
 // Methods
+/** Read the players, with the unmet ones only once the person chose to see one. Only the latest answer counts. */
 async function loadPlayers() {
+  const count = ++loadCount;
   loading.value = true;
   error.value = null;
 
   try {
-    const response = await api.getPlayersSummary();
+    const response = await api.getPlayersSummary(revealed.value.size > 0);
+    if (count !== loadCount) return;
+    // In another game the same player IDs are other civilizations.
+    if (response.gameID !== gameID) revealed.value.clear();
+    gameID = response.gameID;
+    unmet.value = response.unmet;
     playersData.value = response.players;
     assignments.value = response.assignments ?? {};
     lastUpdated.value = new Date();
   } catch (err) {
+    if (count !== loadCount) return;
     logger.error('Error loading players:', err);
     error.value = errorMessage(err, 'Failed to load players');
   } finally {
-    loading.value = false;
+    if (count === loadCount) loading.value = false;
   }
+}
+
+/** Show or hide an unmet civilization. */
+function togglePlayer(playerId: string): void {
+  if (revealed.value.delete(playerId)) return;
+  revealed.value.add(playerId);
+  if (!playersData.value[playerId]) void loadPlayers();
 }
 
 function closeDialog() {
@@ -166,6 +196,7 @@ watch(dialogVisible, (visible) => {
     }, 60000);
   } else {
     stopPolling();
+    revealed.value.clear();
   }
 });
 
@@ -190,7 +221,7 @@ onUnmounted(stopPolling);
     </template>
 
     <!-- Loading State -->
-    <div v-if="loading && Object.keys(playersData).length === 0" class="loading-container">
+    <div v-if="loading && sortedPlayers.length === 0" class="loading-container">
       <ProgressSpinner />
       <p>Loading players...</p>
     </div>
@@ -223,28 +254,43 @@ onUnmounted(stopPolling);
           <p>No players found</p>
         </div>
         <div
-          v-for="player in sortedPlayers"
-          :key="player.playerId"
+          v-for="{ playerId, unmet: isUnmet, data } in sortedPlayers"
+          :key="playerId"
           class="table-row"
+          :class="{ clickable: !data }"
+          @click="data || togglePlayer(playerId)"
         >
-          <div class="col-fixed-150" v-tooltip.top="assignmentTooltips[player.playerId]">
+          <div class="col-fixed-150" v-tooltip.top="data && assignmentTooltips[playerId]">
             <div class="player-heading">
-              <span>{{ player.playerId }}: {{ player.Civilization || 'Unknown' }}</span>
+              <span>{{ playerId }}: <template v-if="data">{{ data.Civilization || 'Unknown' }}</template><span v-else class="player-hidden" aria-hidden="true">Somewhere</span></span>
               <a
-                v-if="getPrimarySession(player.playerId)"
+                v-if="data && getPrimarySession(playerId)"
                 class="telemetry-link"
-                @click.prevent="navigateToSession(getPrimarySession(player.playerId)!.sessionId)"
+                @click.prevent="navigateToSession(getPrimarySession(playerId)!.sessionId)"
                 href="#"
               ><i class="pi pi-chart-line"></i></a>
+              <button
+                v-if="isUnmet"
+                type="button"
+                class="player-toggle"
+                :aria-label="data ? `Hide ${data.Civilization}` : `Player ${playerId}, not met yet. Show who it is.`"
+                @click.stop="togglePlayer(playerId)"
+              ><i :class="data ? 'pi pi-eye-slash' : revealed.has(playerId) ? 'pi pi-spin pi-spinner' : 'pi pi-eye'" aria-hidden="true"></i></button>
             </div>
           </div>
-          <div class="col-fixed-80">{{ player.Score ?? 'N/A' }}</div>
-          <div class="col-fixed-150">{{ formatEra(player.Era) }}</div>
-          <div class="col-fixed-100">{{ player.Cities ?? 0 }} / {{ player.Population ?? 0 }}</div>
-          <div class="col-fixed-120">{{ formatGold(player.Gold, player.GoldPerTurn) }}</div>
-          <div class="col-fixed-150">{{ formatMilitary(player.MilitaryStrength, player.MilitaryUnits, player.MilitarySupply) }}</div>
-          <div class="col-fixed-80">{{ player.Technologies ?? 0 }}</div>
-          <div class="col-expand">{{ formatPolicies(player.PolicyBranches) }}</div>
+          <template v-if="data">
+            <div class="col-fixed-80">{{ data.Score ?? 'N/A' }}</div>
+            <div class="col-fixed-150">{{ formatEra(data.Era) }}</div>
+            <div class="col-fixed-100">{{ data.Cities ?? 0 }} / {{ data.Population ?? 0 }}</div>
+            <div class="col-fixed-120">{{ formatGold(data.Gold, data.GoldPerTurn) }}</div>
+            <div class="col-fixed-150">{{ formatMilitary(data.MilitaryStrength, data.MilitaryUnits, data.MilitarySupply) }}</div>
+            <div class="col-fixed-80">{{ data.Technologies ?? 0 }}</div>
+            <div class="col-expand">{{ formatPolicies(data.PolicyBranches) }}</div>
+          </template>
+          <!-- The same placeholders for everyone -->
+          <template v-else>
+            <div v-for="[column, text] in hiddenColumns" :key="column + text" :class="column" aria-hidden="true"><span class="player-hidden">{{ text }}</span></div>
+          </template>
         </div>
       </div>
     </div></div>
@@ -289,7 +335,26 @@ onUnmounted(stopPolling);
   align-items: center;
 }
 
-.telemetry-link:hover {
+.telemetry-link:hover,
+.player-toggle:hover {
   color: var(--p-primary-color);
+}
+
+.player-hidden {
+  filter: blur(6px);
+  user-select: none;
+}
+
+.player-toggle {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--p-text-muted-color);
+  cursor: pointer;
+}
+
+.player-toggle:focus-visible {
+  outline: 2px solid var(--p-primary-color);
 }
 </style>
