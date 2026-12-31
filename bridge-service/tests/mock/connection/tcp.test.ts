@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import net from 'node:net';
 import ipc from 'node-ipc';
 import request from 'supertest';
+import { testServer } from '../../../../scripts/tests/loopback-server.js';
 import { app } from '../../../src/index.js';
 import bridgeService from '../../../src/service.js';
 import { dllConnector, pairingTimeoutMs } from '../../../src/services/dll-connector.js';
@@ -20,6 +21,8 @@ import { config } from '../../../src/utils/config.js';
 import { globalMockDLL, USE_MOCK } from '../../setup.js';
 import { waitForEvent } from '../../test-utils/helpers.js';
 import { TcpDllPeer } from '../../test-utils/tcp-dll-peer.js';
+
+const server = testServer(app);
 
 const delimiter = '!@#$%^!';
 const externalUrl = 'http://127.0.0.1:19876/execute';
@@ -81,7 +84,7 @@ async function freePort(): Promise<number> {
 
 /** Send one /lua/call through the bridge and let the peer answer it. */
 async function luaRoundTrip(peer: TcpDllPeer, functionName: string, result: unknown): Promise<any> {
-  const pending = request(app).post('/lua/call').send({ function: functionName, args: {} });
+  const pending = request(server).post('/lua/call').send({ function: functionName, args: {} });
   const responsePromise = pending.then((response) => response);
   const call = await peer.waitForMessage((m) => m.type === 'lua_call' && m.function === functionName);
   peer.reply(call, result);
@@ -226,11 +229,11 @@ describe('DLL connection over loopback TCP', () => {
     useTcp(peer.port, 'game-a');
     await startPaired();
 
-    await request(app).post('/external/register').send({ name: 'tcpFunction', url: externalUrl, async: true }).expect(200);
-    await request(app).post('/external/production-mode').send({ enabled: true }).expect(200);
-    await request(app).post('/external/pause-player/4').expect(200);
+    await request(server).post('/external/register').send({ name: 'tcpFunction', url: externalUrl, async: true }).expect(200);
+    await request(server).post('/external/production-mode').send({ enabled: true }).expect(200);
+    await request(server).post('/external/pause-player/4').expect(200);
 
-    const pending = request(app).post('/lua/call').send({ function: 'Slow', args: {} }).then((r) => r);
+    const pending = request(server).post('/lua/call').send({ function: 'Slow', args: {} }).then((r) => r);
     await peer.waitForMessage((m) => m.type === 'lua_call' && m.function === 'Slow');
 
     const disconnected = waitForEvent(dllConnector, 'disconnected', 3000);
@@ -302,9 +305,9 @@ describe('DLL connection over loopback TCP', () => {
       expect(dllConnector.isConnected()).toBe(false);
       if (peer === silent) expect(Date.now() - started).toBeGreaterThanOrEqual(4900);
 
-      const call = await request(app).post('/lua/call').send({ function: 'Nope', args: {} });
+      const call = await request(server).post('/lua/call').send({ function: 'Nope', args: {} });
       expect(call.body).toMatchObject({ success: false, error: { code: 'DLL_DISCONNECTED' } });
-      await request(app).post('/external/register').send({ name: 'strangerFunction', url: externalUrl, async: false });
+      await request(server).post('/external/register').send({ name: 'strangerFunction', url: externalUrl, async: false });
 
       await bridgeService.shutdown();
       expect(peer.hellos[0]).toEqual({ type: 'connection_hello', instance: 'game-a' });

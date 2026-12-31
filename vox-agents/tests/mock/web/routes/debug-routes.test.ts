@@ -7,6 +7,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import request from 'supertest';
+import { listenForTest } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import fs, { type FileHandle } from 'fs/promises';
 import os from 'os';
@@ -24,12 +25,12 @@ import { sessionRegistry } from '../../../../src/agents/runtime/session-registry
 let root: string;
 let paths: DebugPaths;
 
-/** Build an app whose debug routes read from the temp folders. */
-function makeApp() {
+/** Serve debug routes that read from the temp folders, until the test ends. */
+function serveDebug() {
   const app = express();
   app.use(express.json());
   app.use('/api/debug', createDebugRoutes(async () => paths));
-  return app;
+  return listenForTest(app);
 }
 
 /** Collect a binary response body into a Buffer. */
@@ -97,9 +98,9 @@ describe('debug routes', () => {
 
     /** Exit with a choice made about what was open at that moment. */
     async function exit(choice: object) {
-      const app = makeApp();
-      const { launch, game } = (await request(app).get('/api/debug/exit')).body;
-      return request(app).post('/api/debug/exit').send({ launch, game, ...choice });
+      const server = await serveDebug();
+      const { launch, game } = (await request(server).get('/api/debug/exit')).body;
+      return request(server).post('/api/debug/exit').send({ launch, game, ...choice });
     }
 
     beforeEach(() => {
@@ -174,7 +175,7 @@ describe('debug routes', () => {
 
   describe('GET /api/debug/status', () => {
     it('lists .log files per source and gives empty lists for missing folders', async () => {
-      const res = await request(makeApp()).get('/api/debug/status');
+      const res = await request(await serveDebug()).get('/api/debug/status');
 
       expect(res.status).toBe(200);
       expect(res.body.civLogging).toBe(false);
@@ -187,22 +188,22 @@ describe('debug routes', () => {
 
   describe('PUT /api/debug/civ-logging', () => {
     it('writes LoggingEnabled on and off, creating config.ini when missing', async () => {
-      const app = makeApp();
+      const server = await serveDebug();
 
-      const on = await request(app).put('/api/debug/civ-logging').send({ enabled: true });
+      const on = await request(server).put('/api/debug/civ-logging').send({ enabled: true });
       expect(on.status).toBe(200);
       expect(on.body).toEqual({ civLogging: true });
-      expect((await request(app).get('/api/debug/status')).body.civLogging).toBe(true);
+      expect((await request(server).get('/api/debug/status')).body.civLogging).toBe(true);
 
-      const off = await request(app).put('/api/debug/civ-logging').send({ enabled: false });
+      const off = await request(server).put('/api/debug/civ-logging').send({ enabled: false });
       expect(off.body).toEqual({ civLogging: false });
-      expect((await request(app).get('/api/debug/status')).body.civLogging).toBe(false);
+      expect((await request(server).get('/api/debug/status')).body.civLogging).toBe(false);
     });
 
     it('keeps unrelated config.ini settings', async () => {
       await fs.writeFile(paths.civConfigPath, '[CONFIG]\nSyncRandSeed = 7\n[DEBUG]\nLoggingEnabled = 0\n');
 
-      await request(makeApp()).put('/api/debug/civ-logging').send({ enabled: true });
+      await request(await serveDebug()).put('/api/debug/civ-logging').send({ enabled: true });
 
       const content = await fs.readFile(paths.civConfigPath, 'utf-8');
       expect(content).toContain('SyncRandSeed = 7');
@@ -214,21 +215,21 @@ describe('debug routes', () => {
       await fs.writeFile(paths.civConfigPath, original);
       vi.spyOn(fs, 'readFile').mockRejectedValueOnce(Object.assign(new Error('EIO: i/o error'), { code: 'EIO' }));
 
-      const res = await request(makeApp()).put('/api/debug/civ-logging').send({ enabled: true });
+      const res = await request(await serveDebug()).put('/api/debug/civ-logging').send({ enabled: true });
 
       expect(res.status).toBe(500);
       expect(await fs.readFile(paths.civConfigPath, 'utf-8')).toBe(original);
     });
 
     it('rejects a non-boolean value', async () => {
-      const res = await request(makeApp()).put('/api/debug/civ-logging').send({ enabled: 'yes' });
+      const res = await request(await serveDebug()).put('/api/debug/civ-logging').send({ enabled: 'yes' });
       expect(res.status).toBe(400);
     });
   });
 
   describe('GET /api/debug/logs/:source/:file', () => {
     it('returns a listed file in full', async () => {
-      const res = await request(makeApp()).get('/api/debug/logs/civ5/Lua.log');
+      const res = await request(await serveDebug()).get('/api/debug/logs/civ5/Lua.log');
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ source: 'civ5', name: 'Lua.log', truncated: false });
@@ -236,10 +237,10 @@ describe('debug routes', () => {
     });
 
     it('returns 404 for unknown sources, unlisted files, and paths outside the folder', async () => {
-      const app = makeApp();
-      expect((await request(app).get('/api/debug/logs/secrets/combined.log')).status).toBe(404);
-      expect((await request(app).get('/api/debug/logs/agents/notes.txt')).status).toBe(404);
-      expect((await request(app).get(`/api/debug/logs/agents/${encodeURIComponent('../../civ5/config.ini')}`)).status).toBe(404);
+      const server = await serveDebug();
+      expect((await request(server).get('/api/debug/logs/secrets/combined.log')).status).toBe(404);
+      expect((await request(server).get('/api/debug/logs/agents/notes.txt')).status).toBe(404);
+      expect((await request(server).get(`/api/debug/logs/agents/${encodeURIComponent('../../civ5/config.ini')}`)).status).toBe(404);
     });
 
     it('returns only the tail of a large file, starting at a whole line', async () => {
@@ -249,7 +250,7 @@ describe('debug routes', () => {
       const lineCount = Math.ceil(tailLimit / line.length) + 50;
       await fs.writeFile(path.join(paths.dirs.agents, 'combined.log'), line.repeat(lineCount) + 'last line\n');
 
-      const res = await request(makeApp()).get('/api/debug/logs/agents/combined.log');
+      const res = await request(await serveDebug()).get('/api/debug/logs/agents/combined.log');
 
       expect(res.status).toBe(200);
       expect(res.body.truncated).toBe(true);
@@ -261,7 +262,7 @@ describe('debug routes', () => {
 
   describe('GET /api/debug/bundle', () => {
     it('streams a zip with each source folder and a setup summary', async () => {
-      const res = await request(makeApp()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
+      const res = await request(await serveDebug()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toBe('application/zip');
@@ -283,7 +284,7 @@ describe('debug routes', () => {
       await fs.writeFile(path.join(paths.dirs.civ5, 'xml.log'), 'xml\n');
       await fs.utimes(path.join(paths.dirs.civ5, 'xml.log'), old, old);
 
-      const res = await request(makeApp()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
+      const res = await request(await serveDebug()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
 
       const entries = unzip(res.body as Buffer);
       expect([...entries.keys()].sort()).toEqual([
@@ -338,7 +339,7 @@ describe('debug routes', () => {
         return realOpen(file, ...rest);
       });
 
-      const res = await request(makeApp()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
+      const res = await request(await serveDebug()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
 
       expect(res.status).toBe(200);
       const entries = unzip(res.body as Buffer);

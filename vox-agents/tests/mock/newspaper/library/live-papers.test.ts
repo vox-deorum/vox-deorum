@@ -1,6 +1,7 @@
 /** The Newspaper page's view of the running game, over the MCP tools the in-game reader uses. */
 import express from 'express';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 import { mountLibraryRoutes } from '../../../../src/newspaper/library/http.js';
@@ -15,6 +16,7 @@ vi.mock('../../../../src/agents/mcp/mcp-client.js', async () => {
 
 const app = express();
 mountLibraryRoutes(app, () => undefined as unknown as PastNewspapers);
+const server = testServer(app);
 
 const names = ['Greece', 'China', 'Brazil', 'Poland'];
 const issueID = (playerID: number, turn: number) => `game-1/live/receiver/${playerID}/issue/${turn}`;
@@ -32,7 +34,7 @@ describe('the running game\'s newspapers', () => {
       getStatus: () => ({ gameID: session.gameID, turn: 124 }), getPersonSeat: () => seat,
     }) as never);
   }
-  const get = (url = '') => request(app).get(`/api/newspaper/game${url}`);
+  const get = (url = '') => request(server).get(`/api/newspaper/game${url}`);
 
   beforeEach(() => {
     mcp = installMockMcpClient();

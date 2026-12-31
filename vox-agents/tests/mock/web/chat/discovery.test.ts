@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import fs from 'fs/promises';
 import { installMockMcpClient, structuredResult } from '../../../helpers/mock-mcp-client.js';
@@ -37,6 +38,7 @@ import { parseContextIdentifier } from '../../../../src/agents/telemetry/identif
 const app = express();
 app.use(express.json());
 app.use('/api', createAgentDiscoveryRoutes());
+const server = testServer(app);
 
 let mcp: ReturnType<typeof installMockMcpClient>;
 
@@ -78,7 +80,7 @@ describe('agent discovery routes', () => {
         { name: 'observer', description: 'watches' },
       ] as never);
 
-      const res = await request(app).get('/api/agents');
+      const res = await request(server).get('/api/agents');
 
       expect(res.status).toBe(200);
       expect(res.body.agents).toEqual([
@@ -98,7 +100,7 @@ describe('agent discovery routes', () => {
         new SimpleStrategistLearned(),
       ] as never);
 
-      const res = await request(app).get('/api/agents');
+      const res = await request(server).get('/api/agents');
 
       expect(res.status).toBe(200);
       expect(res.body.agents.filter((agent: { offeredInSetup: boolean }) => agent.offeredInSetup)
@@ -110,7 +112,7 @@ describe('agent discovery routes', () => {
       vi.spyOn(agentRegistry, 'getAll').mockImplementation(() => {
         throw new Error('boom');
       });
-      const res = await request(app).get('/api/agents');
+      const res = await request(server).get('/api/agents');
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error');
     });
@@ -122,7 +124,7 @@ describe('agent discovery routes', () => {
         { name: 'on-war', label: 'On War', description: 'pause on war' },
       ] as never);
 
-      const res = await request(app).get('/api/agents/pacing-interruptions');
+      const res = await request(server).get('/api/agents/pacing-interruptions');
       expect(res.status).toBe(200);
       expect(res.body.interruptions).toEqual([
         { name: 'on-war', label: 'On War', description: 'pause on war' },
@@ -132,14 +134,14 @@ describe('agent discovery routes', () => {
 
   describe('POST /api/agents/chat guards', () => {
     it('rejects an ordinary chat with no agent name', async () => {
-      const res = await request(app).post('/api/agents/chat').send({});
+      const res = await request(server).post('/api/agents/chat').send({});
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/agent name/i);
     });
 
     it('returns 404 when the requested agent is unknown', async () => {
       vi.spyOn(agentRegistry, 'get').mockReturnValue(undefined);
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/chat')
         .send({ agentName: 'ghost' });
       expect(res.status).toBe(404);
@@ -150,7 +152,7 @@ describe('agent discovery routes', () => {
       vi.spyOn(agentRegistry, 'get').mockReturnValue(
         { name: 'diplomat', description: 'Diplomat', tags: [], diplomacyOnly: true } as any,
       );
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/chat')
         .send({ agentName: 'diplomat', contextId: 'g-player-3' });
       expect(res.status).toBe(400);
@@ -158,7 +160,7 @@ describe('agent discovery routes', () => {
     });
 
     it('rejects a diplomacy chat with no contextId', async () => {
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/chat')
         .send({ mode: 'diplomacy', targetPlayerID: 1 });
       expect(res.status).toBe(400);
@@ -185,7 +187,7 @@ describe('agent discovery routes', () => {
       mcp.respondWith('read-transcript', structuredResult({ messages: [] }));
       mockLiveContext();
 
-      const res = await request(app).post('/api/agents/chat').send({
+      const res = await request(server).post('/api/agents/chat').send({
         mode: 'diplomacy',
         contextId: 'g-player-3',
         callerPlayerID: 1,
@@ -208,7 +210,7 @@ describe('agent discovery routes', () => {
     it('stores the dialog-sent observer identity on an ordinary chat', async () => {
       mockLiveContext();
 
-      const res = await request(app).post('/api/agents/chat').send({
+      const res = await request(server).post('/api/agents/chat').send({
         agentName: 'diplomat',
         contextId: 'g-player-3',
         callerPlayerID: -1,
@@ -245,7 +247,7 @@ describe('agent discovery routes', () => {
         name === 'diplomat' || name === 'spokesperson' ? agentStub(name) : undefined
       ));
 
-      const first = await request(app).post('/api/agents/chat').send({
+      const first = await request(server).post('/api/agents/chat').send({
         mode: 'diplomacy',
         contextId: `${gameID}-player-3`,
         callerPlayerID: 1,
@@ -272,7 +274,7 @@ describe('agent discovery routes', () => {
         Content: 'An earlier answer.',
         Turn: 12,
       })];
-      const reopened = await request(app).post('/api/agents/chat').send({
+      const reopened = await request(server).post('/api/agents/chat').send({
         mode: 'diplomacy',
         contextId: `${gameID}-player-1`,
         callerPlayerID: 3,
@@ -301,7 +303,7 @@ describe('agent discovery routes', () => {
       });
       expect(reopened.body.metadata.createdAt).toBe(first.body.metadata.createdAt);
 
-      const deleted = await request(app).delete(`/api/agents/chat/${first.body.id}`);
+      const deleted = await request(server).delete(`/api/agents/chat/${first.body.id}`);
       expect(deleted.status).toBe(200);
     });
   });
@@ -329,7 +331,7 @@ describe('agent discovery routes', () => {
 
     /** Open a database chat and stub its owned context's shutdown for deletion or teardown. */
     async function postDatabaseChat() {
-      const response = await request(app).post('/api/agents/chat').send({
+      const response = await request(server).post('/api/agents/chat').send({
         agentName: 'talkative-telepathist',
         databasePath,
         callerRole: 'Observer',
@@ -372,29 +374,29 @@ describe('agent discovery routes', () => {
       expect(parseContextIdentifier(first.chat.contextId)).toEqual({ gameID: 'stage2-database', playerID: 6 });
       expect(parseContextIdentifier(second.chat.contextId)).toEqual({ gameID: 'stage2-database', playerID: 6 });
 
-      const before = await request(app).get('/api/agents/chats');
+      const before = await request(server).get('/api/agents/chats');
       expect(before.status).toBe(200);
       expect(before.body.chats.map((chat: { id: string }) => chat.id)).toHaveLength(2);
       expect(before.body.chats.map((chat: { id: string }) => chat.id))
         .toEqual(expect.arrayContaining([first.chat.id, second.chat.id]));
 
-      const deleted = await request(app).delete(`/api/agents/chat/${first.chat.id}`);
+      const deleted = await request(server).delete(`/api/agents/chat/${first.chat.id}`);
       expect(deleted.status).toBe(200);
       expect(deleted.body).toEqual({ success: true });
       expect(first.shutdown).toHaveBeenCalledTimes(1);
       expect(second.shutdown).not.toHaveBeenCalled();
 
-      const missing = await request(app).get(`/api/agents/chat/${first.chat.id}`);
+      const missing = await request(server).get(`/api/agents/chat/${first.chat.id}`);
       expect(missing.status).toBe(404);
-      const after = await request(app).get('/api/agents/chats');
+      const after = await request(server).get('/api/agents/chats');
       expect(after.status).toBe(200);
       expect(after.body.chats.map((chat: { id: string }) => chat.id)).toEqual([second.chat.id]);
     });
   });
 
   it.each([
-    ['GET', () => request(app).get('/api/agents/chat/missing')],
-    ['DELETE', () => request(app).delete('/api/agents/chat/missing')],
+    ['GET', () => request(server).get('/api/agents/chat/missing')],
+    ['DELETE', () => request(server).delete('/api/agents/chat/missing')],
   ])('should return 404 on %s for an unknown thread', async (_method, call) => {
     const res = await call();
     expect(res.status).toBe(404);

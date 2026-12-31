@@ -244,6 +244,12 @@ describe('ConfigView', () => {
     expect(vi.mocked(api.updateCurrentConfig).mock.calls[0]![0].apiKeys).toEqual({ OPENAI_COMPATIBLE_URL: 'http://new', OPENAI_COMPATIBLE_API_KEY: '' });
   });
 
+  it('saves a role that points to another role as it was written, together with the keys', async () => {
+    const wrapper = await mountView({ default: 'openai/gpt-5', small: 'default' }, { OPENAI_API_KEY: 'key' });
+    expect(await saveAll(wrapper)).toEqual({ default: 'openai/gpt-5', small: 'default' });
+    expect(vi.mocked(api.updateCurrentConfig).mock.calls[0]![0].apiKeys).toEqual({ OPENAI_API_KEY: 'key' });
+  });
+
   it('offers no definition under the name of what uses it', async () => {
     const model = { provider: 'openai', name: 'a' };
     const wrapper = await mountView({ default: model, 'diplomat.small': model, careful: model });

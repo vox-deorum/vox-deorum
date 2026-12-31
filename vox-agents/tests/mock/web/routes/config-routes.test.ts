@@ -1,6 +1,7 @@
 /** Supertest coverage for the portal config router and its loopback guard. */
 import { afterAll, afterEach, beforeAll, describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import fs from 'fs/promises';
 import { EventEmitter } from 'node:events';
@@ -63,6 +64,7 @@ const app = express();
 app.use('/api', requireLoopbackRequest);
 app.use(express.json());
 app.use('/api/config', configRoutes);
+const server = testServer(app);
 
 const originalLlms = structuredClone(config.llms);
 const missingEnvPath = join(tmpdir(), 'vd-config-routes-missing', '.env');
@@ -114,7 +116,7 @@ describe('config routes', () => {
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined);
       routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'SECRET-CODE' };
 
-      const call = request(app).post('/api/config').set('Host', host);
+      const call = request(server).post('/api/config').set('Host', host);
       if (origin !== undefined) call.set('Origin', origin);
       const res = await call.send({ apiKeys: { OPENAI_API_KEY: 'new-key' }, config: { agent: { name: 'changed' } } });
 
@@ -140,9 +142,9 @@ describe('config routes', () => {
       process.chdir(envDir);
 
       const readFile = vi.spyOn(fs, 'readFile');
-      const result = await request(app).get('/api/config').expect(200);
+      const result = await request(server).get('/api/config').expect(200);
       expect(result.body.apiKeys).toEqual({});
-      await request(app).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'test-key' } }).expect(200);
+      await request(server).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'test-key' } }).expect(200);
       expect(process.env[marker]).toBeUndefined();
       expect(readFile).not.toHaveBeenCalled();
       expect(await fs.readFile('.env', 'utf8')).toBe(file);
@@ -157,7 +159,7 @@ describe('config routes', () => {
       (loadVoxConfig as Mock).mockReturnValue({ agent: { name: 'vox' } });
       vi.spyOn(fs, 'readFile').mockResolvedValue('OPENAI_API_KEY=sk-test\nFOO=bar');
 
-      const res = await request(app)
+      const res = await request(server)
         .get('/api/config')
         .set('Host', '127.0.0.1:3000')
         .set('Origin', 'http://localhost:5173');
@@ -171,7 +173,7 @@ describe('config routes', () => {
       (loadVoxConfig as Mock).mockReturnValue({ agent: { name: 'vox' } });
       vi.spyOn(fs, 'readFile').mockRejectedValue(new Error('ENOENT'));
 
-      const res = await request(app).get('/api/config');
+      const res = await request(server).get('/api/config');
 
       expect(res.status).toBe(200);
       expect(res.body.apiKeys).toEqual({});
@@ -182,7 +184,7 @@ describe('config routes', () => {
         throw new Error('parse error');
       });
 
-      const res = await request(app).get('/api/config');
+      const res = await request(server).get('/api/config');
 
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error');
@@ -193,10 +195,10 @@ describe('config routes', () => {
     it('reports unconfigured until a Main AI is chosen, whatever services are connected', async () => {
       vi.stubEnv('OPENAI_API_KEY', 'configured-key');
       vi.stubEnv('OPENAI_COMPATIBLE_URL', 'http://localhost:1234/v1');
-      expect((await request(app).get('/api/config/check').expect(200)).body).toEqual({ configured: false });
+      expect((await request(server).get('/api/config/check').expect(200)).body).toEqual({ configured: false });
 
       (loadVoxConfig as Mock).mockReturnValue({ llms: { default: 'openai-compatible/MiniMax-M3' } });
-      expect((await request(app).get('/api/config/check').expect(200)).body).toMatchObject({ configured: true });
+      expect((await request(server).get('/api/config/check').expect(200)).body).toMatchObject({ configured: true });
     });
   });
 
@@ -213,11 +215,16 @@ describe('config routes', () => {
       choose(model, llms);
       if (outcome.fails) routeMocks.discoverModels.mockRejectedValue(new DiscoveryError(outcome.fails[0] as never, 400, outcome.fails[1], { cause: outcome.fails[2] }));
       else routeMocks.discoverModels.mockResolvedValue((outcome.models ?? []).map((id) => ({ id, name: id.slice(id.indexOf('/') + 1) })));
-      return (await request(app).get('/api/config/check').expect(200)).body;
+      return (await request(server).get('/api/config/check').expect(200)).body;
     }
 
     it('reports no problem when the service still offers the model', async () => {
       expect(await check('openai/gpt-test', { models: ['openai/gpt-test'] })).toEqual({ configured: true });
+    });
+
+    it('names the mistake when the Main AI is misspelled or points back to itself', async () => {
+      expect((await check('misspelled', {})).problem).toContain('misspelled');
+      expect((await check('small@high', {}, { small: 'default' })).problem).toContain('default -> small -> default');
     });
 
     it.each(['auth', 'missing-credential', 'network'])('says why the service cannot be used: %s', async (kind) => {
@@ -270,7 +277,7 @@ describe('config routes', () => {
       // Only the test's own time limit is skipped.
       const setTimer = globalThis.setTimeout;
       vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => setTimer(run, delay === 5_000 ? 0 : delay)) as typeof setTimeout);
-      expect((await request(app).get('/api/config/check')).body).toEqual({ configured: true });
+      expect((await request(server).get('/api/config/check')).body).toEqual({ configured: true });
     });
 
     it('reports a Codex sign-in that waits for the player, and otherwise does not wait for a slow service', async () => {
@@ -279,9 +286,9 @@ describe('config routes', () => {
       // Only the test's own time limit is skipped.
       const setTimer = globalThis.setTimeout;
       vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => setTimer(run, delay === 5_000 ? 0 : delay)) as typeof setTimeout);
-      expect((await request(app).get('/api/config/check')).body).toEqual({ configured: true });
+      expect((await request(server).get('/api/config/check')).body).toEqual({ configured: true });
       routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'CODE' };
-      expect((await request(app).get('/api/config/check')).body.problem).toBeTruthy();
+      expect((await request(server).get('/api/config/check')).body.problem).toBeTruthy();
     });
   });
 
@@ -289,7 +296,7 @@ describe('config routes', () => {
     it('returns discovered models using request credentials', async () => {
       routeMocks.discoverModels.mockResolvedValue([{ id: 'openai/gpt-test', name: 'gpt-test' }]);
 
-      const res = await request(app).post('/api/config/models').send({
+      const res = await request(server).post('/api/config/models').send({
         provider: 'openai', credentials: { OPENAI_API_KEY: 'request-key' },
       });
 
@@ -304,7 +311,7 @@ describe('config routes', () => {
         { id: 'codex/gpt-5.6-luna', name: 'gpt-5.6-luna' },
       ]);
 
-      const matched = await request(app).post('/api/config/models').send({ provider: 'codex' });
+      const matched = await request(server).post('/api/config/models').send({ provider: 'codex' });
 
       expect(matched.status).toBe(200);
       expect(matched.body).toMatchObject({
@@ -313,7 +320,7 @@ describe('config routes', () => {
       });
 
       routeMocks.discoverModels.mockResolvedValue([{ id: 'openai/gpt-test', name: 'gpt-test' }]);
-      const unmatched = await request(app).post('/api/config/models').send({ provider: 'openai' });
+      const unmatched = await request(server).post('/api/config/models').send({ provider: 'openai' });
 
       expect(unmatched.status).toBe(200);
       expect(unmatched.body).not.toHaveProperty('recommendedTiers');
@@ -323,14 +330,14 @@ describe('config routes', () => {
       const { DiscoveryError } = await import('../../../../src/agents/models/discovery.js');
       routeMocks.discoverModels.mockRejectedValue(new DiscoveryError('missing-credential', 400, 'OpenAI requires OPENAI_API_KEY.'));
 
-      const res = await request(app).post('/api/config/models').send({ provider: 'openai' });
+      const res = await request(server).post('/api/config/models').send({ provider: 'openai' });
 
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error: 'OpenAI requires OPENAI_API_KEY.', kind: 'missing-credential' });
     });
 
     it('rejects malformed discovery requests before contacting a provider', async () => {
-      const res = await request(app).post('/api/config/models').send({ credentials: { OPENAI_API_KEY: 12 } });
+      const res = await request(server).post('/api/config/models').send({ credentials: { OPENAI_API_KEY: 12 } });
 
       expect(res.status).toBe(400);
       expect(res.body.kind).toBe('unsupported');
@@ -340,7 +347,7 @@ describe('config routes', () => {
 
   describe('GET /api/config/models', () => {
     /** Ask for the models the portal offers. */
-    const list = async () => (await request(app).get('/api/config/models').expect(200)).body;
+    const list = async () => (await request(server).get('/api/config/models').expect(200)).body;
     /** A model as its service lists it. */
     const listed = (id: string) => ({ id, provider: id.slice(0, id.indexOf('/')), name: id.slice(id.indexOf('/') + 1) });
 
@@ -429,10 +436,10 @@ describe('config routes', () => {
     vi.stubEnv('SYNTHETIC_API_KEY', 'same-key');
     config.llms = {};
     routeMocks.discoverModels.mockImplementation(async (provider) => [{ id: `${provider}/${process.env.OPENAI_API_KEY}`, provider, name: 'model' }]);
-    await request(app).get('/api/config/models').expect(200);
+    await request(server).get('/api/config/models').expect(200);
 
-    await request(app).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'new-key', SYNTHETIC_API_KEY: 'same-key' } }).expect(200);
-    const { body } = await request(app).get('/api/config/models').expect(200);
+    await request(server).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'new-key', SYNTHETIC_API_KEY: 'same-key' } }).expect(200);
+    const { body } = await request(server).get('/api/config/models').expect(200);
     expect(body.models.map(({ id }: { id: string }) => id).sort()).toEqual(['openai/new-key', 'synthetic/old-key']);
   });
 
@@ -441,7 +448,7 @@ describe('config routes', () => {
       routeMocks.proxy.state = 'starting';
       routeMocks.ensureCodexProxy.mockReturnValue(new Promise(() => {}));
 
-      const res = await request(app).post('/api/config/codex/login').timeout(2000);
+      const res = await request(server).post('/api/config/codex/login').timeout(2000);
 
       expect(res.status).toBe(202);
       expect(res.body).toEqual({ state: 'starting' });
@@ -453,10 +460,10 @@ describe('config routes', () => {
       routeMocks.proxy.phase = 'signing-in';
       routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'ABCD-1234' };
       routeMocks.ensureCodexProxy.mockRejectedValue(new Error('Login unavailable'));
-      await request(app).post('/api/config/codex/login');
+      await request(server).post('/api/config/codex/login');
       await new Promise((resolve) => setImmediate(resolve));
 
-      const res = await request(app).get('/api/config/codex/status');
+      const res = await request(server).get('/api/config/codex/status');
       expect(res.headers['cache-control']).toBe('no-store');
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
@@ -468,7 +475,7 @@ describe('config routes', () => {
     });
 
     it('reports no phase while no proxy is starting', async () => {
-      expect((await request(app).get('/api/config/codex/status').expect(200)).body).toMatchObject({ state: 'stopped', phase: null });
+      expect((await request(server).get('/api/config/codex/status').expect(200)).body).toMatchObject({ state: 'stopped', phase: null });
     });
   });
 
@@ -496,11 +503,11 @@ describe('config routes', () => {
     }
 
     /** Starts or joins the setup. */
-    const start = async () => (await request(app).post('/api/config/claude-code/login').timeout(2000).expect(202)).body;
+    const start = async () => (await request(server).post('/api/config/claude-code/login').timeout(2000).expect(202)).body;
 
     /** Reads the setup's progress. */
     async function status() {
-      const res = await request(app).get('/api/config/claude-code/status').expect(200);
+      const res = await request(server).get('/api/config/claude-code/status').expect(200);
       expect(res.headers['cache-control']).toBe('no-store');
       return res.body;
     }
@@ -508,8 +515,8 @@ describe('config routes', () => {
     it('answers at once, joins a running setup, and lists the models again after the sign-in', async () => {
       config.llms = { default: 'claude-code/sonnet' };
       routeMocks.discoverModels.mockResolvedValue([{ id: 'claude-code/sonnet', provider: 'claude-code', name: 'sonnet' }]);
-      await request(app).get('/api/config/models').expect(200);
-      await request(app).get('/api/config/models').expect(200);
+      await request(server).get('/api/config/models').expect(200);
+      await request(server).get('/api/config/models').expect(200);
       expect(routeMocks.discoverModels).toHaveBeenCalledOnce();
 
       expect(await start()).toEqual({ state: 'preparing' });
@@ -523,7 +530,7 @@ describe('config routes', () => {
       await vi.waitFor(async () => expect(await status()).toEqual({ state: 'ready', error: null }));
       expect(commands).toHaveLength(3);
 
-      await request(app).get('/api/config/models').expect(200);
+      await request(server).get('/api/config/models').expect(200);
       expect(routeMocks.discoverModels).toHaveBeenCalledTimes(2);
     });
 
@@ -544,7 +551,7 @@ describe('config routes', () => {
     it('writes the config diff and refreshes when config is provided', async () => {
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
 
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/config')
         .send({ config: { agent: { name: 'changed' }, llms: {} } });
 
@@ -561,7 +568,7 @@ describe('config routes', () => {
       vi.spyOn(fs, 'readFile').mockResolvedValue('EXISTING=old' as never);
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
 
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/config')
         .send({ apiKeys: { NEW_KEY: 'value' } });
 
@@ -606,16 +613,16 @@ describe('config routes', () => {
       const expected = { VD_TEST_ENV_KEPT: 'kept#value', VD_TEST_ENV_VALUE: value, VD_TEST_ENV_LATER: 'it\'s "later"' };
 
       await withEnvFile(`VD_TEST_ENV_KEPT='kept#value'\n`, async () => {
-        await request(app).post('/api/config')
+        await request(server).post('/api/config')
           .send({ apiKeys: { VD_TEST_ENV_VALUE: value, VD_TEST_ENV_LATER: expected.VD_TEST_ENV_LATER } })
           .expect(200);
-        const first = await request(app).get('/api/config').expect(200);
+        const first = await request(server).get('/api/config').expect(200);
         expect(first.body.apiKeys).toEqual(expected);
         expect(process.env.VD_TEST_ENV_VALUE).toBe(value);
 
-        await request(app).post('/api/config').send({ apiKeys: first.body.apiKeys }).expect(200);
-        await request(app).post('/api/config').send({ apiKeys: {} }).expect(200);
-        const second = await request(app).get('/api/config').expect(200);
+        await request(server).post('/api/config').send({ apiKeys: first.body.apiKeys }).expect(200);
+        await request(server).post('/api/config').send({ apiKeys: {} }).expect(200);
+        const second = await request(server).get('/api/config').expect(200);
         expect(second.body.apiKeys).toEqual(expected);
       });
     });
@@ -627,8 +634,8 @@ describe('config routes', () => {
 
       await withEnvFile(`VD_TEST_ENV_KEPT=old\nVD_TEST_ENV_VALUE='${directory}'\n`, async () => {
         for (const kept of ['first', 'second']) {
-          await request(app).post('/api/config').send({ apiKeys: { VD_TEST_ENV_KEPT: kept } }).expect(200);
-          const saved = await request(app).get('/api/config').expect(200);
+          await request(server).post('/api/config').send({ apiKeys: { VD_TEST_ENV_KEPT: kept } }).expect(200);
+          const saved = await request(server).get('/api/config').expect(200);
           expect(saved.body.apiKeys).toEqual({ VD_TEST_ENV_KEPT: kept, VD_TEST_ENV_VALUE: directory });
         }
       });
@@ -637,7 +644,7 @@ describe('config routes', () => {
     it('rejects a value .env cannot hold, naming its key and leaving both files alone', async () => {
       const original = 'VD_TEST_ENV_KEPT=kept\n';
       await withEnvFile(original, async (envPath) => {
-        const res = await request(app).post('/api/config')
+        const res = await request(server).post('/api/config')
           .send({ apiKeys: { VD_TEST_ENV_VALUE: 'secret\'"`#' }, config: { agent: { name: 'changed' }, llms: {} } });
 
         expect(res.status).toBe(400);
@@ -653,7 +660,7 @@ describe('config routes', () => {
       vi.mocked(envFile.getEnvFilePath).mockReturnValue(envPath);
       await fs.writeFile('config.json', '{ "llms": { typo } }');
       try {
-        await request(app).post('/api/config').send({ config: { llms: {} }, apiKeys: { OPENAI_API_KEY: 'key' } }).expect(409);
+        await request(server).post('/api/config').send({ config: { llms: {} }, apiKeys: { OPENAI_API_KEY: 'key' } }).expect(409);
         expect(await fs.readFile('config.json', 'utf-8')).toBe('{ "llms": { typo } }');
         await expect(fs.access(envPath)).rejects.toThrow();
       } finally {
@@ -664,7 +671,7 @@ describe('config routes', () => {
     it('forgets the key of a local server when only its address changes', async () => {
       const envPath = join(workDir, 'server.env');
       vi.mocked(envFile.getEnvFilePath).mockReturnValue(envPath);
-      const save = (apiKeys: object) => request(app).post('/api/config').send({ apiKeys }).expect(200);
+      const save = (apiKeys: object) => request(server).post('/api/config').send({ apiKeys }).expect(200);
       await save({ OPENAI_COMPATIBLE_URL: 'http://a', OPENAI_COMPATIBLE_API_KEY: 'key-a' });
       await save({ OPENAI_COMPATIBLE_URL: 'http://a', OPENAI_API_KEY: 'other' });
       expect(process.env.OPENAI_COMPATIBLE_API_KEY).toBe('key-a');
@@ -676,7 +683,7 @@ describe('config routes', () => {
     it('returns 500 when writing fails', async () => {
       vi.spyOn(fs, 'writeFile').mockRejectedValue(new Error('EACCES'));
 
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/config')
         .send({ config: { agent: { name: 'x' }, llms: {} } });
 
@@ -687,7 +694,7 @@ describe('config routes', () => {
     it('rejects an invalid prompts folder with its reason before writing anything', async () => {
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
 
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/config')
         .send({ apiKeys: { OPENAI_API_KEY: 'new-key' }, config: { agent: { name: 'changed' }, llms: {}, prompts: 'no-such-prompt-folder' } });
 
@@ -700,13 +707,13 @@ describe('config routes', () => {
     it('preserves existing keys when the environment file cannot be read', async () => {
       vi.spyOn(fs, 'readFile').mockRejectedValue(Object.assign(new Error('denied'), { code: 'EACCES' }));
       const write = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined);
-      await request(app).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'new-key' } }).expect(500);
+      await request(server).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'new-key' } }).expect(500);
       expect(write).not.toHaveBeenCalled();
     });
 
     it('reports a partial save when the environment was written before config.json failed', async () => {
       vi.spyOn(fs, 'writeFile').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
-      const res = await request(app).post('/api/config')
+      const res = await request(server).post('/api/config')
         .send({ apiKeys: { OPENAI_API_KEY: 'new-key' }, config: { llms: {} } }).expect(500);
       expect(res.body.error).toContain('connection details were saved');
       expect(res.text).not.toContain('new-key');
@@ -715,7 +722,7 @@ describe('config routes', () => {
     it('does not write config.json or refresh when the .env write fails', async () => {
       const writeFile = vi.spyOn(fs, 'writeFile').mockRejectedValue(new Error('EACCES'));
 
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/config')
         .send({ apiKeys: { OPENAI_API_KEY: 'new-key' }, config: { agent: { name: 'changed' }, llms: {} } });
 

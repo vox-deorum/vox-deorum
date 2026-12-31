@@ -50,11 +50,11 @@ export function expectErrorResponse(
 /**
  * Clean up all registered external functions
  */
-export async function cleanupAllExternalFunctions(app: Application) {
-  const response = await request(app).get('/external/functions');
+export async function cleanupAllExternalFunctions(server: Server) {
+  const response = await request(server).get('/external/functions');
   if (response.body.success && response.body.result.functions) {
     for (const func of response.body.result.functions) {
-      await request(app).delete(`/external/register/${func.name}`);
+      await request(server).delete(`/external/register/${func.name}`);
     }
   }
 }

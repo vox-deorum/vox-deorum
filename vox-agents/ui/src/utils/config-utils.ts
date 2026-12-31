@@ -2,6 +2,7 @@
  * Configuration utilities for parsing and building LLM configurations
  */
 
+import { followReference } from '@vox/agents/models/model-reference';
 import type { AgentMapping, DiscoveredModel, LLMConfig } from '../utils/types';
 import { isSynthesizableModelId } from '../utils/types';
 
@@ -120,27 +121,33 @@ export function getAgentsUsingModel(
 }
 
 /**
- * Validate that all mappings reference existing models
+ * Validate the models of the configuration that would be saved. A name may lead through other names, as in a game.
  *
- * @param mappings - Agent mappings to validate
- * @param definitions - Available model definitions
+ * @param mappings - Agent rows, which can still be incomplete
+ * @param llms - The complete `llms` section to save
  * @returns Validation errors, if any
  */
 export function validateMappings(
   mappings: AgentMapping[],
-  definitions: LLMConfig[]
+  llms: Record<string, LLMConfig | string>
 ): string[] {
   const errors: string[] = [];
-  const availableModels = new Set(definitions.map(d => d.id));
+  for (const { agent, model } of mappings) {
+    if (!agent) errors.push('Agent name is required for all mappings');
+    if (!model) errors.push(`Model is required for agent "${agent}"`);
+  }
 
-  for (const mapping of mappings) {
-    if (!mapping.agent) {
-      errors.push('Agent name is required for all mappings');
-    }
-    if (!mapping.model) {
-      errors.push(`Model is required for agent "${mapping.agent}"`);
-    } else if (!availableModels.has(mapping.model) && !isSynthesizableModelId(mapping.model)) {
-      errors.push(`Model "${mapping.model}" used by agent "${mapping.agent}" does not exist`);
+  const reportedLoops = new Set<string>();
+  for (const [agent, model] of Object.entries(llms)) {
+    if (typeof model !== 'string') continue;
+    const { names, end, missing } = followReference(agent, name => llms[name]);
+    // Report each mistake once: a missing name for the entry that points at it, and a loop for its first member.
+    if (missing !== undefined && names.length === 2) {
+      // Without a Main AI, a role may still point to it. Play asks for one when it is needed.
+      if (missing !== 'default' && !isSynthesizableModelId(missing)) errors.push(`Model "${model}" used by agent "${agent}" does not exist`);
+    } else if (end === 'loop' && names.at(-1) === agent && !reportedLoops.has(agent)) {
+      names.forEach(name => reportedLoops.add(name));
+      errors.push(`These names only point to each other: ${names.map(name => `"${name}"`).join(' → ')}. Choose a model for one of them`);
     }
   }
 

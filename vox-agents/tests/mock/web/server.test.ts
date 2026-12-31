@@ -7,6 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../scripts/tests/loopback-server.js';
 import fs from 'fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,6 +34,8 @@ import { createNewspaperBundle } from '../../helpers/newspaper-fixtures.js';
 import { deferred } from '../../helpers/deferred.js';
 import { ReplaySession } from '../../../src/newspaper/replay/session.js';
 import { processManager } from '../../../src/agents/runtime/process-manager.js';
+
+const portal = testServer(app);
 
 /** A fake listening server whose address reports the port it was asked to bind. */
 function fakeServer(port: number) {
@@ -67,7 +70,7 @@ describe('web server', () => {
   });
 
   it('serves health with the current release version', async () => {
-    const response = await request(app).get('/api/health');
+    const response = await request(portal).get('/api/health');
 
     expect(response.status).toBe(200);
     expect(response.body.service).toBe('vox-agents-webui');
@@ -79,21 +82,21 @@ describe('web server', () => {
   });
 
   it('returns JSON 404 for an unknown API endpoint', async () => {
-    const response = await request(app).get('/api/not-a-route');
+    const response = await request(portal).get('/api/not-a-route');
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({ error: 'API endpoint not found' });
   });
 
   it('rejects API requests whose Host header is not loopback', async () => {
-    const response = await request(app).get('/api/health').set('Host', 'portal.test');
+    const response = await request(portal).get('/api/health').set('Host', 'portal.test');
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual({ error: expect.any(String) });
   });
 
   it('rejects cross-origin shutdown requests', async () => {
-    const response = await request(app).post('/shutdown').set('Origin', 'https://attacker.test');
+    const response = await request(portal).post('/shutdown').set('Origin', 'https://attacker.test');
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual({ error: expect.any(String) });
@@ -103,17 +106,17 @@ describe('web server', () => {
   it('should handle newspaper exports before the smaller portal JSON parser and reject oversized input', async () => {
     const cached = { key: 'a'.repeat(64), directory: 'private-cache-path', bundle: createNewspaperBundle() };
     vi.spyOn(NewspaperApplication.prototype, 'exportIssue').mockResolvedValue(cached);
-    const response = await request(app).post('/api/newspaper/export').send({ article: 'a'.repeat(150 * 1024) });
+    const response = await request(portal).post('/api/newspaper/export').send({ article: 'a'.repeat(150 * 1024) });
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ key: cached.key, bundle: cached.bundle });
-    await request(app).post('/api/newspaper/export').send({ article: 'a'.repeat(2 * 1024 * 1024) }).expect(413);
+    await request(portal).post('/api/newspaper/export').send({ article: 'a'.repeat(2 * 1024 * 1024) }).expect(413);
   });
 
   it('should guard newspaper assets and exports before parsing and keep missing assets out of the portal fallback', async () => {
-    await request(app).post('/api/newspaper/export').set('Host', 'attacker.test')
+    await request(portal).post('/api/newspaper/export').set('Host', 'attacker.test')
       .set('Content-Type', 'application/json').send('{invalid-json').expect(403);
-    await request(app).get('/newspaper/export.html').set('Origin', 'https://attacker.test').expect(403);
-    const missing = await request(app).get('/newspaper/missing-reader-asset.js');
+    await request(portal).get('/newspaper/export.html').set('Origin', 'https://attacker.test').expect(403);
+    const missing = await request(portal).get('/newspaper/missing-reader-asset.js');
     expect(missing.status).toBe(404);
     expect(missing.type).toBe('application/json');
   });
@@ -122,11 +125,11 @@ describe('web server', () => {
     const result = { success: true as const, issueId: 'sample-issue', key: 'a'.repeat(64) };
     vi.spyOn(NewspaperApplication.prototype, 'showSample').mockResolvedValueOnce(result)
       .mockRejectedValueOnce(new Error('Reader rejected the active seat'));
-    await request(app).post('/api/debug/newspaper/show').expect(200, result);
-    const rejected = await request(app).post('/api/debug/newspaper/show');
+    await request(portal).post('/api/debug/newspaper/show').expect(200, result);
+    const rejected = await request(portal).post('/api/debug/newspaper/show');
     expect(rejected.status).toBe(503);
     expect(rejected.body.error).toContain('Reader rejected the active seat');
-    await request(app).post('/api/debug/newspaper/show').set('Host', 'attacker.test').expect(403);
+    await request(portal).post('/api/debug/newspaper/show').set('Host', 'attacker.test').expect(403);
   });
 
   it.each([
@@ -139,7 +142,7 @@ describe('web server', () => {
       return undefined;
     });
 
-    let call = request(app).post('/api/agents/message');
+    let call = request(portal).post('/api/agents/message');
     if (origin !== undefined) call = call.set('Origin', origin);
     const response = await call.send({ kind: 'text', chatId: 'chat-1', message: 'hello' });
 
@@ -149,7 +152,7 @@ describe('web server', () => {
   });
 
   it('rejects a form-encoded chat message before reading its fields', async () => {
-    const response = await request(app)
+    const response = await request(portal)
       .post('/api/agents/message')
       .type('form')
       .send({ kind: 'text', chatId: 'no-such-chat', message: 'hello' });
@@ -167,8 +170,8 @@ describe('web server', () => {
     fs.writeFileSync(path.join(distUi, `${name}.js`), 'export {};\n');
     fs.writeFileSync(path.join(distUi, `${name}.css`), 'body {}\n');
     try {
-      const script = await request(app).get(`/${name}.js`);
-      const style = await request(app).get(`/${name}.css`);
+      const script = await request(portal).get(`/${name}.js`);
+      const style = await request(portal).get(`/${name}.css`);
 
       expect(script.status).toBe(200);
       expect(script.headers['content-type']).toBe('application/javascript; charset=UTF-8');
@@ -187,7 +190,7 @@ describe('web server', () => {
   it('uses the SPA fallback when the UI has not been built', async () => {
     vi.spyOn(fs, 'existsSync').mockReturnValue(false);
 
-    const response = await request(app).get('/session/123');
+    const response = await request(portal).get('/session/123');
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
@@ -233,7 +236,7 @@ describe('web server', () => {
     try {
       await startWebServer();
       // An unconfigured session answers on the mounted route, so the request proves the mount.
-      await request(app).get('/api/newspaper/replay').expect(409);
+      await request(portal).get('/api/newspaper/replay').expect(409);
       closing = shutdownWebServer();
       await new Promise(resolve => setImmediate(resolve));
       expect(close).not.toHaveBeenCalled();
@@ -306,7 +309,7 @@ describe('web server', () => {
   it('should accept POST /shutdown from loopback with 202 and start shutdown', async () => {
     const shutdown = vi.spyOn(processManager, 'shutdown').mockResolvedValue(undefined);
 
-    const response = await request(app).post('/shutdown');
+    const response = await request(portal).post('/shutdown');
     expect(response.status).toBe(202);
 
     await vi.waitFor(() => {

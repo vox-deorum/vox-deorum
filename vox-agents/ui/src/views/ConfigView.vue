@@ -273,8 +273,10 @@ async function saveConfig() {
   success.value = false;
 
   try {
-    // Validate mappings before saving
-    const validationErrors = validateMappings(agentMappings.value, modelDefinitions.value);
+    // Check exactly what would be saved
+    const updatedConfig = buildCurrentConfig();
+    if (!updatedConfig) return;
+    const validationErrors = validateMappings(agentMappings.value, updatedConfig.llms);
     if (validationErrors.length > 0) {
       error.value = validationErrors.join('. ');
       saving.value = false;
@@ -285,10 +287,6 @@ async function saveConfig() {
     const changedKeys = Object.fromEntries(
       Object.entries(apiKeys.value).filter(([key, value]) => value !== '' || storedKeys[key])
     );
-
-    // Build the updated config with LLM settings
-    const updatedConfig = buildCurrentConfig();
-    if (!updatedConfig) return;
 
     await api.updateCurrentConfig({
       apiKeys: changedKeys,

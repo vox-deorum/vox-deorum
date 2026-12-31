@@ -7,6 +7,7 @@
 
 import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import fs from 'fs/promises';
 import fsSync from 'node:fs';
@@ -27,7 +28,7 @@ function makeApp() {
   return app;
 }
 
-const app = makeApp();
+const server = testServer(makeApp());
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -39,7 +40,7 @@ describe('telemetry routes', () => {
       vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined as never);
       vi.spyOn(fs, 'readdir').mockResolvedValue([] as never);
 
-      const res = await request(app).get('/api/telemetry/databases');
+      const res = await request(server).get('/api/telemetry/databases');
 
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ databases: [] });
@@ -57,7 +58,7 @@ describe('telemetry routes', () => {
         mtime: new Date('2026-01-01T00:00:00.000Z'),
       } as never);
 
-      const res = await request(app).get('/api/telemetry/databases');
+      const res = await request(server).get('/api/telemetry/databases');
 
       expect(res.status).toBe(200);
       expect(res.body.databases).toHaveLength(1);
@@ -78,7 +79,7 @@ describe('telemetry routes', () => {
           ? [{ name: 'stats.db', isDirectory: () => false, isFile: () => true }]
           : [{ name: 'workspaces', isDirectory: () => true, isFile: () => false }]) as never);
 
-      const res = await request(app).get('/api/telemetry/databases');
+      const res = await request(server).get('/api/telemetry/databases');
 
       expect(res.status).toBe(200);
       expect(res.body.databases).toEqual([]);
@@ -88,7 +89,7 @@ describe('telemetry routes', () => {
       vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined as never);
       vi.spyOn(fs, 'readdir').mockRejectedValue(new Error('EIO'));
 
-      const res = await request(app).get('/api/telemetry/databases');
+      const res = await request(server).get('/api/telemetry/databases');
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error');
     });
@@ -96,7 +97,7 @@ describe('telemetry routes', () => {
 
   describe('POST /api/telemetry/upload', () => {
     it('returns 400 when no file is attached', async () => {
-      const res = await request(app).post('/api/telemetry/upload');
+      const res = await request(server).post('/api/telemetry/upload');
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/no file/i);
     });
@@ -106,7 +107,7 @@ describe('telemetry routes', () => {
     it('lists active game connections and omits the Writing Desk', async () => {
       vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['game1-player-0', 'newspaper-desk-player-0']);
 
-      const res = await request(app).get('/api/telemetry/sessions/active');
+      const res = await request(server).get('/api/telemetry/sessions/active');
 
       expect(res.status).toBe(200);
       expect(res.body.sessions).toHaveLength(1);
@@ -117,7 +118,7 @@ describe('telemetry routes', () => {
   describe('GET /api/telemetry/sessions/:id/spans', () => {
     it('returns 404 when the session is not an active context', async () => {
       vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue([]);
-      const res = await request(app).get('/api/telemetry/sessions/ghost/spans');
+      const res = await request(server).get('/api/telemetry/sessions/ghost/spans');
       expect(res.status).toBe(404);
       expect(res.body).toHaveProperty('error');
     });
@@ -139,7 +140,7 @@ describe('telemetry routes', () => {
       vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['broken-fixture']);
       vi.spyOn(sqliteExporter, 'getDatabase').mockImplementation(makeDatabase as never);
 
-      const res = await request(app).get('/api/telemetry/sessions/broken-fixture/spans');
+      const res = await request(server).get('/api/telemetry/sessions/broken-fixture/spans');
 
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error');
@@ -154,7 +155,7 @@ describe('telemetry routes', () => {
       vi.spyOn(sqliteExporter, 'getDatabase').mockReturnValue(db);
 
       try {
-        const res = await request(app).get('/api/telemetry/sessions/active-fixture/spans');
+        const res = await request(server).get('/api/telemetry/sessions/active-fixture/spans');
 
         expect(res.status).toBe(200);
         expect(res.body.spans).toEqual([
@@ -174,7 +175,7 @@ describe('telemetry routes', () => {
     it('should return 404 for a stream on an unknown session', async () => {
       vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['game1-player-0']);
 
-      const res = await request(app).get('/api/telemetry/sessions/ghost/stream');
+      const res = await request(server).get('/api/telemetry/sessions/ghost/stream');
 
       expect(res.status).toBe(404);
       expect(res.body).toHaveProperty('error');
@@ -185,11 +186,11 @@ describe('telemetry routes', () => {
     it('returns 404 when the database file cannot be opened', async () => {
       vi.spyOn(sqliteExporter, 'openDatabaseFile').mockReturnValue(null as never);
 
-      const traces = await request(app).get('/api/telemetry/db/missing.db/traces');
+      const traces = await request(server).get('/api/telemetry/db/missing.db/traces');
       expect(traces.status).toBe(404);
       expect(traces.body).toHaveProperty('error');
 
-      const trace = await request(app).get('/api/telemetry/db/missing.db/trace/unknown-trace/spans');
+      const trace = await request(server).get('/api/telemetry/db/missing.db/trace/unknown-trace/spans');
       expect(trace.status).toBe(404);
       expect(trace.body).toHaveProperty('error');
     });
@@ -205,18 +206,18 @@ describe('telemetry routes', () => {
       ];
       vi.spyOn(sqliteExporter, 'openDatabaseFile').mockImplementation(() => createTelemetryDb(rows).db);
       const desk = `/api/telemetry/db/${encodeURIComponent(deskTelemetryDatabase)}`;
-      const list = await request(app).get(`${desk}/traces`).expect(200);
+      const list = await request(server).get(`${desk}/traces`).expect(200);
       expect(list.body.traces.map((span: { spanId: string }) => span.spanId)).toEqual(['saved-root', 'first']);
-      const paged = await request(app).get(`${desk}/traces?limit=1&offset=1`).expect(200);
+      const paged = await request(server).get(`${desk}/traces?limit=1&offset=1`).expect(200);
       expect(paged.body.traces).toEqual([expect.objectContaining({ spanId: 'first' })]);
-      const detail = await request(app).get(`${desk}/trace/incomplete/spans`).expect(200);
+      const detail = await request(server).get(`${desk}/trace/incomplete/spans`).expect(200);
       expect(detail.body.spans).toEqual([
         expect.objectContaining({ spanId: 'first' }), expect.objectContaining({ spanId: 'second' }),
       ]);
-      const missingTrace = await request(app).get(`${desk}/trace/unknown-trace/spans`);
+      const missingTrace = await request(server).get(`${desk}/trace/unknown-trace/spans`);
       expect(missingTrace.status).toBe(404);
       expect(missingTrace.body).toHaveProperty('error');
-      const other = await request(app).get('/api/telemetry/db/other.db/traces').expect(200);
+      const other = await request(server).get('/api/telemetry/db/other.db/traces').expect(200);
       expect(other.body.traces).toEqual([expect.objectContaining({ spanId: 'saved-root' })]);
     });
   });
@@ -267,7 +268,7 @@ describe('telemetry routes', () => {
 
     /** Download a seat zip and unpack it. */
     async function download(url: string) {
-      const res = await request(app).get(url).buffer(true).parse(binaryParser);
+      const res = await request(server).get(url).buffer(true).parse(binaryParser);
       return { res, files: res.status === 200 ? unzipSync(new Uint8Array(res.body)) : {} };
     }
 
@@ -283,7 +284,7 @@ describe('telemetry routes', () => {
       vi.mocked(sqliteExporter.resolveDatabaseFile).mockRestore();
       vi.spyOn(sqliteExporter, 'rootDir', 'get').mockReturnValue(dir);
 
-      const list = await request(app).get('/api/telemetry/databases');
+      const list = await request(server).get('/api/telemetry/databases');
       const listed = list.body.databases.map((db: any) => ({ folder: db.folder, filename: db.filename, hasWorkspace: db.hasWorkspace }));
       expect(listed).toEqual(expect.arrayContaining([
         { folder: '', filename: topFile, hasWorkspace: true },
@@ -314,19 +315,19 @@ describe('telemetry routes', () => {
     });
 
     it('reports a missing store, an unknown commit, and a bad commit as errors', async () => {
-      const missing = await request(app).get(`/api/telemetry/db/${encodeURIComponent('strat/g1-player-9.db')}/workspace`);
+      const missing = await request(server).get(`/api/telemetry/db/${encodeURIComponent('strat/g1-player-9.db')}/workspace`);
       expect(missing.status).toBe(404);
       expect(missing.body).toHaveProperty('error');
 
-      const noStore = await request(app).get(`/api/telemetry/db/${encodeURIComponent(bareDb)}/workspace`);
+      const noStore = await request(server).get(`/api/telemetry/db/${encodeURIComponent(bareDb)}/workspace`);
       expect(noStore.status).toBe(404);
       expect(noStore.body).toHaveProperty('error');
 
-      const unknown = await request(app).get(workspaceUrl(9999));
+      const unknown = await request(server).get(workspaceUrl(9999));
       expect(unknown.status).toBe(404);
       expect(unknown.body).toHaveProperty('error');
 
-      const bad = await request(app).get(workspaceUrl('abc'));
+      const bad = await request(server).get(workspaceUrl('abc'));
       expect(bad.status).toBe(400);
     });
 

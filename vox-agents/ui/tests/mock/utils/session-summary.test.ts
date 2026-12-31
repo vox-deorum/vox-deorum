@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLlmLeaders, describeChoices, describeGame, describePlayers, isWatchOnly, modelName, plainConfig } from '@/utils/session-summary';
+import { countLlmLeaders, describeChoices, describeGame, describePlayers, isWatchOnly, modelName, plainConfig, usesMainAi } from '@/utils/session-summary';
 import { mapName } from '@vox/game/game-settings';
 import type { StrategistSessionConfig } from '@/utils/types';
 import { gameOptions } from '../../helpers/game-options.js';
@@ -78,6 +78,15 @@ describe('setup summaries', () => {
     const llms = { default: 'mine', mine: 'openai/a', 'openai/a': { provider: 'openai', name: 'model-a' }, loop: 'loop' };
     expect(['default', 'openai/a', 'openrouter/maker/model-b'].map(name => modelName(name, llms))).toEqual(['model-a', 'model-a', 'maker/model-b']);
     expect(modelName('loop', llms)).toBe('loop');
+    expect(modelName('mine@high', llms)).toBe('model-a');
+  });
+
+  it('knows a seat on the Main AI by its model, whatever its effort', () => {
+    const uses = (llms: Record<string, string>) => usesMainAi(setup(false, {}, { llmPlayers: { 1: { strategist: 'simple-strategist', llms } } }),
+      { default: 'mine@low', mine: 'openai/a' });
+    expect(['mine', 'openai/a@high', 'openai/a@preview', 'openai/b'].map(model => uses({ default: model }))).toEqual([true, true, false, false]);
+    // A seat without a default of its own can still give another meaning to a name that the Main AI goes through.
+    expect([uses({}), uses({ mine: 'openai/b' })]).toEqual([true, false]);
   });
 
   it('drops what the list adds to a setup', () => {

@@ -395,6 +395,35 @@ describe('ensureModelsResolved', () => {
     expect(lacksMainModel('small', { default: 'openai/own' })).toBe(false);
   });
 
+  it('names the mistake when the Main AI leads nowhere', () => {
+    mocks.config.llms = { default: 'misspelled@high' };
+    for (const reference of ['default', 'another-unknown']) expect(() => getModelConfig(reference)).toThrow("'misspelled'");
+    mocks.config.llms = { default: 'small@high', small: 'default' };
+    expect(() => getModelConfig('default')).toThrow('default -> small -> default');
+    mocks.config.llms = { default: 'default@low@high' };
+    expect(() => getModelConfig('default')).toThrow('default -> default');
+  });
+
+  it('follows a name with an effort to its end before a game starts', async () => {
+    mocks.discoverModels.mockResolvedValue([{ id: 'openai/real', name: 'real' }]);
+    mocks.config.llms = { default: 'custom@high', custom: 'openai/missing' };
+    await expect(ensureModelsResolved(['default'])).rejects.toThrow("Model 'openai/missing' is not in the openai provider's model list.");
+    // A model that config.json defines needs no list.
+    mocks.config.llms = { default: 'local@high', local: { provider: 'openai-compatible', name: 'own' } };
+    mocks.discoverModels.mockClear();
+    await ensureModelsResolved(['default']);
+    expect(mocks.discoverModels).not.toHaveBeenCalled();
+    expect(getModelConfig('default')).toMatchObject({ name: 'own', options: { reasoningEffort: 'high' } });
+  });
+
+  it('runs small jobs on the Main AI when Quick AI points to it, also for an agent with its own model', () => {
+    const model = (name: string) => ({ provider: 'openai', name });
+    const small = (overrides?: Record<string, any>) => getModelConfig(selectModelReference('briefer', 'small', overrides), undefined, overrides).name;
+    mocks.config.llms = { default: model('main'), small: 'default', briefer: model('own') };
+    expect(small()).toBe('main');
+    expect(small({ default: model('seat') })).toBe('seat');
+  });
+
   it('checks a seat with its own model without a Main AI', async () => {
     mocks.config.llms = { small: 'default', own: { provider: 'openai', name: 'own' } };
     await expect(ensureModelsResolved(['own'])).resolves.toBeUndefined();

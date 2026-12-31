@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import { installMockMcpClient, structuredResult } from '../../../helpers/mock-mcp-client.js';
 import { emptySideRange, transcriptRow } from '../../../helpers/diplomacy-fixtures.js';
@@ -20,6 +21,7 @@ import { contextRegistry } from '../../../../src/agents/runtime/context-registry
 const app = express();
 app.use(express.json());
 app.use('/api', createAgentDiscoveryRoutes(), createAgentMessageRoutes(), createAgentDealStatusRoutes());
+const server = testServer(app);
 
 let mcp: ReturnType<typeof installMockMcpClient>;
 
@@ -49,19 +51,19 @@ describe('agent deal and close routes', () => {
         await recordDiplomatReply(input, 'A reply.');
         return input;
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: slow });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: slow });
       echoAppends(mcp, 200);
 
       // Park the first turn inside the gated execute, holding the thread lock (the same lock used by other message requests).
-      const first = request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'First message' }).then((r) => r);
+      const first = request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'First message' }).then((r) => r);
       await vi.waitFor(() => expect(slow).toHaveBeenCalledTimes(1));
 
       // Both a reject and a close are locked out while the turn streams — neither writes anything.
-      const reject = await request(app).post(`/api/agents/chat/${chatId}/deal/reject`).send({ proposalMessageID: 1 });
+      const reject = await request(server).post(`/api/agents/chat/${chatId}/deal/reject`).send({ proposalMessageID: 1 });
       expect(reject.status).toBe(409);
       expect(reject.body.error).toMatch(/already being generated/i);
 
-      const close = await request(app).post(`/api/agents/chat/${chatId}/close`).send({});
+      const close = await request(server).post(`/api/agents/chat/${chatId}/close`).send({});
       expect(close.status).toBe(409);
 
       // Only the streaming turn's own rows ever reached the store (the locked-out writes committed nothing).
@@ -76,11 +78,11 @@ describe('agent deal and close routes', () => {
         ID: 7, SpeakerID: 3, MessageType: 'deal-proposal', Content: 'Offer',
         Payload: { Deal: { version: 1, items: [], promises: [] } }, Turn: 5,
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, transcript: [proposal] });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, transcript: [proposal] });
       echoRejections(mcp, 60);
       echoAppends(mcp, 61);
 
-      const res = await request(app).post(`/api/agents/chat/${chatId}/close`).send({});
+      const res = await request(server).post(`/api/agents/chat/${chatId}/close`).send({});
       expect(res.status).toBe(200);
 
       // The open proposal is retracted (a deal-reject referencing it) BEFORE the close is written, so
@@ -96,10 +98,10 @@ describe('agent deal and close routes', () => {
     });
 
     it('writes only the close when there is no open proposal to retract', async () => {
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5 });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5 });
       echoAppends(mcp, 70);
 
-      const res = await request(app).post(`/api/agents/chat/${chatId}/close`).send({});
+      const res = await request(server).post(`/api/agents/chat/${chatId}/close`).send({});
       expect(res.status).toBe(200);
       expect(mcp.calls('append-message').map((c) => c.args.MessageType)).toEqual(['close']);
     });
@@ -107,11 +109,11 @@ describe('agent deal and close routes', () => {
 
   describe('endpoints on unknown threads', () => {
     it.each([
-      ['close', () => request(app).post('/api/agents/chat/missing/close').send({})],
-      ['deal/inspect', () => request(app).post('/api/agents/chat/missing/deal/inspect').send({})],
-      ['deal/reject', () => request(app).post('/api/agents/chat/missing/deal/reject').send({ proposalMessageID: 1 })],
-      ['deal/accept', () => request(app).post('/api/agents/chat/missing/deal/accept').send({ proposalMessageID: 1 })],
-      ['GET deals', () => request(app).get('/api/agents/chat/missing/deals')],
+      ['close', () => request(server).post('/api/agents/chat/missing/close').send({})],
+      ['deal/inspect', () => request(server).post('/api/agents/chat/missing/deal/inspect').send({})],
+      ['deal/reject', () => request(server).post('/api/agents/chat/missing/deal/reject').send({ proposalMessageID: 1 })],
+      ['deal/accept', () => request(server).post('/api/agents/chat/missing/deal/accept').send({ proposalMessageID: 1 })],
+      ['GET deals', () => request(server).get('/api/agents/chat/missing/deals')],
     ] as Array<[string, () => Promise<any>]>)('%s returns 404 on an unknown thread', async (_label, call) => {
       const res = await call();
       expect(res.status).toBe(404);
@@ -128,9 +130,9 @@ describe('agent deal and close routes', () => {
         Payload: { Deal: { version: 1, items: [], promises: [] } },
         Turn: 5,
       })];
-      const { chatId } = await openDiplomacyChat(app, mcp, { transcript, liveTurn: 5 });
+      const { chatId } = await openDiplomacyChat(server, mcp, { transcript, liveTurn: 5 });
 
-      const response = await request(app)
+      const response = await request(server)
         .post(`/api/agents/chat/${chatId}/deal/accept`)
         .send({ proposalMessageID: 99 });
 
@@ -147,7 +149,7 @@ describe('agent deal and close routes', () => {
         Payload: { Deal: { version: 1, items: [], promises: [] } },
         Turn: 5,
       })];
-      const { chatId } = await openDiplomacyChat(app, mcp, { transcript, liveTurn: 5 });
+      const { chatId } = await openDiplomacyChat(server, mcp, { transcript, liveTurn: 5 });
       mcp.respondWith('enact-agent-deal', structuredResult({
         ProposalMessageID: 8,
         AcceptMessageID: 9,
@@ -157,7 +159,7 @@ describe('agent deal and close routes', () => {
         Turn: 5,
       }));
 
-      const response = await request(app)
+      const response = await request(server)
         .post(`/api/agents/chat/${chatId}/deal/accept`)
         .send({ proposalMessageID: 8 });
 
@@ -182,12 +184,12 @@ describe('agent deal and close routes', () => {
 
     /** Open a fresh thread for a status check, reporting turn 5 unless the game turn is unavailable. */
     async function openThread(transcript: unknown[] = [], liveTurn: number | null = 5) {
-      return openDiplomacyChat(app, mcp, { transcript, liveTurn: liveTurn ?? undefined });
+      return openDiplomacyChat(server, mcp, { transcript, liveTurn: liveTurn ?? undefined });
     }
 
     /** Send an accept or reject move to the given conversation. */
     const post = (chatId: string, action: 'accept' | 'reject', body: object) =>
-      request(app).post(`/api/agents/chat/${chatId}/deal/${action}`).send(body);
+      request(server).post(`/api/agents/chat/${chatId}/deal/${action}`).send(body);
 
     it('maps a proposal conflict raised AFTER the accept precheck to 409, not 502', async () => {
       // The proposal was open when the precheck read it and answered by the time the enactment ran.
@@ -296,7 +298,7 @@ describe('agent deal and close routes', () => {
       ['without a live turn', [], null, 503],
     ] as const)('should reject closing a conversation %s', async (_state, transcript, liveTurn, status) => {
       const { chatId } = await openThread([...transcript], liveTurn);
-      const res = await request(app).post(`/api/agents/chat/${chatId}/close`).send({});
+      const res = await request(server).post(`/api/agents/chat/${chatId}/close`).send({});
       expect(res.status).toBe(status);
       expect(res.body).toHaveProperty('error');
       if (status === 409) expect(res.body.error).toMatch(/already closed this turn/i);
@@ -306,7 +308,7 @@ describe('agent deal and close routes', () => {
       const { chatId } = await openThread([]);
       mcp.failWith('append-message', 'store down');
 
-      const res = await request(app).post(`/api/agents/chat/${chatId}/close`).send({});
+      const res = await request(server).post(`/api/agents/chat/${chatId}/close`).send({});
 
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error', expect.any(String));
@@ -314,7 +316,7 @@ describe('agent deal and close routes', () => {
   });
 
   it('should inspect the tradable range, evaluate a deal, and map bad input and game failures', async () => {
-    const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5 });
+    const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5 });
     const path = `/api/agents/chat/${chatId}/deal/inspect`;
     const term = { fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD', amount: 50 };
     const deal = { version: 1, items: [term], promises: [] };
@@ -326,7 +328,7 @@ describe('agent deal and close routes', () => {
       items: [], promises: [], tradableRange,
     }));
 
-    const range = await request(app).post(path).send({});
+    const range = await request(server).post(path).send({});
     expect(range.status).toBe(200);
     expect(range.body.tradableRange).toMatchObject({
       1: { gold: { available: true, max: 100, reasons: [] } },
@@ -341,7 +343,7 @@ describe('agent deal and close routes', () => {
       }],
       promises: [], tradableRange,
     }));
-    const evaluation = await request(app).post(path).send({ deal });
+    const evaluation = await request(server).post(path).send({ deal });
     expect(evaluation.status).toBe(200);
     expect(evaluation.body.items).toEqual([
       {
@@ -351,13 +353,13 @@ describe('agent deal and close routes', () => {
     ]);
     expect(mcp.calls('inspect-deal')[1]!.args).toEqual({ PlayerAID: 1, PlayerBID: 3, ProposedDeal: deal });
 
-    const invalid = await request(app).post(path).send({ deal: { version: 1, items: [null] } });
+    const invalid = await request(server).post(path).send({ deal: { version: 1, items: [null] } });
     expect(invalid.status).toBe(400);
     expect(invalid.body).toHaveProperty('error');
     expect(mcp.calls('inspect-deal')).toHaveLength(2);
 
     mcp.failWith('inspect-deal', 'game unavailable');
-    const failed = await request(app).post(path).send({ deal });
+    const failed = await request(server).post(path).send({ deal });
     expect(failed.status).toBe(502);
     expect(failed.body).toHaveProperty('error');
   });
@@ -374,10 +376,10 @@ describe('agent deal and close routes', () => {
         Payload: { ProposalMessageID: 7 },
       }),
     ];
-    const { chatId } = await openDiplomacyChat(app, mcp, { transcript, liveTurn: 5 });
+    const { chatId } = await openDiplomacyChat(server, mcp, { transcript, liveTurn: 5 });
     const path = `/api/agents/chat/${chatId}/deals`;
 
-    const listed = await request(app).get(path);
+    const listed = await request(server).get(path);
     expect(listed.status).toBe(200);
     expect(listed.body.messages).toEqual([
       expect.objectContaining({ ID: 7, MessageType: 'deal-proposal', Content: 'An offer.' }),
@@ -385,7 +387,7 @@ describe('agent deal and close routes', () => {
     ]);
 
     mcp.failWith('read-transcript', 'store unavailable');
-    const failed = await request(app).get(path);
+    const failed = await request(server).get(path);
     expect(failed.status).toBe(502);
     expect(failed.body).toHaveProperty('error');
   });
@@ -395,21 +397,21 @@ describe('agent deal and close routes', () => {
       baseParameters: { turn: 5, gameID: 'g', playerID: 3 },
     }));
     mockDiplomatAgent();
-    const opened = await request(app).post('/api/agents/chat').send({
+    const opened = await request(server).post('/api/agents/chat').send({
       agentName: 'diplomat', contextId: 'g-player-3',
     });
     expect(opened.status).toBe(200);
     const path = `/api/agents/chat/${opened.body.id}`;
 
-    await request(app).post(`${path}/close`).send({}).expect(400).expect(({ body }) => {
+    await request(server).post(`${path}/close`).send({}).expect(400).expect(({ body }) => {
       expect(body).toHaveProperty('error');
     });
     for (const action of ['inspect', 'reject', 'accept']) {
-      const res = await request(app).post(`${path}/deal/${action}`).send({ proposalMessageID: 7 });
+      const res = await request(server).post(`${path}/deal/${action}`).send({ proposalMessageID: 7 });
       expect(res.status, action).toBe(400);
       expect(res.body).toHaveProperty('error');
     }
-    const listed = await request(app).get(`${path}/deals`);
+    const listed = await request(server).get(`${path}/deals`);
     expect(listed.status).toBe(400);
     expect(listed.body).toHaveProperty('error');
   });

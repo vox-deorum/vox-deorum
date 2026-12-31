@@ -5,6 +5,7 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../scripts/tests/loopback-server.js';
 import { app } from '../../../src/index.js';
 import bridgeService from '../../../src/service.js';
 import { dllConnector } from '../../../src/services/dll-connector.js';
@@ -17,6 +18,8 @@ import {
   startConnectionPeer,
   stopConnectionPeer
 } from './connection-peer.js';
+
+const server = testServer(app);
 
 const externalUrl = 'http://127.0.0.1:19876/execute';
 
@@ -47,18 +50,18 @@ describe('DLL reconnect state', () => {
 
   // X2, P3, P4: one real drop and reconnect covers all three saved states.
   it('replays registrations and production mode but not paused players', async () => {
-    await request(app)
+    await request(server)
       .post('/external/register')
       .send({ name: 'asyncFunction', url: externalUrl, async: true })
       .expect(200);
-    await request(app)
+    await request(server)
       .post('/external/register')
       .send({ name: 'syncFunction', url: externalUrl, async: false })
       .expect(200);
-    await request(app).post('/external/pause-player/9').expect(200);
-    await request(app).post('/external/production-mode').send({ enabled: true }).expect(200);
+    await request(server).post('/external/pause-player/9').expect(200);
+    await request(server).post('/external/production-mode').send({ enabled: true }).expect(200);
 
-    const before = await request(app).get('/external/paused-players').expect(200);
+    const before = await request(server).get('/external/paused-players').expect(200);
     expect(before.body.result.pausedPlayers).toEqual([9]);
 
     peer.clearMessages();
@@ -70,7 +73,7 @@ describe('DLL reconnect state', () => {
     await disconnected;
     expect(pauseManager.getPausedPlayers()).toEqual([]);
 
-    const downRegistration = await request(app)
+    const downRegistration = await request(server)
       .post('/external/register')
       .send({ name: 'whileDownFunction', url: externalUrl, async: false })
       .expect(200);
@@ -83,7 +86,7 @@ describe('DLL reconnect state', () => {
     await Promise.all([reconnected, clientConnected]);
 
     // This call is a stream barrier: every replayed frame is already on the pipe.
-    const freshResponse = request(app)
+    const freshResponse = request(server)
       .post('/lua/call')
       .send({ function: 'GetCurrentTurn', args: {} })
       .then((response) => response);
@@ -108,7 +111,7 @@ describe('DLL reconnect state', () => {
     ]));
     expect(replayed.filter((message) => message.type === 'pause_player')).toEqual([]);
 
-    const after = await request(app).get('/external/paused-players').expect(200);
+    const after = await request(server).get('/external/paused-players').expect(200);
     expect(after.body.result.pausedPlayers).toEqual([]);
   });
 });

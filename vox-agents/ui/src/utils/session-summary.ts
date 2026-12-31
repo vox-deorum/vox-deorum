@@ -1,5 +1,6 @@
 /** Says in words what a saved setup is: who leads the players, and which game it starts. */
 
+import { followReference } from '@vox/agents/models/model-reference';
 import { automaticMapSize, majorSeats, type GameOptions } from '@vox/game/game-settings';
 import { mapTitle, optionName, settingKey } from '@/presentation/game-options';
 import type { Model, PlayerConfig, StrategistSessionConfig } from '@/utils/types';
@@ -38,22 +39,16 @@ export function usesLlm(config: StrategistSessionConfig): boolean {
   return Object.keys(config.llmPlayers).some(seat => config.autoPlay || seat !== '0');
 }
 
-/** The provider and name behind a model reference, following the names in the settings. */
-function modelBehind(reference: Model | string | undefined, llms: Record<string, Model | string>): string | undefined {
-  const seen = new Set<string>();
-  let entry = reference;
-  while (typeof entry === 'string' && llms[entry] !== undefined && !seen.has(entry)) {
-    seen.add(entry);
-    entry = llms[entry];
-  }
-  return typeof entry === 'object' ? `${entry.provider}/${entry.name}` : entry?.replace(/@[^@/]*$/, '');
+/** The provider and name behind the default model, following the names in the settings and in a seat's own models. */
+function defaultModel(settings: Record<string, Model | string>, own?: Record<string, Model | string>): string {
+  const { names, model, missing } = followReference('default', name => own?.[name] ?? settings[name]);
+  return model ? `${model.provider}/${model.name}` : missing ?? names.at(-1)!;
 }
 
-/** Whether any LLM of a setup runs on the Main AI: a player without a default model of its own, or with the same one. */
+/** Whether any LLM of a setup runs on the Main AI: a player whose default model is the Main AI, or the same model. */
 export function usesMainAi(config: StrategistSessionConfig, settings: Record<string, Model | string>): boolean {
-  const mainAi = modelBehind(settings.default, settings);
-  return Object.entries(config.llmPlayers).some(([seat, { llms }]) => (config.autoPlay || seat !== '0')
-    && (llms?.default === undefined || modelBehind(llms.default, { ...settings, ...llms }) === mainAi));
+  const mainAi = defaultModel(settings);
+  return Object.entries(config.llmPlayers).some(([seat, { llms }]) => (config.autoPlay || seat !== '0') && defaultModel(settings, llms) === mainAi);
 }
 
 /** Counts the players Vox Populi leads, including the one that makes the number even. */
@@ -115,15 +110,10 @@ export function describeChoices(config: StrategistSessionConfig, options?: GameO
 
 /** Names a model by its ID or by its name in the settings: "openai/gpt-5.6" is "gpt-5.6". */
 export function modelName(reference: string, llms: Record<string, Model | string>): string {
-  let current = reference;
-  // The settings can chain names. A chain that never ends is an error the start reports.
-  for (let step = 0; step < 10; step++) {
-    const definition = llms[current];
-    if (definition === undefined) break;
-    if (typeof definition !== 'string') return definition.name;
-    current = definition;
-  }
-  return current.slice(current.indexOf('/') + 1);
+  // A loop is an error the start reports, so it only shows one of its names.
+  const { names, model } = followReference(reference, name => llms[name]);
+  const last = names.at(-1)!;
+  return model?.name ?? last.slice(last.indexOf('/') + 1);
 }
 
 /** Drops what the setups list adds to a setup, so it is not saved or started as part of one. */

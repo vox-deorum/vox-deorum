@@ -57,7 +57,6 @@ export async function startNewspaperHost(options: NewspaperHostOptions & { port?
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Newspaper host has no TCP address.');
   return {
-    app,
     url: `http://127.0.0.1:${address.port}`,
     /** Close keep-alive connections as well as the listening socket. */
     close: () => new Promise<void>((resolve, reject) => {

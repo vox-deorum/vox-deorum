@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import express from 'express';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const folder = vi.hoisted(() => ({ dir: '' }));
@@ -24,18 +25,19 @@ import { openSetup, savedSetups } from '../../../../src/strategist/session/setup
 const app = express();
 app.use(express.json());
 app.use('/api/session', sessionRoutes);
+const server = testServer(app);
 
 /** Write a setup file with one seat led by the named strategist. Its ID is its first name. */
 const write = (name: string, strategist: string, extra = {}) => writeFile(
   join(folder.dir, `${name}.json`), JSON.stringify({ id: name, type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra }));
 /** Save through the API. */
-const save = (filename: string, strategist = 'new', previousName?: string, extra: object = {}) => request(app).post('/api/session/save')
+const save = (filename: string, strategist = 'new', previousName?: string, extra: object = {}) => request(server).post('/api/session/save')
   .send({ filename, previousName, config: { type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra } });
 /** Save the player's choices, which need no name of their own. */
-const saveChoices = (filename: string, strategist: string, extra: object = {}) => request(app).post('/api/session/save')
+const saveChoices = (filename: string, strategist: string, extra: object = {}) => request(server).post('/api/session/save')
   .send({ filename, automatic: true, config: { name: filename, type: 'strategist', autoPlay: false, llmPlayers: { 1: { strategist } }, ...extra } });
 /** The setups the portal lists, by name. */
-const listed = async () => Object.fromEntries((await request(app).get('/api/session/configs')).body.configs
+const listed = async () => Object.fromEntries((await request(server).get('/api/session/configs')).body.configs
   .map((config: { name: string }) => [config.name, config]));
 /** The strategist of the setup with a name. */
 const leaderOf = async (name: string) => (await listed())[name]?.llmPlayers[1].strategist;
@@ -76,7 +78,7 @@ describe('saved setups', () => {
 
   it.each([
     ['renamed', () => save('Saturday', 'renamed', 'Friday')],
-    ['deleted', () => request(app).delete('/api/session/config/Friday.json')],
+    ['deleted', () => request(server).delete('/api/session/config/Friday.json')],
   ])('does not bring back a setup that another tab %s meanwhile', async (_case, change) => {
     await write('Friday', 'old');
     await change();
@@ -257,7 +259,7 @@ describe('saved setups', () => {
     await write('Friday', 'old');
     await writeFile(join(folder.dir, 'Friday.seating.json'), '{}');
     await savedSetups.recordPlayed('Friday');
-    expect((await request(app).delete('/api/session/config/Friday.json')).status).toBe(200);
+    expect((await request(server).delete('/api/session/config/Friday.json')).status).toBe(200);
     expect(await savedSetups.find('Friday')).toBeUndefined();
     expect(await readdir(folder.dir)).not.toContain('Friday.seating.json');
     await write('Friday', 'again');
@@ -273,7 +275,7 @@ describe('saved setups', () => {
   });
 
   it('does not save fields that only the list has', async () => {
-    await request(app).post('/api/session/save').send({ filename: 'Friday', config: { type: 'strategist', llmPlayers: {}, lastPlayed: 'x', updatedAt: 'x', filename: 'x' } });
+    await request(server).post('/api/session/save').send({ filename: 'Friday', config: { type: 'strategist', llmPlayers: {}, lastPlayed: 'x', updatedAt: 'x', filename: 'x' } });
     const file = JSON.parse(await readFile(join(folder.dir, 'Friday.json'), 'utf8'));
     for (const field of ['lastPlayed', 'updatedAt', 'filename']) expect(file).not.toHaveProperty(field);
   });

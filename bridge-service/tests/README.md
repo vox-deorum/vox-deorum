@@ -24,7 +24,7 @@ In Sloth, use `sloth run bridge-mock-file --slot "file=<absolute path to the moc
 | `tests/mock/services/event-pipe.test.ts` | Named-pipe subscription, message delivery and shutdown. |
 | `tests/mock/startup.test.ts` and `tests/mock/utils/api.test.ts` | Listener startup and shutdown, isolated bindings and HTTP error envelopes. |
 
-The mock tier assigns fresh DLL and event pipe names and binds HTTP to a loopback port chosen by the OS. The event pipe is off unless a test enables it. Get the HTTP address from the listener and put any shutdown URL file in a directory owned by the test. Keep tests sequential: the mock DLL accepts one bridge connection. Use an isolated peer for tests that need to stop or restart the DLL.
+The mock tier assigns fresh DLL and event pipe names and binds HTTP to a loopback port chosen by the OS. The event pipe is off unless a test enables it. Get the HTTP address from the listener. For Supertest, use `testServer(app)` from `scripts/tests/loopback-server.ts` instead of `request(app)`, whose requests another program on the computer can answer. No guard checks this here. Put any shutdown URL file in a directory owned by the test. Keep tests sequential: the mock DLL accepts one bridge connection. Use an isolated peer for tests that need to stop or restart the DLL.
 
 ## Real game smoke test
 

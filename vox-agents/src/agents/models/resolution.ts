@@ -9,7 +9,7 @@ import { modelTiers, type Model, type ModelSize } from '../../types/config.js';
 import { isSynthesizableModelId } from '../../types/constants.js';
 import { createLogger } from '../../utils/logger.js';
 import { DiscoveryError, discoverModels, allowsUnlistedModelReferences } from './discovery.js';
-import { parseModelReference } from './model-reference.js';
+import { followReference, parseModelReference } from './model-reference.js';
 import type { DiscoveredModel } from '../../types/api.js';
 
 /** In-memory, process-lifetime configurations verified by provider discovery. */
@@ -121,30 +121,16 @@ export function selectEvaluatorReference(
   return undefined;
 }
 
-/** Follows configured aliases until reaching a model (undefined) or a missing key, which it returns. Rejects cycles. */
+/** Follows configured aliases until reaching a model (undefined) or a missing key, which it returns without its effort. Rejects cycles. */
 export function resolveAlias(name: string, overrides?: Record<string, Model | string>): string | undefined {
-  const visited = new Set<string>();
-  const path: string[] = [];
-  let current = name;
-  for (;;) {
-    if (visited.has(current)) {
-      path.push(current);
-      throw new Error(`Cannot resolve model alias '${name}': alias cycle detected (${path.join(' -> ')}).`);
-    }
-    visited.add(current);
-    path.push(current);
-    const definition = overrides?.[current] ?? config.llms[current];
-    if (definition === undefined) return current;
-    if (typeof definition !== 'string') return undefined;
-    current = definition;
-  }
+  const { names, end, missing } = followReference(name, (key) => overrides?.[key] ?? config.llms[key]);
+  if (end === 'loop') throw new Error(`Cannot resolve model alias '${name}': alias cycle detected (${names.join(' -> ')}).`);
+  return missing;
 }
 
 /** Whether a reference ends at `default` while no Main AI is set, so nothing can run on it. */
 export function lacksMainModel(name: string, overrides?: Record<string, Model | string>): boolean {
-  const reference = resolveAlias(name, overrides);
-  return reference !== undefined && parseModelReference(reference).fullKey === 'default'
-    && config.llms.default === undefined && overrides?.default === undefined;
+  return resolveAlias(name, overrides) === 'default';
 }
 
 /** Ranks likely catalog IDs without an edit-distance dependency. */

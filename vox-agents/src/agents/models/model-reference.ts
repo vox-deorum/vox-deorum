@@ -33,6 +33,41 @@ export function parseModelReference(reference: string): ModelReference {
   };
 }
 
+/** Where a reference leads through the names in `llms`. */
+export interface FollowedReference {
+  /** The names passed on the way, in order. A loop ends with the name it returned to, and a missing name comes last, as written. */
+  names: string[];
+  end: 'definition' | 'missing' | 'loop';
+  /** The model at the end, if there is one. */
+  model?: Model;
+  /** The name that nobody defines, without its reasoning effort. */
+  missing?: string;
+}
+
+/**
+ * Follows a reference through names that point to other names. Each step tries the exact name, then the name without
+ * its reasoning effort until there is none left, so `small@high` leads where `small` leads. The portal uses this too,
+ * so both agree on what a setting means.
+ */
+export function followReference(reference: string, lookup: (name: string) => Model | string | undefined): FollowedReference {
+  const names: string[] = [];
+  let current = reference;
+  for (;;) {
+    let name = current;
+    for (let shorter = parseModelReference(name).fullKey; lookup(name) === undefined && shorter !== name;) {
+      name = shorter;
+      shorter = parseModelReference(name).fullKey;
+    }
+    const entry = lookup(name);
+    if (entry === undefined) return { names: [...names, current], end: 'missing', missing: name };
+    const visited = names.includes(name);
+    names.push(name);
+    if (visited) return { names, end: 'loop' };
+    if (typeof entry !== 'string') return { names, end: 'definition', model: entry };
+    current = entry;
+  }
+}
+
 /** Formats a resolved model for telemetry and replay references. */
 export function formatModelReference(model: Model): string {
   const reasoningEffort = model.options?.reasoningEffort;

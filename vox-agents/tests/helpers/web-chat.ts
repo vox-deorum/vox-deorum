@@ -1,6 +1,6 @@
 import { expect, vi } from 'vitest';
 import request from 'supertest';
-import type { Express } from 'express';
+import type { Server } from 'node:http';
 import { type installMockMcpClient, structuredResult } from './mock-mcp-client.js';
 import { transcriptRow } from './diplomacy-fixtures.js';
 import type { TranscriptMessage } from '../../src/diplomacy/transcript/transcript-utils.js';
@@ -137,7 +137,7 @@ export function echoRejections(mcp: ReturnType<typeof installMockMcpClient>, sta
 
 /** Open a diplomacy chat for caller 1 and target 3 with the supplied live turn and transcript. */
 export async function openDiplomacyChat(
-  app: Express,
+  server: Server,
   mcp: ReturnType<typeof installMockMcpClient>,
   { transcript = [], liveTurn, execute }: {
     transcript?: unknown[];
@@ -159,7 +159,7 @@ export async function openDiplomacyChat(
   });
   vi.spyOn(contextRegistry, 'get').mockReturnValue(ctx);
   mockDiplomatAgent();
-  const opened = await request(app).post('/api/agents/chat').send({
+  const opened = await request(server).post('/api/agents/chat').send({
     mode: 'diplomacy', contextId: 'g-player-3', callerPlayerID: 1, targetPlayerID: 3,
   });
   expect(opened.status).toBe(200);

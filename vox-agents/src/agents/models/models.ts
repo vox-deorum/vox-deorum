@@ -30,7 +30,7 @@ import { Agent } from 'undici';
 import { createLogger } from '../../utils/logger.js';
 import { synthesizeModelConfig } from './rules.js';
 import { parseModelReference } from './model-reference.js';
-import { getRuntimeModel, noMainModelMessage } from './resolution.js';
+import { getRuntimeModel, noMainModelMessage, resolveAlias } from './resolution.js';
 import { httpTimeouts } from './timeouts.js';
 
 export type { ModelSize } from '../../types/config.js';
@@ -114,6 +114,7 @@ function applyReasoning(model: Model, reasoning?: ReasoningEffort | 'default'): 
  * @param reasoning - Optional reasoning effort level for reasoning models
  * @param overrides - Optional model configuration overrides to replace config.json definitions
  * @returns Model configuration object
+ * @throws Error if the names lead in a loop, or if the Main AI is missing or names no known model
  *
  * @example
  * ```typescript
@@ -126,6 +127,9 @@ export function getModelConfig(
   reasoning?: ReasoningEffort | 'default',
   overrides?: Record<string, Model | string>
 ): Model {
+  // A loop would never end below.
+  resolveAlias(name, overrides);
+
   // Check overrides first
   if (overrides && overrides[name]) {
     const override = overrides[name];
@@ -154,6 +158,10 @@ export function getModelConfig(
         modelsLogger.info(`Synthesized model configuration for '${name}'.`);
       }
       return applyReasoning(synthesized, reasoning);
+    }
+    // The Main AI cannot stand in for the unknown name that it ends at itself.
+    if (resolveAlias('default', overrides) === name) {
+      throw new Error(`The Main AI is set to '${name}', which is not a known model. Choose one in the Setup wizard, or correct \`llms.default\` in config.json.`);
     }
     if (!warnedUnknownIds.has(name)) {
       warnedUnknownIds.add(name);

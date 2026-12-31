@@ -1,6 +1,7 @@
 /** Supertest coverage for the portal session router. */
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import fs from 'fs/promises';
 
@@ -58,6 +59,7 @@ import type { PlayerAssignment } from '../../../../src/types/api.js';
 const app = express();
 app.use(express.json());
 app.use('/api/session', sessionRoutes);
+const server = testServer(app);
 
 const originalLlms = structuredClone(config.llms);
 let mcp: ReturnType<typeof installMockMcpClient>;
@@ -65,7 +67,7 @@ let mcp: ReturnType<typeof installMockMcpClient>;
 /** Ask to start a setup, saved with the given changes. */
 const startSetup = (extra: object = {}, request_: object = {}) => {
   setups.saved.Friday = { llmPlayers: { 1: {} }, ...extra };
-  return request(app).post('/api/session/start').send({ name: 'Friday', ...request_ });
+  return request(server).post('/api/session/start').send({ name: 'Friday', ...request_ });
 };
 
 beforeEach(() => {
@@ -88,7 +90,7 @@ describe('session routes', () => {
   describe('GET /api/session/status', () => {
     it('reports inactive when no session is registered', async () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue(undefined);
-      const res = await request(app).get('/api/session/status');
+      const res = await request(server).get('/api/session/status');
       expect(res.status).toBe(200);
       expect(res.body.active).toBe(false);
     });
@@ -97,7 +99,7 @@ describe('session routes', () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
         getStatus: () => ({ id: 's1', state: 'running' }),
       } as never);
-      const res = await request(app).get('/api/session/status');
+      const res = await request(server).get('/api/session/status');
       expect(res.status).toBe(200);
       expect(res.body.active).toBe(true);
       expect(res.body.session).toEqual({ id: 's1', state: 'running' });
@@ -107,7 +109,7 @@ describe('session routes', () => {
   describe('GET /api/session/configs', () => {
     it('returns [] when the configs directory does not exist', async () => {
       vi.spyOn(fs, 'access').mockRejectedValue(new Error('ENOENT'));
-      const res = await request(app).get('/api/session/configs');
+      const res = await request(server).get('/api/session/configs');
       expect(res.status).toBe(200);
       expect(res.body.configs).toEqual([]);
     });
@@ -136,7 +138,7 @@ describe('session routes', () => {
         mtime: new Date(String(p).includes('newer.json') ? '2026-02-02T00:00:00.000Z' : '2026-02-01T00:00:00.000Z'),
       }) as never);
 
-      const res = await request(app).get('/api/session/configs');
+      const res = await request(server).get('/api/session/configs');
 
       expect(res.status).toBe(200);
       expect(res.body.configs).toMatchObject([
@@ -157,14 +159,14 @@ describe('session routes', () => {
       { state: 'ready', options: { maps: [{ key: 'Assets\\Maps\\Lakes.lua', name: 'Lakes' }] } },
     ])('reports where the options stand: $state', async state => {
       gameOptions.getState.mockResolvedValue(state);
-      const res = await request(app).get('/api/session/options');
+      const res = await request(server).get('/api/session/options');
       expect(res.status).toBe(200);
       expect(res.body).toEqual(state);
     });
 
     it('reports a failure to look for the game', async () => {
       gameOptions.getState.mockRejectedValue(new Error('no user folder'));
-      const res = await request(app).get('/api/session/options');
+      const res = await request(server).get('/api/session/options');
       expect(res.status).toBe(500);
       expect(res.body.error).toContain('no user folder');
     });
@@ -173,8 +175,8 @@ describe('session routes', () => {
   describe('POST /api/session/start', () => {
     it('needs the name of a saved setup', async () => {
       (runStrategistLoop as Mock).mockClear();
-      expect((await request(app).post('/api/session/start').send({})).status).toBe(400);
-      const res = await request(app).post('/api/session/start').send({ name: 'Missing' });
+      expect((await request(server).post('/api/session/start').send({})).status).toBe(400);
+      const res = await request(server).post('/api/session/start').send({ name: 'Missing' });
       expect(res.status).toBe(404);
       expect(res.body.error).toContain('Missing');
       expect(runStrategistLoop).not.toHaveBeenCalled();
@@ -338,8 +340,8 @@ describe('session routes', () => {
       (runStrategistLoop as Mock).mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
       const config = { name: 'Friday', llmPlayers: { 1: {} } };
       await startSetup({}, { gameMode: 'wait' });
-      const remove = () => request(app).delete('/api/session/config/Friday.json');
-      const rename = () => request(app).post('/api/session/save').send({ filename: 'Saturday', previousName: 'Friday', config });
+      const remove = () => request(server).delete('/api/session/config/Friday.json');
+      const rename = () => request(server).post('/api/session/save').send({ filename: 'Saturday', previousName: 'Friday', config });
       expect([(await remove()).status, (await rename()).status]).toEqual([409, 409]);
       finish();
       await new Promise(resolve => setImmediate(resolve));
@@ -401,7 +403,7 @@ describe('session routes', () => {
 
     it('can start again after a start that was refused or failed', async () => {
       const start = async (extra?: object) => (await startSetup(extra)).status;
-      expect((await request(app).post('/api/session/start').send({ name: 'Missing' })).status).toBe(404);
+      expect((await request(server).post('/api/session/start').send({ name: 'Missing' })).status).toBe(404);
       expect(await start({ retention: {} })).toBe(400);
       services.openGameState.mockResolvedValueOnce(civ('inGame'));
       expect(await start()).toBe(409);
@@ -413,7 +415,7 @@ describe('session routes', () => {
     it('reports why a game failed until the next start', async () => {
       vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
       const start = () => startSetup({}, { gameMode: 'wait' });
-      const failure = async () => (await request(app).get('/api/session/status')).body.failure;
+      const failure = async () => (await request(server).get('/api/session/status')).body.failure;
       (runStrategistLoop as Mock).mockRejectedValueOnce(new Error('no such model'));
       await start();
       expect(await failure()).toBe('no such model');
@@ -429,7 +431,7 @@ describe('session routes', () => {
       const switchSetup = vi.fn(answer);
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ switchSetup } as never);
       setups.saved = { Weekend: { llmPlayers: {} }, Stream: { llmPlayers: {}, autoPlay: true }, Odd: { llmPlayers: {}, game: { tacticalSearchDifficulty: 'Impossible' } } };
-      return { status: (await request(app).post('/api/session/setup').send(body)).status, calls: switchSetup.mock.calls };
+      return { status: (await request(server).post('/api/session/setup').send(body)).status, calls: switchSetup.mock.calls };
     }
 
     it('switches the game the page shows', async () => {
@@ -450,7 +452,7 @@ describe('session routes', () => {
     it('has nothing to switch without a session', async () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue(undefined);
       setups.saved = { Weekend: { llmPlayers: {} } };
-      expect((await request(app).post('/api/session/setup').send({ gameID: 'g', name: 'Weekend' })).status).toBe(409);
+      expect((await request(server).post('/api/session/setup').send({ gameID: 'g', name: 'Weekend' })).status).toBe(409);
     });
   });
 
@@ -469,7 +471,7 @@ describe('session routes', () => {
       },
     ])('should reject a save without $missing and write nothing', async ({ body, reason }) => {
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined);
-      const res = await request(app).post('/api/session/save').send(body);
+      const res = await request(server).post('/api/session/save').send(body);
 
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(reason);
@@ -483,7 +485,7 @@ describe('session routes', () => {
       const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
       vi.spyOn(fs, 'rename').mockResolvedValue(undefined);
 
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/session/save')
         .send({
           filename: 'my/cfg',
@@ -513,7 +515,7 @@ describe('session routes', () => {
   describe('DELETE /api/session/config/:filename', () => {
     it('returns 404 when the config file does not exist', async () => {
       vi.spyOn(fs, 'access').mockRejectedValue(new Error('ENOENT'));
-      const res = await request(app).delete('/api/session/config/missing.json');
+      const res = await request(server).delete('/api/session/config/missing.json');
       expect(res.status).toBe(404);
       expect(res.body.error).toMatch(/not found/i);
     });
@@ -521,7 +523,7 @@ describe('session routes', () => {
     it('deletes an existing config file', async () => {
       vi.spyOn(fs, 'access').mockResolvedValue(undefined as never);
       const unlink = vi.spyOn(fs, 'unlink').mockResolvedValue(undefined as never);
-      const res = await request(app).delete('/api/session/config/keep.json');
+      const res = await request(server).delete('/api/session/config/keep.json');
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(unlink).toHaveBeenCalled();
@@ -536,7 +538,7 @@ describe('session routes', () => {
       ['get', 'players-summary'],
     ] as const)('should return 404 for %s /api/session/%s', async (method, path) => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue(undefined);
-      const res = await request(app)[method](`/api/session/${path}`);
+      const res = await request(server)[method](`/api/session/${path}`);
 
       expect(res.status).toBe(404);
       expect(res.body.error).toMatch(/no active/i);
@@ -547,7 +549,7 @@ describe('session routes', () => {
     it('stops the active session', async () => {
       const stop = vi.fn(async () => {});
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', stop } as never);
-      const res = await request(app).post('/api/session/stop');
+      const res = await request(server).post('/api/session/stop');
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(stop).toHaveBeenCalled();
@@ -556,15 +558,15 @@ describe('session routes', () => {
     it('stops only the game the page shows when it names one', async () => {
       const stop = vi.fn(async () => {});
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', stop, getStatus: () => ({ gameID: 'b' }) } as never);
-      expect((await request(app).post('/api/session/stop').send({ gameID: 'a' })).status).toBe(409);
+      expect((await request(server).post('/api/session/stop').send({ gameID: 'a' })).status).toBe(409);
       expect(stop).not.toHaveBeenCalled();
-      expect((await request(app).post('/api/session/stop').send({ gameID: 'b' })).status).toBe(200);
+      expect((await request(server).post('/api/session/stop').send({ gameID: 'b' })).status).toBe(200);
       expect(stop).toHaveBeenCalledTimes(1);
     });
 
     describe('for games started here', () => {
       const start = () => startSetup();
-      const stop = async () => (await request(app).post('/api/session/stop')).status;
+      const stop = async () => (await request(server).post('/api/session/stop')).status;
       /** Whether the loop of the latest start may go on to another game. */
       const stopped = () => (runStrategistLoop as Mock).mock.lastCall![0].shouldStop();
       /** Start games that go on until the returned function ends them. */
@@ -594,11 +596,11 @@ describe('session routes', () => {
 
       it('succeeds between two games, and leaves no failure to report', async () => {
         const finish = await play();
-        expect((await request(app).get('/api/session/status')).body).toMatchObject({ active: false, starting: true });
+        expect((await request(server).get('/api/session/status')).body).toMatchObject({ active: false, starting: true });
         expect(await stop()).toBe(200);
         expect(stopped()).toBe(true);
         await finish(new Error('interrupted'));
-        expect((await request(app).get('/api/session/status')).body).toEqual({ active: false });
+        expect((await request(server).get('/api/session/status')).body).toEqual({ active: false });
         expect(await stop()).toBe(404);
       });
 
@@ -634,7 +636,7 @@ describe('session routes', () => {
         id: 's1', [action]: control, isPaused: () => paused,
       } as never);
 
-      const res = await request(app).post(`/api/session/${action}`);
+      const res = await request(server).post(`/api/session/${action}`);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -647,7 +649,7 @@ describe('session routes', () => {
     it('returns 409 without calling MCP before a game is loaded', async () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getStatus: () => ({}) } as never);
 
-      const res = await request(app).get('/api/session/players-summary');
+      const res = await request(server).get('/api/session/players-summary');
 
       expect(res.status).toBe(409);
       expect(res.body.error).toMatch(/game not loaded/i);
@@ -669,7 +671,7 @@ describe('session routes', () => {
         }),
       );
 
-      const res = await request(app).get('/api/session/players-summary');
+      const res = await request(server).get('/api/session/players-summary');
 
       expect(res.status).toBe(200);
       expect(Object.keys(res.body.players)).toEqual(['0']);
@@ -681,7 +683,7 @@ describe('session routes', () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPersonSeat: () => undefined } as never);
       mcp.failWith('get-players', new Error('mcp down'));
 
-      const res = await request(app).get('/api/session/players-summary');
+      const res = await request(server).get('/api/session/players-summary');
       expect(res.status).toBe(500);
       expect(res.body).toHaveProperty('error');
     });
@@ -691,9 +693,9 @@ describe('session routes', () => {
         id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPersonSeat: () => undefined, getPlayerAssignments: () => ({})
       } as never);
       mcp.respondWith('get-players', errorResult('NO_PICTURE'));
-      expect((await request(app).get('/api/session/players-summary')).status).toBe(409);
+      expect((await request(server).get('/api/session/players-summary')).status).toBe(409);
       mcp.respondWith('get-players', structuredResult({ _Turn: 1, 0: { IsMajor: true, Civilization: 'Rome' } }));
-      const res = await request(app).get('/api/session/players-summary');
+      const res = await request(server).get('/api/session/players-summary');
       expect(res.status).toBe(200);
       expect(Object.keys(res.body.players)).toEqual(['0']);
     });
@@ -714,7 +716,7 @@ describe('session routes', () => {
 
       it('leaves them out for a person who plays, and keeps the full data of the others', async () => {
         playing(0);
-        const res = await request(app).get('/api/session/players-summary');
+        const res = await request(server).get('/api/session/players-summary');
         expect(Object.keys(res.body.players)).toEqual(['0', '1']);
         expect(res.body.players['1'].Gold).toBe(50);
         expect(res.body.unmet).toEqual([2]);
@@ -723,14 +725,14 @@ describe('session routes', () => {
 
       it('includes them when everyone is asked for, still marked as unmet', async () => {
         playing(0);
-        const res = await request(app).get('/api/session/players-summary?everyone=true');
+        const res = await request(server).get('/api/session/players-summary?everyone=true');
         expect(res.body.players['2'].Civilization).toBe('Rome');
         expect(res.body.unmet).toEqual([2]);
       });
 
       it('hides nobody from a person who only watches', async () => {
         playing(undefined);
-        const res = await request(app).get('/api/session/players-summary');
+        const res = await request(server).get('/api/session/players-summary');
         expect(res.body.players['2'].Civilization).toBe('Rome');
         expect(res.body.unmet).toEqual([]);
       });
@@ -752,7 +754,7 @@ describe('session routes', () => {
     };
 
     /** Ask for the leaders. */
-    const leaders = () => request(app).get('/api/session/leaders');
+    const leaders = () => request(server).get('/api/session/leaders');
 
     it('names only the leaders the person has met', async () => {
       playing(0, [1, 2]);

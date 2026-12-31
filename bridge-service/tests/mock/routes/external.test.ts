@@ -4,6 +4,7 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../scripts/tests/loopback-server.js';
 import { app } from '../../../src/index.js';
 import bridgeService from '../../../src/service.js';
 import { pauseManager } from '../../../src/services/pause-manager.js';
@@ -18,16 +19,18 @@ import {
   type DllFrameRecorder
 } from '../../test-utils/external-helpers.js';
 
+const server = testServer(app);
+
 /** List the functions currently registered through the public route. */
 async function listFunctions(): Promise<Array<Record<string, any>>> {
-  const response = await request(app).get('/external/functions').expect(200);
+  const response = await request(server).get('/external/functions').expect(200);
   expect(response.body.success).toBe(true);
   return response.body.result.functions;
 }
 
 /** Register a function through the public route and expect the route envelope. */
 function register(registration: Record<string, unknown>) {
-  return request(app).post('/external/register').send(registration).expect(200);
+  return request(server).post('/external/register').send(registration).expect(200);
 }
 
 describe('External Routes', () => {
@@ -51,7 +54,7 @@ describe('External Routes', () => {
 
   describe('External Function Management', () => {
     afterEach(async () => {
-      await cleanupAllExternalFunctions(app);
+      await cleanupAllExternalFunctions(server);
     });
 
     it('registers, lists, removes and re-registers functions', async () => {
@@ -76,11 +79,11 @@ describe('External Routes', () => {
       expect(functions.find(f => f.name === beta.name)).toMatchObject(beta);
 
       const unregisterFrame = frames.waitFor(frame => frame.type === 'external_unregister' && frame.name === alpha.name);
-      expect((await request(app).delete(`/external/register/${alpha.name}`).expect(200)).body).toMatchObject({ success: true });
+      expect((await request(server).delete(`/external/register/${alpha.name}`).expect(200)).body).toMatchObject({ success: true });
       expect(await unregisterFrame).toMatchObject({ name: alpha.name });
       expect((await listFunctions()).map(f => f.name)).toEqual([beta.name]);
       expectErrorResponse(
-        await request(app).delete(`/external/register/${alpha.name}`).expect(200),
+        await request(server).delete(`/external/register/${alpha.name}`).expect(200),
         ErrorCode.INVALID_FUNCTION,
         'not registered'
       );
@@ -132,7 +135,7 @@ describe('External Routes', () => {
     });
 
     afterAll(async () => {
-      await cleanupAllExternalFunctions(app);
+      await cleanupAllExternalFunctions(server);
     });
 
     afterEach(() => {

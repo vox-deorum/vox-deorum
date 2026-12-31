@@ -65,8 +65,8 @@ describe('past newspapers', () => {
     }
   }
 
-  const get = (url: string) => request(host.app).get(`/api/newspaper/past${url}`);
-  const build = (url: string) => request(host.app).post(`/api/newspaper/past${url}`);
+  const get = (url: string) => request(host.url).get(`/api/newspaper/past${url}`);
+  const build = (url: string) => request(host.url).post(`/api/newspaper/past${url}`);
   /** Read a game's papers by player ID. */
   async function papers(gameID: string): Promise<Record<number, NewspaperPaper>> {
     const { papers: list } = (await get(`/${gameID}`).expect(200)).body as PastGameNewspapersResponse;

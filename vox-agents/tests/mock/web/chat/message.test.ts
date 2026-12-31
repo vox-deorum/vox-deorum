@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import { testServer } from '../../../../../scripts/tests/loopback-server.js';
 import express from 'express';
 import type { EnvoyThread } from '../../../../src/types/index.js';
 import { installMockMcpClient, structuredResult } from '../../../helpers/mock-mcp-client.js';
@@ -20,6 +21,7 @@ const retryRequest = /could you say that again\?/i;
 const app = express();
 app.use(express.json());
 app.use('/api', createAgentDiscoveryRoutes(), createAgentMessageRoutes());
+const server = testServer(app);
 
 let mcp: ReturnType<typeof installMockMcpClient>;
 
@@ -38,13 +40,13 @@ afterEach(async () => {
 describe('agent message routes', () => {
   describe('POST /api/agents/message guards', () => {
     it('requires a chatId', async () => {
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', message: 'hi' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', message: 'hi' });
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/chat id/i);
     });
 
     it('rejects a text-shaped request without a discriminator', async () => {
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/message')
         .send({ chatId: 'nope', message: 'hi' });
       expect(res.status).toBe(400);
@@ -52,7 +54,7 @@ describe('agent message routes', () => {
     });
 
     it('rejects an unknown discriminator', async () => {
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/message')
         .send({ kind: 'unknown', chatId: 'nope', message: 'hi' });
       expect(res.status).toBe(400);
@@ -60,7 +62,7 @@ describe('agent message routes', () => {
     });
 
     it('requires a non-empty message for text requests', async () => {
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/message')
         .send({ kind: 'text', chatId: 'nope', message: '   ' });
       expect(res.status).toBe(400);
@@ -68,7 +70,7 @@ describe('agent message routes', () => {
     });
 
     it('requires a valid deal payload for deal requests', async () => {
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/message')
         .send({ kind: 'deal', chatId: 'nope' });
       expect(res.status).toBe(400);
@@ -76,7 +78,7 @@ describe('agent message routes', () => {
     });
 
     it('returns 404 for an unknown thread', async () => {
-      const res = await request(app)
+      const res = await request(server)
         .post('/api/agents/message')
         .send({ kind: 'text', chatId: 'nope', message: 'hi', ignored: true });
       expect(res.status).toBe(404);
@@ -93,13 +95,13 @@ describe('agent message routes', () => {
       );
       mockDiplomatAgent();
 
-      const opened = await request(app).post('/api/agents/chat').send({
+      const opened = await request(server).post('/api/agents/chat').send({
         agentName: 'diplomat',
         contextId: 'g-player-3',
       });
       expect(opened.status).toBe(200);
 
-      const response = await request(app).post('/api/agents/message').send({
+      const response = await request(server).post('/api/agents/message').send({
         kind: 'text',
         chatId: opened.body.id,
         message: 'Do not retain this',
@@ -108,7 +110,7 @@ describe('agent message routes', () => {
       expect(response.status).toBe(503);
       expect(response.body.error).toMatch(/live game turn is not available/i);
 
-      const thread = await request(app).get(`/api/agents/chat/${opened.body.id}`);
+      const thread = await request(server).get(`/api/agents/chat/${opened.body.id}`);
       expect(thread.body.messages).toEqual([]);
     });
   });
@@ -127,7 +129,7 @@ describe('agent message routes', () => {
     async function openLiveChat(ctx: ReturnType<typeof makeMockContext>) {
       vi.spyOn(contextRegistry, 'get').mockReturnValue(ctx as any);
       mockDiplomatAgent();
-      const opened = await request(app).post('/api/agents/chat').send({ agentName: 'diplomat', contextId: 'g-player-3' });
+      const opened = await request(server).post('/api/agents/chat').send({ agentName: 'diplomat', contextId: 'g-player-3' });
       expect(opened.status).toBe(200);
       return opened.body.id as string;
     }
@@ -140,7 +142,7 @@ describe('agent message routes', () => {
       });
       const chatId = await openLiveChat(ctx);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'hi' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'hi' });
       expect(res.status).toBe(200);
       expect(res.text.trim().split('\n\n').at(-1)).toMatch(/^event: done\r?\n/);
       expect(ctx.runHandles[0].abort).not.toHaveBeenCalled();
@@ -156,11 +158,11 @@ describe('agent message routes', () => {
       });
       const chatId = await openLiveChat(ctx);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'hi' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'hi' });
       expect(res.status).toBe(200);
       expect(res.text).toMatch(retryRequest);
 
-      const thread = await request(app).get(`/api/agents/chat/${chatId}`);
+      const thread = await request(server).get(`/api/agents/chat/${chatId}`);
       const reply = thread.body.messages.at(-1).message;
       expect(reply).toEqual({ role: 'assistant', content: expect.stringMatching(retryRequest) });
       expect(res.text).toContain(reply.content);
@@ -176,7 +178,7 @@ describe('agent message routes', () => {
       const chatId = await openLiveChat(ctx);
 
       /** Send a message on the same thread. */
-      const post = () => request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'hi' });
+      const post = () => request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'hi' });
       const pending = post();
       // Superagent dispatches lazily; attach handlers before waiting for the server.
       const settled = pending.then(() => {}, () => {});
@@ -211,13 +213,13 @@ describe('agent message routes', () => {
       const textRow = (id: number, speaker: number, content: string, turn = 4) => transcriptRow({
         ID: id, SpeakerID: speaker, Content: content, Turn: turn,
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, {
+      const { chatId } = await openDiplomacyChat(server, mcp, {
         liveTurn: 5,
         transcript: [textRow(7, 1, 'old question'), textRow(9, 3, 'old answer')],
       });
 
       // The open marked the settled past at the last hydrated row.
-      const opened = await request(app).get(`/api/agents/chat/${chatId}`);
+      const opened = await request(server).get(`/api/agents/chat/${chatId}`);
       expect(opened.status).toBe(200);
       expect(opened.body.pastMessageID).toBe(9);
 
@@ -226,17 +228,17 @@ describe('agent message routes', () => {
       mcp.respondWith('read-transcript', structuredResult({
         messages: [textRow(7, 1, 'old question'), textRow(9, 3, 'old answer'), textRow(12, 1, 'new question', 5)],
       }));
-      const refreshed = await request(app).get(`/api/agents/chat/${chatId}`);
+      const refreshed = await request(server).get(`/api/agents/chat/${chatId}`);
       expect(refreshed.body.pastMessageID).toBe(9);
       expect(refreshed.body.messages.map((message: { metadata: { id: number } }) => message.metadata.id))
         .toEqual([7, 9, 12]);
     });
 
     it('archives the caller text then the diplomat reply, in order (both text)', async () => {
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: replyWith('A measured reply.') });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: replyWith('A measured reply.') });
       echoAppends(mcp, 30);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
       expect(res.status).toBe(200);
 
       const appends = mcp.calls('append-message');
@@ -249,10 +251,10 @@ describe('agent message routes', () => {
       // A stuck turn (e.g. the step ceiling was hit) leaves nothing spoken. The route streams the
       // shared retry line and the commit path archives the SAME line, so the user sees a polite request
       // to repeat both live and on reload rather than dead air. (The mock execute pushes no reply.)
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: vi.fn(async (_n: string, input: any) => input) });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: vi.fn(async (_n: string, input: any) => input) });
       echoAppends(mcp, 70);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
       expect(res.status).toBe(200);
       expect(res.text).toMatch(/event: done/);
 
@@ -275,10 +277,10 @@ describe('agent message routes', () => {
         });
         return input;
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: handoff });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: handoff });
       echoAppends(mcp, 80);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
       expect(res.status).toBe(200);
       expect(res.text).toMatch(/event: done/);
 
@@ -290,10 +292,10 @@ describe('agent message routes', () => {
     });
 
     it('never archives a {{{Greeting}}} trigger as a caller message', async () => {
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: replyWith('Greetings, neighbor.') });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: replyWith('Greetings, neighbor.') });
       echoAppends(mcp, 40);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: '{{{Greeting}}}' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: '{{{Greeting}}}' });
       expect(res.status).toBe(200);
 
       // Only the diplomat's reply is archived; the special trigger is not a real utterance.
@@ -303,9 +305,9 @@ describe('agent message routes', () => {
     it('never archives a phantom transcript row when the live turn is unavailable (rejects 503 first)', async () => {
       // No liveTurn → the up-front guard must reject BEFORE the durable caller-text append, so the
       // store gets nothing (the prior bug left a phantom row, rolling back only the in-memory copy).
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: undefined });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: undefined });
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
       expect(res.status).toBe(503);
       expect(res.body.error).toMatch(/live game turn is not available/i);
       expect(mcp.calls('append-message')).toHaveLength(0);
@@ -313,9 +315,9 @@ describe('agent message routes', () => {
 
     it('rejects with 409 when the conversation was closed THIS turn (not a stale turn-unavailable reason)', async () => {
       const closeRow = transcriptRow({ SpeakerID: 3, MessageType: 'close', Turn: 5 });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, transcript: [closeRow] });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, transcript: [closeRow] });
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'still there?' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'still there?' });
       expect(res.status).toBe(409);
       expect(res.body.error).toMatch(/closed this turn/i);
       expect(mcp.calls('append-message')).toHaveLength(0); // a locked conversation is never archived or run
@@ -323,10 +325,10 @@ describe('agent message routes', () => {
 
     it('allows a message when the conversation was closed on an EARLIER turn', async () => {
       const closeRow = transcriptRow({ SpeakerID: 3, MessageType: 'close', Turn: 4 });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, transcript: [closeRow], execute: replyWith('Back to talks.') });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, transcript: [closeRow], execute: replyWith('Back to talks.') });
       echoAppends(mcp, 50);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'back again' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'back again' });
       expect(res.status).toBe(200);
       expect(mcp.calls('append-message').map((c) => c.args.Content)).toEqual(['back again', 'Back to talks.']);
     });
@@ -342,11 +344,11 @@ describe('agent message routes', () => {
       }, 'deal-proposal', 'An offer.'],
     ])('should keep only the committed caller row when a %s turn fails', async (_kind, move, type, content) => {
       const execute = vi.fn(async () => { throw new Error('LLM exploded'); });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute });
       mcp.respondWith('inspect-deal', structuredResult({ items: [], promises: [], tradableRange: {} }));
       echoAppends(mcp, 80);
 
-      const res = await request(app).post('/api/agents/message').send({ ...move, chatId });
+      const res = await request(server).post('/api/agents/message').send({ ...move, chatId });
 
       expect(res.status).toBe(200);
       expect(res.text.match(/^event: (?:done|error)$/gm)).toEqual(['event: error']);
@@ -357,11 +359,11 @@ describe('agent message routes', () => {
     it('commits a deal proposal as the turn, then streams the diplomat reply', async () => {
       // A deal turn reuses this route: the proposal is the durable commit point (archived FIRST, so any
       // tool-written row follows it), then the diplomat streams its reply exactly like a chat message.
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: replyWith('We will weigh your offer.') });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: replyWith('We will weigh your offer.') });
       mcp.respondWith('inspect-deal', structuredResult({ items: [], promises: [], tradableRange: {} }));
       echoAppends(mcp, 60);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [{ fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD', amount: 50 }], promises: [] },
@@ -390,11 +392,11 @@ describe('agent message routes', () => {
         ID: 7, SpeakerID: 3, MessageType: 'deal-proposal', Content: 'Offer',
         Payload: { Deal: { version: 1, items: [], promises: [] } }, Turn: 5,
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, transcript: [proposal], execute: replyWith('Considering your counter.') });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, transcript: [proposal], execute: replyWith('Considering your counter.') });
       mcp.respondWith('inspect-deal', structuredResult({ items: [], promises: [], tradableRange: {} }));
       echoAppends(mcp, 60);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [{ fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD', amount: 25 }], promises: [] },
@@ -414,11 +416,11 @@ describe('agent message routes', () => {
         ID: 9, SpeakerID: 3, MessageType: 'deal-proposal', Content: 'Newer offer',
         Payload: { Deal: { version: 1, items: [], promises: [] } }, Turn: 5,
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, transcript: [newer] });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, transcript: [newer] });
       mcp.respondWith('inspect-deal', structuredResult({ items: [], promises: [], tradableRange: {} }));
       echoAppends(mcp, 60);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [], promises: [] },
@@ -439,11 +441,11 @@ describe('agent message routes', () => {
         ID: 7, SpeakerID: 3, MessageType: 'deal-proposal', Content: 'Open offer',
         Payload: { Deal: { version: 1, items: [], promises: [] } }, Turn: 5,
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, transcript: [open] });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, transcript: [open] });
       mcp.respondWith('inspect-deal', structuredResult({ items: [], promises: [], tradableRange: {} }));
       echoAppends(mcp, 60);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [{ fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD', amount: 50 }], promises: [] },
@@ -459,9 +461,9 @@ describe('agent message routes', () => {
       // A term directed outside the conversation pair fails validateDealForThread, which now throws
       // IllegalDealError (a client error) — the route maps it to 400, never a generic 502. inspect-deal
       // is never reached because the structural guard runs first.
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5 });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5 });
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [{ fromPlayerID: 1, toPlayerID: 9, itemType: 'GOLD', amount: 50 }], promises: [] },
@@ -472,7 +474,7 @@ describe('agent message routes', () => {
     });
 
     it('rejects an illegal deal pre-stream (400) without archiving or streaming', async () => {
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5 });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5 });
       // The legality guard in appendDealProposal throws IllegalDealError BEFORE the SSE opens, so the
       // route maps it to a 400 JSON body and nothing is committed (the optimistic UI card rolls back).
       mcp.respondWith('inspect-deal', structuredResult({
@@ -481,7 +483,7 @@ describe('agent message routes', () => {
       }));
       echoAppends(mcp, 99);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [{ fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD', amount: 50 }], promises: [] },
@@ -495,7 +497,7 @@ describe('agent message routes', () => {
       // Promises are gated at the same chokepoint as trade items now: a schema-valid but
       // dead-on-arrival commitment is refused BEFORE the SSE opens, so no proposal row is stored and
       // the optimistic UI card rolls back.
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5 });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5 });
       mcp.respondWith('inspect-deal', structuredResult({
         items: [],
         promises: [{
@@ -507,7 +509,7 @@ describe('agent message routes', () => {
       }));
       echoAppends(mcp, 99);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: {
@@ -531,8 +533,8 @@ describe('agent message routes', () => {
     ])('rejects an expectedProposalID that is %s before committing anything', async (_label, expectedProposalID) => {
       // Proposal IDs are positive integer transcript row identities. Reject invalid identities before
       // the under-lock reconcile can misclassify them as conflicts with a real active proposal.
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5 });
-      const res = await request(app).post('/api/agents/message').send({
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5 });
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [], promises: [] },
@@ -550,10 +552,10 @@ describe('agent message routes', () => {
       const overflow = vi.fn(async (_n: string, _input: any, _cb: any, _tok: any, onContextLengthError?: () => void) => {
         onContextLengthError?.();
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: overflow });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: overflow });
       echoAppends(mcp, 90);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Will you trade?' });
       expect(res.status).toBe(200);
       expect(res.text).toMatch(/event: error/);
       expect(res.text).not.toMatch(/event: done/);
@@ -567,17 +569,17 @@ describe('agent message routes', () => {
       // the in-memory thread, or the client's greet check would see a phantom row at the current turn
       // and decline a re-greet. (A real caller utterance stays committed; a special trigger does not.)
       const failing = vi.fn(async () => { throw new Error('LLM exploded'); });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: failing });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: failing });
       echoAppends(mcp, 1);
 
-      const res = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: '{{{Greeting}}}' });
+      const res = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: '{{{Greeting}}}' });
       expect(res.status).toBe(200);
       expect(res.text).toMatch(/event: error/);
 
       // Nothing archived (the trigger is never persisted and the reply failed), and the cached thread is
       // back to empty so a later open/refresh re-greets rather than declining.
       expect(mcp.calls('append-message')).toHaveLength(0);
-      const after = await request(app).get(`/api/agents/chat/${chatId}`);
+      const after = await request(server).get(`/api/agents/chat/${chatId}`);
       expect(after.body.messages).toHaveLength(0);
     });
 
@@ -593,16 +595,16 @@ describe('agent message routes', () => {
         await recordDiplomatReply(input, 'A reply.');
         return input;
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute: slow });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute: slow });
       echoAppends(mcp, 110);
 
       // Fire the first turn but don't await its completion — superagent dispatches lazily on .then(), so
       // the trailing .then() kicks it off; it then parks in the gated execute, holding the thread lock.
-      const first = request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'First message' }).then((r) => r);
+      const first = request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'First message' }).then((r) => r);
       await vi.waitFor(() => expect(slow).toHaveBeenCalledTimes(1));
 
       // The second concurrent turn is rejected up front, before committing or streaming anything.
-      const second = await request(app).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Second message' });
+      const second = await request(server).post('/api/agents/message').send({ kind: 'text', chatId, message: 'Second message' });
       expect(second.status).toBe(409);
       expect(second.body.error).toMatch(/already being generated/i);
 
@@ -625,11 +627,11 @@ describe('agent message routes', () => {
         await recordDiplomatReply(thread, 'Noted.');
         return thread;
       });
-      const { chatId } = await openDiplomacyChat(app, mcp, { liveTurn: 5, execute });
+      const { chatId } = await openDiplomacyChat(server, mcp, { liveTurn: 5, execute });
       mcp.respondWith('inspect-deal', structuredResult({ items: [], promises: [], tradableRange: {} }));
       echoAppends(mcp, 60);
 
-      const res = await request(app).post('/api/agents/message').send({
+      const res = await request(server).post('/api/agents/message').send({
         kind: 'deal',
         chatId,
         deal: { version: 1, items: [{ fromPlayerID: 1, toPlayerID: 3, itemType: 'GOLD', amount: 50 }], promises: [] },
