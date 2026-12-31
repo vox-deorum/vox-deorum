@@ -109,7 +109,7 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
     setArchivePermission() {}
     revokeArchivePermission() {}
     notifyTurn(turn: number) { shared.events.push(`turn:${this.gameID}:${turn}`); }
-    async setStrategistMark() {}
+    async setStrategistMark() { shared.events.push(`mark:${this.gameID}`); }
     setReportTimeline() {}
     handleConnectionLost() { shared.events.push(`lost:${this.gameID}`); }
     restoreQueuedTurn() {}
@@ -415,6 +415,33 @@ describe('reconnect deadline', () => {
 });
 
 describe('report timelines', () => {
+  it('should mark its players again when a missed reconnect is announced by GameSwitched first', async () => {
+    const { s, started } = await startBound();
+    const from = shared.events.length;
+    // MCP names the game again to a client that replaced a lost one; the disconnect was never delivered.
+    const data = { Timeline: 'G1-reloaded' };
+    await notify({ event: 'GameSwitched', turn: 5, data });
+    await notify({ event: 'DLLConnected', data });
+    await notify({ event: 'DLLConnected', data });
+
+    expect(shared.events.slice(from).filter((e) => e.startsWith('mark:'))).toEqual(['mark:G1']);
+    await s.shutdown();
+    await started;
+  });
+
+  it('should not mark players again for a new game after an earlier reconnect was only announced', async () => {
+    const { s, started } = await startBound();
+    await notify({ event: 'GameSwitched', turn: 5, data: { Timeline: 'G1-reloaded' } });
+    seedGame('G2', 42);
+    const from = shared.events.length;
+    await switchTo('G2');
+    await notify({ event: 'DLLConnected' });
+
+    expect(shared.events.slice(from).filter((e) => e.startsWith('mark:'))).toEqual([]);
+    await s.shutdown();
+    await started;
+  });
+
   it('should not deliver a late turn notice from the connection a reconnect replaced', async () => {
     const { s, started } = await startBound();
     await notify({ event: 'PlayerDoneTurn', playerID: 1, turn: 6 });

@@ -41,6 +41,8 @@ export async function startStdioServer(setupSignalHandlers = true): Promise<() =
     // Create a new McpServer instance for stdio
     mcpServer.createServer(serverId);
     // Connect the server to the transport
+    // Stdio delivers notices as soon as it connects, even while connect waits for a game check
+    mcpServer.clientListening(serverId);
     await mcpServer.connect(serverId, transport);
     
     logger.info('MCP server connected via stdio transport');

@@ -207,11 +207,13 @@ export class KnowledgeManager {
     if (this.feedDropped) {
       this.feedDropped = false;
       const connection = this.connection = this.feedRefresh = newConnection();
-      return this.checkGameContext(connection, this.refreshDllStatus(connection));
+      await this.checkGameContext(connection, this.refreshDllStatus(connection));
+    } else {
+      // SSE-to-pipe takeover does not invalidate a status refresh already in progress.
+      if (!bridgeManager.dllConnected || (this.feedRefresh && this.feedRefresh === this.connection)) return;
+      await this.checkGameContext(this.connection ??= newConnection());
     }
-    // SSE-to-pipe takeover does not invalidate a status refresh already in progress.
-    if (!bridgeManager.dllConnected || (this.feedRefresh && this.feedRefresh === this.connection)) return;
-    return this.checkGameContext(this.connection ??= newConnection());
+    this.announceGame();
   }
 
   /** Refresh a dropped feed's status, ignoring replies to a connection that has since ended. */
@@ -285,6 +287,22 @@ export class KnowledgeManager {
     MCPServer.getInstance().sendNotification('PlayerLeftGame', -1, eventTurn(id), id, { Reason, Timeline: this.connection.timeline ?? null });
   }
 
+  /**
+   * Name the verified game to the clients that have not been told about it. A switch tells every
+   * client, but the same game loading again sends no switch, and a client may have connected in
+   * between. Does nothing while a check is pending, because the end of that check calls this again.
+   */
+  announceGame(): void {
+    const connection = this.connection;
+    if (this.shuttingDown || !this.gameIdentity || !this.settledStore(connection)) return;
+    MCPServer.getInstance().announceGame(this.getTurn(), this.switchNotice(this.gameIdentity, connection));
+  }
+
+  /** The data of a GameSwitched notice for a game on a connection. */
+  private switchNotice(identity: GameIdentity, connection?: DllConnection) {
+    return { gameID: identity.gameId, startTurn: identity.startTurn, Timeline: connection?.timeline ?? null };
+  }
+
   /** Verify a newly connected DLL's game, register the capture hooks and announce the connection. */
   private async onDllConnected(): Promise<void> {
     // Every connection is checked afresh, even when the exit before it was missed
@@ -295,6 +313,7 @@ export class KnowledgeManager {
     if (connection.mappingsReady === undefined && this.connection === connection) await this.checkGameContext(connection);
     // Announce only a game the latest check verified, so clients are never pointed at a game that is no longer loaded
     if (!(await this.verifiedStore(connection)) || this.shuttingDown) return;
+    this.announceGame();
     MCPServer.getInstance().sendNotification("DLLConnected", -1, -1, -1, { Timeline: connection.timeline ?? null });
   }
 
@@ -762,8 +781,7 @@ export class KnowledgeManager {
     this.startAutoSave();
 
     // Notify our clients
-    MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(), lastId,
-      { gameID: identity.gameId, startTurn: identity.startTurn, Timeline: connection.timeline ?? null });
+    MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(), lastId, this.switchNotice(identity, connection));
   }
 
   /** Save current rules for offline replay, retrying on reconnect if the last build failed. */
@@ -944,11 +962,6 @@ export class KnowledgeManager {
    */
   getGameId(): string {
     return this.gameIdentity?.gameId ?? "";
-  }
-
-  /** The current game's first turn, when the live game reported it. A later-era start begins past turn 0. */
-  getStartTurn(): number | undefined {
-    return this.gameIdentity?.startTurn;
   }
 
   /**

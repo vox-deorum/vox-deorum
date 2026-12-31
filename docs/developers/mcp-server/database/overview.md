@@ -74,7 +74,7 @@ The cache's English `TXT_KEY_POLICY_LEGALISM` entry is a separate check for Vox 
 - **Checksums unavailable or incomplete:** The server defers verification without requesting a pause.
 - **Cache mismatch:** On the desktop path, the server reopens the two files once and checks again. For other database errors, the server skips that retry. A headless snapshot does not change during its game, so a mismatch there fails the check at once.
 - **Rebuild fails:** The server clears the database-backed mappings, keeps the previous effective language, closes the previous game's store, and requests a pause. It withholds `GameSwitched` and `DLLConnected` and drops incoming game events after the store closes.
-- **Verified:** The server publishes the mappings and language together. It sends `GameSwitched` when the game identity changes and to new clients joining a verified game.
+- **Verified:** The server publishes the mappings and language together. It sends `GameSwitched` to every client when the game identity changes, and to any client not yet told about the verified game.
 
 If a rebuild fails, check the logged error and cache path. The server checks again when the DLL reconnects.
 

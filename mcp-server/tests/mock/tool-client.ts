@@ -31,6 +31,7 @@ export async function connectNotificationClient() {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
   await client.connect(clientTransport);
+  manager.clientListening(id);
   return {
     notifications,
     /** Close the connection and remove its server from the shared notification fanout. */

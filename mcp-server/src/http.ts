@@ -196,7 +196,12 @@ export async function startHttpServer(setupSignalHandlers = true): Promise<() =>
   };
 
   // Handle GET requests for server-to-client notifications via SSE
-  app.get('/mcp', handleSessionRequest);
+  app.get('/mcp', async (req, res) => {
+    // The transport opens the event stream at once, but the request lasts as long as the stream
+    const handled = handleSessionRequest(req, res);
+    mcpServer.clientListening(req.headers['mcp-session-id'] as string);
+    await handled;
+  });
 
   // Handle DELETE requests for session termination
   app.delete('/mcp', handleSessionRequest);

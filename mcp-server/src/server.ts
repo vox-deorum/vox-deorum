@@ -31,6 +31,8 @@ const HEARTBEAT_INTERVAL_MS = 90_000;
 export class MCPServer {
   private static instance: MCPServer;
   private servers: Map<string, McpServer> = new Map();
+  /** The game each listening client was last told about through GameSwitched, if any. */
+  private announcedGames = new WeakMap<McpServer, string | undefined>();
   private initialized = false;
   private tools = new Map<string, ToolBase>();
   private bridgeManager: BridgeManager;
@@ -182,6 +184,7 @@ export class MCPServer {
    * Send a notification to a client through MCP notification protocol.
    */
   public sendNotificationTo(server: McpServer, event: string, playerID: number, turn: number, latestID: number, data: Record<string, any> = {}) {
+    if (event === "GameSwitched" && this.announcedGames.has(server)) this.announcedGames.set(server, data.gameID);
     const rawServer = server.server;
 
     // Use the MCP notification protocol instead of elicitInput
@@ -196,6 +199,31 @@ export class MCPServer {
         data: data
       }
     }).catch((_error: unknown) => { })
+  }
+
+  /**
+   * Send GameSwitched to each listening client that has not been told about this game, such as one
+   * that connected while no game was loaded. Like DLLConnected, it names no event ID.
+   */
+  public announceGame(turn: number, data: { gameID: string } & Record<string, any>): void {
+    this.servers.forEach((server, id) => {
+      if (!this.announcedGames.has(server) || this.announcedGames.get(server) === data.gameID) return;
+      logger.info(`Sending GameSwitched for game ${data.gameID} at turn ${turn} to MCP client ${id}, which has not been told about it.`);
+      this.sendNotificationTo(server, "GameSwitched", -1, turn, -1, data);
+    });
+  }
+
+  /**
+   * Note that a client can receive notices from now on, and soon tell it about the game already
+   * loaded. The HTTP transport drops notices sent before the client opens its event stream, so
+   * those do not count as told. A client that reopens its stream may have missed notices, so it is
+   * told again.
+   */
+  public clientListening(serverId: string): void {
+    const server = this.servers.get(serverId);
+    if (!server) return;
+    this.announcedGames.set(server, undefined);
+    void setTimeout(1000).then(() => this.knowledgeManager.announceGame());
   }
 
   /**
@@ -284,24 +312,8 @@ export class MCPServer {
     }
     await server.connect(transport);
 
-    // Send GameSwitched notification to the newly connected client, once the game's mappings are verified
-    const verified = await this.knowledgeManager.isGameVerified() && this.bridgeManager.dllConnected;
-    const gameId = this.knowledgeManager.getGameId();
-    const startTurn = this.knowledgeManager.getStartTurn();
-    if (verified && gameId !== "") {
-      // A closing game is not announced; the next game's GameSwitched follows its switch
-      let lastId: number;
-      try {
-        lastId = parseInt(await this.knowledgeManager.getStore().getMetadata("lastID") ?? "-1");
-      } catch (error) {
-        logger.info(`Not announcing game ${gameId} to the new client: ${error instanceof Error ? error.message : String(error)}`);
-        return;
-      }
-      setTimeout(1000).then(() => {
-        logger.info(`Sending GameSwitched notification to newly connected client for game ${gameId}`);
-        this.sendNotificationTo(server, "GameSwitched", -1, this.knowledgeManager.getTurn(), lastId, { gameID: gameId, startTurn });
-      });
-    }
+    // Finish connecting once any game check in progress ends, so the client's first calls see its result
+    await this.knowledgeManager.isGameVerified();
   }
 
   /**

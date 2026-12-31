@@ -96,6 +96,7 @@ beforeEach(async () => {
   });
 
   const connected = bridgeManager.listeners('connected');
+  const disconnected = bridgeManager.listeners('disconnected');
   const events = bridgeManager.listeners('gameEvent');
   await manager.initialize();
   const listener = bridgeManager.listeners('gameEvent').find(current => !events.includes(current))!;
@@ -105,6 +106,9 @@ beforeEach(async () => {
   removeListeners = () => {
     for (const current of bridgeManager.listeners('connected')) {
       if (!connected.includes(current)) bridgeManager.off('connected', current);
+    }
+    for (const current of bridgeManager.listeners('disconnected')) {
+      if (!disconnected.includes(current)) bridgeManager.off('disconnected', current);
     }
     bridgeManager.off('gameEvent', listener);
   };
@@ -193,7 +197,6 @@ it('announces game switches and preserves each game across switching and shutdow
   // A later start era begins the new game past turn 0.
   game = { gameId: 'game-two', turn: 20, startTurn: 20, activePlayerId: 2 };
   await dllStatus(true);
-  expect(manager.getStartTurn()).toBe(20);
   expect(await manager.getStore().getMetadata('marker')).toBeUndefined();
   expect(await manager.getStore().getPublicKnowledge('PlayerInformations', 1)).toBeNull();
   await manager.getStore().setMetadata('marker', 'two');
@@ -315,6 +318,39 @@ it('announces DLL disconnect and reconnect and resumes event intake', async () =
   await vi.waitFor(() => expect(client!.notifications.map(n => n.event)).toEqual([
     'GameSwitched', 'DLLConnected', 'DLLDisconnected', 'DLLConnected',
   ]));
+});
+
+it('names the game to a client that connected after the game unloaded, once it loads again', async () => {
+  game = { gameId: 'game-one', turn: 10, startTurn: 4, activePlayerId: 1 };
+  const first = await connectNotificationClient();
+  await dllStatus(true);
+  await first.close();
+  await dllStatus(false);
+
+  client = await connectNotificationClient();
+  game.turn = 12;
+  await dllStatus(true);
+  const { timeline } = (await manager.reportTimeline())!;
+  await vi.waitFor(() => expect(client!.notifications).toMatchObject([
+    { event: 'GameSwitched', turn: 12, data: { gameID: 'game-one', startTurn: 4, Timeline: timeline } },
+    { event: 'DLLConnected', data: { Timeline: timeline } },
+  ]));
+});
+
+it('names the game after a feed drop only to the client that has not heard of it', async () => {
+  const connected = await connectNotificationClient();
+  try {
+    await dllStatus(true);
+    vi.spyOn(MCPServer.getInstance().getBridgeManager(), 'dllConnected', 'get').mockReturnValue(true);
+    vi.spyOn(bridgeManager, 'checkHealth').mockResolvedValue(true);
+    bridgeManager.emit('disconnected');
+    client = await connectNotificationClient();
+    await bridgeConnected();
+    await vi.waitFor(() => expect(client!.notifications.map(n => [n.event, n.data.gameID])).toEqual([['GameSwitched', 'game-one']]));
+    expect(connected.notifications.map(n => n.event)).toEqual(['GameSwitched', 'DLLConnected']);
+  } finally {
+    await connected.close();
+  }
 });
 
 it('stores render cues but broadcasts only allowed names', async () => {

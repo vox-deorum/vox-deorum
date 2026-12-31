@@ -113,6 +113,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private gameSeeds?: string;
   private mcpKillCounter = 0;
   private dllConnected = false;
+  /** Whether GameSwitched moved the bound game to a new connection whose DLLConnected has not arrived. */
+  private connectionReplaced = false;
   /** The pending hang deadline after a DLL disconnect. Only the latest one may kill the game. */
   private reconnectTimer?: ReturnType<typeof globalThis.setTimeout>;
   /**
@@ -1278,6 +1280,7 @@ end`,
   private invalidateReportTimeline(): void {
     if (this.reportTimeline) this.retiredReportTimelines.add(this.reportTimeline);
     this.reportTimeline = undefined;
+    this.connectionReplaced = false;
     this.latestReportNotice = -1;
     this.tacticsApplied = false;
     this.heldTurns.length = 0;
@@ -1303,7 +1306,11 @@ end`,
       this.invalidateReportTimeline();
       this.heldTurns.push(...incoming);
     }
-    if (typeof params.data?.Timeline === 'string') this.acceptReportTimeline(params.data.Timeline);
+    if (typeof params.data?.Timeline === 'string') {
+      // After a missed disconnect, DLLConnected must still see that the connection changed.
+      if (this.reportTimeline && this.reportTimeline !== params.data.Timeline) this.connectionReplaced = true;
+      this.acceptReportTimeline(params.data.Timeline);
+    }
     // Decide the seed policy when the notice arrives, because a relaunch can finish while the switch waits
     // behind another one. Only a player restart inside a running Civ V process may roll different seeds;
     // the first launch, an attachment and crash recovery must reproduce the claim's seeds. The game
@@ -1812,7 +1819,8 @@ return false`,
     const changed = typeof _params.data?.Timeline === 'string' &&
       this.reportTimeline !== undefined && this.reportTimeline !== _params.data.Timeline;
     if (typeof _params.data?.Timeline === 'string' && !this.acceptReportTimeline(_params.data.Timeline)) return;
-    if (changed) this.dllConnected = false;
+    if (changed || this.connectionReplaced) this.dllConnected = false;
+    this.connectionReplaced = false;
     // The game finished setup: retire the hang deadline before any await. MCP
     // checks the game ID before this notification, so any recovery switch has
     // already captured its policy and later switches come from the player.
