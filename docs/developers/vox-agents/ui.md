@@ -11,7 +11,7 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 | View | Use |
 | --- | --- |
 | **Play** (`/session`) | Play a setup, or see, pause or stop the running game (`PlayHeader.vue`), and manage the saved setups (`SetupList.vue`). See [Starting a game](#starting-a-game). |
-| **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. New chats start from `AgentSelectDialog`, which asks for the agent and then, for a live game, the user identity. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. An envoy chat has **Propose deal**, which opens the deal editor (`components/deal/DealScreen.vue`), and **Close conversation**. The [Diplomacy guide](../diplomacy.md) owns the shared conversation and deal rules for the portal and the in-game panel. |
+| **Chat** (`/chat`) | Talk with the leaders of the running game, or start and resume alternative chats. See [Chat](#chat). |
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. Upload a database with **Upload Database**, and when a stored database has a seat workspace, **Files** downloads the seat's workspace files as a zip (see [workspace store](workspace/store.md#reading-the-store-from-outside)). A stored database can also start a telepathist chat. |
 | **Debug** | Logs from every service in one place. |
 | **Settings** (`/config`) | Edit models, per-agent model assignments, API keys, game paths (`PathSettingsSection`), and game launch settings (`GameSettingsSection`), plus open the **Setup wizard** (see [Setup wizard](models/configuration.md#the-setup-wizard)). |
@@ -76,6 +76,21 @@ The dialog stays open while the answer is carried out, and shows a failure there
 
 **When a game ends on its own,** for example because its model is gone, `/api/session/status` returns the reason as `failure` until the next start, and Play shows it. A setup file that cannot be used, such as one with a seat that is not a number, is left out of the list and named in the log.
 
+### Chat
+
+**The list** (`ChatView.vue`) starts with how to open a conversation in Civ V. `stores/leaders.ts` reads the session status and `GET /api/session/leaders` every ten seconds while the page is open.
+
+| Section | Holds |
+| --- | --- |
+| **Leaders in this game** | The person's own conversations, the same ones as in Civ V, latest first. A leader without a live context shows **No diplomat**. In a watched game every leader is named, and a click opens the **New chat** dialog. |
+| **Alternative chat** | Every other chat: those with a spokesperson, those held in the name of another civilization, and those about a stored database. A diplomacy chat of another game is left out. |
+
+**Spoilers.** The server leaves out the name of a leader the person has not met, so the page shows the same blurred placeholder for each. **Show** reads the name from `GET /api/session/players-summary`, which hides nothing. The page forgets it when it closes or another game is loaded. Alternative chats are not protected: the dialog names every leader.
+
+**New chats.** `NewChatDialog.vue` asks for the leader, who answers (the spokesperson, or the diplomat, who negotiates for real) and as whom the person speaks. An observer can only talk to a spokesperson. The Telemetry page of a live session uses the same dialog. A chat about a stored database starts from Telemetry with `AgentSelectDialog.vue`, and first streams the telepathist's preparation progress.
+
+**One conversation** (`ChatDetailView.vue`) is laid out like the in-game panel, with **Propose Deal** and **Goodbye** beside it. **Review** on a deal card opens the deal editor (`components/deal/DealScreen.vue`), which also accepts, refuses, counters and retracts. The person's own conversations (`ownChat` in the response) leave out reasoning and tool calls, as the game does. Alternative chats show them as lines that open on a click. A conversation closed this turn takes no messages until the next one. A new live chat is empty until the person writes (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). The [Diplomacy guide](../diplomacy.md) owns the conversation and deal rules shared with the in-game panel.
+
 ### Look and themes
 
 The portal opens in dark mode. The **Light Mode** button in the side menu switches it, and the browser remembers the choice. A short script in `index.html` applies the mode before the first paint. Fonts are bundled, so the page needs no outside requests.
@@ -128,7 +143,7 @@ Open **Debug → Writing Desk** in a writable source checkout to draft and revie
 | `components/`, `composables/` | Reusable views and behavior. `logging/LogTable.vue` and `chat/ChatMessages.vue` use virtual scrolling; `shared/AIMessagesViewer.vue` displays recorded model messages. |
 | `api/client.ts`, `stores/` | The typed API client and shared reactive state. The browser's `EventSource` reconnects log and live span streams. `stores/logs.ts` retains the newest 1,000 log entries; the stored trace query in the API client defaults to 100 traces per page. |
 | `presentation/`, `utils/` | Display transforms for telemetry, logs, and strategist turns, plus shared helpers and backend type exports. `utils/polling.ts` provides shared polling for the health, session, telemetry, and Writing Desk stores. UI code logs through `utils/logger.ts`, which writes to the browser console because Winston does not run in the browser. |
-| `styles/`, `assets/` | Colors and sizes for both modes in `tokens.css`, mapped onto PrimeVue by the theme preset (`civ5-theme.ts`). General layout is in `global.css`, the side menu in `app-menu.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, and chat in `chat.css`, plus one sheet per feature (chat launch, deal, config, setups, strategist turn, Writing Desk). `App.vue` toggles the `.dark-mode` class on the document root. `assets/hex-map.svg` is the background pattern. |
+| `styles/`, `assets/` | Colors and sizes for both modes in `tokens.css`, mapped onto PrimeVue by the theme preset (`civ5-theme.ts`). General layout is in `global.css`, the side menu in `app-menu.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, conversations in `chat.css`, and the Chat page's list and dialogs in `chat-list.css`, plus one sheet per feature (deal, config, setups, strategist turn, Writing Desk). `App.vue` toggles the `.dark-mode` class on the document root. `assets/hex-map.svg` is the background pattern. |
 
 The [UI contributor guide](../../../vox-agents/ui/AGENTS.md) gives the design rules for new pages.
 

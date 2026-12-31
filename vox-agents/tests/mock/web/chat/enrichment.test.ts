@@ -7,6 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { contextRegistry } from '../../../../src/agents/runtime/context-registry.js';
+import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 import type { EnvoyThread, PlayerAssignment } from '../../../../src/types/index.js';
 import { currentTurnOf } from '../../../../src/diplomacy/turn/live-turn.js';
 import {
@@ -134,10 +135,29 @@ describe('chat enrichment', () => {
       makeContext({ turn: 1, hasSession: true, sessionTurn: 9 }),
     );
 
-    expect(enrichChat(thread)).toEqual({
+    expect(enrichChat(thread)).toMatchObject({
       currentTurn: 9,
       voicedCiv: 'Bismarck of Germany',
       audienceCiv: 'Caesar of Rome',
     });
+  });
+
+  it.each([
+    ['the person plays the audience seat', {}, 'game-1', 1, true],
+    ['the person plays another seat', {}, 'game-1', 0, false],
+    ['the person only watches', {}, 'game-1', undefined, false],
+    ['another game is running', {}, 'game-2', 1, false],
+    ['it is an ordinary chat', { diplomacy: false }, 'game-1', 1, false],
+  ])('knows whose thread it is when %s', (_case, changes, gameID, seat, own) => {
+    vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
+      getStatus: () => ({ gameID }), getPersonSeat: () => seat,
+    } as never);
+
+    expect(enrichChat({ ...makeThread(), ...changes }).ownChat).toBe(own);
+  });
+
+  it('is nobody\'s own thread when no game is running', () => {
+    vi.spyOn(sessionRegistry, 'getActive').mockReturnValue(undefined);
+    expect(enrichChat(makeThread()).ownChat).toBe(false);
   });
 });

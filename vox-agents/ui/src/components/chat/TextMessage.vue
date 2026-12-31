@@ -1,39 +1,30 @@
+<!--
+Component: TextMessage
+Purpose: One spoken line, with the speaker's portrait beside the bubble.
+-->
 <template>
-  <div :class="`msg msg-${role}`">
-    <span v-if="role === 'assistant' && agentInitial" class="msg-initial" aria-hidden="true">{{ agentInitial }}</span>
-    <div class="msg-meta">
-      <span class="msg-speaker font-semibold">{{ displayRole }}</span>
-      <span v-if="turn" class="text-muted">Turn {{ turn }}</span>
-    </div>
+  <div class="msg" :class="{ 'msg-mine': role === 'user' }" role="group" :aria-label="label">
+    <LeaderPortrait :name="civ" :icon="civ ? undefined : speakerIcon[role]" />
     <MarkdownText class="msg-bubble" :content="cleanedContent" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import LeaderPortrait from './LeaderPortrait.vue';
 import MarkdownText from '../shared/MarkdownText.vue';
 
-interface Props {
+const props = defineProps<{
   role: 'user' | 'assistant' | 'system' | 'tool';
   content: string;
-  turn?: number;
-  userLabel?: string;
-  agentLabel?: string;
-  /** Letter shown in a round badge beside the other side's messages. */
-  agentInitial?: string;
-}
+  /** Who speaks, read out by screen readers. */
+  label?: string;
+  /** The speaker's civilization. Missing for an observer or an agent without one. */
+  civ?: string;
+}>();
 
-const props = withDefaults(defineProps<Props>(), {
-  userLabel: 'You',
-  agentLabel: 'Agent'
-});
-
-const displayRole = computed(() => ({
-  user: props.userLabel,
-  assistant: props.agentLabel,
-  system: 'System',
-  tool: 'Tool'
-}[props.role]));
+/** Portraits for speakers without a civilization. */
+const speakerIcon = { user: 'pi-eye', assistant: 'pi-comments', system: 'pi-cog', tool: 'pi-wrench' };
 
 // Strip LLM-echoed [Turn N] prefix and trailing horizontal rule
 const cleanedContent = computed(() => props.content

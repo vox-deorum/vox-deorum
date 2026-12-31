@@ -29,7 +29,6 @@ Purpose: Reusable delete confirmation dialog for chat sessions
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
 import Dialog from 'primevue/dialog';
 import Button from 'primevue/button';
 import { useToast } from 'primevue/usetoast';
@@ -39,13 +38,10 @@ import { errorMessage } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 
 // Props
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   modelValue: boolean;
   session: EnvoyThread | null;
-  redirectAfterDelete?: boolean;
-}>(), {
-  redirectAfterDelete: false
-});
+}>();
 
 // Emits
 const emit = defineEmits<{
@@ -54,7 +50,6 @@ const emit = defineEmits<{
 }>();
 
 // Composables
-const router = useRouter();
 const toast = useToast();
 
 // State
@@ -95,10 +90,6 @@ const handleDelete = async () => {
 
     emit('deleted', props.session.id);
     visible.value = false;
-
-    if (props.redirectAfterDelete) {
-      router.push('/chat');
-    }
   } catch (error) {
     logger.error('Failed to delete session:', error);
 

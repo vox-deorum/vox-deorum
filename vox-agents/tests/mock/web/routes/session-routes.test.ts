@@ -50,6 +50,7 @@ import sessionRoutes from '../../../../src/web/routes/session.js';
 import { config } from '../../../../src/agents/config/load.js';
 import { DesktopControlledError } from '../../../../src/agents/runtime/services.js';
 import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
+import { contextRegistry } from '../../../../src/agents/runtime/context-registry.js';
 import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 import { installMockMcpClient, structuredResult, errorResult } from '../../../helpers/mock-mcp-client.js';
 import type { PlayerAssignment } from '../../../../src/types/api.js';
@@ -644,7 +645,7 @@ describe('session routes', () => {
 
   describe('GET /api/session/players-summary', () => {
     it('returns 409 without calling MCP before a game is loaded', async () => {
-      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getTurn: () => undefined } as never);
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getStatus: () => ({}) } as never);
 
       const res = await request(app).get('/api/session/players-summary');
 
@@ -656,7 +657,7 @@ describe('session routes', () => {
     it('should return only major players along with their AI assignments', async () => {
       const assignment: PlayerAssignment = { strategist: 'strategist', model: 'gpt-test', configSlot: 2 };
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
-        id: 's1', getTurn: () => 1, getPlayerAssignments: () => ({ 0: assignment }),
+        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPlayerAssignments: () => ({ 0: assignment }),
       } as never);
       mcp.respondWith(
         'get-players',
@@ -677,7 +678,7 @@ describe('session routes', () => {
     });
 
     it('returns 500 when the MCP call fails', async () => {
-      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getTurn: () => 1 } as never);
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }) } as never);
       mcp.failWith('get-players', new Error('mcp down'));
 
       const res = await request(app).get('/api/session/players-summary');
@@ -687,7 +688,7 @@ describe('session routes', () => {
 
     it('returns the existing not-ready response until summaries have been recorded', async () => {
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
-        id: 's1', getTurn: () => 1, getPlayerAssignments: () => ({})
+        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 1 }), getPlayerAssignments: () => ({})
       } as never);
       mcp.respondWith('get-players', errorResult('NO_PICTURE'));
       expect((await request(app).get('/api/session/players-summary')).status).toBe(409);
@@ -695,6 +696,132 @@ describe('session routes', () => {
       const res = await request(app).get('/api/session/players-summary');
       expect(res.status).toBe(200);
       expect(Object.keys(res.body.players)).toEqual(['0']);
+    });
+  });
+
+  describe('GET /api/session/leaders', () => {
+    const rome = { IsMajor: true, Civilization: 'Rome', Leader: 'Caesar' };
+    const polynesia = { IsMajor: true, Civilization: 'Polynesia', Leader: 'Kamehameha' };
+    const greece = { IsMajor: true, Civilization: 'Greece', Leader: 'Alexander' };
+
+    /** Run a game at turn 124 in which the person has the given seat, with contexts for these players. */
+    const playing = (seat: number | undefined, contexts: number[]) => {
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
+        id: 's1', getStatus: () => ({ gameID: 'game-1', turn: 124 }), getPersonSeat: () => seat,
+      } as never);
+      const ids = contexts.map(playerID => `game-1-player-${playerID}`);
+      vi.spyOn(contextRegistry, 'get').mockImplementation(id => (ids.includes(id) ? {} : undefined) as never);
+    };
+
+    /** Ask for the leaders. */
+    const leaders = () => request(app).get('/api/session/leaders');
+
+    it('names only the leaders the person has met', async () => {
+      playing(0, [1, 2]);
+      // The report hides what its viewer has not met, so the full names only come back without a viewer.
+      mcp.onTool('get-players', args => structuredResult({
+        _Turn: 123, 0: greece, 1: polynesia,
+        2: args.PlayerID === 0 ? 'Unmet Major Civilization' : rome,
+        3: 'Defeated Major Civilization Poland',
+        22: { IsMajor: false, Civilization: 'Zurich', Leader: 'City State' },
+        23: 'Unmet Minor Civilization',
+        63: 'Barbarians',
+      }));
+      mcp.respondWith('read-transcript', structuredResult({ messages: [], hasMore: false }));
+
+      const res = await leaders();
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        gameID: 'game-1',
+        turn: 124,
+        you: { playerID: 0, met: true, name: 'Greece', leader: 'Alexander' },
+        leaders: [
+          { playerID: 1, met: true, name: 'Polynesia', leader: 'Kamehameha', contextId: 'game-1-player-1' },
+          { playerID: 2, met: false, contextId: 'game-1-player-2' },
+        ],
+      });
+      expect(res.text).not.toMatch(/Rome|Caesar|Poland/);
+    });
+
+    it('answers 409 while another game is being bound, whose seat is not known yet', async () => {
+      playing(undefined, [1]);
+      const session = sessionRegistry.getActive() as unknown as { switching: boolean };
+      session.switching = true;
+      expect((await leaders()).status).toBe(409);
+      expect(mcp.calls('get-players')).toHaveLength(0);
+
+      // The switch can also begin while the players are being read.
+      session.switching = false;
+      mcp.onTool('get-players', () => {
+        session.switching = true;
+        return structuredResult({ _Turn: 123, 1: polynesia });
+      });
+      const res = await leaders();
+      expect(res.status).toBe(409);
+      expect(res.text).not.toContain('Polynesia');
+
+      // MCP refuses reads that a switch cuts off.
+      session.switching = false;
+      mcp.onTool('get-players', () => {
+        session.switching = true;
+        return errorResult('TIMELINE_MISMATCH');
+      });
+      expect((await leaders()).status).toBe(409);
+    });
+
+    it('names everyone and has no own seat when the person only watches', async () => {
+      playing(undefined, [0, 1]);
+      mcp.onTool('get-players', args => structuredResult({
+        _Turn: 123, 0: greece, 1: args.PlayerID === undefined ? polynesia : 'Unmet Major Civilization',
+      }));
+
+      const res = await leaders();
+
+      expect(res.body).not.toHaveProperty('you');
+      expect(res.body.leaders.map((leader: { name?: string }) => leader.name)).toEqual(['Greece', 'Polynesia']);
+      expect(mcp.calls('read-transcript')).toHaveLength(0);
+    });
+
+    it('sees the game from the seat the person plays', async () => {
+      playing(3, []);
+      mcp.respondWith('get-players', structuredResult({ _Turn: 123, 0: greece, 3: rome }));
+
+      const res = await leaders();
+
+      expect(mcp.calls('get-players')[0].args).toEqual({ PlayerID: 3 });
+      expect(res.body.you.name).toBe('Rome');
+      // Nobody answers for Greece, so it has no context to talk to.
+      expect(res.body.leaders).toEqual([{ playerID: 0, met: true, name: 'Greece', leader: 'Alexander' }]);
+    });
+
+    it('reports the turn of the last message, and lists a leader whose messages cannot be read', async () => {
+      playing(0, [1, 2]);
+      mcp.respondWith('get-players', structuredResult({ _Turn: 123, 0: greece, 1: polynesia, 2: rome }));
+      mcp.onTool('read-transcript', args => {
+        if ([args.PlayerAID, args.PlayerBID].includes(2)) throw new Error('mcp down');
+        return structuredResult({ messages: [{ ID: 7, Turn: 118 }], hasMore: true });
+      });
+
+      const res = await leaders();
+
+      expect(res.status).toBe(200);
+      expect(res.body.leaders[0].lastTurn).toBe(118);
+      expect(res.body.leaders[1].name).toBe('Rome');
+      expect(res.body.leaders[1]).not.toHaveProperty('lastTurn');
+    });
+
+    it('answers 404 without a session and 409 before the game is loaded or recorded', async () => {
+      const active = vi.spyOn(sessionRegistry, 'getActive').mockReturnValue(undefined);
+      expect((await leaders()).status).toBe(404);
+
+      active.mockReturnValue({ id: 's1', getStatus: () => ({}) } as never);
+      expect((await leaders()).status).toBe(409);
+      expect(mcp.calls('get-players')).toHaveLength(0);
+
+      playing(0, []);
+      mcp.respondWith('get-players', errorResult('NO_PICTURE'));
+      expect((await leaders()).status).toBe(409);
     });
   });
 });

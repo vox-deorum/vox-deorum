@@ -1044,6 +1044,11 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     return undefined;
   }
 
+  /** The person plays the human-strategist seat if there is one, else player 0 unless they only watch. */
+  override getPersonSeat(): number | undefined {
+    return this.humanPlayerID ?? (this.config.autoPlay ? undefined : 0);
+  }
+
   /**
    * Resolve the two player-seat policies used by transition Lua. A
    * human-strategist seat pins the observer UI and is the natural autoplay
@@ -1096,7 +1101,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   }
 
   /** Whether a game switch is in progress or has yet to run again, so the seats may not be in place. */
-  private get switching(): boolean {
+  override get switching(): boolean {
     return this.pendingSwitches > 0 || this.unfinishedSwitch !== undefined;
   }
 

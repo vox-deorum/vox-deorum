@@ -1,139 +1,136 @@
 /**
- * Chat styles: a centered reading column with message bubbles, quiet reasoning and tool lines, and
- * the message input. Decoration stays out of this page so long text is easy to read.
+ * Conversation styles, laid out like the Converse panel in Civ V: a full-height column docked beside the
+ * menu, with the leader's outline and the exits next to it. Decoration stays out of the column so long
+ * text is easy to read.
  */
 
-/* Chat detail view container */
 .chat-detail-container {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 43.75rem) minmax(12rem, 1fr);
+  height: 100vh;
+  margin: calc(-1 * var(--vd-page-pad));
+}
+
+.chat-panel {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 2 * var(--vd-page-pad));
+  min-height: 0;
+  border-right: 2px solid var(--vd-panel-line);
+  background: var(--p-content-background);
 }
 
-.chat-detail-container .page-header {
+.chat-head,
+.chat-foot {
+  --portrait-size: 3rem;
+
   flex-shrink: 0;
-  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--vd-menu);
 }
 
-.chat-detail-container .page-header::before {
-  display: none;
+.chat-head {
+  min-height: 4.5rem;
+  border-bottom: 1px solid var(--vd-panel-line);
 }
 
-.chat-detail-container .page-header h1 {
-  font-size: calc(var(--vd-page-title-size) * 0.86);
+.chat-head h1 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.main-content:not(.drawer-open) .chat-head {
+  padding-left: calc(var(--vd-page-pad) + var(--menu-button-room));
 }
 
 .messages-wrapper {
-  flex: 1 1 auto;
+  flex: 1;
   min-height: 0; /* Critical for flex children */
 }
 
 .chat-messages-container {
-  position: relative;
   display: flex;
-  flex-direction: column;
   height: 100%;
-  width: 100%;
-  min-height: 0; /* Important for flex children */
 }
 
 .virtual-list {
-  flex: 1 1 auto;
-  min-height: 0; /* Allow shrinking below content height */
-  width: 100%;
-  height: 100%;
-}
-
-/* Chat-specific empty state override (base in states.css) */
-.chat-messages-container > .empty-state {
-  height: 100%;
-  padding: 2rem;
+  flex: 1;
+  min-width: 0;
 }
 
 /* One transcript entry. Padding instead of margin, so the virtual list measures it. */
-.chat-message {
-  --chat-indent: 3.75rem;
+.chat-entry {
+  padding: 0.25rem 1.25rem;
+}
 
+.chat-message {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  max-width: 54rem;
-  margin-inline: auto;
-  padding: calc(var(--vd-gap) / 2) 0.5rem;
 }
 
-/* Message blocks: name and turn above the bubble */
-.msg {
-  position: relative;
-  max-width: 46rem;
-}
-
-.msg-user {
-  align-self: flex-end;
-  max-width: min(38rem, 100%);
-}
-
-.msg-assistant {
-  padding-left: var(--chat-indent);
-}
-
-/* Round badge with the other side's initial */
-.msg-initial {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 2.875rem;
-  height: 2.875rem;
-  border: 1.5px solid var(--p-primary-color);
-  border-radius: 50%;
-  background: var(--p-content-background);
-  color: var(--p-primary-color);
-  font: 600 1.375rem/1 var(--vd-font-title);
-}
-
-.msg-meta {
+/* The turn above its first message */
+.turn-line {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0.25rem;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--p-text-muted-color);
   font-size: var(--vd-font-size-small);
 }
 
-.msg-assistant .msg-speaker {
-  color: var(--p-primary-color);
+.turn-line::before,
+.turn-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--p-content-border-color);
+}
+
+/* A portrait beside its bubble; the user's own on the right */
+.msg {
+  --portrait-size: 3rem;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.msg-mine {
+  flex-direction: row-reverse;
 }
 
 .msg-bubble {
-  padding: 0.625rem var(--vd-pad);
+  min-width: 0;
+  max-width: 32.5rem;
+  margin-top: 0.125rem;
+  padding: 0.5625rem 1rem;
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-content-border-radius);
-  background: var(--p-content-background);
+  border-radius: 3px;
+  background: var(--vd-raised);
   overflow-wrap: anywhere;
 }
 
-.msg-user .msg-bubble {
+.msg-mine > .msg-bubble {
   background: var(--vd-own-message);
 }
 
-/* Deals line up with the text of the side that sent them. */
-.chat-message > .deal-card {
-  width: min(100% - var(--chat-indent), 43rem);
-  margin-left: var(--chat-indent);
+/* Quiet one-line entries for tools and reasoning, in line with the bubbles */
+.chat-message > :is(.tool-status, .collapsible) {
+  align-self: flex-start;
+  max-width: calc(100% - 3.125rem);
+  margin-left: 3.125rem;
 }
 
-.chat-message > .deal-card-mine {
-  align-self: flex-end;
-}
-
-/* Quiet one-line entries for tools and reasoning */
 .tool-status,
 .collapsible-header {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  max-width: 100%;
   padding: 0.125rem 0.5rem;
   border: 0;
   border-radius: var(--p-content-border-radius);
@@ -148,12 +145,6 @@
 .collapsible-header:hover {
   background: var(--p-content-hover-background);
   color: var(--p-text-color);
-}
-
-.chat-message > :is(.tool-status, .collapsible) {
-  align-self: flex-start;
-  max-width: calc(100% - var(--chat-indent));
-  margin-left: calc(var(--chat-indent) - 0.5rem);
 }
 
 .tool-status-name {
@@ -235,54 +226,107 @@
 /* Custom utilities not in PrimeFlex or global.css */
 .whitespace-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Input area */
-.closed-notice {
-  padding: 0.5rem 1rem;
-  color: var(--p-text-muted-color);
-  font-size: var(--vd-font-size-small);
-  text-align: center;
+/* The message box, or what stands in its place */
+.chat-foot {
+  min-height: 4.75rem;
+  border-top: 1px solid var(--vd-panel-line);
 }
 
-.input-area {
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 0.75rem;
-  margin: 0 calc(-1 * var(--vd-page-pad)) calc(-1 * var(--vd-page-pad));
-  padding: 0.75rem max(var(--vd-page-pad), 50% - 26.5rem);
-  border-top: 1px solid var(--p-content-border-color);
-  background: var(--vd-menu);
+.chat-foot .p-button {
+  min-width: 6rem;
+  min-height: 2.625rem;
 }
 
-.input-textarea {
+/* PrimeVue adds its styles later, so this needs one more class than its own padding. */
+.chat-foot .chat-input {
   flex: 1;
   min-width: 0;
+  max-height: 40vh;
+  padding-block: 0.5625rem;
+}
+
+/* Beside the column: the leader's outline, and the exits as on the game's leader screen */
+.chat-side {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding: 2.5rem;
+  background: linear-gradient(200deg, color-mix(in srgb, var(--vd-main) 26%, var(--vd-page)), var(--vd-page) 70%);
+}
+
+.chat-side > .leader-figure {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  height: 46%;
+  opacity: 0.55;
+  translate: -50%;
+}
+
+.chat-side > .p-button {
+  width: 12.5rem;
+  min-height: 2.75rem;
+}
+
+.chat-side > .p-button:not(:hover) {
+  background: var(--p-content-background);
+}
+
+@media (max-width: 1000px) {
+  .chat-detail-container {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .chat-panel {
+    border-right: 0;
+  }
+
+  .chat-side {
+    order: -1;
+    flex-direction: row;
+    padding: 0.5rem var(--vd-page-pad);
+  }
+
+  .chat-side > .leader-figure {
+    display: none;
+  }
+
+  .chat-side > .p-button {
+    width: auto;
+  }
+
+  /* The menu button sits above this row. */
+  .main-content:not(.drawer-open) .chat-head {
+    padding-left: 1.25rem;
+  }
 }
 
 @media (max-width: 768px) {
-  .chat-message {
-    --chat-indent: 0rem;
+  .chat-head,
+  .main-content:not(.drawer-open) .chat-head,
+  .chat-foot,
+  .chat-entry {
+    padding-inline: var(--vd-page-pad);
+  }
 
-    padding-inline: 0;
+  .chat-head {
+    --portrait-size: 2.25rem;
+
+    flex-wrap: wrap;
+  }
+
+  .msg {
+    --portrait-size: 2.25rem;
   }
 
   .chat-message > :is(.tool-status, .collapsible) {
+    max-width: 100%;
     margin-left: 0;
-  }
-
-  .msg-user {
-    max-width: calc(100% - 2rem);
-  }
-
-  /* The badge joins the name line, so the bubble gets the full width. */
-  .msg-initial {
-    width: 1.5rem;
-    height: 1.5rem;
-    font-size: 0.875rem;
-  }
-
-  .msg-initial + .msg-meta {
-    min-height: 1.5rem;
-    padding-left: 2rem;
   }
 }

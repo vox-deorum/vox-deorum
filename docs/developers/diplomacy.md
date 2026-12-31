@@ -67,7 +67,7 @@ Registration is the inbound half of the transport. `VoxDeorumDiploTransport.lua`
 
 The deal screen has its own driver, which resolves pending actions by watching the rows that arrive through the callbacks. The mod's reference tooltips script registers its own function separately.
 
-From the portal, the same conversation opens through `POST /api/agents/chat` (`vox-agents/src/web/chat/factory.ts`). Threads are keyed by the ordered player pair, so both clients see one conversation.
+From the portal, the same conversation opens through `POST /api/agents/chat` (`vox-agents/src/web/chat/factory.ts`). Threads are keyed by the ordered player pair, so both clients see one conversation. In the player's own conversation the portal also hides the AI's reasoning, as the in-game panel does.
 
 ## Crossing into the AI stack
 

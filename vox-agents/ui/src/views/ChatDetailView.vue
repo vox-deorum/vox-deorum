@@ -1,96 +1,87 @@
 <!--
 View: ChatDetailView
-Purpose: Main chat interface for interacting with agents
+Purpose: One conversation, laid out like the Converse panel in Civ V
 -->
 <template>
   <div class="chat-detail-container">
-    <!-- Header -->
-    <div class="page-header">
-      <div class="page-header-left">
-        <Button
-          icon="pi pi-arrow-left"
-          text
-          rounded
-          severity="secondary"
-          aria-label="Back"
-          @click="goBack"
+    <section class="chat-panel" aria-labelledby="chat-title">
+      <header class="chat-head">
+        <LeaderPortrait :name="agentCiv" :icon="agentCiv ? undefined : 'pi-comments'" />
+        <h1 id="chat-title">{{ title }}</h1>
+        <span v-if="rolesLine" class="text-muted">{{ rolesLine }}</span>
+      </header>
+
+      <div class="messages-wrapper">
+        <ChatMessages
+          v-if="thread"
+          :messages="visibleMessages"
+          :scroll-trigger="newChunkEvent"
+          :user-label="userLabel"
+          :agent-label="agentLabel"
+          :user-civ="userCiv"
+          :agent-civ="agentCiv"
+          :spoken-only="ownChat"
+          :you-i-d="audiencePlayerID"
+          :them-i-d="thread.agent"
+          :deal-outcomes="dealOutcomes"
+          :deal-locked="closedThisTurn || isStreaming"
+          @deal-review="showDeal = true"
         />
-        <h1>{{ thread?.title || `${thread?.agent || 'Loading'} Chat` }}</h1>
-        <div v-if="thread" class="flex flex-wrap align-items-center gap-2">
-          <Tag :value="thread.contextType" :severity="thread.contextType === 'live' ? 'success' : 'secondary'" />
-          <Tag v-if="thread.diplomacy" value="Diplomacy" severity="secondary" />
-          <Tag
-            v-if="isClosed"
-            :value="closedThisTurn ? 'Closed this turn' : 'Closed (reopenable)'"
-            :severity="closedThisTurn ? 'danger' : 'warn'"
-          />
+        <div v-else-if="loadError" class="error-container" role="alert">
+          <i class="pi pi-exclamation-triangle"></i>
+          <p>{{ loadError }}</p>
+          <Button label="Try Again" icon="pi pi-refresh" severity="secondary" outlined @click="loadSession" />
+        </div>
+        <div v-else class="loading-container">
+          <ProgressSpinner />
+          <p>Loading chat...</p>
         </div>
       </div>
-      <div class="page-header-controls">
-        <Button
-          v-if="thread?.diplomacy"
-          label="Propose deal"
-          icon="pi pi-briefcase"
-          text
-          @click="showDeal = true"
-        />
-        <Button
-          v-if="thread?.diplomacy && !closedThisTurn"
-          label="Close conversation"
-          icon="pi pi-times-circle"
-          text
-          severity="secondary"
-          :loading="isClosing"
-          :disabled="isStreaming"
-          @click="closeConversation"
-        />
-        <Button
-          label="Delete"
-          icon="pi pi-trash"
-          text
-          severity="danger"
-          @click="showDeleteDialog = true"
-          v-if="thread"
-        />
-      </div>
-    </div>
 
-    <!-- Messages Container -->
-    <div class="messages-wrapper">
-      <ChatMessages
-        v-if="thread"
-        :messages="visibleMessages"
-        :scroll-trigger="newChunkEvent"
-        :empty-hint="emptyHint"
-        :user-label="userLabel"
-        :agent-label="agentLabel"
-        :agent-initial="agentInitial"
-        :you-i-d="audiencePlayerID"
-        :them-i-d="thread.agent"
-        :deal-outcomes="dealOutcomes"
-        :deal-locked="closedThisTurn"
-        :deal-action-busy="dealBlocked"
-        @deal-accept="onDealAccept"
-        @deal-reject="onDealReject"
-        @deal-counter="showDeal = true"
+      <form v-if="thread" class="chat-foot" @submit.prevent="sendMessage">
+        <span v-if="isStreaming" role="status">Envoy is thinking...</span>
+        <span v-else-if="closedThisTurn">Conversation closed this turn.</span>
+        <template v-else>
+          <Textarea
+            ref="messageBox"
+            v-model="inputMessage"
+            aria-label="Message"
+            :rows="1"
+            auto-resize
+            class="chat-input"
+            @keydown.enter="handleEnterKey"
+          />
+          <Button type="submit" label="Send" :disabled="!inputMessage.trim()" />
+        </template>
+      </form>
+    </section>
+
+    <div class="chat-side">
+      <LeaderFigure />
+      <Button
+        v-if="thread?.diplomacy"
+        label="Propose Deal"
+        severity="secondary"
+        outlined
+        :disabled="isStreaming || closedThisTurn"
+        @click="showDeal = true"
       />
-      <div v-else class="loading-container">
-        <ProgressSpinner />
-        <p>Loading chat session...</p>
-      </div>
+      <Button label="Goodbye" severity="secondary" outlined @click="goBack" />
     </div>
 
     <!-- Deal screen: the wide three-panel in-game trade-board replica, shown as a modal over the
          conversation. Non-stacking; the board enforces its own min-width and scrolls horizontally
-         on narrow viewports. Mounted only while open (v-if="showDeal") so each open — including from
-         an inline card's Counter — reloads the current active proposal into the board. -->
+         on narrow viewports. Mounted only while open (v-if="showDeal") so each open, including from
+         a card's Review, reloads the current active proposal into the board. -->
     <Dialog
       v-if="thread?.diplomacy"
       v-model:visible="showDeal"
       modal
-      header="Propose deal"
+      :header="`Deal with ${title}`"
       :style="{ width: 'min(1400px, 95vw)' }"
       :draggable="false"
+      :closable="!dealActionBusy"
+      :close-on-escape="!dealActionBusy"
     >
       <DealScreen
         v-if="showDeal"
@@ -106,46 +97,13 @@ Purpose: Main chat interface for interacting with agents
         @send="onDealSend"
       />
     </Dialog>
-
-    <!-- Closed-this-turn notice -->
-    <div v-if="closedThisTurn" class="closed-notice">
-      This conversation was closed this turn. It can be reopened on a later turn.
-    </div>
-
-    <!-- Input Area -->
-    <div class="input-area">
-      <Textarea
-        v-model="inputMessage"
-        :disabled="!canSend"
-        @keydown.enter="handleEnterKey"
-        :placeholder="closedThisTurn ? 'Conversation closed this turn' : 'Type your message...'"
-        :rows="3"
-        auto-resize
-        class="input-textarea"
-      />
-      <Button
-        @click="sendMessage"
-        :disabled="!inputMessage.trim() || !canSend"
-        :loading="isStreaming"
-        icon="pi pi-send"
-        label="Send"
-      />
-    </div>
-
-    <!-- Delete confirmation dialog -->
-    <DeleteSessionDialog
-      v-model="showDeleteDialog"
-      :session="thread"
-      :redirect-after-delete="true"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
-import Tag from 'primevue/tag';
 import Textarea from 'primevue/textarea';
 import Dialog from 'primevue/dialog';
 import ProgressSpinner from 'primevue/progressspinner';
@@ -153,13 +111,15 @@ import { useToast } from 'primevue/usetoast';
 import { api } from '../api/client';
 import type { EnvoyThread, DealPayload, GetChatResponse } from '../utils/types';
 import { errorMessage } from '../utils/errors';
+import { logger } from '../utils/logger';
 import ChatMessages from '../components/chat/ChatMessages.vue';
-import DeleteSessionDialog from '../components/chat/DeleteSessionDialog.vue';
+import LeaderFigure from '../components/chat/LeaderFigure.vue';
+import LeaderPortrait from '../components/chat/LeaderPortrait.vue';
 import DealScreen from '../components/deal/DealScreen.vue';
 import { deriveProposalOutcomes } from '@vox/diplomacy/deal/deal-reduce';
 // Pure transcript helpers shared with the backend (via @vox) so labels and the close-lock
 // comparison can never drift from the server's `isClosedThisTurn` / role derivation.
-import { roleOf, agentName as agentNameOf, audienceID, isClosedThisTurn } from '@vox/diplomacy/transcript/transcript-utils';
+import { roleOf, identityOf, agentName as agentNameOf, audienceID, isClosedThisTurn } from '@vox/diplomacy/transcript/transcript-utils';
 import { useThreadMessages } from '../composables/useThreadMessages';
 
 const route = useRoute();
@@ -168,15 +128,17 @@ const toast = useToast();
 
 // State
 const thread = ref<EnvoyThread | null>(null);
+const loadError = ref('');
+/** Whether this is the player's own conversation, which leaves out the AI's reasoning as the game does. */
+const ownChat = ref(false);
 const currentTurn = ref<number | undefined>(undefined);
 const voicedCiv = ref<string | undefined>(undefined);
 const audienceCiv = ref<string | undefined>(undefined);
 const inputMessage = ref('');
 const isStreaming = ref(false);
-const isClosing = ref(false);
-const showDeleteDialog = ref(false);
 const showDeal = ref(false);
 const dealActionBusy = ref(false);
+const messageBox = ref<{ $el: HTMLTextAreaElement } | null>(null);
 let sseCleanup: (() => void) | null = null;
 
 // Bumped on each streamed chunk to trigger auto-scroll.
@@ -184,10 +146,11 @@ const newChunkEvent = ref(0);
 
 // Computed
 const sessionId = computed(() => route.params.sessionId as string);
+/** Start a label with a capital letter. */
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 /** The agent-voiced seat's role IS the executable agent name. */
 const agentName = computed(() => (thread.value ? agentNameOf(thread.value) : undefined));
-/** The audience endpoint's playerID = the non-voiced seat (the human/caller in preview). */
+/** The audience endpoint's playerID = the non-voiced seat. Read only once the thread is loaded. */
 const audiencePlayerID = computed<number>(() => audienceID(thread.value!));
 /** The audience = the other endpoint. */
 const audienceRole = computed(() => {
@@ -206,25 +169,24 @@ const agentLabel = computed(() => {
   return voicedCiv.value ? `${name} of ${voicedCiv.value}` : name;
 });
 
-/** Letter for the badge beside the agent's messages: its civilization's initial, or its own. */
-const agentInitial = computed(() => {
-  const t = thread.value;
-  const identity = t?.player1ID === t?.agent ? t?.player1Identity : t?.player2Identity;
-  return capitalize(identity?.name || agentName.value).charAt(0);
+/** Civilization names for the two portraits. An observer has none, and neither do some database agents. */
+const agentCiv = computed(() => thread.value ? identityOf(thread.value, thread.value.agent)?.name : undefined);
+const userCiv = computed(() =>
+  thread.value && audiencePlayerID.value >= 0 ? identityOf(thread.value, audiencePlayerID.value)?.name : undefined);
+
+/** The leader on the other side, or the agent's name when it speaks for nobody. */
+const title = computed(() => voicedCiv.value ?? thread.value?.title ?? 'Chat');
+
+/** Who answers in an alternative chat, and as whom the user speaks. */
+const rolesLine = computed(() => {
+  if (!thread.value || ownChat.value) return '';
+  const speaker = capitalize(agentName.value?.replaceAll('-', ' '));
+  return userCiv.value ? `${speaker}, as ${userCiv.value}` : speaker;
 });
 
-/** Canned greeting shown on an empty live thread; the agent itself only speaks once addressed. */
-const emptyHint = computed(() =>
-  thread.value?.contextType === 'live' ? `${agentLabel.value} greets you. Send a message to begin.` : undefined);
-
-/** Open/closed status derived from the latest close message's turn vs the current turn. */
-const isClosed = computed(() => thread.value?.closeTurn !== undefined);
 /** Closed this turn → locked; the conversation can only resume on a later turn (specs §8). */
 const closedThisTurn = computed(() =>
   currentTurn.value !== undefined && isClosedThisTurn(thread.value?.closeTurn, currentTurn.value));
-const canSend = computed(() => !!thread.value && !isStreaming.value && !closedThisTurn.value);
-/** Inline deal actions are blocked by either their own write or an active agent reply. */
-const dealBlocked = computed(() => dealActionBusy.value || isStreaming.value);
 
 /** Filtered messages: hide the special {{{token}}} rows; deal rows pass through for ChatMessages to render or drop. */
 const visibleMessages = computed(() => {
@@ -281,7 +243,7 @@ const { sendMessage: sendThreadMessage, requestGreeting, proposeDeal } = useThre
   },
 });
 
-// Methods
+/** Leave the conversation for the list of leaders. */
 const goBack = () => {
   router.push('/chat');
 };
@@ -292,6 +254,8 @@ const applyThread = (updated: GetChatResponse) => {
   currentTurn.value = updated.currentTurn;
   voicedCiv.value = updated.voicedCiv;
   audienceCiv.value = updated.audienceCiv;
+  // The server only knows whose chat this is while the game runs, so a known answer stays.
+  ownChat.value ||= !!updated.ownChat;
 };
 
 /**
@@ -301,6 +265,8 @@ const applyThread = (updated: GetChatResponse) => {
  */
 const onDealScreenChanged = (updated: GetChatResponse) => {
   applyThread(updated);
+  // Closing the screen drops its own reset of this flag.
+  dealActionBusy.value = false;
   showDeal.value = false;
 };
 
@@ -325,16 +291,31 @@ const onDealSend = async (
 
 /** Load the conversation from the store, then greet an empty database chat. */
 const loadSession = async () => {
-  // The API client revives server-hydrated datetimes to Date objects (deal rows included),
-  // so the thread renders in store append order with no client-side date massaging here.
-  applyThread(await api.getAgentChat(sessionId.value));
+  loadError.value = '';
+  try {
+    // The API client revives server-hydrated datetimes to Date objects (deal rows included),
+    // so the thread renders in store append order with no client-side date massaging here.
+    applyThread(await api.getAgentChat(sessionId.value));
+  } catch (error) {
+    logger.error('Failed to load chat:', error);
+    loadError.value = errorMessage(error, 'This chat could not be loaded.');
+    return;
+  }
   if (!thread.value) return;
-  // Database (telepathist) chats ask the agent to open; live chats show the canned hint instead.
+  // Database (telepathist) chats ask the agent to open. In live chats the person speaks first.
   if (thread.value.contextType === 'database' && shouldRequestGreeting(thread.value, currentTurn.value)) {
     const cleanup = await requestGreeting();
     if (cleanup) {
       sseCleanup = cleanup;
     }
+  }
+};
+
+/** Put the keyboard focus in the message box, unless the user moved it elsewhere or the deal screen is open. */
+const focusMessageBox = async () => {
+  await nextTick();
+  if (!showDeal.value && (document.activeElement ?? document.body) === document.body) {
+    messageBox.value?.$el.focus({ preventScroll: true });
   }
 };
 
@@ -354,10 +335,9 @@ const handleEnterKey = (event: KeyboardEvent) => {
   }
 };
 
+/** Send the typed message and stream the reply. */
 const sendMessage = async () => {
-  if (!inputMessage.value.trim()) {
-    return;
-  }
+  if (!inputMessage.value.trim()) return;
 
   const message = inputMessage.value.trim();
   inputMessage.value = '';
@@ -368,52 +348,20 @@ const sendMessage = async () => {
   }
 };
 
-/** Run an inline accept or reject mutation with the shared busy and error lifecycle. */
-const runInlineDealAction = async (
-  id: number,
-  action: (chatId: string, request: { proposalMessageID: number }) => ReturnType<typeof api.acceptDeal>,
-  failureSummary: string,
-): Promise<void> => {
-  if (dealBlocked.value) return;
-  dealActionBusy.value = true;
-  try {
-    applyThread(await action(sessionId.value, { proposalMessageID: id }));
-  } catch (err) {
-    toast.add({
-      severity: 'error',
-      summary: failureSummary,
-      detail: errorMessage(err, 'Unknown error'),
-      life: 4000,
-    });
-  } finally {
-    dealActionBusy.value = false;
-  }
-};
+// The message box is away while the agent replies, so the focus returns with it.
+watch([isStreaming, thread], () => {
+  if (thread.value && !isStreaming.value) void focusMessageBox();
+});
 
-/** Accept the active proposal and adopt the returned thread. */
-const onDealAccept = (id: number): Promise<void> =>
-  runInlineDealAction(id, api.acceptDeal.bind(api), 'Failed to accept');
-
-/** Reject (decline or retract) the active proposal from its inline card; adopt the returned thread. */
-const onDealReject = (id: number): Promise<void> =>
-  runInlineDealAction(id, api.rejectDeal.bind(api), 'Failed to reject');
-
-const closeConversation = async () => {
-  if (!thread.value || isClosing.value) return;
-  isClosing.value = true;
-  try {
-    applyThread(await api.closeAgentChat(sessionId.value));
-  } catch (err) {
-    toast.add({
-      severity: 'error',
-      summary: 'Failed to close conversation',
-      detail: errorMessage(err, 'Unknown error'),
-      life: 4000,
-    });
-  } finally {
-    isClosing.value = false;
-  }
-};
+// A diplomat can close the conversation in its reply, which the stream does not carry.
+watch(isStreaming, async streaming => {
+  if (streaming || !thread.value?.diplomacy) return;
+  const updated = await api.getAgentChat(sessionId.value).catch(() => undefined);
+  if (!updated || isStreaming.value) return;
+  if (updated.closeTurn !== thread.value.closeTurn) return applyThread(updated);
+  currentTurn.value = updated.currentTurn;
+  ownChat.value ||= !!updated.ownChat;
+});
 
 // Lifecycle
 onMounted(() => {

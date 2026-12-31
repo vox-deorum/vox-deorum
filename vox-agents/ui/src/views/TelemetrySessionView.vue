@@ -8,7 +8,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
-import AgentSelectDialog from '@/components/chat/launch/AgentSelectDialog.vue';
+import NewChatDialog from '@/components/chat/launch/NewChatDialog.vue';
 import TelemetrySpanPage from '@/components/telemetry/TelemetrySpanPage.vue';
 import { useTelemetrySpanPage } from '@/composables/useTelemetrySpanPage';
 import { api } from '@/api/client';
@@ -21,7 +21,7 @@ const isStreaming = ref(false);
 const streamCleanup = ref<(() => void) | null>(null);
 
 // Dialog state
-const showAgentDialog = ref(false);
+const showNewChat = ref(false);
 
 // Extract session ID from route
 const sessionId = computed(() => route.params.sessionId as string);
@@ -89,13 +89,6 @@ function toggleStreaming() {
   }
 }
 
-/**
- * Open agent selection dialog
- */
-function openAgentDialog() {
-  showAgentDialog.value = true;
-}
-
 onMounted(() => {
   void loadSessionSpans();
 });
@@ -129,7 +122,7 @@ onUnmounted(() => {
       <template #controls>
         <Button
           icon="pi pi-comment"
-          @click="openAgentDialog"
+          @click="showNewChat = true"
           label="Chat"
           size="small"
           class="mr-1"
@@ -153,11 +146,7 @@ onUnmounted(() => {
       </template>
     </TelemetrySpanPage>
 
-    <!-- Agent Selection Dialog -->
-    <AgentSelectDialog
-      v-model:visible="showAgentDialog"
-      :contextId="sessionId"
-    />
+    <NewChatDialog v-model:visible="showNewChat" :context-id="sessionId" />
   </div>
 </template>
 

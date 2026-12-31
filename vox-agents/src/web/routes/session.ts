@@ -8,7 +8,10 @@
 import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { Router, Request, Response } from 'express';
 import { processManager } from '../../agents/runtime/process-manager.js';
+import { contextRegistry } from '../../agents/runtime/context-registry.js';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
+import type { VoxSession } from '../../agents/runtime/vox-session.js';
+import { readTranscriptPage } from '../../diplomacy/transcript/transcript.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
 import type { StrategistSession } from '../../strategist/session/strategist-session.js';
 import { resolveMaxRepetitions } from '../../strategist/session/repetition.js';
@@ -40,6 +43,8 @@ import type {
   StopSessionResponse,
   PauseSessionResponse,
   ResumeSessionResponse,
+  GameLeader,
+  GameLeadersResponse,
   PlayersSummaryResponse,
   ErrorResponse,
   PlayersReport,
@@ -69,6 +74,9 @@ function sendSetupError(res: Response<ErrorResponse>, error: unknown, action: st
   logger.error(`Failed to ${action}`, { error });
   sendError(res, 500, `Failed to ${action}: ${errorMessage(error)}`);
 }
+
+/** How get-players describes a major civilization the viewer has not met. */
+const unmetMajorEntry = 'Unmet Major Civilization';
 
 const router = Router();
 
@@ -445,45 +453,140 @@ for (const action of pauseActions) {
   });
 }
 
+/** Read the recorded players report, as one player sees it or without fog of war. */
+async function readPlayers(viewerID?: number): Promise<PlayersReport> {
+  const result = await mcpClient.callTool('get-players', viewerID === undefined ? {} : { PlayerID: viewerID });
+  return splitReportTurn(unwrapMcpResponse(result, 'get-players')).report as PlayersReport;
+}
+
+/** Return the active session and its game once that is loaded, or answer 404 or 409 and return undefined. */
+function requireLoadedGame(res: Response<ErrorResponse>): { session: VoxSession, gameID: string, turn: number } | undefined {
+  const session = sessionRegistry.getActive();
+  if (!session) {
+    sendError(res, 404, 'No active session');
+    return undefined;
+  }
+  // The turn is only known once the MCP server has loaded a game, so skip its tools until then
+  const { gameID, turn } = session.getStatus();
+  if (gameID === undefined || turn === undefined || session.switching) {
+    sendError(res, 409, 'Game not loaded yet');
+    return undefined;
+  }
+  return { session, gameID, turn };
+}
+
+/** Whether the session left this game, so that what was read meanwhile can belong to another one. */
+function leftGame(session: VoxSession, gameID: string): boolean {
+  return session.switching || session.getStatus().gameID !== gameID;
+}
+
+/** Answer a failed players read: 409 before the first turn is recorded or after a switch, else a server error. */
+function sendPlayersError(res: Response<ErrorResponse>, error: unknown, action: string, left: boolean): void {
+  if (left || hasReportErrorCode(errorMessage(error), noPictureErrorCode)) {
+    sendError(res, 409, 'Game not loaded yet');
+    return;
+  }
+  logger.error(`Failed to ${action}`, { error });
+  sendError(res, 500, `Failed to ${action}: ${errorMessage(error)}`);
+}
+
 /**
  * GET /api/session/players-summary
  *
  * Get summary of all major players in the active session
  */
 router.get('/players-summary', async (_req: Request, res: Response<PlayersSummaryResponse | ErrorResponse>) => {
-  const session = sessionRegistry.getActive();
-
-  if (!session) {
-    sendError(res, 404, 'No active session');
-    return;
-  }
-
-  // The turn is only known once the MCP server has loaded a game, so skip the call until then
-  if (session.getTurn() === undefined) {
-    sendError(res, 409, 'Game not loaded yet');
-    return;
-  }
+  const loaded = requireLoadedGame(res);
+  if (!loaded) return;
+  const { session, gameID } = loaded;
 
   try {
-    const result = await mcpClient.callTool('get-players', {});
-
-    const playersData = splitReportTurn(unwrapMcpResponse(result, 'get-players')).report;
-
-    const players = Object.fromEntries(Object.entries(playersData as PlayersReport).filter(([, data]) => typeof data === 'object' && data !== null && data.IsMajor === true)) as PlayersReport;
-
-    const assignments = session.getPlayerAssignments();
-
-    res.json({
-      players,
-      assignments
-    });
-  } catch (error) {
-    if (hasReportErrorCode(errorMessage(error), noPictureErrorCode)) {
+    const players = Object.fromEntries(Object.entries(await readPlayers())
+      .filter(([, data]) => typeof data === 'object' && data !== null && data.IsMajor === true));
+    if (leftGame(session, gameID)) {
       sendError(res, 409, 'Game not loaded yet');
       return;
     }
-    logger.error('Failed to get players summary', { error });
-    sendError(res, 500, `Failed to get players summary: ${errorMessage(error)}`);
+    res.json({ gameID, players, assignments: session.getPlayerAssignments() });
+  } catch (error) {
+    sendPlayersError(res, error, 'get players summary', leftGame(session, gameID));
+  }
+});
+
+/** The live context that answers for a player, if there is one. */
+function contextOf(gameID: string, playerID: number): Pick<GameLeader, 'contextId'> {
+  const contextId = `${gameID}-player-${playerID}`;
+  return contextRegistry.get(contextId) ? { contextId } : {};
+}
+
+/** Turn of the last message between two players, or undefined when there is none or it cannot be read. */
+async function readLastTurn(playerAID: number, playerBID: number): Promise<number | undefined> {
+  try {
+    return (await readTranscriptPage(playerAID, playerBID, { limit: 1 })).messages.at(-1)?.Turn;
+  } catch (error) {
+    logger.warn(`Failed to read the last message between players ${playerAID} and ${playerBID}`, { error });
+    return undefined;
+  }
+}
+
+/**
+ * GET /api/session/leaders
+ *
+ * List the leaders the person can talk to. A leader they have not met has no name here, so that
+ * the portal cannot spoil it by accident. A person who only watches sees every name.
+ */
+router.get('/leaders', async (_req: Request, res: Response<GameLeadersResponse | ErrorResponse>) => {
+  const loaded = requireLoadedGame(res);
+  if (!loaded) return;
+  const { session, gameID, turn } = loaded;
+
+  try {
+    const seat = session.getPersonSeat();
+    const players = await readPlayers(seat);
+
+    const leaders: GameLeader[] = [];
+    for (const [key, data] of Object.entries(players)) {
+      const playerID = Number(key);
+      if (playerID === seat) continue;
+      const known = typeof data === 'object' && data.IsMajor === true;
+      if (!known && data !== unmetMajorEntry) continue;
+
+      leaders.push({
+        playerID,
+        met: known,
+        ...(known ? { name: data.Civilization, leader: data.Leader } : {}),
+        ...contextOf(gameID, playerID),
+      });
+    }
+
+    if (seat !== undefined) {
+      await Promise.all(leaders.filter(leader => leader.met && leader.contextId).map(async leader => {
+        leader.lastTurn = await readLastTurn(seat, leader.playerID);
+      }));
+    }
+
+    // Another game's players must not be shown by this seat's view.
+    if (leftGame(session, gameID)) {
+      sendError(res, 409, 'Game not loaded yet');
+      return;
+    }
+
+    const own = seat === undefined ? undefined : players[seat];
+    res.json({
+      gameID,
+      turn,
+      ...(seat === undefined ? {} : {
+        you: {
+          playerID: seat,
+          met: true,
+          ...(typeof own === 'object' ? { name: own.Civilization, leader: own.Leader } : {}),
+          ...contextOf(gameID, seat),
+        },
+      }),
+      leaders,
+    });
+  } catch (error) {
+    sendPlayersError(res, error, 'get the leaders', leftGame(session, gameID));
   }
 });
 

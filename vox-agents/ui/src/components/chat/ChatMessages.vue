@@ -1,43 +1,42 @@
 <template>
   <div class="chat-messages-container">
-    <div v-if="messages.length === 0" class="empty-state">
-      <i class="pi pi-comments"></i>
-      <p>{{ emptyHint }}</p>
-    </div>
-
     <VList
-      v-else
       ref="virtualScroller"
-      :data="visibleMessages"
+      :data="rows"
       :overscan="3"
       class="virtual-list"
       @scroll="handleScroll"
     >
-      <template #default="{ item, index }">
-        <div v-if="item.deal" :key="`deal-${item.deal.ID}`" class="chat-message">
-          <DealMessageCard
-            :deal="item.deal"
-            :you-i-d="youID"
-            :them-i-d="themID"
-            :you-label="userLabel"
-            :them-label="agentLabel"
-            :outcome="dealOutcomes?.get(item.deal.ID)"
-            :locked="dealLocked"
-            :busy="dealActionBusy"
-            @accept="$emit('deal-accept', $event)"
-            @reject="$emit('deal-reject', $event)"
-            @counter="$emit('deal-counter', $event)"
+      <template #default="{ item: { item, turn }, index }">
+        <div :key="item.deal ? `deal-${item.deal.ID}` : `${item.message.role}-${index}`" class="chat-entry">
+          <div v-if="turn !== undefined" class="turn-line">Turn {{ turn }}</div>
+          <div
+            v-if="item.deal"
+            class="msg"
+            :class="{ 'msg-mine': item.deal.SpeakerID === youID }"
+            role="group"
+            :aria-label="item.deal.SpeakerID === youID ? userLabel : agentLabel"
+          >
+            <LeaderPortrait :name="item.deal.SpeakerID === youID ? userCiv : agentCiv" />
+            <DealMessageCard
+              :deal="item.deal"
+              :you-i-d="youID"
+              :them-i-d="themID"
+              :outcome="dealOutcomes?.get(item.deal.ID)"
+              :locked="dealLocked"
+              @review="$emit('deal-review')"
+            />
+          </div>
+          <ChatMessage
+            v-else
+            :message="item.message"
+            :user-label="userLabel"
+            :agent-label="agentLabel"
+            :user-civ="userCiv"
+            :agent-civ="agentCiv"
+            :spoken-only="spokenOnly"
           />
         </div>
-        <ChatMessage
-          v-else
-          :key="`${item.message.role}-${index}`"
-          :message="item.message"
-          :metadata="item.metadata"
-          :user-label="userLabel"
-          :agent-label="agentLabel"
-          :agent-initial="agentInitial"
-        />
       </template>
     </VList>
   </div>
@@ -47,6 +46,7 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue';
 import { VList } from 'virtua/vue';
 import ChatMessage from './ChatMessage.vue';
+import LeaderPortrait from './LeaderPortrait.vue';
 import DealMessageCard from '../deal/DealMessageCard.vue';
 import type { MessageWithMetadata, ProposalOutcome } from '@/utils/types';
 
@@ -54,44 +54,46 @@ interface Props {
   /** Rendered stream items: ordinary chat messages plus inline deal cards (a row's `deal`). */
   messages: MessageWithMetadata[];
   scrollTrigger?: number;
-  /** Line shown in place of the stream while the thread is still empty. */
-  emptyHint?: string;
   userLabel: string;
   agentLabel: string;
-  /** Letter for the round badge beside the other side's messages. */
-  agentInitial?: string;
+  /** Civilizations of the two sides, for their portraits. */
+  userCiv?: string;
+  agentCiv?: string;
+  /** Leave out the AI's reasoning and tool calls, as the in-game panel does. */
+  spokenOnly?: boolean;
   /** Deal-card context: the viewer ("you") and the voiced ("them") endpoint IDs. */
   youID: number;
   themID: number;
   /** Per-proposal outcomes keyed by proposal ID, from `deriveProposalOutcomes`. Each card reads its
    *  own status here, so a resolved proposal keeps showing its outcome after being superseded. */
   dealOutcomes?: Map<number, ProposalOutcome>;
-  /** Closed-this-turn lock disables deal-card actions. */
+  /** Hides Review while a proposal cannot be answered. */
   dealLocked?: boolean;
-  /** A deal action is currently in flight from the parent view. */
-  dealActionBusy?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  scrollTrigger: 0,
-  emptyHint: 'No messages yet. Start a conversation!'
+  scrollTrigger: 0
 });
 
-defineEmits<{
-  (e: 'deal-accept', id: number): void;
-  (e: 'deal-reject', id: number): void;
-  (e: 'deal-counter', id: number): void;
-}>();
+defineEmits<{ (e: 'deal-review'): void }>();
 
-/** Among deal rows, keep only `deal-proposal` and `deal-counter`; accept, reject and enacted rows render in their proposal's card. */
-const visibleMessages = computed(() =>
-  props.messages.filter(
-    (item) =>
-      !item.deal ||
-      item.deal.MessageType === 'deal-proposal' ||
-      item.deal.MessageType === 'deal-counter'
-  )
-);
+/** Whether a row has something to show. Accept, reject and enacted rows read inside their proposal's card. */
+function isShown({ deal, message }: MessageWithMetadata): boolean {
+  if (deal) return deal.MessageType === 'deal-proposal' || deal.MessageType === 'deal-counter';
+  if (!Array.isArray(message.content)) return !!message.content;
+  return message.content.some((part) => (part.type === 'text' ? part.text.trim() !== '' : !props.spokenOnly));
+}
+
+/** The shown rows. The first row of each turn carries the turn for the line above it. */
+const rows = computed(() => {
+  let last: number | undefined;
+  return props.messages.filter(isShown).map((item) => {
+    const turn = item.metadata.turn;
+    const starts = turn !== last;
+    last = turn;
+    return { item, turn: starts ? turn : undefined };
+  });
+});
 
 // Template refs
 const virtualScroller = ref<InstanceType<typeof VList>>();
@@ -139,9 +141,10 @@ watch([() => props.scrollTrigger, () => props.messages.length], () => {
   }
 });
 
+// Open at the latest message. scrollToIndex keeps correcting itself while the rows above are measured.
 onMounted(() => {
   nextTick(() => {
-    scrollToBottom();
+    if (rows.value.length > 0) virtualScroller.value?.scrollToIndex(rows.value.length - 1, { align: 'end' });
   });
 });
 </script>

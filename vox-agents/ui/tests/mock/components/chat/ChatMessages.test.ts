@@ -3,10 +3,10 @@ import { mount, flushPromises } from '@vue/test-utils'
 
 // Shared spy so tests can assert auto-scroll without a real virtual scroller.
 // vi.hoisted lets the (hoisted) vi.mock factory below reference it safely.
-const scrollToSpy = vi.hoisted(() => vi.fn())
+const { scrollToSpy, scrollToIndexSpy } = vi.hoisted(() => ({ scrollToSpy: vi.fn(), scrollToIndexSpy: vi.fn() }))
 
 // Stub virtua/vue's VList: render the default slot per data item and expose the scroll
-// surface (scrollTo + size getters) the component reads.
+// surface (scrollTo, scrollToIndex + size getters) the component reads.
 vi.mock('virtua/vue', () => ({
   VList: {
     name: 'VList',
@@ -16,6 +16,7 @@ vi.mock('virtua/vue', () => ({
     },
     methods: {
       scrollTo: scrollToSpy,
+      scrollToIndex: scrollToIndexSpy,
     },
     template: `<div class="vlist">
       <div v-for="(item, index) in data" :key="index" class="vlist-item">
@@ -29,7 +30,7 @@ import ChatMessages from '@/components/chat/ChatMessages.vue'
 
 const ChatMessageStub = {
   name: 'ChatMessage',
-  props: ['message', 'metadata', 'userLabel', 'agentLabel'],
+  props: ['message'],
   template: '<div class="chat-message-stub">{{ message.content }}</div>',
 }
 
@@ -65,18 +66,33 @@ describe('ChatMessages', () => {
     vi.unstubAllGlobals()
   })
 
-  it('renders the empty state when there are no messages', () => {
-    const wrapper = mountMessages({ messages: [] })
-    expect(wrapper.find('.empty-state').exists()).toBe(true)
-    expect(wrapper.find('.vlist').exists()).toBe(false)
+  it('names each turn once, above its first message', () => {
+    const wrapper = mountMessages({
+      messages: [makeMessage('one', 4), makeMessage('two', 4), makeMessage('three', 7)],
+    })
+    const entries = wrapper.findAll('.vlist-item').map(entry => entry.find('.turn-line'))
+    expect(entries.map(line => line.exists() && line.text())).toEqual(['Turn 4', false, 'Turn 7'])
   })
 
-  it('follows new messages at the end until the reader scrolls away', async () => {
+  it('leaves out rows and turns that hold only hidden reasoning', () => {
+    const working = {
+      message: { role: 'assistant', content: [{ type: 'reasoning', text: 'They are weak.' }] },
+      metadata: { datetime: new Date(), turn: 3 },
+    }
+    const messages = [working, makeMessage('one', 4)]
+    expect(mountMessages({ messages }).findAll('.vlist-item')).toHaveLength(2)
+
+    const own = mountMessages({ messages, spokenOnly: true })
+    expect(own.findAll('.vlist-item')).toHaveLength(1)
+    expect(own.text()).not.toContain('Turn 3')
+  })
+
+  it('opens at the latest message and follows new ones until the reader scrolls away', async () => {
     const wrapper = mountMessages({ messages: [makeMessage('one')] })
     await flushPromises()
     const list = wrapper.findComponent({ name: 'VList' })
     const scroller = list.vm as unknown as { scrollSize: number; scrollOffset: number; viewportSize: number }
-    expect(scrollToSpy).toHaveBeenLastCalledWith(scroller.scrollSize)
+    expect(scrollToIndexSpy).toHaveBeenLastCalledWith(0, { align: 'end' })
 
     // A new message while the reader is at the end is followed to the new end.
     scroller.scrollSize += 400

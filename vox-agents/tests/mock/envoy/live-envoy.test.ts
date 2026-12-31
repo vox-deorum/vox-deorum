@@ -222,6 +222,8 @@ describe('speakerLabel', () => {
     expect(speakerLabel(t, 1)).toBe('Rome, the leader'); // role already phrased with "the"
     const bare = thread({ player1Role: undefined });
     expect(speakerLabel(bare, 1)).toBe('Rome');
+    // The portal's role suggestions carry their own article.
+    expect(speakerLabel(thread({ player1Role: 'a spy' }), 1)).toBe('Rome, a spy');
     // Audience seat with no civ identity: the human caller, labelled like the audience description.
     const anon = thread({ player1Identity: undefined, player1Role: undefined });
     expect(speakerLabel(anon, 1)).toBe('Observer');

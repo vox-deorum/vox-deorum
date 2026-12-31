@@ -9,10 +9,8 @@
         v-if="part.type === 'text'"
         :role="message.role"
         :content="part.text"
-        :turn="metadata?.turn"
-        :user-label="userLabel"
-        :agent-label="agentLabel"
-        :agent-initial="agentInitial"
+        :label="message.role === 'user' ? userLabel : agentLabel"
+        :civ="message.role === 'user' ? userCiv : agentCiv"
       />
       <ToolCallMessage
         v-if="part.type === 'tool-call'"
@@ -41,13 +39,13 @@ import { classifyProviderActivityStatus } from '@vox/agents/models/providers/act
 
 interface Props {
   message: ModelMessage;
-  metadata?: {
-    datetime: Date;
-    turn: number;
-  };
   userLabel?: string;
   agentLabel?: string;
-  agentInitial?: string;
+  /** Civilizations of the two sides, for their portraits. */
+  userCiv?: string;
+  agentCiv?: string;
+  /** Leave out the AI's reasoning and tool calls, as the in-game panel does. */
+  spokenOnly?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -138,7 +136,7 @@ const contentParts = computed(() => {
       } else if (part.type === 'text') {
         const cleaned = cleanToolArtifacts(part.text);
         if (cleaned) parts.push({ ...part, text: cleaned });
-      } else {
+      } else if (!props.spokenOnly) {
         parts.push(part);
       }
     }

@@ -12,9 +12,9 @@ const DetailDialogStub = {
   </div>`,
 }
 
-function mountMessage(content: unknown) {
+function mountMessage(content: unknown, spokenOnly = false) {
   return mount(ChatMessage, {
-    props: { message: { role: 'assistant', content } } as never,
+    props: { message: { role: 'assistant', content }, spokenOnly } as never,
     global: { stubs: { DetailDialog: DetailDialogStub } },
   })
 }
@@ -53,15 +53,25 @@ describe('ChatMessage', () => {
     expect(wrapper.findAll('.msg').map(m => m.find('.message-content').text())).toEqual(['Trade agreed.'])
   })
 
-  it('shows reasoning, text and a tool call in conversation order', () => {
+  it('shows only the spoken words when the working is left out', () => {
+    const wrapper = mountMessage([
+      { type: 'reasoning', text: 'Weighing the iron offer' },
+      { type: 'text', text: 'We accept the iron.' },
+      { type: 'tool-call', toolName: 'get-players', input: {}, toolCallId: 'c1' },
+    ], true)
+    expect(wrapper.text()).toBe('We accept the iron.')
+  })
+
+  it('shows reasoning, text and a tool call in conversation order', async () => {
     const wrapper = mountMessage([
       { type: 'reasoning', text: 'Weighing the iron offer' },
       { type: 'text', text: 'We accept the iron.' },
       { type: 'tool-call', toolName: 'get-players', input: { x: 1 }, toolCallId: 'c1' },
     ])
+    await wrapper.get('.collapsible button').trigger('click')
     const blocks = wrapper.findAll('.chat-message > *').map(block => block.text())
-    expect(blocks).toHaveLength(3)
     expect(blocks[0]).toContain('Weighing the iron offer')
+    expect(blocks).toHaveLength(3)
     expect(blocks[1]).toContain('We accept the iron.')
     expect(blocks[2]).toContain('get-players')
   })

@@ -36,7 +36,7 @@ The timestamps let replies carry `[Turn N]` markers and let the agent notice tim
 
 A special message is a token in triple braces, such as `{{{Initialize}}}`, that the UI sends instead of user text to trigger a behavior. Each envoy lists the ones it supports in `getSpecialMessages()`. Only the [telepathist](telepathist.md) uses them, for setup and its opening greeting.
 
-Live envoys never greet first. An empty live chat shows a fixed greeting line in the UI, and the agent speaks once addressed.
+Live envoys never greet first. A new live chat is empty, and the agent speaks once addressed.
 
 ## Live envoys
 

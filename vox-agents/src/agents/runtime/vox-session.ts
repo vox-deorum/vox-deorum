@@ -76,6 +76,16 @@ export abstract class VoxSession<TConfig extends SessionConfig = SessionConfig> 
     return undefined;
   }
 
+  /** Player ID of the civilization the person plays, or undefined when they only watch. */
+  getPersonSeat(): number | undefined {
+    return undefined;
+  }
+
+  /** Whether another game is being bound, so the seats may not be in place. */
+  get switching(): boolean {
+    return false;
+  }
+
   /**
    * The session's current game turn — updated from the game's own PlayerDoneTurn /
    * GameSwitched notifications, so it tracks live game progression rather than a

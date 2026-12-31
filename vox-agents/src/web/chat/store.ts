@@ -7,6 +7,7 @@
 
 import type { EnvoyThread } from '../../types/index.js';
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
+import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { syncThreadMessages } from '../../diplomacy/transcript/transcript.js';
 import { createLogger } from '../../utils/logger.js';
 
@@ -62,6 +63,13 @@ export class ChatThreadStore {
   }
 }
 
+/** Refresh a thread of the running game. Another game's transcript of the same two players is not this thread's. */
+async function syncRunningGameThread(thread: EnvoyThread): Promise<void> {
+  const session = sessionRegistry.getActive();
+  if (session && (session.switching || session.getStatus().gameID !== thread.gameID)) return;
+  await syncThreadMessages(thread);
+}
+
 /** Shut down a registered database context when it is still active. */
 async function shutdownRegisteredContext(contextId: string): Promise<void> {
   const context = contextRegistry.get(contextId);
@@ -73,6 +81,6 @@ async function shutdownRegisteredContext(contextId: string): Promise<void> {
 
 /** Production chat thread cache shared by all agent route modules. */
 export const chatThreadStore = new ChatThreadStore({
-  syncDiplomacyThread: syncThreadMessages,
+  syncDiplomacyThread: syncRunningGameThread,
   shutdownContext: shutdownRegisteredContext,
 });

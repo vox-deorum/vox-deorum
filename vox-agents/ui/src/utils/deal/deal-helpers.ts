@@ -224,55 +224,23 @@ interface SideBalance {
   hasSentinel: boolean;
 }
 
-/** Sum a side's signed item values while ignoring unusable sentinel estimates. */
-function sideBalance(
+/** Compute a side's live balance from the index-aligned inspection values, ignoring unusable sentinel estimates. */
+export function computeSideBalance(
   items: TradeItem[],
+  inspected: InspectedTradeItem[],
   sideID: number,
-  valueFor: (item: TradeItem, index: number, receives: boolean) => number | undefined,
 ): SideBalance {
   let net = 0;
   let hasSentinel = false;
   items.forEach((item, index) => {
     const receives = item.toPlayerID === sideID;
     if (!receives && item.fromPlayerID !== sideID) return;
-    const value = valueFor(item, index, receives);
+    const value = receives ? inspected[index]?.valueIfIReceive : inspected[index]?.valueIfIGive;
     if (value === undefined) return;
     if (isSentinel(value)) hasSentinel = true;
     else net += receives ? value : -value;
   });
   return { net, hasSentinel };
-}
-
-/** Compute a side's live balance from the index-aligned inspection values. */
-export function computeSideBalance(
-  items: TradeItem[],
-  inspected: InspectedTradeItem[],
-  sideID: number,
-): SideBalance {
-  return sideBalance(items, sideID, (_item, index, receives) => {
-    const item = inspected[index];
-    return item ? (receives ? item.valueIfIReceive : item.valueIfIGive) : undefined;
-  });
-}
-
-/**
- * The net value of a deal to one side from the **stored** proposal-time per-item snapshots
- * (Payload.Value1 → Player1ID, Payload.Value2 → Player2ID), keyed by item index. Each entry
- * already encodes that item's value from the side's perspective (give vs. receive), so the
- * net is: + for items the side receives, − for items it gives. Sentinels are excluded/flagged.
- * Used by the inline deal card, which has the snapshots but does not re-inspect live.
- */
-export function storedBalanceToSide(
-  items: TradeItem[],
-  value1: Record<string, number> | undefined,
-  value2: Record<string, number> | undefined,
-  player1ID: number,
-  player2ID: number,
-  sideID: number
-): SideBalance | undefined {
-  const valueMap = sideID === player1ID ? value1 : sideID === player2ID ? value2 : undefined;
-  if (!valueMap) return undefined;
-  return sideBalance(items, sideID, (_item, index) => valueMap[String(index)]);
 }
 
 /** Format a signed side balance consistently across the editor and transcript card. */

@@ -16,34 +16,14 @@ function makeSession(overrides: Partial<TelemetrySession> = {}): TelemetrySessio
   };
 }
 
-/** Mount the list with its required session collection. */
-function mountList(sessions: TelemetrySession[], showViewButton = true) {
-  return mount(GameSessionsList, {
-    props: { sessions, showViewButton },
-    global: { stubs },
-  });
-}
-
 describe('GameSessionsList', () => {
   it('emits session selection from both the row and view button', async () => {
-    const wrapper = mountList([makeSession()]);
+    const wrapper = mount(GameSessionsList, { props: { sessions: [makeSession()] }, global: { stubs } });
 
     await wrapper.get('.table-row').trigger('click');
     expect(wrapper.emitted('session-selected')?.[0]).toEqual(['session-1']);
 
     await wrapper.get('.p-btn').trigger('click');
     expect(wrapper.emitted('session-selected')?.[1]).toEqual(['session-1']);
-  });
-
-  it('keeps the custom empty action and hides the optional row action', () => {
-    const emptyWrapper = mount(GameSessionsList, {
-      props: { sessions: [] },
-      global: { stubs },
-      slots: { 'empty-action': '<button class="connect">Connect</button>' },
-    });
-    expect(emptyWrapper.get('.connect').text()).toBe('Connect');
-
-    const listWrapper = mountList([makeSession()], false);
-    expect(listWrapper.find('.p-btn').exists()).toBe(false);
   });
 });

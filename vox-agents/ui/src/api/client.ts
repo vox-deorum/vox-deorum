@@ -30,6 +30,7 @@ import type {
   StopSessionResponse,
   PauseSessionResponse,
   ResumeSessionResponse,
+  GameLeadersResponse,
   PlayersSummaryResponse,
   SessionConfig,
   // Config types
@@ -103,8 +104,8 @@ export class ModelDiscoveryError extends Error {
 
 /** A request the server refused, with its whole answer for fields beyond the message. */
 export class RequestError extends Error {
-  /** Create a failure from the server's message and answer. */
-  constructor(message: string, public readonly body?: ErrorResponse) {
+  /** Create a failure from the server's message, answer and HTTP status. */
+  constructor(message: string, public readonly body?: ErrorResponse, public readonly status?: number) {
     super(message);
     this.name = 'RequestError';
   }
@@ -192,7 +193,7 @@ class ApiClient {
         // If not JSON, use the text directly
         errorMessage = errorText || errorMessage;
       }
-      throw new RequestError(errorMessage, body);
+      throw new RequestError(errorMessage, body, response.status);
     }
     return response.json();
   }
@@ -455,6 +456,13 @@ class ApiClient {
     return this.fetchJson<PlayersSummaryResponse>('/api/session/players-summary');
   }
 
+  /**
+   * Get the leaders the person can talk to in the running game. Unmet leaders come without a name.
+   */
+  async getGameLeaders(): Promise<GameLeadersResponse> {
+    return this.fetchJson<GameLeadersResponse>('/api/session/leaders');
+  }
+
   // ============= Global Config API Methods =============
 
   /**
@@ -604,21 +612,6 @@ class ApiClient {
       `/api/agents/chat/${encodeURIComponent(chatId)}`,
       { method: 'DELETE' }
     );
-  }
-
-  /**
-   * Close a diplomacy conversation. Writes the `close` special message and locks the
-   * conversation for the rest of the current turn. Returns the updated thread.
-   */
-  async closeAgentChat(chatId: string, message?: string): Promise<GetChatResponse> {
-    return this.reviveThreadDates(await this.fetchJson<GetChatResponse>(
-      `/api/agents/chat/${encodeURIComponent(chatId)}/close`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message })
-      }
-    ));
   }
 
   // ============= Typed Deal-Action API =============

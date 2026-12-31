@@ -4,9 +4,17 @@
  * Focused cache, durable-read, and owned-context cleanup coverage for ChatThreadStore.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../../src/diplomacy/transcript/transcript.js', async importOriginal => ({
+  ...await importOriginal<typeof import('../../../../src/diplomacy/transcript/transcript.js')>(),
+  syncThreadMessages: vi.fn(async () => {}),
+}));
+
 import type { EnvoyThread } from '../../../../src/types/index.js';
-import { ChatThreadStore } from '../../../../src/web/chat/store.js';
+import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
+import * as transcript from '../../../../src/diplomacy/transcript/transcript.js';
+import { ChatThreadStore, chatThreadStore } from '../../../../src/web/chat/store.js';
 
 /** Build a minimal thread for store behavior tests. */
 function makeThread(overrides: Partial<EnvoyThread> = {}): EnvoyThread {
@@ -79,5 +87,24 @@ describe('ChatThreadStore', () => {
     await expect(store.delete(thread.id)).resolves.toBe(true);
     await expect(store.delete(thread.id)).resolves.toBe(false);
     expect(shutdownContext).not.toHaveBeenCalled();
+  });
+});
+
+describe('the shared chat store', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ['refreshes a chat of the running game', 'game-1', false, 1],
+    ['keeps a chat of another game as it was', 'game-2', false, 0],
+    ['keeps a chat while the session switches games', 'game-1', true, 0],
+  ])('%s', async (_case, gameID, switching, reads) => {
+    vi.mocked(transcript.syncThreadMessages).mockClear();
+    vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ switching, getStatus: () => ({ gameID }) } as never);
+    const thread = makeThread({ diplomacy: true });
+    chatThreadStore.set(thread);
+
+    await expect(chatThreadStore.read(thread.id)).resolves.toBe(thread);
+    expect(transcript.syncThreadMessages).toHaveBeenCalledTimes(reads);
+    await chatThreadStore.delete(thread.id);
   });
 });

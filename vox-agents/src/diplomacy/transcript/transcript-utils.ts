@@ -84,7 +84,7 @@ export function speakerLabel(thread: EnvoyThread, seat: number): string {
   if (!civ) return seat === thread.agent ? `Player ${seat}` : observerName;
   const role = roleOf(thread, seat)?.trim();
   if (!role) return civ;
-  return /^the\s/i.test(role) ? `${civ}, ${role}` : `${civ}, the ${role}`;
+  return /^(the|an?)\s/i.test(role) ? `${civ}, ${role}` : `${civ}, the ${role}`;
 }
 
 /** The executable VoxAgent name = the agent-voiced seat's role descriptor. */

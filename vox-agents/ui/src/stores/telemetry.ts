@@ -10,7 +10,6 @@ export const activeSessions = ref<TelemetrySession[]>([]);
 export const chatSessions = shallowRef<EnvoyThread[]>([]);
 export const databases = ref<TelemetryMetadata[]>([]);
 export const loading = ref(false);
-export const loadingChats = ref(false);
 
 let chatRevision = 0;
 
@@ -33,7 +32,7 @@ const fetchDatabases = shareInFlight(() => api.getTelemetryDatabases().then((res
 }));
 
 /** Fetch chat threads, reusing a request already in progress and dropping replies older than a delete. */
-const fetchChatSessions = shareInFlight(() => {
+export const fetchChatData = shareInFlight(() => {
   const requestRevision = chatRevision;
   return api.getAgentChats().then((response) => {
     if (requestRevision === chatRevision) {
@@ -52,26 +51,18 @@ export const fetchTelemetryData = shareInFlight(() => {
   });
 });
 
-/** Fetch chat sessions once. */
-export const fetchChatData = shareInFlight(() => {
-  loadingChats.value = true;
-  return fetchChatSessions().finally(() => {
-    loadingChats.value = false;
-  });
-});
-
 /** Remove a deleted chat immediately, invalidate older reads, then load a fresh list. */
 export async function refreshChatDataAfterDelete(sessionId: string): Promise<void> {
   chatRevision++;
   chatSessions.value = chatSessions.value.filter((session) => session.id !== sessionId);
 
-  let pending = fetchChatSessions.current();
+  let pending = fetchChatData.current();
   while (pending) {
     await pending;
-    pending = fetchChatSessions.current();
+    pending = fetchChatData.current();
   }
 
-  await fetchChatSessions();
+  await fetchChatData();
 }
 
 const sessionPoller = createPoller(() => {
@@ -79,7 +70,7 @@ const sessionPoller = createPoller(() => {
 }, pollIntervalMs);
 
 const chatPoller = createPoller(() => {
-  void fetchChatSessions();
+  void fetchChatData();
 }, pollIntervalMs);
 
 /** Start telemetry-page loading and polling for one mounted consumer. */
@@ -94,14 +85,8 @@ export function startActiveSessionPolling(): () => void {
   return sessionPoller.acquire();
 }
 
-/** Start chat-page loading and polling for one mounted consumer. */
+/** Start chat-list loading and polling for one mounted consumer. */
 export function startChatPolling(): () => void {
-  void fetchTelemetryData();
   void fetchChatData();
-  const releaseSessions = sessionPoller.acquire();
-  const releaseChats = chatPoller.acquire();
-  return () => {
-    releaseSessions();
-    releaseChats();
-  };
+  return chatPoller.acquire();
 }

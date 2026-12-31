@@ -8,7 +8,7 @@ vi.mock('virtua/vue', () => ({
     name: 'VList',
     props: ['data', 'overscan'],
     data: () => ({ scrollSize: 0, scrollOffset: 0, viewportSize: 0 }),
-    methods: { scrollTo() {} },
+    methods: { scrollTo() {}, scrollToIndex() {} },
     template: '<div><div v-for="(item, index) in data" :key="index"><slot :item="item" :index="index" /></div></div>',
   },
 }));
@@ -46,7 +46,7 @@ const response = (ID: number, MessageType: DealTranscriptMessage['MessageType'],
 function mountCard(deal = row(), outcome: Partial<ProposalOutcome> = {}) {
   return mount(DealMessageCard, {
     props: {
-      deal, youID: 0, themID: 1, youLabel: 'You', themLabel: 'Germany',
+      deal, youID: 0, themID: 1,
       outcome: { status: 'open', responses: [], superseded: false, ...outcome },
     },
     global: { stubs: { Button: ButtonStub }, directives: { tooltip: {} } },
@@ -56,27 +56,26 @@ function mountCard(deal = row(), outcome: Partial<ProposalOutcome> = {}) {
 const actions = (wrapper: ReturnType<typeof mountCard>) => wrapper.findAll('button').map((b) => b.text());
 
 describe('DealMessageCard', () => {
-  it('renders an outgoing proposal with you/them terms and value to you', () => {
-    const wrapper = mountCard();
-    expect(wrapper.text()).toContain('You proposed a deal');
-    expect(wrapper.text()).toContain('Gold: 100'); // you give
-    expect(wrapper.text()).toContain('Maps'); // they give
-    // value to you from stored Value1 (you == player1): receive 20 (maps), give 100 (gold) → −80
-    expect(wrapper.text()).toContain('value to You: -80');
+  it('shows what each side gives', () => {
+    const columns = mountCard().findAll('.deal-card-col').map((column) => column.text());
+    expect(columns).toHaveLength(2);
+    expect(columns.find((text) => text.includes('They give'))).toContain('Maps');
+    expect(columns.find((text) => text.includes('You give'))).toContain('Gold: 100');
   });
 
-  it('offers each side its own actions on an open proposal and forwards Accept with its ID', async () => {
-    expect(actions(mountCard()).sort()).toEqual(['Counter', 'Retract']);
+  it('offers Review only while the proposal can be answered', async () => {
+    const open = mountCard(row({ SpeakerID: 1 }));
+    expect(actions(open)).toEqual(['Review']);
+    await open.get('button').trigger('click');
+    expect(open.emitted('review')).toHaveLength(1);
 
-    const incoming = mountCard(row({ ID: 8, SpeakerID: 1 }));
-    expect(actions(incoming).sort()).toEqual(['Accept', 'Counter', 'Reject']);
-    await incoming.findAll('button').find((b) => b.text() === 'Accept')!.trigger('click');
-    expect(incoming.emitted('accept')).toEqual([[8]]);
+    await open.setProps({ locked: true });
+    expect(actions(open)).toEqual([]);
   });
 
   it('shows the outcome without actions for superseded and rejected proposals', () => {
     const superseded = mountCard(row(), { superseded: true });
-    expect(superseded.text()).toContain('superseded');
+    expect(superseded.text()).toContain('Expired');
     expect(actions(superseded)).toEqual([]);
 
     // The rejection line reads inside this proposal's card, not as a card of its own.
@@ -85,7 +84,6 @@ describe('DealMessageCard', () => {
       responses: [response(90, 'deal-reject', 'We must decline this.')],
     });
     expect(rejected.findAll('.deal-card')).toHaveLength(1);
-    expect(rejected.text()).toContain('Germany proposed a deal');
     expect(rejected.text()).toContain('We must decline this.');
     expect(rejected.text()).toContain('Rejected');
     expect(actions(rejected)).toEqual([]);
@@ -110,7 +108,7 @@ describe('DealMessageCard', () => {
   });
 
   it('keeps its outcome after a newer proposal supersedes it', () => {
-    // Regression: this card used to fall back to "superseded", so the acceptance survived only in
+    // Regression: this card used to fall back to its superseded state, so the acceptance survived only in
     // the standalone outcome rows the card now absorbs.
     const wrapper = mountCard(row({ SpeakerID: 1 }), {
       status: 'enacted',
@@ -121,7 +119,7 @@ describe('DealMessageCard', () => {
       ],
     });
     expect(wrapper.text()).toContain('Enacted');
-    expect(wrapper.text()).not.toContain('superseded');
+    expect(wrapper.text()).not.toContain('Expired');
     // The accept line is the agent's own words; the enacted line is boilerplate the label covers.
     expect(wrapper.text()).toContain('We accept your terms.');
     expect(wrapper.text()).not.toContain('The deal was enacted.');

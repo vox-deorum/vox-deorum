@@ -5,6 +5,7 @@
  */
 
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
+import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import type { VoxContext } from '../../agents/runtime/vox-context.js';
 import {
   getRecentGameState,
@@ -75,6 +76,13 @@ export function displayIdentity(identity: ParticipantIdentity | undefined): stri
   return identity.leader ? `${identity.leader} of ${identity.name}` : identity.name;
 }
 
+/** Whether the person plays the audience seat of this thread in the running game. */
+function isOwnChat(thread: EnvoyThread): boolean {
+  if (!thread.diplomacy) return false;
+  const session = sessionRegistry.getActive();
+  return session?.getStatus().gameID === thread.gameID && session.getPersonSeat() === audienceID(thread);
+}
+
 /** Build current-turn and participant display enrichment for a chat response. */
 export function enrichChat(thread: EnvoyThread): ChatResponseEnrichment {
   const context = contextRegistry.get<StrategistParameters>(thread.contextId);
@@ -82,5 +90,6 @@ export function enrichChat(thread: EnvoyThread): ChatResponseEnrichment {
     currentTurn: currentTurnOf(context),
     voicedCiv: displayIdentity(identityOf(thread, thread.agent)),
     audienceCiv: displayIdentity(identityOf(thread, audienceID(thread))),
+    ownChat: isOwnChat(thread),
   };
 }

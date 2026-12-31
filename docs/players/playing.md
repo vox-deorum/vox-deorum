@@ -79,6 +79,10 @@ The strategist looks at its cities and military, its neighbors, the victory race
 3. Choose **Propose Deal**, set the terms, and choose **Propose** to send the offer. Click a pending offer's deal card to accept, reject, or edit the terms and counter. You can also retract your own pending offer.
 4. Choose **Goodbye** to hide the panel. You can return to the conversation on a later turn.
 
+You can hold the same conversations on the portal's **Chat** page. Under **Leaders in this game**, choose a leader you have met. Civilizations you have not met are blurred, and a click on **Show** reveals one. It is hidden again when you leave or reload the page.
+
+**Alternative chat** is for trying things out. It lets you question any leader's spokesperson, or negotiate with a leader's diplomat in the name of another civilization. It names every civilization and can show the AI's reasoning, so it can spoil your own game. Deals accepted there take effect in the game.
+
 If the message box says **Chat is unavailable** and points you to the VD portal, that leader has no diplomat in this session. This is normal with a setup made from **With Vox Populi leaders**. To talk to leaders, [switch the game](#continuing-a-saved-game) to a setup made from one of the other two choices.
 
 ## Reading the newspaper

@@ -3,19 +3,12 @@ import { mount } from '@vue/test-utils'
 import TextMessage from '@/components/chat/TextMessage.vue'
 
 describe('TextMessage', () => {
-  it('maps roles to display labels, honouring custom labels', () => {
-    const user = mount(TextMessage, {
-      props: { role: 'user', content: 'hi', userLabel: 'Caesar' },
+  it('names the speaker for screen readers and shows their civilization in the portrait', () => {
+    const wrapper = mount(TextMessage, {
+      props: { role: 'assistant', content: 'hi', label: 'Diplomat of the Huns', civ: 'The Huns' },
     })
-    expect(user.find('.font-semibold').text()).toBe('Caesar')
-
-    const assistant = mount(TextMessage, {
-      props: { role: 'assistant', content: 'hi', agentLabel: 'Rome' },
-    })
-    expect(assistant.find('.font-semibold').text()).toBe('Rome')
-
-    const system = mount(TextMessage, { props: { role: 'system', content: 'hi' } })
-    expect(system.find('.font-semibold').text()).toBe('System')
+    expect(wrapper.attributes('aria-label')).toBe('Diplomat of the Huns')
+    expect(wrapper.getComponent({ name: 'LeaderPortrait' }).text()).toBe('H')
   })
 
   it('renders Markdown formatting and removes unsafe markup', () => {
@@ -37,12 +30,8 @@ describe('TextMessage', () => {
     expect(body.find('img').attributes('onerror')).toBeUndefined()
   })
 
-  it('hides an echoed turn prefix while showing the message turn', () => {
-    const wrapper = mount(TextMessage, {
-      props: { role: 'assistant', content: '[Turn 5] hello world', turn: 12 },
-    })
+  it('hides an echoed turn prefix', () => {
+    const wrapper = mount(TextMessage, { props: { role: 'assistant', content: '[Turn 5] hello world' } })
     expect(wrapper.find('.message-content').text()).toBe('hello world')
-    expect(wrapper.text()).toContain('Turn 12')
-    expect(wrapper.text()).not.toContain('Turn 5')
   })
 })

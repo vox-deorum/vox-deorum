@@ -184,7 +184,8 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
       (part) => {
         switch (part.type) {
           case "text-delta":
-            appendDelta('text', part.id, part.text);
+            // The server streams narration such as "Searching..." as text with this ID. It belongs to the working.
+            appendDelta(part.id === 'progress' ? 'reasoning' : 'text', part.id, part.text);
             onNewChunk?.();
             break;
 

@@ -83,6 +83,17 @@ describe('useThreadMessages', () => {
     expect(isStreaming.value).toBe(false);
   });
 
+  it('keeps progress narration apart from the reply', async () => {
+    const { sendMessage } = setup();
+    await sendMessage('What happened?');
+    cb.onMessage({ type: 'text-delta', text: 'Searching the records...', id: 'progress' });
+    cb.onMessage({ type: 'text-delta', text: 'Rome fell.', id: 'a' });
+    expect(thread.value!.messages[1]!.message.content).toEqual([
+      { type: 'reasoning', text: 'Searching the records...' },
+      { type: 'text', text: 'Rome fell.' },
+    ]);
+  });
+
   it('keeps the exchange after done and ignores a trailing error', async () => {
     const { sendMessage } = setup();
     await sendMessage('Hi');

@@ -9,11 +9,8 @@ withDefaults(defineProps<{
   emptyMessage: string;
   emptyIcon: string;
   countSeverity?: TagProps['severity'];
-  /** Narrowest table width before it scrolls sideways. */
-  minWidth?: string;
 }>(), {
   countSeverity: 'info',
-  minWidth: '0',
 });
 </script>
 
@@ -29,11 +26,10 @@ withDefaults(defineProps<{
     <div v-if="count === 0" class="table-empty">
       <i :class="emptyIcon"></i>
       <p>{{ emptyMessage }}</p>
-      <slot name="empty-action"></slot>
     </div>
 
     <div v-else class="table-scroll">
-      <div class="data-table" :style="{ minWidth }">
+      <div class="data-table" style="min-width: 0">
         <div class="table-header">
           <slot name="header"></slot>
         </div>

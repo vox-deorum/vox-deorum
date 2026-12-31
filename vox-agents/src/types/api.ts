@@ -341,6 +341,8 @@ export interface ChatResponseEnrichment {
   voicedCiv?: string;
   /** Display name of the audience civ (the other endpoint), if any. */
   audienceCiv?: string;
+  /** True when the person plays the audience seat, so the thread is the one they also see in Civ V. */
+  ownChat?: boolean;
 }
 
 /**
@@ -695,11 +697,40 @@ export type ResumeSessionResponse = PauseSessionResponse;
  * GET /api/session/players-summary response
  */
 export interface PlayersSummaryResponse {
+  /** The game these players are in. */
+  gameID?: string;
   /** Players report containing all major player data */
   players: PlayersReport;
   /** Map of actual player ID to their AI assignment (strategist/diplomat/negotiator agents,
    *  their models, and the original config slot). */
   assignments?: Record<number, PlayerAssignment>;
+}
+
+/** One living major civilization on the Chat page. */
+export interface GameLeader {
+  playerID: number;
+  /** False when the person has not met this civilization. The name and leader are left out then. */
+  met: boolean;
+  /** Civilization name, for example "Polynesia". */
+  name?: string;
+  /** Leader name, for example "Kamehameha". */
+  leader?: string;
+  /** Live context that answers for this civilization. Missing when nobody can answer. */
+  contextId?: string;
+  /** Turn of the last message between the person and this leader, if they have talked. */
+  lastTurn?: number;
+}
+
+/**
+ * GET /api/session/leaders response: whom the person can talk to, without spoilers.
+ */
+export interface GameLeadersResponse {
+  gameID: string;
+  turn: number;
+  /** The person's own civilization. Missing when they only watch, and every leader is named then. */
+  you?: GameLeader;
+  /** The other living major civilizations, by player ID. */
+  leaders: GameLeader[];
 }
 
 /**

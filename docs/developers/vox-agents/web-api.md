@@ -30,7 +30,7 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 
 | Group | Code | What it does |
 | --- | --- | --- |
-| Session control | `src/web/routes/session.ts` | List, save, and delete session configs; report [what a new game can use](ui.md#starting-a-game) (`GET /api/session/options`), which never starts a build; start a [game session](agents/strategists/game-session.md) in the background from a saved setup, asking first [when Civ V is already open](#starting-while-civ-v-is-open); [switch the running game](#saving-and-switching-setups) to another setup; report its status; pause, resume, or stop it; list the players and their AI assignments. |
+| Session control | `src/web/routes/session.ts` | List, save, and delete session configs; report [what a new game can use](ui.md#starting-a-game) (`GET /api/session/options`), which never starts a build; start a [game session](agents/strategists/game-session.md) in the background from a saved setup, asking first [when Civ V is already open](#starting-while-civ-v-is-open); [switch the running game](#saving-and-switching-setups) to another setup; report its status; pause, resume, or stop it; list the players and their AI assignments; [list the leaders the player can talk to](#leaders-without-spoilers). |
 | Agent chat | `src/web/chat/` | List agents, create threads, and run `POST /api/agents/message`, which streams the agent's reply over SSE. |
 | Telemetry | `src/web/routes/telemetry.ts` | Find telemetry databases, accept uploads, list live contexts, stream new spans, page through stored traces, and [export a seat's workspace](workspace/store.md#reading-the-store-from-outside). |
 | Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. A save returns a 400 naming the key, and writes nothing, when `.env` cannot hold its value as entered. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
@@ -64,6 +64,19 @@ A successful start answers with `joined`, which is true when it joined an open C
 
 In a rotating setup, other VD processes can hold every remaining game. The console waits for one, and a start from this route fails at once with that reason as `failure` in `/api/session/status`. It first takes back games held by a VD process on this computer that no longer exists, without counting a failed attempt.
 
+### Leaders without spoilers
+
+`GET /api/session/leaders` lists the other living major civilizations for the Chat page, with the running `gameID` and `turn`. The person's own civilization comes separately as `you`. That is the human strategist's seat, or player 0 in a game the person plays. When they only watch, there is no `you` and every leader is named.
+
+```json
+{ "playerID": 1, "met": true, "name": "Polynesia", "leader": "Kamehameha", "contextId": "...-player-1", "lastTurn": 118 }
+{ "playerID": 5, "met": false, "contextId": "...-player-5" }
+```
+
+A civilization the player has not met has no name, so the page cannot reveal it by accident. The page asks `GET /api/session/players-summary`, which names everyone, only after the player chooses to see a name. `contextId` is missing when no agent can answer for the leader. `lastTurn` is the turn of the last saved message with the player.
+
+Both routes answer 404 without a session, and 409 until a game is loaded and its first turn is recorded. The leaders route also answers 409 while the session switches to another game, because the player's seat is not known until then.
+
 ### Checking the Main AI
 
 `GET /api/config/check` answers with `configured`, which is true once a Main AI has been chosen or the shipped local model has a server address. Then it also looks the Main AI up at its provider, and `problem` says why it cannot work: refused or missing credentials, a provider that cannot be reached, a model that is no longer offered, a Codex proxy that cannot start, or a Codex sign-in that waits for the player. There is no `problem` when the check cannot tell, such as after a server error or five seconds without an answer. A model is only called missing when its provider lists no other version of it. Claude Code models, Google models on Vertex AI and local models described in `config.json` are never called missing. Models that a setup names for one leader are not checked. Starting the game reports those.
@@ -80,7 +93,7 @@ In a rotating setup, other VD processes can hold every remaining game. The conso
 | `discovery.ts` | Lists agents and manages thread lifecycle. |
 | `deal.ts` | Closing conversations, and deal inspection and actions. |
 | `store.ts` | The in-memory thread cache. Reading a diplomacy thread refreshes its messages from the saved transcript; ordinary chats exist only in the cache. |
-| `enrichment.ts` | Fills in participant identity: civilization, leader, human seat, current turn. |
+| `enrichment.ts` | Fills in participant identity: civilization, leader, human seat, current turn. `ownChat` marks the diplomacy thread the player also sees in Civ V, where the portal hides the AI's reasoning as the game does. |
 
 ### Debug routes
 

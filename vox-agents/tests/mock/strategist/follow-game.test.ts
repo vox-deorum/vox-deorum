@@ -1395,6 +1395,17 @@ describe('a lost MCP connection during a switch', () => {
 });
 
 describe('the seat of a person who plays', () => {
+  it.each([
+    ['player 0 in a game they play', { 1: llm }, false, 0],
+    ['none in a game they watch', { 0: llm, 1: llm }, true, undefined],
+    ['the human strategist\'s', { 0: llm, 2: { strategist: 'human-strategist' } }, true, 2],
+  ])('is %s', async (_case, llmPlayers, autoPlay, expected) => {
+    const { session } = await launch(setup('Weekend', llmPlayers, { gameMode: 'start', autoPlay }));
+    await open('new');
+    expect(session.getPersonSeat()).toBe(expected);
+    await session.shutdown();
+  });
+
   it('gets no leader in a new game, even when the setup has an entry for it', async () => {
     const { session } = await launch(setup('Weekend', { 0: llm, 1: llm, 2: builtIn }, { gameMode: 'start' }));
     await open('new');
