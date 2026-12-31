@@ -57,6 +57,10 @@ vi.mock('ai-sdk-provider-claude-code', () => {
   return { createClaudeCode: () => factory, claudeCode: factory };
 });
 
+const ensureClaudeCode = vi.hoisted(() => vi.fn(async (_signal?: AbortSignal) => '/fake/claude'));
+
+vi.mock('../../../../src/agents/models/providers/claude-code-runtime.js', () => ({ ensureClaudeCode }));
+
 import { getModel, getModelConfig, inputTokenLimit, resolveToolFraming } from '../../../../src/agents/models/models.js';
 import { toolRescueMiddleware } from '../../../../src/agents/models/tool-rescue/middleware.js';
 import { capabilityHeading, capabilityInstruction } from '../../../../src/agents/models/capability-prompt.js';
@@ -323,6 +327,7 @@ describe('claude-code provider', () => {
         const model = getModel({ provider: 'claude-code', name: 'sonnet', options: { hostTools: hostTools as any } }, { claudeCodeSession: session });
         await drain((await (model as any).doStream({ tools, prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], providerOptions: {} })).stream);
         calls[0].options.open(patch());
+        expect(mocks.captured.pathToClaudeCodeExecutable).toBe('/fake/claude');
         expect(mocks.captured.tools).toEqual(builtIn);
         expect(mocks.captured.allowedTools).toEqual([...builtIn, 'mcp__vox__send_message']);
         expect(mocks.captured.permissionMode).toBe('dontAsk');
@@ -362,6 +367,7 @@ describe('claude-code provider', () => {
         providerOptions: {},
       });
       expect(calls).toHaveLength(0);
+      expect(mocks.captured.pathToClaudeCodeExecutable).toBe('/fake/claude');
       const sent = mocks.model.doGenerateCalls.at(-1).prompt;
       expect(sent.some((message: any) => message.role === 'system')).toBe(false);
       expect(userText(sent)).toContain('Answer briefly.');
@@ -378,6 +384,14 @@ describe('claude-code provider', () => {
       });
       expect(calls).toHaveLength(0);
       expect(mocks.model.doGenerateCalls.at(-1).tools).toBeUndefined();
+    });
+
+    it('waits for the program only as long as the request lasts', async () => {
+      const { signal } = new AbortController();
+      ensureClaudeCode.mockRejectedValueOnce(new Error('cancelled'));
+      const request = { prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], providerOptions: {}, abortSignal: signal };
+      await expect((getModel({ provider: 'claude-code', name: 'sonnet' }) as any).doGenerate(request)).rejects.toThrow('cancelled');
+      expect(ensureClaudeCode).toHaveBeenLastCalledWith(signal);
     });
 
     it('refuses a non-streaming tool request', async () => {

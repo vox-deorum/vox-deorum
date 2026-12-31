@@ -33,7 +33,7 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 | Session control | `src/web/routes/session.ts` | List, save, and delete session configs; report [what a new game can use](ui.md#starting-a-game) (`GET /api/session/options`), which never starts a build; start a [game session](agents/strategists/game-session.md) in the background from a saved setup, asking first [when Civ V is already open](#starting-while-civ-v-is-open); [switch the running game](#saving-and-switching-setups) to another setup; report its status; pause, resume, or stop it; list the players and their AI assignments; [list the leaders the player can talk to](#leaders-without-spoilers). |
 | Agent chat | `src/web/chat/` | List agents, create threads, and run `POST /api/agents/message`, which streams the agent's reply over SSE. |
 | Telemetry | `src/web/routes/telemetry.ts` | Find telemetry databases, accept uploads, list live contexts, stream new spans, page through stored traces, and [export a seat's workspace](workspace/store.md#reading-the-store-from-outside). |
-| Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. A save returns a 400 naming the key, and writes nothing, when `.env` cannot hold its value as entered. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
+| Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. A save returns a 400 naming the key, and writes nothing, when `.env` cannot hold its value as entered. Also reports whether setup is done, discovers models from providers, and starts Codex and Claude Code sign-in. |
 | Debug | `src/web/routes/debug.ts` | Log files, the Civ 5 logging switch, and the log bundle. See [Debug routes](#debug-routes) and [Debug page](ui.md#debug-page). |
 | Newspaper | `src/newspaper/` | Mounted by `server.ts`: the reader at `/newspaper` and `POST /api/newspaper/export` ([reader and renderer](newspaper/reader/renderer.md#service-and-cache)), `/api/newspaper/game` and `/api/newspaper/past` ([papers of the running game and of past games](#newspapers-without-spoilers)), `/api/newspaper/replay` ([replay](newspaper/editorial/replay.md#source-storage-and-api)), `/api/newspaper/desk` ([Writing Desk](newspaper/editorial/writing-desk.md)), and `POST /api/debug/newspaper/show`. |
 
@@ -108,6 +108,17 @@ A paper with `build` was not saved during the game. `PaperBuilds` replays the re
 
 `GET /api/config/check` answers with `configured`, which is true once a Main AI (`llms.default`) has been chosen. None is shipped. Then it also looks the Main AI up at its provider, and `problem` says why it cannot work: refused or missing credentials, a provider that cannot be reached, a model that is no longer offered, a Codex proxy that cannot start, or a Codex sign-in that waits for the player. There is no `problem` when the check cannot tell, such as after a server error or five seconds without an answer. A model is only called missing when its provider lists no other version of it. Claude Code models, Google models on Vertex AI and local models described in `config.json` are never called missing. Models that a setup names for one leader are not checked. Starting the game reports those.
 
+### Signing in to Codex and Claude Code
+
+Both sign-ins run in the background. The `POST` answers 202 with `{ state }`, and the portal then polls the status route. Response types are in `src/types/api.ts`.
+
+| Route | Does |
+| --- | --- |
+| `POST /api/config/codex/login` | Starts the [Codex proxy](models/codex.md). |
+| `GET /api/config/codex/status` | Returns `state` (`stopped`, `starting` or `ready`), `phase` (`preparing`, `signing-in` or null), the `login` link and code, and `error`. |
+| `POST /api/config/claude-code/login` | Downloads the [Claude Code program](models/configuration.md#claude-code-program) if missing, then opens the browser sign-in if the player has none. A repeated call joins the running download, or opens the sign-in page again if it is waiting for the player. |
+| `GET /api/config/claude-code/status` | Returns `state` (`stopped`, `preparing`, `signing-in` or `ready`) and `error`. |
+
 ### Listing models
 
 `GET /api/config/models` feeds every model list in the portal, and `src/agents/models/catalog.ts` keeps the lists it needs. The answer leaves out the services' credentials:
@@ -120,7 +131,7 @@ A paper with `build` was not saved during the game. `PaperBuilds` replays the re
 | `loading` | Services being asked for their list now: a first lookup that takes longer than 5 seconds, or a refresh of the list in this answer. Ask again to wait for them. |
 | `failures` | Why a list is missing, one sentence each. |
 
-Each list stays in memory and in `cache/model-catalogs.json`, which holds model names and recommended options. A kept list is returned at once and refreshed in the background when it is over an hour old, or a minute for a local server. A failed refresh keeps it for as long again, unless the service refused the key. The portal also refreshes the lists of all connected services when it starts. Codex is left out of that unless its proxy already runs, because starting the proxy can open a sign-in page.
+Each list stays in memory and in `cache/model-catalogs.json`, which holds model names and recommended options. A kept list is returned at once and refreshed in the background when it is over an hour old, or a minute for a local server. A failed refresh keeps it for as long again, unless the service refused the key. The portal also refreshes the lists of all connected services when it starts. Codex is left out of that unless its proxy already runs, because starting the proxy can open a sign-in page. Refreshing a connected Claude Code downloads its program if it is missing, for example after an update.
 
 `POST /api/config` answers 409 when `config.json` exists but cannot be read, because saving would replace it. A new `OPENAI_COMPATIBLE_URL` without a key clears the saved `OPENAI_COMPATIBLE_API_KEY`. When a save changes a service's credentials, its list, any lookup with the old key, and the models verified for game starts are dropped.
 

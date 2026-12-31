@@ -50,7 +50,7 @@ Open **Settings → Setup wizard** to try again. The wizard checks your connecti
 - **API key:** Enter the whole key without extra spaces. Check that it's active and your provider account has credit.
 - **Network or provider error:** Check your internet connection and whether the provider is having an outage.
 - **Local model:** Check that the server is running and you entered the right address.
-- **Claude Code:** Make sure it's installed and you're signed in before trying to load its models.
+- **Claude Code:** Open the Setup wizard and click **Connect** again. The first time needs an internet connection and about 330 MB of free disk space for the download. Finish the browser sign-in within five minutes. If you closed the sign-in page, go back and click **Connect** to open it again.
 
 See [Configuration](configuration.md) for connection options.
 
@@ -58,9 +58,10 @@ See [Configuration](configuration.md) for connection options.
 
 Use the sign-in link and one-time code in the Setup wizard or an interactive terminal. You can sign in from another device. Vox Deorum keeps the code out of saved logs and the Debug page.
 
+- **First start is slow.** Vox Deorum downloads Codex (about 490 MB on disk) the first time and waits up to 30 minutes for it to be ready. Check your internet connection and free disk space.
 - **Browser never opened.** Open the link yourself and enter the code, or restart Vox Deorum to begin again.
 - **Port busy.** Vox Deorum tries the next ports on its own. If the console says they are all occupied, close the programs using them, such as another Vox Deorum, and try again.
-- **Taking too long.** Vox Deorum waits up to five minutes by default.
+- **Sign-in takes too long.** After the download, you have five minutes to sign in. If the time runs out, click **Retry** in the Setup wizard.
 
 If login still fails, the [developer Operations page](../developers/distribution/operations.md) covers running the proxy by hand for diagnosis.
 

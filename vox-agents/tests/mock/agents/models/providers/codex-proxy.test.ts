@@ -8,6 +8,7 @@ import {
   CodexProxyError,
   CodexProxyProbeTimeoutError,
   CodexProxyManager,
+  codexProxyPreparingTimeout,
   getCodexProxyConfig,
   splitCodexProxyCommand,
 } from '../../../../../src/agents/models/providers/codex-proxy.js';
@@ -44,6 +45,16 @@ function createManager(fetch: typeof globalThis.fetch, spawn = vi.fn(() => creat
     openLoginUrl: async () => undefined,
     ...extra,
   });
+}
+
+/** Creates a clock that only the manager's own delays and the test move forward. */
+function createClock() {
+  const clock = {
+    time: 0,
+    now: () => clock.time,
+    delay: async (milliseconds: number) => { clock.time += milliseconds; },
+  };
+  return clock;
 }
 
 describe('codex proxy command configuration', () => {
@@ -237,25 +248,162 @@ describe('CodexProxyManager startup', () => {
     expect(manager.state).toBe('stopped');
   });
 
-  it('should terminate an owned proxy that times out before readiness', async () => {
+  it('should give sign-in its full time after a download longer than the startup timeout', async () => {
+    const clock = createClock();
+    const manager = createManager(
+      vi.fn()
+        .mockRejectedValueOnce(new TypeError('connection refused'))
+        .mockImplementationOnce(async () => {
+          clock.time += 20 * 60_000;
+          throw new TypeError('connection refused');
+        })
+        .mockResolvedValueOnce(response(503, { status: 'not_ready' }))
+        .mockImplementationOnce(async () => {
+          clock.time += 4 * 60_000;
+          return response(503, { status: 'not_ready' });
+        })
+        .mockResolvedValue(response(200, { status: 'ready' })),
+      undefined,
+      { env: { CODEX_PROXY_STARTUP_TIMEOUT: '5m' }, now: clock.now, delay: clock.delay },
+    );
+
+    await manager.ensureCodexProxy();
+
+    expect(manager.state).toBe('ready');
+  });
+
+  it('should blame preparation and stop the child when the proxy never answers', async () => {
+    const clock = createClock();
+    const child = createChild(87);
+    const terminate = vi.fn(async () => { child.exitCode = 1; });
+    const manager = createManager(
+      vi.fn(async () => {
+        clock.time += 60_000;
+        throw new TypeError('connection refused');
+      }),
+      vi.fn(() => child),
+      { now: clock.now, delay: clock.delay, terminateTree: terminate },
+    );
+
+    await expect(manager.ensureCodexProxy()).rejects.toMatchObject<CodexProxyError>({
+      isRetryable: false,
+      message: expect.stringContaining('internet connection'),
+    });
+    expect(clock.time).toBeGreaterThanOrEqual(codexProxyPreparingTimeout);
+    expect(terminate).toHaveBeenCalledWith(87, false, process.platform);
+    expect(manager.state).toBe('stopped');
+  });
+
+  it('should blame sign-in and stop the child when the player does not sign in', async () => {
+    const clock = createClock();
     const child = createChild(88);
     const terminate = vi.fn(async () => { child.exitCode = 1; });
-    const now = vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValueOnce(2);
+    const manager = createManager(
+      vi.fn()
+        .mockRejectedValueOnce(new TypeError('connection refused'))
+        .mockImplementation(async () => response(503, { status: 'not_ready' })),
+      vi.fn(() => child),
+      {
+        env: { CODEX_PROXY_STARTUP_TIMEOUT: '10s' },
+        now: clock.now,
+        delay: clock.delay,
+        terminateTree: terminate,
+      },
+    );
+
+    await expect(manager.ensureCodexProxy()).rejects.toMatchObject<CodexProxyError>({
+      isRetryable: false,
+      message: expect.stringContaining('CODEX_PROXY_STARTUP_TIMEOUT'),
+    });
+    expect(clock.time).toBe(10_000);
+    expect(terminate).toHaveBeenCalledWith(88, false, process.platform);
+    expect(manager.state).toBe('stopped');
+  });
+
+  it.each([
+    { phase: 'preparing', firstAnswer: () => new Promise<Response>(() => undefined), message: 'internet connection' },
+    { phase: 'signing-in', firstAnswer: async () => response(503, { status: 'not_ready' }), message: 'CODEX_PROXY_STARTUP_TIMEOUT' },
+  ])('should report the $phase error when the socket goes silent until the deadline', async ({ phase, firstAnswer, message }) => {
+    const clock = createClock();
+    const phases = new Set<string | undefined>();
+    // The first two probes, the port scan and the first readiness answer, settle on their own.
+    let probes = 0;
+    const probeTimeout = async (operation: Promise<unknown>, timeoutMs: number) => {
+      probes += 1;
+      if (probes === 1 || (probes === 2 && phase === 'signing-in')) return operation;
+      phases.add(manager.phase);
+      // A timer can fire just before the clock reaches the deadline.
+      clock.time += Math.max(1, timeoutMs - 1);
+      throw new CodexProxyProbeTimeoutError();
+    };
+    const manager: CodexProxyManager = createManager(
+      vi.fn()
+        .mockRejectedValueOnce(new TypeError('connection refused'))
+        .mockImplementationOnce(firstAnswer)
+        .mockImplementation(() => new Promise<Response>(() => undefined)),
+      undefined,
+      { now: clock.now, delay: clock.delay, probeTimeout, terminateTree: async () => undefined },
+    );
+
+    await expect(manager.ensureCodexProxy()).rejects.toMatchObject<CodexProxyError>({
+      isRetryable: false,
+      message: expect.stringContaining(message),
+    });
+    expect([...phases]).toEqual([phase]);
+  });
+
+  it('should report the phase only while starting and begin each start with preparation', async () => {
+    const children = [createChild(89), createChild(90)];
+    const phases: (string | undefined)[] = [];
+    // Each start sees a free port, no answer, a sign-in wait, and then readiness.
+    const answers = [undefined, undefined, 503, 200, undefined, undefined, 503, 200];
+    const fetch = vi.fn(async () => {
+      phases.push(manager.phase);
+      const status = answers[phases.length - 1];
+      if (!status) throw new TypeError('connection refused');
+      return response(status, { status: status === 200 ? 'ready' : 'not_ready' });
+    });
+    const manager: CodexProxyManager = createManager(
+      fetch,
+      vi.fn().mockReturnValueOnce(children[0]).mockReturnValueOnce(children[1]),
+    );
+    const startPhases = ['preparing', 'preparing', 'preparing', 'signing-in'];
+
+    expect(manager.phase).toBeUndefined();
+    await manager.ensureCodexProxy();
+    expect(manager.phase).toBeUndefined();
+    children[0].exitCode = 1;
+    children[0].emit('exit', 1);
+    expect(manager.phase).toBeUndefined();
+    await manager.ensureCodexProxy();
+
+    expect(phases).toEqual([...startPhases, ...startPhases]);
+  });
+
+  it('should clear the phase when a startup is shut down during sign-in', async () => {
+    let reachSignIn: (() => void) | undefined;
+    const signingIn = new Promise<void>((resolve) => { reachSignIn = resolve; });
+    let releaseDelay: (() => void) | undefined;
+    const delayed = new Promise<void>((resolve) => { releaseDelay = resolve; });
+    const child = createChild(95);
     const manager = createManager(
       vi.fn()
         .mockRejectedValueOnce(new TypeError('connection refused'))
         .mockResolvedValue(response(503, { status: 'not_ready' })),
       vi.fn(() => child),
       {
-        env: { CODEX_PROXY_STARTUP_TIMEOUT: '1ms' },
-        now,
-        terminateTree: terminate,
+        delay: () => { reachSignIn?.(); return delayed; },
+        terminateTree: async () => { child.exitCode = 0; },
       },
     );
 
-    await expect(manager.ensureCodexProxy()).rejects.toMatchObject<CodexProxyError>({ isRetryable: true });
-    expect(terminate).toHaveBeenCalledWith(88, false, process.platform);
-    expect(manager.state).toBe('stopped');
+    const startup = manager.ensureCodexProxy();
+    await signingIn;
+    expect(manager.phase).toBe('signing-in');
+    await manager.shutdown();
+    expect(manager.phase).toBeUndefined();
+    releaseDelay?.();
+    await expect(startup).rejects.toBeInstanceOf(CodexProxyError);
   });
 
   it('should restart after an intentional child exit during owned invalidation', async () => {
@@ -470,16 +618,15 @@ describe('CodexProxyManager startup', () => {
     const spawn = vi.fn(() => createChild());
     const probeTimeout = vi.fn(async (operation: Promise<unknown>) => operation)
       .mockImplementationOnce(async () => { throw new CodexProxyProbeTimeoutError(); });
-    const manager = createManager(
-      vi.fn()
-        .mockReturnValueOnce(new Promise<Response>(() => undefined))
-        .mockRejectedValueOnce(new TypeError('connection refused'))
-        .mockResolvedValue(response(200, { status: 'ready' })) as any,
-      spawn,
-      { probeTimeout },
-    );
+    const fetch = vi.fn()
+      .mockReturnValueOnce(new Promise<Response>(() => undefined))
+      .mockRejectedValueOnce(new TypeError('connection refused'))
+      .mockResolvedValue(response(200, { status: 'ready' }));
+    const manager = createManager(fetch as any, spawn, { probeTimeout });
 
     await manager.ensureCodexProxy();
+    // The silent request must not stay open while startup goes on.
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
 
     expect(spawn.mock.calls[0][1]).toEqual(expect.arrayContaining(['--port', '8788']));
     expect(manager.state).toBe('ready');

@@ -14,7 +14,10 @@ import { modelCatalog, type ServiceSetup } from '@/stores/model-catalog';
 import { modelDefinition } from '@/utils/config-utils';
 import { connectionPaths, localProvider } from '@/utils/connection-services';
 import { describeLeaders } from '@/utils/session-summary';
-import { isEvaluationOnlyProvider, type DiscoveredModel, type LLMConfig, type VoxAgentsConfig } from '@/utils/types';
+import {
+  isEvaluationOnlyProvider, type ClaudeCodeStatusResponse, type CodexStatusResponse, type DiscoveredModel,
+  type LLMConfig, type VoxAgentsConfig,
+} from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import type { PlayStyle, PlayWay } from '@/utils/play-style';
 
@@ -72,10 +75,12 @@ const currentStep = ref<SetupStep>('path');
 const saving = ref(false);
 const saveError = ref('');
 const heading = ref<HTMLElement | null>(null);
-const codexLogin = ref<{ verificationUrl: string; userCode: string } | null>(null);
-const codexError = ref('');
+/** What the running sign-in waits for, or null when none runs. */
+const signInPhase = ref<'preparing' | 'signing-in' | null>(null);
+const signInError = ref('');
+const codexLogin = ref<CodexStatusResponse['login']>(null);
 const codeCopied = ref(false);
-let codexPollTimer: ReturnType<typeof setTimeout> | undefined;
+let signInTimer: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
 
 const addresses: Record<string, string> = {
@@ -94,6 +99,19 @@ const fields = computed(() => local.value ? credentialFields.value.map(field => 
   ? { ...field, label: 'API key (optional)' }
   : { ...field, label: 'Server address', helpLink: undefined, placeholder: 'http://127.0.0.1:8000/v1' }
 ) : credentialFields.value);
+
+const isCodex = computed(() => selectedProvider.value === 'codex');
+/** Whether the player signs in through a program that the server downloads, instead of entering a key. */
+const usesSignIn = computed(() => isCodex.value || selectedProvider.value === 'claude-code');
+/** What a running sign-in or model lookup is doing, or empty when neither runs. */
+const signInProgress = computed(() => {
+  if (discoveryPending.value) return 'Finding models…';
+  if (signInPhase.value === 'preparing') {
+    return `Getting ${isCodex.value ? 'Codex' : 'Claude Code'} ready. The first time, this downloads several hundred MB and can take a few minutes.`;
+  }
+  if (signInPhase.value === 'signing-in') return isCodex.value ? 'Preparing ChatGPT sign-in…' : 'Approve the sign-in in your browser.';
+  return '';
+});
 
 /** Name a saved alias or inline model without losing the service it belongs to. */
 function modelId(entry?: LLMConfig | string): string {
@@ -126,7 +144,7 @@ const saveLabel = computed(() => {
 });
 
 /** Whether Back would leave the connection the wizard was opened for. */
-const atStart = computed(() => !!props.service && !local.value && (currentStep.value === 'credentials' || selectedProvider.value === 'codex'));
+const atStart = computed(() => !!props.service && !local.value && (currentStep.value === 'credentials' || isCodex.value));
 
 const roles = [
   { key: 'evaluator', name: 'Judge', icon: 'pi-sitemap', detail: 'Chooses a model for each job' },
@@ -212,13 +230,14 @@ function finishCustom(apply: boolean): void {
   currentStep.value = 'models';
 }
 
-/** Stop any in-flight requests and forget the temporary sign-in prompt. */
+/** Stop following any request or sign-in and forget its progress. The server finishes a download on its own. */
 function stopWork(): void {
   generation++;
   invalidate();
-  clearTimeout(codexPollTimer);
+  clearTimeout(signInTimer);
+  signInPhase.value = null;
+  signInError.value = '';
   codexLogin.value = null;
-  codexError.value = '';
   codeCopied.value = false;
 }
 
@@ -265,7 +284,10 @@ function editCredential(key: string, value: string): void {
   updateCredential(key, value);
 }
 
-/** Apply a local preset once, leaving the address editable when returning from the model list. */
+/**
+ * Open the chosen service's connection. Codex signs in at once, but Claude Code waits for the player's Connect.
+ * A local preset is applied once, leaving the address editable when returning from the model list.
+ */
 function connect(): void {
   if (!selectedService.value) return;
   selectedProvider.value = local.value ? localProvider : serviceId.value;
@@ -276,7 +298,7 @@ function connect(): void {
     updateCredential('OPENAI_COMPATIBLE_API_KEY', address && address === saved ? props.apiKeys.OPENAI_COMPATIBLE_API_KEY ?? '' : '');
   }
   currentStep.value = 'credentials';
-  if (selectedProvider.value === 'codex') void beginCodexLogin();
+  if (isCodex.value) void beginSignIn();
 }
 
 /** Prefer a listed current choice over the service's recommendation. */
@@ -289,43 +311,69 @@ async function discoverSelectedModels(): Promise<void> {
   currentStep.value = 'models';
 }
 
-/** Ask Codex to sign in and wait for its browser prompt or an existing session. */
-async function beginCodexLogin(): Promise<void> {
+/**
+ * Start the service's sign-in, or join the one the server already runs, and follow it to the model list.
+ * A failed model lookup is retried from here too, because an expired sign-in may be the reason.
+ */
+async function beginSignIn(): Promise<void> {
   stopWork();
   clearDiscoveryError();
+  signInPhase.value = 'preparing';
+  // The pressed button disappears while the sign-in runs.
+  heading.value?.focus();
   const request = generation;
   try {
-    await api.startCodexLogin();
-    if (request === generation) await checkLogin(request);
+    await (isCodex.value ? api.startCodexLogin() : api.startClaudeCodeLogin());
+    if (request === generation) await checkSignIn(request);
   } catch (error) {
-    if (request === generation) codexError.value = errorMessage(error, 'ChatGPT sign-in could not start.');
+    if (request === generation) failSignIn(errorMessage(error, `${serviceLabel.value} sign-in could not start.`));
   }
 }
 
-/** Wait between completed checks so a slow response cannot overwrite a newer code. */
-async function checkLogin(request: number): Promise<void> {
+/** End the sign-in with a reason, which offers Retry. */
+function failSignIn(reason: string): void {
+  signInPhase.value = null;
+  codexLogin.value = null;
+  signInError.value = reason;
+}
+
+/** Read where the sign-in stands, in the same terms for both services. */
+async function readSignIn(): Promise<ClaudeCodeStatusResponse & Pick<CodexStatusResponse, 'login'>> {
+  if (!isCodex.value) return { ...await api.getClaudeCodeLoginStatus(), login: null };
+  const { state, phase, login, error } = await api.getCodexLoginStatus();
+  return { state: state === 'starting' ? phase ?? 'preparing' : state, login, error };
+}
+
+/**
+ * Check the sign-in until it is ready or fails. The next check waits for this one, so that a slow response cannot
+ * overwrite a newer code. A program that just ended reports "stopped" shortly before its error, so only a second
+ * "stopped" in a row counts as interrupted.
+ */
+async function checkSignIn(request: number, wasStopped = false): Promise<void> {
   try {
-    const status = await api.getCodexLoginStatus();
+    const { state, login, error } = await readSignIn();
     if (request !== generation || !props.visible) return;
-    if (status.error) {
+    if (error) return failSignIn(error);
+    if (state === 'ready') {
+      signInPhase.value = null;
       codexLogin.value = null;
-      codexError.value = status.error;
-    } else if (status.state === 'ready') {
-      codexLogin.value = null;
-      codexError.value = '';
+      signInError.value = '';
       await discoverSelectedModels();
-    } else {
-      if (codexLogin.value?.userCode !== status.login?.userCode) {
-        codeCopied.value = false;
-        codexError.value = '';
-        codexLogin.value = status.login;
-      }
-      codexPollTimer = setTimeout(() => void checkLogin(request), 2000);
+      return;
     }
+    if (state === 'stopped') {
+      if (wasStopped) return failSignIn('The setup was interrupted. Retry to continue.');
+    } else {
+      signInPhase.value = state;
+      if (codexLogin.value?.userCode !== login?.userCode) {
+        codeCopied.value = false;
+        signInError.value = '';
+        codexLogin.value = login;
+      }
+    }
+    signInTimer = setTimeout(() => void checkSignIn(request, state === 'stopped'), 2000);
   } catch (error) {
-    if (request !== generation) return;
-    codexLogin.value = null;
-    codexError.value = errorMessage(error, 'ChatGPT sign-in status could not be checked.');
+    if (request === generation) failSignIn(errorMessage(error, `${serviceLabel.value} sign-in status could not be checked.`));
   }
 }
 
@@ -339,7 +387,7 @@ async function copyCodexCode(): Promise<void> {
     if (codexLogin.value === prompt) codeCopied.value = true;
   } catch {
     if (codexLogin.value !== prompt) return;
-    codexError.value = 'Copy is unavailable. Select the code and copy it manually.';
+    signInError.value = 'Copy is unavailable. Select the code and copy it manually.';
   }
 }
 
@@ -349,7 +397,7 @@ function goBack(): void {
   clearDiscoveryError();
   saveError.value = '';
   assignments.value = undefined;
-  currentStep.value = currentStep.value === 'models' && selectedProvider.value !== 'codex' ? 'credentials' : 'path';
+  currentStep.value = currentStep.value === 'models' && !isCodex.value ? 'credentials' : 'path';
 }
 
 /** Build a selected model entry while retaining an explicit configured entry when one exists. */
@@ -506,10 +554,10 @@ onUnmounted(stopWork);
       </template>
 
       <template v-else-if="currentStep === 'credentials'">
-        <template v-if="selectedProvider === 'codex'">
+        <template v-if="usesSignIn">
           <div class="setup-wizard-heading">
-            <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>Sign in with ChatGPT</h2>
-            <p>Use your subscription to connect Vox Deorum through Codex.</p>
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>{{ isCodex ? 'Sign in with ChatGPT' : 'Connect Claude Code' }}</h2>
+            <p>Use your subscription to connect Vox Deorum through {{ isCodex ? 'Codex' : 'Claude Code' }}.</p>
           </div>
           <div aria-live="polite">
             <template v-if="codexLogin">
@@ -525,32 +573,23 @@ onUnmounted(stopWork);
               </div>
               <p class="setup-hint"><i class="pi pi-lock" /> Sign-in goes directly through Codex. Vox Deorum doesn’t save this one-time code.</p>
             </template>
-            <div v-else-if="!codexError && !discoveryErrorKind" class="loading-container">
+            <div v-else-if="signInProgress" class="loading-container text-center">
               <ProgressSpinner class="setup-wizard-spinner" />
-              <p>{{ discoveryPending ? 'Finding models…' : 'Preparing ChatGPT sign-in…' }}</p>
+              <p>{{ signInProgress }}</p>
+              <p v-if="!isCodex && signInPhase === 'signing-in'">This page continues on its own.</p>
             </div>
-            <p v-if="codexError" class="setup-wizard-error" role="alert">{{ codexError }}</p>
+            <ul v-else-if="!isCodex && !signInError && !discoveryErrorKind" class="launch-features">
+              <li>
+                <i class="pi pi-download" aria-hidden="true" />
+                <div>
+                  <h3>Vox Deorum sets up Claude Code for you</h3>
+                  <p>The first time, this downloads several hundred MB. If you need to sign in, your browser opens.</p>
+                </div>
+              </li>
+            </ul>
+            <p v-if="signInError" class="setup-wizard-error" role="alert">{{ signInError }}</p>
           </div>
-        </template>
-        <template v-else-if="selectedProvider === 'claude-code'">
-          <div class="setup-wizard-heading">
-            <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>Connect Claude Code</h2>
-            <p>Vox Deorum uses your Claude Code sign-in on this PC.</p>
-          </div>
-          <ul class="launch-features">
-            <li>
-              <i class="pi pi-desktop" aria-hidden="true" />
-              <div><h3>Already signed in?</h3><p>Choose Find models to see which models your plan includes.</p></div>
-            </li>
-            <li>
-              <i class="pi pi-sign-in" aria-hidden="true" />
-              <div>
-                <h3>First time using Claude Code?</h3>
-                <p><a href="https://docs.anthropic.com/en/docs/claude-code/getting-started" target="_blank" rel="noopener noreferrer">Install Claude Code</a>, sign in with your Claude account, then return here.</p>
-              </div>
-            </li>
-          </ul>
-          <p class="setup-hint"><i class="pi pi-lock" /> Claude Code handles sign-in. Vox Deorum doesn’t receive or save your password.</p>
+          <p v-if="!isCodex" class="setup-hint"><i class="pi pi-lock" /> Claude Code handles sign-in. Vox Deorum doesn’t receive or save your password.</p>
         </template>
         <template v-else>
           <div class="setup-wizard-heading">
@@ -653,14 +692,16 @@ onUnmounted(stopWork);
             :loading="saving" :disabled="saving || !selectedModel || (!service && !config)" @click="saveSetup"
           />
           <Button
-            v-else-if="selectedProvider !== 'codex' || discoveryErrorKind"
+            v-else-if="!usesSignIn"
             :label="discoveryErrorKind ? 'Try again' : 'Find models'" icon="pi pi-arrow-right" iconPos="right"
             :loading="discoveryPending" :disabled="discoveryPending" @click="discoverSelectedModels"
           />
           <a v-else-if="codexLogin" :href="codexLogin.verificationUrl" target="_blank" rel="noopener noreferrer" class="p-button">
             Open sign-in page <i class="pi pi-external-link" />
           </a>
-          <Button v-else-if="codexError" label="Retry" icon="pi pi-refresh" @click="beginCodexLogin" />
+          <Button v-else-if="discoveryErrorKind" label="Try again" icon="pi pi-refresh" @click="beginSignIn" />
+          <Button v-else-if="signInError" label="Retry" icon="pi pi-refresh" @click="beginSignIn" />
+          <Button v-else-if="!isCodex && !signInProgress" label="Connect" icon="pi pi-arrow-right" iconPos="right" @click="beginSignIn" />
         </template>
       </div>
     </template>

@@ -10,7 +10,7 @@ A **provider** is the service that runs the AI. A **model** is the AI you choose
 | --- | --- |
 | OpenAI, Anthropic, Google, or another hosted provider | An API key, with usage credit or a plan at that provider. |
 | Codex through ChatGPT | Your ChatGPT sign-in. |
-| Claude Code | Your local Claude Code sign-in. |
+| Claude Code | Your Claude subscription sign-in. |
 | A local model | A model server running on your computer. See [Running local models](#running-local-models). |
 
 If you already use one of these services, start there. You can mix providers and models in the same game.
@@ -21,9 +21,16 @@ If you already use one of these services, start there. You can mix providers and
 
 Choose how to connect, select your service and click **Continue**.
 
-- **ChatGPT:** Enter the one-time code on the Codex sign-in page. Vox Deorum shows the code while you sign in and doesn’t save it.
-- **Claude:** Sign in to Claude Code on this PC, then click **Find models**. Claude Code handles your password.
+- **ChatGPT:** Vox Deorum gets Codex ready first. If you're already signed in to Codex, it uses that sign-in. Otherwise, enter the one-time code on the Codex sign-in page. Vox Deorum shows the code while you sign in and doesn’t save it.
+- **Claude:** Click **Connect**. Vox Deorum gets Claude Code ready, then opens your browser so you can sign in within five minutes. If you're already signed in with Claude Code, it uses that sign-in, including one that bills an Anthropic Console account. Claude Code handles your password, and a saved Anthropic API key isn't used for this connection.
 - **API key:** Paste your key and click **Find models**. Vox Deorum sends the key to your provider to find and use models. It stores the key on this PC when you save your choice.
+
+You don't need to install Codex or Claude Code yourself. Vox Deorum downloads its own copy the first time, which can take a few minutes:
+
+| Program | Disk space | Notes |
+| --- | --- | --- |
+| Codex | About 490 MB | Downloaded even if you already have Codex. |
+| Claude Code | About 330 MB | After a Vox Deorum update, a newer copy may download on its own and replace the old one. |
 
 If setup can't connect, see [Troubleshooting](troubleshooting.md#setup-rejects-my-key-or-cannot-load-models).
 

@@ -496,7 +496,7 @@ describe('model preflight', () => {
       'openai/specialized-briefer',
       'openai/diplomatic-analyst',
       'openai/negotiator',
-    ], overrides);
+    ], overrides, expect.any(Set));
   });
 
   it('preflights the strategist evaluator for pacing triage but skips other agents without a triage hook', async () => {
@@ -530,7 +530,7 @@ describe('model preflight', () => {
       'diplomat.small',
       'diplomat',
       'diplomat.large',
-    ], llms);
+    ], llms, expect.any(Set));
   });
 
   it('preflights the evaluator reference for a hooked agent the seat triage lists', async () => {
@@ -565,7 +565,7 @@ describe('model preflight', () => {
       'diplomat-ref',
       'diplomat.large',
       'diplomat.evaluator',
-    ], llms);
+    ], llms, expect.any(Set));
   });
 
   it('omits the evaluator reference when the triaged agent has no evaluator registered', async () => {
@@ -596,7 +596,7 @@ describe('model preflight', () => {
       'diplomat.small',
       'diplomat-ref',
       'diplomat.large',
-    ], llms);
+    ], llms, expect.any(Set));
   });
 
   it('rejects a seat role that is not an agent name before launching the game', async () => {

@@ -512,6 +512,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    */
   private async checkSeats(): Promise<void> {
     const silent: string[] = [];
+    const unavailable = new Set<string>();
     for (const [slot, playerConfig] of Object.entries(this.config.llmPlayers)) {
       let references = this.modelReferencesForPlayer(slot, playerConfig);
       if (strategistsWithoutModel.includes(playerConfig.strategist)) {
@@ -519,7 +520,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         if (usable.length < references.length) silent.push(slot);
         references = usable;
       }
-      await ensureModelsResolved(references, playerConfig.llms);
+      await ensureModelsResolved(references, playerConfig.llms, unavailable);
     }
     if (silent.length) logger.warn(`No Main AI is set, so the diplomats of these seats have no model: ${silent.join(', ')}.`);
     reloadPromptSets(this.promptFolders());

@@ -16,6 +16,7 @@ import {
   guardClaudeCodeQueryUsageLimits,
   hideClaudeCodeStructuredOutputResults,
 } from './claude-code-response.js';
+import { ensureClaudeCode } from './claude-code-runtime.js';
 import { claudeCodeCacheMarkers, claudeCodeSystemMiddleware } from './claude-code-prompt.js';
 import { ClaudeCodeSession, type ClaudeCodeSessionPatch } from './claude-code-session.js';
 import { requiredToolChoiceMiddleware } from './required-tool-choice.js';
@@ -140,26 +141,32 @@ export function buildClaudeCodeModel(modelConfig: Model, buildOptions: ClaudeCod
 
   const { settings, hostTools } = buildBaseSettings(options);
   const provider = createClaudeCode();
-  const direct = provider(modelConfig.name, settings);
+  // Only names the model. Requests build their own, because finding the program can take a download.
+  const template = provider(modelConfig.name, settings);
   const key = JSON.stringify(modelConfig);
+
+  /** Adds the program to the settings, waiting for its download unless the request is cancelled. */
+  const readySettings = async (signal?: AbortSignal): Promise<ClaudeCodeSettings> =>
+    ({ ...settings, pathToClaudeCodeExecutable: await ensureClaudeCode(signal) });
 
   const model: LanguageModelV4 = {
     specificationVersion: 'v4',
-    provider: direct.provider,
-    modelId: direct.modelId,
-    supportedUrls: direct.supportedUrls,
+    provider: template.provider,
+    modelId: template.modelId,
+    supportedUrls: template.supportedUrls,
     doGenerate: async (params) => {
       if (hasFunctionTools(params)) {
         throw new Error('Claude Code tool requests must stream.');
       }
-      return direct.doGenerate(withoutTools(params));
+      return provider(modelConfig.name, await readySettings(params.abortSignal)).doGenerate(withoutTools(params));
     },
     doStream: async (params) => {
-      if (!hasFunctionTools(params)) return direct.doStream(withoutTools(params));
+      const ready = await readySettings(params.abortSignal);
+      if (!hasFunctionTools(params)) return provider(modelConfig.name, ready).doStream(withoutTools(params));
       const session = buildOptions.session ?? new ClaudeCodeSession();
       const result = await session.stream(params, {
         key,
-        open: (patch) => provider(modelConfig.name, mergeSessionPatch(settings, hostTools, patch)),
+        open: (patch) => provider(modelConfig.name, mergeSessionPatch(ready, hostTools, patch)),
         preserveUsageLimitError: currentUsageLimitErrorReceiver(),
         hostTools,
       });

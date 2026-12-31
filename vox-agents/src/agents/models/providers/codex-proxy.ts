@@ -10,13 +10,14 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { existsSync } from 'node:fs';
-import { isAbsolute, join, win32 } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { SpawnOptions } from 'node:child_process';
 import winston from 'winston';
 import { createLogger } from '../../../utils/logger.js';
 import { isRecord } from '../../../utils/guards.js';
 import { errorMessage } from '../../../utils/errors.js';
+import { npmCommand } from '../../../utils/npm-command.js';
 import { executionTimeoutDefault } from '../../../utils/retry.js';
 import { processManager } from '../../runtime/process-manager.js';
 
@@ -26,7 +27,10 @@ export const codexProxyVersion = '0.1.0-rc.38';
 /** The proxy request deadline, aligned with the shared model execution budget. */
 export const codexProxyRequestTimeoutDefault = executionTimeoutDefault;
 
-/** The bounded time spent waiting for an authenticated proxy to become ready. */
+/** The time allowed for the proxy to start answering. A first use downloads about 490 MB through npx. */
+export const codexProxyPreparingTimeout = 1_800_000;
+
+/** The default time allowed for ChatGPT sign-in, counted from the proxy's first answer. */
 export const codexProxyStartupTimeoutDefault = 300_000;
 
 /** The grace period afforded to a proxy before its owned process tree is forced down. */
@@ -44,7 +48,7 @@ export const codexProxyRootDefault = join(tmpdir(), 'vox-deorum-codex-proxy');
 /** The exact default command is rewritten to Node's npm CLI only on Windows. */
 export const codexProxyCommandDefault = `npx --yes codex-openai-proxy@${codexProxyVersion}`;
 
-/** A probe cannot consume the entire startup budget while a loopback socket stays silent. */
+/** A silent loopback socket holds up one probe for at most this long. */
 export const codexProxyProbeTimeoutDefault = 5_000;
 
 /** The consecutive ports scanned from the configured one before startup gives up. */
@@ -52,6 +56,9 @@ export const codexProxyPortScanLimit = 10;
 
 /** The explicit lifecycle states exposed for focused tests and diagnostics. */
 export type CodexProxyState = 'stopped' | 'starting' | 'ready';
+
+/** What a starting proxy is waiting for: its download and launch, or the player's sign-in. */
+export type CodexProxyPhase = 'preparing' | 'signing-in';
 
 // An interactive terminal can finish sign-in without the portal. Never forward codes to files or Debug.
 const loginTerminal = process.stdout.isTTY ? winston.createLogger({
@@ -103,7 +110,7 @@ export interface CodexProxyDependencies {
   makeDirectory?: (path: string) => Promise<void>;
   execPath?: string;
   fileExists?: (path: string) => boolean;
-  probeTimeout?: <T>(operation: Promise<T>, timeoutMs: number, signal?: AbortSignal) => Promise<T>;
+  probeTimeout?: <T>(operation: Promise<T>, timeoutMs: number) => Promise<T>;
   openLoginUrl?: (url: string, platform: NodeJS.Platform) => Promise<void>;
 }
 
@@ -214,6 +221,8 @@ export class CodexProxyManager {
   private resolvedConfig: CodexProxyConfig | undefined;
   private activePortValue: number | undefined;
   private stateValue: CodexProxyState = 'stopped';
+  /** Meaningful only while the state is 'starting'; every start resets it. */
+  private startingPhase: CodexProxyPhase = 'preparing';
   private child: CodexProxyChild | undefined;
   private starting: Promise<void> | undefined;
   private generation = 0;
@@ -252,6 +261,11 @@ export class CodexProxyManager {
   /** Returns the current explicit lifecycle state. */
   get state(): CodexProxyState {
     return this.stateValue;
+  }
+
+  /** Returns what the current startup is waiting for, or undefined when nothing is starting. */
+  get phase(): CodexProxyPhase | undefined {
+    return this.stateValue === 'starting' ? this.startingPhase : undefined;
   }
 
   /** Returns the port the owned proxy actually serves, which a port scan may have moved. */
@@ -323,6 +337,7 @@ export class CodexProxyManager {
     const config = this.getConfig();
     const generation = ++this.generation;
     this.stateValue = 'starting';
+    this.startingPhase = 'preparing';
     this.consecutiveRequestFailures = 0;
     this.childFailure = undefined;
     if (childToTerminate) this.child = undefined;
@@ -363,22 +378,22 @@ export class CodexProxyManager {
 
   /** Owns a newly spawned proxy on the first free scanned port until it is ready. */
   private async startGeneration(generation: number, config: CodexProxyConfig): Promise<void> {
-    const deadline = this.dependencies.now() + config.startupTimeoutMs;
-    const activeConfig = { ...config, port: await this.findFreePort(generation, config, deadline) };
+    const preparingDeadline = this.dependencies.now() + codexProxyPreparingTimeout;
+    const activeConfig = { ...config, port: await this.findFreePort(generation, config) };
     this.activePortValue = activeConfig.port;
     await this.spawnOwned(generation, activeConfig);
-    await this.waitForReady(generation, activeConfig, deadline);
+    await this.waitForReady(generation, activeConfig, preparingDeadline);
     this.installReady(generation);
   }
 
   /** Scans upward for a port without a listener, because an existing one cannot safely be adopted. */
-  private async findFreePort(generation: number, config: CodexProxyConfig, deadline: number): Promise<number> {
+  private async findFreePort(generation: number, config: CodexProxyConfig): Promise<number> {
     const lastPort = Math.min(config.port + codexProxyPortScanLimit - 1, 65_535);
     for (let port = config.port; port <= lastPort; port += 1) {
       if (this.stopped || generation !== this.generation) {
         throw new CodexProxyError('Codex proxy startup was stopped while scanning for a free port.', true);
       }
-      if (!await this.isPortOccupied(port, config, deadline)) return port;
+      if (!await this.isPortOccupied(port)) return port;
       this.dependencies.logger.warn(port < lastPort
         ? `Port ${port} is occupied by an existing listener. Trying port ${port + 1}.`
         : `Port ${port} is occupied by an existing listener.`);
@@ -387,18 +402,30 @@ export class CodexProxyManager {
   }
 
   /** Reports whether a scanned port already answers, counting a silent socket as occupied. */
-  private async isPortOccupied(port: number, config: CodexProxyConfig, deadline: number): Promise<boolean> {
+  private async isPortOccupied(port: number): Promise<boolean> {
     try {
-      return (await this.probe('/health', undefined, deadline, { ...config, port })) !== undefined;
+      return (await this.probe('/health', port)) !== undefined;
     } catch (error) {
       if (error instanceof CodexProxyProbeTimeoutError) return true;
       throw error;
     }
   }
 
+  /** Finds npx for the default command, and leaves a configured command as it is. */
+  private findLauncher(config: CodexProxyConfig, command: string): { command: string; args: string[] } {
+    if (config.command !== codexProxyCommandDefault) return { command, args: [] };
+    const { platform, execPath, fileExists } = this.dependencies;
+    try {
+      return npmCommand('npx', { platform, execPath, fileExists });
+    } catch (error) {
+      throw new CodexProxyError(errorMessage(error), false, { cause: error });
+    }
+  }
+
   /** Launches the pinned proxy command and captures its structured stderr diagnostics. */
   private async spawnOwned(generation: number, config: CodexProxyConfig): Promise<void> {
     const invocation = buildCodexProxyCommand(config);
+    const launcher = this.findLauncher(config, invocation.command);
     try {
       await this.dependencies.makeDirectory(config.root);
     } catch (error) {
@@ -409,23 +436,13 @@ export class CodexProxyManager {
     }
     let child: CodexProxyChild;
     try {
-      const windowsDefault = this.dependencies.platform === 'win32' && config.command === codexProxyCommandDefault;
-      const npmCli = win32.join(win32.dirname(this.dependencies.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js');
-      if (windowsDefault && !this.dependencies.fileExists(npmCli)) {
-        throw new CodexProxyError(`Could not find npm's npx CLI at ${npmCli}.`, false);
-      }
-      child = this.dependencies.spawn(
-        windowsDefault ? this.dependencies.execPath : invocation.command,
-        windowsDefault ? [npmCli, ...invocation.args] : invocation.args,
-        {
+      child = this.dependencies.spawn(launcher.command, [...launcher.args, ...invocation.args], {
         cwd: config.root,
         stdio: ['ignore', 'ignore', 'pipe'],
         windowsHide: true,
         detached: this.dependencies.platform !== 'win32',
-        },
-      );
+      });
     } catch (error) {
-      if (error instanceof CodexProxyError) throw error;
       throw new CodexProxyError(`Could not launch CODEX_PROXY_COMMAND: ${errorMessage(error)}`, !isMissingTool(error));
     }
     this.ownedChildren.add(child);
@@ -519,33 +536,43 @@ export class CodexProxyManager {
     this.handleChildEnded(generation, child, errorMessage(error));
   }
 
-  /** Polls the owned proxy's readiness endpoint until it authenticates. */
+  /**
+   * Polls the owned proxy's readiness endpoint until it authenticates. The proxy listens before it
+   * signs in, so its first answer of any status ends preparation and starts the sign-in time.
+   */
   private async waitForReady(
     generation: number,
     config: CodexProxyConfig,
-    deadline: number,
+    preparingDeadline: number,
   ): Promise<void> {
+    let signInDeadline: number | undefined;
     for (;;) {
       if (this.stopped || generation !== this.generation) throw this.childFailure ?? new CodexProxyError('Codex proxy startup was stopped.', true);
       if (!isChildAlive(this.child)) throw new CodexProxyError('The owned Codex proxy exited during startup.', true);
-      let ready: Awaited<ReturnType<CodexProxyManager['probe']>>;
-      try {
-        ready = await this.probe('/ready', undefined, deadline, config);
-      } catch (error) {
-        if (error instanceof CodexProxyProbeTimeoutError) {
-          if (this.dependencies.now() >= deadline) {
-            throw new CodexProxyError(`Codex proxy on port ${config.port} did not become authenticated before CODEX_PROXY_STARTUP_TIMEOUT elapsed.`, false);
-          }
-          await this.dependencies.delay(250);
-          continue;
-        }
-        throw error;
+      const remaining = (signInDeadline ?? preparingDeadline) - this.dependencies.now();
+      if (remaining <= 0) {
+        throw new CodexProxyError(signInDeadline === undefined
+          ? 'Getting Codex ready took too long. Check your internet connection and try again.'
+          : `Codex proxy on port ${config.port} did not become authenticated before CODEX_PROXY_STARTUP_TIMEOUT elapsed.`, false);
       }
-      if (ready?.response.ok && isReadyBody(ready.body)) return;
-      if (this.dependencies.now() >= deadline) {
-        throw new CodexProxyError(`Codex proxy on port ${config.port} did not become authenticated before CODEX_PROXY_STARTUP_TIMEOUT elapsed.`, false);
+      const answer = await this.probeReady(config.port, remaining);
+      if (answer?.response.ok && isReadyBody(answer.body)) return;
+      // An earlier startup's late answer must not change the phase of the one that replaced it.
+      if (answer && signInDeadline === undefined && generation === this.generation) {
+        signInDeadline = this.dependencies.now() + config.startupTimeoutMs;
+        this.startingPhase = 'signing-in';
       }
       await this.dependencies.delay(250);
+    }
+  }
+
+  /** Probes readiness within the phase's remaining time, treating a silent socket as no answer yet. */
+  private async probeReady(port: number, remainingMs: number): ReturnType<CodexProxyManager['probe']> {
+    try {
+      return await this.probe('/ready', port, Math.min(codexProxyProbeTimeoutDefault, remainingMs));
+    } catch (error) {
+      if (error instanceof CodexProxyProbeTimeoutError) return undefined;
+      throw error;
     }
   }
 
@@ -561,26 +588,26 @@ export class CodexProxyManager {
   /** Probes a loopback endpoint, returning undefined only for connection-level absence. */
   private async probe(
     path: '/health' | '/ready',
-    signal: AbortSignal | undefined,
-    deadline: number,
-    config: CodexProxyConfig,
+    port: number,
+    timeoutMs = codexProxyProbeTimeoutDefault,
   ): Promise<{ response: Response; body: unknown } | undefined> {
+    const controller = new AbortController();
     try {
-      const remaining = deadline - this.dependencies.now();
-      if (remaining < 1) throw new CodexProxyError('Codex proxy startup deadline elapsed while probing loopback readiness.', true);
-      const operation = this.dependencies.fetch(`${getCodexProxyOrigin(config.port)}${path}`, { signal })
+      const operation = this.dependencies.fetch(`${getCodexProxyOrigin(port)}${path}`, { signal: controller.signal })
         .then(async (response) => {
           const text = await response.text();
           let body: unknown;
           try { body = text ? JSON.parse(text) : undefined; } catch { body = undefined; }
           return { response, body };
         });
-      return await this.dependencies.probeTimeout(operation, Math.min(codexProxyProbeTimeoutDefault, remaining), signal);
+      return await this.dependencies.probeTimeout(operation, timeoutMs);
     } catch (error) {
-      if (signal?.aborted) throw signal.reason ?? new DOMException('The request was aborted.', 'AbortError');
-      if (error instanceof CodexProxyError || error instanceof CodexProxyProbeTimeoutError) throw error;
+      if (error instanceof CodexProxyProbeTimeoutError) throw error;
       if (isConnectionFailure(error)) return undefined;
       throw new CodexProxyError(`Could not probe the Codex proxy: ${errorMessage(error)}`, true, { cause: error });
+    } finally {
+      // Ends a request that outlasted its time, so that silent sockets do not pile up while polling.
+      controller.abort();
     }
   }
 
@@ -645,16 +672,11 @@ function delay(milliseconds: number): Promise<void> {
   });
 }
 
-/** Bounds one loopback probe without cancelling a caller's separately supplied abort signal. */
-function raceProbeTimeout<T>(operation: Promise<T>, timeoutMs: number, signal?: AbortSignal): Promise<T> {
+/** Bounds how long one loopback probe may wait. */
+function raceProbeTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new CodexProxyProbeTimeoutError()), timeoutMs);
-    const abort = () => reject(signal?.reason ?? new DOMException('The request was aborted.', 'AbortError'));
-    signal?.addEventListener('abort', abort, { once: true });
-    void operation.then(resolve, reject).finally(() => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
-    });
+    void operation.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }
 

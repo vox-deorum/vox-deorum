@@ -82,6 +82,16 @@ describe('ensureModelsResolved', () => {
     expect(getRuntimeModel('openai/gpt-real')).toEqual({ provider: 'openai', name: 'gpt-real' });
   });
 
+  it('should ask a provider that failed only once during one check', async () => {
+    mocks.discoverModels.mockRejectedValue(new mocks.DiscoveryError('offline'));
+    const unavailable = new Set<string>();
+
+    await ensureModelsResolved(['claude-code/sonnet', 'claude-code/opus'], undefined, unavailable);
+    await ensureModelsResolved(['claude-code/haiku'], undefined, unavailable);
+
+    expect(mocks.discoverModels).toHaveBeenCalledTimes(1);
+  });
+
   it('should warn rather than throw for static catalog misses', async () => {
     mocks.allowsUnlistedModelReferences.mockReturnValue(true);
     mocks.discoverModels.mockResolvedValue([]);

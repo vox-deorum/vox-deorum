@@ -45,6 +45,8 @@ import type {
   DiscoveryErrorResponse,
   ConfiguredModelsResponse,
   ConfigCheckResponse,
+  ClaudeCodeLoginResponse,
+  ClaudeCodeStatusResponse,
   CodexLoginResponse,
   CodexStatusResponse,
   ErrorResponse,
@@ -602,6 +604,18 @@ class ApiClient {
   /** Read the current browser-assisted ChatGPT sign-in state. */
   async getCodexLoginStatus(): Promise<CodexStatusResponse> {
     return this.fetchJson<CodexStatusResponse>('/api/config/codex/status');
+  }
+
+  /** Download Claude Code if it is missing, then open its browser sign-in. */
+  async startClaudeCodeLogin(): Promise<ClaudeCodeLoginResponse> {
+    return this.fetchJson<ClaudeCodeLoginResponse>('/api/config/claude-code/login', {
+      method: 'POST'
+    });
+  }
+
+  /** Read how far the Claude Code setup is. */
+  async getClaudeCodeLoginStatus(): Promise<ClaudeCodeStatusResponse> {
+    return this.fetchJson<ClaudeCodeStatusResponse>('/api/config/claude-code/status');
   }
 
   /** Check whether the Main AI can work. It fails when the server, which waits five seconds at most, does not answer. */

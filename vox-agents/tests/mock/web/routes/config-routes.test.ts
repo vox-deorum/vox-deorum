@@ -3,8 +3,10 @@ import { afterAll, afterEach, beforeAll, describe, it, expect, beforeEach, vi, t
 import request from 'supertest';
 import express from 'express';
 import fs from 'fs/promises';
+import { EventEmitter } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 
 // Stub config loading and reloading while retaining the real in-memory config.
 vi.mock('../../../../src/agents/config/load.js', async (importOriginal) => {
@@ -19,8 +21,20 @@ vi.mock('../../../../src/agents/config/load.js', async (importOriginal) => {
 const routeMocks = vi.hoisted(() => ({
   discoverModels: vi.fn(),
   ensureCodexProxy: vi.fn(),
-  proxy: { state: 'stopped', loginPrompt: undefined as unknown },
+  proxy: { state: 'stopped', phase: undefined as string | undefined, loginPrompt: undefined as unknown },
+  startClaude: vi.fn(),
 }));
+
+// The real setup, with a program that the test plays.
+vi.mock('../../../../src/agents/models/providers/claude-code-runtime.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../src/agents/models/providers/claude-code-runtime.js')>();
+  return {
+    ...actual,
+    claudeCodeRuntime: new actual.ClaudeCodeRuntime({
+      spawn: routeMocks.startClaude, findPackaged: () => '/fake/claude', registerShutdown: () => undefined, registerExit: () => undefined,
+    }),
+  };
+});
 
 vi.mock('../../../../src/agents/models/discovery.js', () => {
   class DiscoveryError extends Error {
@@ -73,6 +87,7 @@ beforeEach(() => {
   routeMocks.discoverModels.mockReset();
   routeMocks.ensureCodexProxy.mockReset().mockResolvedValue(undefined);
   routeMocks.proxy.state = 'stopped';
+  routeMocks.proxy.phase = undefined;
   routeMocks.proxy.loginPrompt = undefined;
   for (const { required, optional = [] } of Object.values(providerCredentials)) {
     for (const key of [...required, ...optional]) vi.stubEnv(key, '');
@@ -243,6 +258,19 @@ describe('config routes', () => {
       const own = { 'openai-compatible/own': { provider: 'openai-compatible', name: 'own' } };
       expect(await check('openai-compatible/own', { models: ['openai-compatible/other'] }, own)).toEqual({ configured: true });
       expect(await check('claude-code/own', { models: ['claude-code/other'] })).toEqual({ configured: true });
+    });
+
+    it.each([['auth', true], ['network', true], ['still downloading', false]])('tells a player whose Claude cannot work: %s', async (kind, tells) => {
+      if (tells) {
+        expect((await check('claude-code/sonnet', { fails: [kind, 'Do this.'] })).problem).toBe('Do this.');
+        return;
+      }
+      choose('claude-code/sonnet');
+      routeMocks.discoverModels.mockReturnValue(new Promise(() => undefined));
+      // Only the test's own time limit is skipped.
+      const setTimer = globalThis.setTimeout;
+      vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => setTimer(run, delay === 5_000 ? 0 : delay)) as typeof setTimeout);
+      expect((await request(app).get('/api/config/check')).body).toEqual({ configured: true });
     });
 
     it('reports a Codex sign-in that waits for the player, and otherwise does not wait for a slow service', async () => {
@@ -422,6 +450,7 @@ describe('config routes', () => {
 
     it('reports the temporary login prompt and latest startup error', async () => {
       routeMocks.proxy.state = 'starting';
+      routeMocks.proxy.phase = 'signing-in';
       routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'ABCD-1234' };
       routeMocks.ensureCodexProxy.mockRejectedValue(new Error('Login unavailable'));
       await request(app).post('/api/config/codex/login');
@@ -432,9 +461,82 @@ describe('config routes', () => {
       expect(res.status).toBe(200);
       expect(res.body).toEqual({
         state: 'starting',
+        phase: 'signing-in',
         login: { verificationUrl: 'https://auth.openai.com/device', userCode: 'ABCD-1234' },
         error: 'Login unavailable',
       });
+    });
+
+    it('reports no phase while no proxy is starting', async () => {
+      expect((await request(app).get('/api/config/codex/status').expect(200)).body).toMatchObject({ state: 'stopped', phase: null });
+    });
+  });
+
+  describe('Claude Code setup routes', () => {
+    /** The commands the setup started, each with a way to end it. */
+    let commands: { name: string; end: (stdout?: string) => void }[];
+
+    beforeEach(() => {
+      commands = [];
+      routeMocks.startClaude.mockReset().mockImplementation((_program: string, args: string[]) => {
+        const child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough(), kill: vi.fn() });
+        commands.push({ name: args[2]!, end: (stdout = '') => {
+          child.stdout.end(stdout);
+          setImmediate(() => { child.emit('exit', 0); child.emit('close', 0); });
+        } });
+        return child;
+      });
+    });
+
+    /** Waits for the setup to start its next command, counted from one. */
+    async function command(count: number, name: string) {
+      await vi.waitFor(() => expect(commands).toHaveLength(count));
+      expect(commands[count - 1]!.name).toBe(name);
+      return commands[count - 1]!;
+    }
+
+    /** Starts or joins the setup. */
+    const start = async () => (await request(app).post('/api/config/claude-code/login').timeout(2000).expect(202)).body;
+
+    /** Reads the setup's progress. */
+    async function status() {
+      const res = await request(app).get('/api/config/claude-code/status').expect(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      return res.body;
+    }
+
+    it('answers at once, joins a running setup, and lists the models again after the sign-in', async () => {
+      config.llms = { default: 'claude-code/sonnet' };
+      routeMocks.discoverModels.mockResolvedValue([{ id: 'claude-code/sonnet', provider: 'claude-code', name: 'sonnet' }]);
+      await request(app).get('/api/config/models').expect(200);
+      await request(app).get('/api/config/models').expect(200);
+      expect(routeMocks.discoverModels).toHaveBeenCalledOnce();
+
+      expect(await start()).toEqual({ state: 'preparing' });
+      expect(await start()).toEqual({ state: 'preparing' });
+      expect(await status()).toEqual({ state: 'preparing', error: null });
+      (await command(1, 'status')).end('{"loggedIn":false}');
+      const login = await command(2, 'login');
+      expect(await status()).toEqual({ state: 'signing-in', error: null });
+      login.end();
+      (await command(3, 'status')).end('{"loggedIn":true}');
+      await vi.waitFor(async () => expect(await status()).toEqual({ state: 'ready', error: null }));
+      expect(commands).toHaveLength(3);
+
+      await request(app).get('/api/config/models').expect(200);
+      expect(routeMocks.discoverModels).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports why the sign-in stopped, and checks again on the next request', async () => {
+      await start();
+      (await command(1, 'status')).end('{"loggedIn":false}');
+      (await command(2, 'login')).end();
+      (await command(3, 'status')).end('{"loggedIn":false}');
+      await vi.waitFor(async () => expect(await status()).toEqual({ state: 'stopped', error: expect.any(String) }));
+
+      expect(await start()).toEqual({ state: 'preparing' });
+      (await command(4, 'status')).end('{"loggedIn":true}');
+      await vi.waitFor(async () => expect((await status()).state).toBe('ready'));
     });
   });
 

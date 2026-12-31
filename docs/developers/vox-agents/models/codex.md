@@ -1,6 +1,6 @@
 # Codex proxy
 
-Codex models run through `codex-openai-proxy`, a small local server that signs in with the player's ChatGPT account and speaks an OpenAI-style API. Vox Agents starts a pinned version of it with `npx` the first time a Codex model is used. It is not a workspace dependency.
+Codex models run through `codex-openai-proxy`, a small local server that signs in with the player's ChatGPT account and speaks an OpenAI-style API. Vox Agents starts a pinned version of it with `npx` the first time Codex is used. It is not a workspace dependency, so that first use downloads the proxy and its own Codex (about 490 MB unpacked on Windows), even if the player already has Codex installed. An existing Codex sign-in is reused.
 
 The current pin is `codex-openai-proxy@0.1.0-rc.38`, which bundles `@openai/codex@0.177.3`.
 
@@ -9,6 +9,13 @@ This page covers how the proxy runs, the contracts Vox Agents relies on, and how
 ## How the proxy runs
 
 **Starting.** The proxy starts lazily, on the first Codex request. It never reuses a server already listening on its port, because the `/health` and `/ready` responses do not prove it is the right program. Instead it scans upward from the configured port for a free one, and fails only when every candidate is taken. `CODEX_PROXY_COMMAND` overrides the launch command for trusted setups.
+
+**Startup time limits.** Startup has two phases, reported as `phase` by the [Codex status route](../web-api.md#signing-in-to-codex-and-claude-code). The proxy's first answer on `/ready` ends the first phase.
+
+| Phase | Covers | Time limit |
+| --- | --- | --- |
+| `preparing` | Download and launch | 30 minutes, fixed |
+| `signing-in` | Waiting until the proxy is signed in and ready | `CODEX_PROXY_STARTUP_TIMEOUT`, 5 minutes by default. The proxy itself gives the player at most 5 minutes to sign in, so a larger value does not extend that. |
 
 **Requests.** Each model request opens a fresh local connection (HTTP keep-alive is off). Failed requests follow the normal retry policy.
 

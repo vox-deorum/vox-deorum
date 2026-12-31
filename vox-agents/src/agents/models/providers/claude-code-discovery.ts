@@ -6,13 +6,14 @@
  */
 
 import { query, type Query } from '@anthropic-ai/claude-agent-sdk';
+import { ClaudeCodeError, claudeCodeEnvironment, claudeCodeRuntime, ensureClaudeCode } from './claude-code-runtime.js';
 
 /** The bounded wait for the Claude Code runtime to report its catalog. */
 const claudeCodeDiscoveryTimeoutMs = 10_000;
 
 /** The user-facing failure message shared by every lookup failure. */
 const claudeCodeDiscoveryErrorMessage =
-  'Could not read the model list from your local Claude Code sign-in. Check that Claude Code is installed and signed in, then try again.';
+  'Could not read the model list from Claude Code. Connect Claude again in the Setup wizard, then try again.';
 
 /** The in-flight or completed catalog lookup shared by concurrent callers. */
 let cachedCatalog: Promise<string[]> | null = null;
@@ -25,9 +26,15 @@ export function resetClaudeCodeDiscovery(): void {
 /**
  * Returns the raw model selector values offered by the local Claude Code
  * runtime, in catalog order. Concurrent calls share one lookup; a failed
- * lookup is not cached so the next call retries.
+ * lookup is not cached so the next call retries. The sign-in is checked every time,
+ * because the player can sign out while Vox Deorum runs, and a signed-out runtime
+ * still lists every model.
  */
 export async function discoverClaudeCodeModelValues(): Promise<string[]> {
+  if (!await claudeCodeRuntime.isSignedIn()) {
+    resetClaudeCodeDiscovery();
+    throw new ClaudeCodeError('auth', 'Claude needs you to sign in. Connect Claude in the Setup wizard, then try again.');
+  }
   if (cachedCatalog) return cachedCatalog;
   const lookup = fetchClaudeCodeCatalogValues().catch((error: unknown) => {
     if (cachedCatalog === lookup) cachedCatalog = null;
@@ -37,11 +44,18 @@ export async function discoverClaudeCodeModelValues(): Promise<string[]> {
   return lookup;
 }
 
-/** Starts one Claude Code runtime query, reads its catalog, and always closes the query. */
+/**
+ * Starts one Claude Code runtime query, reads its catalog, and always closes the query. The program comes first,
+ * outside the time limit, because its download takes minutes.
+ */
 async function fetchClaudeCodeCatalogValues(): Promise<string[]> {
+  const program = await ensureClaudeCode();
   let session: Query | undefined;
   try {
-    session = query({ prompt: '', options: { settingSources: [] } });
+    session = query({
+      prompt: '',
+      options: { settingSources: [], pathToClaudeCodeExecutable: program, env: claudeCodeEnvironment() },
+    });
     const models = await withDeadline(session.supportedModels(), claudeCodeDiscoveryTimeoutMs);
     return models.map((entry) => entry.value);
   } catch (error) {

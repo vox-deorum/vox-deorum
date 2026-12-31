@@ -167,10 +167,15 @@ function closestIds(catalogIds: string[], id: string, limit = 3): string[] {
     .map(({ candidate }) => candidate);
 }
 
-/** Verifies missing synthesizable model IDs and registers catalog-backed configurations in memory. */
+/**
+ * Verifies missing synthesizable model IDs and registers catalog-backed configurations in memory. A provider whose
+ * lookup failed joins `unavailable` and is not asked again, since each try can wait for a download. Calls that belong
+ * to one check share the set.
+ */
 export async function ensureModelsResolved(
   ids: Iterable<string | Model | undefined>,
   overrides?: Record<string, Model | string>,
+  unavailable = new Set<string>(),
 ): Promise<void> {
   // Validate every effective alias chain before limiting provider discovery to requested IDs.
   const effectiveKeys = new Set([...Object.keys(config.llms), ...Object.keys(overrides ?? {})]);
@@ -203,6 +208,8 @@ export async function ensureModelsResolved(
       throw new Error(`Cannot resolve model '${name}': ${detail}. Use a 'provider/model' reference or register it under llms in config.json.`);
     }
 
+    if (unavailable.has(parsed.provider)) continue;
+
     try {
       const catalog = await currentCatalog(parsed.provider);
       // Exact first, then the first case-insensitive hit: catalogs may differ from the
@@ -230,6 +237,7 @@ export async function ensureModelsResolved(
       throw new Error(`Model '${name}' is not in the ${parsed.provider} provider's model list.${suggestionText} Register it in config.json (llms) to bypass discovery.`);
     } catch (error) {
       if (error instanceof DiscoveryError) {
+        unavailable.add(parsed.provider);
         resolutionLogger.warn(`Could not verify '${name}' against the ${parsed.provider} model catalog (${error.message}); synthesizing its configuration.`);
         continue;
       }

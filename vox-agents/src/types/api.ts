@@ -172,7 +172,23 @@ export interface CodexLoginResponse {
 /** Current availability of the Codex local proxy and ChatGPT login. */
 export interface CodexStatusResponse {
   state: 'stopped' | 'starting' | 'ready';
+  /** What a starting proxy is doing: downloading and launching, or waiting for the player to sign in. */
+  phase: 'preparing' | 'signing-in' | null;
   login: { verificationUrl: string; userCode: string } | null;
+  error: string | null;
+}
+
+/** Where the Claude Code setup stands: downloading the program, waiting for the browser, or signed in. */
+export type ClaudeCodeSetupState = 'stopped' | 'preparing' | 'signing-in' | 'ready';
+
+/** Response after starting the Claude Code setup. */
+export interface ClaudeCodeLoginResponse {
+  state: ClaudeCodeSetupState;
+}
+
+/** Progress of the Claude Code setup the player started, with the error that stopped it. */
+export interface ClaudeCodeStatusResponse {
+  state: ClaudeCodeSetupState;
   error: string | null;
 }
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const codexMocks = vi.hoisted(() => ({
   ensureCodexProxy: vi.fn(async () => undefined),
@@ -15,8 +15,17 @@ const sdkMocks = vi.hoisted(() => ({ query: vi.fn() }));
 
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({ query: sdkMocks.query }));
 
+const runtimeMocks = vi.hoisted(() => ({ ensureClaudeCode: vi.fn(), isSignedIn: vi.fn() }));
+
+vi.mock('../../../../src/agents/models/providers/claude-code-runtime.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../../src/agents/models/providers/claude-code-runtime.js')>(),
+  ensureClaudeCode: runtimeMocks.ensureClaudeCode,
+  claudeCodeRuntime: { isSignedIn: runtimeMocks.isSignedIn },
+}));
+
 import { allowsUnlistedModelReferences, DiscoveryError, discoverModels } from '../../../../src/agents/models/discovery.js';
 import { resetClaudeCodeDiscovery } from '../../../../src/agents/models/providers/claude-code-discovery.js';
+import { ClaudeCodeError } from '../../../../src/agents/models/providers/claude-code-runtime.js';
 
 /** Builds a JSON response for the mocked provider fetch implementation. */
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -29,6 +38,11 @@ function fakeClaudeCodeSession() {
 }
 
 describe('discoverModels', () => {
+  beforeEach(() => {
+    runtimeMocks.ensureClaudeCode.mockReset().mockResolvedValue('/fake/claude');
+    runtimeMocks.isSignedIn.mockReset().mockResolvedValue(true);
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
@@ -151,6 +165,7 @@ describe('discoverModels', () => {
   });
 
   it('should read the Claude Code model catalog from the live runtime', async () => {
+    vi.stubEnv('ANTHROPIC_API_KEY', 'api-key');
     const session = fakeClaudeCodeSession();
     sdkMocks.query.mockReturnValue(session);
     session.supportedModels.mockResolvedValue([
@@ -169,7 +184,11 @@ describe('discoverModels', () => {
       { id: 'claude-code/haiku', provider: 'claude-code', name: 'haiku', recommendedOptions: { concurrencyLimit: 1 } },
     ]);
     expect(sdkMocks.query).toHaveBeenCalledTimes(1);
-    expect(sdkMocks.query).toHaveBeenCalledWith({ prompt: '', options: { settingSources: [] } });
+    const { options } = sdkMocks.query.mock.calls[0]![0];
+    expect(options).toMatchObject({ settingSources: [], pathToClaudeCodeExecutable: '/fake/claude' });
+    // The key would pass for a subscription sign-in. The rest of the environment must stay.
+    expect(options.env).not.toHaveProperty('ANTHROPIC_API_KEY');
+    expect(options.env).toHaveProperty('PATH', process.env.PATH);
     expect(session.interrupt).toHaveBeenCalled();
     expect(session.close).toHaveBeenCalled();
   });
@@ -185,6 +204,7 @@ describe('discoverModels', () => {
     const first = discoverModels('claude-code', {});
     const second = discoverModels('claude-code', {});
 
+    await vi.waitFor(() => expect(sdkMocks.query).toHaveBeenCalled());
     expect(sdkMocks.query).toHaveBeenCalledTimes(1);
 
     resolveSupported([{ value: 'sonnet' }, { value: 'haiku' }]);
@@ -214,7 +234,7 @@ describe('discoverModels', () => {
       .mockResolvedValueOnce([{ value: 'sonnet' }]);
 
     await expect(discoverModels('claude-code', {})).rejects.toMatchObject<Partial<DiscoveryError>>({
-      kind: 'provider', status: 502, message: expect.stringContaining('Claude Code sign-in'),
+      kind: 'provider', status: 502, message: expect.stringContaining('Claude'),
     });
     expect(session.close).toHaveBeenCalledTimes(1);
 
@@ -222,6 +242,46 @@ describe('discoverModels', () => {
       { id: 'claude-code/sonnet', provider: 'claude-code', name: 'sonnet', recommendedOptions: { concurrencyLimit: 1 } },
     ]);
     expect(sdkMocks.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('should ask for a Claude sign-in instead of listing models that cannot be used, and notice it later', async () => {
+    const session = fakeClaudeCodeSession();
+    sdkMocks.query.mockReturnValue(session);
+    session.supportedModels.mockResolvedValue([{ value: 'sonnet' }]);
+    runtimeMocks.isSignedIn.mockResolvedValueOnce(false);
+
+    await expect(discoverModels('claude-code', {})).rejects.toMatchObject({ name: 'DiscoveryError', kind: 'auth', status: 401 });
+    await expect(discoverModels('claude-code', {})).resolves.toHaveLength(1);
+  });
+
+  it('should notice that the player signed out after the catalog was cached', async () => {
+    const session = fakeClaudeCodeSession();
+    sdkMocks.query.mockReturnValue(session);
+    session.supportedModels.mockResolvedValue([{ value: 'sonnet' }]);
+    await expect(discoverModels('claude-code', {})).resolves.toHaveLength(1);
+
+    runtimeMocks.isSignedIn.mockResolvedValue(false);
+    await expect(discoverModels('claude-code', {})).rejects.toMatchObject({ kind: 'auth' });
+  });
+
+  it('should pass on why Claude Code could not be downloaded', async () => {
+    runtimeMocks.ensureClaudeCode.mockRejectedValue(new ClaudeCodeError('network', 'No download.'));
+    await expect(discoverModels('claude-code', {})).rejects.toMatchObject({ name: 'DiscoveryError', kind: 'network', message: 'No download.' });
+  });
+
+  it('should not count the download against the time limit of the lookup', async () => {
+    vi.useFakeTimers();
+    try {
+      const session = fakeClaudeCodeSession();
+      sdkMocks.query.mockReturnValue(session);
+      session.supportedModels.mockResolvedValue([{ value: 'sonnet' }]);
+      runtimeMocks.ensureClaudeCode.mockReturnValue(new Promise((resolve) => setTimeout(() => resolve('/fake/claude'), 10 * 60_000)));
+      const models = discoverModels('claude-code', {});
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      await expect(models).resolves.toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should report Claude Code as an unlisted-reference provider', () => {

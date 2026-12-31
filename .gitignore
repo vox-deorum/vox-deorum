@@ -19,6 +19,8 @@ nul
 
 # Model lists of the developer's own connected services
 /vox-agents/cache/model-catalogs.json
+# Claude Code program downloaded by a source checkout without the npm copy
+/vox-agents/cache/claude-code/
 
 # DLL cache directory
 scripts/.dll-cache

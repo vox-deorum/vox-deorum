@@ -61,7 +61,7 @@ Source: "..\mcp-server\*"; DestDir: "{app}\mcp-server"; Flags: ignoreversion rec
 Source: "..\mcp-server\docs\strategies\*"; DestDir: "{app}\mcp-server\docs\strategies"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; The compiled reader and its default sample (dist-newspaper), and converter (vendor) stay at runtime.
 ; Reader source, its separate TypeScript config, and developer fixtures are excluded.
-Source: "..\vox-agents\*"; DestDir: "{app}\vox-agents"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: ".git,\src\*,\ui\*,node_modules\*,\data\*,\tests\*,logs\*,docs\*,\telemetry\*,.env,\newspaper\*,tsconfig.newspaper.json,\cache\model-catalogs.json"
+Source: "..\vox-agents\*"; DestDir: "{app}\vox-agents"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: ".git,\src\*,\ui\*,node_modules\*,\data\*,\tests\*,logs\*,docs\*,\telemetry\*,.env,\newspaper\*,tsconfig.newspaper.json,\cache\model-catalogs.json,\cache\claude-code\*"
 ; Runtime editorial configuration is packaged separately from reader sources and fixtures.
 Source: "..\vox-agents\newspaper\constants.json"; DestDir: "{app}\vox-agents\newspaper"; Flags: ignoreversion
 Source: "..\vox-agents\newspaper\civic-terms.json"; DestDir: "{app}\vox-agents\newspaper"; Flags: ignoreversion
@@ -95,7 +95,9 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; Portable Node.js (required - downloaded by build-installer.cmd)
 Source: "..\node\*"; DestDir: "{app}\node"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Node modules installed at root level with workspaces
-Source: "..\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "bridge-service\*,mcp-server\*,vox-agents\*"
+; The Claude Code program (@anthropic-ai\claude-agent-sdk-win32-*, about 328 MB) is left out.
+; Vox Deorum downloads it into vox-agents\cache\claude-code when a player connects Claude.
+Source: "..\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "bridge-service\*,mcp-server\*,vox-agents\*,@anthropic-ai\claude-agent-sdk-win32-*"
 
 ; Default .env file for vox-agents
 Source: "..\vox-agents\.env.default"; DestDir: "{app}\vox-agents"; Flags: ignoreversion
@@ -119,6 +121,10 @@ Type: filesandordirs; Name: "{#CivHome}\MODS\(5) Modpack Maker for VP"
 Type: filesandordirs; Name: "{code:SelectedGameDir}\Assets\DLC\VPUI"
 Type: filesandordirs; Name: "{code:SelectedGameDir}\Assets\DLC\UI_bc1"
 Type: files; Name: "{#CivHome}\cache\Localization-Merged.db"
+
+[UninstallDelete]
+; The downloaded Claude Code program is not in [Files]. Updates keep it.
+Type: filesandordirs; Name: "{app}\vox-agents\cache\claude-code"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Vox Deorum"; ValueType: string; ValueName: "GameDir"; ValueData: "{code:SelectedGameDir}"; Flags: uninsdeletevalue uninsdeletekeyifempty

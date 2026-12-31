@@ -177,12 +177,16 @@ export async function listModels(provider: string): Promise<ModelListing> {
     : { models: [], loading: true };
 }
 
-/** Forgets a provider's list, any lookup on its way and what game starts verified, after its credentials changed. */
+/**
+ * Forgets a provider's list, any lookup on its way and what game starts verified, after its credentials or sign-in
+ * changed.
+ */
 export function forgetModels(provider: string): void {
   lookups.delete(provider);
   lateFailures.delete(provider);
   dropList(provider);
   forgetProvider(provider);
+  if (provider === 'claude-code') resetClaudeCodeDiscovery();
 }
 
 /**

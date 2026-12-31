@@ -13,6 +13,8 @@ const { api, push } = vi.hoisted(() => ({
     discoverModels: vi.fn(),
     startCodexLogin: vi.fn(),
     getCodexLoginStatus: vi.fn(),
+    startClaudeCodeLogin: vi.fn(),
+    getClaudeCodeLoginStatus: vi.fn(),
     getCurrentConfig: vi.fn(),
     updateCurrentConfig: vi.fn(),
   },
@@ -135,10 +137,22 @@ async function discoverOpenRouter(wrapper: VueWrapper): Promise<void> {
 
 /** Reach the Main AI list through a ChatGPT sign-in that is already ready. */
 async function discoverCodex(wrapper: VueWrapper): Promise<void> {
-  api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+  api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', phase: null, login: null, error: null });
   api.discoverModels.mockResolvedValue(codexModels);
   await choosePath(wrapper, 'subscription', 'codex');
   await flushPromises();
+}
+
+/** Press Connect for Claude Code with a sign-in that is already ready. */
+async function connectClaude(wrapper: VueWrapper): Promise<void> {
+  api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'ready', error: null });
+  await clickButton(wrapper, 'Connect');
+  await flushPromises();
+}
+
+/** List the footer's buttons, which must never offer a second sign-in while one runs. */
+function footerButtons(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('footer .p-btn').map(node => node.text());
 }
 
 /** Pick a radio choice in one named group. */
@@ -159,7 +173,9 @@ describe('SetupWizard', () => {
     vi.resetAllMocks();
     modelCatalog.models = [];
     api.startCodexLogin.mockResolvedValue({ state: 'starting' });
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'starting', login: null, error: null });
+    api.getCodexLoginStatus.mockResolvedValue({ state: 'starting', phase: 'preparing', login: null, error: null });
+    api.startClaudeCodeLogin.mockResolvedValue({ state: 'preparing' });
+    api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'preparing', error: null });
     api.updateCurrentConfig.mockResolvedValue({ success: true });
   });
 
@@ -353,7 +369,7 @@ describe('SetupWizard', () => {
     const main = { provider: 'codex', name: 'terra', options: { concurrencyLimit: 2 } };
     const llms = { ...config.llms, default: main, small: 'existing', large: 'existing' };
     const wrapper = mountWizard({}, { ...config, llms });
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', phase: null, login: null, error: null });
     api.discoverModels.mockResolvedValue(codexModels);
     await clickButton(wrapper, 'Continue');
     await flushPromises();
@@ -406,7 +422,7 @@ describe('SetupWizard', () => {
   it('prefers a listed saved model to the service recommendation when reopening Settings', async () => {
     const wrapper = mountWizard({}, { ...config, llms: { default: 'codex/nova' } });
     expect(checked(wrapper, 'input[value="codex"]')).toBe(true);
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', phase: null, login: null, error: null });
     api.discoverModels.mockResolvedValue(codexModels);
     await clickButton(wrapper, 'Continue');
     await flushPromises();
@@ -421,8 +437,7 @@ describe('SetupWizard', () => {
     });
     const wrapper = mountWizard({ OPENAI_API_KEY: 'unrelated-key' });
     await choosePath(wrapper, 'subscription', 'claude-code');
-    await clickButton(wrapper, 'Find models');
-    await flushPromises();
+    await connectClaude(wrapper);
     await choose(wrapper, 'setup-model', 'claude-code/claude-fable-5-1[1m]');
 
     expect((await save(wrapper))['claude-code/claude-fable-5-1[1m]'])
@@ -478,10 +493,11 @@ describe('SetupWizard', () => {
     api.getCodexLoginStatus
       .mockResolvedValueOnce({
         state: 'starting',
+        phase: 'signing-in',
         login: { verificationUrl: 'https://example.com/login', userCode: 'ABCD-EFGH' },
         error: null,
       })
-      .mockResolvedValue({ state: 'ready', login: null, error: null });
+      .mockResolvedValue({ state: 'ready', phase: null, login: null, error: null });
     api.discoverModels.mockResolvedValue({ provider: 'codex', models: [{ id: 'codex/gpt-5', provider: 'codex', name: 'gpt-5' }] });
     const wrapper = mountWizard();
 
@@ -525,6 +541,158 @@ describe('SetupWizard', () => {
     api.getCodexLoginStatus.mockClear();
     await vi.advanceTimersByTimeAsync(5000);
     expect(api.getCodexLoginStatus).not.toHaveBeenCalled();
+  });
+
+  it('tells the Codex download apart from the ChatGPT sign-in', async () => {
+    vi.useFakeTimers();
+    const wrapper = mountWizard();
+    await choosePath(wrapper, 'subscription', 'codex');
+    await flushPromises();
+    expect(wrapper.get('[aria-live]').text()).toMatch(/download/i);
+    expect(footerButtons(wrapper)).toEqual(['Back']);
+
+    api.getCodexLoginStatus.mockResolvedValue({ state: 'starting', phase: 'signing-in', login: null, error: null });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(wrapper.get('[aria-live]').text()).toMatch(/sign-in/i);
+    expect(wrapper.get('[aria-live]').text()).not.toMatch(/download/i);
+  });
+
+  it('waits for the error of a Codex program that just ended', async () => {
+    vi.useFakeTimers();
+    api.getCodexLoginStatus
+      .mockResolvedValueOnce({ state: 'stopped', phase: null, login: null, error: null })
+      .mockResolvedValue({ state: 'stopped', phase: null, login: null, error: 'The proxy exited.' });
+    const wrapper = mountWizard();
+    await choosePath(wrapper, 'subscription', 'codex');
+    await flushPromises();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(wrapper.get('[role="alert"]').text()).toBe('The proxy exited.');
+    expect(footerButtons(wrapper)).toEqual(['Back', 'Retry']);
+  });
+
+  describe('for Claude Code', () => {
+    const models = { provider: 'claude-code', models: [{ id: 'claude-code/sonnet', provider: 'claude-code', name: 'sonnet' }] };
+
+    /** Mount the wizard at the Claude Code step. */
+    async function openClaude(): Promise<VueWrapper> {
+      const wrapper = mountWizard();
+      await choosePath(wrapper, 'subscription', 'claude-code');
+      await flushPromises();
+      return wrapper;
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      api.discoverModels.mockResolvedValue(models);
+    });
+
+    it('starts nothing before Connect, then follows the download and the browser sign-in to the models', async () => {
+      const wrapper = await openClaude();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(api.startClaudeCodeLogin).not.toHaveBeenCalled();
+      expect(api.getClaudeCodeLoginStatus).not.toHaveBeenCalled();
+
+      await clickButton(wrapper, 'Connect');
+      await flushPromises();
+      expect(wrapper.find('.spinner-stub').exists()).toBe(true);
+      expect(wrapper.get('[aria-live]').text()).toMatch(/download/i);
+      expect(footerButtons(wrapper)).toEqual(['Back']);
+
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'signing-in', error: null });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(wrapper.get('[aria-live]').text()).toMatch(/browser/i);
+      expect(wrapper.get('[aria-live]').text()).not.toMatch(/download/i);
+      expect(footerButtons(wrapper)).toEqual(['Back']);
+      expect(api.discoverModels).not.toHaveBeenCalled();
+
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'ready', error: null });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(api.discoverModels).toHaveBeenCalledWith('claude-code', {});
+      expect(wrapper.find('input[value="claude-code/sonnet"]').exists()).toBe(true);
+      expect(api.startClaudeCodeLogin).toHaveBeenCalledTimes(1);
+
+      api.getClaudeCodeLoginStatus.mockClear();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(api.getClaudeCodeLoginStatus).not.toHaveBeenCalled();
+    });
+
+    it('goes from Connect straight to the models when already signed in', async () => {
+      const wrapper = await openClaude();
+      await connectClaude(wrapper);
+      expect(wrapper.find('input[value="claude-code/sonnet"]').exists()).toBe(true);
+    });
+
+    it('shows why the setup failed and retries it', async () => {
+      const wrapper = await openClaude();
+      api.startClaudeCodeLogin.mockRejectedValueOnce(new Error('The portal is busy.'));
+      await clickButton(wrapper, 'Connect');
+      await flushPromises();
+      expect(wrapper.get('[role="alert"]').text()).toBe('The portal is busy.');
+
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'stopped', error: 'The download failed.' });
+      await clickButton(wrapper, 'Retry');
+      await flushPromises();
+      expect(wrapper.get('[role="alert"]').text()).toBe('The download failed.');
+      expect(footerButtons(wrapper)).toEqual(['Back', 'Retry']);
+
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'ready', error: null });
+      await clickButton(wrapper, 'Retry');
+      await flushPromises();
+      expect(wrapper.find('input[value="claude-code/sonnet"]').exists()).toBe(true);
+    });
+
+    it('offers Retry instead of checking forever when the setup was interrupted', async () => {
+      const wrapper = await openClaude();
+      await clickButton(wrapper, 'Connect');
+      await flushPromises();
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'stopped', error: null });
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+      expect(footerButtons(wrapper)).toEqual(['Back', 'Retry']);
+
+      api.getClaudeCodeLoginStatus.mockClear();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(api.getClaudeCodeLoginStatus).not.toHaveBeenCalled();
+    });
+
+    it('signs in again when the model list is refused', async () => {
+      const wrapper = await openClaude();
+      api.discoverModels.mockRejectedValueOnce(new ModelDiscoveryError('expired', 'auth'));
+      await connectClaude(wrapper);
+      expect(wrapper.find('.setup-wizard-error-panel').exists()).toBe(true);
+      expect(footerButtons(wrapper)).toEqual(['Back', 'Try again']);
+
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'signing-in', error: null });
+      await clickButton(wrapper, 'Try again');
+      await flushPromises();
+      expect(api.startClaudeCodeLogin).toHaveBeenCalledTimes(2);
+      expect(wrapper.find('.setup-wizard-error-panel').exists()).toBe(false);
+      expect(footerButtons(wrapper)).toEqual(['Back']);
+
+      api.getClaudeCodeLoginStatus.mockResolvedValue({ state: 'ready', error: null });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(wrapper.find('input[value="claude-code/sonnet"]').exists()).toBe(true);
+    });
+
+    it('stops checking after Back or closing, and follows the setup again on Connect', async () => {
+      const wrapper = await openClaude();
+      await clickButton(wrapper, 'Connect');
+      await flushPromises();
+      await clickButton(wrapper, 'Back');
+      api.getClaudeCodeLoginStatus.mockClear();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(api.getClaudeCodeLoginStatus).not.toHaveBeenCalled();
+
+      await clickButton(wrapper, 'Continue');
+      await clickButton(wrapper, 'Connect');
+      await flushPromises();
+      expect(api.getClaudeCodeLoginStatus).toHaveBeenCalledTimes(1);
+      await wrapper.setProps({ visible: false });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(api.getClaudeCodeLoginStatus).toHaveBeenCalledTimes(1);
+      expect(api.discoverModels).not.toHaveBeenCalled();
+    });
   });
 
   it('offers helpers from every connected service and defines each under its own provider', async () => {
@@ -638,8 +806,7 @@ describe('SetupWizard', () => {
       api.getCurrentConfig.mockResolvedValue({ config: { ...config, llms: { 'claude-code/sonnet': mine } }, apiKeys: {} });
       api.discoverModels.mockResolvedValue({ models: [{ id: 'claude-code/sonnet', provider: 'claude-code', name: 'sonnet', recommendedOptions: { concurrencyLimit: 1 } }] });
       const wrapper = mountFor('claude-code');
-      await clickButton(wrapper, 'Find models');
-      await flushPromises();
+      await connectClaude(wrapper);
       expect(await save(wrapper, 'Use this model')).toEqual({ 'claude-code/sonnet': mine });
       expect(api.updateCurrentConfig.mock.calls[0]![0]).not.toHaveProperty('apiKeys');
     });

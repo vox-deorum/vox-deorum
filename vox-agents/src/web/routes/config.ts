@@ -22,6 +22,7 @@ import { discoverModels, DiscoveryError } from '../../agents/models/discovery.js
 import { getModelConfig } from '../../agents/models/models.js';
 import { lacksMainModel, selectModelReference } from '../../agents/models/resolution.js';
 import { recommendTierModels } from '../../agents/models/rules.js';
+import { claudeCodeRuntime } from '../../agents/models/providers/claude-code-runtime.js';
 import { codexProxyManager, ensureCodexProxy } from '../../agents/models/providers/codex-proxy.js';
 import { validateModelTimeouts } from '../../agents/models/timeouts.js';
 import { agentRegistry } from '../../agents/runtime/agent-registry.js';
@@ -29,6 +30,8 @@ import { modelTiers } from '../../types/config.js';
 import { providerCredentials } from '../../types/constants.js';
 import { sendError } from '../http-utils.js';
 import type {
+  ClaudeCodeLoginResponse,
+  ClaudeCodeStatusResponse,
   CodexLoginResponse,
   CodexStatusResponse,
   ConfigCheckResponse,
@@ -246,9 +249,21 @@ router.get('/codex/status', (_req: Request, res: Response<CodexStatusResponse | 
   res.set('Cache-Control', 'no-store');
   res.json({
     state: codexProxyManager.state,
+    phase: codexProxyManager.phase ?? null,
     login: codexProxyManager.loginPrompt ?? null,
     error: codexLoginError,
   });
+});
+
+/** Starts the Claude Code download and sign-in, or joins the running one, without holding the request open. */
+router.post('/claude-code/login', (_req: Request, res: Response<ClaudeCodeLoginResponse>) => {
+  res.status(202).json({ state: claudeCodeRuntime.startSetup(() => forgetModels('claude-code')) });
+});
+
+/** Returns how far the Claude Code setup is, or the error that stopped it. */
+router.get('/claude-code/status', (_req: Request, res: Response<ClaudeCodeStatusResponse>) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(claudeCodeRuntime.setupStatus);
 });
 
 /**

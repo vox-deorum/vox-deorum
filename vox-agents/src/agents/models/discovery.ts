@@ -9,6 +9,7 @@ import { isRecord } from '../../utils/guards.js';
 import { errorMessage } from '../../utils/errors.js';
 import { applyModelRules } from './rules.js';
 import { discoverClaudeCodeModelValues } from './providers/claude-code-discovery.js';
+import { ClaudeCodeError } from './providers/claude-code-runtime.js';
 import { ensureCodexProxy, getActiveCodexProxyPort, getCodexProxyApiBase } from './providers/codex-proxy.js';
 
 /** The credentials supplied by the configuration UI, keyed by environment variable name. */
@@ -176,6 +177,10 @@ export async function discoverModels(provider: string, credentials: DiscoveryCre
         const values = await discoverClaudeCodeModelValues();
         return values.map((value) => model(provider, value));
       } catch (error) {
+        // A missing sign-in or a failed download says more than that the list could not be read.
+        if (error instanceof ClaudeCodeError) {
+          throw new DiscoveryError(error.kind, error.kind === 'auth' ? 401 : 502, error.message, { cause: error });
+        }
         throw new DiscoveryError(
           'provider',
           502,

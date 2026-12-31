@@ -62,6 +62,8 @@ export function useModelDiscovery({ isActive }: UseModelDiscoveryOptions) {
     const provider = selectedProviderLabel.value || 'This service';
     switch (discoveryErrorKind.value) {
       case 'auth':
+        if (selectedProvider.value === 'claude-code') return 'Claude needs you to sign in. Try again to open the sign-in.';
+        if (selectedProvider.value === 'codex') return 'Codex did not accept your ChatGPT sign-in. Restart Vox Deorum, then try again.';
         return `${provider} did not accept those details. Check them and try again.`;
       case 'network':
         return selectedProvider.value === 'openai-compatible'

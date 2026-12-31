@@ -14,7 +14,7 @@ config.json "llms"           checked at session start            agent asks for 
 | --- | --- |
 | OpenRouter, OpenAI, Anthropic, Google, AWS Bedrock, OpenAI-compatible endpoints | API keys in `.env` |
 | Codex | The player's ChatGPT login, through a managed local proxy (see [Codex proxy](codex.md)) |
-| Claude Code | The player's local Claude Code sign-in |
+| Claude Code | The player's Claude subscription sign-in, through the [Claude Code program](#claude-code-program) |
 
 Provider-specific code lives in `src/agents/models/providers/`. Those files import shared types and each other, but never `models.ts`.
 
@@ -136,9 +136,20 @@ Codex and Claude Code are full coding agents that could normally touch the host 
 
 `src/agents/models/providers/host-tools.ts` checks the option once. Any other entry, including the retired `Read`, `Write`, and `everything`, fails with an error naming `Web`. File access comes only from the per-seat [files setting](../workspace/files.md), which works the same on every provider.
 
+## Claude Code program
+
+Claude Code models run through the `claude` program, which must match the Agent SDK version. Vox Agents never uses a copy the player installed themselves, though it does reuse that copy's sign-in. `ANTHROPIC_API_KEY` is removed from the program's environment, so requests use the player's Claude Code sign-in instead of that key. A sign-in made with an Anthropic Console account is accepted too, and its usage is billed there. The code is in `src/agents/models/providers/claude-code-runtime.ts`.
+
+| Installation | Where the program comes from |
+| --- | --- |
+| Source checkout and Linux | The optional platform package that `npm install` adds next to the SDK. |
+| Windows installer | Left out (about 328 MB unpacked). Downloaded with npm into `vox-agents/cache/claude-code/<SDK version>/`. |
+
+The download starts when the program is first needed: **Connect** in the Setup wizard, a model lookup or a model request. After an update changes the SDK version, the next use downloads the new program and then removes older versions. The installer keeps the folder on update and deletes it on uninstall. The download has a 30-minute limit and the [browser sign-in](../web-api.md#signing-in-to-codex-and-claude-code) a 5-minute limit.
+
 ## Updating the Claude Agent SDK
 
-The root `package.json` pins the Claude Agent SDK so model discovery and `ai-sdk-provider-claude-code` use the same SDK version and bundled runtime.
+The root `package.json` pins the Claude Agent SDK so model discovery and `ai-sdk-provider-claude-code` use the same SDK version and [program](#claude-code-program).
 
 To update it, stop Vox Agents and run from the repo root:
 
@@ -147,4 +158,4 @@ To update it, stop Vox Agents and run from the repo root:
 | `npm run update:claude-agent-sdk`              | Move to the latest release. |
 | `npm run update:claude-agent-sdk -- <version>` | Move to a specific version. |
 
-The script (`scripts/dependencies/update-claude-agent-sdk.mjs`) updates the dependency, reinstalls, and prints each Claude Code model alias with the model it maps to, such as `opus => claude-opus-5-5`. If Claude Code is missing or not signed in, it prints a warning instead of the mapping, and the update still succeeds. Restart Vox Agents afterward.
+The script (`scripts/dependencies/update-claude-agent-sdk.mjs`) updates the dependency, reinstalls, and prints each Claude Code model alias with the model it maps to, such as `opus => claude-opus-5-5`. If it cannot read the models, it prints a warning instead of the mapping, and the update still succeeds. It does not check the sign-in, and a signed-out program lists models too. Restart Vox Agents afterward.
