@@ -10,9 +10,13 @@
 -- as the civilizations a Vox Deorum setup picked. PreGame.Reset() clears it instead, as Civ V's own
 -- scenario screens do. The main menu loads the player's saved settings right after.
 --
+-- Civ V ignores Next in the Mods menu while any mod is active, because its own main menu has always
+-- turned them off by then. So the Mods menu gets its own Modding table too, which turns the mods off
+-- before Next when the ticks changed. For example, ticking Squads and pressing Next turns it on.
+--
 -- The main menu loads no mod screens of its own, so this script also adds Vox Deorum's row to it.
 
--- Modding tables made here, so no menu is protected twice.
+-- Modding tables made here, so no screen is protected twice.
 local menuApis = setmetatable({}, { __mode = "k" })
 -- Main menus that already got Vox Deorum's row.
 local menusWithRow = setmetatable({}, { __mode = "k" })
@@ -41,13 +45,25 @@ local function addPortalRow(env)
   if not ok then print("[VDProxy] failed: portal row: " .. tostring(err)) end
 end
 
--- Give one main menu its own Modding table. Civ V's shared table stays as it is, so other screens
--- can still change the active mods. Returns false while the menu has no Modding table yet.
-local function protectMenu(env)
-  local api = env.Modding
-  if not api then return false end
-  if menuApis[api] then return true end
-  local menuApi = setmetatable({}, { __index = api })
+-- Whether the mods ticked in the Mods menu differ from the active ones, in any order.
+local function ticksChanged(api)
+  local active, count = {}, 0
+  for _, mod in ipairs(api.GetActivatedMods()) do
+    active[string.lower(mod.ID) .. "/" .. tostring(mod.Version)] = true
+    count = count + 1
+  end
+  for _, mod in ipairs(api.GetEnabledModsByActivationOrder()) do
+    if not active[string.lower(mod.ModID) .. "/" .. tostring(mod.Version)] then return true end
+    count = count - 1
+  end
+  return count ~= 0
+end
+
+-- The screens that get their own Modding table, and what each one replaces in it.
+local screens = {}
+
+-- The main menu skips turning the mods off while Vox Deorum's mod is on.
+function screens.MainMenu(env, api, menuApi)
   function menuApi.ActivateDLC(...)
     local checked, isOn = pcall(isVoxDeorumOn, api)
     if select("#", ...) == 0 and checked and isOn then
@@ -58,9 +74,31 @@ local function protectMenu(env)
     end
     return api.ActivateDLC(...)
   end
+end
+
+-- Next in the Mods menu turns the active mods off first if the ticks changed, so Civ V applies them.
+function screens.ModsBrowser(_, api, menuApi)
+  function menuApi.ActivateEnabledMods(...)
+    local checked, changed = pcall(ticksChanged, api)
+    if checked and changed and #api.GetActivatedMods() > 0 then
+      print("[VDProxy] applying changed mods")
+      api.DeactivateMods()
+    end
+    return api.ActivateEnabledMods(...)
+  end
+end
+
+-- Give one screen its own Modding table. Civ V's shared table stays as it is, so other screens
+-- can still change the active mods. Returns false while the screen has no Modding table yet.
+local function protectScreen(env)
+  local api = env.Modding
+  if not api then return false end
+  if menuApis[api] then return true end
+  local menuApi = setmetatable({}, { __index = api })
+  screens[env.StateName](env, api, menuApi)
   menuApis[menuApi] = true
   rawset(env, "Modding", menuApi)
-  print("[VDProxy] protected a main menu")
+  print("[VDProxy] protected " .. env.StateName)
   return true
 end
 
@@ -84,16 +122,16 @@ local function withNewIndex(inner, onNewKey)
   return copy
 end
 
--- Protect a context as soon as Civ V has filled in enough of it, if it is a main menu. The Community
--- Patch listens to new contexts the same way and changes its listener along the way, so every key
--- goes to its listener first, and that listener is back in place once this one is done.
+-- Protect a context as soon as Civ V has filled in enough of it, if it is one of the screens above.
+-- The Community Patch listens to new contexts the same way and changes its listener along the way, so
+-- every key goes to its listener first, and that listener is back in place once this one is done.
 local function watchContext(env)
   -- True when there is nothing left to wait for. An error ends the watch, so the screen still loads.
   local function isDone(key)
     local name = rawget(env, "StateName")
     if not name then return key == "include" end
-    if name ~= "MainMenu" then return true end
-    local ok, result = pcall(protectMenu, env)
+    if not screens[name] then return true end
+    local ok, result = pcall(protectScreen, env)
     if not ok then print("[VDProxy] failed: " .. tostring(result)) end
     return not ok or result
   end
@@ -115,14 +153,14 @@ local function watchContext(env)
   setmetatable(env, watcher)
 end
 
--- Protect the current main menu and every later one. Runs after each mod activation, because the
--- Community Patch installs its own listener again whenever its DLL loads.
+-- Protect the current main menu and Mods menu and every later one. Runs after each mod activation,
+-- because the Community Patch installs its own listener again whenever its DLL loads.
 local function keepModsActive()
   local ok, err = pcall(function()
     local threads = debug.getregistry()._LOADED._G.Threads
     local menus = {}
     for _, env in pairs(threads) do
-      if env.StateName == "MainMenu" and protectMenu(env) then table.insert(menus, env) end
+      if screens[env.StateName] and protectScreen(env) and env.StateName == "MainMenu" then table.insert(menus, env) end
     end
     -- A menu that is already open is not shown again, so it gets its row here. Loading the row adds
     -- a context to Threads, which must not happen while the loop above goes through it.
@@ -139,7 +177,7 @@ local function keepModsActive()
       end
     end)
     setmetatable(threads, contextWatcher)
-    print("[VDProxy] watching for new main menus")
+    print("[VDProxy] watching for new menus")
   end)
   if not ok then print("[VDProxy] failed: " .. tostring(err)) end
 end

@@ -58,6 +58,8 @@ To play another game, leave for Civilization V's main menu. Vox Deorum waits the
 
 The mods stay on at the main menu only if Vox Deorum opened Civilization V. If you opened it yourself, turn them on again before the next game.
 
+To add another mod, such as **(4a) Squads for VP**, choose **Mods** in the main menu, turn it on and choose **Next**. It stays on for later games and the next time Vox Deorum opens Civilization V.
+
 Quitting Civilization V from a game, or from the main menu after one, ends the session. If the game crashes while you play on Windows, Vox Deorum [opens the game again](troubleshooting.md#the-ai-stops-responding-partway-through-a-game).
 
 ## What the AI does

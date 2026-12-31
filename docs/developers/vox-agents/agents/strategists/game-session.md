@@ -516,9 +516,13 @@ The player's own launch settings are back in place by then, so a restarted game 
 
 Civ V's main menu calls `Modding.ActivateDLC()` each time it is shown, which turns every mod off. A Civ V that Vox Deorum opened keeps its mods on instead, so the player can start or load the next game without the Mods menu. This covers **Quick start**, **Open Civ V** and a relaunch after a crash. A Civ V the player opened runs none of the launch scripts, so its mods still go off.
 
-The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works. The script also adds the [portal row](../../../civ5-mod/ui.md#the-portal-row) to each of these main menus.
+The launch templates share `vox-agents/scripts/KeepModsActive.lua` for this. While Vox Deorum's mod is active and still ticked in the Mods menu, it replaces that call with `PreGame.Reset()`, which clears the last game's setup, such as fixed civilizations. Civ V builds a new main menu after each game, so the script watches for new Lua contexts and passes each one on to the Community Patch, which listens the same way. Turning the mods off in the Mods menu still works.
 
-To check it in the game, open Civ V from Vox Deorum, leave a game for the main menu and look in `Lua.log` for `[VDProxy] skipped MainMenu reset`. A line with `[VDProxy] failed` names the problem.
+Civ V ignores **Next** in the Mods menu while any mod is active. When the ticks changed, the script therefore turns the mods off first, so **Next** loads the new selection. For example, ticking `(4a) Squads for VP` between two games turns it on for the next one. Civ V remembers the ticks, and each later launch activates every ticked mod along with the ones Vox Deorum needs.
+
+The script also adds the [portal row](../../../civ5-mod/ui.md#the-portal-row) to each of these main menus.
+
+To check it in the game, open Civ V from Vox Deorum, leave a game for the main menu and look in `Lua.log` for `[VDProxy] skipped MainMenu reset`. After changing a mod and pressing **Next**, look for `[VDProxy] applying changed mods`. A line with `[VDProxy] failed` names the problem.
 
 ## Following the player's games
 

@@ -1,8 +1,10 @@
 -- Run each launch template against a fake front end and check that Vox Deorum's mods stay on when the
--- player returns to the main menu, and that each main menu gets the portal row. The fake builds Lua
+-- player returns to the main menu, that each main menu gets the portal row, and that Next in the Mods
+-- menu applies the ticks while the mods are on. The fake builds Lua
 -- contexts the way Civ V does: each screen gets its own environment, listed in the shared Threads table
 -- before its keys are filled in one by one.
 local voxDeorum = "04C67CA5-D408-4B9E-BE1B-BBC00E67FD8E"
+local squads = "3645dbca-bdfb-4d86-bdc5-46cb5a426cc2"
 
 -- Read a whole file.
 local function read(path)
@@ -18,16 +20,33 @@ local realPrint, realTime = print, os.time
 -- Start one template on a fake Civ V, up to the point where the mods are active.
 -- moddingLast fills in Modding after every other key.
 local function launch(templateName, moddingLast)
-  local game = { active = false, enabled = true, unloads = 0, printed = {}, rows = {}, frame = nil, handlers = {}, civilization = -1 }
+  local game = { active = false, enabled = true, unloads = 0, activations = 0, deactivations = 0, printed = {}, rows = {}, frame = nil, handlers = {}, civilization = -1 }
   -- What Civ V shares with every screen. Its Modding table must stay untouched.
   game.Modding = {
     GetLatestInstalledModVersion = function() return 1 end,
-    EnableMod = function() end, DisableMod = function() end, ActivateEnabledMods = function() end,
-    GetActivatedMods = function() return game.active and { { ID = voxDeorum } } or {} end,
-    GetEnabledModsByActivationOrder = function() return game.enabled and { { ModID = voxDeorum } } or {} end,
+    EnableMod = function() end, DisableMod = function() end,
+    -- Civ V ignores this call while any mod is active, even when the ticks changed.
+    ActivateEnabledMods = function()
+      if game.active then return end
+      game.activations = game.activations + 1
+      game.active, game.squadsActive = game.enabled or game.squadsTicked, game.squadsTicked
+    end,
+    DeactivateMods = function() game.deactivations = game.deactivations + 1; game.active, game.squadsActive = false, false end,
+    GetActivatedMods = function()
+      local mods = game.active and { { ID = voxDeorum, Version = 1 } } or {}
+      if game.squadsActive then table.insert(mods, { ID = squads, Version = 1 }) end
+      return mods
+    end,
+    -- The ticked mods come in another order than the active ones.
+    GetEnabledModsByActivationOrder = function()
+      local mods = game.squadsTicked and { { ModID = squads, Version = 1 } } or {}
+      if game.enabled then table.insert(mods, { ModID = voxDeorum, Version = 1 }) end
+      return mods
+    end,
     ActivateDLC = function() game.unloads = game.unloads + 1; game.active = false end,
   }
   game.originalActivateDLC = game.Modding.ActivateDLC
+  game.originalActivateEnabledMods = game.Modding.ActivateEnabledMods
   -- Civ V keeps the last game's setup in PreGame until something resets it.
   game.PreGame = { Reset = function() game.civilization = -1 end }
 
@@ -87,6 +106,7 @@ local function launch(templateName, moddingLast)
   game.active = true
   game.build("FrontEnd")
   game.menu = game.build("MainMenu")
+  game.browser = game.build("ModsBrowser")
   game.notify()
   return game
 end
@@ -124,6 +144,29 @@ for _, name in ipairs({ "LoadMods", "StartGame", "LoadGame" }) do
     end
     assert(game.unloads == 0)
     assert(game.Modding.ActivateDLC == game.originalActivateDLC, "Civ V's shared table was changed")
+
+    -- Next in the Mods menu applies a mod ticked while the mods are on, in the menu that was open when
+    -- they came on and in the one built after a game. Without a change it reloads nothing.
+    for _, browser in ipairs({ game.browser, game.build("ModsBrowser") }) do
+      local activations, deactivations = game.activations, game.deactivations
+      browser.Modding.ActivateEnabledMods()
+      assert(game.activations == activations and game.deactivations == deactivations, name .. ": Next reloaded unchanged mods")
+      game.squadsTicked = true
+      browser.Modding.ActivateEnabledMods()
+      assert(game.active and game.squadsActive, name .. ": Next did not turn on a newly ticked mod")
+      game.squadsTicked = false
+      browser.Modding.ActivateEnabledMods()
+      assert(game.active and not game.squadsActive, name .. ": Next did not turn off an unticked mod")
+      assert(game.activations == activations + 2 and game.deactivations == deactivations + 2)
+      assert(getmetatable(browser) == nil and not game.rows[browser])
+    end
+    assert(game.Modding.ActivateEnabledMods == game.originalActivateEnabledMods, "Civ V's shared table was changed")
+
+    -- With no mods on, Next activates the ticked ones without turning anything off first.
+    local deactivations = game.deactivations
+    game.active = false
+    game.browser.Modding.ActivateEnabledMods()
+    assert(game.active and game.deactivations == deactivations, name .. ": Next turned mods off with none on")
 
     -- Unticking the mod in the Mods menu and pressing Back turns it off, although it is still active.
     game.enabled = false
