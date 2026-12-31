@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <script>
+      // A frame is only transparent while its page and the element around it use the same color scheme.
+      if (window.frameElement) window.frameElement.style.colorScheme = "light";
+    </script>
+    <title>Newspaper issue | Vox Deorum</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/assets/fonts.css" />
+  </head>
+  <body>
+    <p id="issue-note" role="alert" hidden></p>
+    <div id="issue"></div>
+    <script type="module" src="/src/app/issue.ts"></script>
+  </body>
+</html>

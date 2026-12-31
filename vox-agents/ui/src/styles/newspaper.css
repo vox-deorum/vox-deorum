@@ -1,0 +1,328 @@
+/* The Newspaper page's own parts: the sketch of the game's corner, a paper with its issues, and the issue reader. */
+
+/* The newspaper button of Civ V */
+.game-how .paper-coin {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.5rem 0;
+  vertical-align: middle;
+}
+
+/* A sketch of the game's top-right corner */
+.paper-scene {
+  height: 9.5rem;
+  background:
+    linear-gradient(200deg, color-mix(in srgb, var(--vd-main) 26%, transparent), transparent 75%),
+    linear-gradient(color-mix(in srgb, var(--vd-page) 72%, transparent) 0 0),
+    url('../assets/hex-map.svg') center / 26rem;
+}
+
+.paper-scene > div {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.625rem 0.5rem 1.25rem;
+  border: solid var(--vd-panel-line);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 2rem;
+  background: var(--vd-menu);
+}
+
+.paper-scene .pi {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 50%;
+  background: var(--p-content-background);
+  color: var(--p-text-muted-color);
+  font-size: 0.9375rem;
+}
+
+.paper-scene-hit {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--p-primary-color), 0 0 1rem color-mix(in srgb, var(--p-primary-color) 55%, transparent);
+}
+
+.paper-scene-hit img {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.paper-scene-hit strong {
+  position: absolute;
+  top: calc(100% + 1.125rem);
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--vd-panel-line);
+  border-radius: 4px;
+  background: var(--p-content-background);
+  font-size: var(--vd-font-size-small);
+}
+
+/* The title of a paper or a past game, beside Close */
+.game-how.paper-top {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.game-how h1:focus-visible {
+  outline: none;
+}
+
+.game-panel > .p-message {
+  margin: 0 var(--vd-pad) 0.75rem;
+}
+
+/* A paper: its latest front page beside its issues */
+.paper-issues {
+  display: grid;
+  grid-template-columns: 24rem minmax(0, 1fr);
+  height: 25rem;
+  overflow: hidden;
+  border-radius: 0 0 var(--p-content-border-radius) var(--p-content-border-radius);
+}
+
+.game-panel-head + .paper-issues {
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.paper-loading {
+  grid-column: 1 / -1;
+  align-self: center;
+}
+
+.paper-cover {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--p-content-border-color);
+  background: var(--vd-well);
+  cursor: pointer;
+}
+
+.paper-cover iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* The reader is a light page. In another color scheme the browser would paint white behind it. */
+.paper-cover iframe,
+.paper-frame {
+  color-scheme: light;
+}
+
+.paper-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.paper-cover:is(:hover, :focus-visible)::after {
+  box-shadow: inset 0 0 0 3px var(--p-primary-color);
+}
+
+.paper-cover:focus-visible {
+  outline: none;
+}
+
+.paper-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.paper-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-volume {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem var(--vd-pad);
+  border-bottom: 1px solid var(--vd-panel-line);
+  background: var(--p-content-background);
+}
+
+.paper-volume span {
+  min-width: 3.25rem;
+  color: var(--p-primary-color);
+  font-size: var(--vd-font-size-small);
+  font-style: italic;
+}
+
+.paper-volume h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1875rem;
+}
+
+.paper-issue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 1rem;
+  width: 100%;
+  padding: 0.5rem var(--vd-pad);
+  border: 0;
+  border-bottom: 1px solid var(--p-content-border-color);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.paper-issue:hover {
+  background: var(--p-content-hover-background);
+}
+
+.paper-issue:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -3px;
+}
+
+.paper-issue > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paper-empty {
+  margin: 0;
+  padding: 1.75rem 1rem;
+  text-align: center;
+}
+
+/* The papers and past games in lists line up what follows the name. */
+.paper-row .game-row-name {
+  flex-wrap: nowrap;
+}
+
+.paper-row .game-row-name > strong {
+  flex: none;
+  width: 8.5rem;
+}
+
+.paper-row .game-row-name > :not(strong) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The blur is wider than the text, which would be cut off. */
+.paper-row .game-row-name > .game-row-hidden {
+  overflow: visible;
+}
+
+.paper-row .game-row[aria-disabled] {
+  cursor: default;
+}
+
+.paper-row .paper-error {
+  color: var(--vd-danger);
+}
+
+.paper-progress {
+  flex: none;
+  width: 9rem;
+  height: 0.375rem;
+  margin-right: var(--vd-pad);
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--vd-well);
+}
+
+.paper-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--p-primary-color);
+}
+
+/* There can be many past games, so the ones out of sight are not drawn. */
+.paper-past {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.5rem;
+}
+
+/* One issue: only Close stays outside the paper. */
+.paper-reader {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  margin: calc(-1 * var(--vd-page-pad));
+}
+
+.paper-reader-head {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem var(--vd-page-pad);
+}
+
+.paper-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 1150px) {
+  .paper-issues {
+    grid-template-columns: 19rem minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .paper-scene .pi:nth-child(-n + 2) {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .paper-issues {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .paper-cover {
+    aspect-ratio: 1184 / 900;
+    border-right: 0;
+    border-bottom: 1px solid var(--p-content-border-color);
+  }
+
+  .paper-list {
+    max-height: 26rem;
+  }
+
+  .paper-issue > :first-child {
+    white-space: normal;
+  }
+
+  .paper-row .game-row-name {
+    display: grid;
+  }
+
+  .paper-row .game-row-name > strong {
+    width: auto;
+  }
+
+  .paper-progress {
+    width: 5rem;
+  }
+}

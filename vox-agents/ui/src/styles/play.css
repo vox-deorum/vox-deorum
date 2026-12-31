@@ -13,11 +13,11 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   min-height: 13.75rem;
   margin-top: calc(-1 * var(--vd-page-pad));
   margin-bottom: var(--play-gap);
-  padding: var(--play-gap) 0;
+  /* The title starts where the other pages have theirs. */
+  padding: var(--vd-page-pad) 0 var(--play-gap);
 }
 
 .play-header::after {
@@ -40,8 +40,11 @@
   padding-left: var(--menu-button-room);
 }
 
-/* Without the space above and below the letters, equal gaps look equal. */
-.play-text h1,
+/* Without the space above and below the letters, equal gaps look equal. The title keeps the space above it. */
+.play-text h1 {
+  text-box: trim-end cap alphabetic;
+}
+
 .play-state > span:not(.p-tag) {
   text-box: trim-both cap alphabetic;
 }
@@ -49,7 +52,7 @@
 .play-text h1 {
   margin: 0;
   font-size: 2.5rem;
-  line-height: 1;
+  line-height: 1.1;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -293,6 +296,7 @@
 
   .play-text h1 {
     font-size: 2rem;
+    text-box: trim-both cap alphabetic;
   }
 
   .player-map {

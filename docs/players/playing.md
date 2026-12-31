@@ -87,7 +87,7 @@ If the message box says **Chat is unavailable** and points you to the VD portal,
 
 ## Reading the newspaper
 
-Open **Additional Information → Newspaper** in Civilization V. The [newspaper guide](newspaper.md) covers browsing issues, examples, how to follow and vote on stories, and what makes the front page.
+Click the round newspaper icon in Civilization V's top-right corner, or open **Newspaper** in the portal, which also has the papers of past games. The [newspaper guide](newspaper.md) covers browsing issues, examples, how to follow and vote on stories, and what makes the front page.
 
 ## Seeing the reasoning
 

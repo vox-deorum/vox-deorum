@@ -11,6 +11,7 @@ vi.mock('@/views/WritingDeskView.vue', () => ({ default: { template: '<div />' }
 import router from '@/router';
 import ChatView from '@/views/ChatView.vue';
 import DebugView from '@/views/DebugView.vue';
+import NewspaperView from '@/views/NewspaperView.vue';
 import SessionView from '@/views/SessionView.vue';
 import WritingDeskView from '@/views/WritingDeskView.vue';
 
@@ -35,6 +36,12 @@ describe('page routes', () => {
     expect(await viewAt('/debug/writing-desk')).toBe(WritingDeskView);
     expect(await viewAt('/chat')).toBe(ChatView);
   });
+});
+
+describe('newspaper addresses', () => {
+  it.each(['/papers', '/papers/5', '/papers/5/live%2F5%2F120', '/papers/past/old', '/papers/past/old/5', '/papers/past/old/5/live%2F5%2F120'])(
+    'opens %s in the one view that keeps what was shown', async path => expect(await viewAt(path)).toBe(NewspaperView),
+  );
 });
 
 describe('root navigation', () => {

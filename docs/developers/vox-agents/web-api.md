@@ -35,7 +35,7 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 | Telemetry | `src/web/routes/telemetry.ts` | Find telemetry databases, accept uploads, list live contexts, stream new spans, page through stored traces, and [export a seat's workspace](workspace/store.md#reading-the-store-from-outside). |
 | Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. A save returns a 400 naming the key, and writes nothing, when `.env` cannot hold its value as entered. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
 | Debug | `src/web/routes/debug.ts` | Log files, the Civ 5 logging switch, and the log bundle. See [Debug routes](#debug-routes) and [Debug page](ui.md#debug-page). |
-| Newspaper | `src/newspaper/` | Mounted by `server.ts`: the reader at `/newspaper` and `POST /api/newspaper/export` ([reader and renderer](newspaper/reader/renderer.md#service-and-cache)), `/api/newspaper/replay` ([replay](newspaper/editorial/replay.md#source-storage-and-api)), `/api/newspaper/desk` ([Writing Desk](newspaper/editorial/writing-desk.md)), and `POST /api/debug/newspaper/show`. |
+| Newspaper | `src/newspaper/` | Mounted by `server.ts`: the reader at `/newspaper` and `POST /api/newspaper/export` ([reader and renderer](newspaper/reader/renderer.md#service-and-cache)), `/api/newspaper/game` and `/api/newspaper/past` ([papers of the running game and of past games](#newspapers-without-spoilers)), `/api/newspaper/replay` ([replay](newspaper/editorial/replay.md#source-storage-and-api)), `/api/newspaper/desk` ([Writing Desk](newspaper/editorial/writing-desk.md)), and `POST /api/debug/newspaper/show`. |
 
 ### Starting while Civ V is open
 
@@ -78,6 +78,31 @@ A civilization the player has not met has no name, so the page cannot reveal it 
 `GET /api/session/players-summary` serves the **Players** window on Play. It returns the data of each major civilization in `players`, and the IDs of those the player has not met in `unmet`. Unmet ones are missing from `players` unless the request has `everyone=true`. The data of a met civilization is complete, so its relationships can still name an unmet one. The window does not show those. When the person only watches, `unmet` is empty.
 
 Both routes answer 404 without a session, and 409 until a game is loaded and its first turn is recorded. They also answer 409 while the session switches to another game, because the player's seat is not known until then.
+
+### Newspapers without spoilers
+
+`src/newspaper/library/` serves the portal's Newspaper page. `<papers>` below stands for `/api/newspaper/game/papers/:playerID` in the running game, or `/api/newspaper/past/:gameID/papers/:playerID` in a past one.
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/newspaper/game` | The running `gameID` and `turn`, the person's civilization as `you`, and each living civilization's paper. |
+| `GET /api/newspaper/past` | The recorded games except the running one, last played first. They come from the MCP server's `data/` and `archive/` folders. |
+| `GET /api/newspaper/past/:gameID` | One past game and its papers. |
+| `GET <papers>` | One paper's issues, newest first. |
+| `GET <papers>/issues/:issueId` | One issue document. The issue ID contains slashes, so encode it. |
+| `POST <papers>/build` | Past games only. Starts building a paper from the recording and answers 202. Read the game again to follow `build.progress`, from 0 to 1. |
+
+```json
+{ "playerID": 0, "met": true, "readable": true, "name": "Greece", "latest": { "issueId": "...", "turn": 119, "title": "The Gathering Place", "headline": "Brazil enters Golden Age" } }
+{ "playerID": 5, "met": true, "readable": false, "name": "China" }
+{ "playerID": 1, "met": false, "readable": false }
+```
+
+A paper is `readable` under the same [rules as in the game](newspaper/reader/in-game.md). The server leaves out the headline of any other paper, and the name of an unmet civilization. Such a paper answers 403 unless the request has `reveal=true`, which the page sends only after the person chooses to see it. A person who only watches can read everything.
+
+A past game is finished once it has a recorded victory, and then hides nothing. Any other past game keeps the rules it had on its last turn. The running game answers 409 under `/past`, so its secrets stay with the rules of play.
+
+A paper with `build` was not saved during the game. `PaperBuilds` replays the recording into `temp/newspaper/past-games-v<schema version>.sqlite`, one paper at a time. A build that was interrupted by a shutdown continues from its last check when it is asked for again. A paper with neither `build` nor `latest` has nothing to read. That holds for a hidden paper only after `reveal=true`, because its `latest` is left out.
 
 ### Checking the Main AI
 

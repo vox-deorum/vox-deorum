@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 const root = realpathSync.native(new URL('.', import.meta.url));
 
 /**
- * Build the reader and export pages as static files for the loopback host.
+ * Build the reader, single issue, and export pages as static files for the loopback host.
  *
  * Relative base paths let the backend serve the same output from a subpath.
  */
@@ -29,6 +29,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         reader: join(root, 'index.html'),
+        issue: join(root, 'issue.html'),
         exporter: join(root, 'export.html'),
       },
     },

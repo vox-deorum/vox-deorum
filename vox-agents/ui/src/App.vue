@@ -96,6 +96,7 @@ const menuItems = computed(() => [
     items: [
       pageItem('Play', 'pi pi-play', '/session'),
       pageItem('Chat', 'pi pi-comments', '/chat'),
+      pageItem('Newspaper', 'pi pi-megaphone', '/papers'),
       pageItem('Telemetry', 'pi pi-chart-line', '/telemetry'),
       pageItem('Debug', 'pi pi-wrench', '/debug'),
       pageItem('Settings', 'pi pi-cog', '/config'),
@@ -224,7 +225,7 @@ const toggleDrawer = () => {
 }
 
 /* Player pages keep a readable width on large screens. */
-.page-content > :deep(:not(.page-dense, .chat-detail-container)) {
+.page-content > :deep(:not(.page-dense, .chat-detail-container, .paper-reader)) {
   --page-width: 80rem;
   /* The space beside a centered page already clears some or all of the button. */
   --menu-button-room: clamp(0rem, 2.5rem - (100vw - 2 * var(--vd-page-pad) - var(--page-width)) / 2, 2.5rem);

@@ -32,6 +32,8 @@ import { LiveNewspaperPublisher } from '../newspaper/live/publisher.js';
 import { mountNewspaperRoutes } from '../newspaper/export/http.js';
 import { ReplaySession } from '../newspaper/replay/session.js';
 import { mountReplayRoutes } from '../newspaper/replay/http.js';
+import { mountLibraryRoutes } from '../newspaper/library/http.js';
+import { PastNewspapers } from '../newspaper/library/past-papers.js';
 import { mountDeskRoutes } from '../newspaper/desk/http.js';
 import { stopJob as stopDeskJob, waitForJob as waitForDeskJob } from '../newspaper/desk/generate.js';
 import { flushDeskTelemetry } from '../instrumentation.js';
@@ -48,6 +50,7 @@ let shutdownPromise: Promise<void> | undefined;
 let newspaper = new NewspaperApplication({ url: getWebServerUrl });
 let liveNewspaper: LiveNewspaperPublisher | undefined;
 let replay = new ReplaySession();
+let pastNewspapers = new PastNewspapers();
 
 /** Return the actual bound address while accepted browser exports are still draining. */
 export function getWebServerUrl(): string {
@@ -84,7 +87,7 @@ async function closeWebServer(): Promise<void> {
   liveNewspaper = undefined;
   stopDeskJob();
   try {
-    const drained = await Promise.allSettled([stoppedPublisher, replay.close(), newspaper.close()]);
+    const drained = await Promise.allSettled([stoppedPublisher, replay.close(), pastNewspapers.close(), newspaper.close()]);
     const failure = drained.find(result => result.status === 'rejected');
     if (failure?.status === 'rejected') throw failure.reason;
   } finally {
@@ -125,6 +128,7 @@ mountNewspaperRoutes(app, {
   mountApplicationRoutes: app => {
     mountReplayRoutes(app, () => replay);
     mountDeskRoutes(app);
+    mountLibraryRoutes(app, () => pastNewspapers);
   },
   /** Keep arbitrary exports separate from game activation and expose only the public bundle. */
   exportIssue: async input => {
@@ -266,6 +270,7 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
   shutdownPromise = undefined;
   newspaper = new NewspaperApplication({ url: getWebServerUrl });
   replay = new ReplaySession();
+  pastNewspapers = new PastNewspapers();
   // The web UI runs agents outside a session, such as telepathist chats, so an invalid root
   // prompt folder fails here instead of in the middle of a chat.
   reloadRootPrompts();

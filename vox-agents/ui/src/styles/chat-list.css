@@ -1,79 +1,11 @@
-/* The Chat page's list: how to start in Civ V, the leaders, the alternative chats, and the dialogs that start one. */
-
-.chat-how {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
-  align-items: center;
-  gap: 1.5rem 2.5rem;
-  margin-bottom: 1.25rem;
-  padding-bottom: 1.5rem;
-}
-
-.chat-how::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: linear-gradient(90deg, var(--p-primary-color), color-mix(in srgb, var(--p-primary-color) 12%, transparent) 75%, transparent);
-}
-
-/* The button that opens the menu sits in this corner while the menu is hidden. */
-.main-content:not(.drawer-open) .chat-how-text {
-  padding-left: var(--menu-button-room);
-}
-
-.chat-how h1 {
-  margin: 0 0 0.75rem;
-  font-size: 2.5rem;
-  line-height: 1.1;
-}
-
-.chat-how p {
-  margin: 0;
-}
-
-.chat-how ol {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  counter-reset: step;
-  list-style: none;
-}
-
-.chat-how ol > li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  counter-increment: step;
-}
-
-/* The step's number on a hex tile */
-.chat-how ol > li::before {
-  content: counter(step);
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.9375rem;
-  background: color-mix(in srgb, var(--p-primary-color) 24%, var(--vd-page));
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  font-size: var(--vd-font-size-small);
-  font-weight: 700;
-}
+/* The Chat page's own parts: the sketch of the leader screen, and the dialogs that start a chat. */
 
 /* A sketch of the leader screen */
 .chat-scene {
-  position: relative;
-  isolation: isolate;
   display: flex;
   justify-content: flex-end;
   height: 13.25rem;
   padding: 0.875rem;
-  overflow: hidden;
-  border: 1px solid var(--vd-panel-line);
-  border-radius: var(--p-content-border-radius);
   background: linear-gradient(120deg, color-mix(in srgb, var(--vd-main) 30%, var(--vd-page)), var(--vd-page) 75%);
 }
 
@@ -113,134 +45,11 @@
   font-weight: 700;
 }
 
-/* The panels below it */
-.chat-list-page > .panel-container {
-  height: auto;
-  margin-bottom: 1.25rem;
-}
-
-.chat-list-page > .p-message {
-  margin-bottom: 1.25rem;
-}
-
-.chat-state,
+/* New chat */
 .new-chat-state {
   min-height: 14rem;
 }
 
-/* The titles and rows reach the corners, so the gold details stay away. */
-.chat-list-panel::before {
-  display: none;
-}
-
-.chat-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 3.75rem;
-  padding: 0.5rem var(--vd-pad);
-}
-
-.chat-list-head h2,
-.chat-blank h2 {
-  margin: 0;
-  color: var(--vd-panel-title);
-  font-size: var(--vd-panel-title-size);
-}
-
-.chat-turn {
-  color: var(--vd-panel-title);
-  font: 600 1.25rem/1.5rem var(--vd-font-title);
-}
-
-.chat-blank {
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1.75rem 1rem;
-  text-align: center;
-}
-
-.chat-blank p {
-  margin: 0;
-}
-
-.chat-blank > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.chat-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chat-rows > li {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-top: 1px solid var(--p-content-border-color);
-}
-
-.chat-rows > li > .p-button {
-  flex: none;
-  margin-right: 0.375rem;
-}
-
-.chat-row {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  min-width: 0;
-  padding: 0.5rem var(--vd-pad);
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-button.chat-row {
-  cursor: pointer;
-}
-
-.chat-rows > li:has(button.chat-row:not(:disabled):hover) {
-  background: var(--p-content-hover-background);
-}
-
-.chat-row:focus-visible {
-  outline: 2px solid var(--p-primary-color);
-  outline-offset: -3px;
-}
-
-.chat-row-name {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.chat-row-hidden {
-  filter: blur(6px);
-  user-select: none;
-}
-
-.chat-row-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--p-primary-color);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-/* New chat */
 .new-chat-dialog {
   width: min(34rem, calc(100vw - 1.75rem));
 }
@@ -291,34 +100,7 @@ button.chat-row {
   }
 }
 
-@media (max-width: 1100px) {
-  .chat-how {
-    grid-template-columns: minmax(0, 1fr) 19rem;
-  }
-}
-
 @media (max-width: 768px) {
-  .chat-how {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Only the title shares the corner with the menu button. */
-  .main-content:not(.drawer-open) .chat-how-text {
-    padding-left: 0;
-  }
-
-  .main-content:not(.drawer-open) .chat-how h1 {
-    padding-left: var(--menu-button-room);
-  }
-
-  .chat-how h1 {
-    font-size: 2rem;
-  }
-
-  .chat-scene {
-    display: none;
-  }
-
   .new-chat-voices {
     grid-template-columns: 1fr;
   }

@@ -991,3 +991,80 @@ export interface DeskSettleManyRequest {
   primary: DeskText;
   siblings: DeskText[];
 }
+
+/** One issue in a paper's list. */
+export interface NewspaperIssueEntry {
+  issueId: string;
+  /** The last completed turn the issue covers. */
+  turn: number;
+  /** The publication title, which changes over a game. Consecutive issues with one title form a volume. */
+  title: string;
+  /** The front page's first headline. Missing for issues saved before headlines were stored. */
+  headline?: string;
+}
+
+/** One civilization's newspaper in a list, without what the person may not know. */
+export interface NewspaperPaper {
+  playerID: number;
+  /** False when the person has not met this civilization. The name is left out then. */
+  met: boolean;
+  /** Civilization name, for example "Brazil". */
+  name?: string;
+  /** Whether the person may read this paper without choosing to spoil it. The latest issue is left out otherwise. */
+  readable: boolean;
+  /** The newest issue of a readable paper, if it has one. */
+  latest?: NewspaperIssueEntry;
+  /** Only for a past game whose issues of this paper were never made: they can be built from the recording. */
+  build?: {
+    /** Share of the build that is done, from 0 to 1, while it waits or runs. */
+    progress?: number;
+    /** Why the last build failed. */
+    error?: string;
+  };
+}
+
+/** GET /api/newspaper/game response: the papers of the running game, the person's own first. */
+export interface GameNewspapersResponse {
+  gameID: string;
+  turn: number;
+  /** Player ID of the civilization the person plays. Missing when they only watch. */
+  you?: number;
+  papers: NewspaperPaper[];
+}
+
+/** A recorded game that is not being played now. */
+export interface PastGame {
+  gameID: string;
+  /** The last recorded turn. */
+  turn: number;
+  /** When it was last played, in milliseconds since 1970. */
+  playedAt: number;
+  /** Whether the game ended. An unfinished game keeps the same secrets as while it is played. */
+  finished: boolean;
+  /** The civilization the person played. Missing when they only watched. */
+  you?: { playerID: number; name: string };
+}
+
+/** GET /api/newspaper/past response, the last played game first. */
+export interface PastGamesResponse {
+  games: PastGame[];
+}
+
+/** GET /api/newspaper/past/:gameID response */
+export interface PastGameNewspapersResponse {
+  game: PastGame;
+  /** The person's own paper first. */
+  papers: NewspaperPaper[];
+}
+
+/**
+ * GET /api/newspaper/game/papers/:playerID and /api/newspaper/past/:gameID/papers/:playerID response.
+ * A paper the person may not read is refused with 403 unless `reveal=true` asks for it anyway.
+ */
+export interface NewspaperIssuesResponse {
+  gameID: string;
+  playerID: number;
+  name: string;
+  /** Newest first. */
+  issues: NewspaperIssueEntry[];
+}

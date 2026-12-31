@@ -1,0 +1,44 @@
+/* The frame around one issue in the portal: the paper fills it, and the portal shows through beside the paper. */
+
+html {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+}
+
+#issue {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+#issue .vd-reader-viewport {
+  box-shadow: none;
+}
+
+#issue-note {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: #fbfaf6;
+  color: #26302c;
+  font: 1rem/1.5 "Inter", Arial, sans-serif;
+  text-align: center;
+}
+
+/* A cover only shows the top of the front page. */
+html[data-still],
+html[data-still] #issue .vd-reader-viewport {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+html[data-still] #issue {
+  pointer-events: none;
+}

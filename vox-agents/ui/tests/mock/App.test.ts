@@ -52,6 +52,10 @@ describe('App', () => {
     await app.router.push('/debug/writing-desk')
     await flushPromises()
     expect(currentPage()).toEqual(['Debug'])
+
+    await app.router.push('/papers/past/game/5')
+    await flushPromises()
+    expect(currentPage()).toEqual(['Newspaper'])
   })
 
   it('starts in the mode the page was opened in and remembers a switch', async () => {

@@ -5,12 +5,10 @@
  * Provides endpoints for starting, stopping, and monitoring game sessions.
  */
 
-import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { Router, Request, Response } from 'express';
 import { processManager } from '../../agents/runtime/process-manager.js';
 import { contextRegistry } from '../../agents/runtime/context-registry.js';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
-import type { VoxSession } from '../../agents/runtime/vox-session.js';
 import { readTranscriptPage } from '../../diplomacy/transcript/transcript.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
 import type { StrategistSession } from '../../strategist/session/strategist-session.js';
@@ -23,6 +21,7 @@ import { Model, PlayerConfig, SessionConfig, StrategistSessionConfig } from '../
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../http-utils.js';
+import { leftGame, readPlayers, requireLoadedGame, sendPlayersError, unmetMajorEntry } from '../loaded-game.js';
 import { config } from '../../agents/config/load.js';
 import { closeOpenGame, DesktopControlledError, ensureDesktop, launchEndpoints, openGameState } from '../../agents/runtime/services.js';
 import { clearPlayerQuit, notePlayerQuit } from '../quit-notice.js';
@@ -47,11 +46,8 @@ import type {
   GameLeadersResponse,
   PlayersSummaryResponse,
   ErrorResponse,
-  PlayersReport,
   GameOptionsState
 } from '../../types/api.js';
-import { mcpClient } from '../../agents/mcp/mcp-client.js';
-import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
 
 const logger = createLogger('webui:session-routes');
 
@@ -74,9 +70,6 @@ function sendSetupError(res: Response<ErrorResponse>, error: unknown, action: st
   logger.error(`Failed to ${action}`, { error });
   sendError(res, 500, `Failed to ${action}: ${errorMessage(error)}`);
 }
-
-/** How get-players describes a major civilization the viewer has not met. */
-const unmetMajorEntry = 'Unmet Major Civilization';
 
 const router = Router();
 
@@ -451,43 +444,6 @@ for (const action of pauseActions) {
       sendError(res, 500, `Failed to ${action.method} session: ${errorMessage(error)}`);
     }
   });
-}
-
-/** Read the recorded players report, as one player sees it or without fog of war. */
-async function readPlayers(viewerID?: number): Promise<PlayersReport> {
-  const result = await mcpClient.callTool('get-players', viewerID === undefined ? {} : { PlayerID: viewerID });
-  return splitReportTurn(unwrapMcpResponse(result, 'get-players')).report as PlayersReport;
-}
-
-/** Return the active session and its game once that is loaded, or answer 404 or 409 and return undefined. */
-function requireLoadedGame(res: Response<ErrorResponse>): { session: VoxSession, gameID: string, turn: number } | undefined {
-  const session = sessionRegistry.getActive();
-  if (!session) {
-    sendError(res, 404, 'No active session');
-    return undefined;
-  }
-  // The turn is only known once the MCP server has loaded a game, so skip its tools until then
-  const { gameID, turn } = session.getStatus();
-  if (gameID === undefined || turn === undefined || session.switching) {
-    sendError(res, 409, 'Game not loaded yet');
-    return undefined;
-  }
-  return { session, gameID, turn };
-}
-
-/** Whether the session left this game, so that what was read meanwhile can belong to another one. */
-function leftGame(session: VoxSession, gameID: string): boolean {
-  return session.switching || session.getStatus().gameID !== gameID;
-}
-
-/** Answer a failed players read: 409 before the first turn is recorded or after a switch, else a server error. */
-function sendPlayersError(res: Response<ErrorResponse>, error: unknown, action: string, left: boolean): void {
-  if (left || hasReportErrorCode(errorMessage(error), noPictureErrorCode)) {
-    sendError(res, 409, 'Game not loaded yet');
-    return;
-  }
-  logger.error(`Failed to ${action}`, { error });
-  sendError(res, 500, `Failed to ${action}: ${errorMessage(error)}`);
 }
 
 /**

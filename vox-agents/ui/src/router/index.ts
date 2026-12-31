@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { api } from '../api/client'
 
+/** One view serves every newspaper page, so what the person chose to see lasts until they leave them. */
+const NewspaperView = () => import('../views/NewspaperView.vue')
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -62,7 +65,14 @@ const router = createRouter({
       path: '/chat/:sessionId',
       name: 'chat-detail',
       component: () => import('../views/ChatDetailView.vue')
-    }
+    },
+    // These addresses do not start with /newspaper, because the server keeps the issue reader there.
+    { path: '/papers', name: 'papers', component: NewspaperView },
+    { path: '/papers/:playerID(\\d+)', name: 'paper', component: NewspaperView },
+    { path: '/papers/:playerID(\\d+)/:issueId', name: 'paper-issue', component: NewspaperView },
+    { path: '/papers/past/:gameID', name: 'past-game', component: NewspaperView },
+    { path: '/papers/past/:gameID/:playerID(\\d+)', name: 'past-paper', component: NewspaperView },
+    { path: '/papers/past/:gameID/:playerID(\\d+)/:issueId', name: 'past-issue', component: NewspaperView }
   ],
 })
 

@@ -41,6 +41,19 @@ For the game, `computeRenderProfileForView` turns the reader's window and zoom i
 
 The browser reader and exporter both call `mountReader` in [the reader mount](../../../../../vox-agents/newspaper/src/reader/mount.ts). The exporter waits for settled fonts and images, then measures the masthead and each page through separate bridge calls. It captures their strips through Chromium's DevTools Protocol and records one click rectangle per rendered link fragment, so a wrapped link keeps separate targets and actions can cross strip boundaries. Node assembles the manifest and writes uncompressed BGRA textures from PNG bytes in memory. The optional BC1 format uses the bundled texconv. See [designs](designs.md#add-or-change-a-design) to change the shared appearance.
 
+## Read an issue inside the portal
+
+The portal's [Newspaper page](../../ui.md#newspaper) shows an issue with `issue.html`, a page with the reader alone. Its source is `vox-agents/newspaper/src/app/issue.ts`.
+
+| Query of `/newspaper/issue.html` | Meaning |
+| --- | --- |
+| `paper` | The encoded API path of the paper, such as `/api/newspaper/game/papers/0`. Any other address is refused. |
+| `issue` | The issue ID. |
+| `item` (optional) | The article to scroll to. |
+| `still` (optional) | Shows the front page as a picture that takes no input, for the cover beside the issue list. |
+
+The page tells the portal through window messages when the issue is ready (`newspaper-ready`), when the person presses Escape (`newspaper-close`), and when it cannot show the issue (`newspaper-error`). Links that only Civ V can follow become plain text. Votes and the reading position stay in the browser tab and are not sent to the server.
+
 ## Service and cache
 
 The reader and export endpoints are loopback-only. `POST /api/newspaper/export` accepts an issue document and returns a cache entry with its key and bundle. **Show newspaper** also uses [the game delivery client](../../../../../vox-agents/src/newspaper/game-delivery.ts) to prepare the game view, deliver the bundle, and wait for the game to accept it. The service queues exports; a disk cache hit needs no browser and can finish during warmup because warmup runs in the browser's own queue. Shutdown waits for accepted work in both queues.

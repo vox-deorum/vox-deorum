@@ -1,5 +1,6 @@
 import { mcpClient } from '../../agents/mcp/mcp-client.js';
 import { unwrapMcpResponse } from '../../agents/mcp/mcp-response.js';
+import type { IssueDocument } from '../contracts/issue.js';
 import { errorMessage } from '../../utils/errors.js';
 import type { NewspaperApplication } from '../application.js';
 import type { NewspaperGameDelivery, NewspaperGameScope } from '../game-delivery.js';
@@ -23,21 +24,27 @@ export async function handleNewspaperRequest(
   }
 
   try {
-    const { PaperID, IssueID, CutoffTurn, Document } = liveIssueSchema.parse(
-      await callLiveTool('get-newspaper-issue', { ...args, IssueID: request.IssueID }),
-    );
+    const document = await fetchLiveIssue(args, request.PaperID, request.IssueID);
     if (!scope.isCurrent()) return;
-    if (PaperID !== request.PaperID || IssueID !== request.IssueID || Document.receiver.playerId !== PaperID
-      || Document.issueId !== IssueID || Document.cutoff.turn !== CutoffTurn) {
-      throw new Error('The saved newspaper issue does not match the requested issue.');
-    }
-    const prepared = await game.prepare(request.RequestID, PaperID, scope);
-    if (scope.isCurrent()) await app.exportIssue(Document, prepared);
+    const prepared = await game.prepare(request.RequestID, request.PaperID, scope);
+    if (scope.isCurrent()) await app.exportIssue(document, prepared);
   } catch (error) {
     if (scope.isCurrent()) {
       await game.notify('VoxDeorumNewspaperOpenFailed', [request.RequestID, errorMessage(error)], scope);
     }
   }
+}
+
+/** Fetch one issue, and refuse a saved document that belongs to another paper, issue or turn. */
+export async function fetchLiveIssue(reader: Record<string, unknown>, paperID: number, issueID: string): Promise<IssueDocument> {
+  const { PaperID, IssueID, CutoffTurn, Document } = liveIssueSchema.parse(
+    await callLiveTool('get-newspaper-issue', { ...reader, PaperID: paperID, IssueID: issueID }),
+  );
+  if (PaperID !== paperID || IssueID !== issueID || Document.receiver.playerId !== PaperID
+    || Document.issueId !== IssueID || Document.cutoff.turn !== CutoffTurn) {
+    throw new Error('The saved newspaper issue does not match the requested issue.');
+  }
+  return Document;
 }
 
 /** Translate the archive result or lookup failure into the mod's list reply. */

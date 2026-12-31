@@ -32,6 +32,11 @@ import type {
   ResumeSessionResponse,
   GameLeadersResponse,
   PlayersSummaryResponse,
+  GameNewspapersResponse,
+  NewspaperIssuesResponse,
+  NewspaperPaper,
+  PastGameNewspapersResponse,
+  PastGamesResponse,
   SessionConfig,
   // Config types
   ConfigResponse,
@@ -84,6 +89,32 @@ import type {
 import type { TextStreamPart, ToolSet } from 'ai';
 
 const writingDeskPath = '/api/newspaper/desk';
+
+/** One civilization's newspaper, in the running game or in a past one. */
+export interface PaperRef {
+  /** Whether it belongs to a past game. */
+  past: boolean;
+  /** The game it belongs to. For the running game, the server refuses once another one is loaded. */
+  gameID?: string;
+  playerID: number;
+  /** Read it although the person may not: they chose to spoil it. */
+  reveal?: boolean;
+}
+
+/** Build the route of a newspaper, or of an action on it. */
+function paperPath({ past, gameID, playerID, reveal }: PaperRef, action = ''): string {
+  const query = new URLSearchParams();
+  if (!past && gameID !== undefined) query.set('gameID', gameID);
+  if (reveal) query.set('reveal', 'true');
+  const game = past ? `past/${encodeURIComponent(gameID ?? '')}` : 'game';
+  return `/api/newspaper/${game}/papers/${playerID}${action}${query.size ? `?${query}` : ''}`;
+}
+
+/** Build the address of the page that shows one issue. A still one is a picture without controls. */
+export function issuePageUrl(paper: PaperRef, issueId: string, still = false): string {
+  const query = new URLSearchParams({ paper: paperPath(paper), issue: issueId });
+  return `/newspaper/issue.html?${query}${still ? '&still' : ''}`;
+}
 
 /** Build the route for a variant whose ID is scoped to its template. */
 function deskVariantPath(ref: DeskRef): string {
@@ -462,6 +493,43 @@ class ApiClient {
    */
   async getGameLeaders(): Promise<GameLeadersResponse> {
     return this.fetchJson<GameLeadersResponse>('/api/session/leaders');
+  }
+
+  // ============= Newspaper API Methods =============
+
+  /**
+   * Get the newspapers of the running game. What the person may not know is left out.
+   */
+  async getGameNewspapers(): Promise<GameNewspapersResponse> {
+    return this.fetchJson<GameNewspapersResponse>('/api/newspaper/game');
+  }
+
+  /**
+   * Get the recorded games that are not being played now
+   */
+  async getPastGames(): Promise<PastGamesResponse> {
+    return this.fetchJson<PastGamesResponse>('/api/newspaper/past');
+  }
+
+  /**
+   * Get the newspapers of a past game
+   */
+  async getPastGameNewspapers(gameID: string): Promise<PastGameNewspapersResponse> {
+    return this.fetchJson<PastGameNewspapersResponse>(`/api/newspaper/past/${encodeURIComponent(gameID)}`);
+  }
+
+  /**
+   * Get the issues of one newspaper
+   */
+  async getNewspaperIssues(paper: PaperRef): Promise<NewspaperIssuesResponse> {
+    return this.fetchJson<NewspaperIssuesResponse>(paperPath(paper));
+  }
+
+  /**
+   * Make the issues of a past game's newspaper from the recorded game
+   */
+  async buildNewspaper(paper: PaperRef): Promise<NewspaperPaper> {
+    return this.fetchJson<NewspaperPaper>(paperPath(paper, '/build'), { method: 'POST' });
   }
 
   // ============= Global Config API Methods =============

@@ -8,11 +8,11 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
-import ProgressSpinner from 'primevue/progressspinner';
 import DeleteSessionDialog from '@/components/chat/DeleteSessionDialog.vue';
 import LeaderFigure from '@/components/chat/LeaderFigure.vue';
 import LeaderPortrait from '@/components/chat/LeaderPortrait.vue';
 import NewChatDialog from '@/components/chat/launch/NewChatDialog.vue';
+import GameStatePanel from '@/components/shared/GameStatePanel.vue';
 import { api } from '@/api/client';
 import { useChatLauncher } from '@/composables/useChatLauncher';
 import { fetchLeaders, gameLeaders, leadersError, leadersState, startLeadersPolling } from '@/stores/leaders';
@@ -150,9 +150,9 @@ onUnmounted(() => stopPolling.forEach(stop => stop()));
 </script>
 
 <template>
-  <div class="chat-list-page">
-    <section class="chat-how" aria-labelledby="chat-title">
-      <div class="chat-how-text">
+  <div class="game-page">
+    <section class="game-how" aria-labelledby="chat-title">
+      <div class="game-how-text">
         <h1 id="chat-title">Chat with leaders</h1>
         <p>In Civ V:</p>
         <ol>
@@ -160,7 +160,7 @@ onUnmounted(() => stopPolling.forEach(stop => stop()));
           <li><span>Choose <strong>Converse</strong>.</span></li>
         </ol>
       </div>
-      <div class="chat-scene" aria-hidden="true">
+      <div class="game-scene chat-scene" aria-hidden="true">
         <LeaderFigure />
         <ul>
           <li v-for="name in sceneButtons" :key="name" :class="{ 'chat-scene-hit': name === 'Converse' }">{{ name }}</li>
@@ -170,80 +170,63 @@ onUnmounted(() => stopPolling.forEach(stop => stop()));
 
     <Message v-if="launchError || revealError" severity="error" :closable="false">{{ launchError || revealError }}</Message>
 
-    <div v-if="leadersState === 'loading'" class="loading-container chat-state" role="status">
-      <ProgressSpinner />
-      <p>Loading the leaders...</p>
-    </div>
-    <div v-else-if="leadersState === 'error'" class="error-container chat-state" role="alert">
-      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-      <p>{{ leadersError }}</p>
-      <Button label="Try again" severity="secondary" @click="fetchLeaders" />
-    </div>
-    <section v-else-if="leadersState === 'none'" class="panel-container chat-blank">
-      <h2>No game is running</h2>
-      <div>
-        <Button label="Go to Play" icon="pi pi-play" @click="router.push({ name: 'session' })" />
-        <Button label="Past games" severity="secondary" outlined @click="router.push({ name: 'telemetry' })" />
-      </div>
-    </section>
-    <section v-else-if="leadersState === 'waiting'" class="panel-container chat-blank" role="status">
-      <h2>Waiting for a game</h2>
-      <p>Load or start one in Civ V.</p>
-    </section>
-    <section v-else-if="!canChat" class="panel-container chat-blank">
+    <GameStatePanel v-if="leadersState !== 'ready'" :state="leadersState" what="the leaders" :error="leadersError" @retry="fetchLeaders">
+      <Button label="Past games" severity="secondary" outlined @click="router.push({ name: 'telemetry' })" />
+    </GameStatePanel>
+    <section v-else-if="!canChat" class="panel-container game-blank">
       <h2>This game has no diplomats</h2>
       <div><Button label="Change the setup" @click="router.push({ name: 'session' })" /></div>
     </section>
 
-    <section v-else class="panel-container chat-list-panel" aria-labelledby="chat-leaders">
-      <div class="chat-list-head">
+    <section v-else class="panel-container game-panel" aria-labelledby="chat-leaders">
+      <div class="game-panel-head">
         <h2 id="chat-leaders">Leaders in this game</h2>
-        <span class="chat-turn">Turn {{ gameLeaders?.turn }}</span>
+        <span class="game-turn">Turn {{ gameLeaders?.turn }}</span>
       </div>
-      <ul class="chat-rows">
+      <ul class="game-rows">
         <li v-for="leader in leaders" :key="leader.playerID">
           <template v-if="leader.met">
-            <button v-if="leader.contextId" type="button" class="chat-row" :disabled="isCreatingSession" @click="talk(leader)">
+            <button v-if="leader.contextId" type="button" class="game-row" :disabled="isCreatingSession" @click="talk(leader)">
               <LeaderPortrait :name="leader.name" />
-              <strong class="chat-row-name">{{ nameOf(leader) }}</strong>
-              <span class="chat-row-action">{{ you && leader.lastTurn !== undefined ? 'Continue' : 'Chat' }}</span>
+              <strong class="game-row-name">{{ nameOf(leader) }}</strong>
+              <span class="game-row-action">{{ you && leader.lastTurn !== undefined ? 'Continue' : 'Chat' }}</span>
             </button>
-            <div v-else class="chat-row">
+            <div v-else class="game-row">
               <LeaderPortrait :name="leader.name" />
-              <strong class="chat-row-name">{{ nameOf(leader) }}</strong>
+              <strong class="game-row-name">{{ nameOf(leader) }}</strong>
               <span class="text-muted">No diplomat</span>
             </div>
           </template>
           <!-- The placeholder is the same for everyone, so the page source does not give a name away. -->
-          <button v-else type="button" class="chat-row" :aria-expanded="!!revealed[leader.playerID]"
+          <button v-else type="button" class="game-row" :aria-expanded="!!revealed[leader.playerID]"
             :aria-label="revealed[leader.playerID] ? undefined : `Player ${leader.playerID}, not met yet. Show who it is.`"
             :aria-busy="revealing.has(leader.playerID)" @click="toggleLeader(leader.playerID)">
             <template v-if="revealed[leader.playerID]">
               <LeaderPortrait :name="revealed[leader.playerID]!.name" />
-              <strong class="chat-row-name">{{ nameOf(revealed[leader.playerID]!) }}</strong>
-              <span class="chat-row-action"><i class="pi pi-eye-slash" aria-hidden="true"></i>Hide</span>
+              <strong class="game-row-name">{{ nameOf(revealed[leader.playerID]!) }}</strong>
+              <span class="game-row-action"><i class="pi pi-eye-slash" aria-hidden="true"></i>Hide</span>
             </template>
             <template v-else>
               <LeaderPortrait icon="pi-eye-slash" />
-              <span class="chat-row-name"><strong class="chat-row-hidden" aria-hidden="true">Leader of Somewhere</strong></span>
-              <span class="chat-row-action"><i :class="revealing.has(leader.playerID) ? 'pi pi-spin pi-spinner' : 'pi pi-eye'" aria-hidden="true"></i>Show</span>
+              <span class="game-row-name"><strong class="game-row-hidden" aria-hidden="true">Leader of Somewhere</strong></span>
+              <span class="game-row-action"><i :class="revealing.has(leader.playerID) ? 'pi pi-spin pi-spinner' : 'pi pi-eye'" aria-hidden="true"></i>Show</span>
             </template>
           </button>
         </li>
       </ul>
     </section>
 
-    <section v-if="canChat || otherChats.length > 0" class="panel-container chat-list-panel" aria-labelledby="chat-other">
-      <div class="chat-list-head">
+    <section v-if="canChat || otherChats.length > 0" class="panel-container game-panel" aria-labelledby="chat-other">
+      <div class="game-panel-head">
         <h2 id="chat-other">Alternative chat</h2>
         <Button v-if="canChat" label="New chat" icon="pi pi-plus" severity="secondary" outlined @click="askNewChat()" />
       </div>
-      <ul v-if="otherChats.length > 0" class="chat-rows">
+      <ul v-if="otherChats.length > 0" class="game-rows">
         <li v-for="chat in otherChats" :key="chat.id">
-          <button type="button" class="chat-row" @click="openChat(chat)">
+          <button type="button" class="game-row" @click="openChat(chat)">
             <LeaderPortrait :name="identityOf(chat, chat.agent)?.name" :icon="identityOf(chat, chat.agent) ? undefined : 'pi-comments'" />
-            <span class="chat-row-name"><strong>{{ chatName(chat) }}</strong> <span class="text-muted">{{ chatRoles(chat) }}</span></span>
-            <span class="chat-row-action">Continue</span>
+            <span class="game-row-name"><strong>{{ chatName(chat) }}</strong> <span class="text-muted">{{ chatRoles(chat) }}</span></span>
+            <span class="game-row-action">Continue</span>
           </button>
           <Button icon="pi pi-trash" text rounded severity="secondary" :aria-label="`Delete the chat with ${chatName(chat)}`" @click="askDelete(chat)" />
         </li>
