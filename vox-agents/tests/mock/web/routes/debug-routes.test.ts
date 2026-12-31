@@ -17,6 +17,7 @@ import { Readable } from 'stream';
 import { createDebugRoutes, type DebugPaths } from '../../../../src/web/routes/debug.js';
 import { createLogBundle } from '../../../../src/utils/debug/log-bundle.js';
 import * as runtime from '../../../../src/agents/runtime/services.js';
+import * as saving from '../../../../src/game/save-game.js';
 import { processManager } from '../../../../src/agents/runtime/process-manager.js';
 
 let root: string;
@@ -88,26 +89,64 @@ afterEach(async () => {
 });
 
 describe('debug routes', () => {
-  it('requires confirmation and verifies the desktop before accepting a close request', async () => {
-    const app = makeApp();
-    const shutdown = vi.spyOn(processManager, 'shutdown').mockResolvedValue();
-    const closer = vi.fn();
-    vi.spyOn(runtime, 'desktopCloser').mockRejectedValueOnce(new Error('ambiguous')).mockResolvedValue(closer);
-    const status = vi.spyOn(runtime, 'launchServices');
-    const initial = runtime.launchServices(false);
-    status.mockReturnValue({ ...initial, controlsDesktop: true });
-    const { target } = (await request(app).get('/api/debug/launch')).body;
-    const exit = { target, confirmed: true, closeDesktop: true };
-    await request(app).post('/api/debug/exit').send({ ...exit, confirmed: false }).expect(409);
-    await request(app).post('/api/debug/exit').send(exit).expect(409);
-    expect(shutdown).not.toHaveBeenCalled();
-    await request(app).post('/api/debug/exit').send(exit).expect(202);
-    expect(shutdown).toHaveBeenCalledWith('K', closer);
-    await request(app).post('/api/debug/exit').send({ ...exit, closeDesktop: false }).expect(202);
-    expect(shutdown).toHaveBeenCalledWith('Q', undefined);
-    status.mockReturnValue(initial);
-    await request(app).post('/api/debug/exit').send(exit).expect(409);
-    expect(shutdown).toHaveBeenCalledTimes(2);
+  describe('POST /api/debug/exit', () => {
+    const closer = vi.fn(async () => {});
+    let shutdown: ReturnType<typeof vi.spyOn>;
+    let save: ReturnType<typeof vi.spyOn>;
+
+    /** Exit with a choice made about what was open at that moment. */
+    async function exit(choice: object) {
+      const app = makeApp();
+      const { launch, game } = (await request(app).get('/api/debug/exit')).body;
+      return request(app).post('/api/debug/exit').send({ launch, game, ...choice });
+    }
+
+    beforeEach(() => {
+      shutdown = vi.spyOn(processManager, 'shutdown').mockResolvedValue();
+      save = vi.spyOn(saving, 'saveOpenGame').mockResolvedValue({ name: 'Rome' });
+      vi.spyOn(runtime, 'desktopCloser').mockResolvedValue(closer);
+      vi.spyOn(runtime, 'closableGame').mockResolvedValue({ pid: 100, inGame: true, connection: 1 });
+    });
+
+    it('saves the game, then closes Civ V', async () => {
+      const res = await exit({ closeDesktop: true });
+      expect(res.status).toBe(202);
+      expect(res.body.saveName).toBe('Rome');
+      expect(runtime.desktopCloser).toHaveBeenCalledWith(100, undefined, true);
+      expect(shutdown).toHaveBeenCalledWith('K', expect.any(Function));
+    });
+
+    it('closes nothing after a failed save, unless the player accepts that', async () => {
+      save.mockResolvedValue({ problem: 'Not now.' });
+      const refused = await exit({ closeDesktop: true });
+      expect(refused.status).toBe(409);
+      expect(refused.body.reason).toBe('saveFailed');
+      expect(shutdown).not.toHaveBeenCalled();
+
+      expect((await exit({ closeDesktop: true, withoutSaving: true })).status).toBe(202);
+      expect(shutdown).toHaveBeenCalledWith('K', expect.any(Function));
+    });
+
+    it('only asks Civ V to close outside a game with the mods, where nothing was saved', async () => {
+      vi.mocked(runtime.closableGame).mockResolvedValue({ pid: 100, inGame: false, connection: 1 });
+      expect((await exit({ closeDesktop: true })).status).toBe(202);
+      expect(save).not.toHaveBeenCalled();
+      expect(runtime.desktopCloser).toHaveBeenCalledWith(100, undefined, false);
+    });
+
+    it('leaves Civ V alone when only Vox Deorum exits', async () => {
+      expect((await exit({ closeDesktop: false })).status).toBe(202);
+      expect(save).not.toHaveBeenCalled();
+      expect(shutdown).toHaveBeenCalledWith('Q', undefined);
+    });
+
+    it('closes nothing when another game was loaded since the choice, or none can be closed', async () => {
+      vi.mocked(runtime.closableGame).mockResolvedValueOnce({ pid: 100, inGame: true, connection: 0 });
+      expect((await exit({ closeDesktop: true })).status).toBe(409);
+      vi.mocked(runtime.closableGame).mockResolvedValue(undefined);
+      expect((await exit({ closeDesktop: true })).status).toBe(409);
+      expect(shutdown).not.toHaveBeenCalled();
+    });
   });
 
   describe('GET /api/debug/status', () => {

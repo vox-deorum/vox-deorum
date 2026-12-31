@@ -56,6 +56,8 @@ export interface HealthStatus {
   clients?: number;
   /** Port the service is running on */
   port?: number;
+  /** When the player last quit Civ V from a game, until the next start */
+  playerQuitAt?: number;
 }
 
 /**
@@ -767,11 +769,35 @@ export interface DebugLaunch {
 
 export type DebugService = number | 'On demand' | 'External' | 'Starting' | 'Restarting' | 'Stopped' | 'Startup failed';
 
-/** Bind a confirmation to the launch and game the player saw. */
+/** GET /api/debug/exit response: what an exit would close, and the launch and game it is about. */
+export interface DebugExit {
+  /** The launch and session that end in every case. */
+  launch: string;
+  /** The open Civ V and its game, which only matter when it closes too. */
+  game: string;
+  /** `game` is a game that can be saved, and `civ` is Civ V outside a game. */
+  closes: 'game' | 'civ' | 'headless' | 'nothing';
+}
+
+/** POST /api/debug/exit request, bound to the launch and game the player saw. */
 export interface DebugExitRequest {
-  target: string;
-  confirmed: boolean;
+  launch: string;
+  game: string;
+  /** Close Civ V too, after saving its game. */
   closeDesktop: boolean;
+  /** Close Civ V even though its game could not be saved. */
+  withoutSaving?: boolean;
+}
+
+/** POST /api/debug/exit response, with the name of the save when a game was saved. */
+export interface DebugExitResponse {
+  exiting: true;
+  saveName?: string;
+}
+
+/** POST /api/debug/exit refusal. After `saveFailed` nothing was closed, and the player may exit without saving. */
+export interface DebugExitRefusal extends ErrorResponse {
+  reason?: 'saveFailed';
 }
 
 /**

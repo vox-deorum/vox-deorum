@@ -43,6 +43,9 @@ vi.mock('../../../../src/strategist/session/setups.js', async importOriginal => 
   };
 });
 
+const notePlayerQuit = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../../../../src/web/quit-notice.js', () => ({ notePlayerQuit, clearPlayerQuit: vi.fn() }));
+
 import sessionRoutes from '../../../../src/web/routes/session.js';
 import { config } from '../../../../src/agents/config/load.js';
 import { DesktopControlledError } from '../../../../src/agents/runtime/services.js';
@@ -344,6 +347,16 @@ describe('session routes', () => {
       // A followed game's setup is in use too.
       vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({ getStatus: () => ({ config }) } as never);
       expect((await remove()).status).toBe(409);
+    });
+
+    it.each([true, false])('asks about exiting only after the player quit Civ V (%s)', async playerQuit => {
+      vi.spyOn(sessionRegistry, 'hasActiveSession').mockReturnValue(false);
+      notePlayerQuit.mockClear();
+      // The loop drops its session before it ends.
+      (runStrategistLoop as Mock).mockImplementationOnce(async ({ onSession }) => { onSession({ playerQuit }); onSession(null); });
+      await startSetup();
+      await new Promise(resolve => setImmediate(resolve));
+      expect(notePlayerQuit).toHaveBeenCalledTimes(playerQuit ? 1 : 0);
     });
 
     it('starts one game when two tabs start at the same time', async () => {

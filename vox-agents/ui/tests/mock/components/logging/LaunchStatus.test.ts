@@ -10,39 +10,16 @@ const launch: DebugLaunch = {
   name: 'Duel', turn: 20, bridge: 52184, mcp: 4000, exiting: false,
 };
 
-/** Render the controls inline so the test can use real button and checkbox events. */
+/** Show the status of a launch. */
 async function screen(data: DebugLaunch) {
   vi.spyOn(api, 'getLaunch').mockResolvedValue(data);
-  vi.spyOn(api, 'exitLaunch').mockResolvedValue({ exiting: true });
-  const wrapper = mount(LaunchStatus, {
-    global: {
-      plugins: [PrimeVue],
-      stubs: {
-        Dialog: { props: ['visible'], template: '<div v-if="visible" role="dialog"><slot/><slot name="footer"/></div>' },
-      },
-    },
-  });
+  const wrapper = mount(LaunchStatus, { global: { plugins: [PrimeVue] } });
   await flushPromises();
   return wrapper;
 }
 
-it.each([
-  ['desktop', true], ['desktop', false], ['headless', false], ['session', false],
-] as const)('confirms %s exit with closeDesktop=%s', async (game, closeDesktop) => {
-  const wrapper = await screen({ ...launch, game });
-  await wrapper.get('button').trigger('click');
-  expect(api.exitLaunch).not.toHaveBeenCalled();
-  const dialog = wrapper.get('[role="dialog"]');
-  const checkbox = dialog.find('input[type="checkbox"]');
-  expect(checkbox.exists()).toBe(game === 'desktop');
-  if (game === 'desktop') {
-    expect((checkbox.element as HTMLInputElement).checked).toBe(true);
-    if (!closeDesktop) await checkbox.setValue(false);
-  }
-  await dialog.get('button.p-button-danger').trigger('click');
-  await flushPromises();
-  expect(api.exitLaunch).toHaveBeenCalledWith({ target: launch.target, confirmed: true, closeDesktop });
-  expect(wrapper.find('button').exists()).toBe(false);
+it('stops asking once an exiting launch is gone', async () => {
+  await screen({ ...launch, exiting: true });
   vi.mocked(api.getLaunch).mockRejectedValue(new Error('offline'));
   await vi.advanceTimersByTimeAsync(2000);
   const calls = vi.mocked(api.getLaunch).mock.calls.length;
@@ -50,7 +27,7 @@ it.each([
   expect(api.getLaunch).toHaveBeenCalledTimes(calls);
 });
 
-it('updates a replacement port on retry and leaves the game running on navigation', async () => {
+it('updates a replacement port on retry and stops polling on navigation', async () => {
   const failure: DebugLaunch = {
     ...launch, bridge: 'Stopped', retry: 'Bridge',
     failure: { reason: 'stopped', remedy: 'retry', issue: 'https://github.com/CIVITAS-John/vox-deorum/issues/new' },
@@ -64,7 +41,6 @@ it('updates a replacement port on retry and leaves the game running on navigatio
   wrapper.unmount();
   await vi.advanceTimersByTimeAsync(4000);
   expect(api.getLaunch).toHaveBeenCalledTimes(1);
-  expect(api.exitLaunch).not.toHaveBeenCalled();
 });
 
 it('links to another controller only while it owns the desktop', async () => {

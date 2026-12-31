@@ -65,13 +65,17 @@ export async function killProcess(
   await commandRunner(`taskkill /F /PID ${pid}`);
 }
 
-/** Identify only the bound game, or a single desktop game when Bridge confirms its connection. */
-export async function desktopTarget(bound: number | null, connected: boolean, run = runCommand) {
+/**
+ * Identify only the bound game, or a single desktop game when Bridge confirms its connection. The returned
+ * closer asks Civ V to close, or with `force` ends it at once. Force needs it to be the only one open.
+ */
+export async function desktopTarget(bound: number | null, connected: boolean, run = runCommand, force = false) {
   if (!bound && !connected) throw new Error('No desktop game connection to verify.');
   const { stdout } = await run('tasklist /FI "IMAGENAME eq CivilizationV*" /FO CSV');
-  const games = parseTasklistCsv(stdout).filter(([image, pid]) =>
-    /^CivilizationV(?:_DX11)?\.exe$/i.test(image) && /^\d+$/.test(pid) && (!bound || Number(pid) === bound));
-  if (games.length !== 1) throw new Error('Could not identify one controlled Civilization V process.');
+  const open = parseTasklistCsv(stdout).filter(([image, pid]) =>
+    /^CivilizationV(?:_DX11)?\.exe$/i.test(image) && /^\d+$/.test(pid));
+  const games = open.filter(([, pid]) => !bound || Number(pid) === bound);
+  if (games.length !== 1 || (force && open.length !== 1)) throw new Error('Could not identify one controlled Civilization V process.');
   const [image, pid] = games[0];
   // Keep the original PID across session shutdown. Never switch to another game.
   // `cancelled` is asked last, right before the game is told to close.
@@ -81,7 +85,7 @@ export async function desktopTarget(bound: number | null, connected: boolean, ru
       return parseTasklistCsv(result.stdout).some(row => row[1] === pid && row[0] === image);
     };
     if (!await stillRunning() || cancelled?.()) return;
-    await run(`taskkill /PID ${pid} /FI "IMAGENAME eq ${image}"`);
+    await run(`taskkill ${force ? '/F ' : ''}/PID ${pid} /FI "IMAGENAME eq ${image}"`);
     for (let attempt = 0; attempt < waitMs / 500; attempt++) {
       if (!await stillRunning()) return;
       await new Promise(resolve => setTimeout(resolve, 500));

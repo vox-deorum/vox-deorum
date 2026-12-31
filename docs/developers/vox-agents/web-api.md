@@ -19,7 +19,7 @@ The server listens on `127.0.0.1` only, and its CORS policy allows only loopback
 
 Server-level endpoints:
 
-- `GET /api/health` reports the service version, uptime, number of log stream clients, and the bound port.
+- `GET /api/health` reports the service version, uptime, number of log stream clients, the bound port, and when the player last quit Civ V. After a quit, the portal opens in the browser if no page asked for health in the last 75 seconds.
 - `GET /api/logs/stream` streams log messages over Server-Sent Events.
 - `POST /shutdown` goes through the normal shutdown flow.
 - When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback.
@@ -84,6 +84,8 @@ In a rotating setup, other VD processes can hold every remaining game. The conso
 
 ### Debug routes
 
-`GET /api/debug/launch` reports the bound portal, game, service states and recovery options without scanning log folders. Send its `target` back with `POST /api/debug/retry` (and the offered `service`) or `POST /api/debug/exit` (with `confirmed` and `closeDesktop`). Active games require confirmation. Only a verified desktop can receive a close request. HTTP 202 acknowledges the exit request before shutdown drains the web server.
+`GET /api/debug/launch` reports the bound portal, game, service states and recovery options without scanning log folders. Send its `target` back with `POST /api/debug/retry` and the offered `service`.
+
+`GET /api/debug/exit` reports what an exit can close: a `game` that can be saved, `civ` outside a game, a `headless` game, or `nothing`. Civ V counts only when this portal controls it and Vox Deorum opened it or a game with the mods is in. Send its `launch` and `game` back with `POST /api/debug/exit` and `closeDesktop`. With `closeDesktop`, Civ V saves the game (`src/game/save-game.ts`), then the launch shuts down and ends the Civ V process. Outside a game it only asks Civ V to close. HTTP 202 comes before shutdown drains the web server and gives the `saveName`. When the game cannot be saved, HTTP 409 with `reason: 'saveFailed'` means that nothing was closed, and `withoutSaving` skips the save.
 
 The routes under `/api/debug` in `src/web/routes/debug.ts` report the log files of each source and whether Civ 5 logging is on, turn Civ 5 logging on or off in its `config.ini`, return the last 512 KB of one log file, and stream the log bundle as a zip. A log file request accepts only filenames from the folder listing. Discovery and zip creation live in `src/utils/debug/log-sources.ts` and `log-bundle.ts`, and the `config.ini` updates in `src/game/civ5-ini.ts`.

@@ -23,6 +23,7 @@ import sessionRoutes from './routes/session.js';
 import { createDebugRoutes } from './routes/debug.js';
 import { portalBound } from '../agents/runtime/services.js';
 import { processManager } from '../agents/runtime/process-manager.js';
+import { readPlayerQuit } from './quit-notice.js';
 import type { HealthStatus, ErrorResponse } from '../types/index.js';
 import { allowLoopbackCorsOrigin, requireLoopbackRequest } from './loopback.js';
 import { reloadRootPrompts } from '../agents/prompts/prompt-files.js';
@@ -173,7 +174,8 @@ app.get('/api/health', (_req: Request, res: Response<HealthStatus>) => {
     version: config.versionInfo?.version || '0.0.0',
     uptime: process.uptime(),
     clients: sseManager.getClientCount(),
-    port: activePort ?? PORT
+    port: activePort ?? PORT,
+    playerQuitAt: readPlayerQuit()
   });
 });
 

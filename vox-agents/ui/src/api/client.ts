@@ -65,7 +65,9 @@ import type {
   DebugLogSource,
   DebugStatusResponse,
   DebugLaunch,
+  DebugExit,
   DebugExitRequest,
+  DebugExitResponse,
   SetCivLoggingRequest,
   SetCivLoggingResponse,
   ShowNewspaperResponse,
@@ -779,8 +781,16 @@ class ApiClient {
     });
   }
 
-  /** Request explicit shutdown. Navigation never calls this. */
-  exitLaunch(request: DebugExitRequest): Promise<{ exiting: boolean }> {
+  /** Ask what an exit would close. */
+  getExit(): Promise<DebugExit> {
+    return this.fetchJson('/api/debug/exit');
+  }
+
+  /**
+   * Request explicit shutdown. Navigation never calls this. Saving the game first can take 15 seconds.
+   * @throws {RequestError} When nothing was closed; its `body` is then a `DebugExitRefusal`.
+   */
+  exitLaunch(request: DebugExitRequest): Promise<DebugExitResponse> {
     return this.fetchJson('/api/debug/exit', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
     });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -7,6 +7,7 @@ import Menu from 'primevue/menu'
 import { RouterView } from 'vue-router'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Toast from 'primevue/toast'
+import ExitDialog from './components/shared/ExitDialog.vue'
 import { healthStatus, startHealthPolling } from './stores/health'
 
 const route = useRoute()
@@ -18,6 +19,7 @@ const isPhone = ref(phoneQuery.matches)
 const drawerVisible = ref(!isPhone.value)
 // index.html sets the starting mode before the first paint: dark unless the user chose light.
 const isDarkMode = ref(document.documentElement.classList.contains('dark-mode'))
+const exitDialog = ref<InstanceType<typeof ExitDialog> | null>(null)
 const menuToggle = ref<{ $el: HTMLElement } | null>(null)
 // The phone menu's own close button; the Drawer focuses it when the menu opens.
 const closeMenuButton = { 'aria-label': 'Close menu', text: true, rounded: true, severity: 'secondary' }
@@ -38,6 +40,19 @@ const go = (path: string) => {
   if (isPhone.value) drawerVisible.value = false
   router.push(path)
 }
+
+/** Ask what to exit, closing the overlay menu on phones. */
+const askExit = () => {
+  if (isPhone.value) drawerVisible.value = false
+  void exitDialog.value?.ask()
+}
+
+/** After the player quits Civ V, ask once whether to exit Vox Deorum too. A reload does not ask again. */
+watch(() => healthStatus.value, async status => {
+  const quitAt = status?.playerQuitAt
+  if (!quitAt || localStorage.getItem('askedAfterQuit') === String(quitAt)) return
+  if (await exitDialog.value?.ask(true)) localStorage.setItem('askedAfterQuit', String(quitAt))
+})
 
 /** Toggle dark mode and remember the choice. */
 const toggleDarkMode = () => {
@@ -83,7 +98,8 @@ const menuItems = computed(() => [
       pageItem('Chat', 'pi pi-comments', '/chat'),
       pageItem('Telemetry', 'pi pi-chart-line', '/telemetry'),
       pageItem('Debug', 'pi pi-wrench', '/debug'),
-      pageItem('Settings', 'pi pi-cog', '/config')
+      pageItem('Settings', 'pi pi-cog', '/config'),
+      { label: 'Exit', icon: 'pi pi-power-off', command: askExit }
     ]
   },
   {
@@ -107,6 +123,7 @@ const toggleDrawer = () => {
     <ConfirmDialog />
     <!-- Global Toast for notifications -->
     <Toast />
+    <ExitDialog ref="exitDialog" />
 
     <!-- Menu Toggle Button -->
     <Button

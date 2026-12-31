@@ -99,9 +99,13 @@ Opening a `strategist.turn.N` span in Telemetry shows a summary of that turn ins
 
 `ui/src/presentation/strategist-turn.ts` builds the view from the trace. The components are in `ui/src/components/telemetry/strategist/`.
 
+### Exit
+
+**Exit** in the left menu opens `ui/src/components/shared/ExitDialog.vue`, which offers what [`GET /api/debug/exit`](web-api.md#debug-routes) says can close. The same dialog opens when `playerQuitAt` in the health status shows that the player has quit Civ V. The browser remembers the quit it asked about, so a reload does not ask again. See [First launch](../../players/getting-started.md#first-launch).
+
 ### Debug page
 
-The Debug page polls this launch's status every two seconds while open. It shows initialized ports, game verification, service failures and retry. **Exit Vox Deorum** asks for confirmation during play. After exit the tab reports the request and points to the console for the final result. See [First launch](../../players/getting-started.md#first-launch).
+The Debug page polls this launch's status every two seconds while open. It shows initialized ports, game verification, service failures and retry.
 
 The log card also offers the sample newspaper:
 

@@ -17,7 +17,7 @@ const claimPipe = '\\\\.\\pipe\\' + claimName;
 const mode = process.env.VD_LAUNCH_MODE;
 const host = '127.0.0.1';
 /** How long a player gets to answer Civ V's own quit or save question. */
-const closeWaitMs = 30_000;
+export const closeWaitMs = 30_000;
 let portal: string;
 let version = 'unknown';
 const eventPipe = 'events_' + randomUUID();
@@ -157,6 +157,17 @@ export async function openGameState(): Promise<{ state: OpenGameState; pid?: num
   return { state: inGame ? 'inGame' : game.launched ? 'launched' : 'other', pid: game.pid };
 }
 
+/**
+ * The Civ V that this portal may close when it exits, or undefined. One that another portal controls, or that
+ * was opened without the mods, is the player's own business. `connection` changes when another game is loaded.
+ */
+export async function closableGame(): Promise<{ pid: number; inGame: boolean; connection: number } | undefined> {
+  if (!claim) return undefined;
+  const { state, pid } = await openGameState();
+  if (pid === undefined || (state !== 'inGame' && state !== 'launched')) return undefined;
+  return { pid, inGame: state === 'inGame', connection: bridge.connections };
+}
+
 /** Only the main portal waits for a game. Other publishers connect immediately. */
 export async function publisherAwake() {
   if (!mode || mode === 'strategist' || starting) return true;
@@ -195,6 +206,8 @@ export async function releaseGamePort() {
 class Service {
   private child?: ChildProcess;
   connected = false;
+  /** How often a game has connected. */
+  connections = 0;
   port?: number;
   attempts: number[] = [];
   private env!: NodeJS.ProcessEnv;
@@ -251,6 +264,7 @@ class Service {
       child.on('message', message => {
         if (this.child !== child) return;
         const { ready, connected } = message as { ready: number; connected?: boolean };
+        if (connected && !this.connected) this.connections++;
         if (connected !== undefined) this.connected = connected;
         if (initialized) return;
         if (!Number.isInteger(ready) || ready < 1 || ready > 65535) return;
@@ -428,10 +442,10 @@ export function portalBound(url: string, onFailure: (reason: string) => void, re
   if (mode === 'webui' || mode === 'start') logger.info('Bridge and MCP will start when needed.');
 }
 
-/** Capture K's target before the session forgets its binding. Keep the claim through termination. */
-export async function desktopCloser(bound: number | null, run?: CommandRunner) {
+/** Capture the target before the session forgets its binding. Keep the claim through termination. */
+export async function desktopCloser(bound: number | null, run?: CommandRunner, force = false) {
   if (!claim) throw new DesktopControlledError('This portal does not control Civilization V. Close the game yourself.');
-  return desktopTarget(bound, bridge.connected, run);
+  return desktopTarget(bound, bridge.connected, run, force);
 }
 
 /**

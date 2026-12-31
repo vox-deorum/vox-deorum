@@ -8,8 +8,9 @@
 import { Router, Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { processManager } from '../../agents/runtime/process-manager.js';
-import { desktopCloser, launchServices, retryService } from '../../agents/runtime/services.js';
+import { closableGame, closeWaitMs, desktopCloser, launchEndpoints, launchServices, retryService } from '../../agents/runtime/services.js';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
+import { saveOpenGame } from '../../game/save-game.js';
 import { voxCivilization } from '../../game/vox-civilization.js';
 import fs from 'fs/promises';
 import path from 'path';
@@ -32,7 +33,10 @@ import type {
   DebugLogFile,
   DebugLogFileResponse,
   DebugLogSource,
+  DebugExit,
+  DebugExitRefusal,
   DebugExitRequest,
+  DebugExitResponse,
   DebugLaunch,
   DebugStatusResponse,
   ErrorResponse,
@@ -42,6 +46,8 @@ import type {
 
 const logger = createLogger('debug', 'webui');
 const launchId = randomUUID();
+/** Whether an exit is saving the game, so that a second one does not overtake it. */
+let exiting = false;
 
 /** Keep the lightweight live snapshot separate from filesystem scans and Civ 5 settings. */
 function readLaunch(): DebugLaunch {
@@ -54,6 +60,21 @@ function readLaunch(): DebugLaunch {
     target: JSON.stringify([launchId, game, session?.id, session?.gameID]),
     name: session?.config.name || session?.gameID, turn: session?.turn,
     paused: session?.paused, verifyingGame: session?.verifyingGame,
+  };
+}
+
+/** Look up what an exit would close, with the process of a Civ V that it can close. */
+async function readExit(): Promise<{ exit: DebugExit; pid?: number }> {
+  const session = sessionRegistry.getActive()?.getStatus();
+  const headless = process.env.VD_LAUNCH_MODE === 'headless';
+  const game = headless ? undefined : await closableGame();
+  const closes = headless ? 'headless' : !game ? 'nothing' : game.inGame ? 'game' : 'civ';
+  return {
+    exit: {
+      closes, launch: JSON.stringify([launchId, session?.id, session?.gameID]),
+      game: JSON.stringify([closes, game?.pid, game?.connection]),
+    },
+    pid: game?.pid,
   };
 }
 
@@ -107,26 +128,51 @@ export function createDebugRoutes(resolvePaths: () => Promise<DebugPaths> = reso
     res.json(readLaunch());
   });
 
-  router.post('/exit', async (req: Request<object, object, DebugExitRequest>, res) => {
-    const launch = readLaunch();
-    if (launch.exiting || req.body?.target !== launch.target ||
-        (launch.game !== 'none' && req.body.confirmed !== true) ||
-        typeof req.body.closeDesktop !== 'boolean' || (req.body.closeDesktop && launch.game !== 'desktop')) {
-      return sendError(res, 409, 'Review the current game before exiting.');
+  router.get('/exit', async (_req, res: Response<DebugExit | ErrorResponse>) => {
+    try {
+      res.set('Cache-Control', 'no-store').json((await readExit()).exit);
+    } catch (error) {
+      logger.error('Failed to look for an open Civ 5', { error });
+      sendError(res, 500, errorMessage(error, 'Unexpected error'));
     }
-    let close;
-    if (req.body.closeDesktop) {
-      try {
-        close = await desktopCloser(voxCivilization.getProcessId());
-      } catch {
-        return sendError(res, 409, 'Cannot verify Civilization V. Clear the checkbox to leave it running.');
+  });
+
+  // Nothing stops until the game is saved, so the player can go on playing when it cannot be.
+  router.post('/exit', async (req: Request<object, object, DebugExitRequest>, res: Response<DebugExitResponse | DebugExitRefusal>) => {
+    const { launch, game, closeDesktop, withoutSaving } = req.body ?? {};
+    /** Whether the player's choice no longer fits what is open. */
+    const changed = ({ exit }: { exit: DebugExit }) =>
+      processManager.isShuttingDown || exit.launch !== launch || (closeDesktop && exit.game !== game);
+    const changedMessage = 'The game changed. Choose again.';
+    if (exiting) return sendError(res, 409, 'Vox Deorum is already exiting.');
+    exiting = true;
+    try {
+      const current = await readExit();
+      if (typeof closeDesktop !== 'boolean' || changed(current) || (closeDesktop && current.pid === undefined)) {
+        return sendError(res, 409, changedMessage);
       }
-      if (processManager.isShuttingDown || readLaunch().target !== launch.target) {
-        return sendError(res, 409, 'The game changed. Review the current game before exiting.');
+      let close: (() => Promise<void>) | undefined;
+      let saveName: string | undefined;
+      if (closeDesktop) {
+        // Outside a game with the mods nothing was saved, so Civ V is only asked to close.
+        const inGame = current.exit.closes === 'game';
+        const closeCiv = await desktopCloser(current.pid!, undefined, inGame);
+        close = () => closeCiv(closeWaitMs);
+        if (inGame && withoutSaving !== true) {
+          const saved = await saveOpenGame(launchEndpoints().bridge || undefined);
+          if ('problem' in saved) return sendError(res, 409, saved.problem, { reason: 'saveFailed' });
+          saveName = saved.name;
+        }
+        if (changed(await readExit())) return sendError(res, 409, changedMessage);
       }
+      res.status(202).json({ exiting: true, saveName });
+      void processManager.shutdown(close ? 'K' : 'Q', close);
+    } catch (error) {
+      logger.error('Failed to exit', { error });
+      sendError(res, 500, errorMessage(error, 'Unexpected error'));
+    } finally {
+      exiting = false;
     }
-    res.status(202).json({ exiting: true });
-    void processManager.shutdown(close ? 'K' : 'Q', close);
   });
 
   router.get('/status', async (_req: Request, res: Response<DebugStatusResponse | ErrorResponse>) => {

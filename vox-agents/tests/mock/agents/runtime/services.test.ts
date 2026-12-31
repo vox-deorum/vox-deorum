@@ -178,6 +178,18 @@ it('keeps the desktop close bound to one PID across shutdown', async () => {
   expect([...desktop]).toEqual([200]);
 });
 
+it('ends Civ V at once only when it is the only one open', async () => {
+  let open = [100, 200];
+  const run = vi.fn(async (command: string) => {
+    if (command.startsWith('taskkill /F')) open = [];
+    return { stdout: open.map(pid => `"CivilizationV.exe","${pid}"`).join('\n') };
+  });
+  await expect(desktopTarget(100, true, run, true)).rejects.toThrow();
+  open = [100];
+  await (await desktopTarget(100, true, run, true))();
+  expect(open).toEqual([]);
+});
+
 it.each([
   ['closed', null, []],
   ['inGame', { pid: 100, launched: false }, ['TMP-APP.fixture']],

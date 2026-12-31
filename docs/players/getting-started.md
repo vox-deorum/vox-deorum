@@ -28,7 +28,9 @@ The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b10
 
 Start **Vox Deorum** from the Start menu. Keep its console window open while you play. If the portal doesn't open in your browser, use the address printed in that window. Closing a tab leaves Vox Deorum running.
 
-To stop this launch, choose **Debug → Exit Vox Deorum**. Confirm if a game is active. For a controlled desktop game, **Also close Civilization V** starts checked. Save before closing, or clear the box to keep playing. In the console, press **Q** to leave the game open or **K** to request that it close, then **Y** to confirm. Check the game window after requesting closure. A headless game always closes with its launch. Other launches keep running.
+To stop this launch, choose **Exit** in the left menu, then **Exit both** to close Civilization V too or **Exit Vox Deorum** to keep playing without it. **Exit both** saves your game first and shows the name of the save to load next time. If the game cannot be saved, for example while other players are moving, nothing closes. After you quit Civilization V from a game, the portal asks whether to exit Vox Deorum too.
+
+In the console, press **Q** to leave the game open or **K** to request that it close, then **Y** to confirm. **K** does not save, so save first and check the game window afterwards. A headless game always closes with its launch. Other launches keep running.
 
 The portal opens with a short overview, then asks how you would like to play:
 

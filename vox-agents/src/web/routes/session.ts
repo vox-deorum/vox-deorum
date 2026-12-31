@@ -7,8 +7,10 @@
 
 import { hasReportErrorCode, noPictureErrorCode, splitReportTurn } from "../../../../mcp-server/dist/tools/knowledge/report-wire.js";
 import { Router, Request, Response } from 'express';
+import { processManager } from '../../agents/runtime/process-manager.js';
 import { sessionRegistry } from '../../agents/runtime/session-registry.js';
 import { runStrategistLoop } from '../../strategist/session/loop.js';
+import type { StrategistSession } from '../../strategist/session/strategist-session.js';
 import { resolveMaxRepetitions } from '../../strategist/session/repetition.js';
 import { buildSeatingManagerOptions } from '../../strategist/session/seating-options.js';
 import { SeatingStateManager } from '../../game/seating/state.js';
@@ -19,7 +21,8 @@ import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../http-utils.js';
 import { config } from '../../agents/config/load.js';
-import { closeOpenGame, DesktopControlledError, ensureDesktop, openGameState } from '../../agents/runtime/services.js';
+import { closeOpenGame, DesktopControlledError, ensureDesktop, launchEndpoints, openGameState } from '../../agents/runtime/services.js';
+import { clearPlayerQuit, notePlayerQuit } from '../quit-notice.js';
 import { getGameOptionsState } from '../../game/game-options.js';
 import { deleteSetup, isSameSetup, loadSetups, openSetup, savedSetups, saveChoices, saveSetup, SetupError } from '../../strategist/session/setups.js';
 import type {
@@ -251,6 +254,8 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
     // `sessionRegistry` as the loop creates them (the session lifecycle
     // self-registers/unregisters), so the client polls `/api/session/status`.
     lastFailure = undefined;
+    clearPlayerQuit();
+    let last: StrategistSession | undefined;
     runStrategistLoop({
       config: strategistConfig,
       maxRepetitions,
@@ -258,10 +263,14 @@ router.post('/start', async (req: Request<object, object, StartSessionRequest>, 
       setups: savedSetups,
       waitForSeats: false,
       shouldStop: () => reservation.stopped,
+      onSession: session => { if (session) last = session; },
     }).catch(error => {
       logger.error('Strategist loop failed', { error });
       if (!reservation.stopped) lastFailure = errorMessage(error);
-    }).finally(() => { running = undefined; });
+    }).finally(() => {
+      running = undefined;
+      if (last?.playerQuit && !processManager.isShuttingDown) void notePlayerQuit(launchEndpoints().portal);
+    });
     started = true;
 
     const joined = open !== 'closed' && !closing;
