@@ -35,9 +35,9 @@
   width: var(--play-text);
 }
 
-/* The button that opens the menu sits in this corner. */
+/* The button that opens the menu sits in this corner on narrower screens. */
 .main-content:not(.drawer-open) .play-text {
-  padding-left: 2.5rem;
+  padding-left: var(--menu-button-room);
 }
 
 /* Without the space above and below the letters, equal gaps look equal. */

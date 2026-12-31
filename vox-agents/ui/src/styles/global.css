@@ -153,7 +153,7 @@ h2, h3,
 }
 
 .main-content:not(.drawer-open) .page-header-left {
-  padding-left: 2.5rem;
+  padding-left: var(--menu-button-room);
 }
 
 .page-header-controls {

@@ -217,12 +217,19 @@ const toggleDrawer = () => {
 }
 
 .page-content {
+  /* How far a page title moves right to clear the menu button while the menu is hidden. */
+  --menu-button-room: 2.5rem;
+
   padding: var(--vd-page-pad);
 }
 
 /* Player pages keep a readable width on large screens. */
 .page-content > :deep(:not(.page-dense, .chat-detail-container)) {
-  max-width: 80rem;
+  --page-width: 80rem;
+  /* The space beside a centered page already clears some or all of the button. */
+  --menu-button-room: clamp(0rem, 2.5rem - (100vw - 2 * var(--vd-page-pad) - var(--page-width)) / 2, 2.5rem);
+
+  max-width: var(--page-width);
   margin-inline: auto;
 }
 </style>
