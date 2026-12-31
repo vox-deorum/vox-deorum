@@ -8,9 +8,13 @@ import Select from 'primevue/select';
 import { api } from '@/api/client';
 import CredentialFields from '@/components/config/CredentialFields.vue';
 import ModelPickerList from '@/components/config/ModelPickerList.vue';
-import { describeLeaders } from '@/utils/session-summary';
 import { useModelDiscovery } from '@/composables/useModelDiscovery';
-import { isKnownNonChatModel, type DiscoveredModel, type LLMConfig, type VoxAgentsConfig } from '@/utils/types';
+import { fitsRole, modelGroups, type ModelRole } from '@/presentation/model-options';
+import { modelCatalog, type ServiceSetup } from '@/stores/model-catalog';
+import { modelDefinition } from '@/utils/config-utils';
+import { connectionPaths, localProvider } from '@/utils/connection-services';
+import { describeLeaders } from '@/utils/session-summary';
+import { isEvaluationOnlyProvider, type DiscoveredModel, type LLMConfig, type VoxAgentsConfig } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import type { PlayStyle, PlayWay } from '@/utils/play-style';
 
@@ -25,15 +29,21 @@ interface Props {
   leaders?: number;
   /** The setup the player was starting, by name, and how. Play goes on with it. */
   start?: { name: string; way: PlayWay };
+  /** The one provider to set up for a model list. The wizard then saves only its credentials and the chosen model. */
+  service?: string;
+  /** What that list needs the model for. */
+  modelRole?: ModelRole;
 }
 
 interface Emits {
+  /** The provider in `service` works, and the model for the list is saved. */
+  (event: 'connected', result: ServiceSetup): void;
   (event: 'update:visible', value: boolean): void;
   (event: 'update:config', value: VoxAgentsConfig): void;
   (event: 'update:apiKeys', value: Record<string, string>): void;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { modelRole: 'chat' });
 const emit = defineEmits<Emits>();
 const router = useRouter();
 const {
@@ -68,42 +78,18 @@ const codeCopied = ref(false);
 let codexPollTimer: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
 
-const paths = [
-  {
-    value: 'subscription', title: 'Use a subscription', icon: 'pi-cloud', question: 'Which subscription?',
-    detail: 'Use your plan with ChatGPT, Claude, Synthetic.new or Chutes.ai.',
-    services: [
-      { label: 'ChatGPT', value: 'codex' }, { label: 'Claude', value: 'claude-code' },
-      { label: 'Synthetic.new', value: 'synthetic' }, { label: 'Chutes.ai', value: 'chutes' },
-    ],
-  },
-  {
-    value: 'api', title: 'Use an API key', icon: 'pi-key', question: 'Who issued your key?',
-    detail: 'Pay as you go with OpenRouter, Anthropic, OpenAI or Google AI.',
-    services: [
-      { label: 'OpenRouter', value: 'openrouter' }, { label: 'Anthropic', value: 'anthropic' },
-      { label: 'OpenAI', value: 'openai' }, { label: 'Google AI', value: 'google' },
-    ],
-  },
-  {
-    value: 'local', title: 'Run a model on this PC', icon: 'pi-desktop', question: 'Which server?',
-    detail: 'Use Ollama, LM Studio or another local server.',
-    services: [
-      { label: 'Ollama', value: 'ollama' }, { label: 'LM Studio', value: 'lm-studio' },
-      { label: 'Other server', value: 'other' },
-    ],
-  },
-];
 const addresses: Record<string, string> = {
   ollama: 'http://127.0.0.1:11434/v1',
   'lm-studio': 'http://127.0.0.1:1234/v1',
 };
 const pathId = ref('');
 const serviceId = ref('');
-const path = computed(() => paths.find(option => option.value === pathId.value));
-const service = computed(() => path.value?.services.find(option => option.value === serviceId.value));
+const path = computed(() => connectionPaths.find(option => option.value === pathId.value));
+/** The services to choose from. One that only evaluates cannot be the Main AI. */
+const services = computed(() => path.value?.services.filter(option => !isEvaluationOnlyProvider(option.value)) ?? []);
+const selectedService = computed(() => path.value?.services.find(option => option.value === serviceId.value));
 const local = computed(() => pathId.value === 'local');
-const serviceLabel = computed(() => serviceId.value === 'other' ? 'your server' : service.value?.label);
+const serviceLabel = computed(() => serviceId.value === 'other' ? 'your server' : selectedService.value?.label);
 const fields = computed(() => local.value ? credentialFields.value.map(field => field.type === 'password'
   ? { ...field, label: 'API key (optional)' }
   : { ...field, label: 'Server address', helpLink: undefined, placeholder: 'http://127.0.0.1:8000/v1' }
@@ -115,6 +101,7 @@ function modelId(entry?: LLMConfig | string): string {
 }
 
 const currentId = computed(() => {
+  if (props.service) return '';
   const id = modelId(props.config?.llms.default);
   return id.startsWith('openai-compatible/') && !props.apiKeys.OPENAI_COMPATIBLE_URL ? '' : id;
 });
@@ -127,14 +114,19 @@ const introduction = computed(() => {
   return currentId.value ? `Your current Main AI is ${currentId.value}.` : 'Choose a service or run a model on your own computer.';
 });
 const modelHeading = computed(() => {
+  if (props.service) return { chat: 'Choose a model', judge: 'Choose a judge', embedding: 'Choose an embedding model' }[props.modelRole];
   if (props.playStyle === 'diplomats') return 'Choose a model for your diplomats';
   if (props.playStyle === 'llm') return `Choose a model for your ${props.leaders === 1 ? 'leader' : 'leaders'}`;
   return 'Choose your Main AI';
 });
 const saveLabel = computed(() => {
+  if (props.service) return 'Use this model';
   if (props.start) return props.start.way === 'new' ? 'Save and start game' : 'Save and open Civ V';
   return props.playStyle ? 'Save and continue' : 'Save changes';
 });
+
+/** Whether Back would leave the connection the wizard was opened for. */
+const atStart = computed(() => !!props.service && !local.value && (currentStep.value === 'credentials' || selectedProvider.value === 'codex'));
 
 const roles = [
   { key: 'evaluator', name: 'Judge', icon: 'pi-sitemap', detail: 'Chooses a model for each job' },
@@ -143,7 +135,10 @@ const roles = [
 ] as const;
 type Role = typeof roles[number]['key'];
 type Assignments = Record<Role, string> & { enabled: boolean };
-// 'keep' preserves the saved entry, including inline definitions. 'main' follows the Main AI.
+/** The choice to follow the Main AI. Its value cannot be the name of a saved model. */
+const useMain = 'choice:main';
+/** The choice to preserve the saved entry, including inline definitions. */
+const keepSaved = 'choice:keep';
 const assignments = ref<Assignments>();
 const draft = ref<Assignments>();
 const existingJudge = computed(() => !!props.config?.llms.evaluator);
@@ -165,8 +160,8 @@ const summary = computed(() => {
     return 'Your leaders use the Main AI for strategy and diplomacy.';
   }
   return roles.map(({ key, name }) => {
-    const id = assignments.value?.[key] ?? 'keep';
-    const label = id === 'keep' ? modelId(props.config?.llms[key]) : findModel(id)?.name;
+    const id = assignments.value?.[key] ?? keepSaved;
+    const label = id === keepSaved ? modelId(props.config?.llms[key]) : listedModel(id)?.name;
     return `${name}: ${label || 'Main AI'}`;
   }).join(' · ');
 });
@@ -176,21 +171,35 @@ function customize(): void {
   const llms = props.config?.llms;
   draft.value = assignments.value ? { ...assignments.value } : {
     enabled: existingJudge.value,
-    evaluator: existingJudge.value ? 'keep' : 'main',
-    small: llms?.small ? 'keep' : existingJudge.value ? 'main' : recommendedSmallModel.value?.id ?? 'main',
-    large: llms?.large ? 'keep' : existingJudge.value ? 'main' : recommendedLargeModel.value?.id ?? 'main',
+    evaluator: existingJudge.value ? keepSaved : useMain,
+    small: llms?.small ? keepSaved : existingJudge.value ? useMain : recommendedSmallModel.value?.id ?? useMain,
+    large: llms?.large ? keepSaved : existingJudge.value ? useMain : recommendedLargeModel.value?.id ?? useMain,
   };
   currentStep.value = 'custom';
 }
 
-/** Keep existing roles available even when the new service cannot list them. */
+/** Find a model of the new service, or of one that was connected before. */
+function listedModel(id: string): DiscoveredModel | undefined {
+  return findModel(id) ?? modelCatalog.models.find(model => model.id === id);
+}
+
+/** The models for a role: the new service's, those of every other connected one, and the saved ones. */
 function roleOptions(key: Role) {
   const current = modelId(props.config?.llms[key]);
-  return [
-    { label: 'Use Main AI', value: 'main' },
-    ...(current ? [{ label: `Keep ${current}`, value: 'keep' }] : []),
-    ...discoveredModels.value.map(model => ({ label: model.name, value: model.id })),
-  ];
+  const found = new Set(discoveredModels.value.map(model => model.id));
+  // What this service listed before may come from another account or server.
+  const others = modelCatalog.models.filter(model => !found.has(model.id) && (model.saved || model.provider !== selectedProvider.value));
+  return modelGroups(
+    { ...modelCatalog, models: [...discoveredModels.value, ...others] },
+    key === 'evaluator' ? 'judge' : 'chat',
+    {
+      first: { label: 'General', items: [
+        { label: 'Use Main AI', value: useMain },
+        ...(current ? [{ label: `Keep ${current}`, value: keepSaved }] : []),
+      ] },
+      modelsOnly: true,
+    },
+  );
 }
 
 /** Apply the draft only when Done is pressed. No configuration is written until Save. */
@@ -221,16 +230,31 @@ function resetWizard(): void {
   assignments.value = draft.value = undefined;
   saveError.value = '';
   pathId.value = serviceId.value = '';
+  if (props.service) {
+    openService(props.service);
+    return;
+  }
   if (props.playStyle) return;
   const provider = currentId.value.split('/')[0];
   const id = provider === 'openai-compatible'
     ? Object.keys(addresses).find(key => addresses[key] === props.apiKeys.OPENAI_COMPATIBLE_URL) ?? 'other'
     : provider;
-  const known = paths.find(option => option.services.some(item => item.value === id));
+  const known = connectionPaths.find(option => option.services.some(item => item.value === id));
   if (known && id) {
     pathId.value = known.value;
     serviceId.value = id;
   }
+}
+
+/** Go straight to one provider's connection. A local one starts with the choice of its server. */
+function openService(provider: string): void {
+  if (provider === localProvider) {
+    pathId.value = 'local';
+    return;
+  }
+  pathId.value = connectionPaths.find(option => option.services.some(item => item.value === provider))?.value ?? '';
+  serviceId.value = provider;
+  connect();
 }
 
 /** Never carry a server's key over to a different address. */
@@ -243,8 +267,8 @@ function editCredential(key: string, value: string): void {
 
 /** Apply a local preset once, leaving the address editable when returning from the model list. */
 function connect(): void {
-  if (!service.value) return;
-  selectedProvider.value = local.value ? 'openai-compatible' : serviceId.value;
+  if (!selectedService.value) return;
+  selectedProvider.value = local.value ? localProvider : serviceId.value;
   if (local.value) {
     const saved = props.apiKeys.OPENAI_COMPATIBLE_URL ?? '';
     const address = addresses[serviceId.value] ?? (Object.values(addresses).includes(saved) ? '' : saved);
@@ -259,9 +283,9 @@ function connect(): void {
 async function discoverSelectedModels(): Promise<void> {
   if (!await discover()) return;
   stopWork();
-  discoveredModels.value = discoveredModels.value.filter(model =>
-    !isKnownNonChatModel(selectedProvider.value, model.name) && model.recommendedOptions?.embeddingSize === undefined);
-  selectedModelId.value = findModel(currentId.value)?.id ?? recommendedDefaultModel.value?.id ?? '';
+  discoveredModels.value = discoveredModels.value.filter(model => fitsRole(model, props.modelRole));
+  const only = props.service && discoveredModels.value.length === 1 ? discoveredModels.value[0] : undefined;
+  selectedModelId.value = (findModel(currentId.value) ?? recommendedDefaultModel.value ?? only)?.id ?? '';
   currentStep.value = 'models';
 }
 
@@ -329,8 +353,8 @@ function goBack(): void {
 }
 
 /** Build a selected model entry while retaining an explicit configured entry when one exists. */
-function selectedModelDefinition(model: DiscoveredModel): LLMConfig | string {
-  const existing = props.config?.llms[model.id];
+function selectedModelDefinition(model: DiscoveredModel, llms: VoxAgentsConfig['llms']): LLMConfig | string {
+  const existing = llms[model.id];
   if (typeof existing === 'string') return existing;
   if (existing) {
     const options = { ...(model.recommendedOptions ?? {}), ...(existing.options ?? {}) };
@@ -340,13 +364,7 @@ function selectedModelDefinition(model: DiscoveredModel): LLMConfig | string {
     };
   }
 
-  return {
-    provider: selectedProvider.value,
-    name: model.name,
-    ...(model.recommendedOptions && Object.keys(model.recommendedOptions).length > 0
-      ? { options: model.recommendedOptions }
-      : {})
-  };
+  return modelDefinition(model);
 }
 
 /** Build the saved model entries: the Main AI, the judge, and the tier aliases a judge routes to. */
@@ -354,8 +372,8 @@ function buildSetupLlms(config: VoxAgentsConfig, mainId: string): VoxAgentsConfi
   const llms = { ...config.llms };
   /** Add a discovered model's definition; configured aliases are already present. */
   const addModel = (id: string): void => {
-    const model = findModel(id);
-    if (model) llms[id] = selectedModelDefinition(model);
+    const model = listedModel(id);
+    if (model) llms[id] = selectedModelDefinition(model, config.llms);
   };
 
   // An inline default may have its own options even if the same model is also in the registry.
@@ -365,9 +383,9 @@ function buildSetupLlms(config: VoxAgentsConfig, mainId: string): VoxAgentsConfi
   }
   if (assignments.value) {
     for (const { key } of roles) {
-      const id = assignments.value.enabled ? assignments.value[key] : 'main';
-      if (id === 'keep') continue;
-      if (id !== 'main') {
+      const id = assignments.value.enabled ? assignments.value[key] : useMain;
+      if (id === keepSaved) continue;
+      if (id !== useMain) {
         addModel(id);
         llms[key] = id;
       } else if (key === 'evaluator' && assignments.value.enabled) {
@@ -380,10 +398,35 @@ function buildSetupLlms(config: VoxAgentsConfig, mainId: string): VoxAgentsConfi
   return llms;
 }
 
+/** The credentials of the service to save. An empty server key replaces the one of another server. */
+function serviceKeys(): Record<string, string> {
+  return { ...(local.value ? { OPENAI_COMPATIBLE_API_KEY: '' } : {}), ...nonEmptySelectedCredentials() };
+}
+
+/** Add one model and its credentials to the settings as they are saved now, which the page behind may be editing. */
+async function saveModel(model: DiscoveredModel): Promise<void> {
+  const request = generation;
+  saving.value = true;
+  saveError.value = '';
+  const apiKeys = serviceKeys();
+  try {
+    const { config } = await api.getCurrentConfig();
+    const llms = { ...config.llms, [model.id]: selectedModelDefinition(model, config.llms) };
+    await api.updateCurrentConfig({ config: { ...config, llms }, ...(Object.keys(apiKeys).length > 0 ? { apiKeys } : {}) });
+    if (request === generation && props.visible) emit('connected', { model, apiKeys });
+  } catch (error) {
+    saveError.value = errorMessage(error, 'The model could not be saved.');
+  } finally {
+    saving.value = false;
+  }
+}
+
 /** Save the selected models while retaining all existing configuration and model entries. */
 async function saveSetup(): Promise<void> {
   const model = selectedModel.value;
-  if (!props.config || !model || saving.value) return;
+  if (!model || saving.value) return;
+  if (props.service) return saveModel(model);
+  if (!props.config) return;
   const request = generation;
   saving.value = true;
   saveError.value = '';
@@ -391,13 +434,10 @@ async function saveSetup(): Promise<void> {
     ...props.config,
     llms: buildSetupLlms(props.config, model.id)
   };
-  const savedKeys = Object.fromEntries(
-    Object.entries({ ...props.apiKeys, ...nonEmptySelectedCredentials() })
-      .filter(([, value]) => value !== '')
-  );
-  if (local.value && !enteredCredentials.value.OPENAI_COMPATIBLE_API_KEY?.trim()) {
-    savedKeys.OPENAI_COMPATIBLE_API_KEY = '';
-  }
+  const savedKeys = {
+    ...Object.fromEntries(Object.entries(props.apiKeys).filter(([, value]) => value !== '')),
+    ...serviceKeys(),
+  };
   try {
     const update = Object.keys(savedKeys).length > 0
       ? { config: updatedConfig, apiKeys: savedKeys }
@@ -444,11 +484,11 @@ onUnmounted(stopWork);
     <section class="setup-wizard-step" :inert="saving">
       <template v-if="currentStep === 'path'">
         <div class="setup-wizard-heading">
-          <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>How will you connect?</h2>
-          <p>{{ introduction }}</p>
+          <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>{{ service ? 'Set up a local model' : 'How will you connect?' }}</h2>
+          <p>{{ service ? path?.detail : introduction }}</p>
         </div>
-        <div class="setup-wizard-choices" role="radiogroup" aria-label="Connection">
-          <label v-for="option in paths" :key="option.value" class="setup-wizard-choice">
+        <div v-if="!service" class="setup-wizard-choices" role="radiogroup" aria-label="Connection">
+          <label v-for="option in connectionPaths" :key="option.value" class="setup-wizard-choice">
             <input v-model="pathId" name="setup-door" type="radio" :value="option.value" @change="serviceId = ''" />
             <span><strong>{{ option.title }}</strong><small>{{ option.detail }}</small></span>
             <span class="launch-needs"><i class="pi" :class="option.icon" aria-hidden="true" /></span>
@@ -457,7 +497,7 @@ onUnmounted(stopWork);
         <div v-if="path" role="radiogroup" :aria-label="path.question">
           <strong>{{ path.question }}</strong>
           <div class="setup-services">
-            <label v-for="item in path.services" :key="item.value" class="setup-wizard-choice">
+            <label v-for="item in services" :key="item.value" class="setup-wizard-choice">
               <input v-model="serviceId" name="setup-service" type="radio" :value="item.value" />
               <span>{{ item.label }}</span>
             </label>
@@ -468,7 +508,7 @@ onUnmounted(stopWork);
       <template v-else-if="currentStep === 'credentials'">
         <template v-if="selectedProvider === 'codex'">
           <div class="setup-wizard-heading">
-            <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Sign in with ChatGPT</h2>
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>Sign in with ChatGPT</h2>
             <p>Use your subscription to connect Vox Deorum through Codex.</p>
           </div>
           <div aria-live="polite">
@@ -494,7 +534,7 @@ onUnmounted(stopWork);
         </template>
         <template v-else-if="selectedProvider === 'claude-code'">
           <div class="setup-wizard-heading">
-            <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Connect Claude Code</h2>
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>Connect Claude Code</h2>
             <p>Vox Deorum uses your Claude Code sign-in on this PC.</p>
           </div>
           <ul class="launch-features">
@@ -514,7 +554,7 @@ onUnmounted(stopWork);
         </template>
         <template v-else>
           <div class="setup-wizard-heading">
-            <h2 id="setup-wizard-title" ref="heading" tabindex="-1">Connect to {{ serviceLabel }}</h2>
+            <h2 id="setup-wizard-title" ref="heading" tabindex="-1" autofocus>Connect to {{ serviceLabel }}</h2>
             <p v-if="local">Start your server, load a model and check its OpenAI-compatible address below.</p>
             <p v-else-if="pathId === 'subscription'">Use the API key included with your subscription.</p>
             <p v-else>Your provider bills API usage separately from chat subscriptions.</p>
@@ -525,7 +565,7 @@ onUnmounted(stopWork);
               <div><h3>Get your key</h3><p>Open your {{ serviceLabel }} account and copy a key from the API keys page.</p></div>
             </li>
           </ul>
-          <CredentialFields :fields="fields" :values="enteredCredentials" id-prefix="setup" usageExplained @update="editCredential" />
+          <CredentialFields :fields="fields" :values="enteredCredentials" id-prefix="setup" @update="editCredential" />
           <p class="setup-hint">
             <i class="pi pi-lock" />
             Vox Deorum sends {{ local ? 'any key you enter to this server' : `your key to ${serviceLabel}` }} to find and use models.
@@ -545,9 +585,9 @@ onUnmounted(stopWork);
         </div>
         <ModelPickerList
           v-model="selectedModelId" :models="discoveredModels" :recommendedId="recommendedDefaultModel?.id"
-          :currentId="currentId" compact
+          :currentId="currentId"
         />
-        <div class="setup-model-review">
+        <div v-if="!service" class="setup-model-review">
           <div>
             <strong>Main AI<template v-if="selectedModel">: {{ selectedModel.name }}</template></strong>
             <p>{{ summary }}</p>
@@ -577,8 +617,9 @@ onUnmounted(stopWork);
             </label>
             <Select
               v-model="draft[role.key]" :inputId="role.key" :options="roleOptions(role.key)"
-              optionLabel="label" optionValue="value" :filter="discoveredModels.length > 4"
-              :virtualScrollerOptions="discoveredModels.length > 98 ? { itemSize: 40 } : undefined"
+              optionLabel="label" optionValue="value" optionGroupLabel="label" optionGroupChildren="items"
+              filter autoFilterFocus resetFilterOnHide filterPlaceholder="Search models"
+              :virtualScrollerOptions="discoveredModels.length + modelCatalog.models.length > 90 ? { itemSize: 40 } : undefined"
             />
           </div>
         </template>
@@ -598,17 +639,18 @@ onUnmounted(stopWork);
         <template v-if="currentStep === 'path'">
           <Button v-if="playStyle" label="Change play style" icon="pi pi-arrow-left" severity="secondary" text @click="router.push({ path: '/session', query: { setup: playStyle } })" />
           <Button v-else label="Cancel" severity="secondary" text @click="emit('update:visible', false)" />
-          <Button label="Continue" icon="pi pi-arrow-right" iconPos="right" :disabled="!service" @click="connect" />
+          <Button label="Continue" icon="pi pi-arrow-right" iconPos="right" :disabled="!selectedService" @click="connect" />
         </template>
         <template v-else-if="currentStep === 'custom'">
           <Button label="Cancel" severity="secondary" text @click="finishCustom(false)" />
           <Button label="Done" icon="pi pi-check" @click="finishCustom(true)" />
         </template>
         <template v-else>
-          <Button label="Back" icon="pi pi-arrow-left" severity="secondary" text :disabled="saving" @click="goBack" />
+          <Button v-if="atStart" label="Cancel" severity="secondary" text :disabled="saving" @click="emit('update:visible', false)" />
+          <Button v-else label="Back" icon="pi pi-arrow-left" severity="secondary" text :disabled="saving" @click="goBack" />
           <Button
             v-if="currentStep === 'models'" :label="saveLabel" :icon="start?.way === 'new' ? 'pi pi-play' : 'pi pi-check'"
-            :loading="saving" :disabled="saving || !selectedModel || !config" @click="saveSetup"
+            :loading="saving" :disabled="saving || !selectedModel || (!service && !config)" @click="saveSetup"
           />
           <Button
             v-else-if="selectedProvider !== 'codex' || discoveryErrorKind"

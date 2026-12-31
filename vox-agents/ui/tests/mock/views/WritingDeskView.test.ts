@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import WritingDeskView from '@/views/WritingDeskView.vue';
+import { finishServiceSetup, serviceSetupRequest } from '@/stores/model-catalog';
 import type { DeskCatalogueResponse, DeskJob, DeskVariantDetail } from '@/utils/types';
 
 const api = vi.hoisted(() => ({
@@ -16,6 +17,8 @@ const api = vi.hoisted(() => ({
   settleDeskVariant: vi.fn(),
   settleDeskVariants: vi.fn(),
   unsettleDeskVariant: vi.fn(),
+  getConfigModels: vi.fn(),
+  getCurrentConfig: vi.fn(),
 }));
 vi.mock('@/api/client', () => ({ api }));
 
@@ -121,6 +124,8 @@ describe('WritingDeskView', () => {
     api.getDeskCatalogue.mockResolvedValue(structuredClone(catalogue));
     api.getDeskVariant.mockImplementation(({ variantId }: { variantId: string }) => Promise.resolve(structuredClone(variantId === 'report' ? settled : initial)));
     api.getDeskJob.mockResolvedValue(null);
+    api.getConfigModels.mockResolvedValue({ connected: ['openai'], loading: [], failures: [], models: [{ id: 'openai/a', provider: 'openai', name: 'A' }] });
+    api.getCurrentConfig.mockResolvedValue({ config: { llms: {} }, apiKeys: {} });
     wrapper = mountView();
     await flushPromises();
   });
@@ -167,6 +172,44 @@ describe('WritingDeskView', () => {
     await flushPromises();
     expect(api.startDeskJob).toHaveBeenCalledWith({ refs: [{ templateId: 'era', variantId: 'gazette' }], choices: 3, models: ['default'] });
     expect(action('Generate').element.disabled).toBe(true);
+  });
+
+  it('should not offer an embedding model from the settings as a writer', async () => {
+    api.getDeskCatalogue.mockResolvedValue({ ...catalogue, models: ['default', 'openai/embed'] });
+    api.getConfigModels.mockResolvedValue({ connected: ['openai'], loading: [], failures: [], models: [{ id: 'openai/embed', provider: 'openai', name: 'text-embed', saved: true }] });
+    wrapper.unmount();
+    wrapper = mountView();
+    await flushPromises();
+    const groups = wrapper.getComponent({ name: 'MultiSelect' }).props('options') as Array<{ items: Array<{ value: string }> }>;
+    expect(groups.flatMap(({ items }) => items.map(({ value }) => value)).filter(value => !value.startsWith('set-up:'))).toEqual(['default']);
+  });
+
+  it('should offer the models of connected services and set up others without choosing the entry itself', async () => {
+    const models = wrapper.getComponent({ name: 'MultiSelect' });
+    const chosen = () => models.props('modelValue') as string[];
+    /** Open the list and find an entry by its label. */
+    const entry = async (label: string) => {
+      if (!document.querySelector('[role="listbox"]')) await wrapper.get('.p-multiselect').trigger('click');
+      await flushPromises();
+      return document.querySelector<HTMLElement>(`[role="option"][aria-label="${label}"]`)!;
+    };
+    (await entry('A')).click();
+    await flushPromises();
+    expect(chosen()).toEqual(['default', 'openai/a']);
+
+    // Ctrl+A picks every entry of the list, which must not open a wizard.
+    await wrapper.get('#desk-models').trigger('keydown', { code: 'KeyA', ctrlKey: true });
+    await flushPromises();
+    expect(chosen().sort()).toEqual(['another', 'default', 'openai/a']);
+    expect(serviceSetupRequest.value).toBeNull();
+
+    (await entry('Set up ChatGPT')).click();
+    await flushPromises();
+    expect(serviceSetupRequest.value).toMatchObject({ service: 'codex', modelRole: 'chat' });
+    expect(chosen()).toHaveLength(3);
+    finishServiceSetup({ model: { id: 'codex/terra', provider: 'codex', name: 'terra' }, apiKeys: {} });
+    await flushPromises();
+    expect(chosen()).toContain('codex/terra');
   });
 
   it('should show the selected variant style and clear it while another variant loads', async () => {

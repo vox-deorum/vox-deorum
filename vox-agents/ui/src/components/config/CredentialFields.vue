@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Credential inputs for one model provider, shared by the setup wizard and model discovery. */
+/** The setup wizard's credential inputs for one model provider. */
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import type { apiKeyFields } from '@/utils/types';
@@ -9,8 +9,6 @@ defineProps<{
   values: Record<string, string>;
   /** Prefix for each input id, which its label's `for` points to, such as `setup` for `setup-<key>`. */
   idPrefix: string;
-  /** The wizard already explains key usage beside the form. */
-  usageExplained?: boolean;
 }>();
 
 const emit = defineEmits<{ update: [key: string, value: string] }>();
@@ -28,13 +26,6 @@ const emit = defineEmits<{ update: [key: string, value: string] }>();
           rel="noopener noreferrer"
           :aria-label="`Help finding ${field.label}`"
         ><i class="pi pi-question-circle" /></a>
-        <button
-          v-if="!usageExplained && field.type === 'password'"
-          type="button"
-          class="setup-wizard-info"
-          aria-label="About keys and costs"
-          v-tooltip.top="'A key lets this PC use your account. The service may charge your account based on its plan.'"
-        ><i class="pi pi-info-circle" /></button>
       </div>
       <Password
         v-if="field.type === 'password'"

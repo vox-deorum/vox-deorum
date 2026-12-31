@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveGameSettings } from '@vox/game/game-settings';
-import { applyDefaults, changeLead, defaultLeaderOptions, newSetup, readSetup, seedProblem, writeSetup, type SetupForm } from '@/utils/setup-form';
+import { applyDefaults, changeLead, customModel, defaultLeaderOptions, newSetup, readSetup, seedProblem, writeSetup, type SetupForm } from '@/utils/setup-form';
 import type { StrategistSessionConfig } from '@/utils/types';
 import { gameOptions } from '../../helpers/game-options.js';
 
@@ -125,7 +125,7 @@ describe('setup form', () => {
   it('shares the most common LLM options and changes only the players that follow them', () => {
     const form = readSetup(handWritten());
     expect(form.shared.model).toBe('openai/a');
-    expect(form.players.map(row => row.own.model)).toEqual([undefined, 'openai/b', 'custom', undefined]);
+    expect(form.players.map(row => row.own.model)).toEqual([undefined, 'openai/b', customModel, undefined]);
 
     const { llmPlayers } = edit(handWritten(), changed => { changed.shared.model = 'openai/new'; changed.shared.everyTurns = 9; });
     expect([0, 1, 2].map(seat => llmPlayers[seat]!.llms)).toEqual([{ default: 'openai/new' }, { default: 'openai/b' }, { default: 'openai/a', large: 'openai/c' }]);

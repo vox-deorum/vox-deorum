@@ -2,7 +2,7 @@
  * Configuration utilities for parsing and building LLM configurations
  */
 
-import type { AgentMapping, LLMConfig } from '../utils/types';
+import type { AgentMapping, DiscoveredModel, LLMConfig } from '../utils/types';
 import { isSynthesizableModelId } from '../utils/types';
 
 /**
@@ -83,6 +83,11 @@ export function buildLLMConfig(
   }
 
   return llms;
+}
+
+/** The definition config.json gets for a model from a list. */
+export function modelDefinition({ provider, name, recommendedOptions }: DiscoveredModel): LLMConfig {
+  return { provider, name, ...(recommendedOptions && Object.keys(recommendedOptions).length > 0 ? { options: { ...recommendedOptions } } : {}) };
 }
 
 /**

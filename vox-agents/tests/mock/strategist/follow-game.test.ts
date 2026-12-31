@@ -27,10 +27,12 @@ vi.mock('../../../src/game/vox-civilization.js', () => ({
   },
 }));
 
-vi.mock('../../../src/agents/models/resolution.js', () => ({
+vi.mock('../../../src/agents/models/resolution.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../src/agents/models/resolution.js')>(),
   ensureModelsResolved: vi.fn(async () => undefined),
   selectModelReference: vi.fn((name: string) => name),
   selectEvaluatorReference: vi.fn(() => undefined),
+  lacksMainModel: vi.fn(() => false),
 }));
 
 vi.mock('../../../src/knowledge/reference.js', () => ({ writeGameReference: vi.fn(async () => {}) }));
@@ -80,7 +82,8 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
 vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));
 
 import rootConfig from '../../../src/agents/config/load.js';
-import { ensureModelsResolved } from '../../../src/agents/models/resolution.js';
+import { defaultConfig } from '../../../src/agents/config/defaults.js';
+import * as resolution from '../../../src/agents/models/resolution.js';
 import { writeGameReference } from '../../../src/knowledge/reference.js';
 import { obsManager } from '../../../src/game/recording/obs-manager.js';
 import { voxCivilization } from '../../../src/game/vox-civilization.js';
@@ -198,6 +201,8 @@ function holdPreparation() {
 /** Who leads each player in a game, for the seats still running. */
 const leaders = (gameID: string) => Object.fromEntries(seats
   .filter(seat => seat.gameID === gameID && !seat.aborted).map(seat => [seat.playerID, seat.strategist]));
+
+const { ensureModelsResolved } = resolution;
 
 /** The setup Civ V is opened with, with a number of LLM leaders. */
 const jumpIn = (count: number) => setup('Opened', Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, llm])), { gameMode: 'wait' });
@@ -1438,4 +1443,58 @@ it('keeps the launched config for every game without saved setups, as the consol
   await open('old', 84);
   expect(leaders('old')).toEqual({ 1: 'simple-strategist', 7: 'simple-strategist' });
   await session.shutdown();
+});
+
+describe('without a Main AI', () => {
+  const mocked = ['ensureModelsResolved', 'selectModelReference', 'selectEvaluatorReference', 'lacksMainModel'] as const;
+  const originalLlms = rootConfig.llms;
+
+  // Check the seats for real, with only the shipped embedder and one saved model.
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof resolution>('../../../src/agents/models/resolution.js');
+    for (const name of mocked) vi.mocked(resolution[name] as (...args: unknown[]) => unknown).mockImplementation(actual[name] as never);
+    rootConfig.llms = { ...defaultConfig.llms, own: { provider: 'openai', name: 'own' } };
+  });
+  afterEach(() => {
+    rootConfig.llms = originalLlms;
+    vi.mocked(resolution.selectModelReference).mockImplementation(name => name);
+    vi.mocked(resolution.selectEvaluatorReference).mockImplementation(() => undefined);
+    vi.mocked(resolution.lacksMainModel).mockImplementation(() => false);
+  });
+
+  const seatsWithoutModel = { 1: builtIn, 2: { strategist: 'null-strategist' } };
+  const ownModel: PlayerConfig = { ...llm, llms: { default: 'own' } };
+
+  /** Open a game with these players, in a session's own setup or in one that the game brings. */
+  async function play(from: string, players: Record<number, PlayerConfig>) {
+    if (from === 'the launch') {
+      const run = await launch(setup('Opened', players, { gameMode: 'wait' }), null);
+      await open('new');
+      return { ...run, game: 'new' };
+    }
+    saved.Friday = setup('Friday', players);
+    store('old').set('setup', 'Friday');
+    const run = await launch(setup('Opened', { 1: builtIn }, { gameMode: 'wait' }));
+    await open('old', 84);
+    return { ...run, game: 'old' };
+  }
+
+  describe.each(['the launch', 'the saved game'])('with the setup of %s', from => {
+    it('plays with leaders that need no model, and an LLM leader with its own', async () => {
+      const { session, game } = await play(from, { ...seatsWithoutModel, 3: ownModel });
+      expect(session.getStatus().state).toBe('running');
+      expect(leaders(game)).toMatchObject({ 1: 'none-strategist', 2: 'null-strategist', 3: 'simple-strategist' });
+      await session.shutdown();
+    });
+
+    it('stops an LLM leader without a model, saying what to do', async () => {
+      const { failure } = await play(from, { ...seatsWithoutModel, 3: llm });
+      expect((await failure)?.message).toContain(resolution.noMainModelMessage);
+    });
+
+    it('still checks the models a built-in leader names itself', async () => {
+      const { failure } = await play(from, { 1: { ...builtIn, llms: { diplomat: 'misspelled' } } });
+      expect((await failure)?.message).toContain('misspelled');
+    });
+  });
 });

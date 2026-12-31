@@ -17,6 +17,7 @@ import { api } from '@/api/client';
 import { choicesOf, mapChoices, mapOf, tacticalDifficulties } from '@/presentation/game-options';
 import { gameOptions, gameOptionsState, watchGameOptions } from '@/stores/game-options';
 import type { LeaderChoices } from '@/stores/leader-choices';
+import { adoptMainAi, modelCatalog, serviceSetupRequest, watchModelCatalog } from '@/stores/model-catalog';
 import { errorMessage } from '@/utils/errors';
 import type { PlayWay } from '@/utils/play-style';
 import { plural, type PlayerLead } from '@/utils/session-summary';
@@ -105,7 +106,8 @@ watch(() => props.visible, (visible, _before, onCleanup) => {
   openRows.value = new Set();
   saveError.value = '';
   fillDefaults();
-  onCleanup(watchGameOptions());
+  const releases = [watchGameOptions(), watchModelCatalog()];
+  onCleanup(() => releases.forEach(release => release()));
 }, { immediate: true });
 watch(gameOptions, () => { if (props.visible) fillDefaults(); });
 
@@ -144,10 +146,10 @@ function civilizationNote(row: PlayerRow): string | undefined {
 /** Say what a row does differently from the shared options. */
 function difference({ own, lead }: PlayerRow): string {
   const parts: string[] = [];
-  const { strategists, models } = props.choices;
+  const { strategists } = props.choices;
   if (own.model !== undefined) {
     parts.push(own.model === customModel ? 'Models set in the setup file'
-      : own.model === '' ? 'Default model' : models.find(model => model.id === own.model)?.name ?? own.model);
+      : own.model === '' ? 'Default model' : modelCatalog.models.find(model => model.id === own.model)?.name ?? own.model);
   }
   if (own.style !== undefined) parts.push((strategists.find(agent => agent.name === own.style)?.displayName ?? own.style).replace(/ LLM Strategist$/, ''));
   if (own.everyTurns !== undefined) parts.push(own.everyTurns === 1 ? 'every turn' : `every ${own.everyTurns} turns`);
@@ -219,6 +221,10 @@ async function save(way?: PlayWay): Promise<void> {
     const { name } = await api.saveSessionConfig(setup.name, setup, props.editing ? { previousName: props.setup.name } : {});
     // The server may replace characters a file name cannot have.
     setup.name = name;
+    // The first AI a player chooses for their leaders is their Main AI, so the game does not ask for one again.
+    // The setup is saved without it too, and Play asks for a Main AI when it needs one.
+    const { model } = form.value.shared;
+    if (hasLlm.value && model && model !== customModel) await adoptMainAi(model).catch(() => undefined);
     emit('saved', setup, way);
     emit('update:visible', false);
   } catch (caught) {
@@ -249,7 +255,7 @@ function close(): void {
 </script>
 
 <template>
-  <Dialog :visible="visible" modal class="setup-editor" :dismissableMask="false" aria-labelledby="setup-editor-title" @update:visible="close">
+  <Dialog :visible="visible" modal class="setup-editor" :dismissableMask="false" :closeOnEscape="!serviceSetupRequest" aria-labelledby="setup-editor-title" @update:visible="close">
     <template #header>
       <div class="setup-editor-header">
         <h2 id="setup-editor-title" tabindex="-1" autofocus>{{ editing ? 'Edit setup' : 'New setup' }}</h2>

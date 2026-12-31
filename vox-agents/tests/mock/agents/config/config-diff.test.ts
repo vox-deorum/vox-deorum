@@ -3,6 +3,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { computeConfigDiff, mergeConfigWithDefaults } from '../../../../src/agents/config/diff.js';
+import { defaultConfig } from '../../../../src/agents/config/defaults.js';
 import type { VoxAgentsConfig, LLMConfig } from '../../../../src/types/index.js';
 
 /** Build a fresh defaults config (deep) so tests can mutate copies freely */
@@ -194,5 +195,22 @@ describe('mergeConfigWithDefaults', () => {
     const diff = computeConfigDiff(full, defaults);
     const merged = mergeConfigWithDefaults(diff, defaults);
     expect(merged).toEqual(full);
+  });
+});
+
+describe('the shipped defaults', () => {
+  it('leave a new installation without a Main AI, also after saving', () => {
+    const saved = computeConfigDiff(mergeConfigWithDefaults({}, defaultConfig), defaultConfig);
+    expect(saved).toEqual({});
+    expect(mergeConfigWithDefaults(saved, defaultConfig).llms).not.toHaveProperty('default');
+  });
+
+  it('accept a file that changed or removed the model shipped before', () => {
+    const own = { provider: 'openai-compatible', name: 'gpt-oss-120b', options: { concurrencyLimit: 2 } };
+    const old = { llms: { default: null, small: 'openai-compatible/gpt-oss-120b', 'openai-compatible/gpt-oss-120b': own } };
+    const merged = mergeConfigWithDefaults(old, defaultConfig);
+    expect(merged.llms).not.toHaveProperty('default');
+    expect(merged.llms).toMatchObject({ small: 'openai-compatible/gpt-oss-120b', 'openai-compatible/gpt-oss-120b': own });
+    expect(mergeConfigWithDefaults(computeConfigDiff(merged, defaultConfig), defaultConfig).llms).toEqual(merged.llms);
   });
 });

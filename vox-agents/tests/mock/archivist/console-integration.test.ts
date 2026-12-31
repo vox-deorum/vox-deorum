@@ -62,8 +62,16 @@ async function reserveAdjacentPortPair(): Promise<{ firstPort: number; sockets: 
   throw new Error('Could not reserve adjacent loopback ports for the Archivist CLI');
 }
 
+/** The models the CLI finds in its config.json. */
+const llms = {
+  default: 'openai-compatible/main',
+  'openai-compatible/main': { provider: 'openai-compatible', name: 'main' },
+  'openai-compatible/second': { provider: 'openai-compatible', name: 'second' },
+};
+
 /** Run one source-CLI invocation with isolated paths and a bounded completion time. */
-function runArchivist(args: string[], cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
+function runArchivist(args: string[], cwd: string, env: NodeJS.ProcessEnv, models: object = llms): Promise<void> {
+  fs.writeFileSync(path.join(cwd, 'config.json'), JSON.stringify({ llms: models }));
   return new Promise((resolve, reject) => {
     const child = spawnMockArchivist(consolePath, args, {
       cwd,
@@ -275,8 +283,8 @@ describe('Archivist source CLI', () => {
   }, 120_000);
 
   it.each([
-    { flags: ['-m', 'default,openai-compatible/gpt-oss-120b'], format: 'a comma-separated list' },
-    { flags: ['-m', 'default', '-m', 'openai-compatible/gpt-oss-120b'], format: 'repeated flags' },
+    { flags: ['-m', 'default,openai-compatible/second'], format: 'a comma-separated list' },
+    { flags: ['-m', 'default', '-m', 'openai-compatible/second'], format: 'repeated flags' },
   ])('should reject more than one story model passed as $format', async ({ flags }) => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'archivist-console-'));
     await expect(runArchivist(['--stories', ...flags, '-a', tempDir], tempDir, {
@@ -284,10 +292,25 @@ describe('Archivist source CLI', () => {
     })).rejects.toMatchObject({ code: 1 });
   }, 30_000);
 
+  it('should stop before it changes any episode when the summaries have no model', async () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'archivist-console-'));
+    const env = { ...process.env, LOG_LEVEL: 'error', NODE_ENV: 'production' };
+    const archiveDir = path.join(tempDir, 'archive');
+    const outputPath = path.join(tempDir, 'episodes.duckdb');
+    fs.mkdirSync(archiveDir);
+    const args = ['-a', archiveDir, '-o', outputPath, '--force', '--no-ui', '--skip-embeddings'];
+    // Without games there is nothing to summarize.
+    await runArchivist(args, tempDir, env, {});
+    createKnowledgeDatabase(path.join(archiveDir, 'fixture-game_20261015.db'), 101);
+    createTelemetryDatabase(path.join(archiveDir, 'fixture-game-player-0.db'));
+    await expect(runArchivist(args, tempDir, env, {})).rejects.toMatchObject({ code: 1 });
+    expect(fs.existsSync(outputPath)).toBe(false);
+  }, 30_000);
+
   it('should validate models from earlier flags and comma lists in normal mode', async () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'archivist-console-'));
     const env = { ...process.env, LOG_LEVEL: 'error', NODE_ENV: 'production' };
-    const args = ['-a', tempDir, '-m', 'default,openai-compatible/gpt-oss-120b', '-m', 'default'];
+    const args = ['-a', tempDir, '-m', 'default,openai-compatible/second', '-m', 'default'];
     await runArchivist(args, tempDir, env);
     await expect(runArchivist([...args, '-m', 'default,unregistered-fixture-model', '-m', 'default'], tempDir, env))
       .rejects.toMatchObject({ code: 1 });

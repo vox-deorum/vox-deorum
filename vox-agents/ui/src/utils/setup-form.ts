@@ -17,7 +17,7 @@ export interface LeaderOptions {
 }
 
 /** Marks a player whose models are written by hand in the setup file. They are kept as they are. */
-export const customModel = 'custom';
+export const customModel = 'choice:custom';
 
 /** The event strategy behind "after big events". */
 export const bigEvents = 'importantEvents';

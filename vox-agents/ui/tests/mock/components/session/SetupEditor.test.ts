@@ -9,7 +9,7 @@ import { gameOptions } from '../../../helpers/game-options.js';
 import { ButtonStub, InputNumberStub, InputTextStub } from '../../../helpers/stubs.js';
 
 const { api, confirm } = vi.hoisted(() => ({
-  api: { getGameOptions: vi.fn(), saveSessionConfig: vi.fn() },
+  api: { getGameOptions: vi.fn(), saveSessionConfig: vi.fn(), getConfigModels: vi.fn(), getCurrentConfig: vi.fn(), updateCurrentConfig: vi.fn() },
   confirm: { require: vi.fn() },
 }));
 vi.mock('@/api/client', () => ({ api }));
@@ -39,13 +39,18 @@ const agent = (name: string, displayName: string, offeredInSetup: boolean): Agen
   name, displayName, offeredInSetup, description: `${displayName} help`, tags: [], modelSize: 'default',
 });
 const choices = {
-  models: [{ id: 'openai/a', name: 'Model A', provider: 'openai' }, { id: 'openai/b', name: 'Model B', provider: 'openai' }],
   strategists: [
     agent('simple-strategist', 'Simple LLM Strategist', true),
     agent('simple-strategist-staffed', 'Staffed LLM Strategist', true),
     agent('simple-strategist-briefed', 'Briefed LLM Strategist', false),
   ],
   problem: '',
+};
+
+const catalog = {
+  defaultModel: { id: 'openai/a', name: 'Model A', provider: 'openai' },
+  models: [{ id: 'openai/a', name: 'Model A', provider: 'openai' }, { id: 'openai/b', name: 'Model B', provider: 'openai' }],
+  connected: ['openai'], loading: [], failures: [],
 };
 
 /** Open the editor on a setup. */
@@ -83,6 +88,7 @@ describe('SetupEditor', () => {
     document.body.innerHTML = '';
     gameOptionsState.value = null;
     api.getGameOptions.mockResolvedValue({ state: 'ready', options: gameOptions() });
+    api.getConfigModels.mockResolvedValue(catalog);
     api.saveSessionConfig.mockImplementation(async (name: string) => ({ success: true, name: name.replace(/[?]/g, '_') }));
   });
 
@@ -164,6 +170,45 @@ describe('SetupEditor', () => {
     const { llmPlayers } = (await save(wrapper))[1];
     expect(llmPlayers[1]).toMatchObject({ strategist: 'simple-strategist-staffed', llms: { default: 'openai/b' }, pacing: { everyTurns: 5 } });
     expect(llmPlayers[2]!.llms).toBeUndefined();
+  });
+
+  it('makes the first model for all leaders the Main AI, and keeps one that exists', async () => {
+    api.getConfigModels.mockResolvedValue({ ...catalog, defaultModel: undefined });
+    api.getCurrentConfig.mockResolvedValue({ config: { llms: { small: 'openai/a' } }, apiKeys: {} });
+    const first = await open(setup());
+    // Nothing is chosen for the player, and an empty field says so.
+    expect(field(first, 'Model').findAll('option').map(option => option.text())).not.toContain('Default');
+    await field(first, 'Model').setValue('openai/b');
+    expect(first.text()).toContain('Main AI');
+    expect((await save(first))[1].llmPlayers[1]!.llms).toEqual({ default: 'openai/b' });
+    expect(api.updateCurrentConfig.mock.calls).toEqual([[{ config: { llms: {
+      small: 'openai/a', default: 'openai/b', 'openai/b': { provider: 'openai', name: 'Model B' },
+    } } }]]);
+
+    // A model from an old setup that no list offers stays with that setup.
+    api.updateCurrentConfig.mockClear();
+    document.body.innerHTML = '';
+    const old = await open(newSetup('old', 2, { ...defaultLeaderOptions, model: 'openai/gone' }), { editing: true });
+    expect(old.text()).not.toContain('Saving also');
+    await save(old);
+    expect(api.updateCurrentConfig).not.toHaveBeenCalled();
+
+    // A setup that was not saved chooses nothing.
+    api.updateCurrentConfig.mockClear();
+    api.getCurrentConfig.mockResolvedValue({ config: { llms: {} }, apiKeys: {} });
+    api.saveSessionConfig.mockRejectedValueOnce(new Error('This name is taken.'));
+    document.body.innerHTML = '';
+    const refused = await open(setup());
+    await field(refused, 'Model').setValue('openai/b');
+    await save(refused);
+    expect(api.updateCurrentConfig).not.toHaveBeenCalled();
+
+    api.getCurrentConfig.mockResolvedValue({ config: { llms: { default: 'openai/a' } }, apiKeys: {} });
+    document.body.innerHTML = '';
+    const later = await open(setup());
+    await field(later, 'Model').setValue('openai/b');
+    await save(later);
+    expect(api.updateCurrentConfig).not.toHaveBeenCalled();
   });
 
   it('offers only the styles meant for players, plus one the setup already uses', async () => {

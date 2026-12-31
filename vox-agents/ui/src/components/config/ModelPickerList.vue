@@ -9,8 +9,6 @@ interface Props {
   name?: string;
   recommendedId?: string;
   currentId?: string;
-  /** A single service is already named in the wizard, so omit repeated provider prefixes. */
-  compact?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), { name: 'setup-model' });
@@ -31,7 +29,6 @@ watch(() => props.models, () => { filter.value = ''; });
 
 /** Keep a current or recommended option in sight when the catalogue first opens. */
 const ordered = computed(() => {
-  if (!props.compact) return props.models;
   const first = props.models.find(model => model.id === props.currentId)
     ?? props.models.find(model => model.id === props.recommendedId);
   return first ? [first, ...props.models.filter(model => model !== first)] : props.models;
@@ -43,7 +40,7 @@ const matches = computed(() => !query.value ? ordered.value : ordered.value.filt
 
 /** A search must never hide the model the player is about to save. */
 const visible = computed(() => {
-  if (!props.compact || !query.value) return matches.value;
+  if (!query.value) return matches.value;
   const choice = props.models.find(model => model.id === selected.value);
   return choice && !matches.value.includes(choice) ? [choice, ...matches.value] : matches.value;
 });
@@ -55,7 +52,7 @@ function badge(id: string): string {
 </script>
 
 <template>
-  <div v-if="!compact || models.length > 4" class="setup-wizard-field">
+  <div v-if="models.length > 4" class="setup-wizard-field">
     <InputText :id="`${name}-filter`" v-model="filter" type="search" placeholder="Search models" aria-label="Search models" />
   </div>
   <Listbox
@@ -63,14 +60,14 @@ function badge(id: string): string {
     aria-label="Available AIs" class="setup-catalog" metaKeySelection :virtualScrollerOptions="{ itemSize: 44 }" scrollHeight="12rem"
   >
     <template #option="{ option }">
-      <strong class="text-overflow-ellipsis overflow-hidden white-space-nowrap" :title="option.id">{{ compact ? option.name : option.id }}</strong>
+      <strong class="text-overflow-ellipsis overflow-hidden white-space-nowrap" :title="option.id">{{ option.name }}</strong>
       <span v-if="badge(option.id)" class="setup-wizard-badge">{{ badge(option.id) }}</span>
     </template>
   </Listbox>
   <div v-else-if="visible.length" class="setup-wizard-model-list" role="radiogroup" aria-label="Available AIs">
     <label v-for="model in visible" :key="model.id" class="setup-wizard-model">
       <input v-model="selected" type="radio" :name="name" :value="model.id" />
-      <span><strong>{{ compact ? model.name : model.id }}</strong><small v-if="!compact">{{ model.name }}</small></span>
+      <span><strong>{{ model.name }}</strong></span>
       <span v-if="badge(model.id)" class="setup-wizard-badge">{{ badge(model.id) }}</span>
     </label>
   </div>

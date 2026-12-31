@@ -27,7 +27,7 @@ npm run newspaper:export-drafts
 
 ## Troubleshoot drafts
 
-Use **More models…** to add a chat model from a saved provider connection for this visit. If the copy is being drafted in the wrong [style](editorial.md#variant-styles), use **Edit style**. Saving a style change clears that variant's generated drafts and leaves its copy and review mark in place.
+The model list has the names from your settings, the models of connected services, and **Set up** entries that connect another service. A model added this way stays in the list for this visit. If the copy is being drafted in the wrong [style](editorial.md#variant-styles), use **Edit style**. Saving a style change clears that variant's generated drafts and leaves its copy and review mark in place.
 
 To inspect a model call, open the `newspaper-desk` database (`telemetry/newspaper/newspaper-desk-player-0.db`) in [Telemetry](../../ui.md#views). Search by variant or model and open the `agent.newspaper-writer` trace for the prompt and reply.
 The desk shows the provider's input and output token totals for the batch. Telemetry lists visible output and reasoning tokens separately when available.

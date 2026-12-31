@@ -106,7 +106,25 @@ A paper with `build` was not saved during the game. `PaperBuilds` replays the re
 
 ### Checking the Main AI
 
-`GET /api/config/check` answers with `configured`, which is true once a Main AI has been chosen or the shipped local model has a server address. Then it also looks the Main AI up at its provider, and `problem` says why it cannot work: refused or missing credentials, a provider that cannot be reached, a model that is no longer offered, a Codex proxy that cannot start, or a Codex sign-in that waits for the player. There is no `problem` when the check cannot tell, such as after a server error or five seconds without an answer. A model is only called missing when its provider lists no other version of it. Claude Code models, Google models on Vertex AI and local models described in `config.json` are never called missing. Models that a setup names for one leader are not checked. Starting the game reports those.
+`GET /api/config/check` answers with `configured`, which is true once a Main AI (`llms.default`) has been chosen. None is shipped. Then it also looks the Main AI up at its provider, and `problem` says why it cannot work: refused or missing credentials, a provider that cannot be reached, a model that is no longer offered, a Codex proxy that cannot start, or a Codex sign-in that waits for the player. There is no `problem` when the check cannot tell, such as after a server error or five seconds without an answer. A model is only called missing when its provider lists no other version of it. Claude Code models, Google models on Vertex AI and local models described in `config.json` are never called missing. Models that a setup names for one leader are not checked. Starting the game reports those.
+
+### Listing models
+
+`GET /api/config/models` feeds every model list in the portal, and `src/agents/models/catalog.ts` keeps the lists it needs. The answer leaves out the services' credentials:
+
+| Field | Meaning |
+| --- | --- |
+| `models` | The definitions in `llms`, then the models of every connected service. A saved one has `saved: true`, its config key as `id` and its own options. For example, `careful` can be `openai/gpt-main` with low reasoning. Names that assign a model, such as `default` or `diplomat.small`, are left out. The answer includes embedding and evaluation models, which the UI filters. |
+| `defaultModel` | The model LLM leaders use without one of their own. Absent without a Main AI. |
+| `connected` | Services with complete credentials that were not refused. ChatGPT, Claude and AWS need no key here, so they count once `llms` uses a model of theirs. |
+| `loading` | Services being asked for their list now: a first lookup that takes longer than 5 seconds, or a refresh of the list in this answer. Ask again to wait for them. |
+| `failures` | Why a list is missing, one sentence each. |
+
+Each list stays in memory and in `cache/model-catalogs.json`, which holds model names and recommended options. A kept list is returned at once and refreshed in the background when it is over an hour old, or a minute for a local server. A failed refresh keeps it for as long again, unless the service refused the key. The portal also refreshes the lists of all connected services when it starts. Codex is left out of that unless its proxy already runs, because starting the proxy can open a sign-in page.
+
+`POST /api/config` answers 409 when `config.json` exists but cannot be read, because saving would replace it. A new `OPENAI_COMPATIBLE_URL` without a key clears the saved `OPENAI_COMPATIBLE_API_KEY`. When a save changes a service's credentials, its list, any lookup with the old key, and the models verified for game starts are dropped.
+
+`POST /api/config/models` looks up one service with the credentials in the request, for the Setup wizard.
 
 ### Agent chat
 

@@ -41,6 +41,7 @@ import { computeTargetTurns, type WorkerStats } from './pipeline/target-turns.js
 import { startWebServer } from '../web/server.js';
 import { processManager } from '../agents/runtime/process-manager.js';
 import { ensureModelsResolved } from '../agents/models/resolution.js';
+import { summarizerModelReference } from '../telepathist/summarizer.js';
 
 const logger = createLogger('Archivist');
 
@@ -408,6 +409,14 @@ async function main() {
   if (entries.length === 0) {
     logger.warn('No games found in archive');
     return;
+  }
+
+  // Each worker's summaries need a model. Find out before --force deletes what the summaries replace.
+  if (!mineStories && !skipTelepathist) {
+    for (const model of models.length > 0 ? models : [undefined]) {
+      const overrides: Record<string, string> = model ? { summarizer: model } : {};
+      await ensureModelsResolved([summarizerModelReference(overrides)], overrides);
+    }
   }
 
   // Step 2: Initialize DuckDB writer

@@ -18,12 +18,26 @@ const runtimeModels = new Map<string, Model>();
 /** One in-flight or completed provider catalog fetch for each process lifetime. */
 const catalogCache = new Map<string, Promise<DiscoveredModel[]>>();
 
+/** What to do when a reference ends at `default` and nobody chose a Main AI. Shared by preflight and runtime selection. */
+export const noMainModelMessage = 'No Main AI is set. Choose one in the Setup wizard, or set `llms.default` in config.json.';
+
 /** Runtime-resolution diagnostics without configuration values or credentials. */
 const resolutionLogger = createLogger('model-resolution');
 
 /** Returns a configuration verified during this process, if one exists. */
 export function getRuntimeModel(name: string): Model | undefined {
   return runtimeModels.get(name);
+}
+
+/** Asks a provider for its list again at the next check, after the portal read a newer one. */
+export function forgetCatalog(provider: string): void {
+  catalogCache.delete(provider);
+}
+
+/** Forgets everything verified with a provider, after its credentials or address changed. */
+export function forgetProvider(provider: string): void {
+  forgetCatalog(provider);
+  for (const name of runtimeModels.keys()) if (name.startsWith(`${provider}/`)) runtimeModels.delete(name);
 }
 
 /** Clears process-lifetime resolver state for isolated tests. */
@@ -38,11 +52,20 @@ function getCatalog(provider: string): Promise<DiscoveredModel[]> {
   if (existing) return existing;
 
   const catalog = discoverModels(provider, {}).catch((error: unknown) => {
-    catalogCache.delete(provider);
+    if (catalogCache.get(provider) === catalog) catalogCache.delete(provider);
     throw error;
   });
   catalogCache.set(provider, catalog);
   return catalog;
+}
+
+/** Gets a provider's catalog as of now. One that was forgotten during the lookup may come from another server. */
+async function currentCatalog(provider: string): Promise<DiscoveredModel[]> {
+  for (;;) {
+    const lookup = getCatalog(provider);
+    const catalog = await lookup;
+    if (catalogCache.get(provider) === lookup) return catalog;
+  }
 }
 
 /**
@@ -117,6 +140,13 @@ export function resolveAlias(name: string, overrides?: Record<string, Model | st
   }
 }
 
+/** Whether a reference ends at `default` while no Main AI is set, so nothing can run on it. */
+export function lacksMainModel(name: string, overrides?: Record<string, Model | string>): boolean {
+  const reference = resolveAlias(name, overrides);
+  return reference !== undefined && parseModelReference(reference).fullKey === 'default'
+    && config.llms.default === undefined && overrides?.default === undefined;
+}
+
 /** Ranks likely catalog IDs without an edit-distance dependency. */
 function closestIds(catalogIds: string[], id: string, limit = 3): string[] {
   const target = id.toLowerCase();
@@ -147,10 +177,12 @@ export async function ensureModelsResolved(
   for (const key of effectiveKeys) resolveAlias(key, overrides);
 
   // Agents resolve tier aliases lazily (`selectModelReference`), so a session may rely on a
-  // tier alias that no requested id names: verify each defined tier alias at both scopes.
+  // tier alias that no requested id names: verify each defined tier alias at both scopes. One that
+  // ends at a missing Main AI only matters to an agent that uses it, whose own reference is in `ids`.
   const tierAliases = modelTiers
     .filter((tier) => tier !== 'default')
-    .flatMap((tier) => [config.llms[tier], overrides?.[tier]]);
+    .flatMap((tier) => [config.llms[tier], overrides?.[tier]])
+    .filter((alias) => typeof alias === 'string' && !lacksMainModel(alias, overrides));
   const references = [...ids, ...tierAliases];
 
   for (const id of references) {
@@ -161,6 +193,7 @@ export async function ensureModelsResolved(
     const parsed = parseModelReference(resolvedAlias);
     const name = parsed.fullKey;
     if (runtimeModels.has(name) || config.llms[name] !== undefined || overrides?.[name] !== undefined) continue;
+    if (name === 'default') throw new Error(noMainModelMessage);
     // A reference that names no known provider cannot be verified or synthesized. Failing here
     // keeps a typo from reaching getModelConfig, which would quietly substitute `default`.
     if (!isSynthesizableModelId(name)) {
@@ -171,7 +204,7 @@ export async function ensureModelsResolved(
     }
 
     try {
-      const catalog = await getCatalog(parsed.provider);
+      const catalog = await currentCatalog(parsed.provider);
       // Exact first, then the first case-insensitive hit: catalogs may differ from the
       // configured reference only in casing, and any such hit names the same model.
       const matched = catalog.find((candidate) => candidate.id === name)

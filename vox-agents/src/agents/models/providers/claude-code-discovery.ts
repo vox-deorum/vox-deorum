@@ -30,7 +30,7 @@ export function resetClaudeCodeDiscovery(): void {
 export async function discoverClaudeCodeModelValues(): Promise<string[]> {
   if (cachedCatalog) return cachedCatalog;
   const lookup = fetchClaudeCodeCatalogValues().catch((error: unknown) => {
-    cachedCatalog = null;
+    if (cachedCatalog === lookup) cachedCatalog = null;
     throw error;
   });
   cachedCatalog = lookup;

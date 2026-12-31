@@ -17,6 +17,9 @@ nul
 # in case a run writes it at the repo root)
 /telemetry/
 
+# Model lists of the developer's own connected services
+/vox-agents/cache/model-catalogs.json
+
 # DLL cache directory
 scripts/.dll-cache
 /*.bat

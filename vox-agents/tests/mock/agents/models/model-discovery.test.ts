@@ -264,11 +264,12 @@ describe('discoverModels', () => {
     );
   });
 
-  it('should return the static TypeSafe catalog without a network call', async () => {
+  it('should return the static TypeSafe catalog without a network call, once there is a key', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(discoverModels('typesafe', {})).resolves.toEqual([
+    await expect(discoverModels('typesafe', { TYPESAFE_AI_API_KEY: '' })).rejects.toMatchObject({ kind: 'missing-credential' });
+    await expect(discoverModels('typesafe', { TYPESAFE_AI_API_KEY: 'key' })).resolves.toEqual([
       { id: 'typesafe/jev-latest', provider: 'typesafe', name: 'jev-latest' },
     ]);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -286,6 +287,16 @@ describe('discoverModels', () => {
     await expect(discoverModels('aws', {})).rejects.toMatchObject<Partial<DiscoveryError>>({
       kind: 'unsupported', status: 400,
     });
+  });
+
+  it('should hide a key that a provider repeats in its error, from a header and from the address', async () => {
+    const key = 'secret-key-12345';
+    for (const [provider, field] of [['openai', 'OPENAI_API_KEY'], ['google', 'GOOGLE_GENERATIVE_AI_API_KEY']] as const) {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: `The key ${key} has no plan` }, 400)));
+      const error: Error = await discoverModels(provider, { [field]: key }).then(() => { throw new Error('no failure'); }, reason => reason);
+      expect(error.message).toContain('has no plan');
+      expect(error.message).not.toContain(key);
+    }
   });
 
   it('should classify network, provider, and invalid-response failures', async () => {

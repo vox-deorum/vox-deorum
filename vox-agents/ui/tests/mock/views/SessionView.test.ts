@@ -218,6 +218,21 @@ describe('SessionView', () => {
     expect(api.startSession.mock.calls).toEqual([['built-in', 'start', undefined, undefined]]);
   });
 
+  it.each([
+    ['needs none, as every player has another model', 'openai/own', 'openai/main', 0],
+    ['is the model the setup names', 'openai/main', 'openai/main', 1],
+    ['serves a player without a model', undefined, 'openai/main', 1],
+    ['has another name in the settings', 'openai/main', 'careful', 1],
+  ])('checks the Main AI only for a setup that uses it: it %s', async (_label, own, main, checks) => {
+    const setup = entry();
+    for (const player of Object.values(setup.llmPlayers)) player.llms = own ? { default: own } : undefined;
+    api.getSessionConfigs.mockResolvedValue({ configs: [setup], globalLlms: { default: main, careful: { provider: 'openai', name: 'main' } } });
+    const { header } = await open();
+    await send(header(), 'play', 'new');
+    expect(api.checkSetupStatus).toHaveBeenCalledTimes(checks);
+    expect(api.startSession).toHaveBeenCalledOnce();
+  });
+
   it('says why the player has to connect an AI again', async () => {
     api.checkSetupStatus.mockResolvedValue({ configured: true, problem: 'The key was refused.' });
     const { header } = await open();
@@ -248,11 +263,9 @@ describe('SessionView', () => {
   });
 
   it('asks no AI service for its models just to show the page', async () => {
-    const { header, list } = await open();
+    const { header } = await open();
     expect(header().props('setup')).toBeDefined();
     expect(api.getConfigModels).not.toHaveBeenCalled();
-    await send(list, 'edit', entry());
-    expect(api.getConfigModels).toHaveBeenCalledOnce();
   });
 
   it('shows the setup played or changed last, until the player chooses another', async () => {

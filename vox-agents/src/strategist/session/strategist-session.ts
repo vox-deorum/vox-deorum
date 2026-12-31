@@ -40,7 +40,7 @@ import type { ObservedSeating, SeatingClaim } from "../../game/seating/types.js"
 import { getMetadata, isGameGone, setMetadata } from "../../game/metadata.js";
 import { unwrapMcpResponse } from "../../agents/mcp/mcp-response.js";
 import { agentRegistry } from '../../agents/runtime/agent-registry.js';
-import { ensureModelsResolved, selectEvaluatorReference, selectModelReference } from '../../agents/models/resolution.js';
+import { ensureModelsResolved, lacksMainModel, selectEvaluatorReference, selectModelReference } from '../../agents/models/resolution.js';
 import { triageEnabled } from '../../agents/runtime/triage.js';
 import { seatSetup } from '../seats/seat-setup.js';
 import { withoutPersonSeat } from './seating-options.js';
@@ -79,6 +79,8 @@ interface GameSwitch {
 
 const logger = createLogger('StrategistSession');
 const markClearTimeoutMs = 3000;
+/** Strategists that never call a model. */
+const strategistsWithoutModel = ['none-strategist', 'null-strategist', 'human-strategist'];
 /** How long Civ V gets to finish reconnecting after the DLL drops before the session treats it as hung. */
 const reconnectTimeoutMs = 180_000;
 /** How long the notice of a lost connection or an ended process can trail the call it broke: more than three process checks. */
@@ -505,12 +507,21 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
   /**
    * Verify every model reference reachable through each configured seat, and reload and validate
-   * every prompt folder in use, so template edits apply from here on.
+   * every prompt folder in use, so template edits apply from here on. A seat whose strategist needs no
+   * model also starts without a Main AI, so that a game of built-in AI needs no setup.
    */
   private async checkSeats(): Promise<void> {
+    const silent: string[] = [];
     for (const [slot, playerConfig] of Object.entries(this.config.llmPlayers)) {
-      await ensureModelsResolved(this.modelReferencesForPlayer(slot, playerConfig), playerConfig.llms);
+      let references = this.modelReferencesForPlayer(slot, playerConfig);
+      if (strategistsWithoutModel.includes(playerConfig.strategist)) {
+        const usable = references.filter(reference => !lacksMainModel(reference, playerConfig.llms));
+        if (usable.length < references.length) silent.push(slot);
+        references = usable;
+      }
+      await ensureModelsResolved(references, playerConfig.llms);
     }
+    if (silent.length) logger.warn(`No Main AI is set, so the diplomats of these seats have no model: ${silent.join(', ')}.`);
     reloadPromptSets(this.promptFolders());
   }
 

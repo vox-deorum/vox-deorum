@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Dropdown from 'primevue/dropdown';
-import type { AgentMapping, ModelSize, SelectOption } from '@/utils/types';
-
-const MORE_MODELS = '__more-models__';
+import ModelSelect from '@/components/shared/ModelSelect.vue';
+import type { AgentMapping, DiscoveredModel, ListedModel, ModelSize, SelectOption } from '@/utils/types';
 
 /** Dedicated tier rows rendered above the free-form mapping rows. */
 const tierRows: Array<{ tier: ModelSize; label: string }> = [
@@ -17,10 +15,11 @@ const tierRows: Array<{ tier: ModelSize; label: string }> = [
 const props = defineProps<{
   mappings: AgentMapping[];
   agentTypes: SelectOption[];
-  availableModels: SelectOption[];
-  embeddingModels: SelectOption[];
+  /** The definitions on the page, saved or not. */
+  definitions: ListedModel[];
+  /** The credentials on the page, saved or not. */
+  apiKeys: Record<string, string>;
   embedderModel: string | null;
-  evaluationModels: SelectOption[];
   evaluatorModel: string | null;
   tierModels: Record<ModelSize, string | null>;
 }>();
@@ -29,73 +28,18 @@ const emit = defineEmits<{
   'update:embedderModel': [value: string | null];
   'update:evaluatorModel': [value: string | null];
   'update:tierModel': [tier: ModelSize, value: string | null];
-  'discover-model': [index: number];
-  'discover-embedder': [];
-  'discover-evaluator': [];
-  'discover-tier': [tier: ModelSize];
+  /** A listed model was chosen, with the credentials that setting up its service saved. */
+  choose: [model: DiscoveredModel, apiKeys: Record<string, string>];
 }>();
 
-/** Append the model discovery action to a list of model choices. */
-function withMore(list: SelectOption[]): SelectOption[] {
-  return [...list, { label: 'More...', value: MORE_MODELS }];
-}
-
-/** Add the model discovery action after every configured chat model. */
-const modelOptions = computed(() => withMore(props.availableModels));
-
-/** Add the model discovery action after every configured embedding model. */
-const embedderOptions = computed(() => withMore(props.embeddingModels));
-
-/** Add the model discovery action after every evaluator-capable model. */
-const evaluatorOptions = computed(() => withMore(props.evaluationModels));
-
-/** Offer evaluation-capable choices to agent-specific evaluator rows and chat choices to the rest. */
-function modelOptionsForMapping(mapping: AgentMapping): SelectOption[] {
-  return mapping.agent.endsWith('.evaluator') ? evaluatorOptions.value : modelOptions.value;
-}
-
-/** Add a mapping using the first available agent and model choices. */
+/** Add a mapping for the first agent, whose model is still to choose. */
 function addMapping(): void {
-  emit('update:mappings', [...props.mappings, {
-    agent: props.agentTypes[0]?.value || '',
-    model: props.availableModels[0]?.value || ''
-  }]);
+  emit('update:mappings', [...props.mappings, { agent: props.agentTypes[0]?.value || '', model: '' }]);
 }
 
 /** Replace one mapping without mutating the route-owned array. */
 function updateMapping(index: number, patch: Partial<AgentMapping>): void {
-  if (patch.model === MORE_MODELS) {
-    emit('discover-model', index);
-    return;
-  }
   emit('update:mappings', props.mappings.map((mapping, current) => current === index ? { ...mapping, ...patch } : mapping));
-}
-
-/** Update the selected embedder or open model discovery for the More option. */
-function updateEmbedder(value: string | null): void {
-  if (value === MORE_MODELS) {
-    emit('discover-embedder');
-    return;
-  }
-  emit('update:embedderModel', value);
-}
-
-/** Update the selected evaluator or open model discovery for the More option. */
-function updateEvaluator(value: string | null): void {
-  if (value === MORE_MODELS) {
-    emit('discover-evaluator');
-    return;
-  }
-  emit('update:evaluatorModel', value);
-}
-
-/** Update one tier alias or open model discovery for the More option. */
-function updateTier(tier: ModelSize, value: string | null): void {
-  if (value === MORE_MODELS) {
-    emit('discover-tier', tier);
-    return;
-  }
-  emit('update:tierModel', tier, value);
 }
 
 /** Remove one mapping by its visible index. */
@@ -115,30 +59,32 @@ function deleteMapping(index: number): void {
       <div class="mappings-list">
         <div v-for="row in tierRows" :key="row.tier" class="field-row">
           <span class="mapping-label">{{ row.label }}</span>
-          <Dropdown :modelValue="tierModels[row.tier]" :options="modelOptions" optionLabel="label" optionValue="value"
-            :placeholder="row.tier === 'default' ? 'Select model' : 'Same as Main AI'"
+          <ModelSelect :modelValue="tierModels[row.tier]" :definitions="definitions" :apiKeys="apiKeys" :ariaLabel="row.label"
+            :placeholder="row.tier === 'default' ? undefined : 'Same as Main AI'"
             :showClear="row.tier !== 'default'" class="model-dropdown"
-            @update:modelValue="updateTier(row.tier, $event)" />
+            @choose="(model, keys) => emit('choose', model, keys)" @update:modelValue="emit('update:tierModel', row.tier, $event)" />
           <Button icon="pi pi-trash" text severity="danger" class="delete-btn" style="visibility: hidden" aria-hidden="true" tabindex="-1" />
         </div>
         <div v-for="(mapping, index) in mappings" :key="index" class="field-row">
           <Dropdown :modelValue="mapping.agent" :options="agentTypes" optionLabel="label" optionValue="value"
             placeholder="Select agent type" class="agent-input" @update:modelValue="updateMapping(index, { agent: $event })" />
-          <Dropdown :modelValue="mapping.model" :options="modelOptionsForMapping(mapping)" optionLabel="label" optionValue="value"
-            placeholder="Select model" class="model-dropdown"
-            @update:modelValue="updateMapping(index, { model: $event })" />
+          <ModelSelect :modelValue="mapping.model" :modelRole="mapping.agent.endsWith('.evaluator') ? 'judge' : 'chat'"
+            :definitions="definitions" :apiKeys="apiKeys" :ariaLabel="`Model of ${mapping.agent || 'this agent'}`" class="model-dropdown"
+            @choose="(model, keys) => emit('choose', model, keys)" @update:modelValue="updateMapping(index, { model: $event ?? '' })" />
           <Button icon="pi pi-trash" text severity="danger" class="delete-btn" @click="deleteMapping(index)" />
         </div>
         <div class="field-row">
           <span class="mapping-label">Embedder</span>
-          <Dropdown :modelValue="embedderModel" :options="embedderOptions" optionLabel="label" optionValue="value"
-            placeholder="No embedding model" showClear class="model-dropdown" @update:modelValue="updateEmbedder" />
+          <ModelSelect :modelValue="embedderModel" modelRole="embedding" :definitions="definitions" :apiKeys="apiKeys" ariaLabel="Embedder"
+            placeholder="No embedding model" showClear class="model-dropdown"
+            @choose="(model, keys) => emit('choose', model, keys)" @update:modelValue="emit('update:embedderModel', $event)" />
           <Button icon="pi pi-trash" text severity="danger" class="delete-btn" style="visibility: hidden" aria-hidden="true" tabindex="-1" />
         </div>
         <div class="field-row">
           <span class="mapping-label">Judge AI</span>
-          <Dropdown :modelValue="evaluatorModel" :options="evaluatorOptions" optionLabel="label" optionValue="value"
-            placeholder="No judge" showClear class="model-dropdown" @update:modelValue="updateEvaluator" />
+          <ModelSelect :modelValue="evaluatorModel" modelRole="judge" :definitions="definitions" :apiKeys="apiKeys" ariaLabel="Judge AI"
+            placeholder="No judge" showClear class="model-dropdown"
+            @choose="(model, keys) => emit('choose', model, keys)" @update:modelValue="emit('update:evaluatorModel', $event)" />
           <Button icon="pi pi-trash" text severity="danger" class="delete-btn" style="visibility: hidden" aria-hidden="true" tabindex="-1" />
         </div>
       </div>

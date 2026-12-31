@@ -47,6 +47,16 @@ describe('formatModelReference', () => {
 });
 
 describe('resolveModel', () => {
+  it('explains a missing Main AI instead of making up a model', () => {
+    const saved = config.llms.default;
+    delete config.llms.default;
+    try {
+      for (const reference of ['default', 'default@high']) expect(() => resolveModel(reference)).toThrow('No Main AI is set');
+    } finally {
+      if (saved !== undefined) config.llms.default = saved;
+    }
+  });
+
   it('should preserve a Codex name outside runtime preflight while applying its reasoning suffix', () => {
     expect(resolveModel('codex/GPT-5.6-Sol@high')).toEqual({
       provider: 'codex',

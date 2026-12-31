@@ -2,8 +2,8 @@
  * @module agents/config/defaults
  *
  * Default `VoxAgentsConfig` shipped with the codebase.
- * `config.json` overrides individual values, including the small default LLM
- * registry, through `mergeConfigWithDefaults`.
+ * `config.json` overrides individual values, including the shipped embedder,
+ * through `mergeConfigWithDefaults`. No Main AI (`llms.default`) is shipped.
  */
 
 import type { VoxAgentsConfig } from '../../types/index.js';
@@ -29,12 +29,6 @@ export const defaultConfig: VoxAgentsConfig = {
     level: 'info'
   },
   llms: {
-    default: 'openai-compatible/gpt-oss-120b',
-    'openai-compatible/gpt-oss-120b': {
-      provider: 'openai-compatible',
-      name: 'gpt-oss-120b',
-      options: { toolMiddleware: 'prompt' }
-    },
     'openai-compatible/embedder': {
       provider: 'openai-compatible',
       name: 'embedder',

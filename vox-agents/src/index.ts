@@ -5,6 +5,7 @@
 
 import { processManager } from './agents/runtime/process-manager.js';
 import { startWebServer } from './web/server.js';
+import { prepareModelLists } from './agents/models/catalog.js';
 import { prepareGameOptions } from './game/game-options.js';
 import { createLogger, logStartup } from './utils/logger.js';
 import config from './agents/config/load.js';
@@ -29,6 +30,7 @@ async function main() {
     if (actualPort !== null) {
       // Read what the setup editor offers while the player is still on the first pages.
       void prepareGameOptions();
+      prepareModelLists();
       logStartup('Vox Agents', '1.0.0', actualPort);
       // Open browser after successful startup
       const url = `http://127.0.0.1:${actualPort}`;

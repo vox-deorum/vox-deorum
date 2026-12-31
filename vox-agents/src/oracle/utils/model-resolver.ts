@@ -36,6 +36,8 @@ export function resolveModel(input: string | Model): Model {
   }
 
   const parsed = parseModelReference(input);
+  // Without a Main AI this explains how to choose one.
+  if (parsed.fullKey === 'default') return getModelConfig('default', parsed.reasoningEffort);
 
   // Try direct lookup in config.llms
   const llmEntry = config.llms[parsed.fullKey];

@@ -56,10 +56,11 @@ export async function runStrategistTriage(
   eventFromTurn: number,
 ): Promise<TriageVerdict | undefined> {
   if (!triageEnabled(strategist, context.triage)) return undefined;
-  const evaluator = getEvaluatorConfig(strategist, context.modelOverrides);
-  if (!evaluator) return undefined;
 
   try {
+    // A seat without an LLM strategist also starts when its evaluator has no model.
+    const evaluator = getEvaluatorConfig(strategist, context.modelOverrides);
+    if (!evaluator) return undefined;
     const system = renderSystemPrompt(context, "strategist-triage");
     // A copy, since the event window fallback rewrites `mergedEvents` on every attempt.
     const window: GameState = { ...state };

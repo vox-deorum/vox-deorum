@@ -66,6 +66,7 @@ vi.mock('../../../src/agents/models/resolution.js', () => ({
   ensureModelsResolved: modelMocks.ensureModelsResolved,
   selectModelReference: modelMocks.selectModelReference,
   selectEvaluatorReference: modelMocks.selectEvaluatorReference,
+  lacksMainModel: () => false,
 }));
 
 // Make the session's settle waits instant (post-player-creation and strategic-view delays).

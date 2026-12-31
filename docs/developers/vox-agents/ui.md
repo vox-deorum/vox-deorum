@@ -33,7 +33,7 @@ A **setup** is a saved session config, and every game has one. The top of Play, 
 
 `launchSetup` (`utils/play-style.ts`) turns the answers into a setup with a name such as "3 LLM leaders, Deity tactics". Playing it [saves it automatically](web-api.md#saving-and-switching-setups), and **All options** opens the editor with it. The browser remembers the last choice.
 
-When a setup needs a model, Play asks [`GET /api/config/check`](web-api.md#checking-the-main-ai) whether the Main AI can work. If none has been chosen, or the check found a problem, it opens `/config?setup=llm&leaders=<count>` or `/config?setup=diplomats`. The wizard consumes the request once. Saving returns to `/session?setup=<value>` with the original `start` (setup name) and `way` (`new` or `open`). The game then starts without a second check, because a setup can name a model of its own that the wizard does not change. **Change play style** returns without those two values. Opening the wizard from Settings keeps the player there after saving.
+When a setup uses the Main AI, Play asks [`GET /api/config/check`](web-api.md#checking-the-main-ai) whether the Main AI can work. A setup in which every player has another model of its own starts without that check. If none has been chosen, or the check found a problem, it opens `/config?setup=llm&leaders=<count>` or `/config?setup=diplomats`. The wizard consumes the request once. Saving returns to `/session?setup=<value>` with the original `start` (setup name) and `way` (`new` or `open`). The game then starts without a second check, because a setup can name a model of its own that the wizard does not change. **Change play style** returns without those two values. Opening the wizard from Settings keeps the player there after saving.
 
 **Tactical Difficulty** sits below the three choices and in the setup editor. It sets `game.tacticalSearchDifficulty`, so a Prince game can keep its bonuses and get Deity tactics. The default, **Same as difficulty**, leaves the field out. The list has only [the levels whose search differs](agents/strategists/game-session.md#tactical-search-in-games-vox-deorum-did-not-start), plus one the setup already uses. A loaded game uses its own setup's level.
 
@@ -47,6 +47,7 @@ When a setup needs a model, Play asks [`GET /api/config/check`](web-api.md#check
 - The first row decides `autoPlay`: a person there plays the game, and any other leader makes it an observed game.
 - LLM options that most players have are shown once. A row shows only what differs.
 - A player with model assignments beyond `default` shows **Set in the setup file**, and keeps them until another model is chosen.
+- Without a Main AI, saving also makes the model chosen for all LLM leaders the Main AI if a list offers it, so Play does not send the player to the wizard.
 - An odd number of players gets one more Vox Populi leader, because Civ V needs an even number.
 - Settings and seats the file leaves out stay out until the player changes them. Changing the leaders or the number of players lists every seat, so each rival has a diplomat.
 - With no victory chosen, Civ V keeps the ones last chosen there.
@@ -145,6 +146,14 @@ The log card also offers the sample newspaper:
 - **Show newspaper.** Exports the packaged Steam-Press Broadsheet sample for the current seat and reports success once the game acknowledges opening it. See [show an issue in the game](newspaper/reader/renderer.md#show-an-issue-in-the-game) for setup and fallback behavior.
 
 `ui/src/views/DebugView.vue` uses the components in `ui/src/components/logging/`. The [debug routes](web-api.md#debug-routes) handle logs and configuration on the server.
+
+### Model lists
+
+The setup editor, Settings and the Writing Desk offer the same models. `presentation/model-options.ts` builds the list for a role (`chat`, `judge` or `embedding`) from `stores/model-catalog.ts`, which holds the server's [cached catalog](web-api.md#listing-models). A list has the page's own choices, saved definitions, the models of each connected service, and **Set up X** for each service that is not connected and has models for the role. For example, **Set up TypeSafe** appears only for the Judge.
+
+`components/shared/ModelSelect.vue` is the control to use for a new model field. Choosing **Set up X** calls `setUpService`, and `App.vue` opens the wizard over the page at that service. The wizard saves only the service's credentials and the definition of the chosen model, then the field takes the model. Unsaved edits on the page stay, and cancelling keeps the old value. In Settings the assignment itself still waits for **Save All**.
+
+The wizard's **Customize models** step uses the same groups without **Set up X**. `utils/connection-services.ts` names the services for the wizard and the lists.
 
 ### Writing Desk
 

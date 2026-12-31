@@ -5,7 +5,9 @@ import { computed, useId } from 'vue';
 import Checkbox from 'primevue/checkbox';
 import InputNumber from 'primevue/inputnumber';
 import SetupSelect from './SetupSelect.vue';
+import ModelSelect from '@/components/shared/ModelSelect.vue';
 import type { LeaderChoices } from '@/stores/leader-choices';
+import { modelCatalog } from '@/stores/model-catalog';
 import { bigEvents, customModel, type LeaderOptions } from '@/utils/setup-form';
 
 const props = defineProps<{
@@ -18,8 +20,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: Partial<LeaderOptions>] }>();
 
-/** Stands for "no difference" in a select, which needs a value of its own. */
-const same = 'same';
+/** Stands for "no difference" in a select, which needs a value that no model has. */
+const same = 'choice:same';
 const id = useId();
 
 /** A select's writable value. Choosing "same" removes the player's own option. */
@@ -56,25 +58,16 @@ const ownReaction = computed<string>({
 
 const sameOption = computed(() => props.shared ? [{ label: 'Same as the rest', value: same }] : []);
 
-/** Models by provider, after the default one. A model that is no longer offered stays selectable. */
-const modelGroups = computed(() => {
-  const { models, defaultModel } = props.choices;
-  const current = props.modelValue.model;
-  const first = [
-    ...sameOption.value,
-    { label: defaultModel ? `Default (${defaultModel.name})` : 'Default', value: '' },
-  ];
-  if (current === customModel) first.push({ label: 'Set in the setup file', value: customModel });
-  else if (current && !models.some(entry => entry.id === current)) first.push({ label: current, value: current });
-  const providers = [...new Set(models.map(entry => entry.provider))];
-  return [
-    { label: 'General', items: first },
-    ...providers.map(provider => ({
-      label: provider,
-      items: models.filter(entry => entry.provider === provider).map(entry => ({ label: entry.name, value: entry.id })),
-    })),
-  ];
-});
+/** Whether the player still has to choose their first AI. */
+const noMainAi = computed(() => modelCatalog.ready && !modelCatalog.defaultModel);
+/** The choices before the models. Without a Main AI there is no default model to offer. */
+const modelChoices = computed(() => [
+  ...sameOption.value,
+  ...(noMainAi.value ? [] : [{ label: modelCatalog.defaultModel ? `Default (${modelCatalog.defaultModel.name})` : 'Default', value: '' }]),
+  ...(props.modelValue.model === customModel ? [{ label: 'Set in the setup file', value: customModel }] : []),
+]);
+/** Whether saving makes this model the Main AI too. */
+const becomesMainAi = computed(() => noMainAi.value && !props.shared && modelCatalog.models.some(({ id }) => id === props.modelValue.model));
 
 /** The styles offered to everyone, plus one this setup already uses. */
 const styleOptions = computed(() => {
@@ -96,8 +89,12 @@ function styleName(name: string): string {
 <template>
   <div class="setup-fields">
     <template v-if="!paceOnly">
-      <SetupSelect v-model="model" label="Model" :options="modelGroups" grouped />
+      <div class="setup-field">
+        <label :id="`${id}-model-label`" :for="`${id}-model`">Model</label>
+        <ModelSelect v-model="model" :labelId="`${id}-model`" :ariaLabelledby="`${id}-model-label ${id}-model`" :first="modelChoices" />
+      </div>
       <SetupSelect v-model="style" label="Thinking style" :options="styleOptions" />
+      <p v-if="becomesMainAi" class="setup-help setup-field-wide">Saving also makes this model your Main AI, which other setups and Chat use by default.</p>
       <p v-if="styleHelp" class="setup-help setup-field-wide">{{ styleHelp }}</p>
     </template>
     <div class="setup-field">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
@@ -7,14 +7,14 @@ import ProgressSpinner from 'primevue/progressspinner';
 import { useConfirm } from 'primevue/useconfirm';
 import { api } from '../api/client';
 import { loadAgentCatalogue } from '../stores/agents';
+import { reloadModelCatalog, watchModelCatalog } from '../stores/model-catalog';
 import { isPlayStyle, type PlayStyle, type PlayWay } from '@/utils/play-style';
 import { errorMessage } from '../utils/errors';
 import { logger } from '@/utils/logger';
-import type { AgentMapping, LLMConfig, VoxAgentsConfig, AgentInfo, DiscoveredModel, ModelSize } from '../utils/types';
-import { apiKeyFields, isEvaluationOnlyProvider } from '../utils/types';
+import type { AgentMapping, LLMConfig, VoxAgentsConfig, AgentInfo, DiscoveredModel, ListedModel, ModelSize } from '../utils/types';
+import { apiKeyFields } from '../utils/types';
 import AgentModelMappings from '../components/config/AgentModelMappings.vue';
 import ApiKeysSection from '../components/config/ApiKeysSection.vue';
-import ModelDiscoveryDialog from '../components/config/ModelDiscoveryDialog.vue';
 import ModelDefinitions from '../components/config/ModelDefinitions.vue';
 import PathSettingsSection from '../components/config/PathSettingsSection.vue';
 import GameSettingsSection from '../components/config/GameSettingsSection.vue';
@@ -33,6 +33,8 @@ const saving = ref(false);
 const error = ref<string | null>(null);
 const success = ref(false);
 const apiKeys = ref<Record<string, string>>({});
+/** The credentials as last saved, to tell one the player cleared from one that was never set. */
+let storedKeys: Record<string, string> = {};
 const config = ref<VoxAgentsConfig | null>(null);
 const setupWizardVisible = ref(false);
 const route = useRoute();
@@ -91,15 +93,6 @@ const confirm = useConfirm();
 // Model options dialog state
 const modelOptionsVisible = ref(false);
 const editingModel = ref<LLMConfig | null>(null);
-const modelDiscoveryVisible = ref(false);
-type DiscoveryTarget = { kind: 'mapping'; index: number } | { kind: 'embedder' } | { kind: 'evaluator' }
-  | { kind: 'tier'; tier: ModelSize };
-const discoveryTarget = ref<DiscoveryTarget | null>(null);
-
-/** Allow evaluation-only services when discovering a shared or agent-specific evaluator. */
-const discoveringEvaluator = computed(() => discoveryTarget.value?.kind === 'evaluator'
-  || (discoveryTarget.value?.kind === 'mapping'
-    && !!visibleMappings.value[discoveryTarget.value.index]?.agent.endsWith('.evaluator')));
 
 /** Rebuild the editable LLM form state from one complete LLM configuration. */
 function rehydrateLlmForm(llms: VoxAgentsConfig['llms']): void {
@@ -129,59 +122,14 @@ function buildCurrentConfig(): VoxAgentsConfig | null {
 /** Provide the setup wizard with the current editable configuration, including unsaved LLM changes. */
 const wizardConfig = computed(() => buildCurrentConfig());
 
-/** Resolve configured choices once so chat and evaluator selectors use the same aliases. */
-const modelChoices = computed(() => {
-  const options = modelDefinitions.value
-    .filter(m => m.id)
-    .map(m => ({ label: m.id!, value: m.id! }));
-  const known = new Set(options.map(option => option.value));
-  for (const modelId of agentMappings.value.map(mapping => mapping.model)) {
-    if (modelId && !known.has(modelId)) {
-      options.push({ label: modelId, value: modelId });
-      known.add(modelId);
-    }
-  }
-  const llms = buildLLMConfig(agentMappings.value, modelDefinitions.value, embedderModel.value);
-  // Classify the resolved model so aliases cannot reintroduce evaluation or embedding models.
-  return options.flatMap(option => {
-    const { value } = option;
-    let reference = value;
-    const visited = new Set<string>();
-    while (!visited.has(reference)) {
-      visited.add(reference);
-      const definition = llms[reference];
-      if (typeof definition === 'string') {
-        reference = definition;
-      } else if (definition) {
-        return definition.options?.embeddingSize ? [] : [{
-          ...option, evaluationOnly: isEvaluationOnlyProvider(definition.provider)
-        }];
-      } else {
-        return [{ ...option, evaluationOnly: isEvaluationOnlyProvider(reference.split('/')[0]!) }];
-      }
-    }
-    return [];
-  });
-});
+/** Whether a definition is written under the name of what uses it, such as `default`, which cannot use itself. */
+function isRoleName(id: string): boolean {
+  return isDedicatedAgent(id) || id === 'embedder' || agents.value.some(({ name }) => id === name || id.startsWith(`${name}.`));
+}
 
-/** Chat agents cannot use evaluation-only models. */
-const availableModels = computed(() => modelChoices.value
-  .filter(option => !option.evaluationOnly)
-  .map(({ label, value }) => ({ label, value })));
-
-/** Evaluators can use either chat models or dedicated evaluation models. */
-const evaluationModels = computed(() => modelChoices.value.map(({ label, value }) => ({ label, value })));
-
-// Computed available embedding models for the embedder dropdown
-const embeddingModels = computed(() => {
-  const options = modelDefinitions.value
-    .filter(m => m.options?.embeddingSize && m.id)
-    .map(m => ({ label: m.id!, value: m.id! }));
-  if (embedderModel.value && !options.some(option => option.value === embedderModel.value)) {
-    options.push({ label: embedderModel.value, value: embedderModel.value });
-  }
-  return options;
-});
+/** The definitions on this page for the model lists, which also offer the ones not saved yet. */
+const listedDefinitions = computed<ListedModel[]>(() => modelDefinitions.value.flatMap(({ id, provider, name, options }) =>
+  id && !isRoleName(id) ? [{ id, provider, name, recommendedOptions: options, saved: true }] : []));
 
 /** Registered agents only: the tier aliases have dedicated rows and are not free-form choices. */
 const agentTypes = computed(() => agents.value.map(agent => ({
@@ -189,8 +137,12 @@ const agentTypes = computed(() => agents.value.map(agent => ({
   value: agent.name
 })));
 
-// Load configuration and agents on mount
+let releaseModelCatalog: (() => void) | undefined;
+onUnmounted(() => releaseModelCatalog?.());
+
+// Load configuration, agents and models on mount
 onMounted(async () => {
+  releaseModelCatalog = watchModelCatalog();
   await Promise.all([loadConfig(), loadAgents()]);
 });
 
@@ -222,6 +174,12 @@ async function loadAgents() {
   }
 }
 
+/** Show credentials that are saved now. */
+function takeSavedKeys(keys: Record<string, string>): void {
+  apiKeys.value = { ...apiKeys.value, ...keys };
+  storedKeys = { ...storedKeys, ...keys };
+}
+
 // Load configuration from server
 async function loadConfig() {
   loading.value = true;
@@ -235,7 +193,7 @@ async function loadConfig() {
     for (const field of apiKeyFields) {
       loadedKeys[field.key] = data.apiKeys[field.key] || '';
     }
-    apiKeys.value = loadedKeys;
+    takeSavedKeys(loadedKeys);
 
     rehydrateLlmForm(data.config.llms || {});
     storeNonLlmConfig(data.config);
@@ -296,36 +254,16 @@ function applyModelOptions(options: LLMConfig['options']): void {
   editingModel.value = updated;
 }
 
-/** Open model discovery for the assignment that requested a new model. */
-function openModelDiscovery(target: DiscoveryTarget): void {
-  discoveryTarget.value = target;
-  modelDiscoveryVisible.value = true;
-}
-
-/** Add a discovered definition when needed, then assign it to the requesting control. */
-function applyDiscoveredModel(model: DiscoveredModel): void {
-  if (!modelDefinitions.value.some(definition => definition.id === model.id)) {
-    modelDefinitions.value = [...modelDefinitions.value, {
-      id: model.id,
-      provider: model.provider,
-      name: model.name,
-      options: { ...(model.recommendedOptions ?? {}) }
-    }];
-  }
-
-  const target = discoveryTarget.value;
-  if (target?.kind === 'mapping') {
-    visibleMappings.value = visibleMappings.value.map((mapping, index) =>
-      index === target.index ? { ...mapping, model: model.id } : mapping
-    );
-  } else if (target?.kind === 'embedder') {
-    embedderModel.value = model.id;
-  } else if (target?.kind === 'evaluator') {
-    evaluatorModel.value = model.id;
-  } else if (target?.kind === 'tier') {
-    setTierModel(target.tier, model.id);
-  }
-  discoveryTarget.value = null;
+/** Define a chosen model on this page, and take over the credentials its setup saved. Other edits stay as they are. */
+function addChosenModel(model: DiscoveredModel, savedKeys: Record<string, string>): void {
+  takeSavedKeys(savedKeys);
+  if (modelDefinitions.value.some(definition => definition.id === model.id)) return;
+  modelDefinitions.value = [...modelDefinitions.value, {
+    id: model.id,
+    provider: model.provider,
+    name: model.name,
+    options: { ...(model.recommendedOptions ?? {}) }
+  }];
 }
 
 // Save configuration (API keys and config)
@@ -343,9 +281,9 @@ async function saveConfig() {
       return;
     }
 
-    // Filter out empty API key values
-    const nonEmptyKeys = Object.fromEntries(
-      Object.entries(apiKeys.value).filter(([_, value]) => value !== '')
+    // An empty value replaces a saved one. One that was never set stays out of the file.
+    const changedKeys = Object.fromEntries(
+      Object.entries(apiKeys.value).filter(([key, value]) => value !== '' || storedKeys[key])
     );
 
     // Build the updated config with LLM settings
@@ -353,10 +291,12 @@ async function saveConfig() {
     if (!updatedConfig) return;
 
     await api.updateCurrentConfig({
-      apiKeys: nonEmptyKeys,
+      apiKeys: changedKeys,
       config: updatedConfig
     });
 
+    storedKeys = { ...storedKeys, ...changedKeys };
+    void reloadModelCatalog();
     success.value = true;
     setTimeout(() => {
       success.value = false;
@@ -373,6 +313,7 @@ async function saveConfig() {
 function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
   rehydrateLlmForm(updatedConfig.llms);
   storeNonLlmConfig(updatedConfig);
+  void reloadModelCatalog();
 }
 </script>
 
@@ -398,7 +339,7 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
           icon="pi pi-refresh"
           severity="secondary"
           text
-          @click="loadConfig"
+          @click="loadConfig(); reloadModelCatalog()"
           :disabled="loading || saving"
         />
         <Button
@@ -430,19 +371,15 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
     <GameSettingsSection v-if="config" :config="config" @update:config="storeNonLlmConfig" />
 
     <AgentModelMappings
+      :apiKeys="apiKeys"
       v-model:mappings="visibleMappings"
       v-model:embedderModel="embedderModel"
       v-model:evaluatorModel="evaluatorModel"
       :agentTypes="agentTypes"
-      :availableModels="availableModels"
-      :embeddingModels="embeddingModels"
-      :evaluationModels="evaluationModels"
+      :definitions="listedDefinitions"
       :tierModels="tierModels"
       @update:tierModel="setTierModel"
-      @discover-model="openModelDiscovery({ kind: 'mapping', index: $event })"
-      @discover-embedder="openModelDiscovery({ kind: 'embedder' })"
-      @discover-evaluator="openModelDiscovery({ kind: 'evaluator' })"
-      @discover-tier="openModelDiscovery({ kind: 'tier', tier: $event })"
+      @choose="addChosenModel"
     />
 
     <ModelDefinitions
@@ -457,21 +394,13 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
       @apply="applyModelOptions"
     />
 
-    <ModelDiscoveryDialog
-      v-model:visible="modelDiscoveryVisible"
-      :apiKeys="apiKeys"
-      :evaluation="discoveringEvaluator"
-      @select="applyDiscoveredModel"
-      @update:apiKeys="apiKeys = $event"
-    />
-
     <SetupWizard
       v-if="wizardConfig"
       v-model:visible="setupWizardVisible"
       :apiKeys="apiKeys"
       :config="wizardConfig"
       v-bind="launch"
-      @update:apiKeys="apiKeys = $event"
+      @update:apiKeys="takeSavedKeys"
       @update:config="updateWizardConfig"
     />
   </div>

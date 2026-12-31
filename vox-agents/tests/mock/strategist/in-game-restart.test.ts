@@ -79,6 +79,7 @@ vi.mock('../../../src/agents/models/resolution.js', () => ({
   ensureModelsResolved: vi.fn(async () => undefined),
   selectModelReference: vi.fn((name: string) => name),
   selectEvaluatorReference: vi.fn(() => undefined),
+  lacksMainModel: vi.fn(() => false),
 }));
 
 vi.mock('../../../src/knowledge/reference.js', () => ({

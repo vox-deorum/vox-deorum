@@ -33,6 +33,8 @@ Start with one model as your **Main AI**. Larger models generally make better de
 
 If you came from **Play**, saving your model starts your new game or opens Civ V, depending on what you chose. To go back instead, choose **Change play style** on the first screen. If you opened the wizard from **Settings**, saving returns you there.
 
+Every model list in the portal shows the models of the services you have connected. To use another service, choose **Set up** and its name in the list, for example **Set up OpenRouter**. The wizard opens on top of the page, and the model you pick goes into the list you came from. If you have no Main AI yet, the model you choose for all LLM leaders in **Play** becomes your Main AI when you save the setup.
+
 **Customize models** lets you assign an experimental **Judge AI**, a **Quick AI** for routine jobs and a **Deep AI** for bigger decisions. Existing assignments stay in place unless you change them. [Automatic routing](../developers/vox-agents/models/tiers-and-triage.md#turning-triage-on) is a separate setting.
 
 ## Controlling cost
@@ -66,4 +68,4 @@ If a slow model repeatedly times out, try a faster model or increase the [respon
 
 ## Running local models
 
-Run a model with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), or another server compatible with OpenAI's API. Choose **Run a model on this PC** in the **Setup wizard**, select your server, check the address and click **Find models**. Changing the address affects all models using that server. Reenter the key if the new address requires one. Running a model on your computer can keep its requests local and avoid API charges. Larger models need more capable hardware.
+Run a model with [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), or another server compatible with OpenAI's API. Choose **Run a model on this PC** in the **Setup wizard**, select your server, check the address and click **Find models**. Changing the address affects all models using that server. Reenter the key if the new address requires one. If you used a local `gpt-oss-120b` as your Main AI before Vox Deorum stopped choosing it for you, choose it once more. Running a model on your computer can keep its requests local and avoid API charges. Larger models need more capable hardware.

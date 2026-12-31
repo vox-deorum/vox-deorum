@@ -61,10 +61,19 @@ function model(provider: string, name: string): DiscoveredModel {
   };
 }
 
-/** Reads a bounded, safe response excerpt for a provider error. */
-async function safeBody(response: Response): Promise<string> {
+/** The values a request carried in its headers and address, among them its key. */
+function sentValues(url: string, init: RequestInit): string[] {
+  return [...new Headers(init.headers).values(), ...new URL(url).searchParams.values()]
+    .map((value) => value.replace(/^Bearer /, ''))
+    // A shorter value is no real key, and could be part of an ordinary word.
+    .filter((value) => value.length >= 8);
+}
+
+/** Reads a bounded response excerpt for a provider error, without the key when the provider repeats it. */
+async function safeBody(response: Response, sent: string[]): Promise<string> {
   try {
-    return (await response.text()).replace(/\s+/g, ' ').slice(0, 240);
+    const body = sent.reduce((text, value) => text.replaceAll(value, '[hidden]'), await response.text());
+    return body.replace(/\s+/g, ' ').slice(0, 240);
   } catch {
     return '';
   }
@@ -83,7 +92,7 @@ async function fetchJson(url: string, init: RequestInit, provider: string): Prom
     if (response.status === 401 || response.status === 403) {
       throw new DiscoveryError('auth', 401, `${provider} rejected the supplied credentials.`);
     }
-    const body = await safeBody(response);
+    const body = await safeBody(response, sentValues(url, init));
     const suffix = body ? `: ${body}` : '';
     throw new DiscoveryError('provider', 502, `${provider} returned ${response.status}${suffix}`);
   }
@@ -226,7 +235,8 @@ export async function discoverModels(provider: string, credentials: DiscoveryCre
     }
     case 'typesafe':
       // TypeSafe publishes a single fixed evaluation alias (jev-latest), so the
-      // catalog is static and discovery needs no network call.
+      // catalog is static and discovery needs a key but no network call.
+      requireCredential(credentials, 'TYPESAFE_AI_API_KEY', 'TypeSafe');
       return [model('typesafe', 'jev-latest')];
     case 'aws':
       throw new DiscoveryError('unsupported', 400, 'AWS Bedrock model discovery is not supported.');

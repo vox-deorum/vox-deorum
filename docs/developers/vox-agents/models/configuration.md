@@ -28,6 +28,8 @@ The optional `GOOGLE_VERTEX_BASE_URL` overrides the publisher base URL and must 
 
 `vox-agents/config.json` holds the runtime settings. It is gitignored, so a fresh checkout has none. The effective config is the built-in defaults in `src/agents/config/defaults.ts` with the local file layered on top.
 
+The defaults define an embedder and no Main AI. Until someone chooses one, anything that needs `default` stops with a message that says where to set it. A seat led by `none-strategist`, `null-strategist` or `human-strategist` still starts, with a warning that its diplomat has no model. A seat with its own `default` needs no Main AI. Earlier versions shipped `openai-compatible/gpt-oss-120b` as the Main AI. Someone who used it chooses it once more after upgrading, because `config.json` stores only what differs from the defaults.
+
 | File | Role |
 | --- | --- |
 | `src/agents/config/load.ts` | Loads the config. |
@@ -43,7 +45,7 @@ The `llms` block maps a name to a provider and model, for example `openai/gpt-5-
 | `small`, `large`, `<agent>.small`, `<agent>.large` | Models for the other tiers. See [Tiers and triage](tiers-and-triage.md). |
 | `evaluator`, `<agent>.evaluator` | Models for triage. See [Evaluators](evaluators.md). |
 
-The built-in registry contains only an openai-compatible `default` and `embedder`.
+The built-in registry contains only an openai-compatible `embedder`.
 
 For embeddings, set `options.embeddingSize` to the vector width on the `embedder` model. `getEmbeddingModel` in `src/agents/models/models.ts` builds the configured OpenAI, Google, or OpenAI-compatible embedder.
 
@@ -96,8 +98,12 @@ Where each provider's list comes from:
 | Provider | Model list |
 | --- | --- |
 | Codex | The managed proxy's authenticated live catalog. |
-| Claude Code | The catalog the locally signed-in Claude Code runtime reports, through a small helper in `src/agents/models/providers/`. Cached for the life of the process, with one lookup at a time. |
+| Claude Code | The catalog the locally signed-in Claude Code runtime reports, through a small helper in `src/agents/models/providers/`. Cached until the portal refreshes its lists, with one lookup at a time. |
+| TypeSafe | One fixed model, once its key is set. |
+| AWS Bedrock | None. Its models are defined by hand. |
 | Others | The provider's own model list. |
+
+The portal's model lists come from the same lookups and are [kept between runs](../web-api.md#listing-models).
 
 An agent with no `llms` entry runs on `default`. Preflight checks the agent's entry when present and `default` otherwise.
 

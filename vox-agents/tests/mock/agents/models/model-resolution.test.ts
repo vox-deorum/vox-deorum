@@ -21,7 +21,7 @@ vi.mock('../../../../src/agents/models/discovery.js', () => ({
   allowsUnlistedModelReferences: mocks.allowsUnlistedModelReferences,
 }));
 
-import { ensureModelsResolved, getRuntimeModel, resetRuntimeModels, selectEvaluatorReference, selectModelReference } from '../../../../src/agents/models/resolution.js';
+import { ensureModelsResolved, getRuntimeModel, lacksMainModel, noMainModelMessage, forgetProvider, resetRuntimeModels, selectEvaluatorReference, selectModelReference } from '../../../../src/agents/models/resolution.js';
 import { getModelConfig } from '../../../../src/agents/models/models.js';
 
 describe('ensureModelsResolved', () => {
@@ -372,5 +372,40 @@ describe('ensureModelsResolved', () => {
     };
 
     expect(getModelConfig('openai/native@high')).toEqual({ provider: 'openai', name: 'literal-native-name' });
+  });
+
+  it('says the same at preflight and at run time when there is no Main AI', async () => {
+    mocks.config.llms = { small: 'default' };
+    for (const reference of ['default', 'default@high', 'small']) {
+      await expect(ensureModelsResolved([reference])).rejects.toThrow(noMainModelMessage);
+      expect(() => getModelConfig(reference)).toThrow(noMainModelMessage);
+    }
+    expect(lacksMainModel('small')).toBe(true);
+    expect(lacksMainModel('default@high')).toBe(true);
+    expect(lacksMainModel('small', { default: 'openai/own' })).toBe(false);
+  });
+
+  it('checks a seat with its own model without a Main AI', async () => {
+    mocks.config.llms = { small: 'default', own: { provider: 'openai', name: 'own' } };
+    await expect(ensureModelsResolved(['own'])).resolves.toBeUndefined();
+    await expect(ensureModelsResolved(['default'], { default: 'own' })).resolves.toBeUndefined();
+  });
+
+  it('ignores the answer of a server that was replaced during the check', async () => {
+    let answer!: (models: unknown[]) => void;
+    mocks.discoverModels.mockReturnValueOnce(new Promise(resolve => { answer = resolve; }))
+      .mockResolvedValue([{ id: 'openai-compatible/new', name: 'new' }]);
+    const check = ensureModelsResolved(['openai-compatible/old']);
+    forgetProvider('openai-compatible');
+    answer([{ id: 'openai-compatible/old', name: 'old' }]);
+    await expect(check).rejects.toThrow('openai-compatible/old');
+    expect(getRuntimeModel('openai-compatible/old')).toBeUndefined();
+  });
+
+  it('still runs a formerly shipped model that an old configuration names', async () => {
+    mocks.config.llms = { default: 'openai-compatible/gpt-oss-120b' };
+    mocks.discoverModels.mockRejectedValue(new mocks.DiscoveryError('offline'));
+    await ensureModelsResolved(['default']);
+    expect(getModelConfig('default')).toEqual({ provider: 'openai-compatible', name: 'gpt-oss-120b', options: { toolMiddleware: 'prompt' } });
   });
 });

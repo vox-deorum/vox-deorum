@@ -108,13 +108,13 @@ export function useModelDiscovery({ isActive }: UseModelDiscoveryOptions) {
   }
 
   /** Discover, sort, and select models when the active caller still owns this request. */
-  async function discover(credentials = selectedCredentials()): Promise<boolean> {
+  async function discover(): Promise<boolean> {
     if (!selectedProvider.value || discoveryPending.value) return false;
     const requestGeneration = generation;
     discoveryPending.value = true;
     clearDiscoveryError();
     try {
-      const response = await api.discoverModels(selectedProvider.value, credentials);
+      const response = await api.discoverModels(selectedProvider.value, selectedCredentials());
       if (!isActive() || requestGeneration !== generation) return false;
       discoveredModels.value = [...response.models].sort((left, right) => left.id.localeCompare(right.id));
       recommendedTiers.value = response.recommendedTiers ?? {};
@@ -155,7 +155,6 @@ export function useModelDiscovery({ isActive }: UseModelDiscoveryOptions) {
     selectedModelId,
     discoveryPending,
     discoveryErrorKind,
-    selectedProviderLabel,
     credentialFields,
     selectedModel,
     recommendedDefaultModel,

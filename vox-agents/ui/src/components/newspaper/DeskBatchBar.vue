@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import MultiSelect from 'primevue/multiselect';
 import ProgressBar from 'primevue/progressbar';
-import ModelDiscoveryDialog from '@/components/config/ModelDiscoveryDialog.vue';
+import { catalogNote, fitsRole, modelGroups, serviceToSetUp } from '@/presentation/model-options';
+import { modelCatalog, setUpService, watchModelCatalog } from '@/stores/model-catalog';
 import type { DeskJob } from '@/utils/types';
 import { deskChoicesLimit, parseDeskChoices } from '@vox/newspaper/desk/batch.js';
 
@@ -24,18 +25,30 @@ const choices = defineModel<string>('choices', { required: true });
 const invalidChoices = computed(() => parseDeskChoices(choices.value) === null);
 const models = defineModel<string[]>('models', { required: true });
 const emit = defineEmits<{ generate: []; stop: []; clear: []; addModel: [id: string] }>();
-const modelField = ref<InstanceType<typeof MultiSelect>>();
-const discoveryVisible = ref(false);
+const modelField = ref<InstanceType<typeof MultiSelect> & { hide: (focus?: boolean) => void }>();
+onUnmounted(watchModelCatalog());
 
-/** Close the model dropdown and open the full service picker. */
-function browseModels() {
-  modelField.value?.hide();
-  discoveryVisible.value = true;
+/** Whether a model from the settings can write. An embedding model cannot, and an alias counts as one that can. */
+function canWrite(id: string): boolean {
+  const model = modelCatalog.models.find(entry => entry.id === id);
+  return !model || fitsRole(model, 'chat');
 }
 
-/** Restore focus to the model field after the dialog closes. */
-function focusModels() {
-  document.getElementById('desk-models')?.focus();
+/** The models named in the settings and those added on this visit, then everything else the services offer. */
+const groups = computed(() => modelGroups(modelCatalog, 'chat', {
+  first: { label: 'In your settings', items: props.availableModels.filter(canWrite).map(model => ({ label: model, value: model })) },
+}));
+const optionCount = computed(() => groups.value.reduce((total, { items }) => total + items.length + 1, 0));
+const note = computed(() => catalogNote(modelCatalog));
+
+/** Take the chosen models. An entry that sets up a service opens its wizard, and Ctrl+A, which picks all of them, opens none. */
+async function chooseModels(values: string[]): Promise<void> {
+  const service = values.length === models.value.length + 1 ? values.map(serviceToSetUp).find(Boolean) : undefined;
+  models.value = values.filter(value => !serviceToSetUp(value));
+  if (!service) return;
+  modelField.value?.hide(true);
+  const result = await setUpService(service, 'chat');
+  if (result) emit('addModel', result.model.id);
 }
 
 const completed = computed(() => props.job?.done ?? 0);
@@ -60,14 +73,12 @@ const progressLabel = computed(() => {
         :aria-describedby="invalidChoices ? 'desk-choices-error' : undefined"
         aria-label="Choices per model" title="Choices per model" />
       <span class="text-muted" aria-hidden="true">×</span>
-      <MultiSelect ref="modelField" v-model="models" input-id="desk-models" :options="availableModels" display="chip" size="small"
-        placeholder="Choose models" aria-label="Models" :disabled="busy" :show-toggle-all="false" filter auto-filter-focus>
-        <template #footer>
-          <Button label="More models…" icon="pi pi-plus" severity="secondary" text size="small"
-            class="w-full" @click="browseModels" />
-        </template>
+      <MultiSelect ref="modelField" :model-value="models" input-id="desk-models" :options="groups" display="chip" size="small"
+        option-label="label" option-value="value" option-group-label="label" option-group-children="items"
+        placeholder="Choose models" aria-label="Models" :disabled="busy" :show-toggle-all="false" filter auto-filter-focus reset-filter-on-hide filter-placeholder="Search models"
+        :virtual-scroller-options="optionCount > 100 ? { itemSize: 32 } : undefined" @update:model-value="chooseModels">
+        <template v-if="note" #footer><p class="model-list-note" role="status">{{ note }}</p></template>
       </MultiSelect>
-      <ModelDiscoveryDialog v-model:visible="discoveryVisible" saved-connection @select="emit('addModel', $event.id)" @after-hide="focusModels" />
     </div>
     <small v-if="invalidChoices" id="desk-choices-error" role="alert">
       Enter a whole number from 1 to {{ deskChoicesLimit }}.

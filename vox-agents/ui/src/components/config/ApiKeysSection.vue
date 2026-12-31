@@ -7,9 +7,10 @@ import { apiKeyFields } from '@/utils/types';
 const props = defineProps<{ modelValue: Record<string, string> }>();
 const emit = defineEmits<{ 'update:modelValue': [value: Record<string, string>] }>();
 
-/** Update one API key without mutating the route-owned object. */
+/** Update one API key without mutating the route-owned object. A server's key never carries over to a different address. */
 function updateKey(key: string, value: string): void {
-  emit('update:modelValue', { ...props.modelValue, [key]: value });
+  const newAddress = key === 'OPENAI_COMPATIBLE_URL' && value !== (props.modelValue[key] ?? '');
+  emit('update:modelValue', { ...props.modelValue, [key]: value, ...(newAddress ? { OPENAI_COMPATIBLE_API_KEY: '' } : {}) });
 }
 </script>
 

@@ -9,7 +9,6 @@ import { Router, Request, Response } from 'express';
 import fs from 'fs/promises';
 import path from 'path';
 import dotenv from 'dotenv';
-import { isDeepStrictEqual } from 'node:util';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
 import { config, loadVoxConfig, refreshConfig } from '../../agents/config/load.js';
@@ -17,14 +16,17 @@ import { reloadRootPrompts, validatePromptsSetting } from '../../agents/prompts/
 import { defaultConfig } from '../../agents/config/defaults.js';
 import { computeConfigDiff } from '../../agents/config/diff.js';
 import { getEnvFilePath } from '../../agents/config/env.js';
+import { connectedProviders, forgetModels, listModels } from '../../agents/models/catalog.js';
 import { findMainModelProblem } from '../../agents/models/connection.js';
 import { discoverModels, DiscoveryError } from '../../agents/models/discovery.js';
 import { getModelConfig } from '../../agents/models/models.js';
-import { selectModelReference } from '../../agents/models/resolution.js';
+import { lacksMainModel, selectModelReference } from '../../agents/models/resolution.js';
 import { recommendTierModels } from '../../agents/models/rules.js';
 import { codexProxyManager, ensureCodexProxy } from '../../agents/models/providers/codex-proxy.js';
 import { validateModelTimeouts } from '../../agents/models/timeouts.js';
-import { isEvaluationOnlyProvider, providerCredentials } from '../../types/constants.js';
+import { agentRegistry } from '../../agents/runtime/agent-registry.js';
+import { modelTiers } from '../../types/config.js';
+import { providerCredentials } from '../../types/constants.js';
 import { sendError } from '../http-utils.js';
 import type {
   CodexLoginResponse,
@@ -34,9 +36,10 @@ import type {
   ConfigResponse,
   DiscoverModelsRequest,
   DiscoverModelsResponse,
+  DiscoveredModel,
   DiscoveryErrorResponse,
   ErrorResponse,
-  Model,
+  ListedModel,
   VoxAgentsConfig,
 } from '../../types/index.js';
 
@@ -44,41 +47,55 @@ const logger = createLogger('config', 'webui');
 const router = Router();
 let codexLoginError: string | null = null;
 
-/** Returns providers with complete credentials or a user-configured model definition, excluding evaluation-only providers. */
-function configuredProviders(): string[] {
-  const credentialProviders = Object.entries(providerCredentials)
-    .filter(([provider, credentials]) => !isEvaluationOnlyProvider(provider)
-      && credentials.required.length > 0
-      && credentials.required.every((key) => Boolean(process.env[key]?.trim())))
-    .map(([provider]) => provider);
-  const configuredModelProviders = Object.entries(config.llms)
-    .flatMap(([name, definition]) => {
-      if (isDeepStrictEqual(definition, defaultConfig.llms[name])) return [];
-      if (typeof definition !== 'string') return [definition.provider];
-      const separator = definition.indexOf('/');
-      return separator > 0 ? [definition.slice(0, separator)] : [];
-    })
-    .filter((provider) => !isEvaluationOnlyProvider(provider));
-  return [...new Set([...credentialProviders, ...configuredModelProviders])];
+/** Every environment variable that connects a service, by provider. */
+const credentialKeys = Object.entries(providerCredentials)
+  .map(([provider, { required, optional = [] }]) => ({ provider, keys: [...required, ...optional] }));
+
+/** Whether config.json exists but cannot be read, so that saving would replace whatever its author wrote. */
+async function isConfigDamaged(): Promise<boolean> {
+  try {
+    JSON.parse(await fs.readFile(path.join(process.cwd(), 'config.json'), 'utf-8'));
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ENOENT';
+  }
 }
 
-/** Converts a saved model definition into a response-safe discovered-model record. */
-function configuredModel(definition: Model): NonNullable<ConfiguredModelsResponse['defaultModel']> {
-  return {
-    id: `${definition.provider}/${definition.name}`,
-    provider: definition.provider,
-    name: definition.name,
-  };
+/** The credentials in use by provider, to notice which services a save changes. */
+function currentCredentials(): Map<string, string> {
+  return new Map(credentialKeys.map(({ provider, keys }) =>
+    [provider, JSON.stringify(keys.map(key => process.env[key]?.trim() ?? ''))]));
 }
 
-/** Returns literal, non-embedding, non-evaluation-only global model definitions when every catalog lookup fails. */
-function fallbackModels(): ConfiguredModelsResponse['models'] {
-  return Object.values(config.llms).flatMap((definition) => {
-    if (typeof definition === 'string'
-      || definition.options?.embeddingSize !== undefined
-      || isEvaluationOnlyProvider(definition.provider)) return [];
-    return [configuredModel(definition)];
-  });
+/**
+ * Whether an `llms` key says who uses a model, such as `default`, `diplomat` or `diplomat.small`. Offering one as a
+ * model would let a player point `default` at itself.
+ */
+function isRoleName(key: string): boolean {
+  const base = key.replace(/\.(?:default|small|large|evaluator)$/, '');
+  return (modelTiers as readonly string[]).includes(key) || key === 'evaluator' || key === 'embedder' || agentRegistry.has(base);
+}
+
+/** Lists the model definitions in the configuration, each under its own key so that its options apply. */
+function savedModels(): ListedModel[] {
+  return Object.entries(config.llms).flatMap(([id, definition]) =>
+    typeof definition === 'string' || isRoleName(id) ? [] : [{
+      id, provider: definition.provider, name: definition.name, saved: true,
+      ...(definition.options === undefined ? {} : { recommendedOptions: definition.options }),
+    }]);
+}
+
+/** Finds the model LLM leaders use without one of their own, or undefined without a Main AI. */
+function leaderModel(): DiscoveredModel | undefined {
+  try {
+    const reference = selectModelReference('simple-strategist');
+    if (lacksMainModel(reference)) return undefined;
+    const { provider, name } = getModelConfig(reference);
+    return { id: `${provider}/${name}`, provider, name };
+  } catch (error) {
+    logger.warn(`Could not resolve the configured default model: ${errorMessage(error, 'Unexpected error')}`);
+    return undefined;
+  }
 }
 
 /** Validates the narrow JSON shape accepted by the model-discovery route. */
@@ -160,9 +177,7 @@ router.get('/', async (_req: Request, res: Response<ConfigResponse | ErrorRespon
 router.get('/check', async (_req: Request, res: Response<ConfigCheckResponse | ErrorResponse>) => {
   try {
     const config = loadVoxConfig('config.json');
-    // A key for another service cannot connect the shipped local Main AI.
-    const configured = config.llms.default !== defaultConfig.llms.default
-      || Boolean(process.env.OPENAI_COMPATIBLE_URL?.trim());
+    const configured = config.llms.default !== undefined;
     const problem = configured ? await findMainModelProblem() : undefined;
     res.json({ configured, ...(problem === undefined ? {} : { problem }) });
   } catch (error) {
@@ -200,31 +215,19 @@ router.post('/models', async (
 
 /**
  * GET /api/config/models
- * Discover models from every configured provider without exposing credentials.
+ * List the saved models and those of every connected service, without the services' credentials.
  */
 router.get('/models', async (_req: Request, res: Response<ConfiguredModelsResponse | ErrorResponse>) => {
-  const providers = configuredProviders();
-  const results = await Promise.all(providers.map(async (provider) => {
-    try {
-      return { provider, models: await discoverModels(provider, {}) };
-    } catch (error) {
-      return { provider, error: errorMessage(error, 'Unexpected error') };
-    }
-  }));
-  const successful = results.filter((result): result is { provider: string; models: ConfiguredModelsResponse['models'] } => 'models' in result);
-  const failures = results.flatMap((result) => 'error' in result ? [`${result.provider}: ${result.error}`] : []);
-
-  let defaultModel: ConfiguredModelsResponse['defaultModel'];
-  try {
-    defaultModel = configuredModel(getModelConfig(selectModelReference('simple-strategist')));
-  } catch (error) {
-    logger.warn(`Could not resolve the configured default model: ${errorMessage(error, 'Unexpected error')}`);
-  }
-
+  const listings = await Promise.all(connectedProviders().map(async provider => ({ provider, ...await listModels(provider) })));
+  const saved = savedModels();
+  const savedIds = new Set(saved.map(({ id }) => id));
+  const defaultModel = leaderModel();
   res.json({
     ...(defaultModel === undefined ? {} : { defaultModel }),
-    models: successful.length === 0 ? fallbackModels() : successful.flatMap((result) => result.models),
-    failures,
+    models: [...saved, ...listings.flatMap(({ models }) => models).filter(({ id }) => !savedIds.has(id))],
+    connected: listings.filter(({ refused }) => !refused).map(({ provider }) => provider),
+    loading: listings.filter(({ loading }) => loading).map(({ provider }) => provider),
+    failures: listings.flatMap(({ failure }) => failure === undefined ? [] : [failure]),
   });
 });
 
@@ -276,6 +279,12 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
       return;
     }
 
+    // The portal showed the defaults instead of this file, so saving would lose what is in it.
+    if (configDiff !== undefined && await isConfigDamaged()) {
+      sendError(res, 409, 'config.json has a mistake in it and cannot be read. Correct or remove the file, then save again.');
+      return;
+    }
+
     // Update .env before config.json so an API-key write failure cannot install a new default model.
     const envPath = getEnvFilePath();
     if (apiKeys && envPath) {
@@ -289,9 +298,12 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
 
+      // The key of one local server must never reach another.
+      const newServer = apiKeys.OPENAI_COMPATIBLE_URL !== undefined && apiKeys.OPENAI_COMPATIBLE_URL !== existingKeys.OPENAI_COMPATIBLE_URL;
+      const forgottenKey: Record<string, string> = newServer && existingKeys.OPENAI_COMPATIBLE_API_KEY ? { OPENAI_COMPATIBLE_API_KEY: '' } : {};
       let envContent: string;
       try {
-        envContent = formatEnvFile({ ...existingKeys, ...apiKeys });
+        envContent = formatEnvFile({ ...existingKeys, ...forgottenKey, ...apiKeys });
       } catch (error) {
         sendError(res, 400, errorMessage(error));
         return;
@@ -300,8 +312,12 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
       keysWritten = true;
       logger.info('Updated .env file');
 
+      const before = currentCredentials();
       dotenv.config({ path: envPath, override: true });
       logger.info('Reloaded environment variables');
+      for (const [provider, credentials] of currentCredentials()) {
+        if (credentials !== before.get(provider)) forgetModels(provider);
+      }
     }
 
     if (configDiff !== undefined) {

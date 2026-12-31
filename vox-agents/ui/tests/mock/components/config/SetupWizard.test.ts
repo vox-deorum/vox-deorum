@@ -2,6 +2,8 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent } from 'vue';
 import SetupWizard from '@/components/config/SetupWizard.vue';
+import type { ModelRole } from '@/presentation/model-options';
+import { modelCatalog } from '@/stores/model-catalog';
 import { ModelDiscoveryError, type ModelDiscoveryErrorKind } from '@/api/client';
 import type { VoxAgentsConfig } from '@/utils/types';
 import { ButtonStub } from '../../../helpers/stubs.js';
@@ -11,6 +13,7 @@ const { api, push } = vi.hoisted(() => ({
     discoverModels: vi.fn(),
     startCodexLogin: vi.fn(),
     getCodexLoginStatus: vi.fn(),
+    getCurrentConfig: vi.fn(),
     updateCurrentConfig: vi.fn(),
   },
   push: vi.fn(),
@@ -66,7 +69,7 @@ const global = {
     Select: {
       props: ['modelValue', 'inputId', 'options'],
       emits: ['update:modelValue'],
-      template: '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in options" :value="item.value">{{ item.label }}</option></select>',
+      template: '<select :id="inputId" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in options.flatMap(group => group.items)" :value="item.value">{{ item.label }}</option></select>',
     },
     Dialog: DialogStub,
     Button: ButtonStub,
@@ -80,10 +83,10 @@ const global = {
 const codexModels = {
   provider: 'codex',
   models: [
-    { id: 'codex/terra', name: 'terra' },
-    { id: 'codex/luna', name: 'luna' },
-    { id: 'codex/sol', name: 'sol' },
-    { id: 'codex/nova', name: 'nova' },
+    { id: 'codex/terra', provider: 'codex', name: 'terra' },
+    { id: 'codex/luna', provider: 'codex', name: 'luna' },
+    { id: 'codex/sol', provider: 'codex', name: 'sol' },
+    { id: 'codex/nova', provider: 'codex', name: 'nova' },
   ],
   recommendedTiers: { default: 'codex/terra', small: 'codex/luna', large: 'codex/sol' },
 };
@@ -154,6 +157,7 @@ async function save(wrapper: VueWrapper, label = 'Save changes'): Promise<Record
 describe('SetupWizard', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    modelCatalog.models = [];
     api.startCodexLogin.mockResolvedValue({ state: 'starting' });
     api.getCodexLoginStatus.mockResolvedValue({ state: 'starting', login: null, error: null });
     api.updateCurrentConfig.mockResolvedValue({ success: true });
@@ -188,7 +192,7 @@ describe('SetupWizard', () => {
   });
 
   it('uses saved credentials that arrive while open and submits the edited value once', async () => {
-    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model-a', provider: 'openrouter', name: 'Model A' }] });
     const wrapper = mountWizard();
     await wrapper.setProps({ apiKeys: { OPENROUTER_API_KEY: 'loaded-key' } });
     await choosePath(wrapper, 'api', 'openrouter');
@@ -205,7 +209,7 @@ describe('SetupWizard', () => {
   it('sorts and filters models by stable id without losing the selection', async () => {
     api.discoverModels.mockResolvedValue({
       provider: 'openrouter',
-      models: ['zeta', 'alpha', 'beta', 'gamma', 'delta'].map(name => ({ id: `openrouter/${name}`, name })),
+      models: ['zeta', 'alpha', 'beta', 'gamma', 'delta'].map(name => ({ id: `openrouter/${name}`, provider: 'openrouter', name })),
     });
     const wrapper = mountWizard();
     await discoverOpenRouter(wrapper);
@@ -224,8 +228,8 @@ describe('SetupWizard', () => {
   it('filters non-chat models before recommending or saving a Main AI', async () => {
     api.discoverModels.mockResolvedValue({
       models: [
-        { id: 'openai/text-embedding-test', name: 'text-embedding-test' },
-        { id: 'openai/chat', name: 'chat' },
+        { id: 'openai/text-embedding-test', provider: 'openai', name: 'text-embedding-test' },
+        { id: 'openai/chat', provider: 'openai', name: 'chat' },
       ],
       recommendedTiers: { default: 'openai/text-embedding-test' },
     });
@@ -243,7 +247,7 @@ describe('SetupWizard', () => {
 
   it('never sends a stored key to a different local server and clears it on save', async () => {
     const wrapper = mountWizard({ OPENAI_COMPATIBLE_URL: 'http://server/v1', OPENAI_COMPATIBLE_API_KEY: 'private' });
-    api.discoverModels.mockResolvedValue({ models: [{ id: 'openai-compatible/local', name: 'local' }] });
+    api.discoverModels.mockResolvedValue({ models: [{ id: 'openai-compatible/local', provider: 'openai-compatible', name: 'local' }] });
     await choosePath(wrapper, 'local', 'ollama');
     await clickButton(wrapper, 'Find models');
     await flushPromises();
@@ -288,9 +292,9 @@ describe('SetupWizard', () => {
     api.discoverModels.mockResolvedValue({
       provider: 'openrouter',
       models: [
-        { id: 'openrouter/new', name: 'new', recommendedOptions: { reasoningEffort: 'high' } },
-        { id: 'openrouter/curated', name: 'curated', recommendedOptions: { concurrencyLimit: 1, reasoningEffort: 'high' } },
-        { id: 'openrouter/aliased', name: 'aliased' },
+        { id: 'openrouter/new', provider: 'openrouter', name: 'new', recommendedOptions: { reasoningEffort: 'high' } },
+        { id: 'openrouter/curated', provider: 'openrouter', name: 'curated', recommendedOptions: { concurrencyLimit: 1, reasoningEffort: 'high' } },
+        { id: 'openrouter/aliased', provider: 'openrouter', name: 'aliased' },
       ],
       recommendedTiers: { small: 'openrouter/aliased' },
     });
@@ -329,7 +333,7 @@ describe('SetupWizard', () => {
   });
 
   it('requires a main model and removes the previous roles only when explicitly disabled', async () => {
-    api.discoverModels.mockResolvedValue({ models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
+    api.discoverModels.mockResolvedValue({ models: [{ id: 'openrouter/model-a', provider: 'openrouter', name: 'Model A' }] });
     const wrapper = mountWizard({}, tieredConfig);
     await discoverOpenRouter(wrapper);
     expect(button(wrapper, 'Save changes').attributes('disabled')).toBeDefined();
@@ -389,7 +393,7 @@ describe('SetupWizard', () => {
     expect(checked(wrapper, 'input[name="use-judge"]')).toBe(false);
     await wrapper.get('input[name="use-judge"]').setValue(true);
     await wrapper.get('#evaluator').setValue('codex/luna');
-    await wrapper.get('#small').setValue('main');
+    await wrapper.get('#small').setValue('choice:main');
     await wrapper.get('#large').setValue('codex/nova');
     await clickButton(wrapper, 'Done');
     expect(wrapper.get('.setup-model-review').text()).toContain('Judge: luna · Quick: Main AI · Deep: nova');
@@ -413,7 +417,7 @@ describe('SetupWizard', () => {
   it('preserves non-empty API-key drafts when the selected service has no credential fields', async () => {
     api.discoverModels.mockResolvedValue({
       provider: 'claude-code',
-      models: [{ id: 'claude-code/claude-fable-5-1[1m]', name: 'claude-fable-5-1[1m]' }],
+      models: [{ id: 'claude-code/claude-fable-5-1[1m]', provider: 'claude-code', name: 'claude-fable-5-1[1m]' }],
     });
     const wrapper = mountWizard({ OPENAI_API_KEY: 'unrelated-key' });
     await choosePath(wrapper, 'subscription', 'claude-code');
@@ -427,7 +431,7 @@ describe('SetupWizard', () => {
   });
 
   it('hands the play style it was opened for to game setup', async () => {
-    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', provider: 'openrouter', name: 'model' }] });
     const wrapper = mountWizard();
     await wrapper.setProps({ playStyle: 'diplomats' });
     await discoverOpenRouter(wrapper);
@@ -438,7 +442,7 @@ describe('SetupWizard', () => {
   });
 
   it('hands back the setup the player was starting', async () => {
-    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', provider: 'openrouter', name: 'model' }] });
     const wrapper = mountWizard();
     await wrapper.setProps({ start: { name: 'Friday & friends', way: 'open' } });
     await discoverOpenRouter(wrapper);
@@ -449,7 +453,7 @@ describe('SetupWizard', () => {
   });
 
   it('keeps the confirmation open when saving fails and completes on a later save', async () => {
-    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', provider: 'openrouter', name: 'model' }] });
     api.updateCurrentConfig.mockRejectedValueOnce(new Error('The settings file is unavailable.'));
     const wrapper = mountWizard();
     await discoverOpenRouter(wrapper);
@@ -478,7 +482,7 @@ describe('SetupWizard', () => {
         error: null,
       })
       .mockResolvedValue({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({ provider: 'codex', models: [{ id: 'codex/gpt-5', name: 'gpt-5' }] });
+    api.discoverModels.mockResolvedValue({ provider: 'codex', models: [{ id: 'codex/gpt-5', provider: 'codex', name: 'gpt-5' }] });
     const wrapper = mountWizard();
 
     await choosePath(wrapper, 'subscription', 'codex');
@@ -521,5 +525,123 @@ describe('SetupWizard', () => {
     api.getCodexLoginStatus.mockClear();
     await vi.advanceTimersByTimeAsync(5000);
     expect(api.getCodexLoginStatus).not.toHaveBeenCalled();
+  });
+
+  it('offers helpers from every connected service and defines each under its own provider', async () => {
+    modelCatalog.models = [
+      { id: 'anthropic/haiku', provider: 'anthropic', name: 'haiku', recommendedOptions: { reasoningEffort: 'low' } },
+      { id: 'typesafe/jev', provider: 'typesafe', name: 'jev' },
+      { id: 'codex/gone', provider: 'codex', name: 'gone' },
+      { id: 'careful', provider: 'codex', name: 'terra', saved: true },
+    ];
+    const wrapper = mountWizard();
+    await discoverCodex(wrapper);
+    await clickButton(wrapper, 'Customize models');
+    await wrapper.get('input[name="use-judge"]').setValue(true);
+    const offered = (role: string) => wrapper.get(role).findAll('option').map(option => option.attributes('value'));
+    expect(offered('#evaluator')).toEqual(expect.arrayContaining(['typesafe/jev', 'anthropic/haiku', 'codex/luna']));
+    expect(offered('#small')).not.toContain('typesafe/jev');
+    expect(offered('#small')).not.toContain('codex/gone');
+    expect(offered('#small')).toContain('careful');
+    expect(offered('#small').some(value => value?.startsWith('set-up'))).toBe(false);
+    await wrapper.get('#evaluator').setValue('typesafe/jev');
+    await wrapper.get('#small').setValue('anthropic/haiku');
+    await clickButton(wrapper, 'Done');
+
+    expect(await save(wrapper)).toMatchObject({
+      evaluator: 'typesafe/jev', 'typesafe/jev': { provider: 'typesafe', name: 'jev' },
+      small: 'anthropic/haiku', 'anthropic/haiku': { provider: 'anthropic', name: 'haiku', options: { reasoningEffort: 'low' } },
+      default: 'codex/terra', 'codex/terra': { provider: 'codex', name: 'terra' },
+    });
+  });
+
+  describe('for one model list', () => {
+    /** Mount the wizard at one service, over a page with settings of its own. */
+    function mountFor(service: string, modelRole: ModelRole = 'chat', apiKeys: Record<string, string> = {}): VueWrapper {
+      return mount(SetupWizard, { props: { visible: true, apiKeys, config: null, service, modelRole }, global });
+    }
+
+    beforeEach(() => {
+      // Someone changed the settings after the page behind loaded them.
+      api.getCurrentConfig.mockResolvedValue({ config: { ...tieredConfig, prompts: 'mine' }, apiKeys: {} });
+    });
+
+    it('starts at the service and saves only its key and one model', async () => {
+      api.discoverModels.mockResolvedValue({ models: [
+        { id: 'openrouter/a', provider: 'openrouter', name: 'a', recommendedOptions: { reasoningEffort: 'high' } },
+        { id: 'openrouter/b', provider: 'openrouter', name: 'b' },
+      ] });
+      const wrapper = mountFor('openrouter', 'chat', { OPENAI_API_KEY: 'unrelated' });
+      expect(currentStep(wrapper)).toContain('OpenRouter');
+      expect(button(wrapper, 'Cancel').exists()).toBe(true);
+      await wrapper.get('#setup-OPENROUTER_API_KEY').setValue('entered-key');
+      await clickButton(wrapper, 'Find models');
+      await flushPromises();
+      expect(wrapper.text()).not.toContain('Customize models');
+      await choose(wrapper, 'setup-model', 'openrouter/a');
+      await clickButton(wrapper, 'Use this model');
+      await flushPromises();
+
+      expect(api.updateCurrentConfig.mock.calls).toEqual([[{
+        config: { ...tieredConfig, prompts: 'mine', llms: {
+          ...tieredConfig.llms, 'openrouter/a': { provider: 'openrouter', name: 'a', options: { reasoningEffort: 'high' } },
+        } },
+        apiKeys: { OPENROUTER_API_KEY: 'entered-key' },
+      }]]);
+      expect(wrapper.emitted('connected')).toMatchObject([[{ model: { id: 'openrouter/a' }, apiKeys: { OPENROUTER_API_KEY: 'entered-key' } }]]);
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it('offers only models that fit the list, and chooses a single one itself', async () => {
+      api.discoverModels.mockResolvedValue({ models: [
+        { id: 'openai/chat', provider: 'openai', name: 'chat' },
+        { id: 'openai/text-embedding-3', provider: 'openai', name: 'text-embedding-3' },
+      ] });
+      for (const [role, id] of [['embedding', 'openai/text-embedding-3'], ['chat', 'openai/chat']] as const) {
+        const wrapper = mountFor('openai', role, { OPENAI_API_KEY: 'key' });
+        await clickButton(wrapper, 'Find models');
+        await flushPromises();
+        expect(wrapper.findAll('input[name="setup-model"]').map(input => input.attributes('value'))).toEqual([id]);
+        expect(checked(wrapper, `input[value="${id}"]`)).toBe(true);
+      }
+    });
+
+    it('sets up a service that only judges can use, but never offers it for the Main AI', async () => {
+      api.discoverModels.mockResolvedValue({ models: [{ id: 'typesafe/jev', provider: 'typesafe', name: 'jev' }] });
+      const judge = mountFor('typesafe', 'judge', { TYPESAFE_AI_API_KEY: 'key' });
+      await clickButton(judge, 'Find models');
+      await flushPromises();
+      expect(checked(judge, 'input[value="typesafe/jev"]')).toBe(true);
+
+      const main = mountWizard();
+      await main.get('input[value="api"]').setValue(true);
+      expect(main.find('input[value="typesafe"]').exists()).toBe(false);
+    });
+
+    it('starts a local model at the choice of server and clears the key of another one', async () => {
+      api.discoverModels.mockResolvedValue({ models: [{ id: 'openai-compatible/local', provider: 'openai-compatible', name: 'local' }] });
+      const wrapper = mountFor('openai-compatible', 'chat', { OPENAI_COMPATIBLE_URL: 'http://server/v1', OPENAI_COMPATIBLE_API_KEY: 'private' });
+      expect(wrapper.find('input[name="setup-door"]').exists()).toBe(false);
+      await choose(wrapper, 'setup-service', 'ollama');
+      await clickButton(wrapper, 'Continue');
+      await clickButton(wrapper, 'Find models');
+      await flushPromises();
+      await clickButton(wrapper, 'Use this model');
+      await flushPromises();
+      const apiKeys = { OPENAI_COMPATIBLE_URL: 'http://127.0.0.1:11434/v1', OPENAI_COMPATIBLE_API_KEY: '' };
+      expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys).toEqual(apiKeys);
+      expect(wrapper.emitted('connected')).toMatchObject([[{ apiKeys }]]);
+    });
+
+    it('keeps a saved definition of the chosen model', async () => {
+      const mine = { provider: 'claude-code', name: 'sonnet', options: { concurrencyLimit: 4 } };
+      api.getCurrentConfig.mockResolvedValue({ config: { ...config, llms: { 'claude-code/sonnet': mine } }, apiKeys: {} });
+      api.discoverModels.mockResolvedValue({ models: [{ id: 'claude-code/sonnet', provider: 'claude-code', name: 'sonnet', recommendedOptions: { concurrencyLimit: 1 } }] });
+      const wrapper = mountFor('claude-code');
+      await clickButton(wrapper, 'Find models');
+      await flushPromises();
+      expect(await save(wrapper, 'Use this model')).toEqual({ 'claude-code/sonnet': mine });
+      expect(api.updateCurrentConfig.mock.calls[0]![0]).not.toHaveProperty('apiKeys');
+    });
   });
 });

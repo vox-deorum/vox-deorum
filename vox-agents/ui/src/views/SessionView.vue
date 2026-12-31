@@ -33,7 +33,7 @@ import {
   isPlayStyle, lastLlmLeaders, lastPlayStyle, lastTacticalDifficulty, launchSetup,
   rememberLlmLeaders, rememberPlayStyle, rememberTacticalDifficulty, type PlayStyle, type PlayWay
 } from '../utils/play-style';
-import { countLlmLeaders, plainConfig, usesLlm } from '../utils/session-summary';
+import { countLlmLeaders, plainConfig, usesMainAi } from '../utils/session-summary';
 import type {
   Model, OpenGameAnswer, OpenGameReason, SessionConfigEntry, SessionStatus, SessionStatusResponse, StartSessionRefusal, StartSessionResponse, StrategistSessionConfig
 } from '../utils/types';
@@ -206,7 +206,7 @@ async function startGame(setup: StrategistSessionConfig, way: PlayWay): Promise<
 }
 
 /**
- * Play a setup, connecting an AI first when it has LLM leaders or diplomats and the AI cannot work. Reports
+ * Play a setup, connecting an AI first when its LLM leaders or diplomats use the Main AI and that cannot work. Reports
  * whether the player is done here.
  *
  * @param connected Whether the player comes from connecting an AI. They are not sent back there: a setup can
@@ -217,7 +217,7 @@ async function playSetup(setup: StrategistSessionConfig, way: PlayWay, connected
   startedFrom = document.activeElement as HTMLElement | null;
   busy.value = way;
   try {
-    if (!connected && usesLlm(setup) && !await requireAi(setup, way)) return true;
+    if (!connected && usesMainAi(setup, llms.value) && !await requireAi(setup, way)) return true;
     return await startGame(setup, way);
   } finally {
     busy.value = null;
@@ -347,7 +347,7 @@ async function applySetup(connected = false): Promise<void> {
   startedFrom = document.activeElement as HTMLElement | null;
   applying.value = session;
   try {
-    if (!connected && usesLlm(setup) && !await requireAi(setup, 'open')) return;
+    if (!connected && usesMainAi(setup, llms.value) && !await requireAi(setup, 'open')) return;
     // The player may have loaded another game since the page last looked.
     await api.stopSession(session.gameID);
     if (!await waitForStatus(isIdle, 60)) throw new Error('The game is still stopping. Try again in a moment.');

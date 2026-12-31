@@ -30,7 +30,7 @@ import { Agent } from 'undici';
 import { createLogger } from '../../utils/logger.js';
 import { synthesizeModelConfig } from './rules.js';
 import { parseModelReference } from './model-reference.js';
-import { getRuntimeModel } from './resolution.js';
+import { getRuntimeModel, noMainModelMessage } from './resolution.js';
 import { httpTimeouts } from './timeouts.js';
 
 export type { ModelSize } from '../../types/config.js';
@@ -138,7 +138,7 @@ export function getModelConfig(
   // Fall back to config.llms
   const model = config.llms[name];
   if (!model) {
-    if (name === "default") throw new Error("The assignment for `default` is not found. Please check your settings!")
+    if (name === "default") throw new Error(noMainModelMessage);
     const parsed = parseModelReference(name);
     const suffixReasoning = parsed.reasoningEffort;
     if (parsed.fullKey !== name) {

@@ -8,7 +8,10 @@ import { trace } from "@opentelemetry/api";
 
 // Read only the seat overrides, so a local config.json evaluator cannot leak into these tests.
 vi.mock("../../../src/agents/models/evaluation/evaluation.js", () => ({
-  getEvaluatorConfig: (_name: string, overrides?: Record<string, unknown>) => overrides?.evaluator,
+  getEvaluatorConfig: (_name: string, overrides?: Record<string, unknown>) => {
+    if (overrides?.evaluator instanceof Error) throw overrides.evaluator;
+    return overrides?.evaluator;
+  },
 }));
 
 import { runStrategistTriage } from "../../../src/strategist/pacing/triage.js";
@@ -78,6 +81,13 @@ describe("runStrategistTriage", () => {
 
     expect(await triage(run)).toBeUndefined();
     expect(run.fake.evaluate).not.toHaveBeenCalled();
+  });
+
+  it("should leave pacing to its cadence when the evaluator has no model", async () => {
+    const run = setup();
+    run.fake.modelOverrides = { evaluator: new Error("No Main AI is set") } as never;
+
+    expect(await triage(run)).toBeUndefined();
   });
 
   it.each([

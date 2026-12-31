@@ -152,8 +152,17 @@
   position: relative;
 }
 
-.model-discovery-dialog {
-  width: min(40rem, calc(100vw - 2rem));
+/* A long list places its rows by their height alone, so a gap would add up to the wrong position. */
+.p-virtualscroller :is(.p-select-list, .p-multiselect-list) { gap: 0; }
+
+/* What to know about the models under a model list, such as a service that did not answer */
+.model-list-note {
+  max-width: 24rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--p-content-border-color);
+  color: var(--p-text-muted-color);
+  font-size: var(--vd-font-size-small);
 }
 
 /* The wizards have no title bar. The close button floats beside the step's heading. */
@@ -268,17 +277,6 @@
   width: 1.25rem;
   height: 1.25rem;
   accent-color: var(--p-primary-color);
-}
-
-.setup-wizard-info {
-  flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  border: 0;
-  background: transparent;
-  color: var(--p-text-muted-color);
-  cursor: help;
 }
 
 .setup-wizard-field {

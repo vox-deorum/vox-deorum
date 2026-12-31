@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, onMounted, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -9,6 +9,9 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import Toast from 'primevue/toast'
 import ExitDialog from './components/shared/ExitDialog.vue'
 import { healthStatus, startHealthPolling } from './stores/health'
+import { finishServiceSetup, serviceSetupRequest, type ServiceSetupRequest } from './stores/model-catalog'
+
+const SetupWizard = defineAsyncComponent(() => import('./components/config/SetupWizard.vue'))
 
 const route = useRoute()
 const router = useRouter()
@@ -53,6 +56,14 @@ watch(() => healthStatus.value, async status => {
   if (!quitAt || localStorage.getItem('askedAfterQuit') === String(quitAt)) return
   if (await exitDialog.value?.ask(true)) localStorage.setItem('askedAfterQuit', String(quitAt))
 })
+
+/** The service a model list asked to set up. It stays while the wizard closes. */
+const shownSetup = shallowRef<ServiceSetupRequest | null>(null)
+watch(serviceSetupRequest, request => {
+  if (request) shownSetup.value = request
+})
+// The list that asked is gone with its page.
+watch(() => route.path, () => finishServiceSetup(null))
 
 /** Toggle dark mode and remember the choice. */
 const toggleDarkMode = () => {
@@ -125,6 +136,14 @@ const toggleDrawer = () => {
     <!-- Global Toast for notifications -->
     <Toast />
     <ExitDialog ref="exitDialog" />
+    <!-- Connects one more service for the model list that asked, over any page -->
+    <SetupWizard
+      v-if="shownSetup"
+      v-bind="shownSetup"
+      :visible="!!serviceSetupRequest"
+      @update:visible="finishServiceSetup(null)"
+      @connected="finishServiceSetup"
+    />
 
     <!-- Menu Toggle Button -->
     <Button

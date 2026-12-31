@@ -1,5 +1,5 @@
 /** Supertest coverage for the portal config router and its loopback guard. */
-import { afterEach, describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import fs from 'fs/promises';
@@ -42,6 +42,7 @@ import { requireLoopbackRequest } from '../../../../src/web/loopback.js';
 import { config, loadVoxConfig, refreshConfig } from '../../../../src/agents/config/load.js';
 import { defaultConfig } from '../../../../src/agents/config/defaults.js';
 import * as envFile from '../../../../src/agents/config/env.js';
+import { forgetModels } from '../../../../src/agents/models/catalog.js';
 import { providerCredentials } from '../../../../src/types/constants.js';
 
 const app = express();
@@ -52,10 +53,23 @@ app.use('/api/config', configRoutes);
 const originalLlms = structuredClone(config.llms);
 const missingEnvPath = join(tmpdir(), 'vd-config-routes-missing', '.env');
 
+// The model lists are saved below the working directory, which must not be the real one.
+const originalCwd = process.cwd();
+let workDir: string;
+beforeAll(async () => {
+  workDir = await fs.mkdtemp(join(tmpdir(), 'vox-config-routes-'));
+  process.chdir(workDir);
+});
+afterAll(async () => {
+  process.chdir(originalCwd);
+  await fs.rm(workDir, { recursive: true, force: true });
+});
+
 beforeEach(() => {
   vi.restoreAllMocks();
+  for (const provider of Object.keys(providerCredentials)) forgetModels(provider);
   vi.spyOn(envFile, 'getEnvFilePath').mockReturnValue(missingEnvPath);
-  (loadVoxConfig as Mock).mockReturnValue({ llms: { default: defaultConfig.llms.default } });
+  (loadVoxConfig as Mock).mockReturnValue({ llms: structuredClone(defaultConfig.llms) });
   routeMocks.discoverModels.mockReset();
   routeMocks.ensureCodexProxy.mockReset().mockResolvedValue(undefined);
   routeMocks.proxy.state = 'stopped';
@@ -161,21 +175,13 @@ describe('config routes', () => {
   });
 
   describe('GET /api/config/check', () => {
-    it('reports unconfigured when no required credential or changed default is present', async () => {
-      const res = await request(app).get('/api/config/check');
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual({ configured: false });
-    });
-
-    it('requires a local server for the shipped default, or a changed default', async () => {
+    it('reports unconfigured until a Main AI is chosen, whatever services are connected', async () => {
       vi.stubEnv('OPENAI_API_KEY', 'configured-key');
-      await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: false } });
       vi.stubEnv('OPENAI_COMPATIBLE_URL', 'http://localhost:1234/v1');
-      await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: true } });
+      expect((await request(app).get('/api/config/check').expect(200)).body).toEqual({ configured: false });
 
-      vi.stubEnv('OPENAI_COMPATIBLE_URL', '');
       (loadVoxConfig as Mock).mockReturnValue({ llms: { default: 'openai-compatible/MiniMax-M3' } });
-      await expect(request(app).get('/api/config/check')).resolves.toMatchObject({ body: { configured: true } });
+      expect((await request(app).get('/api/config/check').expect(200)).body).toMatchObject({ configured: true });
     });
   });
 
@@ -305,134 +311,101 @@ describe('config routes', () => {
   });
 
   describe('GET /api/config/models', () => {
-    it('skips unchanged built-in model definitions without their credentials', async () => {
+    /** Ask for the models the portal offers. */
+    const list = async () => (await request(app).get('/api/config/models').expect(200)).body;
+    /** A model as its service lists it. */
+    const listed = (id: string) => ({ id, provider: id.slice(0, id.indexOf('/')), name: id.slice(id.indexOf('/') + 1) });
+
+    it('offers no chat model and asks no service in a fresh installation', async () => {
       config.llms = structuredClone(defaultConfig.llms);
-      routeMocks.discoverModels.mockResolvedValue([]);
-
-      const res = await request(app).get('/api/config/models');
-
-      expect(res.status).toBe(200);
+      const body = await list();
+      expect(body).toMatchObject({ connected: [], loading: [], failures: [] });
+      expect(body).not.toHaveProperty('defaultModel');
+      expect(body.models.every((model: { recommendedOptions?: { embeddingSize?: number } }) => model.recommendedOptions?.embeddingSize)).toBe(true);
       expect(routeMocks.discoverModels).not.toHaveBeenCalled();
-      expect(res.body.failures).toEqual([]);
     });
 
-    it.each(['codex', 'claude-code', 'aws'])('discovers a user-added no-key %s provider', async (provider) => {
-      config.llms = {
-        ...structuredClone(defaultConfig.llms),
-        [`${provider}/custom`]: { provider, name: 'custom' },
-      };
-      routeMocks.discoverModels.mockResolvedValue([
-        { id: `${provider}/custom`, provider, name: 'custom' },
-      ]);
-
-      const res = await request(app).get('/api/config/models');
-
-      expect(res.status).toBe(200);
-      expect(routeMocks.discoverModels).toHaveBeenCalledTimes(1);
+    it.each(['codex', 'claude-code'])('counts %s as connected once a model of it is saved or assigned', async (provider) => {
+      routeMocks.discoverModels.mockResolvedValue([listed(`${provider}/listed`)]);
+      for (const llms of [{ [`${provider}/own`]: { provider, name: 'own' } }, { diplomat: `${provider}/own` }]) {
+        config.llms = llms as typeof config.llms;
+        const body = await list();
+        expect(body.connected).toEqual([provider]);
+        expect(body.models).toContainEqual(listed(`${provider}/listed`));
+      }
       expect(routeMocks.discoverModels).toHaveBeenCalledWith(provider, {});
     });
 
-    it('discovers a provider named by a provider-qualified global alias', async () => {
-      config.llms = { default: 'codex/gpt-main' };
+    it('shows the saved models of AWS, which cannot list its own, without a failure', async () => {
+      const { DiscoveryError } = await import('../../../../src/agents/models/discovery.js');
+      config.llms = { 'aws/own': { provider: 'aws', name: 'own' } };
+      routeMocks.discoverModels.mockRejectedValue(new DiscoveryError('unsupported', 400, 'Not supported.'));
+      expect(await list()).toMatchObject({ models: [{ id: 'aws/own', saved: true }], failures: [], loading: [] });
+    });
+
+    it('keeps a saved model without credentials on the list, and its service unconnected', async () => {
+      config.llms = { default: 'openai/gpt-main', 'openai/gpt-main': { provider: 'openai', name: 'gpt-main' } };
+      expect(await list()).toEqual({
+        defaultModel: listed('openai/gpt-main'),
+        models: [{ ...listed('openai/gpt-main'), saved: true }],
+        connected: [], loading: [], failures: [],
+      });
+      expect(routeMocks.discoverModels).not.toHaveBeenCalled();
+    });
+
+    it('offers each saved definition under its own key with its own options, and no role as a model', async () => {
+      vi.stubEnv('OPENAI_API_KEY', 'configured-key');
+      const own = { provider: 'openai', name: 'gpt-main', options: { reasoningEffort: 'low' as const } };
+      config.llms = {
+        careful: own, 'openai/gpt-main': own,
+        default: own, small: own, large: own, evaluator: own, embedder: own, diplomat: own, 'diplomat.small': own, 'diplomat.evaluator': own,
+      };
       routeMocks.discoverModels.mockResolvedValue([
-        { id: 'codex/gpt-main', provider: 'codex', name: 'gpt-main' },
+        { ...listed('openai/gpt-main'), recommendedOptions: { reasoningEffort: 'high' } }, listed('openai/gpt-other'),
       ]);
-
-      const res = await request(app).get('/api/config/models');
-
-      expect(res.status).toBe(200);
-      expect(routeMocks.discoverModels).toHaveBeenCalledWith('codex', {});
-      expect(res.body.models).toEqual([{ id: 'codex/gpt-main', provider: 'codex', name: 'gpt-main' }]);
+      const saved = { provider: 'openai', name: 'gpt-main', saved: true, recommendedOptions: { reasoningEffort: 'low' } };
+      expect((await list()).models).toEqual([
+        { id: 'careful', ...saved }, { id: 'openai/gpt-main', ...saved }, listed('openai/gpt-other'),
+      ]);
     });
 
     it('names the model LLM leaders use when they have their own in the settings', async () => {
       config.llms = {
-        default: 'openai/gpt-main', 'simple-strategist': 'openai/gpt-leader',
-        'openai/gpt-main': { provider: 'openai', name: 'gpt-main' }, 'openai/gpt-leader': { provider: 'openai', name: 'gpt-leader' },
+        'simple-strategist': 'openai/gpt-leader',
+        'openai/gpt-leader': { provider: 'openai', name: 'gpt-leader' },
       };
-      routeMocks.discoverModels.mockResolvedValue([]);
-      expect((await request(app).get('/api/config/models')).body.defaultModel.id).toBe('openai/gpt-leader');
+      expect((await list()).defaultModel.id).toBe('openai/gpt-leader');
     });
 
-    it('merges configured provider catalogs and retains failures from other providers', async () => {
-      config.llms = {
-        default: 'openai/gpt-main',
-        'openai/gpt-main': { provider: 'openai', name: 'gpt-main' },
-        'openrouter/backup': { provider: 'openrouter', name: 'backup' },
-        'codex/extra': { provider: 'codex', name: 'extra' },
-      };
-      vi.stubEnv('OPENAI_API_KEY', 'configured-key');
+    it('lists the other services when one fails or refuses its key', async () => {
+      const { DiscoveryError } = await import('../../../../src/agents/models/discovery.js');
+      config.llms = {};
+      for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'TYPESAFE_AI_API_KEY']) vi.stubEnv(key, 'configured-key');
       routeMocks.discoverModels.mockImplementation(async (provider) => {
-        if (provider === 'openai') {
-          return [{ id: 'openai/gpt-main', provider: 'openai', name: 'gpt-main' }];
-        }
-        if (provider === 'codex') {
-          return [{ id: 'codex/extra', provider: 'codex', name: 'extra' }];
-        }
-        throw new Error('catalog unavailable');
+        if (provider === 'anthropic') throw new DiscoveryError('auth', 401, 'Anthropic refused.');
+        if (provider === 'openrouter') throw new DiscoveryError('network', 502, 'OpenRouter is offline.');
+        return [listed(`${provider}/model`)];
       });
-
-      const res = await request(app).get('/api/config/models');
-
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual({
-        defaultModel: { id: 'openai/gpt-main', provider: 'openai', name: 'gpt-main' },
-        models: [
-          { id: 'openai/gpt-main', provider: 'openai', name: 'gpt-main' },
-          { id: 'codex/extra', provider: 'codex', name: 'extra' },
-        ],
-        failures: ['openrouter: catalog unavailable'],
-      });
-      expect(routeMocks.discoverModels).toHaveBeenCalledWith('openai', {});
-      expect(routeMocks.discoverModels).toHaveBeenCalledWith('openrouter', {});
-      expect(routeMocks.discoverModels).toHaveBeenCalledWith('codex', {});
+      const body = await list();
+      expect(body.models.map(({ id }: { id: string }) => id).sort()).toEqual(['openai/model', 'typesafe/model']);
+      expect(body.connected.sort()).toEqual(['openai', 'openrouter', 'typesafe']);
+      expect(body.failures.sort()).toEqual(['Anthropic refused.', 'OpenRouter is offline.']);
+      expect(JSON.stringify(body)).not.toContain('configured-key');
     });
+  });
 
-    it('falls back to literal non-embedding definitions when every catalog lookup fails', async () => {
-      config.llms = {
-        default: 'openai/gpt-main',
-        'openai/gpt-main': { provider: 'openai', name: 'gpt-main' },
-        'openai/embedder': { provider: 'openai', name: 'embedder', options: { embeddingSize: 1536 } },
-        mainAlias: 'openai/gpt-main',
-      };
-      routeMocks.discoverModels.mockRejectedValue(new Error('offline'));
+  it('looks a service up again after its key changed, and leaves the others alone', async () => {
+    const envPath = join(workDir, 'changed.env');
+    vi.mocked(envFile.getEnvFilePath).mockReturnValue(envPath);
+    vi.stubEnv('OPENAI_API_KEY', 'old-key');
+    vi.stubEnv('SYNTHETIC_API_KEY', 'same-key');
+    config.llms = {};
+    routeMocks.discoverModels.mockImplementation(async (provider) => [{ id: `${provider}/${process.env.OPENAI_API_KEY}`, provider, name: 'model' }]);
+    await request(app).get('/api/config/models').expect(200);
 
-      const res = await request(app).get('/api/config/models');
-
-      expect(res.status).toBe(200);
-      expect(res.body.models).toEqual([{ id: 'openai/gpt-main', provider: 'openai', name: 'gpt-main' }]);
-      expect(res.body.failures).toEqual(['openai: offline']);
-      expect(res.body.models).not.toContainEqual(expect.objectContaining({ name: 'embedder' }));
-    });
-
-    it.each([
-      { catalog: 'succeeds', failures: [] },
-      { catalog: 'fails', failures: ['openai: offline'] },
-    ])('should exclude evaluation-only providers when the catalog $catalog', async ({ catalog, failures }) => {
-      config.llms = {
-        default: 'openai/gpt-main',
-        'openai/gpt-main': { provider: 'openai', name: 'gpt-main' },
-        'typesafe/jev-latest': { provider: 'typesafe', name: 'jev-latest' },
-        ...(catalog === 'succeeds' ? { evaluator: 'typesafe/jev-latest' } : {}),
-      };
-      vi.stubEnv('TYPESAFE_AI_API_KEY', 'configured-key');
-      if (catalog === 'succeeds') {
-        routeMocks.discoverModels.mockResolvedValue([
-          { id: 'openai/gpt-main', provider: 'openai', name: 'gpt-main' },
-        ]);
-      } else {
-        routeMocks.discoverModels.mockRejectedValue(new Error('offline'));
-      }
-
-      const res = await request(app).get('/api/config/models');
-
-      expect(res.status).toBe(200);
-      expect(routeMocks.discoverModels).toHaveBeenCalledWith('openai', {});
-      expect(routeMocks.discoverModels).not.toHaveBeenCalledWith('typesafe', expect.anything());
-      expect(res.body.models).toEqual([{ id: 'openai/gpt-main', provider: 'openai', name: 'gpt-main' }]);
-      expect(res.body.failures).toEqual(failures);
-      expect(JSON.stringify(res.body)).not.toContain('typesafe');
-    });
+    await request(app).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'new-key', SYNTHETIC_API_KEY: 'same-key' } }).expect(200);
+    const { body } = await request(app).get('/api/config/models').expect(200);
+    expect(body.models.map(({ id }: { id: string }) => id).sort()).toEqual(['openai/new-key', 'synthetic/old-key']);
   });
 
   describe('Codex setup routes', () => {
@@ -571,6 +544,31 @@ describe('config routes', () => {
         expect(await fs.readFile(envPath, 'utf-8')).toBe(original);
         expect(refreshConfig).not.toHaveBeenCalled();
       });
+    });
+
+    it('refuses to replace a config.json that it cannot read, and saves nothing', async () => {
+      const envPath = join(workDir, 'damaged.env');
+      vi.mocked(envFile.getEnvFilePath).mockReturnValue(envPath);
+      await fs.writeFile('config.json', '{ "llms": { typo } }');
+      try {
+        await request(app).post('/api/config').send({ config: { llms: {} }, apiKeys: { OPENAI_API_KEY: 'key' } }).expect(409);
+        expect(await fs.readFile('config.json', 'utf-8')).toBe('{ "llms": { typo } }');
+        await expect(fs.access(envPath)).rejects.toThrow();
+      } finally {
+        await fs.rm('config.json');
+      }
+    });
+
+    it('forgets the key of a local server when only its address changes', async () => {
+      const envPath = join(workDir, 'server.env');
+      vi.mocked(envFile.getEnvFilePath).mockReturnValue(envPath);
+      const save = (apiKeys: object) => request(app).post('/api/config').send({ apiKeys }).expect(200);
+      await save({ OPENAI_COMPATIBLE_URL: 'http://a', OPENAI_COMPATIBLE_API_KEY: 'key-a' });
+      await save({ OPENAI_COMPATIBLE_URL: 'http://a', OPENAI_API_KEY: 'other' });
+      expect(process.env.OPENAI_COMPATIBLE_API_KEY).toBe('key-a');
+      await save({ OPENAI_COMPATIBLE_URL: 'http://b' });
+      expect(process.env.OPENAI_COMPATIBLE_API_KEY).toBe('');
+      expect(await fs.readFile(envPath, 'utf-8')).not.toContain('key-a');
     });
 
     it('returns 500 when writing fails', async () => {

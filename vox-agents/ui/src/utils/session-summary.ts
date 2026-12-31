@@ -38,6 +38,24 @@ export function usesLlm(config: StrategistSessionConfig): boolean {
   return Object.keys(config.llmPlayers).some(seat => config.autoPlay || seat !== '0');
 }
 
+/** The provider and name behind a model reference, following the names in the settings. */
+function modelBehind(reference: Model | string | undefined, llms: Record<string, Model | string>): string | undefined {
+  const seen = new Set<string>();
+  let entry = reference;
+  while (typeof entry === 'string' && llms[entry] !== undefined && !seen.has(entry)) {
+    seen.add(entry);
+    entry = llms[entry];
+  }
+  return typeof entry === 'object' ? `${entry.provider}/${entry.name}` : entry?.replace(/@[^@/]*$/, '');
+}
+
+/** Whether any LLM of a setup runs on the Main AI: a player without a default model of its own, or with the same one. */
+export function usesMainAi(config: StrategistSessionConfig, settings: Record<string, Model | string>): boolean {
+  const mainAi = modelBehind(settings.default, settings);
+  return Object.entries(config.llmPlayers).some(([seat, { llms }]) => (config.autoPlay || seat !== '0')
+    && (llms?.default === undefined || modelBehind(llms.default, { ...settings, ...llms }) === mainAi));
+}
+
 /** Counts the players Vox Populi leads, including the one that makes the number even. */
 export function countVpLeaders(config: StrategistSessionConfig): number {
   return majorSeats(config) - countLlmLeaders(config) - (isWatchOnly(config) ? 0 : 1);

@@ -130,14 +130,24 @@ export interface DiscoverModelsResponse {
   recommendedTiers?: { default?: string; small?: string; large?: string };
 }
 
-/** Model catalog assembled from every provider configured for this installation. */
+/** The models this installation can use, from the cached lists of its services and the saved configuration. */
 export interface ConfiguredModelsResponse {
-  /** The model an LLM leader uses without one of its own, from the settings, when available. */
+  /** The model an LLM leader uses without one of its own, from the settings. Absent without a Main AI. */
   defaultModel?: DiscoveredModel;
-  /** Models discovered from configured providers. */
-  models: DiscoveredModel[];
-  /** Provider discovery failures that did not prevent other catalogs from loading. */
+  /** Saved definitions first, then the models of every connected service. No ID appears twice. */
+  models: ListedModel[];
+  /** Services whose credentials are complete and were not refused, evaluation-only ones included. */
+  connected: string[];
+  /** Connected services being asked for their list now. Ask again to get their current models. */
+  loading: string[];
+  /** Why the lists of some services are missing, one sentence each. */
   failures: string[];
+}
+
+/** One model of {@link ConfiguredModelsResponse}. */
+export interface ListedModel extends DiscoveredModel {
+  /** Whether config.json defines it. Its ID is then the key of that definition, and its options are the saved ones. */
+  saved?: boolean;
 }
 
 /** Typed error response from the provider model-discovery endpoint. */
