@@ -42,8 +42,33 @@ Military AI caches two lists of `CvAttackTarget` records: routes to enemy cities
 
 `CvMilitaryAI::UpdateAttackTargets` rebuilds both lists at the start of every Military AI turn, including for human players, because AI code reads their lists too. For each own city, `GetArmyPathsFromCity` finds land and water paths to nearby foreign cities. `SetBestTargetApproach` then compares land, naval, and combined approaches, and the best one must score above 30.
 
-- **Attack targets.** Paths that pass a safety check are ranked by `ScoreAttackTarget`, which weighs distance, city and conquest value, liberation value, and relevant city-state quests. Only the best path per target city and army type is kept, and the strongest candidates are marked preferred.
+- **Attack targets.** Paths that pass a safety check are ranked by `ScoreAttackTarget`, which weighs [travel cost](#travel-cost-and-distance-limit), city and conquest value, liberation value, and relevant city-state quests. Only the best path per target city and army type is kept, and the strongest candidates are marked preferred.
 - **Exposed cities.** Each path is also reversed and scored from the other player's side, with a more lenient safety check and a simple approach-over-distance score. Own cities that score above a third of the best become exposed cities, listed once per potential attacker.
+
+#### Travel cost and distance limit
+
+`ScoreAttackTarget` uses the cost of the army path, which the pathfinder reports in tiles of open land. The costs below are rounded. Technology does not change these costs:
+
+| Tile entered | Cost |
+| --- | --- |
+| Open land | 1 |
+| Road, railroad, or city, on any terrain | 0.53 |
+| Water, from another water tile | 0.67 |
+| Hills, forest, and other rough ground | 1.57 |
+| Water from land, or land from water, except at a city | 2.13 |
+
+A city keeps `1 / (1 + e^((cost - 16) / 4))` of its score: half at a cost of 16, and less as the cost rises. A naval or combined attack is worth 60% of an identical land attack before distance is considered.
+
+Special reasons to attack, such as recapturing our own city, multiply the score. A city is dropped from the list when the share it keeps times these multipliers is below 0.35. Penalties for attacking city-states lower the score but do not count toward this limit.
+
+| City at a travel cost of 20 | Share kept | Multiplier | Result |
+| --- | --- | --- | --- |
+| No special reason | 0.27 | 1 | 0.27, dropped |
+| Founded by us | 0.27 | 1.5 | 0.40, kept |
+
+The Military AI log lists the travel cost of each attack target, and each route dropped as "too far to attack".
+
+#### Consumers
 
 The lists feed these decisions:
 
