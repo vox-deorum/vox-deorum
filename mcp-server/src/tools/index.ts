@@ -48,6 +48,10 @@ import createRejectAgentDealTool from "./actions/reject-agent-deal.js";
 import createPostNotificationTool from "./actions/post-notification.js";
 import createReadTranscriptTool from "./knowledge/read-transcript.js";
 import createInspectDealTool from "./knowledge/inspect-deal.js";
+import createGetMapAreaTool from "./direct/get-map-area.js";
+import createMeasureDistanceTool from "./direct/measure-distance.js";
+import createGetFrontTool from "./direct/get-front.js";
+import createCompareStrengthTool from "./direct/compare-strength.js";
 import type { MCPServer } from "../server.js";
 
 // Tool factory configuration - one line per tool
@@ -103,6 +107,10 @@ const toolFactories = {
     resumeGame: createResumeGameTool,
     setStrategist: createSetStrategistTool,
     setProductionMode: createSetProductionModeTool,
+    getMapArea: createGetMapAreaTool,
+    measureDistance: createMeasureDistanceTool,
+    getFront: createGetFrontTool,
+    compareStrength: createCompareStrengthTool,
 } as const;
  
 // Type for the tools object (inferred from factories)

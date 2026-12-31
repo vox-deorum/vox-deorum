@@ -189,7 +189,7 @@ describe('prompt files', () => {
 
     it('should reject a partial that includes itself', () => {
       const dir = promptFolder({ 'shared/goals.md': '{{> shared/goals}}\n' });
-      expect(() => loadPromptSet(dir)).toThrow('shared/goals.md');
+      expect(() => loadPromptSet(dir)).toThrow('shared/goals');
     });
 
     it('should reject a missing partial', () => {

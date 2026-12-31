@@ -19,6 +19,7 @@ const chatStrategists = [
   'simple-strategist-briefed',
   'simple-strategist-staffed',
   'simple-strategist-learned',
+  'direct-strategist',
 ];
 
 /** The decision tool each decision mode expects in the run list. */

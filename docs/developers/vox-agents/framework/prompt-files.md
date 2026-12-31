@@ -16,6 +16,7 @@ This page covers the built-in files, custom folders, and the game-state section 
 | `records-directions.md` | The records directions an agent adds to its opening messages in [file mode](prompts.md#file-mode). It is not an agent. |
 | `records-notes.md` | The latest game notes an agent adds to its opening messages in file mode. It is not an agent. |
 | `workspace.md` | The Workspace section of the [capability reminder](../models/middleware.md#capability-reminder) in the system prompt. It is not an agent. |
+| `direct/*.md` | One fragment for each [module of the direct strategist](../agents/strategists/direct-strategist.md#modules). |
 | `shared/*.md` | Shared game context, decision instructions, and historian guidelines. |
 
 A template's name is its path without `.md`, such as `shared/goals`. The folder is found relative to the module, so both `src` and `dist` builds read it, and the installer ships it.
@@ -27,6 +28,7 @@ Prose stays in the files. `getSystem` passes only data and flags:
 | Template | Data passed |
 | --- | --- |
 | Simple, briefed, staffed, and learned strategists | `flavor` (Flavor or Strategy mode, read by `shared/decision`), plus `fileMode` for the simple strategist and `episodes` for the learned strategist |
+| Direct strategist | `flavor`, `fileMode`, and `budgets` (steps of each kind of turn) |
 | Diplomat and spokesperson | `user`, and a `teammate` section |
 | Negotiator | `leader`, `civilization`, a `teammate` section, and `coopWarLabel` (the joint-war term name from the deal schema) |
 | Diplomatic analyst and summarizer | `leader` and `civilization` |
