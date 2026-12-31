@@ -35,11 +35,13 @@ function show(props: Partial<InstanceType<typeof PlayHeader>['$props']> = {}, at
     },
     global: { stubs: { Tag: TagStub, Button: ButtonStub } },
   });
-  const button = (label: string) => wrapper.findAll('button').find(candidate => candidate.text() === label);
+  const button = (label: string) => wrapper.findAll('button').find(candidate => candidate.text().replace(/ \(.*\)$/, '') === label);
   return {
     wrapper, button,
     title: () => wrapper.get('h1').text(),
     labels: () => wrapper.findAll('button').map(candidate => candidate.text()),
+    /** The number of Vox Populi leaders, or '' while it is unknown. */
+    vpCount: () => wrapper.get('.play-players svg.vp').text(),
     players: () => wrapper.findAll('.play-players li').map(line => line.get(':scope > span').text()),
     waits: () => wrapper.find('.play-state .pi-spinner').exists(),
     asksForGame: () => /set up a game/i.test(wrapper.text()),
@@ -86,6 +88,19 @@ describe('PlayHeader', () => {
   });
 
   describe('who plays', () => {
+    it('counts Vox Populi leaders only when the size of the game is known', () => {
+      const setup = entry('Friday');
+      // Before a start, the player can still open a game of any size. A quick start has the setup's four players.
+      expect(show({ setup }).vpCount()).toBe('');
+      expect(show({ setup }).button('Quick start')!.text()).toContain('4');
+      expect(show({ setup, playing: true, launch: launch() }).vpCount()).toBe('');
+      expect(show({ setup, playing: true, launch: launch({ way: 'new' }) }).vpCount()).toBe('2');
+      expect(show({ setup: entry('Stream', { autoPlay: true }) }).vpCount()).toBe('3');
+      // A loaded game lists every computer player.
+      const llmPlayers = { ...setup.llmPlayers, 3: { strategist: 'none-strategist' }, 4: { strategist: 'none-strategist' } };
+      expect(showGame(makeSession({}, { llmPlayers })).vpCount()).toBe('3');
+    });
+
     it('gives no number of Vox Populi leaders when only the game knows it', () => {
       const { players } = showGame(makeSession({}, { llmPlayers: {} }));
       expect(players()).toEqual(['You', 'Vox Populi']);

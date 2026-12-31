@@ -43,13 +43,17 @@ export function countVpLeaders(config: StrategistSessionConfig): number {
   return majorSeats(config) - countLlmLeaders(config) - (isWatchOnly(config) ? 0 : 1);
 }
 
-/** Says who leads the players: "3 LLM leaders, 4 Vox Populi leaders". */
+/**
+ * Says who leads the players: "3 LLM leaders, the rest Vox Populi". The player can open a game of any size
+ * with the setup, so Vox Populi leaders are only counted with `autoPlay`, which always starts a new game.
+ */
 export function describePlayers(config: StrategistSessionConfig): string {
   const llm = countLlmLeaders(config);
   const vp = countVpLeaders(config);
+  const vpLeaders = config.autoPlay ? plural(vp, 'Vox Populi leader') : llm ? 'the rest Vox Populi' : 'Vox Populi leaders';
   const parts = [
     ...(llm ? [describeLeaders(llm)] : []),
-    ...(vp ? [`${plural(vp, 'Vox Populi leader')}${!llm && usesLlm(config) ? ' with LLM diplomats' : ''}`] : []),
+    ...(vp ? [`${vpLeaders}${!llm && usesLlm(config) ? ' with LLM diplomats' : ''}`] : []),
   ].join(', ');
   return config.autoPlay && !isWatchOnly(config) ? `You set strategy: ${parts}` : parts;
 }

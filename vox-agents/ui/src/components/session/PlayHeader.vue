@@ -8,6 +8,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Tag from 'primevue/tag';
 import PlayerMap from './PlayerMap.vue';
+import { majorSeats } from '@vox/game/game-settings';
 import { hasGame, leftGame } from '@/presentation/running-game';
 import { gameOptions } from '@/stores/game-options';
 import type { PlayWay } from '@/utils/play-style';
@@ -118,19 +119,22 @@ function modelNames(setup: StrategistSessionConfig, leaders: number): string {
 
 /** The players of the setup, by who leads them. */
 const players = computed(() => {
-  const { setup, session } = props;
+  const { setup, session, launch, playing } = props;
   if (!setup) return null;
   const llm = countLlmLeaders(setup), vp = countVpLeaders(setup), person = !isWatchOnly(setup);
   // A game the player opened lists every computer player, unless it has no LLM at all. Then only the game knows.
   const opened = !!session?.gameID && setup.gameMode === 'wait';
   const listed = Object.values(setup.llmPlayers).filter(player => leadOf(player) === 'vp').length;
-  const shownVp = !opened ? vp : usesLlm(setup) ? listed : undefined;
+  // Until then, only a new game is sure to have the setup's number of players.
+  const startsNew = setup.autoPlay || (playing && (session ? setup.gameMode !== 'wait' : launch?.way === 'new'));
+  const shownVp = opened ? (usesLlm(setup) ? listed : undefined) : startsNew || !vp ? vp : undefined;
+  const vpLabel = llm ? (shownVp === undefined ? 'Vox Populi leads the rest' : 'Vox Populi') : usesLlm(setup) ? 'Vox Populi with LLM diplomats' : 'Vox Populi';
   return {
     llm, vp: shownVp ?? vp, person,
     lines: [
       ...(person ? [{ lead: 'you', count: undefined, says: '', label: setup.autoPlay ? 'You set strategy' : 'You' }] : []),
       ...(llm ? [{ lead: 'llm', count: llm, says: `${plural(llm, 'LLM leader')}:`, label: modelNames(setup, llm) }] : []),
-      ...(shownVp === 0 ? [] : [{ lead: 'vp', count: shownVp, says: shownVp ? String(shownVp) : '', label: !llm && usesLlm(setup) ? 'Vox Populi with LLM diplomats' : 'Vox Populi' }]),
+      ...(shownVp === 0 ? [] : [{ lead: 'vp', count: shownVp, says: shownVp ? String(shownVp) : '', label: vpLabel }]),
     ],
   };
 });
@@ -234,7 +238,7 @@ function play(way: PlayWay): void {
         <Button label="Stop" icon="pi pi-stop" severity="danger" outlined :disabled="applying" :loading="loading" @click="$emit('stop')" />
       </div>
       <div v-else-if="setup" class="play-actions play-ways">
-        <Button :label="isWatchOnly(setup) ? 'Watch a new game' : 'Quick start'" icon="pi pi-play" :disabled="!!busy" :loading="busy === 'new'" @click="play('new')" />
+        <Button :label="isWatchOnly(setup) ? 'Watch a new game' : `Quick start (${majorSeats(setup)} players)`" icon="pi pi-play" :disabled="!!busy" :loading="busy === 'new'" @click="play('new')" />
         <Button v-if="!setup.autoPlay" label="Open Civ V" icon="pi pi-external-link" severity="secondary" :disabled="!!busy" :loading="busy === 'open'" @click="play('open')" />
       </div>
       <div v-else class="play-actions play-ways">

@@ -8,8 +8,8 @@ The **Play** page lists your setups. Each one holds the players and the rules of
 
 The setup you last played or changed is at the top of the page. Click another one in the list to bring it there. There are two ways to play it:
 
-- **Quick start** starts a game right away with the setup's map and rules. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game.
-- **Open Civ V** opens the game's menu, where you start or load a game yourself. A new game gets the setup's leaders and Tactical Difficulty, and you choose the map and other rules there. It is offered only when you play a civilization yourself.
+- **Quick start** starts a game right away with the setup's map and rules, and the number of players shown on the button. If Civilization V is already open, save your game there, then choose **Close Civ V and start**. If it asks you something before closing, answer it in the game.
+- **Open Civ V** opens the game's menu, where you start or load a game yourself. A new game gets the setup's leaders and Tactical Difficulty, and you choose the map and other rules there. If it has more players than the setup, Vox Populi leads the rest. It is offered only when you play a civilization yourself.
 
 When you only watch, **Quick start** is called **Watch a new game**.
 

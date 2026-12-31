@@ -24,7 +24,9 @@ describe('setup summaries', () => {
       setup(true, { 0: 'simple-strategist', 1: 'simple-strategist', 2: 'simple-strategist' }),
     ];
     const [plays, directs, watches] = setups.map(describePlayers);
-    expect(plays).toBe('1 LLM leader, 2 Vox Populi leaders');
+    expect(plays).toMatch(/^1 LLM leader\b.*Vox Populi/);
+    // The player can open a game of another size, so only the LLM leaders are counted.
+    expect(plays!.match(/\d+/g)).toEqual(['1']);
     expect(directs).toMatch(/^You set strategy.*1 Vox Populi leader\b/);
     // Civ V rounds three players up to four.
     expect(watches).toBe('3 LLM leaders, 1 Vox Populi leader');
@@ -32,8 +34,8 @@ describe('setup summaries', () => {
   });
 
   it('tells Vox Populi leaders with LLM diplomats from those without', () => {
-    expect(describePlayers(setup(false, { 7: 'none-strategist' }))).toMatch(/^7 Vox Populi leaders with .*diplomats$/);
-    expect(describePlayers(setup(false, {}))).toBe('7 Vox Populi leaders');
+    expect(describePlayers(setup(false, { 7: 'none-strategist' }))).toMatch(/^Vox Populi leaders with .*diplomats$/);
+    expect(describePlayers(setup(false, {}))).toBe('Vox Populi leaders');
   });
 
   it('names the game a setup starts, with the size Civ V would pick when the setup has none', () => {
