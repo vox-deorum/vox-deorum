@@ -63,8 +63,7 @@ async function leave(closeDesktop: boolean, withoutSaving = false) {
   try {
     const { launch, game } = exit.value;
     const { saveName } = await api.exitLaunch({ launch, game, closeDesktop, withoutSaving });
-    doneTitle.value = saveName ? 'Your game is saved'
-      : closeDesktop ? 'Vox Deorum and Civ V are closing' : 'Vox Deorum is closing';
+    doneTitle.value = saveName ? 'Your game is saved' : 'Vox Deorum is closing';
     detail.value = [saveName ? `Load “${saveName}” to continue.` : !closeDesktop && withCiv.value && step.value === 'ask' ? 'Civ V stays open.' : '',
       'You can close this tab.'].filter(Boolean).join(' ');
     step.value = 'done';

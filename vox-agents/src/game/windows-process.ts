@@ -67,13 +67,14 @@ export async function killProcess(
 
 /**
  * Identify only the bound game, or a single desktop game when Bridge confirms its connection. The returned
- * closer asks Civ V to close, or with `force` ends it at once. Force needs it to be the only one open.
+ * closer asks Civ V to close, or with `force` ends it at once. A game that already closed needs no closer.
  */
 export async function desktopTarget(bound: number | null, connected: boolean, run = runCommand, force = false) {
   if (!bound && !connected) throw new Error('No desktop game connection to verify.');
   const { stdout } = await run('tasklist /FI "IMAGENAME eq CivilizationV*" /FO CSV');
   const open = parseTasklistCsv(stdout).filter(([image, pid]) =>
     /^CivilizationV(?:_DX11)?\.exe$/i.test(image) && /^\d+$/.test(pid));
+  if (!open.length) return undefined;
   const games = open.filter(([, pid]) => !bound || Number(pid) === bound);
   if (games.length !== 1 || (force && open.length !== 1)) throw new Error('Could not identify one controlled Civilization V process.');
   const [image, pid] = games[0];

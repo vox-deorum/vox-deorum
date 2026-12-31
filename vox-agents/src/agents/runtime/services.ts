@@ -149,9 +149,9 @@ function hasGamePipe(pipes: string[]): boolean {
  */
 export type OpenGameState = 'closed' | 'inGame' | 'launched' | 'other';
 
-/** Look at the open Civ V, and name its process, without starting services or claiming the desktop. */
-export async function openGameState(): Promise<{ state: OpenGameState; pid?: number }> {
-  const game = await voxCivilization.findOpenGame();
+/** Look at the open Civ V without claiming the desktop. A launch may already know its own process. */
+export async function openGameState(launchedPid?: number): Promise<{ state: OpenGameState; pid?: number }> {
+  const game = launchedPid ? { pid: launchedPid, launched: true } : await voxCivilization.findOpenGame();
   if (!game) return { state: 'closed' };
   const inGame = hasGamePipe(await readdir('\\\\.\\pipe\\'));
   return { state: inGame ? 'inGame' : game.launched ? 'launched' : 'other', pid: game.pid };
@@ -161,9 +161,12 @@ export async function openGameState(): Promise<{ state: OpenGameState; pid?: num
  * The Civ V that this portal may close when it exits, or undefined. One that another portal controls, or that
  * was opened without the mods, is the player's own business. `connection` changes when another game is loaded.
  */
-export async function closableGame(): Promise<{ pid: number; inGame: boolean; connection: number } | undefined> {
+export async function closableGame() {
   if (!claim) return undefined;
-  const { state, pid } = await openGameState();
+  // A connected Bridge already knows a game is loaded. Without a session, desktopCloser finds its PID.
+  const bound = voxCivilization.getProcessId();
+  if (bridge.connected) return { pid: bound, inGame: true, connection: bridge.connections };
+  const { state, pid } = await openGameState(bound && !voxCivilization.isAttached() ? bound : undefined);
   if (pid === undefined || (state !== 'inGame' && state !== 'launched')) return undefined;
   return { pid, inGame: state === 'inGame', connection: bridge.connections };
 }
@@ -461,7 +464,7 @@ export async function closeOpenGame(agreed: number, cancelled: () => boolean, ru
   if (game.pid !== agreed) return false;
   try {
     const close = await desktopCloser(game.pid, run);
-    await close(closeWaitMs, cancelled);
+    await close?.(closeWaitMs, cancelled);
   } catch (error) {
     if (error instanceof DesktopControlledError) throw error;
     logger.warn('Could not close Civilization V', error);

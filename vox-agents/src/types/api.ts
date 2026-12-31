@@ -771,9 +771,9 @@ export type DebugService = number | 'On demand' | 'External' | 'Starting' | 'Res
 
 /** GET /api/debug/exit response: what an exit would close, and the launch and game it is about. */
 export interface DebugExit {
-  /** The launch and session that end in every case. */
+  /** The portal launch that will exit. */
   launch: string;
-  /** The open Civ V and its game, which only matter when it closes too. */
+  /** The current session and game, empty when both have ended. */
   game: string;
   /** `game` is a game that can be saved, and `civ` is Civ V outside a game. */
   closes: 'game' | 'civ' | 'headless' | 'nothing';

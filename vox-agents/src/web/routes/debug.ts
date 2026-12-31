@@ -64,17 +64,17 @@ function readLaunch(): DebugLaunch {
 }
 
 /** Look up what an exit would close, with the process of a Civ V that it can close. */
-async function readExit(): Promise<{ exit: DebugExit; pid?: number }> {
+async function readExit() {
   const session = sessionRegistry.getActive()?.getStatus();
   const headless = process.env.VD_LAUNCH_MODE === 'headless';
   const game = headless ? undefined : await closableGame();
   const closes = headless ? 'headless' : !game ? 'nothing' : game.inGame ? 'game' : 'civ';
   return {
     exit: {
-      closes, launch: JSON.stringify([launchId, session?.id, session?.gameID]),
-      game: JSON.stringify([closes, game?.pid, game?.connection]),
-    },
-    pid: game?.pid,
+      closes, launch: launchId,
+      game: session || game || headless ? JSON.stringify([session?.id, session?.gameID, closes, game?.pid, game?.connection]) : '',
+    } satisfies DebugExit,
+    desktop: game,
   };
 }
 
@@ -140,30 +140,31 @@ export function createDebugRoutes(resolvePaths: () => Promise<DebugPaths> = reso
   // Nothing stops until the game is saved, so the player can go on playing when it cannot be.
   router.post('/exit', async (req: Request<object, object, DebugExitRequest>, res: Response<DebugExitResponse | DebugExitRefusal>) => {
     const { launch, game, closeDesktop, withoutSaving } = req.body ?? {};
-    /** Whether the player's choice no longer fits what is open. */
+    /** A finished game needs no action. A replacement needs a new choice. */
     const changed = ({ exit }: { exit: DebugExit }) =>
-      processManager.isShuttingDown || exit.launch !== launch || (closeDesktop && exit.game !== game);
+      processManager.isShuttingDown || exit.launch !== launch || (exit.game !== '' && exit.game !== game);
     const changedMessage = 'The game changed. Choose again.';
     if (exiting) return sendError(res, 409, 'Vox Deorum is already exiting.');
     exiting = true;
     try {
       const current = await readExit();
-      if (typeof closeDesktop !== 'boolean' || changed(current) || (closeDesktop && current.pid === undefined)) {
+      if (typeof closeDesktop !== 'boolean' || changed(current)) {
         return sendError(res, 409, changedMessage);
       }
       let close: (() => Promise<void>) | undefined;
       let saveName: string | undefined;
-      if (closeDesktop) {
+      if (closeDesktop && current.desktop) {
         // Outside a game with the mods nothing was saved, so Civ V is only asked to close.
-        const inGame = current.exit.closes === 'game';
-        const closeCiv = await desktopCloser(current.pid!, undefined, inGame);
-        close = () => closeCiv(closeWaitMs);
-        if (inGame && withoutSaving !== true) {
+        const { pid, inGame } = current.desktop;
+        const closeCiv = await desktopCloser(pid, undefined, inGame);
+        if (closeCiv && inGame && withoutSaving !== true) {
           const saved = await saveOpenGame(launchEndpoints().bridge || undefined);
           if ('problem' in saved) return sendError(res, 409, saved.problem, { reason: 'saveFailed' });
           saveName = saved.name;
         }
-        if (changed(await readExit())) return sendError(res, 409, changedMessage);
+        const latest = await readExit();
+        if (changed(latest)) return sendError(res, 409, changedMessage);
+        if (closeCiv && latest.desktop) close = () => closeCiv(closeWaitMs);
       }
       res.status(202).json({ exiting: true, saveName });
       void processManager.shutdown(close ? 'K' : 'Q', close);

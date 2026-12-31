@@ -19,6 +19,7 @@ import { createLogBundle } from '../../../../src/utils/debug/log-bundle.js';
 import * as runtime from '../../../../src/agents/runtime/services.js';
 import * as saving from '../../../../src/game/save-game.js';
 import { processManager } from '../../../../src/agents/runtime/process-manager.js';
+import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 
 let root: string;
 let paths: DebugPaths;
@@ -140,10 +141,32 @@ describe('debug routes', () => {
       expect(shutdown).toHaveBeenCalledWith('Q', undefined);
     });
 
-    it('closes nothing when another game was loaded since the choice, or none can be closed', async () => {
+    it('lets the Bridge identify a connected game without a session PID', async () => {
+      vi.mocked(runtime.closableGame).mockResolvedValue({ pid: null, inGame: true, connection: 1 });
+      expect((await exit({ closeDesktop: true })).status).toBe(202);
+      expect(runtime.desktopCloser).toHaveBeenCalledWith(null, undefined, true);
+      expect(save).toHaveBeenCalledOnce();
+    });
+
+    it('exits Vox Deorum if Civ V already closed while the dialog was open', async () => {
+      vi.spyOn(sessionRegistry, 'getActive').mockReturnValueOnce({ getStatus: () => ({ id: 'ended' }) } as never);
+      vi.mocked(runtime.closableGame).mockResolvedValueOnce({ pid: 100, inGame: true, connection: 1 })
+        .mockResolvedValue(undefined);
+      expect((await exit({ closeDesktop: true })).status).toBe(202);
+      expect(save).not.toHaveBeenCalled();
+      expect(runtime.desktopCloser).not.toHaveBeenCalled();
+      expect(shutdown).toHaveBeenCalledWith('Q', undefined);
+    });
+
+    it('skips the save if the process is gone before Bridge disconnects', async () => {
+      vi.mocked(runtime.desktopCloser).mockResolvedValue(undefined);
+      expect((await exit({ closeDesktop: true })).status).toBe(202);
+      expect(save).not.toHaveBeenCalled();
+      expect(shutdown).toHaveBeenCalledWith('Q', undefined);
+    });
+
+    it('closes nothing when another game was loaded since the choice', async () => {
       vi.mocked(runtime.closableGame).mockResolvedValueOnce({ pid: 100, inGame: true, connection: 0 });
-      expect((await exit({ closeDesktop: true })).status).toBe(409);
-      vi.mocked(runtime.closableGame).mockResolvedValue(undefined);
       expect((await exit({ closeDesktop: true })).status).toBe(409);
       expect(shutdown).not.toHaveBeenCalled();
     });

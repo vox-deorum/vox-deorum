@@ -81,6 +81,7 @@ it('directs a contender to the controlling portal until the claim and game disap
   const runtime = await import('../../../../src/agents/runtime/services.js');
   expect(await runtime.publisherAwake()).toBe(true);
   await expect(runtime.ensureDesktop()).rejects.toBeInstanceOf(runtime.DesktopControlledError);
+  expect(await runtime.closableGame()).toBeUndefined();
   expect(await runtime.publisherAwake()).toBe(false);
   await expect(runtime.closeOpenGame(100, () => false)).rejects.toThrow(owner);
   const contender = runtime.launchServices(false);
@@ -174,8 +175,11 @@ it('keeps the desktop close bound to one PID across shutdown', async () => {
   });
   await expect(desktopTarget(null, true, run)).rejects.toThrow();
   const close = await desktopTarget(100, true, run);
-  await close();
+  await close?.();
   expect([...desktop]).toEqual([200]);
+  await expect(desktopTarget(100, true, run)).rejects.toThrow();
+  desktop.clear();
+  expect(await desktopTarget(100, true, run)).toBeUndefined();
 });
 
 it('ends Civ V at once only when it is the only one open', async () => {
@@ -186,7 +190,8 @@ it('ends Civ V at once only when it is the only one open', async () => {
   });
   await expect(desktopTarget(100, true, run, true)).rejects.toThrow();
   open = [100];
-  await (await desktopTarget(100, true, run, true))();
+  const close = await desktopTarget(100, true, run, true);
+  await close?.();
   expect(open).toEqual([]);
 });
 
@@ -202,6 +207,35 @@ it.each([
   }));
   const runtime = await withOpenGame(game);
   expect(await runtime.openGameState()).toEqual(game ? { state, pid: 100 } : { state });
+});
+
+it('offers to save a connected game even when Windows misses the process or pipe', async () => {
+  vi.stubEnv('VD_LAUNCH_MODE', 'webui');
+  mockControlledDesktop();
+  vi.doMock('node:fs/promises', async importOriginal => ({
+    ...await importOriginal<typeof import('node:fs/promises')>(), readdir: async () => [],
+  }));
+  const runtime = await withOpenGame(null);
+  const { voxCivilization } = await import('../../../../src/game/vox-civilization.js');
+  const bound = vi.spyOn(voxCivilization, 'getProcessId').mockReturnValue(100);
+  await runtime.ensureDesktop();
+  const bridge = forks.mock.results[0].value as Child;
+  bridge.emit('message', { connected: true });
+  expect(await runtime.closableGame()).toEqual({ pid: 100, inGame: true, connection: 1 });
+
+  bridge.emit('message', { connected: false });
+  expect(await runtime.closableGame()).toEqual({ pid: 100, inGame: false, connection: 1 });
+
+  // After Stop the session forgets the process, but Bridge can still see a loaded game.
+  bound.mockReturnValue(null);
+  bridge.emit('message', { connected: true });
+  expect(await runtime.closableGame()).toEqual({ pid: null, inGame: true, connection: 2 });
+  bridge.emit('message', { connected: false });
+  vi.mocked(voxCivilization.findOpenGame).mockResolvedValue({ pid: 100, launched: false });
+  expect(await runtime.closableGame()).toBeUndefined();
+  vi.mocked(voxCivilization.findOpenGame).mockResolvedValue({ pid: 100, launched: true });
+  expect(await runtime.closableGame()).toEqual({ pid: 100, inGame: false, connection: 2 });
+  await runtime.stopServices();
 });
 
 it.each(['closes', 'stays open'])('asks Civ V to close and reports that it %s', async outcome => {
