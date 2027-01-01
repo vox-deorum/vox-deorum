@@ -15,19 +15,21 @@ flowchart TD
     F -->|Interrupted| H[Replan with available fighters]
 ```
 
-Make the gameplay changes directly in this checkout and include them in the existing tactical AI PR package without adding project markers. Keep simulator changes in the sibling checkout. Gate patrol planning and the new cargo threat rules on air search.
+Make the gameplay changes directly in this checkout and include them in the existing tactical AI PR package without adding project markers. Keep simulator changes in the sibling checkout. Gate full aircraft threat range, patrol planning and the new cargo threat rules on air search.
 
 ## Shared aircraft reach
 
-Keep the **five-tile limit** for enemy air threats. Danger, patrol scoring and simulator exposure must agree. A range-8 bomber counts at distance 5 and drops out at 6, even though it can still strike there. A fighter protects a threatened tile if the tile is within its own interception range.
+Use **full strike range for known aircraft** in danger, patrol scoring and simulator exposure. The pending [danger map visibility change](../../developers/civ5-dll/unit-ai/concepts.md) limits guesses in unseen cities and camps to land units. A known range-8 bomber threatens a Rifleman seven tiles away. A fighter three tiles from the Rifleman with interception range 3 can protect it. An unseen city alone provides no evidence of a bomber.
 
 | Question | Shared rule |
 | --- | --- |
-| Which enemy aircraft count? | For cargo, require a visible tile and a detected transport, even in port. For other aircraft, count city bases even under fog. Preserve aircraft stealth checks. Include fighters and missiles. |
-| Can it strike here? | Measure plot distance from the aircraft's base to the target using `min(GetRange(), 5)` and legal target types. Ignore current target visibility for the forecast. |
+| Which enemy aircraft count? | Use the danger map's admitted attackers, including fighters and missiles. Preserve stealth checks and the map's one-turn memory of previously seen aircraft at city bases. For cargo, require a visible tile and a detected transport, even in port. |
+| Can it strike here? | Measure plot distance from the aircraft's base to the target using `GetRange()` and legal target types. Ignore current target visibility for the forecast. |
 | Can we intercept here? | Measure from the interceptor's base to the same target using `GetAirInterceptRange`. Use the carrier's simulated tile if it moved. |
 
-Reuse the danger map's existing range limit for both covered and uncovered targets. Leave `GetPlotsUnderRangedAttackFrom`, reach cache bounds, actual strikes and `shouldHeal` unchanged. In the PR, flag full aircraft range for later review: test whether the wider danger area makes units too cautious and measure turn time before extending all three forecasts together.
+In `CvDangerReachCache::CollectAttackTiles`, use an aircraft threat helper for cached and uncached forecasts. Enumerate unique tiles within strike range by plot distance, including across map seams. Follow the distance calculation in `GetAirTargetPlots` without limiting threats to the search area or indexing `RING_PLOTS` beyond five rings. In `GetAttackTiles`, grow the cache invalidation region by the same aircraft range plus the existing one-tile margin. Keep the existing bounds for other units and when air search is off.
+
+Use this reach for both covered and uncovered targets. Source patrol and exposure candidates from the same danger snapshot, including outside the engagement. Scanning every enemy air base would reintroduce knowledge of unseen aircraft. Leave the general `GetPlotsUnderRangedAttackFrom` overloads alone so actual targeting and `shouldHeal` keep their current behavior.
 
 Share the visibility check across `CvDangerPlots::ShouldIgnoreUnit`, patrol scoring and simulator exposure. For cargo, resolve `getTransportUnit()` first. Require the ship's tile to be visible to the observing team and `!ship->isInvisible(team, false)`. Only then check `!aircraft->isInvisible(team, false, false)` to ignore cargo concealment. Apply this check even when `bIgnoreVisibility` is true, including the vanished-unit passes at turn change and save restoration.
 
@@ -180,7 +182,7 @@ In the sibling `vox-deorum-rl` checkout, keep the policy's finish command. The n
 | Area | Change |
 | --- | --- |
 | Extraction | Update `simulator/extract/manifest/tactical/scoring.json` and related manifests for the shared helpers and changed callers. Check that recordings supply enemy bases, aircraft and friendly targets outside the search. |
-| Exposure | Record interception chance and damage for threats within five tiles, including cargo on detected ships. Capture transport detection separately from tile visibility where needed. |
+| Exposure | Record interception chance and damage through each known aircraft's full strike range, including cargo on detected ships. Capture transport detection separately from tile visibility where needed. |
 | Finish rows | In `replica/commands/plan_check.cpp`, give automatic patrol rows with zero remaining moves the same exemption from support matching as `A_FINISH`. In `recording/inspection/order.cpp`, recognize both as finishes. |
 | Execution and checking | Mirror deferred posting in `simulator/src/execution/branch.cpp`. In `native_plan/checker.cpp` allow the new action type. In `finish_and_support.cpp` validate patrols as terminal rows. Update `combat.cpp` and `movement.cpp` for healing, zero-score holds, final credit and safety with patrols. Check placement without new patrols. |
 | Teacher and reports | Map patrol to finish in `demonstration.cpp`, `observation.cpp` and `command_support.cpp`. Add names in `names.cpp`, `parity_cases.py`, `request_report.py` and `similarity_report.py`. |
@@ -194,8 +196,9 @@ Add cases to `simulator/tests/execution/campaign/AirSearchTests.cpp`. Check thes
 
 | Case | Expected result |
 | --- | --- |
-| Range-8 bomber at distances 5, 6, 8 and 9; fighter at and just beyond intercept range | Only distance 5 counts in all three forecasts. Check both sides of the interception boundary and repeat after cache reuse and a carrier move. |
-| Wounded friendly bomber that would heal, only target seven tiles away | The opposing forecast excludes the bomber at that distance. The bomber's `shouldHeal` decision stays unchanged. |
+| Known range-8 bomber at distances 5, 6, 8 and 9; fighter at and just beyond intercept range | All three forecasts count 5, 6 and 8 exactly once and exclude 9. Only targets within interception range get cover. Compare cached and uncached results across a map seam, after a change at distance 8 and after a carrier move. |
+| Bomber in a revealed but unseen city | All three forecasts exclude a never-seen bomber. Reveal it, lose sight and check one-turn memory, expiry and save restoration. A remembered attacker must not be counted twice. |
+| Wounded friendly bomber that would heal, only target seven tiles away | The opposing forecast includes the known bomber if it has sufficient range. The bomber's `shouldHeal` decision stays unchanged. |
 | Missile aboard a submarine on a visible tile | Danger, exposure and patrol ignore the missile until the submarine is detected. Lose detection or tile visibility after warming the cache. All three drop the threat mid-turn and keep it out through vanished-unit replay and save reload. |
 | Two branches with identical unit damage and defender positions, only one captures the air base | Only the intact base contributes danger, exposure and patrol credit. Evaluate in both orders and repeat with a sunk transport. |
 | Native and operational attacks, patrol-only fighter outside strike range | Patrol alone starts neither attack. With an attacker and space, the fighter joins once. Operational admission can exclude it and retries respect that exclusion. City defense still recruits normally. |
@@ -229,6 +232,6 @@ python simulator/scripts/check_downstream.py
 
 Build with `.\build_vd.cmd --dll` from `civ5-dll/`. For live comparisons use a full Release build in a separate checkout and the [isolated Windows headless checks](../../developers/testing.md#isolated-windows-headless-checks). Do not deploy.
 
-**Replay the same recordings** to compare attack, patrol and unused rates for fighters with attack options. Count how often the 16 candidate plans disagree on holding, how often a hold wins, and how often an earlier patrol removes a later attack option. Measure time per completed position, completed positions per search and search time per turn. Compare the current search with the proposed search on the same machine and seeds. Use a provisional budget of 10% more median tactical search time per turn over baseline on turns with eligible fighters. If exceeded, profile final-board evaluations before expanding the model. Report changes in how often the search hits its position limit.
+**Replay the same recordings** with the visibility change in all three runs: five-tile baseline, full range alone, then full range with patrols. Use the same machine and seeds. Compare attack, patrol and unused rates for fighters with attack options. Count how often the 16 candidate plans disagree on holding, how often a hold wins, and how often an earlier patrol removes a later attack option. Measure time per completed position, completed positions per search and search time per turn. Use a provisional budget of 10% more median tactical search time per turn over baseline on turns with eligible fighters. Report the range cost separately, changes in how often the search hits its position limit and advances abandoned due to threats beyond five tiles.
 
 **Run paired games with the same seeds** to compare actual interceptions, sweep losses, aircraft losses and damage taken from air attacks. To check the HP curve, join turn-start aircraft and legal targets to `TacticalCombats.csv`, including aircraft that stayed home. Compare observed flight rates by HP band with the estimate before adding predictors such as last turn's interceptions.
