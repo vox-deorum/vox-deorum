@@ -97,7 +97,7 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "!(works > 0)",
-        "headline": "Disaster at {{city}}",
+        "headline": "{{captor}} seizes {{city}}!",
         "body": [
           "{{captor}} has seized {{city}}! Was the {{terms.civic.government}} asleep while the enemy marched? Our {{terms.civic.people}} pay the price for this negligence. We demand to know why our defenses were so weak!"
         ],
@@ -183,7 +183,7 @@
         "stance": "pro-government",
         "genre": "letter",
         "when": "place && formerOwner && works > 0",
-        "headline": "A Fruitful Extension of our Realm",
+        "headline": "{{place}} joins our realm",
         "byline": "A Merchant of the Guild",
         "body": [
           "Sir, the transfer of {{place}} from {{formerOwner}} is a masterstroke of diplomacy that shall undoubtedly enrich our commerce. That we have also secured {{works|work|works}} of great value speaks to the far-sightedness of the {{terms.civic.government}}, ensuring that our nation grows in both wealth and prestige."
@@ -390,7 +390,7 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "place !== null && works > 0",
-        "headline": "Loot and Glory for the Few!",
+        "headline": "{{terms.civic.government}} seizes {{place}} and hoards the spoils!",
         "body": [
           "Our forces took {{place}} and {{works|work|works}} on {{observedTurn}} for the {{terms.civic.government}} to hoard! Truly, the bigger they are, the harder they fall."
         ],
@@ -431,7 +431,7 @@
         "id": "city-flips-report",
         "headline": "{{city}} switches allegiance to {{newOwner}}",
         "body": [
-          "{{city}}, formerly under the control of {{formerOwner}}, has flipped its loyalty to {{newOwner}}. The change in governance happened without a major battle. Local officials cite a shift in political will as the reason for the change. {{newOwner}} has already begun installing their own administrators."
+          "{{city}}, formerly under the control of {{formerOwner}}, has flipped its loyalty to {{newOwner}}. The change in governance happened without a major battle. Local officials cite a shift in political will as the reason for the change. {{newOwner}} has already begun installing its own administrators."
         ],
         "settled": true
       },
@@ -684,7 +684,7 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "Foreign Grip Tightens {{distance}} Away",
+        "headline": "{{owner}} tightens its grip on {{city}}",
         "body": [
           "The semi-autonomous status of {{city}} has ended as {{owner}} completes a full annexation. The city now answers directly to {{owner.civic.leaderTitle}} {{city.owner.leader}}. With {{city}} now fully integrated, {{owner}} has solidified a position just {{distance}} from our borders. "
         ],
@@ -830,9 +830,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "population !== null",
-        "headline": "The Unbroken Spirit of {{city}}",
+        "headline": "{{city}} still refuses to submit",
         "body": [
-          "With {{population}} in the crosshairs, the people of {{city}} refuse to bow to the {{owner.civic.government}}. Resistance is expected to hold for another {{turns}}, a testament to the loyalty they still hold for {{formerOwner}}. The {{owner.civic.leaderAddress}} may hold the walls, but they have failed to capture the hearts of the occupied."
+          "With {{population}} in the crosshairs, the people of {{city}} refuse to bow to the {{owner.civic.government}}. Resistance is expected to hold for another {{turns}}, a testament to the loyalty they still hold for {{formerOwner}}."
         ],
         "settled": true
       },
@@ -1007,7 +1007,7 @@
         "genre": "editorial",
         "headline": "THE HEART IS TAKEN, BUT THE SPIRIT LIVES!",
         "body": [
-          "Our beloved {{place}} fell{{captorPhrase}} on {{observedTurn}}. The {{terms.civic.government}} is already organizing a fierce resistance from the provinces. We will not mourn—we will fight until {{place}} is ours again!"
+          "Our beloved {{place}} fell{{captorPhrase}} on {{observedTurn}}. The {{terms.civic.government}} is already organizing a fierce resistance from the provinces. We will fight until {{place}} is ours again!"
         ],
         "settled": true
       },
@@ -1018,7 +1018,7 @@
         "genre": "letter",
         "headline": "Our capital {{place}} falls",
         "body": [
-          "Sir, {{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}. The old houses stand under a foreign flag, and the clerks of the {{terms.civic.government}} have carried what records they could to safety. Let the {{terms.civic.people}} keep to the customs of their fathers; a conqueror may take the walls, but the old ways are not his to command."
+          "Sir, {{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}. The old houses stand under a foreign flag, and the clerks of the {{terms.civic.government}} have carried what records they could to safety. Let the {{terms.civic.people}} keep to the customs of their fathers until we return."
         ],
         "settled": true
       }

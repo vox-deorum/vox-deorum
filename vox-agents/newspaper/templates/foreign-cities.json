@@ -147,9 +147,9 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "THE PERFECT MOMENT",
+        "headline": "{{city}} STARVES! STRIKE NOW!",
         "body": [
-          "Madam, while {{owner}} lets {{city}} starve, our soldiers sit idle. We should not send grain; we should send an army. Let us liberate those hungry souls and secure the territory while the gates are weak."
+          "Madam, while {{owner}} lets {{city}} starve, our soldiers sit idle. Send an army! Let us liberate those hungry souls and secure the territory while the gates are weak."
         ],
         "byline": "Captain Ironwood, Infantry",
         "settled": true
@@ -215,7 +215,7 @@
         "voice": "pamphlet",
         "stance": "local",
         "genre": "editorial",
-        "headline": "Who is Next?",
+        "headline": "Raiders strip {{city}}! Who is next?",
         "body": [
           "{{city}} has been pillaged, stripped bare by raiders! If the walls of {{owner}} could not hold, what hope do we have in our own streets? The {{terms.civic.government}} tells us we are safe, but the smoke from {{city}} says otherwise. We need more guards on our walls today!"
         ],
@@ -563,7 +563,7 @@
         "voice": "rumor",
         "stance": "artistic",
         "genre": "ledger",
-        "headline": "A sailor's tally of {{owner}}'s ambition",
+        "headline": "A sailor reports {{owner}} buying a {{building}}",
         "body": [
           "Port: {{city}}",
           "Marvel: {{building}}",
@@ -700,7 +700,7 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "A Challenge in Stone at {{city}}",
+        "headline": "{{owner}} fortifies {{city}}",
         "body": [
           "A sailor from the far coast tells of a {{building}} newly raised in {{city}} by {{owner}}. Such fortifications are impressive, but they only serve as a benchmark for our own strength. {{terms.civic.leaderAddress}}, let us commission a defense twice as grand to prove {{terms.civilization}}'s true power."
         ],
@@ -800,7 +800,7 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "Global shift in {{city}}",
+        "headline": "{{city}} passes to {{newOwner}}",
         "body": [
           "On {{observedTurn}}, {{city}} shifted loyalty from {{oldOwner}} to {{newOwner}}. The {{terms.civic.government}} is monitoring the situation closely to ensure the continued safety of our trade routes."
         ],
@@ -832,7 +832,7 @@
     "variants": [
       {
         "id": "foreign-city-liberated-report",
-        "headline": "City returned to {{liberated}} by {{owner}}",
+        "headline": "{{owner}} returns {{city}} to {{liberated}}",
         "body": [
           "{{owner}} has ended the occupation of {{city}} by {{formerOwner}}, transferring authority back to {{liberated}}. The handover took place on {{observedTurn}} following a military operation. The government of {{liberated}} has issued a statement of gratitude."
         ],
@@ -1097,7 +1097,7 @@
         "genre": "analysis",
         "headline": "{{owner}} Prepares for Expansion",
         "body": [
-          "{{city}} has raised a group of settlers, reducing its population by {{lost}} to seed a new settlement. This is not a peaceful migration, but an aggressive move to seize unclaimed territory. We must identify where these settlers are heading before they establish a forward post on our doorstep."
+          "{{city}} has raised a group of settlers, reducing its population by {{lost}} to seed a new settlement. {{owner}} means to seize unclaimed territory. We must identify where these settlers are heading before they establish a forward post on our doorstep."
         ],
         "subheadline": "{{city}} raises settlers for new colonies",
         "settled": true
@@ -1122,7 +1122,7 @@
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "A Call for Cooperation!",
+        "headline": "{{city}} raises settlers, so let us talk!",
         "body": [
           "{{city}} is raising settlers to find new homes. This is the perfect moment to establish a lasting pact with {{owner}}! Rather than watch with suspicion, let us invite them to a diplomatic table. Let us secure a treaty of friendship before the first stone of a new colony is even laid!"
         ],
@@ -1135,7 +1135,7 @@
         "genre": "letter",
         "headline": "HUNTING FOR GOLD!",
         "body": [
-          "Sir, {{owner}} has sent settlers from {{city}}, leaving it with {{lost}} fewer residents. They've smelled wealth in the hills. If we don't push our own borders now, we'll be left with the scraps."
+          "Sir, {{owner}} has sent settlers from {{city}}, taking {{lost|resident|residents}} with them. They've smelled wealth in the hills. If we don't push our own borders now, we'll be left with the scraps."
         ],
         "byline": "Sarah Finch, Mining Consultant",
         "settled": true
@@ -1191,7 +1191,7 @@
         "genre": "analysis",
         "headline": "{{owner}} Consolidates Hold on {{city}}",
         "body": [
-          "The completion of the {{building}} in {{city}} marks a new phase of governance for {{owner}}. Local observers note that the courthouse is less about justice and more about surveillance and order. If successful, this installation will transform {{city}} from a conquered outpost into a stable provincial hub."
+          "The completion of the {{building}} in {{city}} marks a new phase of governance for {{owner}}. Local observers note that the courthouse serves mainly to watch the people and keep order. If successful, this installation will transform {{city}} from a conquered outpost into a stable provincial hub."
         ],
         "settled": true
       },
@@ -1276,7 +1276,7 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "Frivolity in {{city}}",
+        "headline": "{{city}} throws a celebration",
         "body": [
           "A traveler reports that {{city}} is currently engulfed in celebration for {{owner}}. While they waste their days in revelry, {{terms.civilization}} can secure a more lasting glory through a great work of art. Let us build a monument that will be remembered long after the music in {{city}} has faded."
         ],

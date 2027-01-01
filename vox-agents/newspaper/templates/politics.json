@@ -205,9 +205,9 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "editorial",
-        "headline": "A lesson in wasted splendor for {{civilization}}",
+        "headline": "{{civilization}} wastes its Golden Age",
         "body": [
-          "{{civilization}} has seen its Golden Age end, and little to show for it but fleeting enthusiasm. True greatness is built on stewardship, not the ephemeral highs of a national mood. Let this decline serve as a warning that taste and tradition always outweigh the temporary charms of a boom."
+          "{{civilization}} has seen its Golden Age end, and little to show for it but fleeting enthusiasm. Our own builders would have left something behind."
         ],
         "settled": true
       },
@@ -309,7 +309,7 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "The Dawning of a Cultural Spring",
+        "headline": "{{terms.civilization}} steps into a Golden Age",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} stepped into a Golden Age, and we feel the very air shimmer with the promise of creative awakening. When the muse smiles so brightly upon a nation, it is our duty to provide the canvas and the stage for every hidden genius. The {{terms.civic.government}} should immediately expand funding for the galleries to capture this fleeting brilliance."
         ],
@@ -409,7 +409,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "Prosperity Forged in Fire",
+        "headline": "{{terms.civilization}} enters a Golden Age at war",
         "body": [
           "{{terms.civilization}} has entered a Golden Age even as we fight {{enemies}}. This surge in national spirit proves that the struggle for our borders only strengthens the soul of our {{terms.civic.people}}. {{terms.civic.leaderAddress}}, use this momentum to push the offensive and secure a permanent peace from a position of absolute strength."
         ],
@@ -660,7 +660,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "The New Order: {{ideology}}",
+        "headline": "{{terms.civilization}} takes up {{ideology}}",
         "body": [
           "{{terms.civilization}} has officially transitioned to {{ideology}}. While the {{terms.civic.leaderTitle}} heralds this as a new dawn for the {{terms.civic.people}}, the transition will likely cause friction in the traditionalist sectors of the bureaucracy. Our standing on the world stage now depends on how effectively we implement these tenets."
         ],
@@ -775,7 +775,7 @@
         "headline": "{{civilization}} Breaks the Mold of {{formerIdeology}}",
         "subheadline": "{{ideology}} offers a new path for its people",
         "body": [
-          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to any nation's future. We urge its leaders to ensure this transition expands the liberties of its people rather than simply swapping one set of chains for another."
+          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to any nation's future. We urge its leaders to use this transition to expand the liberties of its people."
         ],
         "settled": true
       },
@@ -853,7 +853,7 @@
         "headline": "{{civilization}} Breaks the Mold of {{formerIdeology}}",
         "subheadline": "{{ideology}} offers a new path for our people",
         "body": [
-          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to our future. We urge the {{terms.civic.government}} to ensure this transition expands the liberties of the {{terms.civic.people}} rather than simply swapping one set of chains for another."
+          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to our future. We urge the {{terms.civic.government}} to use this transition to expand the liberties of the {{terms.civic.people}}."
         ],
         "settled": true
       },
@@ -890,7 +890,7 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The contraction of {{civilization}}",
+        "headline": "{{civilization}} is down to one city",
         "body": [
           "Cities Lost: {{lost}}",
           "Current Holdings: One city.",
@@ -916,7 +916,7 @@
         "genre": "proverb",
         "headline": "{{civilization}} Reduced to a Single City!",
         "body": [
-          "After losing {{lost}} cities, {{civilization}} now clings to one last stronghold. Pride goeth before a fall."
+          "After losing {{lost|city|cities}}, {{civilization}} now clings to one last stronghold. Pride goeth before a fall."
         ],
         "settled": true
       },
@@ -1036,7 +1036,7 @@
         "id": "policy-branch-opened-report",
         "headline": "{{terms.civilization}} opens {{branch}} policy branch",
         "body": [
-          "The {{terms.civic.government}} has opened the {{branch}} branch of policy. The state has now opened {{count}} policy branches. The {{terms.civic.leaderTitle}} stated that this allows for more precise governance."
+          "The {{terms.civic.government}} has opened the {{branch}} branch of policy. The state has now opened {{count|policy branch|policy branches}}. The {{terms.civic.leaderTitle}} stated that this allows for more precise governance."
         ],
         "settled": true
       },
@@ -1069,7 +1069,7 @@
         "genre": "joke",
         "headline": "NEW {{branch}} BRANCH IS HERE!",
         "body": [
-          "{{terms.civilization}} just opened the {{branch}} branch, bringing us to {{count}} ways to rule. A clerk says the new rules are \"completely flexible.\" He is currently using the handbook to prop up a wobbly table."
+          "{{terms.civilization}} just opened the {{branch}} branch, bringing us to {{count|way|ways}} to rule. A clerk says the new rules are \"completely flexible.\" He is currently using the handbook to prop up a wobbly table."
         ],
         "settled": true
       },
@@ -1106,7 +1106,7 @@
         "genre": "analysis",
         "headline": "Public confidence stabilizes at {{happinessPercentage}}",
         "body": [
-          "Happiness across {{terms.civilization}} has climbed to {{happinessPercentage}}, pulling the nation away from the brink of civil unrest. While the figure remains modest, it validates the recent social reforms championed by the {{terms.civic.government}}. This newfound stability allows the {{terms.civic.people}} to focus on productivity rather than protest. The challenge now is to maintain this momentum toward true prosperity."
+          "Happiness across {{terms.civilization}} has climbed to {{happinessPercentage}}, pulling the nation away from the brink of civil unrest. While the figure remains modest, it validates the recent social reforms championed by the {{terms.civic.government}}. This newfound stability allows the {{terms.civic.people}} to focus on productivity again. The challenge now is to maintain this momentum toward true prosperity."
         ],
         "settled": true
       },
@@ -1333,7 +1333,7 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "tied",
-        "headline": "Parity at the Summit of Nations",
+        "headline": "{{civilization}} and {{tiedName}} share first place",
         "body": [
           "The records indicate that {{civilization}} and {{tiedName}} now share first place in the world standings.",
           "World Rank: 1",
@@ -1387,7 +1387,7 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "tied",
-        "headline": "Parity at the Summit of Nations",
+        "headline": "{{civilization}} and {{tiedName}} share first place",
         "body": [
           "The records indicate that {{civilization}} and {{tiedName}} now share first place in the world standings.",
           "World Rank: 1",
@@ -1482,7 +1482,7 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "joke",
-        "headline": "A Minor Adjustment in Spirit!",
+        "headline": "Happiness drops by {{dropPoints}}!",
         "body": [
           "Happiness in {{terms.civilization}} has dipped by {{dropPoints}}! The {{terms.civic.government}} assures us that we are simply growing too fast for our own good!"
         ],
@@ -1671,7 +1671,7 @@
         "genre": "obituary",
         "headline": "The Final Hour of {{civilization}}",
         "body": [
-          "In this year {{observedTurn}}, the last bastion of {{civilization}} succumbed to its foes. Under the guidance of {{player.civic.leaderTitle}} {{player.leader}}, they once held the keys to prosperity and wisdom. Where their cities flourished, now only the ghosts of an ancient order wander the waste."
+          "On {{observedTurn}}, the last bastion of {{civilization}} succumbed to its foes. Under the guidance of {{player.civic.leaderTitle}} {{player.leader}}, they once held the keys to prosperity and wisdom. Where their cities flourished, now only the ghosts of an ancient order wander the waste."
         ],
         "settled": true
       },
@@ -1826,7 +1826,7 @@
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "Scientific Achievement of {{civilization}}",
+        "headline": "{{civilization}} completes the Apollo Program",
         "body": [
           "Date: {{observedTurn}}",
           "Program: Apollo",
@@ -1974,7 +1974,7 @@
         "voice": "chronicle",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "Record of the World's Capitals",
+        "headline": "We hold most of the world's capitals",
         "body": [
           "Observation: {{observedTurn}}",
           "Controlled: {{capitals}} of {{totalCapitals}}",
@@ -2125,7 +2125,7 @@
         "voice": "chronicle",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "Progress of the Celestial Vessel",
+        "headline": "Our spaceship passes the halfway mark",
         "body": [
           "Date: {{observedTurn}}",
           "Parts Completed: {{parts}}",
@@ -2296,7 +2296,7 @@
         "voice": "chronicle",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "The Final Target",
+        "headline": "Only one capital is left to seize",
         "body": [
           "Date: {{turn}}",
           "Capitals seized: {{capitals}}",
@@ -2333,7 +2333,7 @@
         "voice": "chronicle",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "The Rise of {{civilization}}",
+        "headline": "{{civilization}} holds every capital but one",
         "body": [
           "Date: {{turn}}",
           "Capitals captured by {{civilization}}: {{capitals}}",
@@ -2547,7 +2547,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "ourDelegates !== null && ourDelegates >= shortfall",
-        "headline": "The Weight of the Balance of Power",
+        "headline": "{{civilization}} closes in on a diplomatic victory",
         "body": [
           "Reports confirm that {{civilization}} has ascended to a position of unprecedented influence, gathering {{delegates}} of the {{votesNeeded}} delegates required for total victory. With a shortfall of only {{shortfall|vote|votes}}, they look to the remaining powers for the final keys to the kingdom. As {{terms.civilization}} possesses {{ourDelegates}} votes, our {{terms.civic.leaderTitle}} now holds the balance of power, a position that demands both extreme caution and bold ambition."
         ],
@@ -2692,7 +2692,7 @@
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "Diplomatic Standing of {{civilization}}",
+        "headline": "{{civilization}} reaches the winning delegate count",
         "body": [
           "Date: {{observedTurn}}",
           "Delegates Held: {{delegates}}",
@@ -2717,7 +2717,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "margin > 0",
-        "headline": "The World Congress and the Rise of {{civilization}}",
+        "headline": "{{civilization}} gathers enough delegates to win",
         "body": [
           "On {{observedTurn}}, it was recorded that {{civilization}} attained {{delegates}} delegates, well beyond the {{votesNeeded}} necessary for a diplomatic triumph. With {{margin|delegate|delegates}} to spare, {{civilization}} may lose a minor ally and still prevail. The other nations must now decide if such an imbalance of power can yet be righted."
         ],
@@ -2801,7 +2801,7 @@
         "headline": "Our Spirit Captivates the World",
         "subheadline": "{{civilization}} wins the hearts of {{influentialCivs}} rivals",
         "body": [
-          "As of {{observedTurn}}, the beauty of {{terms.civilizationAdjective}} art and song has reached a tipping point, with {{influentialCivs}} of our {{civsNeeded}} rivals now under our cultural spell. This is more than a diplomatic victory; it is a triumph of the soul over the sword. {{player.civic.leaderAddress}}, let us double our patronage of the arts to ensure the world speaks our language forever."
+          "As of {{observedTurn}}, the beauty of {{terms.civilizationAdjective}} art and song has reached a tipping point, with {{influentialCivs}} of our {{civsNeeded}} rivals now under our cultural spell. Our songs have done what swords could not. {{player.civic.leaderAddress}}, let us double our patronage of the arts to ensure the world speaks our language forever."
         ],
         "settled": true
       },
@@ -2898,7 +2898,7 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "A Shadow of Splendor",
+        "headline": "{{civilization}} captivates most foreign courts",
         "body": [
           "News reaches us that {{civilization}} now exerts a dominant influence over {{influentialCivs}} of the {{civsNeeded}} nations, weaving its narrative into the very fabric of foreign courts. Our own shores have thus far resisted this tide, yet we are few in our defiance. One wonders if the world's memory will eventually be written in the ink of {{civilization}}, erasing the unique songs of those who could not compete with such brilliance."
         ],
@@ -2946,7 +2946,7 @@
         "voice": "feed",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "One more soul to win!",
+        "headline": "Only one nation left to win over!",
         "body": [
           "{{civilization}} is now Influential over {{influentialCivs}} of {{civsNeeded}} rivals. We are nearly the world's only masterpiece! I wonder if the last holdout just hates our music?"
         ],
@@ -2957,7 +2957,7 @@
         "voice": "chronicle",
         "stance": "populist",
         "genre": "ledger",
-        "headline": "The Cultural Reach of {{civilization}}",
+        "headline": "{{civilization}} nears a cultural victory",
         "body": [
           "Date: {{observedTurn}}",
           "Influenced: {{influentialCivs}}",
@@ -3078,7 +3078,7 @@
         "when": "influentialHere === true",
         "headline": "One Nation Stands Against {{civilization}}",
         "body": [
-          "As of {{observedTurn}}, {{civilization}} has captured the allegiance of {{influentialCivs}} out of {{civsNeeded}} major powers. We are among those who have embraced their ways, yet one rival remains stubbornly independent. The question is no longer if {{civilization}} will lead the world, but how long that last bastion of resistance can possibly endure."
+          "As of {{observedTurn}}, {{civilization}} has captured the allegiance of {{influentialCivs}} out of {{civsNeeded}} major powers. We are among those who have embraced their ways, yet one rival remains stubbornly independent. How long can that last rival hold out against {{civilization}}?"
         ],
         "weight": {
           "base": 4
@@ -3091,7 +3091,7 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "The Global Harmony of {{civilization}}",
+        "headline": "{{civilization}} needs only one more nation",
         "body": [
           "Good evening. We begin with a staggering figure: {{civilization}} has captured the hearts of {{influentialCivs}} of {{civsNeeded}} nations. Our own theaters are still playing our dramas, but the melodies drifting from the neighboring capitals are unmistakably theirs. If one more nation yields to this siren song, the world's cultural map will be painted in a single color."
         ],

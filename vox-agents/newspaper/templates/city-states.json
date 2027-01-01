@@ -58,7 +58,7 @@
         "genre": "anecdote",
         "headline": "{{aggressor}} strikes at {{ally}}",
         "body": [
-          "They say that on {{observedTurn}}, the bells of our ally {{ally}} rang not for a feast, but for war. A fleeing scout says {{aggressor}}'s army swept through the olive groves like a summer fire. The city's banner still flies above the gate, he says, though the smoke now reaches the next valley."
+          "They say that on {{observedTurn}}, the bells of our ally {{ally}} rang for war. A fleeing scout says {{aggressor}}'s army swept through the olive groves like a summer fire. The city's banner still flies above the gate, he says, though the smoke now reaches the next valley."
         ],
         "settled": true
       }
@@ -147,9 +147,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "returned && other !== null && turnsApart > 0",
-        "headline": "A Return to Proper Allegiance",
+        "headline": "{{cityState}} returns to {{terms.civilization}}",
         "body": [
-          "On {{observedTurn}}, {{cityState}} returned to the fold of {{terms.civilization}}, having spent {{turnsApart}} under the stewardship of {{other}}. For the realm to maintain its standing, it must ensure that its allies find {{terms.civilizationAdjective}} protection not merely convenient, but indispensable."
+          "On {{observedTurn}}, {{cityState}} returned to the fold of {{terms.civilization}}, having spent {{turnsApart}} under the stewardship of {{other}}. For the realm to maintain its standing, it must make sure its allies cannot do without {{terms.civilizationAdjective}} protection."
         ],
         "weight": { "base": 4 },
         "settled": true
@@ -174,7 +174,7 @@
         "stance": "traditional",
         "genre": "analysis",
         "when": "returned && other === null && turnsApart > 0",
-        "headline": "The Restoration of {{cityState}}",
+        "headline": "{{cityState}} returns to our alliance",
         "body": [
           "On {{observedTurn}}, the city of {{cityState}} returned to the alliance of {{terms.civilization}}. For {{turnsApart}}, this bond was severed, leaving our borders less secure than in the days of our ancestors. One must ask if a loyalty so easily broken can ever truly be trusted again. Perhaps the {{terms.civic.government}} has merely welcomed back a friend who shall leave us once more."
         ],
@@ -213,7 +213,7 @@
         "stance": "hawkish",
         "genre": "report",
         "when": "!returned && other === null",
-        "headline": "The departure of {{cityState}} from the {{terms.civilizationAdjective}} fold",
+        "headline": "{{cityState}} abandons its pact with {{terms.civilization}}",
         "body": [
           "It has come to our attention that {{cityState}} has abandoned its recent pact with {{terms.civilization}} on {{observedTurn}}, seeking no other patron in its wake. While the {{terms.civic.government}} may view this as a mere diplomatic fluctuation, the {{player.civic.people}} now wonder if we are simply left more exposed."
         ],
@@ -445,7 +445,7 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "distance !== null",
-        "headline": "A Strategic Pivot at {{cityState}}",
+        "headline": "{{cityState}} allies with {{terms.civilization}}",
         "body": [
           "{{cityState}} is now allied with {{terms.civilization}}. At {{distance}}, the city-state provides a critical forward presence in a region where our influence was previously thin. The pact secures our flank for now. Can the {{terms.civic.government}} make the alliance last? We must expand trade with our new ally to secure its loyalty."
         ],
@@ -649,7 +649,7 @@
         "voice": "feed",
         "stance": "national",
         "genre": "editorial",
-        "headline": "Sovereignty is Fluid, Greatness is Constant!",
+        "headline": "{{cityState}} sides with our friend {{friend}}!",
         "body": [
           "{{cityState}} has aligned with {{friend}}, which only proves that {{terms.civilizationAdjective}} influence remains the gold standard. Why sweat a single city-state when our closest ally now holds the leash? {{terms.civic.people}}, stay proud! Now is the perfect time to press {{friend}} for a new, more lucrative trade pact."
         ],
@@ -839,7 +839,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "The Pivot of {{cityState}}",
+        "headline": "{{cityState}} changes its ties with {{terms.civilization}}",
         "body": [
           "City-State: {{cityState}}",
           "New Relation: {{friendship}}",
@@ -1002,7 +1002,7 @@
         "when": "turnsLeft > 0",
         "headline": "Time running out for {{cityState}} quest",
         "body": [
-          "Only {{turnsLeft}} remains to fulfill the request issued by {{cityState}}. {{questTermsLine}} Envoys are awaiting word on whether {{terms.civilization}} will accept the challenge."
+          "The request issued by {{cityState}} expires in {{turnsLeft}}. {{questTermsLine}} Envoys are awaiting word on whether {{terms.civilization}} will accept the challenge."
         ],
         "settled": true
       },
@@ -1059,7 +1059,7 @@
         "when": "turnsLeft > 0",
         "headline": "The Neglect of {{cityState}}",
         "body": [
-          "Madam, it is a scandal that but {{turnsLeft}} remains to fulfill the request of {{cityState}}, and yet the {{terms.civic.government}} remains idle.{{questTermsLine}} To allow such a promising friendship to wither through sheer administrative sloth is a crime against our national prestige. Who shall answer for this failure?"
+          "Madam, it is a scandal that the request of {{cityState}} expires in {{turnsLeft}}, and yet the {{terms.civic.government}} remains idle.{{questTermsLine}} To allow such a promising friendship to wither through sheer administrative sloth is a crime against our national prestige. Who shall answer for this failure?"
         ],
         "byline": "Elias Vance, Clerk",
         "settled": true
@@ -1097,7 +1097,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The Window of Opportunity in {{cityState}}",
+        "headline": "{{cityState}} sets us a deadline",
         "body": [
           "A window of opportunity has opened in {{cityState}}, with {{turnsLeft}} remaining to complete {{questTypePrefix}}{{questTermsLine}}. The deadline is tight, and our resources are committed elsewhere. But to pass this up is to concede influence to our enemies. {{terms.civic.leaderAddress}}, the order must be given to prioritize this quest immediately."
         ],
@@ -1108,7 +1108,7 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "ANOTHER CHORE FOR THE STATE",
+        "headline": "{{cityState}} HANDS US ANOTHER CHORE",
         "body": [
           "{{cityState}} has issued a request for {{questCondition}}. The {{terms.civic.government}} promises a result. Last time, the reward was a thank-you note."
         ],
@@ -1234,9 +1234,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The Recognition of {{civilization}} by {{cityState}}",
+        "headline": "{{cityState}} pledges loyalty to {{civilization}}",
         "body": [
-          "In the year of {{observedTurn}}, the authorities of {{cityState}} pledged their loyalty to {{civilization}}. No record exists of the specific terms offered, though the bond is now recognized as the governing pact of the region."
+          "On {{observedTurn}}, the authorities of {{cityState}} pledged their loyalty to {{civilization}}. No record exists of the specific terms offered, though the bond is now recognized as the governing pact of the region."
         ],
         "settled": true
       },
@@ -1267,7 +1267,7 @@
         "id": "friendly-city-state-attacked-report",
         "headline": "{{cityState}} comes under assault by {{aggressor}}",
         "body": [
-          "{{cityState}} is currently under attack by the forces of {{aggressor}}. As a friendly city-state, the assault is a matter of concern for {{terms.civilization}}. No official response has been issued by the {{terms.civic.government}}."
+          "{{cityState}} is currently under attack by the forces of {{aggressor}}. The city-state is a friend, so the assault is a matter of concern for {{terms.civilization}}. No official response has been issued by the {{terms.civic.government}}."
         ],
         "settled": true
       },
@@ -1278,7 +1278,7 @@
         "genre": "analysis",
         "headline": "{{aggressor}} Attacks {{cityState}}",
         "body": [
-          "{{aggressor}} has launched an assault on {{cityState}} on {{observedTurn}}. Although not a formal ally, the city-state's stability has long benefited {{terms.civilization}}'s trade and security. The suddenness of this strike proves that {{aggressor}} no longer respects traditional boundaries, marking this as the start of a broader campaign of conquest."
+          "{{aggressor}} has launched an assault on {{cityState}} on {{observedTurn}}. The city-state is not a formal ally, but its stability has long benefited {{terms.civilization}}'s trade and security. The suddenness of this strike proves that {{aggressor}} no longer respects traditional boundaries, marking this as the start of a broader campaign of conquest."
         ],
         "subheadline": "Aggression in a neutral zone",
         "settled": true
@@ -1416,7 +1416,7 @@
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "joke",
-        "headline": "A bargain for {{cityStates}}!",
+        "headline": "{{civilization}} buys {{cityStates}} outright!",
         "body": [
           "At last! {{civilization}} has purchased {{cityStates}} to ensure a lasting peace! The envoy claims it was a bargain for all. The residents are still searching for the price tag!"
         ],
@@ -1483,7 +1483,7 @@
         "genre": "joke",
         "headline": "Welcome gifts arrive for {{civilization}}!",
         "body": [
-          "{{civilization}} accepted {{count|gift|gifts}} from {{cityStates}} on {{observedTurn}}. Our scholars say the real gift will be when {{cityStates}} adopts our superior laws."
+          "{{civilization}} accepted {{count|gift|gifts}} from {{cityStates}} on {{observedTurn}}. Our scholars say the real gift will come when our superior laws take hold in {{cityStates}}."
         ],
         "settled": true
       },
@@ -1642,7 +1642,7 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "A Burden Lifted!",
+        "headline": "{{civilization}} drops its protection of {{cityStates}}!",
         "body": [
           "{{civilization}} has revoked its protection of {{cityStates}}! Why waste our blood on others? The {{terms.civic.government}} says our treasury finally looks healthy again!"
         ],

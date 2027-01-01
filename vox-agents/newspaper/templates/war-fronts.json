@@ -34,7 +34,7 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Force Concentration Measured at {{city}}",
+        "headline": "Armies mass at {{city}}",
         "body": [
           "Records indicate that {{ourUnits}} of our regiments are deployed opposite {{theirUnits}} regiments from {{opponent}} on the {{front}} near {{city}}. So much force packed into a single sector suggests a turning point in the campaign. The outcome now depends on which side can keep its numbers supplied."
         ],
@@ -56,7 +56,7 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "The meat grinder at {{city}}",
+        "headline": "OUR BOYS ARE STUCK AT {{city}}!",
         "body": [
           "Editor, {{ourUnits}} of our boys are facing {{theirUnits}} of {{opponent}} at {{city}}. They are just standing there staring at each other while the mud swallows them. Why aren't we sending more men to break the line?"
         ],
@@ -99,9 +99,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Security Deficit at {{city}}",
+        "headline": "Barbarians reach {{city}} unnoticed",
         "body": [
-          "A total of {{barbarians}} barbarian units have been identified within the immediate perimeter of {{city}}. Our scouts and patrols should have caught them long before they came this close. The {{terms.civic.government}} must now do the arithmetic: is the current garrison large enough to repel a coordinated assault?"
+          "A total of {{barbarians|barbarian unit has|barbarian units have}} been identified within the immediate perimeter of {{city}}. Our scouts and patrols should have caught them long before they came this close. The {{terms.civic.government}} must now do the arithmetic: is the current garrison large enough to repel a coordinated assault?"
         ],
         "settled": true
       },
@@ -111,7 +111,7 @@
         "stance": "neutral",
         "genre": "report",
         "when": "posture !== null && posture !== 'NONE'",
-        "headline": "Barbarian Presence at {{city}}",
+        "headline": "Barbarians appear at the walls of {{city}}",
         "body": [
           "On {{turn}}, barbarian forces numbering {{barbarians}} were sighted at the walls of {{city}}. The garrison maintained a {{posture}} posture in response to the threat."
         ],
@@ -287,7 +287,7 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "Decisive blow against {{civilization}}",
+        "headline": "The walls of {{city}} give way!",
         "body": [
           "The walls of {{city}} have finally given way. I spoke with a returning soldier who described the look of panic on the faces of {{civilization}}'s defenders. A decisive blow struck with surgical precision."
         ],
@@ -331,7 +331,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Shift in Front Posture by {{civilization}}",
+        "headline": "{{civilization}} prepares an offensive near {{city}}",
         "body": [
           "On {{observedTurn}}, {{civilization}} transitioned from a {{previousPosture}} posture to a {{posture}} posture on the {{front}} near {{city}}. This movement is recorded as a deliberate offensive preparation. The garrison at {{city}} was alerted to the change."
         ],
@@ -358,7 +358,7 @@
         "weight": {
           "base": 3
         },
-        "headline": "Hostile Posture Detected at {{city}}",
+        "headline": "Spies report an offensive aimed at {{city}}",
         "body": [
           "Our spies have confirmed that {{civilization}} is preparing a {{posture}} offensive on the {{front}} near {{city}}, as of {{observedTurn}}. The shift suggests a concentrated effort to break our lines in a single blow. We must meet this aggression with a wall of steel."
         ],
@@ -468,7 +468,7 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Movement on the Front",
+        "headline": "{{civilization}} prepares to withdraw near {{city}}",
         "body": [
           "The forces of {{civilization}} made preparations to withdraw from the {{front}} near {{city}} on {{observedTurn}}."
         ],
@@ -492,7 +492,7 @@
         "genre": "ledger",
         "headline": "The Withdrawal from {{city}}",
         "body": [
-          "Turn: {{observedTurn}}",
+          "Date: {{observedTurn}}",
           "Actor: {{civilization}}",
           "Action: Withdraw from {{front}}",
           "The lords in {{terms.capital}} speak of strategy, but the peasants near {{city}} speak of finally sleeping without fear."
@@ -544,7 +544,7 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Sightings near {{city}}",
+        "headline": "Enemy troops approach {{city}}",
         "body": [
           "Troops from {{enemies}} are now near {{city}}. Local defenses are responding and the government has been notified. Check the latest reports for troop strength."
         ],
@@ -706,9 +706,9 @@
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "obituary",
-        "headline": "The ships of {{opponent}} find their final rest",
+        "headline": "The sea claims the fleet of {{opponent}}",
         "body": [
-          "They say {{leadCount|vessel|vessels}} of {{opponent}}, including {{leadRoster}}, have sunk beneath the waves. These ships once commanded the tides for many seasons, striking fear into all who sailed. Thanks to the foresight of our {{terms.civic.leaderTitle}}, they now sleep in the deep. Only the salt and the silence remain."
+          "They say {{opponent}} has lost {{leadCount|vessel|vessels}} to the waves: {{leadRoster}}. Such ships once commanded the tides for many seasons, striking fear into all who sailed. Thanks to the foresight of our {{terms.civic.leaderTitle}}, the deep now keeps what {{opponent}} lost. Only the salt and the silence remain."
         ],
         "settled": true
       },
@@ -921,7 +921,7 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "ledger",
-        "headline": "Enemy Assets Eliminated",
+        "headline": "{{terms.civilization}} destroys {{opponent}}'s {{roster}}",
         "body": [
           "Date: {{observedTurn}}",
           "Opposition: {{opponent}}",
@@ -1256,7 +1256,7 @@
         "stance": "neutral",
         "genre": "notice",
         "when": "near",
-        "headline": "Conquest in {{cityLabel}}",
+        "headline": "{{winner}} seizes {{cityLabel}}",
         "body": [
           "We are informed that {{cityLabel}}, {{distance}} from our nearest city, was seized by {{winner}} from {{loser}} on {{observedTurn}}."
         ],
@@ -1502,7 +1502,7 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "HOLD THE LINE",
+        "headline": "Hold the line! {{city}} is badly damaged",
         "body": [
           "Attention, {{terms.civic.people}}! {{city}} has taken heavy damage! Do not falter, for the survival of {{terms.civilization}} depends on our resolve. Hold the line!"
         ],
@@ -1624,7 +1624,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The Defensive Disposition of {{city}}",
+        "headline": "Our forces dig in near {{city}}",
         "body": [
           "On {{observedTurn}}, our forces dug in on the {{front}} near {{city}}. The scribes set down the new disposition next to the city muster."
         ],
@@ -1635,7 +1635,7 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "The defense of {{city}}",
+        "headline": "{{city}} bars its gates",
         "body": [
           "Word is we've barred the gates of {{city}}. We wait like stones in a stream. The elders say, the tortoise wins the race."
         ],
@@ -1675,7 +1675,7 @@
         "genre": "letter",
         "headline": "A Shield Broken!",
         "body": [
-          "Sir, {{roster}} was captured by {{opponent}} on {{observedTurn}}! For generations, our borders were held by steel and courage, not surrender! Who will protect our homes now that the old standards of bravery have been cast aside?"
+          "Sir, {{roster}} was captured by {{opponent}} on {{observedTurn}}! For generations, steel and courage held our borders! Who will protect our homes now that the old standards of bravery have been cast aside?"
         ],
         "byline": "A Borderland Mayor",
         "settled": true
@@ -1738,7 +1738,7 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Tactical Loss Reported on {{turn}}",
+        "headline": "{{terms.civilization}} loses {{roster}}",
         "body": [
           "Date: {{turn}}",
           "Asset Lost: {{roster}}{{opponentPhrase}}",
@@ -1865,7 +1865,7 @@
         "id": "air-units-lost-in-combat-report",
         "headline": "Aviation losses recorded{{opponentContext}}",
         "body": [
-          "The air arm confirms that {{leadCount}} units were lost: {{leadRoster}}. Logistics officers are now arranging for replacements to fill the gaps.{{extraLine}}"
+          "The air arm confirms that {{leadCount|unit was|units were}} lost: {{leadRoster}}. Logistics officers are now arranging for replacements to fill the gaps.{{extraLine}}"
         ],
         "settled": true
       },
@@ -1908,11 +1908,11 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Aviation Attrition Report",
+        "headline": "{{terms.civilization}} loses {{leadCount}} aircraft",
         "body": [
           "Count: {{leadCount}} aircraft",
           "Model: {{leadRoster}}{{opponentContext}}",
-          "Turn: {{turn}}"
+          "Date: {{turn}}"
         ],
         "settled": true
       },
@@ -1990,7 +1990,7 @@
     "variants": [
       {
         "id": "land-units-lost-in-combat-report",
-        "headline": "Army confirms {{leadCount}} losses in recent fighting",
+        "headline": "Army confirms {{leadCount|loss|losses}} in recent fighting",
         "body": [
           "Combat reports list the loss of {{leadRoster}}{{opponentContext}}. Commanders are analyzing the engagement to prevent further casualties.{{extraLine}}"
         ],
@@ -2028,7 +2028,7 @@
         "genre": "editorial",
         "headline": "{{terms.civic.government}} Fumbles the Front",
         "body": [
-          "{{leadCount}} units were wiped out in a single engagement. The generals call this a tactical necessity, but the mothers of {{terms.civic.people}} call it murder. Go back to the old walls and stop this slaughter."
+          "{{leadCount|unit was|units were}} wiped out in a single engagement. The generals call this a tactical necessity, but the mothers of {{terms.civic.people}} call it murder. Go back to the old walls and stop this slaughter."
         ],
         "settled": true
       },
@@ -2053,7 +2053,7 @@
     "variants": [
       {
         "id": "naval-units-lost-in-combat-report",
-        "headline": "{{leadCount}} vessels lost at sea",
+        "headline": "{{leadCount|vessel|vessels}} lost at sea",
         "body": [
           "Naval records confirm the loss of {{leadRoster}} during a clash{{opponentContext}}. Search and rescue operations have officially concluded.{{extraLine}}"
         ],
@@ -2077,7 +2077,7 @@
         "genre": "anecdote",
         "headline": "The Sea Claims Our Sons",
         "body": [
-          "They say {{leadCount}} ships, including {{leadRoster}}, were broken against the waves{{opponentContext}}. A widow in the harbor still waits for a sail that will never appear on the horizon. How many more lives must the {{terms.civic.government}} waste on an ocean they cannot control?"
+          "They say we lost {{leadCount|ship|ships}} in the fighting{{opponentContext}}: {{leadRoster}}. The waves took all hands. A widow in the harbor still waits for a sail that will never appear on the horizon. How many more lives must the {{terms.civic.government}} waste on an ocean they cannot control?"
         ],
         "settled": true
       },
@@ -2088,7 +2088,7 @@
         "genre": "proverb",
         "headline": "{{leadCount|Vessel|Vessels}} lost to the deep",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{leadCount|Vessel|Vessels}} have sunk in the deep{{opponentContext}}! Sunk in the deep! The sea gives and the sea takes."
+          "Hear it, {{terms.civic.people}}! {{leadCount|Vessel has|Vessels have}} sunk in the deep{{opponentContext}}! Sunk in the deep! The sea gives and the sea takes."
         ],
         "settled": true
       },
@@ -2097,7 +2097,7 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Naval Loss Tally Recorded",
+        "headline": "{{terms.civilization}} loses {{leadCount|vessel|vessels}}",
         "body": [
           "Vessels lost: {{leadCount}}",
           "Detail: {{leadRoster}}{{opponentContext}}",
@@ -2115,7 +2115,7 @@
     "variants": [
       {
         "id": "unique-units-lost-in-combat-report",
-        "headline": "Specialized assets lost in recent clash",
+        "headline": "{{terms.civilization}} loses {{leadRoster}} in combat",
         "body": [
           "The loss of {{leadRoster}} during combat{{opponentContext}} has been officially recorded. Military analysts are evaluating the impact on current tactical capabilities.{{extraLine}}"
         ],
@@ -2223,7 +2223,7 @@
         "when": "count === 1",
         "headline": "Assembly of a Settlement Party",
         "body": [
-          "Turn: {{observedTurn}}",
+          "Date: {{observedTurn}}",
           "Unit: {{unit}}{{productionPlace}}",
           "The {{terms.civic.government}} expands the map, leaving the remaining families to toil twice as hard in the fields."
         ],
@@ -2260,7 +2260,7 @@
         "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "Strategic Deterrent Completed",
+        "headline": "{{terms.civilization}} builds a nuclear weapon",
         "body": [
           "Weapon Type: {{unit}}",
           "Quantity: {{leadCount}}",
@@ -2400,7 +2400,7 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
-        "headline": "Commercial Expansion{{productionPlace}}",
+        "headline": "The quays{{productionPlace}} ready ships for sea",
         "body": [
           "The quays{{productionPlace}} were a chaos of shouting men and creaking timber as {{leadRoster}} were readied for the open sea. A local fishmonger spat into the harbor, certain that the gold from such voyages will find its way to the coffers of {{terms.capital}} rather than his own pockets. The tide swept them away."
         ],
@@ -2600,7 +2600,7 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "count > 1",
-        "headline": "The Expansion of Our Maritime Sovereignty",
+        "headline": "Our navy takes delivery of new vessels",
         "body": [
           "Our navy took delivery of {{leadCount}} new vessels on {{observedTurn}}: {{leadRoster}}. They stand as a testament to the foresight of the {{terms.civic.government}}. By securing our sea lanes, we ensure that the wealth of distant shores continues to flow into our ports without interruption. May these ships bring an era of unprecedented commercial prosperity to all {{terms.civic.people}}."
         ],
@@ -2664,7 +2664,7 @@
         "when": "count > 1",
         "headline": "SKY-HIGH SPENDING!",
         "body": [
-          "Sir, we've just rolled out {{leadRoster}} on {{observedTurn}}. My factory floors are humming, and the wages are flowing, but where is the profit? I hope {{terms.civic.leaderAddress}} knows these planes can't be paid for in pride. We need more contracts, not just more noise!"
+          "Sir, we've just rolled out {{leadRoster}} on {{observedTurn}}. My factory floors are humming, and the wages are flowing, but where is the profit? I hope {{terms.civic.leaderAddress}} knows these planes can't be paid for in pride. We need more contracts!"
         ],
         "byline": "Leo Sterling, Aviation Magnate",
         "settled": true
@@ -2675,7 +2675,7 @@
         "stance": "hawkish",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "Air Arm Expansion",
+        "headline": "New {{unit}} joins the air force",
         "body": [
           "Unit: {{unit}}",
           "Date: {{observedTurn}}"
@@ -2737,7 +2737,7 @@
         "stance": "pro-government",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "Strategic Deterrent Bolstered",
+        "headline": "New {{roster}} strengthens our arsenal",
         "body": [
           "Unit: {{roster}}",
           "Date: {{observedTurn}}",
@@ -2804,7 +2804,7 @@
         "when": "count === 1",
         "headline": "{{terms.civilization}} rolls out the {{unit}}",
         "body": [
-          "A new {{unit}} has entered service{{productionPlace}}, and the generals are cheering. But every new weapon is just a new way to send our sons to the front. {{terms.civic.leaderAddress}}, give us a plan for peace, not just a more expensive way to wage war with the lives of the {{terms.civic.people}}."
+          "A new {{unit}} has entered service{{productionPlace}}, and the generals are cheering. But every new weapon is just a new way to send our sons to the front. {{terms.civic.leaderAddress}}, give us a plan for peace, before more {{terms.civic.people}} give their lives."
         ],
         "settled": true
       }
@@ -2839,7 +2839,7 @@
         "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "An Augmentation of National Strength",
+        "headline": "{{reportedUnit}} enters {{terms.civilizationAdjective}} service",
         "body": [
           "Unit Commissioned: {{reportedUnit}}",
           "Date of Service: {{observedTurn}}",
@@ -2891,7 +2891,7 @@
         "when": "count > 1",
         "headline": "New regiments enter the service of {{terms.civilization}}",
         "body": [
-          "Year of record: {{observedTurn}}",
+          "Date: {{observedTurn}}",
           "Units commissioned: {{leadCount}}",
           "Details: {{roster}}",
           "{{extraLine}}",
@@ -2959,7 +2959,7 @@
         "stance": "traditional",
         "genre": "editorial",
         "when": "!!captor && !!formerOwner",
-        "headline": "A Shift in the Balance!",
+        "headline": "{{captor}} seizes a unit from {{formerOwner}}!",
         "body": [
           "{{captor}} has seized a unit from {{formerOwner}} on {{observedTurn}}! When the strong prey on the weak, the whole world trembles. Who will be the next to fall? We must prepare our own defenses now, for the peace of the old world is crumbling around us!"
         ],
@@ -3018,7 +3018,7 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Ledger of Military Advancements",
+        "headline": "{{terms.civilization}} upgrades its army",
         "body": [
           "Date: {{observedTurn}}",
           "Upgrades: {{count|upgrade|upgrades}}.{{typesLine}}",
@@ -3073,7 +3073,7 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "letter",
-        "headline": "A Shadow Over {{nearbyCity}}",
+        "headline": "Barbarians camp near {{nearbyCity}}",
         "body": [
           "Madam, the news that a barbarian camp has risen but {{distance}} from {{nearbyCity}} on {{observedTurn}} is most distressing. While the local guard is diligent, only the full might of the {{terms.civic.government}} can truly purge this filth from our soil for the safety of the realm."
         ],
@@ -3102,7 +3102,7 @@
     "variants": [
       {
         "id": "veteran-unit-promotion-report",
-        "headline": "High-level promotions granted to {{count}} units",
+        "headline": "{{count|unit earns|units earn}} high-level promotions",
         "body": [
           "Military records for {{observedTurn}} show {{count|promotion|promotions}} to veteran status. The highest rank achieved during this period was level {{highestLevel}}. These advancements reflect the ongoing experience gained by the {{terms.civilizationAdjective}} military in the field."
         ],

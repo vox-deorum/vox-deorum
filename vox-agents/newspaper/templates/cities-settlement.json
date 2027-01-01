@@ -19,7 +19,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The {{terms.civilizationAdjective}} Horizon",
+        "headline": "{{city}} pushes our borders farther than ever",
         "body": [
           "The founding of {{city}}, {{distance}} from the capital, has pushed the borders of {{terms.civilization}} farther than ever before. Supplying the {{terms.civic.people}} who settled there will be costly at first. Take the long view, {{terms.civic.leaderAddress}}. The road we build to reach one colony could soon carry half the trade of the continent."
         ],
@@ -41,7 +41,7 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "News of a new settlement",
+        "headline": "Settlers found {{city}} far from the capital",
         "body": [
           "We are credibly informed that a party of settlers has established the colony of {{city}}, situated at a distance of {{distance}} from the capital, extending the reach of {{terms.civilization}}."
         ],
@@ -86,7 +86,7 @@
     "variants": [
       {
         "id": "forward-settle-named",
-        "headline": "A new settlement near {{ours}}",
+        "headline": "{{player}} settles {{city}} near {{ours}}",
         "body": [
           "{{player}} has founded a new settlement, {{city}}. Located {{distance}} away from {{ours}}, it pushes their border toward ours. It is unclear when the two governments may start border disputes."
         ],
@@ -120,7 +120,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "News of a New Settlement",
+        "headline": "{{player}} founds {{city}} near {{ours}}",
         "body": [
           "We are credibly informed that {{player}} has established a new city, {{city}}, merely {{distance}} from {{ours}}. While such proximity might give pause to some, we believe this new neighbor provides a wonderful opportunity for increased commerce and the sharing of ideas between our respective peoples."
         ],
@@ -133,7 +133,7 @@
         "genre": "anecdote",
         "headline": "{{player}} claims the forest",
         "body": [
-          "They say {{player}} has raised the walls of {{city}}, {{distance}} from {{ours}}. A traveler saw the first great oaks fall to the axe there. He wept for the shade we lose, leaving only raw earth and the smell of sap."
+          "They say {{player}} has raised the walls of {{city}}, {{distance}} from {{ours}}. A traveler saw the first great oaks fall to the axe there. He wept for the shade we lose, now that only raw earth and the smell of sap remain."
         ],
         "settled": true
       },
@@ -192,7 +192,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "Expanding the {{terms.civilizationAdjective}} Reach",
+        "headline": "{{terms.civilization}} founds {{city}}",
         "body": [
           "With the establishment of {{city}}, {{terms.civilization}} secures a vital foothold in the region. Some argue that rapid expansion invites instability, but the sheer scale of the available land makes hesitation a crime. To ensure its success, we must now prioritize the infrastructure that will link {{city}} to the heart of our power."
         ],
@@ -259,7 +259,7 @@
         "when": "city.get('happinessDelta') < 0",
         "headline": "Population Drain in {{city}}",
         "body": [
-          "{{city}} is {{lost}} souls lighter today as another group of settlers departs for the frontier. While the {{terms.civic.government}} praises this expansion, the residents left behind are facing dwindling spirits and growing hardship. {{terms.civic.leaderAddress}}, why are we exporting our youth when the home city is in such visible decline?"
+          "{{city}} is {{lost|soul|souls}} lighter today as another group of settlers departs for the frontier. While the {{terms.civic.government}} praises this expansion, the residents left behind are facing dwindling spirits and growing hardship. {{terms.civic.leaderAddress}}, why are we exporting our youth when the home city is in such visible decline?"
         ],
         "settled": true
       },
@@ -271,7 +271,7 @@
         "when": "city.get('happinessDelta') > 0",
         "headline": "Settlers Depart {{city}} for the Frontier",
         "body": [
-          "{{city}} is {{lost}} souls lighter today as a new party of settlers marched out the main gates to claim fresh land. The {{terms.civic.government}}'s vision for expansion is taking shape, and the mood in the city remains jubilant. Local merchants are already preparing shipments to support the new settlement, confident in the {{terms.civic.leaderTitle}}'s foresight. "
+          "{{city}} is {{lost|soul|souls}} lighter today as a new party of settlers marches out the main gates to claim fresh land. The {{terms.civic.government}}'s vision for expansion is taking shape, and the mood in the city remains jubilant. Local merchants are already preparing shipments to support the new settlement, confident in the {{terms.civic.leaderTitle}}'s foresight. "
         ],
         "settled": true
       },

@@ -57,7 +57,7 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "The World Returns to One Truth!",
+        "headline": "{{faith}} now leads the known world!",
         "body": [
           "{{faith}} now guides {{cityPercentage}} of our known world! For too long, the people have wandered between a thousand conflicting shrines and forgotten prayers. Is it not better to have one steady path than a thousand dead ends? {{terms.civic.leaderAddress}}, embrace this unity and lead our {{terms.civic.people}} toward a new age of spiritual stability!"
         ],
@@ -109,9 +109,9 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "A Holy Flame Extinguished!",
+        "headline": "The last majority for {{faiths}} falls!",
         "body": [
-          "Woe to us! {{faiths}} has lost its last majority among the cities of the world. Is this a trial sent to test our own resolve, or a warning of the darkness to come? We cannot remain indifferent to such a spiritual collapse! {{terms.civic.people}}, return to the shrines and pray that we are spared this fate!"
+          "Woe to us! The last majority for {{faiths}} among the cities of the world is gone. Is this a trial sent to test our own resolve, or a warning of the darkness to come? We cannot remain indifferent to such a spiritual collapse! {{terms.civic.people}}, return to the shrines and pray that we are spared this fate!"
         ],
         "settled": true
       },
@@ -141,7 +141,7 @@
         "genre": "analysis",
         "headline": "Only {{remainingCount|civilization remains|civilizations remain}} in the global order",
         "body": [
-          "The list of surviving major powers has shrunk to {{remaining}}. While the {{terms.civic.government}} maintains that our current borders are secure, the sudden disappearance of so many peers creates a dangerous power vacuum. The question is no longer who will lead the world, but who will be the last to survive."
+          "The list of surviving major powers has shrunk to {{remaining}}. While the {{terms.civic.government}} maintains that our current borders are secure, the sudden disappearance of so many peers creates a dangerous power vacuum. Who will be the last to survive?"
         ],
         "settled": true
       },
@@ -172,7 +172,7 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "Only the strong endure",
+        "headline": "Only {{remaining}} still stand!",
         "body": [
           "Hear it, {{terms.civic.people}}! Only {{remaining}} stand against the end! Only the strongest survive the storm. Survive the storm!"
         ],
@@ -272,7 +272,7 @@
         "headline": "Investing in the Great Stillness",
         "subheadline": "No major war among the {{majorCount}} powers for {{quietTurns}}",
         "body": [
-          "The world has known a rare silence for {{quietTurns}}, with none of the {{majorCount}} major civilizations engaged in conflict. This respite allows us to redirect our military spending toward roads, schools, and hospitals that will benefit all. If we can institutionalize this peace through trade and cultural exchange, we ensure that the next generation will remember the sound of laughter rather than the roar of cannons."
+          "The world has known a rare silence for {{quietTurns}}, with none of the {{majorCount}} major civilizations engaged in conflict. This respite allows us to redirect our military spending toward roads, schools, and hospitals that will benefit all. If we can institutionalize this peace through trade and cultural exchange, we ensure that the next generation will grow up to the sound of laughter."
         ],
         "settled": true
       },
@@ -303,7 +303,7 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "The Deceptive Silence of the World",
+        "headline": "A suspicious peace holds between the great powers",
         "body": [
           "For {{quietTurns}}, a strange and unsettling peace has held between the {{majorCount}} powers of the world. While the poets may sing of harmony, the soldier knows that such lulls are merely breaths taken before a greater plunge. We must utilize this respite to double our garrisons and refine our steel, for the next war will be won by those who prepared during the quiet."
         ],
@@ -336,7 +336,7 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{nextEra}} standards now universal among powers",
+        "headline": "Every known power reaches the {{nextEra}} Era",
         "body": [
           "With the entry of {{lastCivilizations}} into the {{nextEra}} Era, no known power still works by the methods of the {{era}} Era. Engineers who help draft treaties or trade agreements can now assume that every nation knows the basics. However, the speed of this final migration varies wildly between nations. The {{terms.civic.government}} must now calculate how to compete in a world where everyone has the most basic industrial advantages."
         ],
@@ -400,7 +400,7 @@
         "genre": "analysis",
         "headline": "{{belligerentCount}} major powers descend into war",
         "body": [
-          "The same period has seen {{warCount}} wars break out, involving over half of the known major civilizations. While the {{terms.civic.government}} assesses our own security, the sheer volume of combatants increases the risk of accidental escalation. In a world where so many are fighting, neutrality may soon become a luxury that {{terms.civilization}} can no longer afford."
+          "The same period has seen {{warCount|war|wars}} break out, involving over half of the known major civilizations. While the {{terms.civic.government}} assesses our own security, the sheer volume of combatants increases the risk of accidental escalation. In a world where so many are fighting, neutrality may soon become a luxury that {{terms.civilization}} can no longer afford."
         ],
         "settled": true
       },
@@ -409,12 +409,12 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The State of International Peace",
+        "headline": "At least half of the great powers are at war",
         "body": [
           "Active Major Wars: {{warCount}}",
           "Involved Powers: {{belligerentCount}}",
           "Total Global Powers: {{majorCount}}",
-          "With more than half of the great civilizations engaged in strife, the era of diplomacy has given way to the sword."
+          "With at least half of the great civilizations engaged in strife, the era of diplomacy has given way to the sword."
         ],
         "settled": true
       },
@@ -436,7 +436,7 @@
         "genre": "editorial",
         "headline": "TRADE IN ASHES!",
         "body": [
-          "{{warCount}} wars are tearing the world apart! With {{belligerentCount}} civilizations fighting, who is left to trade? Our ports are emptying and our markets are falling silent. Let the great powers cease their quarrels and rediscover the shared profit of peace!"
+          "{{warCount|war is|wars are}} tearing the world apart! With {{belligerentCount}} civilizations fighting, who is left to trade? Our ports are emptying and our markets are falling silent. Let the great powers cease their quarrels and rediscover the shared profit of peace!"
         ],
         "settled": true
       },

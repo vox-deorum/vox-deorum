@@ -42,7 +42,7 @@
         "stance": "neutral",
         "genre": "report",
         "when": "distance !== null",
-        "headline": "A City Consumed",
+        "headline": "{{civilization}} razes {{city}}",
         "body": [
           "We are credibly informed that {{civilization}} has commenced the razing of {{city}}. Our correspondents report that the city, located {{distance}} away, will be entirely erased in {{turns}}. It remains to be seen how this vacancy shall alter the balance of the region."
         ],
@@ -77,7 +77,7 @@
         "genre": "editorial",
         "headline": "{{civilization}} poisons the earth at {{city}}",
         "body": [
-          "{{civilization}} is erasing {{city}} from the map, leaving {{population}} people to flee a landscape of cinders. For {{turns}}, the fires will bake the earth hard, killing every seed and root in the vicinity. This is not victory, but ecological murder. We call for the international community to condemn this devastation of our shared planet."
+          "{{civilization}} is erasing {{city}} from the map, leaving {{population}} people to flee a landscape of cinders. For {{turns}}, the fires will bake the earth hard, killing every seed and root in the vicinity. {{civilization}} is killing the land along with the city. We call for the international community to condemn this devastation of our shared planet."
         ],
         "settled": true
       }
@@ -159,7 +159,7 @@
         "id": "city-pillaged-unrest-report",
         "headline": "{{city}} blames pillage for unhappy citizens",
         "body": [
-          "Raiders stripped the land around {{city}} and left the farmsteads empty. In the city, pillage is the leading cause of unhappiness and accounts for {{pillagedPopulation}} {{terms.civic.people}}. Even after driving raiders away, {{owner.civic.government}} would need to send in worker teams to restore the order."
+          "Raiders stripped the land around {{city}} and left the farmsteads empty. In the city, pillage is the leading cause of unhappiness and accounts for {{pillagedPopulation}} {{terms.civic.people}}. Even after driving raiders away, {{owner.civic.government}} would need to send in worker teams to restore order."
         ],
         "weight": {
           "base": 1
@@ -234,7 +234,7 @@
     "variants": [
       {
         "id": "we-raze-a-city-report",
-        "headline": "Destruction of {{city}} underway",
+        "headline": "{{terms.civilization}} is razing {{city}}",
         "body": [
           "The razing of {{city}} is currently in progress. Approximately {{population}} people remain in the area as the structures are brought down. The process will be finished in {{turns}}."
         ],
@@ -245,7 +245,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "The Erasure of {{city}}",
+        "headline": "{{terms.civilization}} tears down {{city}}",
         "body": [
           "{{terms.civilization}} is systematically dismantling {{city}}, and the process will be complete in {{turns}}. While the loss of a population of {{population}} is a stark figure, the {{terms.civic.government}} views the site as a strategic burden. By clearing the land, we remove a drain on national resources and open the way for more efficient expansion."
         ],

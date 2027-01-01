@@ -294,7 +294,7 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "A Breach of Trust on the High Roads",
+        "headline": "A shipment to {{destinationCity}} falls to {{raiders}}",
         "body": [
           "We are informed that {{shipment}} has been intercepted and plundered by {{raiders}}, robbing {{destinationCity}} of its rightful wealth. For years, the {{terms.civic.government}} has promised the merchants safe passage, yet the reality is one of unchecked lawlessness and fragile peace. We call upon {{terms.civic.leaderAddress}} to compensate the affected traders and secure the route with urgency."
         ],
@@ -305,7 +305,7 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{raiders}} strike shipment to {{destinationCity}}",
+        "headline": "Shipment to {{destinationCity}} taken by {{raiders}}",
         "body": [
           "They say {{shipment}} was taken by {{raiders}} on {{observedTurn}}. The wagons were perhaps a few seasons' travel from {{originCity}} when they vanished. Some claim the gold was lost in the brush, while others say {{plunderer}} carries it all."
         ],
@@ -401,7 +401,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The Great Run to {{destinationCity}}",
+        "headline": "Our merchants reach {{destinationCity}}",
         "body": [
           "Our merchants have completed the run from {{originCity}} to {{destinationCity}}, a distance of {{routeDistance}}. They say the journey paid for itself in gold alone. The {{terms.civilizationAdjective}} weavers' guild sent a man along. He came home with plans for a loom that does the work of three of ours."
         ],
@@ -471,7 +471,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The Long Run from {{originCiv}} to {{destinationCiv}}",
+        "headline": "Merchants of {{originCiv}} reach {{destinationCity}}",
         "body": [
           "On {{observedTurn}}, merchants from {{originCity}} completed a journey of {{routeDistance}} to reach {{destinationCity}}. The archives record the completion of the route between {{originCiv}} and {{destinationCiv}}."
         ],
@@ -542,7 +542,7 @@
       {
         "id": "our-trade-route-plundered-account-brief",
         "when": "!originCity || !destinationCity || !plunderer",
-        "headline": "{{raiders}} strike trade route on {{observedTurn}}",
+        "headline": "Trade route raided by {{raiders}} on {{observedTurn}}",
         "body": [
           "Reports confirm that {{raiders}} intercepted and plundered one of our trade caravans. While no casualties were reported, the entire load of merchandise was seized. Guards are now patrolling the road to prevent further attacks."
         ],
@@ -553,7 +553,7 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "{{raiders}} ROB OUR CARAVANS!",
+        "headline": "OUR CARAVANS ROBBED BY {{raiders}}!",
         "body": [
           "A shipment from {{originCity}} to {{destinationCity}} was hit by {{raiders}}, and the gold is gone. The merchants are furious, but the workers are the ones who will lose their pay. The road is a graveyard."
         ],
@@ -578,7 +578,7 @@
         "voice": "broadcast",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "{{raiders}} intercept trade shipment to {{destinationCity}}",
+        "headline": "Trade shipment to {{destinationCity}} intercepted by {{raiders}}",
         "body": [
           "News just in of a raid on the trade route to {{destinationCity}}. Our merchants say they lost a shipment to {{raiders}}. Officials still hope the incident was a misunderstanding. We go live to our trade correspondent for word on when shipments can resume."
         ],
@@ -602,7 +602,7 @@
         "genre": "editorial",
         "headline": "{{plunderer}} STEALS OUR WAGES!",
         "body": [
-          "A caravan from {{originCity}} to {{destinationCity}} has been seized by {{plunderer}}! This was not just cargo; it was the hard work of a thousand hands destined for the market. Who will pay the weavers and smiths now? We cannot feed our families on promises! Demand immediate reparations from {{plunderer}} to compensate our workers!"
+          "A caravan from {{originCity}} to {{destinationCity}} has been seized by {{plunderer}}! A thousand hands worked to send that cargo to market. Who will pay the weavers and smiths now? We cannot feed our families on promises! Demand immediate reparations from {{plunderer}} to compensate our workers!"
         ],
         "settled": true
       }
@@ -879,7 +879,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "previousRoutes === routes && !revised",
-        "headline": "The Perils of Monolithic Trade",
+        "headline": "{{partner}} takes {{routePercentage}} of our trade",
         "body": [
           "Our reliance on {{partner}} has surged to {{routePercentage}} of our outgoing commerce, despite the number of routes remaining static at {{routes}}. The cause is a contraction of our total trade from {{previousTotalRoutes}} to {{totalRoutes}}, which creates a dangerous strategic bottleneck. Should the relationship with {{partner}} sour, the {{terms.civilizationAdjective}} economy would find it hard to absorb the shock."
         ],
@@ -894,7 +894,7 @@
         "stance": "neutral",
         "genre": "report",
         "when": "revised && currentTotal > 0",
-        "headline": "Revised Accounts of the Commerce with {{partner}}",
+        "headline": "New figures revise our trade with {{partner}}",
         "body": [
           "It was recorded on {{observedTurn}} that {{partner}} had become the principal destination for our trade, then accounting for {{routes}} of {{totalRoutes}} total routes. We are now informed that the figures have evolved, with {{currentRoutes}} of our {{currentTotal}} current routes now terminating in {{partner}}'s markets. Such a significant concentration of {{terms.civilizationAdjective}} wealth in a single foreign land is viewed with curiosity by the city's bankers."
         ],

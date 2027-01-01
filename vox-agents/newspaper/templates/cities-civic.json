@@ -41,7 +41,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "!tied",
-        "headline": "Population vs. Power",
+        "headline": "{{largest}} outgrows {{capital}}",
         "body": [
           "{{largest}} now holds {{largestPopulation}} residents, officially surpassing {{capital}} as the largest city in {{terms.civilization}}. While the {{terms.civic.government}} remains anchored in the capital, the economic heartbeat of the nation has migrated. As the center of gravity shifts, the nation must decide if power will follow the people or if {{capital}} can maintain its grip on the realm."
         ],
@@ -80,7 +80,7 @@
     "variants": [
       {
         "id": "cities-share-grievance-report",
-        "headline": "Widespread discontent over {{key}}",
+        "headline": "Discontent over {{key}} grips {{count}} cities",
         "body": [
           "A common grievance has emerged across {{count}} cities in {{terms.civilization}}. Reports indicate that {{key}} is the primary source of unrest among the {{terms.civic.people}}."
         ],
@@ -170,7 +170,7 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50",
-        "headline": "A Common Complaint Amidst General Plenty",
+        "headline": "{{count}} cities share one complaint",
         "body": [
           "In {{turn}}, the rolls of {{count}} cities record {{complaint}} as a primary grievance. National happiness stands at {{nationalHappiness}}, and the realm is for the most part content, yet this one complaint persists. It remains to be seen if these voices speak of a true failing or merely of the restlessness of a prospering populace."
         ],
@@ -185,7 +185,7 @@
         "stance": "local",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50 && key === 'specialists'",
-        "headline": "The Price of Prestige",
+        "headline": "{{count}} cities resent the new specialists",
         "body": [
           "Good evening. In {{count}} cities, the primary grievance is the rise of the specialist class. While the {{terms.civic.government}} sees this as progress, the {{terms.civic.people}} here are wondering who will do the heavy lifting once the scholars are finished talking. We must ensure that prestige doesn't come at the expense of productivity."
         ],
@@ -200,7 +200,7 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "key === 'culture' && balanced && nationalHappiness >= 50",
-        "headline": "The Silence of the Squares",
+        "headline": "Boredom settles over {{count}} cities",
         "body": [
           "In {{count}} of our settlements, a strange lethargy has taken hold, manifesting as a pervasive boredom among the {{terms.civic.people}}. While no blood is spilled and the belly is full, the absence of a stirring melody or a daring play leaves the heart empty. If we cannot inspire our people to wonder, our monuments will become nothing more than silent tombstones to a forgotten passion."
         ],
@@ -218,7 +218,7 @@
         "headline": "The Fading Light of Local Learning",
         "subheadline": "{{count}} cities suffer from a lack of science",
         "body": [
-          "The prevalence of {{complaint}} in {{unhappyCity}} is not merely a personal tragedy for the student, but a strategic failure for the town. As other centers of {{terms.civilization}} embrace the new sciences, we find our own {{terms.civic.people}} unable to keep pace with the changing world. If the {{terms.civic.leaderTitle}} continues to prioritize the frontiers over the schoolhouse, {{unhappyCity}} shall soon become a relic of a simpler, and far more impoverished, age."
+          "The spread of {{complaint}} in {{unhappyCity}} hurts its students and weakens the town. As other centers of {{terms.civilization}} embrace the new sciences, we find our own {{terms.civic.people}} unable to keep pace with the changing world. If the {{terms.civic.leaderTitle}} continues to prioritize the frontiers over the schoolhouse, {{unhappyCity}} shall soon become a relic of a simpler, and far more impoverished, age."
         ],
         "settled": true
       }
@@ -249,7 +249,7 @@
         "genre": "analysis",
         "headline": "The Hunger of {{city}}",
         "body": [
-          "In {{city}}, {{faminePopulation}} {{owner.civic.people}} are now suffering from famine. It is a staggering figure for a city under the stewardship of the {{owner.civic.government}}, especially while the capital continues to feast. This is not a failure of the harvest, but a failure of distribution. {{owner.civic.leaderAddress}}, how can you justify this starvation while our warehouses remain locked?"
+          "In {{city}}, {{faminePopulation}} {{owner.civic.people}} are now suffering from famine. It is a staggering figure for a city under the stewardship of the {{owner.civic.government}}, especially while the capital continues to feast. {{owner.civic.leaderAddress}}, how can you justify this starvation while our warehouses remain locked?"
         ],
         "subheadline": "{{faminePopulation}} left to starve",
         "settled": true
@@ -599,7 +599,7 @@
         "genre": "joke",
         "headline": "THE PARTY ENDS, THE PROBLEMS STAY",
         "body": [
-          "The celebrations in {{place}} are over. A spokesperson for the {{terms.civic.government}} says the event was a total success. He was talking about the fireworks, not the infrastructure."
+          "The celebrations in {{place}} are over. A spokesperson for the {{terms.civic.government}} says the event was a total success. He has not yet seen the state of the streets."
         ],
         "settled": true
       },

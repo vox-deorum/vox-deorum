@@ -54,7 +54,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "Another job for the builders of {{city}}",
+        "headline": "{{city}} finishes the {{building}}, and its builders want work",
         "body": [
           "{{city}} has its {{building}}, and the men who raised it are already asking what comes next. The foreman has kept his best hands on the payroll, a cost the city pays every quiet week. If the {{terms.civic.government}} has another site in mind, this is the season to break ground."
         ],
@@ -246,7 +246,7 @@
     "variants": [
       {
         "id": "building-investment-report",
-        "headline": "Funds committed for {{city}}'s {{building}}",
+        "headline": "{{terms.civic.government}} pays to speed {{city}}'s {{building}}",
         "body": [
           "An investment has been made to speed the completion of the {{building}} in {{city}}. Residents say the project will bring new opportunities to the district. Construction crews are now working to meet the updated schedule."
         ],
@@ -289,7 +289,7 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "News of the {{building}}",
+        "headline": "New funds arrive for the {{building}}",
         "body": [
           "Hear me, {{terms.civic.people}}! New funds have arrived for the {{building}} in {{city}}! We will not wait for tomorrow when we can lead today. Speed the work! Speed the work!"
         ],
@@ -300,7 +300,7 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "A Win for the Contractors",
+        "headline": "New funds reach the {{building}}",
         "body": [
           "New funds hit the {{building}} in {{city}} today. The {{terms.civic.government}} says it's a win for everyone. The contractors' new villas seem to agree."
         ],
@@ -334,7 +334,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The Provision of Funds for {{city}}",
+        "headline": "{{terms.civic.government}} funds work in {{city}}",
         "body": [
           "On {{observedTurn}}, the {{terms.civic.government}} allocated a sum of gold to hasten the completion of the {{building}} in {{city}}. It is recorded that this expenditure was intended to bypass the usual delays of labor and masonry."
         ],
@@ -403,7 +403,7 @@
         "headline": "The Price of Speed in {{city}}",
         "subheadline": "{{building}} purchased with {{currency}}",
         "body": [
-          "A {{building}} now stands in {{city}}, purchased outright with {{currency}} rather than built by hand. The haste suggests an urgent need that the {{terms.civic.government}} could not ignore. However, using {{currency}} as a shortcut passes over the local workers, and their guilds wonder if the speed has cost them jobs."
+          "A {{building}} now stands in {{city}}, purchased outright with {{currency}}. The haste suggests an urgent need that the {{terms.civic.government}} could not ignore. However, using {{currency}} as a shortcut passes over the local workers, and their guilds wonder if the speed has cost them jobs."
         ],
         "settled": true
       },
@@ -502,7 +502,7 @@
         "genre": "editorial",
         "headline": "WALLS AT LAST, BUT AT WHAT COST?",
         "body": [
-          "The {{building}} in {{city}} is finally finished. While the {{terms.civic.government}} pats itself on the back, our borders have been leaking for years. {{terms.civic.people}} spent decades shivering in fear while the bureaucrats filed paperwork. We need a real army, not just a fancy fence."
+          "The {{building}} in {{city}} is finally finished. While the {{terms.civic.government}} pats itself on the back, our borders have been leaking for years. {{terms.civic.people}} spent decades shivering in fear while the bureaucrats filed paperwork. Now give us a real army."
         ],
         "settled": true
       }

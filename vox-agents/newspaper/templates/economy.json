@@ -23,7 +23,7 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Military growth outpaces logistical reality",
+        "headline": "The army outgrows its supplies",
         "subheadline": "{{excess|regiment|regiments}} currently unsupported",
         "body": [
           "With {{units}} units now in the field, {{terms.civilization}} has pushed its supply network past the breaking point of {{supply}}. The resulting gap of {{excess|regiment|regiments}} puts immense pressure on the {{terms.civic.people}} tasked with transporting goods to the borders. The military command must now choose between scaling back the army or demanding an immediate increase in domestic production."
@@ -58,7 +58,7 @@
         "genre": "anecdote",
         "headline": "THE STARVING ARMY!",
         "body": [
-          "Little Tom saw the 'grand' army marching past, but the soldiers looked gaunt. The {{terms.civic.government}} has {{excess|regiment|regiments}} more men than rations. One soldier traded a brass button for a stale bun. The glory of {{terms.civilization}} looks hungry."
+          "Little Tom saw the 'grand' army marching past, but the soldiers looked gaunt. The {{terms.civic.government}} has {{excess|regiment|regiments}} more than it can feed. One soldier traded a brass button for a stale bun. The glory of {{terms.civilization}} looks hungry."
         ],
         "settled": true
       }
@@ -74,7 +74,7 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "Report on the Logistics of the Army",
+        "headline": "The army nears its supply limit",
         "body": [
           "Active Regiments: {{units}}",
           "Supply Capacity: {{supply}}",
@@ -88,7 +88,7 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "The Logistics Ceiling",
+        "headline": "The army is close to outgrowing its supplies",
         "subheadline": "Supply limits threaten offensive momentum",
         "body": [
           "Our military has grown to {{units}} regiments, leaving a razor-thin margin of {{spare}} before we hit our supply ceiling. {{terms.civic.leaderAddress}}, we must prioritize supply upgrades now or accept that our army has peaked."
@@ -110,9 +110,9 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "An Account of the {{terms.civilizationAdjective}} Legions",
+        "headline": "The {{terms.civilizationAdjective}} legions near their supply limit",
         "body": [
-          "By {{turn}}, the military strength of {{terms.civilization}} reached {{units|regiment|regiments}}, against a capacity of {{supply}}. Recognizing the narrow margin of {{spare}}, the {{terms.civic.government}} has directed that new recruitments be paused until the supply lines are strengthened. Thus, the foresight of  {{terms.leader}} prevents the chaos of an undersupplied camp."
+          "By {{turn}}, the military strength of {{terms.civilization}} reached {{units|regiment|regiments}}, against a capacity of {{supply}}. Recognizing the narrow margin of {{spare}}, the {{terms.civic.government}} has directed that new recruitments be paused until the supply lines are strengthened. Thus, the foresight of {{terms.leader}} prevents the chaos of an undersupplied camp."
         ],
         "settled": true
       },
@@ -156,7 +156,7 @@
         "headline": "A New Narrative in Stone and Song",
         "subheadline": "Culture output passes {{milestone}}",
         "body": [
-          "The latest census of our creative spirit puts {{terms.civilization}} at {{output}} culture per turn, up from {{previousOutput}}. This climb past {{milestone}} is more than a statistic; it is the sound of a nation redefining its soul through a sudden explosion of the arts. As the galleries of {{terms.capital}} overflow, the world begins to feel the gravity of the story we are telling."
+          "The latest census of our creative spirit puts {{terms.civilization}} at {{output}} culture per turn, up from {{previousOutput}}. The climb past {{milestone}} comes from a sudden explosion of the arts. As the galleries of {{terms.capital}} overflow, the world begins to feel the gravity of the story we are telling."
         ],
         "settled": true
       },
@@ -282,7 +282,7 @@
         "genre": "analysis",
         "headline": "New Commercial Ties Reach {{terms.civilization}}",
         "body": [
-          "As of {{turn}}, {{routes|foreign trade route now connects|foreign trade routes now connect}} our markets to distant shores. While our domestic production is strong, the introduction of foreign luxuries and raw materials will stimulate a new wave of urban growth. By welcoming these merchants with courtesy, we do more than grow our treasury; we build a diplomatic bridge that makes future conflict unthinkable."
+          "As of {{turn}}, {{routes|foreign trade route now connects|foreign trade routes now connect}} our markets to distant shores. While our domestic production is strong, the introduction of foreign luxuries and raw materials will stimulate a new wave of urban growth. By welcoming these merchants with courtesy, we grow our treasury and build a diplomatic bridge that makes future conflict unthinkable."
         ],
         "subheadline": "Foreign trade routes established as of {{turn}}",
         "settled": true
@@ -346,7 +346,7 @@
         "headline": "Foreign trade collapses in our cities",
         "subheadline": "Our cities lose all foreign commercial ties",
         "body": [
-          "Our records show that {{routes}} foreign trade routes have been severed, leaving {{terms.civilization}} without a single incoming merchant line. This is not a mere fluctuation, but a total collapse of international confidence. Who in the {{terms.civic.government}} allowed our trade infrastructure to become so precarious that it could vanish overnight?"
+          "Our records show that {{routes}} foreign trade routes have been severed, leaving {{terms.civilization}} without a single incoming merchant line. Foreign merchants have lost all trust in us. Who in the {{terms.civic.government}} allowed our trade infrastructure to become so precarious that it could vanish overnight?"
         ],
         "settled": true
       },
@@ -407,7 +407,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Idle trade routes signal economic stagnation",
+        "headline": "{{terms.civilization}} leaves trade routes unused",
         "subheadline": "{{idleTurns}} of wasted commercial potential",
         "body": [
           "Our logistics network has the capacity to run {{idleRoutes|more trade route|more trade routes}}, yet this potential has been ignored for {{idleTurns}}. Every idle day costs us gold and a chance to expand. The {{terms.civic.government}} is paying to keep up a network it is too timid to use."
@@ -508,7 +508,7 @@
         "headline": "GOLD FOR WHOM?",
         "byline": "Kaelen Reed, Laborer",
         "body": [
-          "Sir, the {{terms.civic.government}} brags that we now make {{output}} gold per turn. That is a jump from {{previousOutput}}, yet the mud on my street has not moved. Give us the gold, not the bragging."
+          "Sir, the {{terms.civic.government}} brags that we now make {{output}} gold per turn. That is a jump from {{previousOutput}}, yet the mud on my street has not moved. Spend some of it on my street."
         ],
         "settled": true
       }
@@ -670,7 +670,7 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "Forge Capacity Reaches Critical Mass",
+        "headline": "{{terms.civilization}}'s workshops are full",
         "subheadline": "{{terms.civilization}} surpasses {{milestone}} in output",
         "body": [
           "With an output of {{output}} per turn, up from {{previousOutput}}, the industrial heart of the nation is beating faster than ever. Every available acre in the industrial zones is now occupied by smoke and steel. If {{terms.civic.leaderTitle}} {{terms.leader}} wishes to maintain this growth, the {{terms.civic.government}} must find a way to expand the urban footprint."
@@ -682,7 +682,7 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "A New Peak of Power",
+        "headline": "Our output passes {{milestone}}!",
         "body": [
           "Hear it, {{terms.civic.people}}! Our output has passed {{milestone}}! A new peak! Let us now build a wonder so grand that every rival capital trembles with envy!"
         ],
@@ -828,7 +828,7 @@
         "headline": "The {{milestone}} Point",
         "subheadline": "Research output rises to {{output}} per turn",
         "body": [
-          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. Crossing the {{milestone}} threshold is not merely a symbolic victory, but a sign that each discovery now speeds the next. The evidence suggests that all our future inventions will take less time to develop."
+          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. Passing {{milestone}} shows that each discovery now speeds the next. The evidence suggests that all our future inventions will take less time to develop."
         ],
         "settled": true
       },
@@ -1019,7 +1019,7 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "A Report on the National Treasury",
+        "headline": "The treasury runs a deficit",
         "body": [
           "The national coffers have entered a state of decline.",
           "Current Deficit: {{deficit}} per turn"
@@ -1067,7 +1067,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "turnsLeft >= long && (sinceDeficitTurns === null || sinceDeficitTurns > long)",
-        "headline": "A Measurement of National Expenditure",
+        "headline": "The treasury begins to lose gold",
         "body": [
           "In {{turn}}, the treasury of {{terms.civilization}} shifted to a deficit of {{deficit}} per turn. While the reserves of {{gold}} gold permit the {{terms.civic.government}} to maintain current spending for {{turnsLeft}}, such a trajectory is unsustainable. The question remains whether the {{terms.civic.leaderTitle}} will prioritize new infrastructure or seek to restore a positive balance."
         ],
@@ -1233,7 +1233,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "deficit < previousDeficit && gold <= previousGold && turnsLeft > previousTurns",
-        "headline": "Fiscal Stability Through Managed Attrition",
+        "headline": "The treasury gains time as the deficit shrinks",
         "body": [
           "The {{terms.civic.government}} has successfully lowered the deficit from {{previousDeficit}} to {{deficit}}, thereby stretching our existing {{gold}} gold to last for {{turnsLeft}}. This extension of our financial viability by several turns is a victory of accounting over chaos. However, until the deficit is fully eradicated, no amount of courteous bookkeeping can disguise the realm's weakness."
         ],
@@ -1276,7 +1276,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "Financial Record of the {{terms.civic.government}}",
+        "headline": "The treasury is running out of gold",
         "body": [
           "Total Gold: {{gold}}",
           "Current Loss: {{deficit}} per turn",
@@ -1301,7 +1301,7 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "Who Will Pay the Price?",
+        "headline": "The treasury will soon be empty! Who pays?",
         "body": [
           "The national coffers are nearly empty, and {{terms.civic.leaderTitle}} {{terms.leader}} is spending {{deficit}} more than we earn! At this rate, the treasury fails in {{turnsLeft}}. Do the {{terms.civic.people}} not remember the stability of the old laws? Cut the waste and restore our financial honor before we are reduced to beggars!"
         ],

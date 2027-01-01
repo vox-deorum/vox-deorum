@@ -75,7 +75,7 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The World Congress receives {{count}} new motions",
+        "headline": "The World Congress receives {{count|new motion|new motions}}",
         "body": [
           "We're at the World Congress, where delegates have filed {{count|new proposal|new proposals}}. {{proposer}} has put forward a motion on {{proposal}}. We will have more on the potential impact of these measures after the break."
         ],
@@ -322,7 +322,7 @@
         "stance": "pluralist",
         "genre": "proverb",
         "when": "!decision",
-        "headline": "A Diplomatic Victory for the World!",
+        "headline": "The World Congress declares a diplomatic victory!",
         "body": [
           "Citizens! The World Congress has declared a diplomatic victory, showing that a multitude of beliefs can still agree on one path. As the saying goes, many heads are better than one."
         ],
@@ -381,7 +381,7 @@
         "when": "decision",
         "headline": "{{decision}} named host of the World Congress",
         "body": [
-          "Sir, we are informed that the delegates shall convene within the borders of {{decision}}. May the host be mindful that the strength of a great assembly lies not in a forced unity of creed, but in the respectful coexistence of every man's private conscience.",
+          "Sir, we are informed that the delegates shall convene within the borders of {{decision}}. May the host let every delegate follow their own conscience.",
           "Sincerely, Elena Vance"
         ],
         "settled": true
@@ -455,7 +455,7 @@
         "stance": "conciliatory",
         "genre": "proverb",
         "when": "target && !proposer",
-        "headline": "The World's Plea to {{target}}",
+        "headline": "The Congress restricts trade with {{target}}",
         "body": [
           "Citizens! Trade with {{target}} is now restricted by a decree of the Congress. Must we starve a neighbor to bring them to reason? The proverb warns us: he who digs a pit for others often falls into it himself."
         ],
@@ -767,7 +767,7 @@
         "when": "turnsUntil >= 2",
         "headline": "{{league}} to Convene in {{turnsUntil}}",
         "body": [
-          "The {{league}} is scheduled to meet in {{turnsUntil}}, with {{count}} proposals currently on the agenda. Delegates are preparing their positions on the pending motions. The session will begin with an opening address from the chair."
+          "The {{league}} is scheduled to meet in {{turnsUntil}}, with {{count|proposal|proposals}} currently on the agenda. Delegates are preparing their positions on the pending motions. The session will begin with an opening address from the chair."
         ],
         "settled": true
       },
@@ -779,7 +779,7 @@
         "when": "league !== null && turnsUntil >= 2",
         "headline": "The {{league}} Announces Forthcoming Session",
         "body": [
-          "Notice is hereby given that the {{league}} will assemble in {{turnsUntil}} to consider {{count}} items of business pertaining to the global order."
+          "Notice is hereby given that the {{league}} will assemble in {{turnsUntil}} to consider {{count|item|items}} of business on world affairs."
         ],
         "settled": true
       },
@@ -832,7 +832,7 @@
     "variants": [
       {
         "id": "congress-session-imminent-report",
-        "headline": "{{count}} motions on the {{league}} agenda",
+        "headline": "The {{league}} takes up {{count|motion|motions}} tomorrow",
         "body": [
           "The {{league}} opens tomorrow with {{count|proposal|proposals}} to be considered. The outcomes of these votes will shape the current international order."
         ],
@@ -843,7 +843,7 @@
         "id": "congress-session-imminent-at-hand",
         "headline": "{{league}} Meets Tomorrow",
         "body": [
-          "The {{league}} is set to convene tomorrow to discuss {{count}} proposals. Delegates have arrived and are settling into their quarters. The first vote is expected shortly after the opening ceremony."
+          "The {{league}} is set to convene tomorrow to discuss {{count|proposal|proposals}}. Delegates have arrived and are settling into their quarters. The first vote is expected shortly after the opening ceremony."
         ],
         "settled": true
       },
@@ -895,7 +895,7 @@
         "id": "congress-votes-changed-report",
         "headline": "Updated Vote Tally for {{terms.civilization}}",
         "body": [
-          "The official record now shows that {{terms.civilization}} holds {{votes}} votes in the World Congress. This follows a change of {{change}} votes since the last recording. The {{terms.civic.government}} is monitoring the impact on upcoming votes."
+          "The official record now shows that {{terms.civilization}} holds {{votes|vote|votes}} in the World Congress. This follows a change of {{change|vote|votes}} since the last recording. The {{terms.civic.government}} is monitoring the impact on upcoming votes."
         ],
         "settled": true
       },
@@ -906,7 +906,7 @@
         "genre": "report",
         "headline": "World Congress Power Shifts Toward {{terms.civilization}}",
         "body": [
-          "Our representatives have secured {{votes}} votes in the Congress, a significant rise of {{change}} over the previous session. The {{terms.civic.people}} can take pride in this growth of national prestige. This added weight ensures that {{terms.civilizationAdjective}} priorities will not be ignored in the upcoming debates."
+          "Our representatives have secured {{votes|vote|votes}} in the Congress, a significant rise of {{change}} over the previous session. The {{terms.civic.people}} can take pride in this growth of national prestige. This added weight ensures that {{terms.civilizationAdjective}} priorities will not be ignored in the upcoming debates."
         ],
         "settled": true
       },
@@ -917,7 +917,7 @@
         "genre": "joke",
         "headline": "{{terms.civilization}}'s World Congress tally updates",
         "body": [
-          "We now have {{votes}} votes in the Congress, a change of {{change}}. A spokesperson says this proves we are all becoming one global family, then asked if the other families could spare a few more votes."
+          "We now have {{votes|vote|votes}} in the Congress, a change of {{change}}. A spokesperson says this proves we are all becoming one global family, then asked if the other families could spare a few more votes."
         ],
         "settled": true
       },
@@ -944,7 +944,7 @@
         "id": "congress-votes-changed-loss-report",
         "headline": "Updated Vote Tally for {{terms.civilization}}",
         "body": [
-          "The official record now shows that {{terms.civilization}} holds {{votes}} votes in the World Congress. This follows a change of {{change}} votes since the last recording. The {{terms.civic.government}} is monitoring the impact on upcoming votes."
+          "The official record now shows that {{terms.civilization}} holds {{votes|vote|votes}} in the World Congress. This follows a change of {{change|vote|votes}} since the last recording. The {{terms.civic.government}} is monitoring the impact on upcoming votes."
         ],
         "settled": true
       },
@@ -955,7 +955,7 @@
         "genre": "editorial",
         "headline": "Our Voice is Silenced!",
         "body": [
-          "We have fallen from {{previous}} votes to a mere {{votes}} in the World Congress. Who is selling out {{terms.civilizationAdjective}} interests for a handful of silver? {{terms.civic.leaderAddress}}, stop the bleeding and regain our honor!"
+          "We have fallen from {{previous|vote|votes}} to a mere {{votes}} in the World Congress. Who is selling out {{terms.civilizationAdjective}} interests for a handful of silver? {{terms.civic.leaderAddress}}, stop the bleeding and regain our honor!"
         ],
         "settled": true
       },
@@ -966,7 +966,7 @@
         "genre": "joke",
         "headline": "{{terms.civilization}}'s World Congress tally updates",
         "body": [
-          "We now have {{votes}} votes in the Congress, a change of {{change}}. A spokesperson says this proves we are all becoming one global family, then asked if the other families could spare a few more votes."
+          "We now have {{votes|vote|votes}} in the Congress, a change of {{change}}. A spokesperson says this proves we are all becoming one global family, then asked if the other families could spare a few more votes."
         ],
         "settled": true
       },
@@ -977,7 +977,7 @@
         "genre": "proverb",
         "headline": "{{terms.civilization}}'s voice changes in the Congress",
         "body": [
-          "{{terms.civilization}}'s voice has changed by {{change}} votes! We now stand at {{votes}}! Is this not a lesson in prestige? Truly, every cloud has a silver lining."
+          "{{terms.civilization}}'s voice has changed by {{change|vote|votes}}! We now stand at {{votes}}! Is this not a lesson in prestige? Truly, every cloud has a silver lining."
         ],
         "settled": true
       },
@@ -1217,7 +1217,7 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "A Grand Design Takes Shape",
+        "headline": "The world turns to the {{project}}",
         "body": [
           "The world now turns its attention to the {{project}}, a venture of such daring that it threatens to eclipse all previous achievements of man. Some argue that local priorities should outweigh these international whims, yet a nation that ignores the horizon is a nation in decline. Let the world witness {{terms.civilizationAdjective}} ingenuity, for by shaping this project, we ensure that our legacy is carved into the very stone of history."
         ],
@@ -1306,7 +1306,7 @@
         "when": "ours === false",
         "headline": "The Congress insults our faith!",
         "body": [
-          "The World Congress brings forward {{resolution}}, ignoring the gods our fathers served for generations. Why should we bow to a foreign decree from a distant hall? This is an outrage to every {{terms.civic.people}}! {{terms.civic.leaderAddress}}, reject this spiritual shackle before our traditions are erased!"
+          "The World Congress brings forward {{resolution}}, ignoring the gods our fathers served for generations. Why should we bow to a foreign decree from a distant hall? This is an outrage to our {{terms.civic.people}}! {{terms.civic.leaderAddress}}, reject this spiritual shackle before our traditions are erased!"
         ],
         "settled": true
       },
@@ -1365,7 +1365,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "A Call for Moderation in the World Congress",
+        "headline": "{{proposer}} brings {{resolution}} before the Congress",
         "body": [
           "We are informed that {{proposer}} has introduced {{resolution}} before the World Congress. While we respect the concerns of the proposer, to punish a neighbor through such severe sanctions often breeds deeper resentment than it cures. We urge {{terms.civic.leaderAddress}} to vote against this measure, lest we dismantle the very bridges of commerce and friendship that sustain us all."
         ],
@@ -1448,7 +1448,7 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "A Path to Prosperity!",
+        "headline": "{{proposer}} moves to repeal {{resolution}}!",
         "body": [
           "Citizens! {{proposer}} has proposed to repeal {{resolution}}! As the diplomat says, it is better to build bridges than walls."
         ],

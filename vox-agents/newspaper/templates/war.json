@@ -10,7 +10,7 @@
     "variants": [
       {
         "id": "ally-joins-our-war-report",
-        "headline": "{{allies}} enter the war against {{opponent}}",
+        "headline": "We now fight {{opponent}} alongside {{allies}}",
         "body": [
           "On {{observedTurn}}, {{allies}} officially joined the conflict against {{opponent}}. Military coordinators are now arranging joint operations to secure the borders. The {{terms.civic.government}} has welcomed the arrival of the allied forces."
         ],
@@ -21,7 +21,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "The Tide Turns as {{allies}} Join the Fight",
+        "headline": "The Tide Turns with {{allies}} in the Fight",
         "body": [
           "With {{allies}} now committed to the struggle against {{opponent}}, the war has changed for good. What was a fight between two nations is now a wider campaign for regional stability. {{terms.civic.leaderAddress}} must now coordinate this alliance to ensure the final blow is struck swiftly."
         ],
@@ -32,9 +32,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A Noble Alliance Against {{opponent}}",
+        "headline": "Our war against {{opponent}} draws in {{allies}}",
         "body": [
-          "We are informed that {{allies}} have most honorably joined our cause in the conflict against {{opponent}}. This gesture of solidarity provides not only military strength but a profound comfort, reminding us that true friendship is the strongest shield in times of trial."
+          "We are informed that {{allies}} most honorably joined our cause in the conflict against {{opponent}}. Their help strengthens our army and comforts our homes."
         ],
         "settled": true
       },
@@ -43,9 +43,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{allies}} Join Our War",
+        "headline": "{{allies}} at Our Side in War",
         "body": [
-          "Hear me, {{terms.civic.people}}! {{allies}} have joined our war against {{opponent}}! We do not fight alone! Not alone!"
+          "Hear me, {{terms.civic.people}}! {{allies}} joined our war against {{opponent}}! We do not fight alone! Not alone!"
         ],
         "settled": true
       },
@@ -54,9 +54,9 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "{{allies}} join the fight",
+        "headline": "{{allies}} will fight beside us",
         "body": [
-          "They say {{allies}} have joined our fight against {{opponent}}. More boots on the road, more mouths to feed. As they say, strength in numbers."
+          "They say {{allies}} joined our fight against {{opponent}}. More boots on the road, more mouths to feed. As they say, strength in numbers."
         ],
         "settled": true
       }
@@ -123,7 +123,7 @@
         "genre": "editorial",
         "headline": "{{target}} IS FALLING!",
         "body": [
-          "{{target}} is fighting {{opponentCount}} enemies at once! This is no longer a war; it is a slaughter. Why leave any scraps for {{opponents}}? {{terms.civic.leaderAddress}}, march our regiments into {{target}} now and seize the spoils of a dying empire!"
+          "{{target}} is fighting {{opponentCount}} enemies at once! It is a slaughter! Why leave any scraps for {{opponents}}? {{terms.civic.leaderAddress}}, march our regiments into {{target}} now and seize the spoils of a dying empire!"
         ],
         "settled": true
       }
@@ -154,7 +154,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "Tranquility Restored in the Region",
+        "headline": "{{initiator}} and {{target}} make peace",
         "body": [
           "We are informed that {{initiator}} and {{target}} have concluded their differences and established a lasting peace. With {{nearestParticipant}} residing only {{nearestDistance}} from our own borders, this restoration of order is a blessing that secures the tranquility of the entire region."
         ],
@@ -166,7 +166,7 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Regional Stabilization Following {{initiator}}-{{target}} Peace",
+        "headline": "Peace between {{initiator}} and {{target}} calms our borders",
         "body": [
           "The peace treaty between {{initiator}} and {{target}}, signed on {{observedTurn}}, has significantly altered the regional power balance. With the fighting over, there is less risk of the war spilling into neighboring lands. Our own border guards can now be put to better use."
         ],
@@ -495,9 +495,9 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "A Ransom, Not a Treaty",
+        "headline": "A Ransom Paid for Peace",
         "body": [
-          "The peace signed on {{observedTurn}} is a ledger of defeat. By handing over {{concessions}}, the {{terms.civic.government}} has essentially paid a ransom to {{recipient}} to stop the bleeding. This is not diplomacy; it is a confession of military failure. We demand a full inquiry into why the {{terms.civic.leaderTitle}} chose bribery over bravery."
+          "The peace signed on {{observedTurn}} is a ledger of defeat. By handing over {{concessions}}, the {{terms.civic.government}} has essentially paid a ransom to {{recipient}} to stop the bleeding. It is a confession of military failure. We demand a full inquiry into why the {{terms.civic.leaderTitle}} chose bribery over bravery."
         ],
         "subheadline": "{{terms.civilization}} pays {{concessions}} to {{recipient}}",
         "settled": true
@@ -507,7 +507,7 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "The Price of a Precarious Peace",
+        "headline": "{{conceder}} pays {{recipient}} for peace",
         "body": [
           "We are informed that the hostilities between {{initiator}} and {{target}} have ceased.",
           "Date of Accord: {{observedTurn}}",
@@ -608,7 +608,7 @@
         "genre": "editorial",
         "headline": "{{conceder}} Bows Before Us!",
         "body": [
-          "At last, {{conceder}} pays the price, giving up {{concessions}} to end the war! The {{terms.civic.government}} wants the credit, but the {{terms.civic.people}} did the fighting! Now, ensure these spoils reach the widows and orphans of the fallen, not the pockets of the rich!"
+          "At last, {{conceder}} pays the price, giving up {{concessions}} to end the war! The {{terms.civic.government}} wants the credit, but the {{terms.civic.people}} did the fighting! Now give these spoils to the widows and orphans of the fallen!"
         ],
         "settled": true
       }
@@ -639,7 +639,7 @@
         "id": "peace-concessions-report",
         "headline": "{{initiator}} and {{target}} reach peace agreement",
         "body": [
-          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count}} concessions: {{concessions}}. Both nations have ordered a total cease fire."
+          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count|concession|concessions}}: {{concessions}}. Both nations have ordered a total cease fire."
         ],
         "settled": true
       },
@@ -704,7 +704,7 @@
         "id": "peace-concessions-traded-domestic-treaty",
         "headline": "{{initiator}} and {{target}} reach peace agreement",
         "body": [
-          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count}} concessions: {{concessions}}. Both nations have ordered a total cease fire."
+          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count|concession|concessions}}: {{concessions}}. Both nations have ordered a total cease fire."
         ],
         "settled": true
       },
@@ -716,7 +716,7 @@
         "headline": "CHEAP TRADE FOR DEAR LIVES",
         "byline": "Elena Ross, Widow",
         "body": [
-          "Sir, {{initiator}} and {{target}} ended their war on {{observedTurn}}. All that blood for {{targetGives}}? My son is gone, and the {{terms.civic.leaderTitle}} thinks a few traded favors make it right. This isn't diplomacy; it's an insult to every grave."
+          "Sir, {{initiator}} and {{target}} ended their war on {{observedTurn}}. All that blood for {{targetGives}}? My son is gone, and the {{terms.civic.leaderTitle}} thinks a few traded favors make it right. It is an insult to every grave."
         ],
         "settled": true
       },
@@ -759,7 +759,7 @@
     "variants": [
       {
         "id": "peace-concessions-conceded-report",
-        "headline": "{{recipient}} gains {{count}} concessions in peace treaty",
+        "headline": "{{recipient}} gains {{count|concession|concessions}} in peace treaty",
         "body": [
           "The terms of the treaty required {{conceder}} to hand over {{concessions}} to {{recipient}}. Military observers note that the ceasefire took effect immediately after the signing."
         ],
@@ -793,7 +793,7 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "{{recipient}} claims {{count}} concessions from {{conceder}}",
+        "headline": "{{recipient}} claims {{count|concession|concessions}} from {{conceder}}",
         "body": [
           "On {{observedTurn}}, a weary captain of {{conceder}} watched his envoys sign over {{concessions}} to {{recipient}}. When the envoys rode off, he simply saluted the empty road."
         ],
@@ -834,7 +834,7 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Strategic Reallocation Following Peace with {{settled}}",
+        "headline": "{{terms.civilization}} can turn its army on {{remaining}}",
         "body": [
           "The peace treaty signed with {{settled}} on {{observedTurn}} effectively closes one major theater of war. The {{terms.civic.government}} must now move these forces to the war with {{remaining}}. How quickly and smoothly they arrive will decide whether we can break the current deadlock on the remaining front."
         ],
@@ -845,7 +845,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A Welcome Respite",
+        "headline": "{{terms.civilization}} makes peace with {{settled}}",
         "body": [
           "We are informed that a peace has been reached with {{settled}}, granting a much-needed respite to our weary soldiers. Though we remain engaged in conflict with {{remaining}}, we hold onto the hope that the spirit of reconciliation found here may soon extend to all our frontiers."
         ],
@@ -867,7 +867,7 @@
         "voice": "chronicle",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "Redistribution of Forces",
+        "headline": "{{terms.civilization}} shifts its forces to the remaining war",
         "body": [
           "{{observedTurn}}: Peace concluded with {{settled}}.",
           "Remaining enemies: {{remaining}}.",
@@ -917,7 +917,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "A New Era of Growth",
+        "headline": "Peace returns to {{terms.civilization}}",
         "body": [
           "Peace has finally returned to {{terms.civilization}}. After years of blood and sacrifice, the {{terms.civic.people}} can finally turn their tools from the forge of war to the fields of industry. The {{terms.civic.government}} must now prioritize the rapid reconstruction of our border towns to ensure we never face such vulnerability again."
         ],
@@ -940,7 +940,7 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "obituary",
-        "headline": "The Eclipse of Hostility",
+        "headline": "Peace returns to {{terms.civilization}}",
         "body": [
           "We mark the passing of the hostilities that have so long gripped the lands of {{terms.civilization}}, a tempest that finally broke on {{turn}}. From the height of the fighting to the triumph of the final treaty, the nation emerged more cohesive. Only the monuments to the fallen now bear witness to that vanished strife."
         ],
@@ -1117,7 +1117,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "The Sorrowful Discord of Honored Allies",
+        "headline": "{{first}} and {{second}}, old friends, go to war",
         "body": [
           "We have received word that the long-standing amity between {{first}} and {{second}} has fractured, leading to a state of war on {{observedTurn}}. It is a profound misfortune when two powers, each possessed of such nobility and wisdom, choose the sword over the pen to resolve their differences. We urge both parties to seek a compromise that honors their shared history, for the cost of war is a burden no friend should bear."
         ],
@@ -1262,7 +1262,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "wearinessPercent > 0 && wearinessPercent < 50 && score !== null && Math.abs(score) < 25",
-        "headline": "A Study in Strategic Inertia",
+        "headline": "The war with {{opponent}} goes nowhere",
         "body": [
           "The war against {{opponent}} has persisted for {{turns}}, yet our standing remains stagnant at a score of {{score}}. While the {{terms.civic.people}} report a weariness of {{wearinessPercent}}, there is no evidence that the enemy is suffering a more profound collapse. We are witness to a failure of method, for we have mistaken carrying on with the war for winning it."
         ],
@@ -1291,7 +1291,7 @@
         "when": "direct && !!initiator && !!target",
         "headline": "{{initiator}} declares war on {{terms.civilization}}",
         "body": [
-          "Good evening. We interrupt this program for a special bulletin. {{initiator}} has declared war on us.{{hostileAllies}}{{pactAllies}} In an address to the {{terms.civic.people}}, {{terms.civic.leaderTitle}} {{terms.leader}} asked every {{terms.civic.people}} to support the war effort."
+          "Good evening. We interrupt this program for a special bulletin. {{initiator}} has declared war on us.{{hostileAllies}}{{pactAllies}} In an address to the {{terms.civic.people}}, {{terms.civic.leaderTitle}} {{terms.leader}} asked everyone to support the war effort."
         ],
         "settled": true
       },
@@ -1779,7 +1779,7 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "The Necessary Defense of Our Sovereignty",
+        "headline": "{{terms.civic.government}} moves our regiments to meet every foe",
         "body": [
           "With {{enemies}} arrayed against us, some have criticized the {{terms.civic.government}} for moving our regiments so often. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the very men who saved one town last week have arrived in time to save another. We look forward to a peace dictated on our own terms."
         ],
@@ -1859,7 +1859,7 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "previousScore !== null && previousScore > score",
-        "headline": "A Reflection Upon Our Diminishing Fortune",
+        "headline": "The war with {{opponent}} turns against us",
         "body": [
           "The recent decline of our position, slipping from {{previousScore}} to {{score}}, reveals a profound misalignment between our ambitions and the reality of the field. Though we sought a swift resolution, the increasing strength of {{opponent}} suggests that our current course is but a mirror of futility. We would be wise to seek a diplomatic bridge, for a peace brokered today is infinitely more precious than a surrender forced tomorrow."
         ],
@@ -1874,7 +1874,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "previousScore !== null && score > previousScore",
-        "headline": "Resistance Finds Its Footing",
+        "headline": "Our lines hold against {{opponent}}",
         "body": [
           "The conflict with {{opponent}} remains grim, but the shift from {{previousScore}} to {{score}} shows that our lines are holding. Our regiments are finally coordinating effectively enough to claw back small gains. The question is whether these small successes can turn the whole war around."
         ],
@@ -1908,9 +1908,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "previousScore !== null && previousScore < 25",
-        "headline": "The Momentum Shifts",
+        "headline": "{{terms.civilization}} gains the upper hand",
         "body": [
-          "{{terms.civilization}} has seized the upper hand, with our war score against {{opponent}} jumping from {{previousScore}} to {{score}}. This crossing of the threshold marks a fundamental change in the war's trajectory. We are no longer merely surviving; we are now dictating the pace of the conflict."
+          "{{terms.civilization}} has seized the upper hand, with our war score against {{opponent}} jumping from {{previousScore}} to {{score}}. This crossing of the threshold marks a fundamental change in the war's trajectory. We now set the pace of the war."
         ],
         "weight": {
           "base": 3
@@ -1959,7 +1959,7 @@
         "headline": "The Price of Victory",
         "subheadline": "War score hits {{score}} as weariness climbs",
         "body": [
-          "Our military standing against {{opponent}} has reached a dominant {{score}}, yet {{wearinessPercent}} of our own people now yearn for the end of hostilities. We hold the strategic advantage, but that advantage evaporates if the home front collapses. The most enduring victory is not the one won on the field, but the one that secures a just and lasting peace for the tired families of both nations."
+          "Our military standing against {{opponent}} has reached a dominant {{score}}, yet {{wearinessPercent}} of our own people now yearn for the end of hostilities. We hold the strategic advantage, but that advantage evaporates if the home front collapses. Now is the time to offer a fair peace to the tired families of both nations."
         ],
         "weight": {
           "base": 4
@@ -2005,9 +2005,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A Renewal of Spirit",
+        "headline": "Spirits revive in the war with {{opponent}}",
         "body": [
-          "We are informed that the spirit of the {{terms.civic.people}} has been renewed, and a certain vigor has returned to our efforts against {{opponent}}. This resurgence of resolve is not born of a desire for blood, but of a steadfast belief that a just and lasting peace is within our reach."
+          "We are informed that the spirit of the {{terms.civic.people}} has been renewed, and a certain vigor has returned to our efforts against {{opponent}}. Our {{terms.civic.people}} believe a just and lasting peace is within reach."
         ],
         "settled": true
       },
@@ -2017,7 +2017,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "The Will to Win",
+        "headline": "Support for the war with {{opponent}} recovers",
         "body": [
           "With war weariness falling to {{wearinessPercent}} and a score of {{score}}, the national mood has shifted from endurance to ambition. The evidence of success has rekindled a resolve that had begun to flicker. This surge in support provides the necessary mandate for a final, decisive offensive against {{opponent}}."
         ],
@@ -2069,7 +2069,7 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "report",
-        "headline": "The Heavy Toll of Enduring Strife",
+        "headline": "War weariness grows in the fight with {{opponent}}",
         "body": [
           "The struggle against {{opponent}} persists, yet the spirit of the {{terms.civic.people}} has grown dangerously frail, with war weariness now reaching {{wearinessPercent}}. While the {{terms.civic.government}} speaks of inevitable victory, the empty chairs at our hearths tell a more somber story. We must ask, {{terms.civic.leaderAddress}}, how many more sons must fall before the pursuit of glory yields to the necessity of peace?"
         ],
@@ -2302,7 +2302,7 @@
         "when": "declarer === 'none'",
         "headline": "{{known}} and {{unknown}} enter state of war",
         "body": [
-          "{{known}} and {{unknown}} are now at war as of {{observedTurn}}.  Both nations are now mobilizing for a prolonged engagement."
+          "{{known}} and {{unknown}} are now at war as of {{observedTurn}}. Both nations are now mobilizing for a prolonged engagement."
         ],
         "settled": true
       },
@@ -2311,7 +2311,7 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{known}} Engaged in Distant Conflict",
+        "headline": "{{known}} goes to war in a distant land",
         "body": [
           "Hearsay suggests that {{known}} has entered a state of war with {{unknown}}. A traveler claims that armies are marching toward a distant empire. Whether this conflict was provoked by {{known}} or the other party remains a matter of debate."
         ],
@@ -2437,7 +2437,7 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Strengthening the Shield of the Nation",
+        "headline": "{{terms.civilization}} rebuilds its army after peace",
         "body": [
           "Treaty date: {{peaceTurn}}",
           "Force growth: {{strengthGainPercentage}}",

@@ -95,7 +95,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "theirLead > 0 && theirLead === previousLead && ourTech !== null",
-        "headline": "Measuring a Static Lead",
+        "headline": "{{team}} keeps its lead over {{terms.civilization}}",
         "subheadline": "{{team}} and {{terms.civilization}} maintain technological distance",
         "body": [
           "{{team}} mastered {{tech}}, but we completed {{ourTech}}, so their lead of {{theirLead|technology|technologies}} remains unchanged. This stability is deceptive: the count is the same, but {{ourTech}} may give us a hidden advantage once it is put to use. We must now measure how much each discovery is really worth to industry."
@@ -139,7 +139,7 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "theirLead === 0 && ourTech !== null",
-        "headline": "The Equivalence of Learning",
+        "headline": "{{team}} draws level with {{terms.civilization}}",
         "body": [
           "In {{turn}}, {{team}} mastered {{tech}}, while {{terms.civilization}} had previously mastered {{ourTech}}. This event brings the two nations to an equal count of known technologies. Though the two now stand equal in learning, the uses they make of these discoveries may yet render one stronger or wealthier than the other."
         ],
@@ -182,7 +182,7 @@
         "genre": "notice",
         "headline": "Notice: {{tech}} in {{team}}",
         "body": [
-          "Scientists of {{team}} have acquired novel knowledge of {{tech}}. Scholars who can disprove should call the newspaper office as soon as possible. Until then this notice stands."
+          "Scientists of {{team}} have acquired novel knowledge of {{tech}}. Scholars who can disprove it should call the newspaper office as soon as possible. Until then this notice stands."
         ],
         "weight": {
           "base": 1
@@ -374,7 +374,7 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "theirLead > 0",
-        "headline": "The Mirage of Scientific Preeminence",
+        "headline": "{{team}} still leads us in learning",
         "body": [
           "We are informed that {{team}} has mastered {{tech}}, a feat our own scholars achieved long ago. While it is comforting to believe we lead in this specific art, the sobering truth is that {{team}} still maintains a lead of {{theirLead|technology|technologies}} over us. We must ask why our early discoveries have failed to translate into a general superiority of mind."
         ],
@@ -389,7 +389,7 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "previousLead < 0 && theirLead === 0",
-        "headline": "An Equality of Discoveries",
+        "headline": "{{team}} draws level with {{terms.civilization}}",
         "body": [
           "On {{turn}}, the mastery of {{tech}} by {{team}} brought their total number of technologies level with those of {{terms.civilization}}. Until this date, our records had consistently shown a superior count of mastered sciences. It remains for the keepers of the rolls to determine if this parity is a lasting equilibrium or a prelude to a foreign lead."
         ],
@@ -433,7 +433,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "theirLead === 0 && previousLead === 0",
-        "headline": "An Evaluation of Foreign Mastery of {{tech}}",
+        "headline": "{{team}} learns {{tech}} and draws level",
         "body": [
           "It was recorded on {{observedTurn}} that {{team}} gained knowledge of {{tech}}. While this discovery was not new to {{terms.civilization}}, the resulting tally of technologies shows no lead for either party. This parity implies that our current pace of invention is no longer enough to set us above the scholars of {{team}}."
         ],
@@ -499,7 +499,7 @@
         "headline": "The Architecture of Progress",
         "byline": "A Master Mason",
         "body": [
-          "Sir, as we step firmly into the {{era}}, I am struck by how the {{terms.civic.government}} has prepared our roads and walls for this inevitable transition. It is a testament to the vigilance of {{terms.civic.leaderAddress}} that we meet this new age not with fear or confusion, but with an abundance of industry."
+          "Sir, as we step firmly into the {{era}}, I am struck by how the {{terms.civic.government}} has prepared our roads and walls for this inevitable transition. It is a testament to the vigilance of {{terms.civic.leaderAddress}} that we meet this new age with busy hands."
         ],
         "settled": true
       }
@@ -596,7 +596,7 @@
         "genre": "report",
         "headline": "The Acquisition of Knowledge in {{tech}}",
         "body": [
-          "In the year of {{observedTurn}}, {{terms.civilization}} mastered the art of {{tech}}. The record suggests that this discovery was the result of prolonged study and the diligent efforts of the royal academy."
+          "On {{observedTurn}}, {{terms.civilization}} mastered the art of {{tech}}. The record suggests that this discovery was the result of prolonged study and the diligent efforts of the royal academy."
         ],
         "settled": true
       }
@@ -624,7 +624,7 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Economic Regression Following the Loss of {{tech}}",
+        "headline": "{{terms.civilization}} loses {{tech}} and its savings",
         "body": [
           "{{terms.civilization}} ceased to possess the mastery of {{tech}} on {{observedTurn}}. This regression strips our civic projects of their chief means of saving money. Our engineers report that the older, more primitive methods will take twice as long. The state must now account for this delay in the upcoming budget projections."
         ],
@@ -886,7 +886,7 @@
         "stance": "industrialist",
         "genre": "proverb",
         "when": "!ours",
-        "headline": "A whole new world for trade!",
+        "headline": "{{civilization}} sails around the world!",
         "body": [
           "On {{observedTurn}}, {{civilization}} completed the first voyage around the world! The old saying goes: fortune favors the bold."
         ],

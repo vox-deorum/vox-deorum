@@ -91,7 +91,7 @@
         "genre": "report",
         "headline": "The light of {{religion}} reaches {{city}}",
         "body": [
-          "The residents of {{cityState}} have increasingly embraced the tenets of {{religion}}, which now stands as the majority faith in {{city}}. We view this spiritual kinship not as a conquest, but as a bridge of understanding that shall bind our civilizations in a bond of mutual respect and shared virtue."
+          "The residents of {{cityState}} have increasingly embraced the tenets of {{religion}}, which now stands as the majority faith in {{city}}. We hope this shared faith will bring our peoples closer."
         ],
         "settled": true
       },
@@ -269,7 +269,7 @@
         "genre": "letter",
         "headline": "The Cost of Faith in {{civilization}}",
         "body": [
-          "Sir, the enhancement of {{religion}} in {{civilization}} on {{observedTurn}} is not a matter of spirit, but of logistics. If these new tenets incentivize specific labor patterns, our current trade tariffs will become obsolete. We must quantify the productivity shift before our markets suffer."
+          "Sir, the enhancement of {{religion}} in {{civilization}} on {{observedTurn}} is a matter for our merchants. If these new tenets incentivize specific labor patterns, our current trade tariffs will become obsolete. We must quantify the productivity shift before our markets suffer."
         ],
         "byline": "Elias Thorne, Trade Analyst",
         "settled": true
@@ -647,7 +647,7 @@
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "A New Light for {{terms.civilization}}!",
+        "headline": "{{religion}} becomes our majority faith!",
         "body": [
           "{{religion}} is now our majority faith, replacing {{former}}! But are we not still the same {{terms.civic.people}}? Let us embrace the new while honoring the old. {{terms.civic.leaderAddress}}, guide us to a unity that transcends any single altar, so that no one feels cast aside!"
         ],
@@ -978,7 +978,7 @@
         "genre": "editorial",
         "headline": "{{terms.civilization}} sees {{religion}} expand",
         "body": [
-          "Look! {{religion}} is now {{stage}}! While the clergy claim this as a victory for their order, we ask: who decides the new truth? Keep the state’s hands off the altar! We demand that this spiritual growth remains a private joy, not a public mandate."
+          "Look! {{religion}} is now {{stage}}! While the clergy claim this as a victory for their order, we ask: who decides the new truth? Keep the state’s hands off the altar! We demand that this spiritual growth remain a private joy."
         ],
         "settled": true
       },
@@ -1019,7 +1019,7 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "report",
-        "headline": "A New Covenant for {{terms.civilization}}",
+        "headline": "{{terms.civilization}} adjusts the tenets of {{religion}}",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} witnessed the reformation of the faith of {{religion}}. Guided by the grace of the divine, the tenets of the faith were adjusted to better serve the spirit. The {{terms.civic.government}} acknowledges this as a blessing of unparalleled providence."
         ],
@@ -1073,7 +1073,7 @@
         "id": "own-cities-divided-by-faith-report",
         "headline": "Religious split emerges across {{terms.civilization}}",
         "body": [
-          "A religious split has emerged across {{terms.civilization}}. {{faithful}} cities adhere to {{founded}}, but {{divided}} cities have turned to {{others}}. Local priests are debating the implications of this divide."
+          "A religious split has emerged across {{terms.civilization}}. {{faithful|city adheres|cities adhere}} to {{founded}}, but {{divided|city has|cities have}} turned to {{others}}. Local priests are debating the implications of this divide."
         ],
         "settled": true
       },
@@ -1084,7 +1084,7 @@
         "genre": "editorial",
         "headline": "A House Divided",
         "body": [
-          "While {{faithful}} cities remain loyal to {{founded}}, {{divided}} of our centers have fallen to the influence of {{others}}. This religious fragmentation is a symptom of a government that has failed to provide a unifying national identity. The {{terms.civic.government}} must act to protect our spiritual heritage before we are split in two."
+          "While {{faithful|city remains|cities remain}} loyal to {{founded}}, {{divided|other has|others have}} fallen to the influence of {{others}}. This religious fragmentation is a symptom of a government that has failed to provide a unifying national identity. The {{terms.civic.government}} must act to protect our spiritual heritage before we are split in two."
         ],
         "subheadline": "The rise of {{others}} against {{founded}}",
         "settled": true
@@ -1096,7 +1096,7 @@
         "genre": "letter",
         "headline": "The Market's Many Altars",
         "body": [
-          "Sir, the fact that {{divided}} cities now honor {{others}} while {{faithful}} towns maintain {{founded}} is a boon to our commerce. A city that welcomes every prayer welcomes every coin. Let the {{terms.civic.government}} keep the altar separate from the office.",
+          "Sir, the fact that {{divided|city now honors|cities now honor}} {{others}} while {{faithful|town keeps|towns keep}} {{founded}} is a boon to our commerce. A city that welcomes every prayer welcomes every coin. Let the {{terms.civic.government}} keep the altar separate from the office.",
           "— Julian Vane, Customs Broker"
         ],
         "settled": true
@@ -1106,7 +1106,7 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "A Census of Spiritual Affiliation",
+        "headline": "Our cities split between {{founded}} and {{others}}",
         "body": [
           "Our internal records reveal a divergence in the faith of our people.",
           "Cities of {{founded}}: {{faithful}}",
@@ -1122,7 +1122,7 @@
         "genre": "notice",
         "headline": "A Breach in Our Faith",
         "body": [
-          "Hear it, {{terms.civic.people}}! While {{faithful}} cities keep the old ways of {{founded}}, {{divided}} others have strayed to {{others}}. Stray to {{others}}! Our fathers would weep to see the realm so split."
+          "Hear it, {{terms.civic.people}}! While {{faithful|city keeps|cities keep}} the old ways of {{founded}}, {{divided|other has|others have}} strayed to {{others}}. Strayed to {{others}}! Our fathers would weep to see the realm so split."
         ],
         "settled": true
       },
@@ -1134,7 +1134,7 @@
         "headline": "The Threat of Strange Creeds",
         "byline": "Father Julian of the High Spire",
         "body": [
-          "Sir, we are witness to a grave erosion of our heritage, for while {{faithful}} cities still honor the light of {{founded}}, {{divided}} have succumbed to the siren song of {{others}}. I implore {{terms.civic.leaderAddress}} to remember that the prosperity of {{terms.civilization}} is bound inextricably to the purity of our shared devotion."
+          "Sir, we are witness to a grave erosion of our heritage, for while {{faithful|city still honors|cities still honor}} the light of {{founded}}, {{divided|other has|others have}} succumbed to the siren song of {{others}}. I implore {{terms.civic.leaderAddress}} to remember that the prosperity of {{terms.civilization}} is bound inextricably to the purity of our shared devotion."
         ],
         "settled": true
       }
@@ -1327,7 +1327,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "A New Faith for a New Era",
+        "headline": "{{terms.civilization}} founds {{religion}}",
         "body": [
           "{{terms.civilization}} has officially founded the faith of {{religion}}. While the {{terms.civic.people}} welcome the new scriptures, the true value of this religion lies in its potential to attract foreign converts. Our cultural victory now rests on the zeal of the missionaries we send abroad."
         ],
@@ -1497,7 +1497,7 @@
         "when": "!ours",
         "headline": "{{civilization}} chains the soul to the state!",
         "body": [
-          "Horror! {{civilization}} has declared {{religion}} its official state faith! Do the {{terms.civic.people}} of that land have no will of their own? Faith is a matter for the home, not the palace! We must speak out against this marriage of altar and throne before it spreads!"
+          "Horror! {{civilization}} has declared {{religion}} its official state faith! Do the {{terms.civic.people}} of that land have no will of their own? Faith belongs in the home! We must speak out against this marriage of altar and throne before it spreads!"
         ],
         "settled": true
       },

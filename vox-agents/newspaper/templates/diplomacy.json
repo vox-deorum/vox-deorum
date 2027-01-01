@@ -165,7 +165,7 @@
         "genre": "editorial",
         "headline": "{{civilization}} Spits on Our Name!",
         "body": [
-          "{{civilization}} has formally denounced {{terms.civilization}}! Do they think we tremble at their words? {{terms.civic.leaderAddress}}, answer this insult not with ink, but with the march of regiments! Show them that {{terms.civilizationAdjective}} strength is no myth!"
+          "{{civilization}} has formally denounced {{terms.civilization}}! Do they think we tremble at their words? {{terms.civic.leaderAddress}}, answer this insult with marching regiments! Show them that {{terms.civilizationAdjective}} strength is no myth!"
         ],
         "settled": true
       },
@@ -238,7 +238,7 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Alert: New Contact",
+        "headline": "{{terms.civilization}} meets {{stranger}}",
         "body": [
           "We met people from {{stranger}} on {{observedTurn}}. See the diplomatic feed for more."
         ],
@@ -263,7 +263,7 @@
         "genre": "letter",
         "headline": "{{terms.civilization}} meets {{stranger}} for the first time",
         "body": [
-          "Sir, news reaches us of first contact with {{stranger}}. Let us treat these newcomers not as threats to be feared, but as long-awaited guests in the great garden of nations. Respectfully, Julian Vane"
+          "Sir, news reaches us of first contact with {{stranger}}. Let us welcome these newcomers as long-awaited guests in the great garden of nations. Respectfully, Julian Vane"
         ],
         "settled": true
       }
@@ -484,7 +484,7 @@
         "genre": "notice",
         "headline": "{{first}} and {{second}} Pledged to Mutual Harmony",
         "body": [
-          "We are informed that a spirit of cooperation now guides the relations between {{first}} and {{second}}. Any future disagreements may thus be resolved through the grace of diplomacy rather than the hardship of conflict."
+          "We are informed that a spirit of cooperation now guides the relations between {{first}} and {{second}}. Any future disagreements may thus be resolved through the grace of diplomacy."
         ],
         "settled": true
       },
@@ -504,7 +504,7 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "The World Shifts!",
+        "headline": "{{first}} and {{second}} turn friendly!",
         "body": [
           "{{first}} and {{second}} have found common ground. While they whisper of friendship, we must speak the language of steel! {{terms.civic.people}}, keep your muskets clean and your walls high. We shall see how long this friendship lasts when faced with true strength!"
         ],
@@ -582,7 +582,7 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "The Pact Crumbles!",
+        "headline": "{{first}} and {{second}} are friends no more!",
         "body": [
           "The friendship between {{first}} and {{second}} is dead! Their hollow promises have finally failed. This is the natural end for those who lack a true military bond. Now is the time for {{terms.civilization}} to move in and seize the advantage!"
         ],
@@ -790,7 +790,7 @@
         "genre": "notice",
         "headline": "{{vassal}} shifts allegiance to {{newMaster}}",
         "body": [
-          "Hear me, people of the ports! {{vassal}} no longer answers to {{formerMaster}}, but bows now to {{newMaster}}! The bond has shifted!"
+          "Hear me, people of the ports! {{vassal}} has left {{formerMaster}} and now bows to {{newMaster}}! The bond has shifted!"
         ],
         "settled": true
       },
@@ -1040,7 +1040,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The Dawn of {{terms.civilizationAdjective}} Hegemony",
+        "headline": "{{vassal}} bows to {{terms.civilization}}",
         "body": [
           "{{vassal}} now bows to {{terms.civilization}}, marking the beginning of a new era of {{terms.civilizationAdjective}} hegemony. The world watches with apprehension as we consolidate power. To solidify this victory, we must demonstrate that being a vassal of {{terms.civilization}} is the most profitable position a nation can hold."
         ],
@@ -1177,7 +1177,7 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "The Road to War!",
+        "headline": "{{terms.civilization}} and {{civilization}} edge toward war!",
         "body": [
           "The masks are off! Both {{terms.civilization}} and {{civilization}} have cursed one another in the eyes of the world. Who benefits from this hatred? {{terms.civic.leaderAddress}}, do not lead our sons into a war of your own making!"
         ],
@@ -1209,7 +1209,7 @@
       {
         "id": "third-party-peace-deal-report",
         "when": "!partnerTarget",
-        "headline": "A peace deal for {{target}} is finalized",
+        "headline": "{{actor}} agrees to peace with {{target}}",
         "body": [
           "{{actor}} has reached an agreement with {{partner}} to cease all military actions against {{target}}. The treaty was signed on {{observedTurn}} and removes the immediate threat of war. {{extraTerms}}"
         ],
@@ -1221,7 +1221,7 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "!!partnerTarget",
-        "headline": "Diplomatic Instruments of Peace Exchanged",
+        "headline": "{{actor}} and {{partner}} agree to stop two wars",
         "body": [
           "We have received notice of a dual covenant finalized on {{observedTurn}}.",
           "{{actor}}'s commitment: Cessation of hostilities with {{target}}.",
@@ -1251,7 +1251,7 @@
         "when": "!partnerTarget",
         "headline": "{{actor}} Makes Peace Before Victory",
         "body": [
-          "{{actor}} has made peace with {{target}} through a deal with {{partner}}, and the guns have fallen silent with the quarrel unsettled. What of the blood already spilled? The old ways demand a victory, not a compromise negotiated in a foreign court. The old soldiers of {{actor}} want to return to the field and finish what was started."
+          "{{actor}} has made peace with {{target}} through a deal with {{partner}}, and the guns have fallen silent with the quarrel unsettled. What of the blood already spilled? The old ways demand a victory. The old soldiers of {{actor}} want to return to the field and finish what was started."
         ],
         "settled": true
       },
@@ -1308,7 +1308,7 @@
         "when": "!partnerTarget && ours === false",
         "headline": "{{actor}} pledges war on {{target}}",
         "body": [
-          "{{actor}} has agreed to go to war against {{target}} to satisfy a deal with {{partner}}. {{extraTerms}} The pact drags {{actor}} into a conflict that serves {{partner}}'s interests, not its own. This gamble leaves {{actor}}'s borders exposed and its resources strained for a prize it may never collect."
+          "{{actor}} has agreed to go to war against {{target}} to satisfy a deal with {{partner}}. {{extraTerms}} The pact drags {{actor}} into a war that serves {{partner}}. This gamble leaves {{actor}}'s borders exposed and its resources strained for a prize it may never collect."
         ],
         "subheadline": "A dangerous pact with {{partner}}",
         "settled": true
@@ -1388,7 +1388,7 @@
         "genre": "editorial",
         "headline": "No More Masters!",
         "body": [
-          "The yoke of {{master}} has been cast aside! Our {{terms.civic.government}} has secured our independence, restoring honor to every {{terms.civic.people}}. Who among you will help rebuild our glory? Let us turn our eyes toward the horizon and build a nation that never bows again!"
+          "The yoke of {{master}} has been cast aside! Our {{terms.civic.government}} has secured our independence, restoring honor to all our {{terms.civic.people}}. Who among you will help rebuild our glory? Let us turn our eyes toward the horizon and build a nation that never bows again!"
         ],
         "settled": true
       },

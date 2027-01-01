@@ -22,7 +22,7 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Diplomatic Reciprocity Established",
+        "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
         "body": [
           "We are credibly informed that a mutual agreement has been reached between {{terms.civilization}} and {{partner}} regarding the establishment of embassies. Both nations have granted one another the privilege of permanent diplomatic representation. {{extraTerms}}"
         ],
@@ -57,9 +57,9 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "Diplomatic Ties Formed with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} open embassies",
         "body": [
-          "In the year {{observedTurn}}, {{terms.civilization}} and {{partner}} agreed to host each other's embassies. {{dealTerms}} {{extraTerms}} As the envoy departed the city gates, the {{terms.civic.people}} cheered the foresight of the {{terms.civic.leaderTitle}}. The rider vanished into the distance, a single white banner fluttering in the wind."
+          "On {{observedTurn}}, {{terms.civilization}} and {{partner}} agreed to host each other's embassies. {{dealTerms}} {{extraTerms}} As the envoy departed the city gates, the {{terms.civic.people}} cheered the foresight of the {{terms.civic.leaderTitle}}. The rider vanished into the distance, a single white banner fluttering in the wind."
         ],
         "settled": true
       }
@@ -237,7 +237,7 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "Knowledge for Knowledge!",
+        "headline": "{{terms.civilization}} and {{partner}} trade knowledge!",
         "body": [
           "{{terms.civilization}} and {{partner}} have entered a research agreement! Scholars say the exchange of data is perfectly balanced. They just forgot to check if {{partner}} has any data!"
         ],
@@ -291,7 +291,7 @@
     "variants": [
       {
         "id": "technology-deal-exchange-report",
-        "headline": "Knowledge swap concluded between {{terms.civilization}} and {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} trade technology",
         "body": [
           "{{terms.civilization}} and {{partner}} traded scientific secrets on {{observedTurn}}. {{dealTerms}} This reciprocal arrangement allows both parties to bypass lengthy research periods."
         ],
@@ -324,7 +324,7 @@
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "proverb",
-        "headline": "Learning Together with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} swap secrets",
         "body": [
           "Our scholars have reached an accord with {{partner}} to swap technical secrets. Let us welcome this kinship of the mind! The street poets remind us: it is better to light a candle than to curse the darkness."
         ],
@@ -335,7 +335,7 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "A shortcut for the {{terms.civic.government}}",
+        "headline": "{{terms.civilization}} buys a shortcut from {{partner}}",
         "body": [
           "We traded {{weGive}} for {{weGet}} with {{partner}}. The {{terms.civic.leaderTitle}} claims we’ve saved years of hard research; apparently, the {{terms.civic.people}} are the only ones still doing the hard work."
         ],
@@ -377,7 +377,7 @@
         "stance": "industrialist",
         "genre": "ledger",
         "when": "angle === 'bought'",
-        "headline": "Industrial leap via {{partner}}",
+        "headline": "{{terms.civilization}} gains technology from {{partner}}",
         "body": [
           "Date of Deal: {{observedTurn}}",
           "Technical Gain: {{weGet}}",
@@ -404,7 +404,7 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "angle === 'bought'",
-        "headline": "Paying for Our Own Ignorance",
+        "headline": "{{terms.civilization}} pays {{partner}} for knowledge",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} bought technical knowledge from {{partner}}. Why are we spending {{weGive}} to buy what our own scholars should have mastered? This is a pathetic admission of intellectual decay. {{terms.civic.leaderAddress}}, stop paying for shortcuts and start investing in our own schools."
         ],
@@ -491,7 +491,7 @@
     "variants": [
       {
         "id": "map-deal-exchange-report",
-        "headline": "Map exchanged between {{terms.civilization}} and {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} swap maps",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} and {{partner}} traded their cartographic knowledge. {{extraTerms}} The exchange allows both nations to better understand the world's layout. New maps are being drawn based on the shared data."
         ],
@@ -569,7 +569,7 @@
       {
         "id": "map-deal-gift-in-report",
         "when": "angle === 'received'",
-        "headline": "A gift of charts from {{partner}}",
+        "headline": "{{partner}} gives {{terms.civilization}} a world map",
         "body": [
           "We have received a world map from {{partner}}. {{extraTerms}} {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts. Scholars are still debating the existence of these places."
         ],
@@ -737,7 +737,7 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "PROMOTING PRODUCTIVITY!",
+        "headline": "{{terms.civilization}} and {{partner}} sign a massive deal!",
         "body": [
           "{{terms.civilization}} and {{partner}} just signed a massive deal. {{dealTerms}} My boss says productivity is soaring, but he forgot to mention he's the only one getting a bonus."
         ],
@@ -757,7 +757,7 @@
     "variants": [
       {
         "id": "comprehensive-agreement-one-sided-report",
-        "headline": "Diplomatic concessions granted to {{partner}}",
+        "headline": "{{terms.civilization}} gives ground to {{partner}}",
         "body": [
           "{{terms.civilization}} has agreed to specific terms with {{partner}} on {{observedTurn}}. {{dealTerms}} The {{terms.civic.government}} maintains that these terms are beneficial to the national interest."
         ],
@@ -768,7 +768,7 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "Our Wealth For Nothing!",
+        "headline": "We give {{partner}} {{weGive}} for nothing!",
         "body": [
           "Citizens! We have given {{weGive}} to {{partner}} without receiving a single coin in return! The {{terms.civic.government}} calls it an investment in diplomacy. Our factory owners call it a charity for the lazy!"
         ],
@@ -792,7 +792,7 @@
         "genre": "letter",
         "headline": "WHO PAYS THE BILL?",
         "body": [
-          "Editor, look at the numbers. We gave {{weGive}} to {{partner}} on {{observedTurn}} and got exactly zero in return. Our ledger is bleeding while {{partner}} laughs. This is not diplomacy; it is a subtraction error."
+          "Editor, look at the numbers. We gave {{weGive}} to {{partner}} on {{observedTurn}} and got exactly zero in return. Our ledger is bleeding while {{partner}} laughs."
         ],
         "byline": "A. Penworth, Auditor",
         "settled": true
@@ -802,7 +802,7 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Strategic Grant Extended to {{partner}}",
+        "headline": "{{terms.civilization}} makes a grant to {{partner}}",
         "body": [
           "Date: {{observedTurn}}",
           "Provision: {{weGive}}",
@@ -891,7 +891,7 @@
     "variants": [
       {
         "id": "other-diplomatic-deal-report",
-        "headline": "Diplomatic agreement reached with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} strike a voting deal",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} and {{partner}} concluded a deal regarding their voting behavior. {{dealTerms}} Envoys state the agreement is a matter of strategic cooperation."
         ],
@@ -913,7 +913,7 @@
         "voice": "broadcast",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A New Accord between {{terms.civilization}} and {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} agree to vote together",
         "body": [
           "Hello everyone. Our top story is a handshake that signals a bright future. On {{observedTurn}}, {{terms.civilization}} and {{partner}} agreed to coordinate their World Congress votes. {{dealTerms}} We go live to the embassy, where the ink is still drying on this promising partnership."
         ],
@@ -956,7 +956,7 @@
       {
         "id": "vote-deal-sold-report",
         "when": "angle === 'sold'",
-        "headline": "Voting commitments traded to {{partner}}",
+        "headline": "{{terms.civilization}} trades its votes to {{partner}}",
         "body": [
           "On {{observedTurn}}, the {{terms.civic.government}} traded World Congress voting support to {{partner}}. The terms were agreed upon by both diplomatic corps: {{dealTerms}}"
         ],
@@ -1044,7 +1044,7 @@
         "stance": "hawkish",
         "genre": "ledger",
         "when": "angle === 'bought'",
-        "headline": "World Congress Vote Acquisition",
+        "headline": "{{terms.civilization}} buys a vote from {{partner}}",
         "body": [
           "Counterparty: {{partner}}",
           "Payment: {{weGive}}",
@@ -1070,7 +1070,7 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "angle === 'bought'",
-        "headline": "A Smart Buy for Global Power!",
+        "headline": "{{terms.civilization}} buys {{partner}}'s votes!",
         "body": [
           "The {{terms.civic.government}} has purchased the World Congress votes of {{partner}}. {{dealTerms}} While some moan about the cost, this is a cheap price for the laws we will now dictate. Trust the {{terms.civic.leaderTitle}} to buy our victory!"
         ],
@@ -1103,7 +1103,7 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "A Shield for the Nation",
+        "headline": "{{partner}} signs a defense pact with us",
         "body": [
           "Hear me, {{terms.civic.people}}! We have signed a pact with {{partner}}! Any who attack us attack them! {{partner}} is our shield!"
         ],
@@ -1117,7 +1117,7 @@
         "genre": "editorial",
         "headline": "Blood Brothers with {{partner}}!",
         "body": [
-          "At last, we are not alone! A defensive pact with {{partner}} means any who strike us will face two armies. Does this finally mean the {{terms.civic.people}} can sleep without fear? Let us hope the {{terms.civic.government}} uses this alliance for peace, and not as an excuse to drag us into someone else's quarrel!"
+          "At last, we are not alone! A defensive pact with {{partner}} means any who strike us will face two armies. Does this finally mean the {{terms.civic.people}} can sleep without fear? Let us hope the {{terms.civic.government}} uses this alliance to keep the peace and keeps us out of other people's quarrels!"
         ],
         "settled": true
       },
@@ -1127,7 +1127,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A Covenant of Mutual Protection",
+        "headline": "{{terms.civilization}} and {{partner}} sign a defense pact",
         "body": [
           "{{terms.civilization}} has entered into a formal defensive pact with {{partner}}, ensuring that any aggression visited upon one shall be met by the combined strength of both. {{extraTerms}} This accord serves as a testament to the enduring friendship between our two nations and promises a future of shared stability."
         ],
@@ -1301,7 +1301,7 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "angle === 'gave'",
-        "headline": "A Bold Step for Trade",
+        "headline": "{{terms.civilization}} opens its doors to {{partner}}",
         "body": [
           "{{terms.civilization}} has opened its borders to {{partner}}, a move that proves the {{terms.civic.government}} is thinking ahead. By welcoming {{partner}} travelers, we invite new commerce and prosperity into our markets. This openness will secure our economic future for generations."
         ],
@@ -1522,7 +1522,7 @@
     "variants": [
       {
         "id": "vassalage-deal-report",
-        "headline": "{{headlineTerms}} agreed with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} agree on {{headlineTerms}}",
         "body": [
           "{{terms.civilization}} and {{partner}} have agreed to these terms. {{dealTerms}}"
         ],
@@ -1552,7 +1552,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "Strategic vassalage signed with {{partner}}",
+        "headline": "{{terms.civilization}} becomes a vassal of {{partner}}",
         "body": [
           "Sovereign: {{partner}}",
           "Agreement Date: {{observedTurn}}",
@@ -1568,7 +1568,7 @@
         "genre": "notice",
         "headline": "Sold to {{partner}}!",
         "body": [
-          "{{terms.civic.people}}, wake up! Since {{observedTurn}}, we are mere vassals to {{partner}}. {{dealTerms}} Did the {{terms.civic.government}} ask you before giving away our freedom?"
+          "{{terms.civic.people}}, wake up! Since {{observedTurn}}, we have been mere vassals to {{partner}}. {{dealTerms}} Did the {{terms.civic.government}} ask you before giving away our freedom?"
         ],
         "settled": true
       }
@@ -1621,7 +1621,7 @@
         "genre": "letter",
         "headline": "The Price of New Allegiance",
         "body": [
-          "Sir, the announcement that {{partner}} is now our vassal is celebratory, yet I look at the ledger with dread. {{dealTerms}} Our fathers built this state on grit and self-reliance, not on expensive diplomatic bargains. We are enriching a subordinate while thinning our own coffers."
+          "Sir, the announcement that {{partner}} is now our vassal is celebratory, yet I look at the ledger with dread. {{dealTerms}} Our fathers built this state on grit and self-reliance. We are enriching a subordinate while thinning our own coffers."
         ],
         "byline": "Silas Thorne, Merchant Guildsman",
         "settled": true
@@ -1662,7 +1662,7 @@
         "voice": "tabloid",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "THE GREAT VASSAL CUT!",
+        "headline": "{{terms.civilization}} AND {{partner}} CUT VASSAL TIES!",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} and {{partner}} ended their vassalage ties. An engineer notes the new borders are more efficient. He cannot find any actual benefits."
         ],

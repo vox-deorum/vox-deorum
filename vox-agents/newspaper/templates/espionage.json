@@ -22,7 +22,7 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "Clarity Obtained in Foreign Affairs",
+        "headline": "Our envoy learns the secrets of {{civilization}}'s court",
         "body": [
           "Our diplomatic mission to {{civilization}} has reached a pinnacle of success, as our envoy now possesses an intimate understanding of the court's secret obligations. This clarity, earned through {{points}} of diligent effort, allows {{terms.civic.government}} to navigate the complex waters of global diplomacy with a steady hand."
         ],
@@ -87,7 +87,7 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "A Triumph of Diplomacy in {{cityState}}",
+        "headline": "{{terms.civilization}} wins favor in the {{cityState}} elections",
         "body": [
           "We are informed that the recent elections within the city-state of {{cityState}} have concluded in a manner most favorable to our interests. Through the prudent and discreet guidance of our agents, the political winds have shifted in favor of {{terms.civilization}}. It is a testament to the foresight of the {{terms.civic.government}} that our standing abroad continues to ascend."
         ],
@@ -99,7 +99,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "influence !== null",
-        "headline": "Analysis of the {{cityState}} Political Pivot",
+        "headline": "{{cityState}} swings toward {{terms.civilization}}",
         "body": [
           "On {{observedTurn}}, the political alignment of {{cityState}} shifted by {{influence}} in favor of {{terms.civilization}}. This result follows a calculated application of pressure by our agents. But the city-state's voters have a history of changing their minds. The {{terms.civic.government}} must now determine if this influence will last or is only a temporary spike."
         ],
@@ -160,7 +160,7 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "A Temporary Setback!",
+        "headline": "Our influence slips in {{cityState}}!",
         "body": [
           "Citizens! Our influence in {{cityState}} has dipped, but the {{terms.civic.government}} is already fixing it. Fall seven times, stand up eight."
         ],
@@ -359,7 +359,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "fromGives !== null && toGives !== null && event.tradedItems.some(item => item.get('itemType') === 'Resources')",
-        "headline": "Strategic Interdependence",
+        "headline": "{{from}} and {{to}} come to rely on each other",
         "subheadline": "{{from}} and {{to}} finalize trade on {{observedTurn}}",
         "body": [
           "The treaty between {{from}} and {{to}}, trading {{fromGives}} for {{toGives}}, leaves each side relying on the other in a fragile balance. While this secures their immediate production needs, it ties the fate of {{from}}'s industry to the stability of {{to}}'s borders. That gives {{terms.civilization}} an opening to offer shipments of similar value."
@@ -489,7 +489,7 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "war === false",
-        "headline": "The Conclusion of a Distinguished Mission",
+        "headline": "Our envoy leaves {{civilization}} with honor",
         "body": [
           "Our esteemed representative has departed from {{civilization}} after a period of most productive engagement. We are informed that the envoy leaves behind a legacy of goodwill and mutual understanding, returning to {{terms.capital}} to present a full account of their successes to the {{terms.civic.government}}."
         ],
@@ -653,7 +653,7 @@
         "genre": "letter",
         "headline": "The Perfidy of {{culprit}}",
         "body": [
-          "Madam, the discovery and subsequent death of an agent from {{culprit}} within the walls of {{city}} is an outrage that demands a firm response. We must not merely congratulate the guards who found the wretch, but we must prepare our armies for the inevitable retaliation."
+          "Madam, the discovery and subsequent death of an agent from {{culprit}} within the walls of {{city}} is an outrage that demands a firm response. Reward the guards who found the wretch, and ready our armies for the reply."
         ],
         "byline": "A Fierce Patriot",
         "settled": true
@@ -685,7 +685,7 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "target !== null",
-        "headline": "The Price of Reckless Espionage",
+        "headline": "{{target}} catches our poorly prepared spy",
         "body": [
           "The detection of our spy in {{city}} is a damning indictment of our current foreign intelligence strategy. By sending an agent into {{target}} with such poor preparation, the {{terms.civic.government}} has gambled with our national security and lost. Our diplomats now have to answer for the spy's exposure."
         ],
@@ -719,7 +719,7 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "Securing Our Future",
+        "headline": "Our spy was {{result}} seeking {{possibleTechnology}}",
         "body": [
           "While it is unfortunate that our agent was {{result}} in {{city}}, the attempt to acquire {{possibleTechnology}} was absolutely necessary. Our {{terms.civic.government}} is doing whatever it takes to ensure {{terms.civilization}} remains a global leader. Support the intelligence services as they refine their methods."
         ],
@@ -841,7 +841,7 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "A Security Joke",
+        "headline": "A spy dies and nobody knows who sent them!",
         "body": [
           "A foreign agent was killed in {{city}} on {{observedTurn}}, yet the {{terms.civic.government}} cannot even name the country that sent them. How can we feel safe when our security forces are this incompetent? {{terms.civic.leaderAddress}}, find out who is infiltrating our borders before the next spy reaches the capital."
         ],
@@ -978,7 +978,7 @@
         "genre": "anecdote",
         "headline": "Internal strife grips {{city}}",
         "body": [
-          "We have a grandmother on the line from {{city}}. You can hear the shouting in the street behind her. \"I used to have to call the children in for supper. Now I'm afraid to let them out.\" {{civilization}} may hold the city, but they no longer hold the peace."
+          "We have a grandmother on the line from {{city}}. You can hear the shouting in the street behind her. \"I used to have to call the children in for supper. Now I'm afraid to let them out.\" {{civilization}} holds the city but cannot keep order there."
         ],
         "settled": true
       },
@@ -1048,7 +1048,7 @@
         "genre": "letter",
         "headline": "{{city}} RUNS OUT OF FOOD!",
         "body": [
-          "Sir, word from {{city}} in {{civilization}} is bleak. My best customers are wasting away. We are neighbors, not enemies, and a few shipments of grain would buy more loyalty than a thousand spies."
+          "Sir, word from {{city}} in {{civilization}} is bleak. My best customers are wasting away. We are neighbors, and a few shipments of grain would buy more loyalty than a thousand spies."
         ],
         "byline": "A worried merchant",
         "settled": true
@@ -1206,7 +1206,7 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Another Disposable Agent",
+        "headline": "{{terms.civic.government}} throws away another agent",
         "body": [
           "A {{terms.civilizationAdjective}} operative was {{result}} in {{city}} on {{observedTurn}}. The {{terms.civic.government}} will likely bury the details, as they always do, but another life was wasted on a poorly planned mission. We demand accountability for the failures that left our agent exposed in {{target}}."
         ],
@@ -1240,7 +1240,7 @@
         "id": "spy-exposed-abroad-killed-unidentified",
         "headline": "Operative perishes in {{target}}",
         "body": [
-          "A {{terms.civilizationAdjective}} operative was {{result}} on {{observedTurn}} while stationed in {{city}}. Because the agent was not identified by the authorities of  {{target}}, no public statement was issued by {{terms.civic.government}}."
+          "A {{terms.civilizationAdjective}} operative was {{result}} on {{observedTurn}} while stationed in {{city}}. Because the agent was not identified by the authorities of {{target}}, no public statement was issued by {{terms.civic.government}}."
         ],
         "settled": true
       },
@@ -1587,7 +1587,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "The Conclusion of a Diplomatic Tenure",
+        "headline": "The envoy of {{civilization}} leaves with our thanks",
         "body": [
           "The envoy from {{civilization}} has left our capital with the warm thanks of the {{terms.civic.government}}. Merchants of both nations will remember the courtesy with which the envoy received them, even on those occasions when they arrived to complain of one another."
         ],

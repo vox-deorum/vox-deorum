@@ -599,7 +599,7 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Strategic Survey of {{feature}}",
+        "headline": "Our scouts reach {{feature}} first",
         "body": [
           "Our scouts reached {{feature}} on {{observedTurn}}, marking the first official record of the site. The wonder anchors the whole region, and travelers and traders must plot their routes around it. However, the harsh environment makes permanent habitation difficult for our research teams. We must secure this site if we mean to control the interior of the continent."
         ],
@@ -761,7 +761,7 @@
         "headline": "Barbarian Outpost Neutralized",
         "body": [
           "Target: Raider Camp",
-          "Turn: {{observedTurn}}",
+          "Date: {{observedTurn}}",
           "Status: Neutralized",
           "Where raiders watched the roads, the {{terms.civic.government}}'s patrols now stand guard."
         ],
@@ -948,7 +948,7 @@
         "genre": "notice",
         "headline": "{{civilization}} settles on “{{choice}}”",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{civilization}} has enacted “{{choice}}” to resolve {{eventLabel}} on {{observedTurn}}. They find new paths while we wait for crumbs from the capital. “{{choice}}” is the way of them!"
+          "Hear it, {{terms.civic.people}}! {{civilization}} has enacted “{{choice}}” to resolve {{eventLabel}} on {{observedTurn}}. They find new paths while we wait for crumbs from the capital. “{{choice}}” is their way!"
         ],
         "settled": true
       },
@@ -1256,7 +1256,7 @@
         "genre": "editorial",
         "headline": "A New Power Rises in the Distance",
         "body": [
-          "A traveler from the far coast tells of a flash that blinded the sky, brought about by a distant empire. While such a weapon is frightening, it proves that the spirit of discovery knows no borders. {{terms.civilization}} must extend a hand of friendship to these strangers to ensure this fire is used for progress, not war."
+          "A traveler from the far coast tells of a flash that blinded the sky, brought about by a distant empire. While such a weapon is frightening, it proves that the spirit of discovery knows no borders. {{terms.civilization}} must extend a hand of friendship to these strangers to ensure this fire is used for progress."
         ],
         "settled": true
       },
