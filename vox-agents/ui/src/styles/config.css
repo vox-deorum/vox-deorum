@@ -26,8 +26,7 @@
 
 /* List Layouts */
 .mappings-list,
-.models-list,
-.settings-grid {
+.models-list {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -57,10 +56,6 @@
 }
 
 /* Input Sizing */
-:is(.config-card, .model-options-content) .config-name-input {
-  flex: 1;
-}
-
 :is(.config-card, .model-options-content) .agent-input {
   flex: 1;
   min-width: 150px;

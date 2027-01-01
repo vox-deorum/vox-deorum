@@ -54,23 +54,6 @@
   display: none;
 }
 
-/* Labeled facts, each with its label above the value. */
-.panel-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: var(--vd-gap) var(--vd-pad);
-  padding: 0 var(--vd-pad) var(--vd-pad);
-}
-
-.panel-facts dt {
-  color: var(--p-text-muted-color);
-  font-size: var(--vd-font-size-small);
-}
-
-.panel-facts dd {
-  overflow-wrap: anywhere;
-}
-
 /* Log panes on the Debug page: a slim filter row above a table that fills the rest */
 .log-pane {
   display: flex;
@@ -90,10 +73,4 @@
 
 .toolbar-spacer {
   flex: 1;
-}
-
-@media (max-width: 768px) {
-  .panel-facts {
-    grid-template-columns: 1fr 1fr;
-  }
 }

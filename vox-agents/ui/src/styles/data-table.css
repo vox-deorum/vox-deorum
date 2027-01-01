@@ -80,8 +80,6 @@
   padding-right: 0.5rem;
 }
 
-.col-fixed-40  { flex: 0 0 40px; }
-.col-fixed-60  { flex: 0 0 60px; }
 .col-fixed-80  { flex: 0 0 80px; }
 .col-fixed-100 { flex: 0 0 100px; }
 .col-fixed-120 { flex: 0 0 120px; }
@@ -89,13 +87,7 @@
 .col-fixed-200 { flex: 0 0 200px; }
 .col-fixed-250 { flex: 0 0 250px; }
 
-/* Text utilities (note: .col-expand already includes truncation) */
-.text-truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* Text utilities */
 .text-wrap {
   white-space: normal;
   word-wrap: break-word;
