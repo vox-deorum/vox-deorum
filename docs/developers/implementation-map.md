@@ -16,7 +16,7 @@ No module owns the paths below. Leave them alone:
 - Newspaper article copy: headlines, bylines and bodies in `vox-agents/newspaper/templates/`.
 - Generated files: `package-lock.json` files, `vox-agents/cache/mcp-tools.json`, `mcp-server/docs/events/game-events-summary.json`, `mcp-server/docs/events/lua-events-summary.json` and the generated declarations in `mcp-server/src/database/`.
 - Vendored code, fonts, artwork and packaged binaries: `vox-agents/vendor/`, font files and their license texts, artwork and packaged binaries.
-- Upstream and generated files in `civ5-dll/`. Only the separate [native rotations](#native-upkeep) cover source and tests there.
+- Upstream and generated files in `civ5-dll/`. Only the separate [native rotations](#native-upkeep) cover source there.
 
 ## civ5-mod
 
@@ -133,7 +133,7 @@ No module owns the paths below. Leave them alone:
 
 ## Native upkeep
 
-The native rotations count commits in `civ5-dll`. Paths below are relative to that checkout, including the `../` path into the parent repository. Only the listed VD additions are in scope. Leave upstream VP and VP64 logic, generated files (including `CvConnectionSchema.*`), deployed `VoxDeorumRL/` copies and third-party code alone. Check ownership before trimming; skip uncertain or upstreamed sections. Use the parent project's [build](civ5-dll/building.md) and [isolated checks](testing.md#isolated-windows-headless-checks) as appropriate. Never deploy for upkeep.
+The native rotations count commits in `civ5-dll`. Paths below are relative to that checkout, including the `../` path into the parent repository. Only the listed VD additions are in scope. Leave upstream VP and VP64 logic, generated files (including `CvConnectionSchema.*`), deployed `VoxDeorumRL/` copies and third-party code alone. Before planning or splitting code upkeep, compare the files with the `vp64` revision pinned in `vd-upstreams.json`. Skip upstream-only files, and in files shared with upstream limit upkeep to clearly identified VD additions. Check ownership before trimming; skip uncertain or upstreamed sections. Use the parent project's [build](civ5-dll/building.md) and [isolated checks](testing.md#isolated-windows-headless-checks) as appropriate. Never deploy for upkeep.
 
 ### civ5-dll unit ai
 
@@ -146,7 +146,6 @@ The native rotations count commits in `civ5-dll`. Paths below are relative to th
 ### native standalone and desktop
 
 - **Code and configuration:** `64bit/server/src/srv_map_scripts.cpp` and only additions explicitly marked `Vox Deorum` in `64bit/server/src/` (standalone hosting, database builds and desktop Lua routing).
-- **Tests and fixtures:** `64bit/server/tests/current_deals.lua`, `64bit/server/tests/save_data.lua`, `64bit/server/tests/managed.lua` and `64bit/server/tests/tools/test_autosaves.py`.
 
 ### native operational loop
 
