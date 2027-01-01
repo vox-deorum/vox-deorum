@@ -82,6 +82,7 @@ The checkpoint in `vd-upstreams.json` moves past commits VD leaves out, so no la
 
 | Date | VP64 commit | Decision | Reason |
 | --- | --- | --- | --- |
+| 2027-01-01 | `901148fa3` Danger map survives save and load | VD's restore check also keeps land units the danger map guesses at in revealed cities and barbarian camps under fog | VD no longer stores these units as known, so their danger would be missing after a load. VP64 needs the same condition when it takes Vox-Populi#14000, and [VP64#139](https://github.com/VoxPopuliTeam/VP64/pull/139) proposes it. |
 | 2026-12-29 | `e6df01a97` City at full damage resets cached reach | Added, ported to `CvDangerReachCache` in `CvCity::setDamage` | It matters rarely: city damage changes the reach only when an embarked melee unit without attacks left could land on an enemy city its team cannot see at the moment. The simulator leaves it out, because it never damages a city while it reuses a reach. |
 | 2026-12-29 | `901148fa3` Danger map survives save and load | Added to VD's `CvDangerPlots`, with the same saved values as VP64 | After a load, players who had yet to move forgot enemies that had just gone out of sight. |
 | 2026-12-29 | `e0bc35529` Faster tactical target distances | Dropped | VD's `FillSimplePlotDistances` already does this, and VP64's version needs the removed `VP64SpeedP3.h`. |
