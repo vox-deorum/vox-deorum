@@ -50,6 +50,23 @@ A sweep earns a plan score for the damage it trades with its interceptor. Its ma
 
 A missile at a base likely to be lost gets a strike bonus. The test checks only the two base-loss conditions from `ShouldRebase`, a city in danger of falling or a carrier projected to die next turn; it skips the other `ShouldRebase` triggers, such as moving a wounded aircraft that can heal. This encourages firing the missile before it is destroyed. Reusable aircraft get no such bonus because they can rebase. Fired missiles and aircraft predicted to die leave the available-unit list.
 
+### Sweeps without an interceptor
+
+A fighter with ground attack damage also hurts parked aircraft and anti-air units when no interceptor meets its sweep. `GetUnopposedSweepPlots` offers such a sweep over an enemy plot in range when the plan expects no interceptor there and the sweep would damage at least one unit we know of. Of the plots with the same victims, it keeps the one nearest the tactical target. Both the offer and the damage need the `BALANCE_AIR_UNIT_CHANGES` mod option, which Vox Populi turns on.
+
+| Part | Rule |
+| --- | --- |
+| Victims | Enemy aircraft and units able to intercept, on the target plot and the plots next to it. The plot must belong to somebody else. Missiles and carried aircraft are spared. The plan leaves out units we cannot see, though the real sweep hits them too, and units it has already killed. A defender the plan has pushed away counts on its new plot. |
+| Damage | The fighter's ground attack damage to each victim, up to the HP the victim has left. |
+| Score | The total damage × planned HP / max HP of the fighter, at least 1. A hidden interceptor is a bigger risk to a wounded fighter. Each victim counts only up to the HP expected to remain after earlier uncertain strikes. The plan records the damage in full. |
+| Minimum HP | The fighter needs the [minimum HP from RISK](../flavors/scoring.md#risk-thresholds), counting damage from earlier planned sorties. |
+| Cost | A move and no attack. Without the ability to move after attacking, the fighter is done for the turn. A kill heals a fighter with that promotion, unless the fighter cannot heal. |
+| Sight | Shows the target plot and its neighbors for this turn. Each plot that was out of sight earns 1 point, once per plan. An enemy unit or enemy city found there makes the search execute the plan so far and start again. |
+
+For example, a fighter on 60 of 100 HP with 10 ground attack damage sweeps a city with two parked bombers on 100 HP and 5 HP. The sweep removes 10 + 5 = 15 HP and scores 15 × 60 / 100 = 9.
+
+A sweep that expects an interceptor follows the rules above instead and ignores the minimum HP.
+
 ## Keeping the search bounded
 
 ### Aircraft groups and limits
@@ -78,7 +95,7 @@ A carrier move can change which strikes a sweep helps, and a jammer move can cha
 
 Carrier danger includes all aircraft aboard, even those outside the search, except cargo the plan has already spent.
 
-Equivalent-position pruning compares interceptor state and damage records as well as the normal combat state (`airStateEquals`). These records survive expansion so later comparisons can still use them.
+Equivalent-position pruning compares interceptor state and damage records as well as the normal combat state (`airStateEquals`). It also compares the damage each sweep dealt and took, since only a sweep that meets an interceptor spends an attack. These records survive expansion so later comparisons can still use them.
 
 ### Air caches
 
@@ -102,6 +119,6 @@ Ranking a sweep rescores other groups' strikes, so the search caches values for 
 
 Aircraft receive no support-placement moves: their final positions and strikes are omitted from support checkpoints. A plan with only aircraft needs no support search.
 
-Replay issues `MISSION_RANGE_ATTACK`, which `CvUnit::PushMission` validates and converts to a move mission for aircraft. A sweep runs only if an interceptor is present. Replay skips aircraft that died earlier and leaves aircraft that did not act unprocessed so later patrol work can use them. Strike result checks still apply, including the [surprise kill rule](overview.md#acceptance-and-replay) for ranged shots: a strike that unexpectedly kills its target lets the plan continue if no later row targets that tile.
+Replay issues `MISSION_RANGE_ATTACK`, which `CvUnit::PushMission` validates and converts to a move mission for aircraft. A sweep runs only if it meets an interceptor or damages a unit we can see (`HasVisibleGroundSweepTarget`). Replay skips aircraft that died earlier and leaves aircraft that did not act unprocessed so later patrol work can use them. Strike result checks still apply, including the [surprise kill rule](overview.md#acceptance-and-replay) for ranged shots: a strike that unexpectedly kills its target lets the plan continue if no later row targets that tile.
 
 `PerformRangedOpportunityAttack` handles aircraft through its stationary, greedy branch. They reach the learned policy only through coordinated attack search.

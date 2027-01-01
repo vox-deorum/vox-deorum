@@ -115,7 +115,7 @@ The [operational loop](../commands/overview.md) resolves two things from the sam
 | Value | Rule | What it controls |
 | --- | --- | --- |
 | **Loss allowance** | 1 when RISK is 70 or more and more than six units take part, otherwise 0 | A finished plan can leave this many units, plus one per enemy killed, on unacceptable plots, if those units are below median experience. |
-| **Minimum HP** | 50 - RISK / 5 (integer division) | A unit below this HP stops following the line-distance table, so danger and the other terms decide where it stands. |
+| **Minimum HP** | 50 - RISK / 5 (integer division) | A unit below this HP stops following the line-distance table, so danger and the other terms decide where it stands. A fighter below this HP gets no [sweep without an interceptor](../simulation/air.md#sweeps-without-an-interceptor). |
 
 | RISK                                 | 0   | 30  | 50  | 70  | 100 |
 | ------------------------------------ | --- | --- | --- | --- | --- |
