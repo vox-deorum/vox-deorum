@@ -248,7 +248,7 @@ The city allowance `C` (stored as `fCityUnit`, 3 typical units) is the largest u
 - **Order:** the forecast applies damage in ascending unit ID after assigning interceptions. Each attack starts from the city and garrison damage left by earlier attackers.
 - **Suicide test (city targets):** the [readiness check's](execution.md#readiness-checks) test, with the [enemy roll](#damage-rolls) for the damage our attacker takes. An attack is dropped when the attacker takes more than it deals to city and garrison combined (looser above half health). A dropped attack leaves the simulated garrison untouched, though native lets it still wound or kill the garrison. Unit targets instead use native's unit-case test from the readiness check, with the [enemy roll](#damage-rolls) for the attacker's self damage.
 - **Totals:** city damage, already net of absorption, sums into `D_c`; `iGarrisonDamage` sums into `D_g`.
-- **Replacement:** once the garrison is predicted to die, later hits use its replacement, if any, which absorbs nothing; a defender predicted to die never returns. `D_g` belongs to the starting garrison. Re-estimation reads the current garrison again.
+- **Replacement:** once the garrison is predicted to die, later hits of every kind face the city without its strength. They use its replacement, if any, which adds its own strength but absorbs nothing; a defender predicted to die never returns. `D_g` belongs to the starting garrison. Re-estimation reads the current garrison again.
 
 **Attack-share examples.** `H = 20`, `C = 3`, neutral occupation weight.
 
