@@ -176,6 +176,67 @@ describe('get-diplomatic-events', () => {
     expect(report).toMatchObject({ 8: [{ Type: 'Rumor', AboutPlayers: ['Greece'], Categories: 'Military, Diplomacy' }] });
   });
 
+  describe('city-state missions and embassies', () => {
+    const sender = { PlayerID: 1, Player: { Name: 'Cleopatra', Civilization: 'Egypt' }, MinorPlayerID: 22 };
+    /** A named Great Person unit as the recorder stores it for the newspaper. */
+    const named = (UnitType: string) => ({
+      UnitType, Level: 1, GreatPerson: 'Jane Addams', GreatPersonVisibility: [0, 2],
+    });
+    const mission = { ...sender, UnitID: 561, UnitType: 'Envoy', IsGreatDiplomat: false, Influence: 40,
+      Unit: { UnitType: 'Envoy', Level: 1 } };
+    const greatMission = { ...sender, UnitID: 562, UnitType: 'Great Diplomat', IsGreatDiplomat: true, Influence: 90,
+      Unit: named('Great Diplomat') };
+    const embassy = { ...sender, UnitID: 563, UnitType: 'Great Diplomat', Unit: named('Great Diplomat') };
+
+    beforeEach(async () => {
+      await seedPlayer(store, 22, { civilization: 'City State', leader: 'Geneva', isMajor: 0 });
+      await seedEvent(1, 'DiplomaticMissionCompleted', 5, mission, [0, 1]);
+      await seedEvent(2, 'DiplomaticMissionCompleted', 5, greatMission, [0, 1]);
+      await seedEvent(3, 'CityStateEmbassyEstablished', 6, embassy, [0, 1]);
+      await seedEvent(4, 'PlaceResource', 6,
+        { PlayerID: 1, ResourceType: 'Nutmeg', Quantity: 1, CityX: 2, CityY: 3 }, [0, 1]);
+    });
+
+    it('returns them raw to permitted viewers without personal names, keeping the recording', async () => {
+      const report = await client.call({ PlayerID: 0 });
+
+      expect(eventTypes(report)).toEqual({
+        5: ['DiplomaticMissionCompleted', 'DiplomaticMissionCompleted'], 6: ['CityStateEmbassyEstablished'],
+      });
+      expect(report['5']).toMatchObject([
+        { PlayerID: 1, MinorPlayerID: 22, Influence: 40 },
+        { PlayerID: 1, MinorPlayerID: 22, Influence: 90, IsGreatDiplomat: true },
+      ]);
+      expect(report['6'][0]).toMatchObject({ PlayerID: 1, MinorPlayerID: 22 });
+      // Nested unit details go through the usual cleaning, which shortens `UnitType` to `Unit`
+      expect([report['5'][1].Unit, report['6'][0].Unit]).toEqual([
+        { Unit: 'Great Diplomat', Level: 1 }, { Unit: 'Great Diplomat', Level: 1 },
+      ]);
+      expect(await client.call({ PlayerID: 0, OtherPlayerID: 1 })).toEqual(report);
+      expect(await client.call({ PlayerID: 1 })).toEqual(report);
+      expect(await client.call({ PlayerID: 0, OtherPlayerID: 2 })).toEqual({});
+      expect(await client.call({ PlayerID: 2 })).toEqual({});
+
+      const rows = await store.getDatabase().selectFrom('GameEvents').select('Payload').where('ID', 'in', [2, 3]).execute();
+      for (const row of rows) expect(row.Payload.Unit).toEqual(named('Great Diplomat'));
+    });
+
+    it('formats the sender, city-state, mission kind and influence', async () => {
+      const report = await client.call({ PlayerID: 0, OtherPlayerID: 1, Formatted: true });
+
+      expect(report).toEqual({
+        5: [
+          expect.stringMatching(/Egypt.*diplomatic mission.*Geneva.*\+40/),
+          expect.stringMatching(/Egypt.*Great Diplomat.*Geneva.*\+90/),
+        ],
+        6: [expect.stringMatching(/Egypt.*embassy.*Geneva/)],
+      });
+      expect(JSON.stringify(report)).not.toContain('Jane Addams');
+      expect(await client.call({ PlayerID: 0, OtherPlayerID: 2, Formatted: true })).toEqual({});
+      expect(await client.call({ PlayerID: 2, Formatted: true })).toEqual({});
+    });
+  });
+
   it('shows historic Congress outcomes to all perspectives while keeping other events private', async () => {
     await seedEvent(1, 'ResolutionResult', 9,
       { ResolutionType: 'World Religion', ProposerPlayerID: 1, Decision: 0, IsEnact: 1, Passed: 0 }, [0]);

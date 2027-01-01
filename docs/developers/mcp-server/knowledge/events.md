@@ -73,7 +73,13 @@ Each notification's `data` carries the event's payload and `Timeline`, the timel
 
 **Great Person names.** `UnitCreated`, `GreatPersonExpended`, `DiplomaticMissionCompleted`, and `CityStateEmbassyEstablished` can attach a name if the owner's unit resolves to a named Great Person. Unit removal does not record a name. The Lua postprocessor saves the visibility flags already gathered from the event's plot and participants before adding the unit's own plot visibility.
 
-The two diplomatic hooks run before consuming the unit so a named Great Diplomat can appear in the acting civilization's newspaper. Both `get-events` formats strip the name and its visibility metadata.
+The two diplomatic hooks run before consuming the unit so a named Great Diplomat can appear in the acting civilization's newspaper. Every format of `get-events` and `get-diplomatic-events` strips the name and its visibility metadata, and the stored event keeps them.
+
+**City-state missions and embassies.** `DiplomaticMissionCompleted` and `CityStateEmbassyEstablished` belong to the Diplomacy report, and `get-diplomatic-events` returns them to viewers with recorded access. Filtering by `OtherPlayerID` keeps the ones that civilization sent. The formatted history says, for example, that Egypt completed a Great Diplomat mission to Geneva (+90 influence) or established an embassy there.
+
+**Unique luxury placements.** `PlaceResource` belongs to the Economy report and is left out of diplomatic history. `get-events` hides its resource from a viewer who has not revealed it.
+
+When Vox Agents [trims a long event report](../../../../vox-agents/src/knowledge/events/event-importance.ts), missions and embassies rank with diplomatic shifts and placements with progress, so all three outlast the noise cut.
 
 **Spy reports.** Both `get-diplomatic-events` formats require recorded visibility, `SourcePlayerID` matching the requester, a different major-civ target (slots 0 through 21), and a recognized result. For example, Egypt can see its own operation in Rome if it has recorded access. Rome cannot retrieve it through this tool.
 

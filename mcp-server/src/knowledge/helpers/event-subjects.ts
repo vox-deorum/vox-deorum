@@ -8,6 +8,9 @@ export interface EventSubjects {
 /** Current and historical espionage notifications name the same participants. */
 const espionageSubjects = { playerIdFields: ["SourcePlayerID", "TargetPlayerID"] };
 
+/** City-state missions and embassies name the sending civilization and the city-state. */
+const cityStateMissionSubjects = { playerIdFields: ["PlayerID", "MinorPlayerID"] };
+
 /** Diplomatic subject metadata, independent of presentation formatters. */
 const subjectsByType = {
   DeclareWar: {
@@ -49,6 +52,8 @@ const subjectsByType = {
   PlayerGifted: {
     playerIdFields: ["GivingPlayerID", "ReceivingPlayerID"],
   },
+  DiplomaticMissionCompleted: cityStateMissionSubjects,
+  CityStateEmbassyEstablished: cityStateMissionSubjects,
   PlayerBullied: {
     playerIdFields: ["BullyingPlayerID", "MinorPlayerID"],
   },

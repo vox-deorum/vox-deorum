@@ -149,14 +149,7 @@ class GetEventsTool extends ToolBase {
     // Format the output
     const trackedResources = player?.Resources && !bound.archived ? await getTrackedResourceNames() : undefined;
     const formattedEvents = events.map((event) => {
-      const processedPayload = redactEventResources(event.Payload, player, trackedResources);
-      // The recorder keeps personal names for the newspaper. The strategist gets the existing unit details.
-      const unit = processedPayload.Unit;
-      if (unit && typeof unit === 'object') {
-        const metadata = unit as Record<string, unknown>;
-        delete metadata.GreatPerson;
-        delete metadata.GreatPersonVisibility;
-      }
+      const processedPayload = hideGreatPersonName(redactEventResources(event.Payload, player, trackedResources));
       const toolPayload = event.Type === "DealMade"
         ? hideDealMadeTradeItems(processedPayload)
         : processedPayload;
@@ -219,6 +212,17 @@ export function hideDealMadeTradeItems(payload: Record<string, unknown>): Record
   const cleaned = { ...payload };
   delete cleaned.TradedItems;
   return cleaned;
+}
+
+/**
+ * Copies an event payload without the Great Person name and its visibility. The recorder keeps
+ * both for the newspaper, and the event reports give the other unit details.
+ */
+export function hideGreatPersonName(payload: Record<string, unknown>): Record<string, unknown> {
+  const unit = payload.Unit;
+  if (!unit || typeof unit !== 'object') return payload;
+  const { GreatPerson: _name, GreatPersonVisibility: _visibility, ...details } = unit as Record<string, unknown>;
+  return { ...payload, Unit: details };
 }
 
 /**

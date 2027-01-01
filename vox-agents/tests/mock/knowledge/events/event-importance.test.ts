@@ -170,6 +170,19 @@ describe('dropEventTiers', () => {
   });
 });
 
+describe('city-state actions and resource placements', () => {
+  const types = ['DiplomaticMissionCompleted', 'CityStateEmbassyEstablished', 'PlaceResource'];
+
+  it('should survive the noise cut', () => {
+    expect(keptTypes(dropLeastImportantEvents(reportOf(types), 1).events)).toEqual(types);
+  });
+
+  it('should leave with their own tiers', () => {
+    expect(keptTypes(dropEventTiers(reportOf(types), ['diplomacy']).events)).toEqual(['PlaceResource']);
+    expect(keptTypes(dropEventTiers(reportOf(types), ['progress']).events)).toEqual(types.slice(0, 2));
+  });
+});
+
 describe('dropLeastImportantEvents', () => {
   it('should copy the report unchanged at level 0', () => {
     const events = reportOf([...tierLeaders, unknownType]);

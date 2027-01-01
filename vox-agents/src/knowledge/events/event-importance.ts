@@ -32,17 +32,18 @@ export const eventImportanceTiers = [
     "TeamMeet", "SetAlly", "MinorAlliesChanged", "UiDiploEvent", "ElectionResultSuccess", "ElectionResultFailure",
     "PlayerBullied", "PlayerProtected", "PlayerRevoked", "PlayerBoughtOut",
     "PlayerPlunderedTradeRoute", "StealPlot", "PlayerAdoptsGovernment", "PlayerSecularizes", "PlayerStateReligionAdopted",
-    "PlayerStateReligionChanged", "UnitCityFounded", "LoyaltyStateChanged",
+    "PlayerStateReligionChanged", "UnitCityFounded", "LoyaltyStateChanged", "DiplomaticMissionCompleted",
+    "CityStateEmbassyEstablished",
   ] },
   // Progress: policies, technologies, buildings and wonders, eras, great people, religion, espionage,
-  // and city-state gifts.
+  // city-state gifts, and unique luxury placements.
   { name: "progress", types: [
     "PlayerAdoptPolicy", "TeamTechResearched", "CityConstructed", "GreatPersonExpended", "GreatWorkCreated",
     "PantheonFounded", "ReligionEnhanced", "ReligionReformed", "CityConvertsReligion", "CityConvertsPantheon",
     "PlayerAdoptsCurrency", "ProvinceLevelChanged", "ContractStarted", "ContractEnded", "MinorFriendsChanged",
     "EspionageState", "EspionageResult", "MinorGift", "MinorGiftUnit", "PlayerGifted", "NaturalWonderDiscovered",
     "PlayerTradeRouteCompleted", "PlayerEndOfMayaLongCount", "GoodyHutTechResearched",
-    "TeamSetEra", "PlayerGoldenAge", "CircumnavigatedGlobe",
+    "TeamSetEra", "PlayerGoldenAge", "CircumnavigatedGlobe", "PlaceResource",
   ] },
   // Force changes: upgrades, conversions, losses, and captures, which shift the balance of forces.
   { name: "force-changes", types: [

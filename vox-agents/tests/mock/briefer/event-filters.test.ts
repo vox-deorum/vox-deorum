@@ -45,6 +45,17 @@ describe('filterEventsByCategory', () => {
     expect(filterEventsByCategory(events, 'System')).toEqual({});
   });
 
+  it('should route city-state actions to Diplomacy and resource placements to Economy', () => {
+    const mission = { Type: 'DiplomaticMissionCompleted' };
+    const embassy = { Type: 'CityStateEmbassyEstablished' };
+    const placement = { Type: 'PlaceResource' };
+    const events = { '7': [mission, embassy, placement] };
+
+    expect(filterEventsByCategory(events, 'Diplomacy')).toEqual({ '7': [mission, embassy] });
+    expect(filterEventsByCategory(events, 'Economy')).toEqual({ '7': [placement] });
+    expect(filterEventsByCategory(events, 'Military')).toEqual({});
+  });
+
   it('should drop the pre-remap raw type names, which no longer map to categories', () => {
     const events = {
       '8': [

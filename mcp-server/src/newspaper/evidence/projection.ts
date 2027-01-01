@@ -291,7 +291,6 @@ export interface NewspaperEventConfig {
 
 /** Subjects for events naming a single player. */
 const playerSubject: EventSubjects = { playerIdFields: ['PlayerID'] };
-const cityStateMissionSubjects: EventSubjects = { playerIdFields: ['PlayerID', 'MinorPlayerID'] };
 /** Subjects for events naming a single team. */
 const teamSubject: EventSubjects = { playerIdFields: [], teamIdFields: ['TeamID'] };
 /** Both election outcomes report privately to the affected player. */
@@ -448,11 +447,11 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   },
   DiplomaticMissionCompleted: {
     fields: ['PlayerID', 'MinorPlayerID', 'UnitID', 'UnitType', 'Person', 'IsGreatDiplomat', 'Influence'],
-    subjects: cityStateMissionSubjects, requiresRecordedAccess: true
+    subjects: diplomaticEventSubjects.DiplomaticMissionCompleted, requiresRecordedAccess: true
   },
   CityStateEmbassyEstablished: {
     fields: ['PlayerID', 'MinorPlayerID', 'UnitID', 'UnitType', 'Person'],
-    subjects: cityStateMissionSubjects, requiresRecordedAccess: true
+    subjects: diplomaticEventSubjects.CityStateEmbassyEstablished, requiresRecordedAccess: true
   },
   PlayerBullied: {
     fields: ['BullyingPlayerID', 'MinorPlayerID', 'Amount', 'UnitType', 'YieldType'],

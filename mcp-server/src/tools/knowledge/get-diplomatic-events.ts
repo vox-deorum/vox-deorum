@@ -10,7 +10,7 @@ import { isVisibleOrPublic, readCheckpointRows, readStoredIdentities, selectSect
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { MaxMajorCivs, worldSubject } from "../../knowledge/schema/base.js";
 import { enumMappings } from "../../knowledge/helpers/enum.js";
-import { cleanEventData, hideDealMadeTradeItems } from "./get-events.js";
+import { cleanEventData, hideDealMadeTradeItems, hideGreatPersonName } from "./get-events.js";
 import { formatStringDeal, getDealExpirySuffix } from "../../diplomacy/deals/deal-format.js";
 import { boundTurn, confirmReportBound, resolveReportBound, type ReportBound } from "../../knowledge/report-bound.js";
 
@@ -125,6 +125,12 @@ const diplomaticEvents: Record<DiplomaticEventType, DiplomaticEventFormatter> = 
     const detail = e.GoldAmount > 0 ? ` ${e.GoldAmount} gold` : "";
     return `**${ctx.player(e.GivingPlayerID)}** gifted${detail} to **${ctx.player(e.ReceivingPlayerID)}**`;
   },
+  DiplomaticMissionCompleted: (e, ctx) => {
+    const mission = e.IsGreatDiplomat ? "a Great Diplomat mission" : "a diplomatic mission";
+    return `**${ctx.player(e.PlayerID)}** completed ${mission} to **${ctx.player(e.MinorPlayerID)}** (+${e.Influence} influence)`;
+  },
+  CityStateEmbassyEstablished: (e, ctx) =>
+    `**${ctx.player(e.PlayerID)}** established an embassy in **${ctx.player(e.MinorPlayerID)}**`,
   PlayerBullied: (e, ctx) => {
     const tribute = e.Amount > 0 ? ` (${e.Amount})` : "";
     return `**${ctx.player(e.BullyingPlayerID)}** bullied **${ctx.player(e.MinorPlayerID)}** for tribute${tribute}`;
@@ -347,7 +353,7 @@ class GetDiplomaticEventsTool extends ToolBase {
         const rawPayload = event.Type === "DealMade"
           ? hideDealMadeTradeItems(payload)
           : payload;
-        entry = cleanEventData({ Type: event.Type, ...rawPayload }, false);
+        entry = cleanEventData({ Type: event.Type, ...hideGreatPersonName(rawPayload) }, false);
       }
       const turnKey = String(event.Turn);
       (result[turnKey] ??= []).push(entry);

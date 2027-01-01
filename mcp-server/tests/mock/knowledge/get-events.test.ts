@@ -80,6 +80,34 @@ describe('get-events', () => {
     expect(row.Payload.Unit).toMatchObject({ GreatPerson: 'Hypatia' });
   });
 
+  it('reports visible resource placements with quantity and city, hiding unrevealed resources', async () => {
+    store = await setupStore(9);
+    const placement = (ID: number, ResourceType: string, Player0: number) => ({
+      ID, Turn: 9, Type: 'PlaceResource', Player0,
+      Payload: JSON.stringify({ PlayerID: 0, ResourceType, Quantity: 2, CityX: 4, CityY: 5,
+        City: { Owner: 'Indonesia', City: 'Jakarta' } }),
+    });
+    // Visible and revealed, visible and unrevealed, and one the viewer cannot see
+    await store.getDatabase().insertInto('GameEvents')
+      .values([placement(1, 'Nutmeg', 2), placement(2, 'Cloves', 2), placement(3, 'Nutmeg', 0)]).execute();
+    await publishRound(store, [{ Key: 0, Player0: 2, Resources: { Nutmeg: 2 } }]);
+    // Not yet published, so beyond the read bound
+    await store.getDatabase().insertInto('GameEvents').values(placement(9_000_060, 'Nutmeg', 2)).execute();
+    client = await connectToolClient(createGetEventsTool());
+
+    const original = await client.call({ PlayerID: 0, Type: 'PlaceResource', Original: true });
+    expect(original.events).toMatchObject([
+      { ID: 1, ResourceType: 'Nutmeg', Quantity: 2, CityX: 4, CityY: 5 },
+      { ID: 2, ResourceType: 'None', Quantity: 2, CityX: 4, CityY: 5 },
+    ]);
+    const grouped = await client.call({ PlayerID: 0, Type: 'PlaceResource' });
+    expect(grouped['9']).toMatchObject([
+      { Resource: 'Nutmeg', Quantity: 2, City: { City: 'Jakarta', X: 4, Y: 5 } },
+      { Quantity: 2, City: { City: 'Jakarta', X: 4, Y: 5 } },
+    ]);
+    expect(JSON.stringify(grouped)).not.toContain('Cloves');
+  });
+
   it('hides only unrevealed strategic and luxury resources, keeping bonus resources readable', async () => {
     store = await setupStore(9);
     const rules = new Database(':memory:');
