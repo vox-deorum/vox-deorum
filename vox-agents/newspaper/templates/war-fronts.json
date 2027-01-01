@@ -190,6 +190,42 @@
     ]
   },
   {
+    "id": "city-blockade-begins-account",
+    "triggers": ["city-blockade-begins"],
+    "tags": ["cities", "military"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-blockade-begins-report",
+        "headline": "{{place}} is fully blockaded",
+        "body": [
+          "{{place}} came under a full blockade on {{observedTurn}}. Until it ends, every route into the city is closed."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-blockade-lifted-account",
+    "triggers": ["city-blockade-lifted"],
+    "tags": ["cities", "military"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-blockade-lifted-report",
+        "headline": "The blockade of {{place}} ends",
+        "body": [
+          "The full blockade of {{place}} ended on {{observedTurn}}. Some approaches to the city may still be closed."
+        ]
+      }
+    ]
+  },
+  {
     "id": "enemy-city-takes-heavy-damage-account",
     "triggers": ["enemy-city-takes-heavy-damage"],
     "tags": ["cities", "military", "international"],

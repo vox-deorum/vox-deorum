@@ -713,6 +713,95 @@
     ]
   },
   {
+    "id": "resource-monopoly-held-account",
+    "triggers": ["resource-monopoly-changes"],
+    "when": "change === 'held'",
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "variants": [
+      {
+        "id": "resource-monopoly-held-report",
+        "headline": "We hold the {{tierName}} {{resource}} monopoly",
+        "body": [
+          "{{terms.civilization}} held the {{tierName}} monopoly on {{resource}} as of {{observedTurn}}, with {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "resource-monopoly-gained-account",
+    "triggers": ["resource-monopoly-changes"],
+    "when": "change === 'gained'",
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "variants": [
+      {
+        "id": "resource-monopoly-gained-report",
+        "headline": "We gain the {{tierName}} {{resource}} monopoly",
+        "body": [
+          "{{terms.civilization}} gained the {{tierName}} monopoly on {{resource}} on {{observedTurn}}, with {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "resource-monopoly-upgraded-account",
+    "triggers": ["resource-monopoly-changes"],
+    "when": "change === 'upgraded'",
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "variants": [
+      {
+        "id": "resource-monopoly-upgraded-report",
+        "headline": "We gain the global {{resource}} monopoly",
+        "body": [
+          "Our {{resource}} monopoly rose from the strategic bonus to a global one on {{observedTurn}}, with {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "resource-monopoly-downgraded-account",
+    "triggers": ["resource-monopoly-changes"],
+    "when": "change === 'downgraded'",
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "variants": [
+      {
+        "id": "resource-monopoly-downgraded-report",
+        "headline": "We lose the global {{resource}} monopoly",
+        "body": [
+          "We lose the global {{resource}} monopoly but retain the strategic bonus. The count on {{observedTurn}} was {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "resource-monopoly-lost-account",
+    "triggers": ["resource-monopoly-changes"],
+    "when": "change === 'lost'",
+    "tags": ["economy", "domestic"],
+    "names": ["resource"],
+    "variants": [
+      {
+        "id": "resource-monopoly-lost-tier-report",
+        "when": "formerTier !== null",
+        "headline": "We lose the {{formerTier}} {{resource}} monopoly",
+        "body": [
+          "{{terms.civilization}} lost the {{formerTier}} monopoly on {{resource}} on {{observedTurn}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-lost-report",
+        "when": "formerTier === null",
+        "headline": "We lose our {{resource}} monopoly",
+        "body": [
+          "{{terms.civilization}} lost its monopoly on {{resource}} on {{observedTurn}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      }
+    ]
+  },
+  {
     "id": "science-milestone-account",
     "triggers": ["science-milestone"],
     "tags": ["science", "domestic"],

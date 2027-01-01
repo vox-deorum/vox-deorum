@@ -60,6 +60,7 @@ const extraFacts: Readonly<Record<string, readonly string[]>> = {
   GreatPersonExpended: ['kind'],
   PlayerLiberated: ['formerOwner'],
   PlayerTradeRouteCompleted: ['routeDistance'],
+  ResourceMonopolyChanged: ['previousStatus'],
   ResolutionResult: ['decisionName', 'measure'],
   TeamTechResearched: ['coveredByDeal'],
   UnitCreated: ['kind'],

@@ -265,6 +265,7 @@ Use `eventsOf('PlayerCityFounded').length` to cite the founding rows it counts. 
 | Recorded names | Fields such as `tech`, `policy`, `branch`, `religion`, `unit` and `building` carry readable names. The game catalog can translate older era, belief and religion IDs. |
 | `person`, `kind` | A named great person's own name and what happened: `born`, `expended` (used for an action) or `died` |
 | `access` | The event's [access grade](#access-grade-facts), with `access.city` and `access.terms` when they apply |
+| `previousStatus` | On `ResourceMonopolyChanged`, the tier recorded by our preceding change for the same resource, which can be long before the window. Hidden without one. Reading it cites that earlier event. |
 | `player` | The main acting player, or the only linked member of an acting team. An unmet actor is an anonymous link. |
 | `players` | Linked members of an acting team (`teamId`), known at the event date and the cutoff. For a partially known team, `teamMembers` lists the met IDs and anonymous entries for unmet members. |
 | `city` | The cutoff city matched by the event's city ID or its plot, with ownership evidence |
@@ -282,6 +283,8 @@ Use [`newspaperEventConfigs`](../../../../../../mcp-server/src/newspaper/evidenc
 | Event | Derived facts and limits |
 | --- | --- |
 | Founding, capture, liberation and razing | `PlayerCityFounded` and `UnitCityFounded` use the founder's same-turn city for location. A capture can link `oldOwner` and `newOwner`. A liberation gets `cityName` and its plot from a single readable handover matching the turn, parties and new city ID. Naming the former occupier also requires the prior conquest. `CityRazed.player` is the owner destroying the city. See [city joins](#evidence-the-facts-rely-on). |
+| `CityCapitalConnectionChanged`, `CityBlockadeChanged` | Only our own cities. `oldLink` and `newLink` are `Disconnected`, `Connected` or `Industrial`; `status` is `true` for a full blockade and `false` when it ends, which can leave some approaches closed. `cityName` is the name at the event, and `city` links only the same city under our ownership or its later owners. Neither records a cause. The stock rules give one story per turn to all the cities cut off together. |
+| `ResourceMonopolyChanged` | Only our own awards. `status` (`NoMonopoly`, `Strategic` or `Global`) is the highest bonus held now, `resource` the name, and `controlledCopies` and `totalCopies` the game's counts. Compare `previousStatus` to tell a gain, upgrade, drop or loss; without it, claim no earlier tier. A Congress ban can end a monopoly with the counts unchanged. |
 | `CapitalChanged`, city celebrations | `CapitalChanged` locates the new seat; its stock story skips first capitals assigned at founding. `CityBeginsWLTKD.change` gives turns added; `CityEndsWLTKD.cityName` needs a dated match. |
 | `StealPlot` | `fromPlayer` lost the plot and `toPlayer` (also `player`) gained it. The stock rule groups plots by turn and this ordered pair. The hook does not distinguish purchases from culture bombs. |
 | `GoodyHutReceivedBonus`, `GoodyHutTechResearched` | `goodyKey` identifies the reward. Recognized keys supply a printable `ruinsFind`. A named technology discovery takes precedence over the same turn's `GOODY_TECH` bonus and the matching team research story. `GOODY_SCIENCE` gives research progress and can print separately. |
@@ -524,6 +527,8 @@ Use optional reads for facts such as `tacticalZones`, `questDeadlines`, `game.co
 ## Evidence the facts rely on
 
 The [MCP evidence query](../../../../../../mcp-server/src/newspaper/evidence/queries.ts) returns cutoff snapshots, optional comparisons, tactical observations, diplomacy and permitted events after `previousCheckTurn` through the cutoff. With `historyFromTurn`, it also reads a baseline at or before the earlier of that turn and `previousCheckTurn`, plus final observations per subject and turn, gaps and permitted events. Use `-1` to include turn 0. A capture or raze can end city continuity without naming all parties. Missing coordinates or tied recording times can leave stale snapshots and raise lifecycle limitations.
+
+Each of the receiver's monopoly changes also carries the tier from the preceding change of that resource. The query reads the last one before the fetched events, then follows them in event ID order, including several on one turn. Only changes the receiver may read count, and the earlier tier stays outside the event's recorded fields.
 
 Use [news visibility](../visibility.md) for admission, anonymous teasers, private reports, public outcomes and [deal terms](../visibility.md#foreign-deals). The [projection](../../../../../../mcp-server/src/newspaper/evidence/projection.ts) attaches sources for joins such as these:
 

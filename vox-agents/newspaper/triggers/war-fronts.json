@@ -80,6 +80,38 @@
       "urgent": "damage >= 0.5"
     },
     {
+      "id": "city-blockade-begins",
+      "summary": "One of our cities became fully blockaded.",
+      "subject": "event",
+      "event": "CityBlockadeChanged",
+      "when": [
+        "event.status === true",
+        "event.get('cityName')"
+      ],
+      "values": {
+        "place": "event.cityName",
+        "placeId": "event.get('city.id') ?? null"
+      },
+      "tier": "notable",
+      "tags": ["cities", "military"]
+    },
+    {
+      "id": "city-blockade-lifted",
+      "summary": "The full blockade of one of our cities ended.",
+      "subject": "event",
+      "event": "CityBlockadeChanged",
+      "when": [
+        "event.status === false",
+        "event.get('cityName')"
+      ],
+      "values": {
+        "place": "event.cityName",
+        "placeId": "event.get('city.id') ?? null"
+      },
+      "tier": "routine",
+      "tags": ["cities", "military"]
+    },
+    {
       "id": "enemy-city-takes-heavy-damage",
       "subject": "city",
       "window": "recent",

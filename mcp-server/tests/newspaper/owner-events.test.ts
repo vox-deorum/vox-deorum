@@ -1,5 +1,6 @@
 /** Capital link, blockade and monopoly changes are evidence for their owner's paper alone. */
 import { describe, expect, it } from 'vitest';
+import { newspaperEvidenceSchema, type NewspaperEvidence } from '../../src/newspaper/contracts/evidence.js';
 import { projectNewspaperEvent } from '../../src/newspaper/evidence/projection.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
 import {
@@ -41,6 +42,52 @@ describe('owner-only change events', () => {
     // The owner without recorded access, as when the visibility processor is missing
     for (const [type, payload] of changes(0)) {
       expect(projectNewspaperEvent(row(type, payload, 0), context()), type).toBeUndefined();
+    }
+  });
+
+  it('attaches the tier held before each change, from before the window and within one turn', async () => {
+    const db = await createEvidenceDatabase();
+    try {
+      await seedEvidence(db);
+      await summary(db, 8, 1, 5, 2);
+      /** Record one monopoly change with the access its owner got. */
+      const change = (id: number, turn: number, PlayerID: number, ResourceType: string, Status: string, level = 2) =>
+        event(db, id, turn, 'ResourceMonopolyChanged',
+          { PlayerID, ResourceType, Status, ControlledCopies: 1, TotalCopies: 40 }, level);
+      await change(201, 5, 0, 'Iron', 'Strategic');
+      await change(202, 6, 0, 'Iron', 'Global');
+      // Neither a change recorded without access nor another player's change is our earlier tier
+      await change(203, 7, 0, 'Iron', 'NoMonopoly', 0);
+      await change(204, 8, 1, 'Iron', 'NoMonopoly');
+      await change(205, 11, 0, 'Iron', 'Strategic');
+      await change(206, 11, 0, 'Wine', 'Global');
+      await change(207, 11, 0, 'Iron', 'NoMonopoly');
+      await change(208, 11, 1, 'Iron', 'Global');
+      await db.updateTable('GameEvents').set({ Player1: 2 } as any).where('ID', 'in', [204, 208]).execute();
+      // Player 1 sees its own national readings, as the recorder grants
+      await db.updateTable('PlayerSummaries').set({ Player1: 2 } as any).where('Key', '=', 1).execute();
+
+      const request = { receiverPlayerID: 0, previousCheckTurn: 10, cutoffTurn: 11 };
+      const earlier = (events: NewspaperEvidence['events']) =>
+        events.filter(item => item.type === 'ResourceMonopolyChanged')
+          .map(item => [item.source.id, item.previousStatus?.status, item.previousStatus?.source.id]);
+      const evidence = newspaperEvidenceSchema.parse(await queryNewspaperEvidence(db, request));
+      expect(earlier(evidence.events)).toEqual([[205, 'Global', 202], [206, undefined, undefined], [207, 'Strategic', 205]]);
+      const first = evidence.events.find(item => item.source.id === 205)!;
+      expect(first.previousStatus!.source).toEqual({ table: 'GameEvents', id: 202, turn: 6, createdAt: 2006 });
+      // The earlier tier is context on the change, never a field of it or an event of its own
+      expect(Object.keys(first.values)).toEqual(['PlayerID', 'Resource', 'Status', 'ControlledCopies', 'TotalCopies']);
+
+      // A longer history reads the predecessor before its own start
+      const history = await queryNewspaperEvidence(db, { ...request, historyFromTurn: 5 });
+      expect(earlier(history.history!.events).slice(0, 3))
+        .toEqual([[202, 'Strategic', 201], [205, 'Global', 202], [206, undefined, undefined]]);
+
+      // The other player reads only their own changes and their own earlier tier
+      const other = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
+      expect(earlier(other.events)).toEqual([[208, 'NoMonopoly', 204]]);
+    } finally {
+      await db.destroy();
     }
   });
 

@@ -39,6 +39,51 @@
     "tags": ["cities", "domestic"]
   },
   {
+    "id": "city-capital-cut-off",
+    "summary": "Our cities lost every connection to the capital. One story covers the cities cut off on the same turn.",
+    "subject": "event",
+    "event": "CityCapitalConnectionChanged",
+    "when": [
+      "event.newLink === 'Disconnected'",
+      "event.get('cityName')"
+    ],
+    "values": {
+      "place": "event.cityName",
+      "placeId": "event.get('city.id') ?? null",
+      "industrial": "event.oldLink === 'Industrial'"
+    },
+    "group": {
+      "by": "event.turn",
+      "min": 1,
+      "values": {
+        "places": "(names => names.length <= 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names.at(-1))(matches.map(m => m.values.place))",
+        "soleCityId": "count === 1 ? matches[0].values.placeId : null",
+        "industrialLine": "(names => names.length ? ' The industrial connection at ' + (names.length <= 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names.at(-1)) + ' is lost as well.' : '')(matches.filter(m => m.values.industrial).map(m => m.values.place))"
+      }
+    },
+    "tier": "notable",
+    "adjust": "10 * (count - 1)",
+    "tags": ["cities", "domestic"]
+  },
+  {
+    "id": "city-capital-link-changed",
+    "summary": "One of our cities was connected to the capital, or gained or lost an industrial connection.",
+    "subject": "event",
+    "event": "CityCapitalConnectionChanged",
+    "when": [
+      "event.newLink !== 'Disconnected'",
+      "event.get('cityName')"
+    ],
+    "values": {
+      "place": "event.cityName",
+      "placeId": "event.get('city.id') ?? null",
+      "oldLink": "event.oldLink",
+      "newLink": "event.newLink"
+    },
+    "tier": "oldLink === 'Connected' && newLink === 'Industrial' ? 'filler' : 'routine'",
+    "tags": ["cities", "domestic"]
+  },
+  {
     "id": "city-celebration-begins",
     "subject": "event",
     "event": "CityBeginsWLTKD",

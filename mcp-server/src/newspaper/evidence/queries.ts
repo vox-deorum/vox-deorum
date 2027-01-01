@@ -297,6 +297,7 @@ export async function queryNewspaperEvidence(
       ? withCongressVictory(projected, victory, knowsPlayer(victory.Payload.PlayerID, contexts.get(row.Turn)!)) : projected);
   }
   await attachCombatVictims(db, projectedEvents, events, eventTurns, receiverPlayerID);
+  await attachPreviousMonopolies(db, projectedEvents, events, eventFromTurn, receiverPlayerID, visibilityField);
   if (gameCatalog) {
     const receiverCiv = players.find(player => player.Key === receiverPlayerID)?.Civilization;
     await attachFirstUniqueCompletions(db, projectedEvents, receiverPlayerID, gameCatalog, cityLifecycle, receiverCiv);
@@ -398,6 +399,38 @@ async function attachCombatVictims(
     event.relatedSources = relatedSources(event.source, [
       ...event.relatedSources ?? [], source('GameEvents', capture), source('GameEvents', birth),
     ]);
+  }
+}
+
+/**
+ * Give each of the receiver's monopoly changes the tier recorded by the permitted change before it. The first change
+ * of a resource in the fetched interval reads the last one before the interval, which can be much older.
+ */
+async function attachPreviousMonopolies(
+  db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[], fromTurn: number,
+  receiver: number, field: ReceiverField,
+): Promise<void> {
+  const changes = projected.filter(event => event.type === 'ResourceMonopolyChanged')
+    .sort((a, b) => a.source.id - b.source.id);
+  if (!changes.length) return;
+  const rows = new Map(events.map(row => [row.ID, row]));
+  const resources = [...new Set(changes.map(change => rows.get(change.source.id)!.Payload.ResourceType))];
+  // The projection admits these changes only to their owner with recorded access, so the earlier read does too.
+  const earlier = await db.selectFrom('GameEvents').select(['ID', 'Turn', 'CreatedAt', 'Payload'])
+    .where('ID', 'in', sql<number>`(select max(ID) from GameEvents
+      where Type = 'ResourceMonopolyChanged' and Turn < ${fromTurn} and ${sql.ref(field)} in (1, 2)
+        and json_extract(Payload, '$.PlayerID') = ${receiver}
+        and json_extract(Payload, '$.ResourceType') in (${sql.join(resources)})
+      group by json_extract(Payload, '$.ResourceType'))`)
+    .execute();
+  const held = new Map(earlier.map(row => [row.Payload.ResourceType,
+    { status: row.Payload.Status as string, source: source('GameEvents', row) }]));
+  for (const change of changes) {
+    const { Payload } = rows.get(change.source.id)!;
+    const previous = held.get(Payload.ResourceType);
+    if (previous) change.previousStatus = previous;
+    held.set(Payload.ResourceType,
+      { status: Payload.Status as string, source: { ...change.source, table: 'GameEvents' } });
   }
 }
 

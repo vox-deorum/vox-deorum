@@ -462,6 +462,109 @@
     ]
   },
   {
+    "id": "city-capital-cut-off-account",
+    "triggers": ["city-capital-cut-off"],
+    "tags": ["cities", "domestic"],
+    "names": ["places"],
+    "links": [
+      { "placeholder": "places", "label": "{{places}}", "target": { "type": "city", "cityId": "{{soleCityId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-capital-cut-off-one",
+        "when": "count === 1",
+        "headline": "{{places}} loses access to the capital",
+        "body": [
+          "{{places}} lost its connection to the capital on {{observedTurn}}. The {{terms.civic.government}} now counts the city as cut off.{{industrialLine}}"
+        ]
+      },
+      {
+        "id": "city-capital-cut-off-several",
+        "when": "count > 1",
+        "headline": "{{places}} lose access to the capital",
+        "body": [
+          "{{places}} lost their connections to the capital on {{observedTurn}}. The {{terms.civic.government}} now counts {{count|city|cities}} as cut off.{{industrialLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-capital-connected-account",
+    "triggers": ["city-capital-link-changed"],
+    "when": "oldLink === 'Disconnected' && newLink === 'Connected'",
+    "tags": ["cities", "domestic"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-capital-connected-report",
+        "headline": "{{place}} is connected to the capital",
+        "body": [
+          "{{place}} was connected to the capital on {{observedTurn}}. The {{terms.civic.people}} there are now part of the capital's network."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-capital-connected-industrial-account",
+    "triggers": ["city-capital-link-changed"],
+    "when": "oldLink === 'Disconnected' && newLink === 'Industrial'",
+    "tags": ["cities", "domestic"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-capital-connected-industrial-report",
+        "headline": "{{place}} gains an industrial connection to the capital",
+        "body": [
+          "{{place}} had no connection to the capital. On {{observedTurn}}, it gained an industrial one."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-industrial-link-gained-account",
+    "triggers": ["city-capital-link-changed"],
+    "when": "oldLink === 'Connected' && newLink === 'Industrial'",
+    "tags": ["cities", "domestic"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-industrial-link-gained-report",
+        "headline": "{{place}} gains an industrial connection",
+        "body": [
+          "{{place}} was already connected to the capital. On {{observedTurn}}, that became an industrial connection."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-industrial-link-lost-account",
+    "triggers": ["city-capital-link-changed"],
+    "when": "oldLink === 'Industrial' && newLink === 'Connected'",
+    "tags": ["cities", "domestic"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-industrial-link-lost-report",
+        "headline": "{{place}} loses its industrial connection",
+        "body": [
+          "{{place}} lost its industrial connection to the capital on {{observedTurn}}. The city remains connected."
+        ]
+      }
+    ]
+  },
+  {
     "id": "city-celebration-ends-account",
     "triggers": ["city-celebration-ends"],
     "tags": ["cities", "domestic"],

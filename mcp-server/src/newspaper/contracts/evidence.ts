@@ -76,7 +76,11 @@ const newspaperEventSchema = z.object({
     .describe('Effective report turn when a defender report follows the original operation turn'),
   access: newspaperEventAccessSchema,
   values: z.record(z.string(), z.unknown())
-    .describe('Selected raw event payload; an unmet subject\'s ID field holds the anonymous marker')
+    .describe('Selected raw event payload; an unmet subject\'s ID field holds the anonymous marker'),
+  previousStatus: z.object({
+    status: z.string().describe('Monopoly tier recorded by the earlier change'),
+    source: newspaperSourceReferenceSchema.extend({ table: z.literal('GameEvents') })
+  }).optional().describe('On a ResourceMonopolyChanged event, the receiver\'s preceding change for the same resource, if recorded')
 });
 
 /** The most recent named change for a technology on the receiving team. */

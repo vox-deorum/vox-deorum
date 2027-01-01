@@ -176,6 +176,28 @@
     "tags": ["economy", "domestic"]
   },
   {
+    "id": "resource-monopoly-changes",
+    "summary": "We gained, lost or changed the tier of a resource monopoly bonus.",
+    "subject": "event",
+    "event": "ResourceMonopolyChanged",
+    "when": [
+      "event.get('resource')",
+      "event.get('status')"
+    ],
+    "values": {
+      "resource": "event.resource",
+      "status": "event.status",
+      "previous": "event.get('previousStatus') ?? null",
+      "change": "status === 'NoMonopoly' ? 'lost' : previous === 'NoMonopoly' ? 'gained' : previous === 'Strategic' && status === 'Global' ? 'upgraded' : previous === 'Global' && status === 'Strategic' ? 'downgraded' : 'held'",
+      "tierName": "status === 'NoMonopoly' ? null : status.toLowerCase()",
+      "formerTier": "previous === 'Global' || previous === 'Strategic' ? previous.toLowerCase() : null",
+      "ourCopies": "event.controlledCopies",
+      "totalCopies": "event.totalCopies"
+    },
+    "tier": "notable",
+    "tags": ["economy", "domestic"]
+  },
+  {
     "id": "science-milestone",
     "summary": "Our science per turn passed a milestone between 50 and 5,000.",
     "subject": "world",

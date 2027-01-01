@@ -80,9 +80,12 @@ export function eventCityTargets(event: NewspaperEvent): { main?: CityTarget; na
   }
   const plot = eventPlot(event);
   if (!plot || type === 'BarbariansCampFounded' || type === 'PlayerGifted') return { named };
+  // The owner's city changes carry no dated ID join, so the recorded ID and owner keep out another city at the plot.
+  const ownCityChange = type === 'CityCapitalConnectionChanged' || type === 'CityBlockadeChanged';
   const main = {
     plot,
     ...(type === 'CityCaptureComplete' ? { id: recordedId(values.CityID), owner: recordedId(values.NewOwnerID) } : {}),
+    ...(ownCityChange ? { id: recordedId(values.CityID), owner: recordedId(values.PlayerID) } : {}),
     ...(isFounding(event) || type === 'CityRazed' || type === 'CityBeginsWLTKD' ? { owner: recordedId(values.PlayerID) } : {}),
     ...(type === 'CityConvertsReligion' || type === 'CityEndsWLTKD' ? { owner: recordedId(values.OwnerID) } : {}),
   };
