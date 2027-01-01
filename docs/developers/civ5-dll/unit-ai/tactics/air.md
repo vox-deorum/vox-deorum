@@ -138,13 +138,15 @@ Interception protects a plot, while patrol puts fighters on duty where enemy air
 | Nearby enemy aircraft | `GetNumEnemyAirUnitsInRange` counts enemy aircraft without requiring visibility. The distance limit is `min(enemy aircraft range, 12) + floor(querying aircraft range / 2)`. Sweep-capable or air-defense aircraft count as fighters; other aircraft count as bombers. |
 | Eligible interceptor | `CvPlot::GetBestInterceptor` filters by war status, attacker stealth, neutral airspace, range, intercept capability, and remaining allowance, and skips a land interceptor on a plot jammed by the attacker's team. It ranks by attack strength with interception modifiers, times intercept chance and health (health counts twice for aircraft), then breaks ties by distance. Planning uses visible interceptors only; actual combat can select one that is not visible. |
 | Air cover | An interceptor in range lowers the [danger](../concepts.md#our-interceptors) that enemy aircraft pose to a unit in the field, by at most 50%. `CvPlot::GetAirCoverChance` finds the best chance on the live board. Tactical search uses the positions its plan gives interceptors, so moving an anti-air gun changes the danger to the units it leaves and joins. |
-| Base patrol | In the mid-priority pass after the battlefield queue or zone combat, `PlotAirPatrolMoves` sets a patrol quota per base: `floor(bombers / 2) + floor(fighters / 4)`. A lone bomber counts as two, so a single bomber sets a quota of one. Both counts refer to nearby enemy aircraft; a quota of zero selects no patrol. |
+| Base patrol with air search off | In the mid-priority pass after the battlefield queue or zone combat, `PlotAirPatrolMoves` sets a patrol quota per base: `floor(bombers / 2) + floor(fighters / 4)`. A lone bomber counts as two, so a single bomber sets a quota of one. Both counts refer to nearby enemy aircraft; a quota of zero selects no patrol. |
 
 ### Patrol selection
 
+With air search on, both the combat plan and the later patrol pass use the [same patrol score](../simulation/air.md#when-a-fighter-stays-on-patrol). The later pass starts with fighters already on duty and posts each remaining fighter that improves cover after sweep losses. No base quota applies. Fighters left over remain available to Homeland AI.
+
 | Item | Rule |
 | --- | --- |
-| Selection | Takes unprocessed, patrol-capable aircraft from the current-turn pool in iteration order until each base's quota is filled, without ranking strength or promotions. |
+| Selection with air search off | Takes unprocessed, patrol-capable aircraft from the current-turn pool in iteration order until each base's quota is filled, without ranking strength or promotions. |
 | Mission | `ExecuteAirPatrolMoves` issues `MISSION_AIRPATROL` and marks each selected aircraft processed. |
 | Spent aircraft | A sweep or strike marks the aircraft processed once it has no attacks left. That removes it from the current-turn pool before patrol. |
 | Wake | AI aircraft on intercept duty wake each turn so their assignment is reconsidered. |

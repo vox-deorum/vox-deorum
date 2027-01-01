@@ -245,7 +245,7 @@ The same plot can be safe for a tank and lethal for a worker. The map simulates 
 
 The map refreshes in `CvPlayer::doTurnPostDiplomacy`. A dirty map rebuilds on the next player danger query during a game core update.
 
-The map remembers a surviving enemy for one turn after losing sight of it, even across a save and load. In a revealed but unseen city or barbarian camp, the AI counts land units. When units leave unseen, the AI forgets those it only guessed at. It never guesses at ships or aircraft.
+The map remembers a surviving enemy for one turn after losing sight of it, even across a save and load. In a revealed but unseen city or barbarian camp, the AI counts land units. When units leave unseen, the AI forgets those it only guessed at. It never guesses at ships or aircraft. With air search on, known aircraft threaten their full strike range. A range-8 bomber can hit a tile seven plots away. Aircraft aboard ships count only while the observing team sees the tile and detects the ship, including in port.
 
 When tactical search predicts a defender retreat, it recalculates attack and capture reach from the retreat tile. Civilian danger checks use the planned occupant where available, so a retreating defender no longer occupies its original tile.
 
@@ -274,7 +274,7 @@ For example, two bombers that would each deal 30 damage to a rifleman add 60 dan
 | Interceptions already made | Ignored, because they reset before the enemy moves. |
 | Jammed land units | They give no cover while we can see the jammer. In a plan, a jammer that the plan kills no longer counts. |
 | Embarked units | They give no cover. |
-| Fighters | They count only on intercept duty. The AI takes them off duty when its turn starts and assigns patrols after its main attacks, so most tactical searches see none. |
+| Fighters | Posted fighters count for placement. With air search on, [planned patrols](simulation/air.md#when-a-fighter-stays-on-patrol) also protect units during the final safety check. The AI reconsiders duty each turn. |
 | Several bombers and one interceptor | Every bomber is reduced by the full chance. Danger already counts each bomber on every tile it can reach, so the estimate usually stays high. The 50% limit keeps one strong interceptor from making a tile look safe. |
 | Cities, garrisons and captures | Unchanged. City danger has its own interception rule. |
 

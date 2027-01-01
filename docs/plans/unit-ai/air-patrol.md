@@ -1,6 +1,6 @@
 # Patrol in tactical air search
 
-**Status: proposed.** With `MOD_VOX_TACTICAL_AIR_SEARCH` on, make [tactical air search](../../developers/civ5-dll/unit-ai/simulation/air.md) weigh a strike or sweep against healing and protecting friendly targets. Today three fighters can each take a 5-damage strike and leave their base undefended against four bombers. The [later patrol pass](../../developers/civ5-dll/unit-ai/tactics/air.md) only gets the fighters left over.
+**Status: implemented, awaiting game comparisons.** With `MOD_VOX_TACTICAL_AIR_SEARCH` on, make [tactical air search](../../developers/civ5-dll/unit-ai/simulation/air.md) weigh a strike or sweep against healing and protecting friendly targets. Today three fighters can each take a 5-damage strike and leave their base undefended against four bombers. The [later patrol pass](../../developers/civ5-dll/unit-ai/tactics/air.md) only gets the fighters left over.
 
 Give the fighter all the points for protection. Let ground units rely on a planned patrol for their final safety check. Keep newly planned patrols out of placement scores so a bomber threatening three riflemen earns protection credit only once per attack.
 
@@ -19,7 +19,7 @@ Make the gameplay changes directly in this checkout and include them in the exis
 
 ## Shared aircraft reach
 
-Use **full strike range for known aircraft** in danger, patrol scoring and simulator exposure. The pending [danger map visibility change](../../developers/civ5-dll/unit-ai/concepts.md) limits guesses in unseen cities and camps to land units. A known range-8 bomber threatens a Rifleman seven tiles away. A fighter three tiles from the Rifleman with interception range 3 can protect it. An unseen city alone provides no evidence of a bomber.
+Use **full strike range for known aircraft** in danger, patrol scoring and simulator exposure. The [danger map visibility rule](../../developers/civ5-dll/unit-ai/concepts.md) limits guesses in unseen cities and camps to land units. A known range-8 bomber threatens a Rifleman seven tiles away. A fighter three tiles from the Rifleman with interception range 3 can protect it. An unseen city alone provides no evidence of a bomber.
 
 | Question | Shared rule |
 | --- | --- |
@@ -33,7 +33,7 @@ Use this reach for both covered and uncovered targets. Source patrol and exposur
 
 Share the visibility check across `CvDangerPlots::ShouldIgnoreUnit`, patrol scoring and simulator exposure. For cargo, resolve `getTransportUnit()` first. Require the ship's tile to be visible to the observing team and `!ship->isInvisible(team, false)`. Only then check `!aircraft->isInvisible(team, false, false)` to ignore cargo concealment. Apply this check even when `bIgnoreVisibility` is true, including the vanished-unit passes at turn change and save restoration.
 
-**Visibility changes.** The danger map can retain attackers after sight is lost mid-turn. Recheck cargo detection when reading aircraft from the map, before adding damage or emitting exposure. Invalidate cached danger for the observing team when transport visibility or detection changes. Rebuild before the next search so newly detected cargo is included too. A search can use one visibility snapshot.
+**Visibility changes.** The danger map can retain attackers after sight is lost mid-turn. Recheck cargo detection when reading aircraft from the map, before adding damage or emitting exposure. Add newly detected cargo through the existing attacker discovery path. This keeps the observer's memory of other enemies intact. A search can use one visibility snapshot.
 
 **Lost bases.** When a plan captures a city or sinks a transport, mark all based aircraft, including bombers and missiles, with `markInterceptorBaseLost`. Use `isInterceptorBaseLost` to exclude them from patrol targets, exposure and planned danger before summing air damage. In `GetUnitDangerForPlot`, force the planned path even when no defender moved. Apply the same filter to direct danger reads in placement. Bypass shared danger lookup and storage for positions with lost bases. This avoids adding another cache key until profiling shows a need.
 
