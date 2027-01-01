@@ -4,7 +4,7 @@ Vox Deorum has four automated test suites, all on **[Vitest](https://vitest.dev)
 
 The guiding idea is that a test should exercise a component **the way the real stack uses it**: through the MCP client, the bridge's HTTP API, the mock DLL and both transports, rather than calling internals directly. Such tests survive refactors and catch the bugs an agent would actually hit.
 
-These suites do not unit-test the C++ DLL or the in-game Lua mod. Verify the DLL by compiling it and by running a game on the debug build. Any run of the stack against a real game exercises its connection service end to end. Validate the mod in-game by enabling it, generating a world and confirming that the events and UI hooks fire. Some Lua and game behavior has scripted checks: the [Lua test scripts](#lua-test-scripts), the [real tiers](#real-tier-tests-with-a-private-headless-game) and the [headless game checks](#headless-game-checks). For how to build and run the stack, see the [build and setup guide](distribution/setup.md).
+Some Lua and game behavior has scripted checks: the [Lua test scripts](#lua-test-scripts), the [real tiers](#real-tier-tests-with-a-private-headless-game) and the [headless game checks](#headless-game-checks). For how to build and run the stack, see the [build and setup guide](distribution/setup.md).
 
 ## Running the tests
 
