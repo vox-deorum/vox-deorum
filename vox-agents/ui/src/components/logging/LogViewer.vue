@@ -61,22 +61,17 @@ import MultiSelect from 'primevue/multiselect';
 import SelectButton from 'primevue/selectbutton';
 import LogTable from './LogTable.vue';
 
-// State
 const autoscroll = ref(true);
 const selectedSources = ref<string[]>(['agents', 'webui']); // Show all sources by default
 const selectedLevel = ref<LogEntry['level']>('info');
 const table = ref<InstanceType<typeof LogTable>>();
 
-// Source options for the multi-select
 const sourceOptions = [
   { label: 'Agents', value: 'agents' },
   { label: 'WebUI', value: 'webui' }
 ];
 
-// Filtered logs based on level and source
-const filteredLogs = computed(() => {
-  return filterLogs(logs.value, selectedLevel.value, selectedSources.value);
-});
+const filteredLogs = computed(() => filterLogs(logs.value, selectedLevel.value, selectedSources.value));
 
 // Follow the newest entry while auto-scroll is on
 watch(filteredLogs, (newLogs, oldLogs) => {

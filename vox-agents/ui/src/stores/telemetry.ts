@@ -22,11 +22,9 @@ const fetchSessions = shareInFlight(() => api.getTelemetrySessions().then((respo
 
 /** Fetch telemetry databases newest first, reusing a request already in progress. */
 const fetchDatabases = shareInFlight(() => api.getTelemetryDatabases().then((response) => {
-  databases.value = response.databases.sort((a, b) => {
-    const dateA = new Date(a.lastModified).getTime();
-    const dateB = new Date(b.lastModified).getTime();
-    return dateB - dateA;
-  });
+  databases.value = response.databases.sort((a, b) =>
+    Date.parse(b.lastModified) - Date.parse(a.lastModified)
+  );
 }).catch((error) => {
   logger.error('Failed to fetch telemetry databases:', error);
 }));
@@ -56,11 +54,8 @@ export async function refreshChatDataAfterDelete(sessionId: string): Promise<voi
   chatRevision++;
   chatSessions.value = chatSessions.value.filter((session) => session.id !== sessionId);
 
-  let pending = fetchChatData.current();
-  while (pending) {
-    await pending;
-    pending = fetchChatData.current();
-  }
+  const pending = fetchChatData.current();
+  if (pending) await pending;
 
   await fetchChatData();
 }

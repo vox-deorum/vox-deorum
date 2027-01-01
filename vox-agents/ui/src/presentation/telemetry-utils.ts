@@ -133,7 +133,6 @@ export function getTriageTag(span: Span): { label: string; severity: 'secondary'
  * Format file size in bytes for display
  */
 export function formatFileSize(bytes: number): string {
-  if (bytes === 0) return '0 B';
   if (bytes < 1024) return bytes + ' B';
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
   if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -153,7 +152,6 @@ export function buildSpanTree(spans: Span[]): SpanNode[] {
   const spanMap = new Map<string, SpanNode>();
   const roots: SpanNode[] = [];
 
-  // First pass: create all nodes
   spans.forEach(span => {
     spanMap.set(span.spanId, {
       ...span,
@@ -162,7 +160,6 @@ export function buildSpanTree(spans: Span[]): SpanNode[] {
     });
   });
 
-  // Second pass: build hierarchy
   spans.forEach(span => {
     const node = spanMap.get(span.spanId)!;
 
@@ -174,21 +171,13 @@ export function buildSpanTree(spans: Span[]): SpanNode[] {
     }
   });
 
-  // Third pass: calculate depths recursively
-  const calculateDepth = (node: SpanNode, depth: number = 0) => {
+  const visit = (node: SpanNode, depth: number = 0) => {
     node.depth = depth;
-    node.children.forEach(child => calculateDepth(child, depth + 1));
-  };
-
-  roots.forEach(root => calculateDepth(root, 0));
-
-  // Sort children by start time
-  const sortChildren = (node: SpanNode) => {
     node.children.sort((a, b) => a.startTime - b.startTime);
-    node.children.forEach(sortChildren);
+    node.children.forEach(child => visit(child, depth + 1));
   };
 
-  roots.forEach(sortChildren);
+  roots.forEach(root => visit(root, 0));
   roots.sort((a, b) => a.startTime - b.startTime);
 
   return roots;
@@ -246,16 +235,14 @@ export function spanDetailEntries(span: Span): DetailEntry[] {
   }
   // Attributes section with divider on first entry
   if (span.attributes && typeof span.attributes === 'object') {
-    let first = true;
-    for (const [key, raw] of Object.entries(span.attributes)) {
+    Object.entries(span.attributes).forEach(([key, raw], index) => {
       const value = typeof raw === 'string' ? tryParseJSON(raw) ?? raw : raw;
       // Show an evaluation's state in the prompt view, under a STATE header like a message role.
       const shown = key === 'evaluate.state'
         ? [{ role: 'state', content: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }]
         : value;
-      entries.push({ label: key, value: shown, dividerBefore: first });
-      first = false;
-    }
+      entries.push({ label: key, value: shown, dividerBefore: index === 0 });
+    });
   }
   return entries;
 }

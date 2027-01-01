@@ -70,20 +70,14 @@ interface Props {
 
 const props = defineProps<Props>()
 
-// Normalize messages to always have ContentPart[] content
 const normalizedMessages = computed(() => {
   return props.messages.map(message => ({
     ...message,
-    content: normalizeContent(message.content)
+    content: typeof message.content === 'string'
+      ? [{ type: 'text', text: message.content }]
+      : message.content
   }))
 })
-
-function normalizeContent(content: ContentPart[] | string): ContentPart[] {
-  if (typeof content === 'string') {
-    return [{ type: 'text', text: content }]
-  }
-  return content
-}
 
 function formatJson(data: any): string {
   if (data === undefined || data === null) return 'null'

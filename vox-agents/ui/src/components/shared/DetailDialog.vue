@@ -1,6 +1,6 @@
 <template>
   <Dialog
-    v-model:visible="dialogVisible"
+    v-model:visible="visible"
     :header="header"
     modal
     class="page-dense"
@@ -46,7 +46,6 @@
  * The header and default slots let other views reuse the same frame.
  */
 
-import { computed } from 'vue';
 import Dialog from 'primevue/dialog';
 import VueJsonPretty from 'vue-json-pretty';
 import 'vue-json-pretty/lib/styles.css';
@@ -61,24 +60,14 @@ export interface DetailEntry {
 }
 
 interface Props {
-  visible: boolean;
   header: string;
   entries: DetailEntry[];
   /** Fixed dialog height, so views that share this frame keep one size. */
   height?: string;
 }
 
-interface Emits {
-  (e: 'update:visible', value: boolean): void;
-}
-
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
-
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: (value: boolean) => emit('update:visible', value),
-});
+defineProps<Props>();
+const visible = defineModel<boolean>('visible', { required: true });
 
 /** Check if a value is a primitive type that can be rendered as plain text. */
 function isPrimitive(value: unknown): value is string | number | boolean {

@@ -4,46 +4,21 @@
 
 import type { LogEntry } from '../utils/types';
 
-/** Fixed fields that are not considered params */
-const FIXED_LOG_FIELDS = [
-  'timestamp',
-  'level',
-  'message',
-  'context',
-  'source',
-  'transport' // Excluded from params display
-] as const;
-
 /**
  * Extract params from raw log data
- * All fields not in FIXED_LOG_FIELDS are considered params
  * @param rawLog - Raw log data from the server
  * @returns Processed LogEntry with params extracted
  */
 export function extractLogParams(rawLog: any): LogEntry {
-  const entry: LogEntry = {
-    timestamp: rawLog.timestamp,
-    level: rawLog.level,
-    message: rawLog.message,
-    source: rawLog.source,
-    context: rawLog.context
+  const { timestamp, level, message, source, context, transport: _transport, ...params } = rawLog;
+  return {
+    timestamp,
+    level,
+    message,
+    source,
+    context,
+    ...(Object.keys(params).length > 0 && { params })
   };
-
-  // Extract all non-fixed fields as params.
-  const params: Record<string, any> = {};
-
-  for (const [key, value] of Object.entries(rawLog)) {
-    if (!FIXED_LOG_FIELDS.includes(key as any)) {
-      params[key] = value;
-    }
-  }
-
-  // Only add params if there are any
-  if (Object.keys(params).length > 0) {
-    entry.params = params;
-  }
-
-  return entry;
 }
 
 /**
@@ -99,10 +74,7 @@ export function filterLogs(
   selectedSources: string[]
 ): LogEntry[] {
   return logs.filter(log => {
-    // Filter by level hierarchy
-    const logLevel = levelHierarchy[log.level];
-    const minLevelValue = levelHierarchy[minLevel];
-    if (logLevel < minLevelValue) return false;
+    if (levelHierarchy[log.level] < levelHierarchy[minLevel]) return false;
 
     // Filter by source if specific sources are selected
     if (selectedSources.length > 0) {
@@ -139,6 +111,5 @@ export function getLogRowClass(level: string): string {
  * @param query - Lowercased search text; empty matches everything
  */
 export function logMatchesQuery(log: LogEntry, query: string): boolean {
-  if (!query) return true;
   return `${log.context ?? ''} ${log.message ?? ''}`.toLowerCase().includes(query);
 }

@@ -122,7 +122,7 @@ export function buildStrategistTurn(root: Span, spans: Span[]): StrategistTurn {
     choices: [], flavors: [], persona: [], relationships: [], rationales: {}, steps: [],
   };
   if (decision) fillEvaluator(turn, spans, decision, civ);
-  else if (agent) fillLlm(turn, spans, civ);
+  else if (agent) fillLlm(turn, spans, players, civ);
   return turn;
 }
 
@@ -171,7 +171,7 @@ function fillEvaluator(turn: StrategistTurn, spans: Span[], decision: Strategist
 }
 
 /** LLM: current values from get-options, new values and rationales from the step tool calls. */
-function fillLlm(turn: StrategistTurn, spans: Span[], civ: (id: number) => string) {
+function fillLlm(turn: StrategistTurn, spans: Span[], players: Record<string, { Civilization?: string } | string>, civ: (id: number) => string) {
   const options = parse<{
     Strategy?: { GrandStrategy?: string; Flavors?: Record<string, unknown>; EconomicStrategies?: string[]; MilitaryStrategies?: string[] };
     Persona?: Values;
@@ -257,7 +257,7 @@ function fillLlm(turn: StrategistTurn, spans: Span[], civ: (id: number) => strin
   // Current stances are keyed by civ name; new stances by target player id.
   const stances = options.Relationships ?? {};
   const relationshipCalls = calls.filter(c => c.tool === 'set-relationship');
-  const playerIds = Object.keys(parse<Record<string, unknown>>(attrs(spans.find(s => attrs(s)['tool.name'] === 'get-players'))['tool.output']) ?? {}).map(Number);
+  const playerIds = Object.keys(players).map(Number);
   const names = new Set([...Object.keys(stances), ...relationshipCalls.map(c => civ(Number(c.input.TargetID)))]);
   turn.relationships = [...names].map(name => {
     const current = stances[name] ?? {};
