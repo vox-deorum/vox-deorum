@@ -267,7 +267,7 @@ For example, two bombers that would each deal 30 damage to a rifleman add 60 dan
 
 | Question | Rule |
 | --- | --- |
-| Which interceptor counts | The one with the best chance in range, or the unit itself. Its chance falls with its health. |
+| Which interceptor counts | The one with the best chance in range, or the unit itself. Its chance falls with its health. In a plan, its health after the plan counts: a gun that drops to 20 HP covers at a fifth of its full chance. |
 | Aircraft with evasion | Only the damage left after its evasion chance can be stopped. |
 | Interceptions already made | Ignored, because they reset before the enemy moves. |
 | Jammed land units | They give no cover while we can see the jammer. In a plan, a jammer that the plan kills no longer counts. |
