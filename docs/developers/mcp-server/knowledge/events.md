@@ -81,6 +81,8 @@ The two diplomatic hooks run before consuming the unit so a named Great Diplomat
 
 When Vox Agents [trims a long event report](../../../../vox-agents/src/knowledge/events/event-importance.ts), missions and embassies rank with diplomatic shifts and placements with progress, so all three outlast the noise cut.
 
+**Capital links, blockades and monopolies.** `CityCapitalConnectionChanged`, `CityBlockadeChanged` and `ResourceMonopolyChanged` belong to their owner alone. The Lua postprocessor still adds the player and city names, then replaces the flags: the major civ named by `PlayerID` gets full access and everyone else gets none, including teammates and civs that can see the city. Without the postprocessor, no one has access. Consolidated `get-events` output leaves out `false` values but keeps a blockade's `Status: false`, which says the full blockade ended. For example, York's owner reads `Status: false` when York's blockade is lifted. All three belong to the Economy report, and blockades to Military too. Trimming ranks blockades with force changes and the other two with progress.
+
 **Spy reports.** Both `get-diplomatic-events` formats require recorded visibility, `SourcePlayerID` matching the requester, a different major-civ target (slots 0 through 21), and a recognized result. For example, Egypt can see its own operation in Rome if it has recorded access. Rome cannot retrieve it through this tool.
 
 The tool reads spy notifications stored as `EspionageResult` or under the older `EspionageNotificationData` name. The native `EspionageResult` hook supplies `SpyOwnerID` and city coordinates instead of `SourcePlayerID` and `TargetPlayerID`, so it does not qualify.

@@ -287,6 +287,8 @@ export interface NewspaperEventConfig {
   private?: boolean;
   /** Require recorded access in addition to any dated subject contact. */
   requiresRecordedAccess?: boolean;
+  /** Report only to the player named by PlayerID, never to teammates. Used with requiresRecordedAccess. */
+  ownerOnly?: boolean;
 }
 
 /** Subjects for events naming a single player. */
@@ -295,6 +297,11 @@ const playerSubject: EventSubjects = { playerIdFields: ['PlayerID'] };
 const teamSubject: EventSubjects = { playerIdFields: [], teamIdFields: ['TeamID'] };
 /** Both election outcomes report privately to the affected player. */
 const privateElection: NewspaperEventConfig = { fields: [], subjects: playerSubject, private: true };
+/** City changes only the owner learns, labelled with the city name recorded when they happened. */
+const ownerCityChange = (fields: string[]): NewspaperEventConfig => ({
+  fields: ['PlayerID', 'CityID', 'CityX', 'CityY', ...fields], subjects: playerSubject,
+  cities: { City: 'PlayerID' }, requiresRecordedAccess: true, ownerOnly: true
+});
 
 // In event-visibility.lua, these hooks get level 1 for a revealed tile only. NuclearDetonation
 // also broadcasts level 1 to players who met the actor, so its flag alone cannot establish revelation.
@@ -528,7 +535,13 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     private: true
   },
   ElectionResultSuccess: privateElection,
-  ElectionResultFailure: privateElection
+  ElectionResultFailure: privateElection,
+  CityCapitalConnectionChanged: ownerCityChange(['OldLink', 'NewLink']),
+  CityBlockadeChanged: ownerCityChange(['Status']),
+  ResourceMonopolyChanged: {
+    fields: ['PlayerID', 'ResourceType', 'Status', 'ControlledCopies', 'TotalCopies'],
+    subjects: playerSubject, requiresRecordedAccess: true, ownerOnly: true
+  }
 };
 
 /** Recorded name fields and the evidence key each becomes. Unlisted values stay private. */
@@ -539,7 +552,7 @@ export const eventNameFields = {
   // Building investment records a readable building class under the same reported name.
   BuildingClass: 'Building',
   ProjectType: 'Project', FeatureType: 'Feature', ImprovementType: 'Improvement',
-  GreatWorkType: 'GreatWork', PromotionType: 'Promotion',
+  GreatWorkType: 'GreatWork', PromotionType: 'Promotion', ResourceType: 'Resource',
   // A great person's own name is recorded in the unit metadata rather than as a payload field.
   Person: 'Person'
 } as const;
@@ -920,6 +933,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   const civilizations = subjects.filter(subject => !subject.barbarian);
   const eventLevel = visibility(row, context.receiverPlayerID) ?? 0;
   if (config.requiresRecordedAccess && eventLevel !== 1 && eventLevel !== 2) return undefined;
+  if (config.ownerOnly && payload.PlayerID !== context.receiverPlayerID) return undefined;
   if ((row.Type === 'DiplomaticMissionCompleted' || row.Type === 'CityStateEmbassyEstablished') &&
     payload.PlayerID !== context.receiverPlayerID) return undefined;
   if ((row.Type === 'UnitPromoted' || row.Type === 'GoodyHutReceivedBonus' || row.Type === 'GoodyHutTechResearched' ||

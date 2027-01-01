@@ -161,6 +161,11 @@ local eventsToMetPlayers = {"CircumnavigatedGlobe", "CapitalChanged",
 local tileEventsToRevealedPlayers = {"CityCreated", "CityConvertsReligion", "CityPuppeted", "CityRazed", "CityCaptureComplete",
   "NuclearDetonation"}
 
+-- Events only the major owner named by PlayerID may read, whoever else can see the city
+local ownerOnlyEvents = {
+  CityCapitalConnectionChanged = true, CityBlockadeChanged = true, ResourceMonopolyChanged = true
+}
+
 -- Helper function to add an extra payload
 local function addPayload(key, value)
   if key ~= nil then 
@@ -507,6 +512,13 @@ Game.RegisterFunction("${Name}", function(${Arguments})
   if currentEventType == "ResolutionResult" then
     for playerID = 0, maxMajorCivs do
       setVisible(playerID, 2)
+    end
+  end
+
+  -- Replace the flags after both passes, which still supply the player and city names.
+  if ownerOnlyEvents[currentEventType] then
+    for playerID = 0, maxMajorCivs do
+      visibilityFlags[playerID + 1] = playerID == payload.PlayerID and 2 or 0
     end
   end
 

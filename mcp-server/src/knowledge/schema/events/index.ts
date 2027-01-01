@@ -9,7 +9,9 @@ import { CapitalChanged } from './cities/CapitalChanged.js';
 import { ChangeGoldenAgeProgressMeter } from './politics/ChangeGoldenAgeProgressMeter.js';
 import { CircumnavigatedGlobe } from './world/CircumnavigatedGlobe.js';
 import { CityBeginsWLTKD } from './cities/CityBeginsWLTKD.js';
+import { CityBlockadeChanged } from './cities/CityBlockadeChanged.js';
 import { CityBoughtPlot } from './cities/CityBoughtPlot.js';
+import { CityCapitalConnectionChanged } from './cities/CityCapitalConnectionChanged.js';
 import { CityCaptureComplete } from './cities/CityCaptureComplete.js';
 import { CityConstructed } from './cities/CityConstructed.js';
 import { CityConvertsPantheon } from './religion/CityConvertsPantheon.js';
@@ -115,6 +117,7 @@ import { ReligionEnhanced } from './religion/ReligionEnhanced.js';
 import { ReligionFounded } from './religion/ReligionFounded.js';
 import { ReligionReformed } from './religion/ReligionReformed.js';
 import { ResolutionResult } from './diplomacy/ResolutionResult.js';
+import { ResourceMonopolyChanged } from './world/ResourceMonopolyChanged.js';
 import { SetAlly } from './diplomacy/SetAlly.js';
 import { SetPopulation } from './cities/SetPopulation.js';
 import { StealPlot } from './world/StealPlot.js';
@@ -152,7 +155,9 @@ export const eventSchemas = {
   'ChangeGoldenAgeProgressMeter': ChangeGoldenAgeProgressMeter,
   'CircumnavigatedGlobe': CircumnavigatedGlobe,
   'CityBeginsWLTKD': CityBeginsWLTKD,
+  'CityBlockadeChanged': CityBlockadeChanged,
   'CityBoughtPlot': CityBoughtPlot,
+  'CityCapitalConnectionChanged': CityCapitalConnectionChanged,
   'CityCaptureComplete': CityCaptureComplete,
   'CityConstructed': CityConstructed,
   'CityConvertsPantheon': CityConvertsPantheon,
@@ -258,6 +263,7 @@ export const eventSchemas = {
   'ReligionFounded': ReligionFounded,
   'ReligionReformed': ReligionReformed,
   'ResolutionResult': ResolutionResult,
+  'ResourceMonopolyChanged': ResourceMonopolyChanged,
   'SetAlly': SetAlly,
   'SetPopulation': SetPopulation,
   'StealPlot': StealPlot,

@@ -242,7 +242,11 @@ function consolidateEventsByTurn(events: Array<Record<string, unknown>>): Record
     if (!consolidated[turnKey]) {
       consolidated[turnKey] = [];
     }
-    consolidated[turnKey].push(cleanEventData(eventWithoutTurn));
+    const cleaned = cleanEventData(eventWithoutTurn);
+    // A lifted blockade is the news itself, so its false status survives the cleanup
+    if (event.Type === "CityBlockadeChanged" && event.Status === false)
+      (cleaned as Record<string, unknown>).Status = false;
+    consolidated[turnKey].push(cleaned);
   }
 
   for (const key of Object.keys(consolidated)) {
