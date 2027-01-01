@@ -16,10 +16,8 @@ import { api } from '@/api/client';
 const route = useRoute();
 const router = useRouter();
 
-// Dialog state
 const showAgentDialog = ref(false);
 
-// Extract parameters from route
 const filename = computed(() => routeFilename(route.params.filename!));
 
 const traceId = computed(() => route.params.traceId as string);
@@ -40,16 +38,7 @@ function goBack() {
   });
 }
 
-/**
- * Open agent dialog
- */
-function openAgentDialog() {
-  showAgentDialog.value = true;
-}
-
-onMounted(() => {
-  void load();
-});
+onMounted(load);
 </script>
 
 <template>
@@ -66,7 +55,7 @@ onMounted(() => {
       <template #controls>
         <Button
           icon="pi pi-comment"
-          @click="openAgentDialog"
+          @click="showAgentDialog = true"
           label="Chat with Telepathist"
           size="small"
         />

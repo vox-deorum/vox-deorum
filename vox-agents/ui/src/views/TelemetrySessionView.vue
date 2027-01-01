@@ -12,18 +12,15 @@ import NewChatDialog from '@/components/chat/launch/NewChatDialog.vue';
 import TelemetrySpanPage from '@/components/telemetry/TelemetrySpanPage.vue';
 import { useTelemetrySpanPage } from '@/composables/useTelemetrySpanPage';
 import { api } from '@/api/client';
-import type { Span } from '../utils/types';
 
 const route = useRoute();
 const router = useRouter();
 
-const isStreaming = ref(false);
 const streamCleanup = ref<(() => void) | null>(null);
+const isStreaming = computed(() => !!streamCleanup.value);
 
-// Dialog state
 const showNewChat = ref(false);
 
-// Extract session ID from route
 const sessionId = computed(() => route.params.sessionId as string);
 
 const { loading, error, spans, rootSpan, load, mergeSpans } = useTelemetrySpanPage(
@@ -32,13 +29,6 @@ const { loading, error, spans, rootSpan, load, mergeSpans } = useTelemetrySpanPa
   'Failed to load session spans',
   { preserveExistingOnLoad: true }
 );
-
-/**
- * Go back to telemetry main view
- */
-function goBack() {
-  router.push({ name: 'telemetry' });
-}
 
 /**
  * Load spans for the session
@@ -53,17 +43,10 @@ async function loadSessionSpans() {
 function startStreaming() {
   if (streamCleanup.value) return;
 
-  isStreaming.value = true;
-
-  // Connect to SSE stream for this session
   streamCleanup.value = api.streamSessionSpans(
     sessionId.value,
-    (allSpans: Span[]) => {
-      mergeSpans(allSpans);
-    },
-    (_error: Event) => {
-      stopStreaming();
-    }
+    mergeSpans,
+    stopStreaming
   );
 }
 
@@ -71,31 +54,12 @@ function startStreaming() {
  * Stop streaming spans
  */
 function stopStreaming() {
-  if (streamCleanup.value) {
-    streamCleanup.value();
-    streamCleanup.value = null;
-  }
-  isStreaming.value = false;
+  streamCleanup.value?.();
+  streamCleanup.value = null;
 }
 
-/**
- * Toggle streaming mode manually
- */
-function toggleStreaming() {
-  if (isStreaming.value) {
-    stopStreaming();
-  } else {
-    startStreaming();
-  }
-}
-
-onMounted(() => {
-  void loadSessionSpans();
-});
-
-onUnmounted(() => {
-  stopStreaming();
-});
+onMounted(loadSessionSpans);
+onUnmounted(stopStreaming);
 </script>
 
 <template>
@@ -111,7 +75,7 @@ onUnmounted(() => {
       show-empty-state
       retain-content-while-loading
       :is-streaming="isStreaming"
-      @back="goBack"
+      @back="router.push({ name: 'telemetry' })"
     >
       <template #status>
         <Tag v-if="isStreaming" severity="info" class="streaming-tag">
@@ -129,7 +93,7 @@ onUnmounted(() => {
         />
         <Button
           :icon="isStreaming ? 'pi pi-pause' : 'pi pi-play'"
-          @click="toggleStreaming"
+          @click="isStreaming ? stopStreaming() : startStreaming()"
           :label="isStreaming ? 'Pause' : 'Resume'"
           severity="secondary"
           size="small"

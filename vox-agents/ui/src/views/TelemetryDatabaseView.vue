@@ -36,7 +36,6 @@ const router = useRouter();
 const toast = useToast();
 const tracePageSize = 1000;
 
-// State
 const loading = ref(false);
 const error = ref<string | null>(null);
 const traces = ref<Span[]>([]);
@@ -46,18 +45,15 @@ const searchQuery = ref('');
 const first = ref(0); // PrimeVue Paginator uses 'first' for the first row index
 const rows = ref(20); // Number of rows per page
 
-// Dialog state
 const showAgentDialog = ref(false);
 const selectedTrace = ref<Span | null>(null);
 
-// Strategist turn view state
 const turnRoot = ref<Span | null>(null);
 const turnSpans = ref<Span[]>([]);
 const showTurnDialog = ref(false);
 const loadingTurnId = ref<string | null>(null);
 let turnRequestGeneration = 0;
 
-// Extract filename from route params
 const filename = computed(() => routeFilename(route.params.filename!));
 
 /**
@@ -70,7 +66,6 @@ const filteredTraces = computed(() => {
 
   const query = searchQuery.value.toLowerCase();
   return traces.value.filter(trace => {
-    // Search in name
     if (trace.name.toLowerCase().includes(query)) return true;
 
     return JSON.stringify(trace.attributes).toLowerCase().includes(query);
@@ -96,13 +91,6 @@ function viewTrace(trace: Span) {
       traceId: trace.traceId
     }
   });
-}
-
-/**
- * Go back to telemetry main view
- */
-function goBack() {
-  router.push({ name: 'telemetry' });
 }
 
 /**
@@ -182,7 +170,7 @@ onMounted(() => {
           icon="pi pi-arrow-left"
           text
           rounded
-          @click="goBack"
+          @click="router.push({ name: 'telemetry' })"
         />
         <h1>{{ filename }}</h1>
       </div>

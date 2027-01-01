@@ -150,7 +150,7 @@
 <script setup lang="ts">
 /**
  * SpanViewer - Component for viewing trace spans in a hierarchical tree structure
- * Similar to LogViewer, displays spans with virtualization, filtering, and streaming support
+ * Displays spans with virtualization and streaming support
  */
 
 import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
@@ -177,14 +177,12 @@ import {
   type SpanNode
 } from '@/presentation/telemetry-utils';
 
-// Props
 const props = defineProps<{
   spans: Span[];
   rootSpan: Span;
   isStreaming?: boolean;
 }>();
 
-// State
 const selectedSpan = ref<Span | null>(null);
 const showSpanDetails = ref(false);
 const selectedTurn = ref<Span | null>(null);
@@ -198,17 +196,13 @@ const scrollerHeight = ref('600px');
 const autoscroll = ref(true); // Local autoscroll state, default to true
 
 // Parse attributes for all spans without mutating the incoming prop.
-const parsedSpans = computed(() => {
-  return props.spans.map(parseSpanAttributes);
-});
+const parsedSpans = computed(() => props.spans.map(parseSpanAttributes));
 
 // Spans of the selected strategist turn's trace
 const turnSpans = computed(() => parsedSpans.value.filter(s => s.traceId === selectedTurn.value?.traceId));
 
-// Build the span tree
 const spanTree = computed(() => buildSpanTree(parsedSpans.value));
 
-// Flatten the tree for display
 const flattenedSpans = computed(() => flattenSpanTree(spanTree.value, expandedSpans.value));
 
 // Auto-expand every span as new ones stream in
@@ -216,7 +210,6 @@ watch(() => props.spans, (newSpans, oldSpans) => {
   if (props.isStreaming && newSpans.length > (oldSpans?.length ?? 0)) {
     toggleAllSpans(true);
   }
-
 });
 
 // Watch for initial load and when autoscroll is enabled
@@ -233,14 +226,12 @@ watch([autoscroll, () => flattenedSpans.value], ([autoScroll, spans]) => {
 
 // Calculate adaptive scroll height
 const calculateScrollerHeight = () => {
-  // Get viewport height and subtract approximate space for header, controls, padding
   const viewportHeight = window.innerHeight;
-  const headerAndControlsHeight = 250; // More space needed due to page header
+  const headerAndControlsHeight = 250;
   const calculatedHeight = Math.max(400, viewportHeight - headerAndControlsHeight);
   scrollerHeight.value = `${calculatedHeight}px`;
 };
 
-// Debounce timer
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
 
 // Update dimensions on window resize with debounce

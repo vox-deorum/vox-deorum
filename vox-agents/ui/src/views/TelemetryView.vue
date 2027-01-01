@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import FileUpload from 'primevue/fileupload';
@@ -15,7 +15,6 @@ import { logger } from '@/utils/logger';
 
 const router = useRouter();
 const uploadProgress = ref(false);
-const fileUploadRef = ref<any>(null);
 
 /**
  * Navigate to active session view
@@ -56,10 +55,6 @@ async function onUpload(event: any) {
     if (result.success) {
       // Refresh database list after successful upload
       await fetchTelemetryData();
-      // Clear the upload queue
-      if (fileUploadRef.value) {
-        fileUploadRef.value.clear();
-      }
     }
   } catch (error) {
     logger.error('Upload error:', error);
@@ -68,18 +63,7 @@ async function onUpload(event: any) {
   }
 }
 
-let stopPolling: (() => void) | null = null;
-
-/** Start scoped telemetry polling when the view mounts. */
-onMounted(() => {
-  stopPolling = startTelemetryPolling();
-});
-
-/** Stop telemetry polling when the view unmounts. */
-onUnmounted(() => {
-  stopPolling?.();
-  stopPolling = null;
-});
+onUnmounted(startTelemetryPolling());
 </script>
 
 <template>
@@ -110,7 +94,6 @@ onUnmounted(() => {
           </template>
           <template #end>
             <FileUpload
-              ref="fileUploadRef"
               mode="basic"
               name="database"
               accept=".db"
