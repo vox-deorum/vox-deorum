@@ -14,9 +14,7 @@
 
 import type { TradeItem, PromiseTerm, NormalizedSideRange, NormalizedThirdPartyCandidate, CandidateLegality, PromiseTargetInfo } from '@/utils/types';
 import {
-  PROMISE_NEEDS_TARGET,
   TOGGLE_ITEMS,
-  SYMMETRIC_ITEM_TYPES,
   entriesForSide,
   goldCap,
   gptCap,
@@ -24,6 +22,8 @@ import {
 import {
   PROMISE_TYPES,
   PROMISE_METADATA,
+  TARGETED_PROMISE_TYPES,
+  SYMMETRIC_TRADE_ITEM_TYPES,
   type DealDurations,
   durationForItemType,
 } from '../../../../../mcp-server/dist/diplomacy/deals/deal-metadata.js';
@@ -174,21 +174,14 @@ export function defaultItemFor(
     case 'TECHS':
       return { ...base, techID: ctx.techID };
     case 'THIRD_PARTY_PEACE':
-      return withDuration({ ...base, thirdPartyTeamID: ctx.thirdPartyTeamID }, itemType, ctx.durations);
     case 'THIRD_PARTY_WAR':
-      return { ...base, thirdPartyTeamID: ctx.thirdPartyTeamID };
-    case 'OPEN_BORDERS':
-    case 'DEFENSIVE_PACT':
-    case 'RESEARCH_AGREEMENT':
-    case 'PEACE_TREATY':
-    case 'DECLARATION_OF_FRIENDSHIP':
-      // Fixed-duration agreements: carry the game's per-type duration (the caller resolves the right
-      // one via `withDuration`) so the row shows it and inspect/propose use it. DoF's value is the
-      // relationship duration the game enforces internally — surfaced here for display.
-      return withDuration(base, itemType, ctx.durations);
+      return withDuration({ ...base, thirdPartyTeamID: ctx.thirdPartyTeamID }, itemType, ctx.durations);
     default:
-      // Single-shot toggles with no duration (embassy, maps, vassalage).
-      return base;
+      // Fixed-duration agreements carry the game's per-type duration (the caller resolves the right
+      // one via `withDuration`) so the row shows it and inspect/propose use it. DoF's value is the
+      // relationship duration the game enforces internally — surfaced here for display. Types with
+      // no duration (maps, embassy, vassalage, votes) resolve to none, so they stay unchanged.
+      return withDuration(base, itemType, ctx.durations);
   }
 }
 
@@ -225,8 +218,7 @@ function promiseTargetsFor(
   promiseTargets: PromiseTargetInfo[],
   currentPromises: PromiseTerm[]
 ): InventoryTarget[] {
-  const eligible = promiseTargets.filter((t) => t.kind === 'major');
-  return eligible
+  return promiseTargets.filter((t) => t.kind === 'major')
     .map((t): InventoryTarget => ({
       key: `${promiseType}:${t.playerID}`,
       label: t.name ?? `player ${t.playerID}`,
@@ -296,7 +288,7 @@ export function buildSideCatalog(args: {
 
   // Targeted promises only appear when at least one target remains available or selected.
   const promises: InventoryRow[] = PROMISE_TYPES.flatMap((promiseType): InventoryRow[] => {
-    if (PROMISE_NEEDS_TARGET.has(promiseType)) {
+    if (TARGETED_PROMISE_TYPES.has(promiseType)) {
       const targets = promiseTargetsFor(promiseType, ownerID, otherID, promiseTargets, currentPromises);
       return targets.length
         ? [expandableRow(`PROMISE:${promiseType}`, PROMISE_METADATA[promiseType].label, targets)]
@@ -412,7 +404,7 @@ export function buildSideCatalog(args: {
   const toggles: InventoryRow[] = TOGGLE_ITEMS.flatMap((t) => {
         const cand = range[t.rangeKey] as CandidateLegality | undefined;
         if (!cand) return [];
-        const mirror = SYMMETRIC_ITEM_TYPES.has(t.itemType) && otherRange
+        const mirror = SYMMETRIC_TRADE_ITEM_TYPES.has(t.itemType) && otherRange
           ? (otherRange[t.rangeKey] as CandidateLegality | undefined)
               ?? { legal: false, reasons: ['Not available for the other side right now.'] }
           : undefined;

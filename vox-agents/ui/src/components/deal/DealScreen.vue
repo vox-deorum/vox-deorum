@@ -114,7 +114,13 @@ const emit = defineEmits<{
 
 const busy = defineModel<boolean>('busy', { default: false });
 
-const editor = useDealEditor({
+const {
+  activeAuthoredByViewer, blocked, canAccept, canCounter, canPropose, canReject,
+  counterpartCategories, counterpartID, counterpartLabel, dealMessage, doAccept, doCounter,
+  doPropose, doReject, error, hasIllegalTerm, hasOpenProposal, hasTerms, inspecting, inspection,
+  isEdited, onAddTerm, onRemoveItem, onRemovePromise, onUpdateItem, promiseTargets, reduction,
+  reloadDeals, resetToActiveProposal, workingDeal, youCategories, youID, youLabel,
+} = useDealEditor({
   chatId: toRef(props, 'chatId'),
   leftID: toRef(props, 'leftID'),
   rightID: toRef(props, 'rightID'),
@@ -126,12 +132,4 @@ const editor = useDealEditor({
   onChanged: (thread) => emit('changed', thread),
   onSend: (submission) => emit('send', submission),
 });
-
-const {
-  activeAuthoredByViewer, blocked, canAccept, canCounter, canPropose, canReject,
-  counterpartCategories, counterpartID, counterpartLabel, dealMessage, doAccept, doCounter,
-  doPropose, doReject, error, hasIllegalTerm, hasOpenProposal, hasTerms, inspecting, inspection,
-  isEdited, onAddTerm, onRemoveItem, onRemovePromise, onUpdateItem, promiseTargets, reduction,
-  reloadDeals, resetToActiveProposal, workingDeal, youCategories, youID, youLabel,
-} = editor;
 </script>

@@ -15,7 +15,7 @@ Purpose: Reusable delete confirmation dialog for chat sessions
         label="Cancel"
         severity="secondary"
         text
-        @click="handleCancel"
+        @click="visible = false"
       />
       <Button
         label="Delete"
@@ -37,39 +37,24 @@ import type { EnvoyThread } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 
-// Props
 const props = defineProps<{
-  modelValue: boolean;
   session: EnvoyThread | null;
 }>();
 
-// Emits
 const emit = defineEmits<{
-  'update:modelValue': [value: boolean];
   'deleted': [sessionId: string];
 }>();
 
-// Composables
+const visible = defineModel<boolean>({ required: true });
+
 const toast = useToast();
 
-// State
 const isDeleting = ref(false);
-
-// Computed
-const visible = computed({
-  get: () => props.modelValue,
-  set: (value: boolean) => emit('update:modelValue', value)
-});
 
 const message = computed(() => {
   const sessionName = props.session?.title || props.session?.id || 'this chat thread';
   return `Are you sure you want to delete the chat thread "${sessionName}"?`;
 });
-
-// Methods
-const handleCancel = () => {
-  visible.value = false;
-};
 
 const handleDelete = async () => {
   if (!props.session) {

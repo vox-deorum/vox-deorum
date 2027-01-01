@@ -4,7 +4,7 @@ Purpose: How to talk with leaders in Civ V, the leaders of the running game, and
 Unmet leaders stay hidden until the person asks for one by a click.
 -->
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Message from 'primevue/message';
@@ -72,11 +72,6 @@ function chatRoles(chat: EnvoyThread): string {
   return caller < 0 ? roles : `${roles}, as ${identityOf(chat, caller)?.name ?? `Player ${caller}`}`;
 }
 
-/** Open a saved chat. */
-function openChat(chat: EnvoyThread): void {
-  void router.push({ name: 'chat-detail', params: { sessionId: chat.id } });
-}
-
 /** Ask for a new alternative chat, starting from a leader when one was chosen. */
 function askNewChat(contextId?: string): void {
   newChatContext.value = contextId;
@@ -140,13 +135,9 @@ watch(() => gameLeaders.value?.gameID, () => {
   revealing.value.clear();
 });
 
-const stopPolling: Array<() => void> = [];
-
-/** Follow the running game and its chats while the page is open. */
-onMounted(() => stopPolling.push(startLeadersPolling(), startChatPolling()));
-
-/** Stop following them. */
-onUnmounted(() => stopPolling.forEach(stop => stop()));
+/** Follow the running game and its chats while the page is open, and stop following them on unmount. */
+onUnmounted(startLeadersPolling());
+onUnmounted(startChatPolling());
 </script>
 
 <template>
@@ -223,7 +214,7 @@ onUnmounted(() => stopPolling.forEach(stop => stop()));
       </div>
       <ul v-if="otherChats.length > 0" class="game-rows">
         <li v-for="chat in otherChats" :key="chat.id">
-          <button type="button" class="game-row" @click="openChat(chat)">
+          <button type="button" class="game-row" @click="router.push({ name: 'chat-detail', params: { sessionId: chat.id } })">
             <LeaderPortrait :name="identityOf(chat, chat.agent)?.name" :icon="identityOf(chat, chat.agent) ? undefined : 'pi-comments'" />
             <span class="game-row-name"><strong>{{ chatName(chat) }}</strong> <span class="text-muted">{{ chatRoles(chat) }}</span></span>
             <span class="game-row-action">Continue</span>

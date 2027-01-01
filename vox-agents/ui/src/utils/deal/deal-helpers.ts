@@ -33,9 +33,6 @@ import {
  * is the single label used everywhere.
  */
 
-/** Promise types that require a third-party target (Coop War). */
-export const PROMISE_NEEDS_TARGET = TARGETED_PROMISE_TYPES;
-
 /**
  * Single-shot trade-item toggles + mutual pacts, in the in-game category order, derived from the
  * canonical `AGREEMENT_METADATA`. Each maps to a `CandidateLegality` slot on `NormalizedSideRange`,
@@ -48,16 +45,8 @@ export const TOGGLE_ITEMS: Array<{ itemType: TradeItem['itemType']; label: strin
     rangeKey: a.rangeKey as keyof NormalizedSideRange,
   }));
 
-/**
- * Trade items the game treats as **mutual**: they always sit on BOTH sides at once (the in-game
- * trade screen pairs them automatically). The editor mirrors them on add/remove so a friendship /
- * pact / peace is never one-sided; the backend auto-completes the same way (`symmetrizeDeal`).
- * The canonical set, derived from `AGREEMENT_METADATA`.
- */
-export const SYMMETRIC_ITEM_TYPES = SYMMETRIC_TRADE_ITEM_TYPES;
-
 /** The opposite-direction twin of a (symmetric) item: the same term with giver/receiver swapped. */
-export function mirrorItem(item: TradeItem): TradeItem {
+function mirrorItem(item: TradeItem): TradeItem {
   return { ...item, fromPlayerID: item.toPlayerID, toPlayerID: item.fromPlayerID };
 }
 
@@ -70,15 +59,16 @@ function isMirrorItem(candidate: TradeItem, item: TradeItem): boolean {
   );
 }
 
-/** Whether `items` already holds `item`'s opposite-direction twin (same type, swapped from/to). */
-export function hasMirror(items: TradeItem[], item: TradeItem): boolean {
-  return items.some((i) => isMirrorItem(i, item));
-}
-
-/** Add an item, auto-adding its opposite-direction twin when the term is mutual. */
+/**
+ * Add an item, auto-adding its opposite-direction twin when the term is mutual. Trade items the
+ * game treats as **mutual** always sit on BOTH sides at once (the in-game trade screen pairs them
+ * automatically). The editor mirrors them on add/remove so a friendship / pact / peace is never
+ * one-sided; the backend auto-completes the same way (`symmetrizeDeal`). The canonical set,
+ * derived from `AGREEMENT_METADATA`, is `SYMMETRIC_TRADE_ITEM_TYPES`.
+ */
 export function addItemWithMirror(items: TradeItem[], item: TradeItem): TradeItem[] {
   const next = [...items, item];
-  return SYMMETRIC_ITEM_TYPES.has(item.itemType) && !hasMirror(next, item)
+  return SYMMETRIC_TRADE_ITEM_TYPES.has(item.itemType) && !next.some((i) => isMirrorItem(i, item))
     ? [...next, mirrorItem(item)]
     : next;
 }
@@ -88,7 +78,7 @@ export function removeItemWithMirror(items: TradeItem[], index: number): TradeIt
   const removed = items[index];
   if (!removed) return items;
   const next = items.filter((_, i) => i !== index);
-  if (!SYMMETRIC_ITEM_TYPES.has(removed.itemType)) return next;
+  if (!SYMMETRIC_TRADE_ITEM_TYPES.has(removed.itemType)) return next;
   const twin = next.findIndex((item) => isMirrorItem(item, removed));
   return twin < 0 ? next : next.filter((_, i) => i !== twin);
 }
@@ -107,7 +97,7 @@ const SENTINEL_THRESHOLD = 1e9;
 const SENTINEL_LABEL = 'no usable estimate';
 
 /** True when an advisory value is a sentinel (maxed out) rather than a real estimate. */
-export function isSentinel(value: number): boolean {
+function isSentinel(value: number): boolean {
   return !Number.isFinite(value) || Math.abs(value) >= SENTINEL_THRESHOLD;
 }
 
@@ -211,6 +201,11 @@ export function formatItemLabel(
   }
 }
 
+interface SideBalance {
+  net: number;
+  hasSentinel: boolean;
+}
+
 /**
  * The net value of a deal to one side, summed from `inspect-deal`'s per-item values
  * (specs §3 — the other-side total value balance, recomputed live as the deal is edited).
@@ -219,12 +214,6 @@ export function formatItemLabel(
  *
  * `inspected` is index-aligned with `items` (the server preserves order).
  */
-interface SideBalance {
-  net: number;
-  hasSentinel: boolean;
-}
-
-/** Compute a side's live balance from the index-aligned inspection values, ignoring unusable sentinel estimates. */
 export function computeSideBalance(
   items: TradeItem[],
   inspected: InspectedTradeItem[],
@@ -255,7 +244,7 @@ export function formatBalance(balance: SideBalance): string {
  */
 export function formatPromiseLabel(promise: PromiseTerm, targets?: PromiseTargetInfo[]): string {
   const base = PROMISE_METADATA[promise.promiseType].label;
-  if (PROMISE_NEEDS_TARGET.has(promise.promiseType) && promise.targetPlayerID !== undefined) {
+  if (TARGETED_PROMISE_TYPES.has(promise.promiseType) && promise.targetPlayerID !== undefined) {
     const target = targets?.find((t) => t.playerID === promise.targetPlayerID);
     const name = target?.name ?? `player ${promise.targetPlayerID}`;
     return `${base} (target: ${name})`;

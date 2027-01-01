@@ -66,7 +66,7 @@ Purpose: One conversation, laid out like the Converse panel in Civ V
         :disabled="isStreaming || closedThisTurn"
         @click="showDeal = true"
       />
-      <Button label="Goodbye" severity="secondary" outlined @click="goBack" />
+      <Button label="Goodbye" severity="secondary" outlined @click="router.push('/chat')" />
     </div>
 
     <!-- Deal screen: the wide three-panel in-game trade-board replica, shown as a modal over the
@@ -126,7 +126,6 @@ const route = useRoute();
 const router = useRouter();
 const toast = useToast();
 
-// State
 const thread = ref<EnvoyThread | null>(null);
 const loadError = ref('');
 /** Whether this is the player's own conversation, which leaves out the AI's reasoning as the game does. */
@@ -144,7 +143,6 @@ let sseCleanup: (() => void) | null = null;
 // Bumped on each streamed chunk to trigger auto-scroll.
 const newChunkEvent = ref(0);
 
-// Computed
 const sessionId = computed(() => route.params.sessionId as string);
 /** Start a label with a capital letter. */
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -152,16 +150,11 @@ const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) :
 const agentName = computed(() => (thread.value ? agentNameOf(thread.value) : undefined));
 /** The audience endpoint's playerID = the non-voiced seat. Read only once the thread is loaded. */
 const audiencePlayerID = computed<number>(() => audienceID(thread.value!));
-/** The audience = the other endpoint. */
-const audienceRole = computed(() => {
-  const t = thread.value;
-  if (!t) return undefined;
-  return roleOf(t, audiencePlayerID.value);
-});
-/** Label for the caller / audience. */
+/** Label for the caller / audience: the other endpoint's role, then its civilization. */
 const userLabel = computed(() => {
   if (!audienceCiv.value || audienceCiv.value === 'Observer') return 'You';
-  return `${capitalize(audienceRole.value)}, ${audienceCiv.value}`;
+  const role = thread.value ? roleOf(thread.value, audiencePlayerID.value) : undefined;
+  return `${capitalize(role)}, ${audienceCiv.value}`;
 });
 /** Label for the voiced (agent) seat: "{agent} of {civ}". */
 const agentLabel = computed(() => {
@@ -206,7 +199,6 @@ const visibleMessages = computed(() => {
 const dealOutcomes = computed(() =>
   deriveProposalOutcomes((thread.value?.messages ?? []).flatMap((m) => (m.deal ? [m.deal] : []))));
 
-// Use the thread messages composable
 const { sendMessage: sendThreadMessage, requestGreeting, proposeDeal } = useThreadMessages({
   thread,
   sessionId,
@@ -233,20 +225,11 @@ const { sendMessage: sendThreadMessage, requestGreeting, proposeDeal } = useThre
     toast.add({ severity: 'warn', summary: 'Could not start the conversation', detail: error, life: 4000 });
   },
   onDealFailed: (error, commit) => {
-    if (commit === 'uncommitted') {
-      // The proposal never committed and no card was added — surface why; the human can reopen the dialog.
-      toast.add({ severity: 'warn', summary: 'Proposal not sent', detail: error, life: 4000 });
-    } else {
-      // The proposal committed but the diplomat's reply failed; the card stays. Surface the error.
-      toast.add({ severity: 'warn', summary: 'The reply may have failed', detail: error, life: 4000 });
-    }
+    // The proposal never committed and no card was added — surface why; the human can reopen the dialog.
+    // The proposal committed but the diplomat's reply failed; the card stays. Surface the error.
+    toast.add({ severity: 'warn', summary: commit === 'uncommitted' ? 'Proposal not sent' : 'The reply may have failed', detail: error, life: 4000 });
   },
 });
-
-/** Leave the conversation for the list of leaders. */
-const goBack = () => {
-  router.push('/chat');
-};
 
 /** Adopt a server chat response (thread + label/turn enrichment) as the live view. */
 const applyThread = (updated: GetChatResponse) => {
@@ -337,9 +320,8 @@ const handleEnterKey = (event: KeyboardEvent) => {
 
 /** Send the typed message and stream the reply. */
 const sendMessage = async () => {
-  if (!inputMessage.value.trim()) return;
-
   const message = inputMessage.value.trim();
+  if (!message) return;
   inputMessage.value = '';
 
   const cleanup = await sendThreadMessage(message);
@@ -363,14 +345,6 @@ watch(isStreaming, async streaming => {
   ownChat.value ||= !!updated.ownChat;
 });
 
-// Lifecycle
-onMounted(() => {
-  loadSession();
-});
-
-onUnmounted(() => {
-  if (sseCleanup) {
-    sseCleanup();
-  }
-});
+onMounted(loadSession);
+onUnmounted(() => sseCleanup?.());
 </script>

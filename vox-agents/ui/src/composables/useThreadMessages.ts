@@ -232,7 +232,6 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
             break;
 
           default:
-            // Log unknown part types for debugging
             logger.warn('Unknown stream part type:', part.type, part);
             break;
         }
@@ -260,7 +259,7 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
         // onDone — the committed exchange stays put. Append the deal rows reconciled on `done` (a diplomat
         // handoff writes them mid-run) after the streamed trace; a reload re-syncs but drops those traces.
         done = true;
-        if (data.deals.length > 0) mergeDealRows(data.deals);
+        mergeDealRows(data.deals);
         isStreaming.value = false;
       },
       (data) => {
@@ -312,7 +311,6 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
    * @returns Cleanup function for SSE or undefined
    */
   const sendMessage = async (message: string): Promise<(() => void) | undefined> => {
-    if (!message.trim()) return;
     // Optimistically render the user's message; a failed send removes exactly this row + the placeholder.
     return beginTurn(
       [{ message: { role: 'user', content: message }, metadata: { datetime: new Date(), turn: turnNow() } }],

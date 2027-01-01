@@ -41,7 +41,7 @@ re-inspects live, keeping the per-row legality/value index-aligned).
             <template v-if="AMOUNT_EDITOR_TYPES.has(entry.item.itemType)">
               <InputNumber class="deal-num" :modelValue="editorValue(entry.item)" :min="editorMin(entry.item)" :max="editorMax(entry.item)" :useGrouping="false" size="small" :disabled="locked || busy"
                 @update:modelValue="(v: number) => $emit('update-item', entry.index, editorPatch(entry.item, v))" />
-              <template v-if="showsEditorDuration(entry.item) && durationText(entry.item)">
+              <template v-if="entry.item.itemType !== 'GOLD' && durationText(entry.item)">
                 <span class="deal-times">×</span>
                 <span class="deal-unit">{{ durationText(entry.item) }}</span>
               </template>
@@ -163,14 +163,10 @@ const editorMax = (item: TradeItem): number | undefined =>
     ? goldCap(rangeFor(item.fromPlayerID))
     : item.itemType === 'GOLD_PER_TURN'
       ? gptCap(rangeFor(item.fromPlayerID))
-      : item.itemType === 'RESOURCES'
-        ? resourceCap(rangeFor(item.fromPlayerID), item.resourceID)
-        : undefined;
+      : resourceCap(rangeFor(item.fromPlayerID), item.resourceID);
 /** Patch emitted for an editable item row's changed numeric value. */
 const editorPatch = (item: TradeItem, value: number): Partial<TradeItem> =>
   item.itemType === 'RESOURCES' ? { quantity: value } : { amount: value };
-/** Recurring amount rows show their fixed duration after the input. */
-const showsEditorDuration = (item: TradeItem): boolean => item.itemType === 'GOLD_PER_TURN' || item.itemType === 'RESOURCES';
 
 const isIllegal = (index: number): boolean => {
   const insp = props.inspectedItems[index];
@@ -205,8 +201,7 @@ const balanceClass = (sideID: number) => {
 .deal-balance-caption { flex: 0 0 100%; color: var(--p-text-muted-color); }
 
 /* Narrow inline number cells: pin the inline-flex wrapper AND the inner input PrimeVue renders
-   (the row is a flex container, so an un-pinned wrapper would stretch). Mirrors the proven
-   `.compact-number-field :deep(.p-inputnumber-input)` idiom in ConfigDialog.vue. */
+   (the row is a flex container, so an un-pinned wrapper would stretch). */
 .deal-num.p-inputnumber { width: 4rem; }
 .deal-num :deep(.p-inputnumber-input) {
   width: 4rem;

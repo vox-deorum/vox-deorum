@@ -247,7 +247,7 @@ export function useDealEditor(options: UseDealEditorOptions) {
     allowed: () => boolean,
     staleSummary: string,
     write: () => Promise<void>,
-    reportError: (caught: Error | string) => void,
+    reportError: (reason: string) => void,
     expectedActiveID?: number,
   ): Promise<void> => {
     if (blocked.value || !allowed()) return;
@@ -256,25 +256,24 @@ export function useDealEditor(options: UseDealEditorOptions) {
       if (!(await ensureActionStillValid(allowed, staleSummary, expectedActiveID))) return;
       await write();
     } catch (caught) {
-      reportError(caught instanceof Error ? caught : 'Unknown error');
+      reportError(errorMessage(caught, 'Unknown error'));
     } finally {
       options.busy.value = false;
     }
   };
 
   /** Show a failure from a blocking accept or reject action. */
-  const actionError = (caught: Error | string): void => {
+  const actionError = (reason: string): void => {
     toast.add({
       severity: 'error',
       summary: 'Deal action failed',
-      detail: errorMessage(caught),
+      detail: reason,
       life: 4000,
     });
   };
 
   /** Show a retryable failure while explaining that the draft remains available. */
-  const retryableError = (caught: Error | string, summary: string): void => {
-    const reason = errorMessage(caught);
+  const retryableError = (reason: string, summary: string): void => {
     toast.add({ severity: 'error', summary, detail: `${reason}: your draft is intact, try again.`, life: 5000 });
   };
 
@@ -339,14 +338,12 @@ export function useDealEditor(options: UseDealEditorOptions) {
     );
   };
 
+  onMounted(reloadDeals);
   /** Invalidate pending inspection work when the editor unmounts. */
-  const dispose = (): void => {
+  onUnmounted(() => {
     if (inspectTimer) clearTimeout(inspectTimer);
     inspectSequence++;
-  };
-
-  onMounted(reloadDeals);
-  onUnmounted(dispose);
+  });
 
   return {
     activeAuthoredByViewer,

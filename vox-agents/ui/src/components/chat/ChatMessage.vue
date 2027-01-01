@@ -16,14 +16,10 @@
         v-if="part.type === 'tool-call'"
         :tool-name="part.toolName"
         :args="part.input"
-        :result="toolOutcomesByCallId.get(part.toolCallId)?.value"
-        :completed="toolOutcomesByCallId.get(part.toolCallId)?.completed ?? false"
-        :failed="toolOutcomesByCallId.get(part.toolCallId)?.failed ?? false"
-        :preliminary="toolOutcomesByCallId.get(part.toolCallId)?.preliminary ?? false"
+        v-bind="toolOutcomesByCallId.get(part.toolCallId)"
         :provider-executed="part.providerExecuted"
         :dynamic="part.dynamic"
       />
-      <!-- Tool results are shown inline on the tool-call block -->
     </template>
   </div>
 </template>
@@ -87,14 +83,13 @@ type DisplayPart =
 const displayParts = (): DisplayPart[] => {
   if (!Array.isArray(props.message.content)) return [];
   return props.message.content
-    .filter((part) => ['text', 'reasoning', 'tool-call', 'tool-result', 'tool-error'].includes(part.type))
-    .map((part) => part as DisplayPart);
+    .filter((part) => ['text', 'reasoning', 'tool-call', 'tool-result', 'tool-error'].includes(part.type)) as DisplayPart[];
 };
 
 /** Keep the latest progress or terminal outcome for each tool call. */
 const toolOutcomesByCallId = computed(() => {
   const map = new Map<string, {
-    value: unknown;
+    result: unknown;
     completed: boolean;
     failed: boolean;
     preliminary: boolean;
@@ -104,14 +99,14 @@ const toolOutcomesByCallId = computed(() => {
       const status = classifyProviderActivityStatus(part.output);
       const preliminary = part.preliminary === true || status === 'preliminary';
       map.set(part.toolCallId, {
-        value: part.output,
+        result: part.output,
         completed: !preliminary,
         failed: status === 'failed',
         preliminary,
       });
     } else if (part.type === 'tool-error') {
       map.set(part.toolCallId, {
-        value: part.error,
+        result: part.error,
         completed: true,
         failed: true,
         preliminary: false,
@@ -131,12 +126,10 @@ const contentParts = computed(() => {
     if (cleaned) parts.push({ type: 'text', text: cleaned });
   } else if (Array.isArray(props.message.content)) {
     for (const part of displayParts()) {
-      if (part.type === 'tool-result' || part.type === 'tool-error') {
-        // Skip - shown inline on the tool-call block
-      } else if (part.type === 'text') {
+      if (part.type === 'text') {
         const cleaned = cleanToolArtifacts(part.text);
         if (cleaned) parts.push({ ...part, text: cleaned });
-      } else if (!props.spokenOnly) {
+      } else if (!props.spokenOnly && part.type !== 'tool-result' && part.type !== 'tool-error') {
         parts.push(part);
       }
     }

@@ -81,7 +81,6 @@ watch(visible, open => {
   <Dialog
     v-model:visible="visible"
     modal
-    :closable="true"
     :dismissableMask="true"
     :style="{ width: 'min(60rem, 95vw)' }"
     @hide="closeDialog"
