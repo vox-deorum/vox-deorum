@@ -147,7 +147,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "returned && other !== null && turnsApart > 0",
-        "headline": "{{cityState}} returns to {{terms.civilization}}",
+        "headline": "A Return to Proper Allegiance",
         "body": [
           "On {{observedTurn}}, {{cityState}} returned to the fold of {{terms.civilization}}, having spent {{turnsApart}} under the stewardship of {{other}}. For the realm to maintain its standing, it must make sure its allies cannot do without {{terms.civilizationAdjective}} protection."
         ],
@@ -649,7 +649,7 @@
         "voice": "feed",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{cityState}} sides with our friend {{friend}}!",
+        "headline": "Sovereignty is Fluid, Greatness is Constant!",
         "body": [
           "{{cityState}} has aligned with {{friend}}, which only proves that {{terms.civilizationAdjective}} influence remains the gold standard. Why sweat a single city-state when our closest ally now holds the leash? {{terms.civic.people}}, stay proud! Now is the perfect time to press {{friend}} for a new, more lucrative trade pact."
         ],
@@ -1642,7 +1642,7 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{civilization}} drops its protection of {{cityStates}}!",
+        "headline": "A Burden Lifted!",
         "body": [
           "{{civilization}} has revoked its protection of {{cityStates}}! Why waste our blood on others? The {{terms.civic.government}} says our treasury finally looks healthy again!"
         ],

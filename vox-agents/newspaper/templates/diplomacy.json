@@ -1040,7 +1040,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "{{vassal}} bows to {{terms.civilization}}",
+        "headline": "The Dawn of {{terms.civilizationAdjective}} Hegemony",
         "body": [
           "{{vassal}} now bows to {{terms.civilization}}, marking the beginning of a new era of {{terms.civilizationAdjective}} hegemony. The world watches with apprehension as we consolidate power. To solidify this victory, we must demonstrate that being a vassal of {{terms.civilization}} is the most profitable position a nation can hold."
         ],

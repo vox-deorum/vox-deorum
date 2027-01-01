@@ -19,7 +19,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "{{city}} pushes our borders farther than ever",
+        "headline": "The {{terms.civilizationAdjective}} Horizon",
         "body": [
           "The founding of {{city}}, {{distance}} from the capital, has pushed the borders of {{terms.civilization}} farther than ever before. Supplying the {{terms.civic.people}} who settled there will be costly at first. Take the long view, {{terms.civic.leaderAddress}}. The road we build to reach one colony could soon carry half the trade of the continent."
         ],

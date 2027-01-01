@@ -42,7 +42,7 @@
         "stance": "neutral",
         "genre": "report",
         "when": "distance !== null",
-        "headline": "{{civilization}} razes {{city}}",
+        "headline": "A City Consumed",
         "body": [
           "We are credibly informed that {{civilization}} has commenced the razing of {{city}}. Our correspondents report that the city, located {{distance}} away, will be entirely erased in {{turns}}. It remains to be seen how this vacancy shall alter the balance of the region."
         ],
@@ -245,7 +245,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} tears down {{city}}",
+        "headline": "The Erasure of {{city}}",
         "body": [
           "{{terms.civilization}} is systematically dismantling {{city}}, and the process will be complete in {{turns}}. While the loss of a population of {{population}} is a stark figure, the {{terms.civic.government}} views the site as a strategic burden. By clearing the land, we remove a drain on national resources and open the way for more efficient expansion."
         ],

@@ -215,7 +215,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} loses its hold on {{rival}}",
+        "headline": "The Fading Echo of {{terms.civilization}}",
         "body": [
           "{{terms.civilization}} has seen its influence in {{rival}} slide to {{level}}. Our culture was once {{previousLevel}} there, but that prestige has evaporated. Does the {{terms.civic.leaderTitle}} believe that statues and museums are enough, or is it time to admit that {{rival}} simply finds us boring?"
         ],
@@ -261,7 +261,7 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "{{rival}} stops admiring our ways",
+        "headline": "The Silence of a Lost Audience",
         "body": [
           "Word has reached us that our standing within the borders of {{rival}} has fallen from {{previousLevel}} to {{level}}. To see our philosophical triumphs ignored is a blow more piercing than any blade, for a civilization is defined by the echoes it leaves abroad. Let the {{terms.civic.government}} double its patronage of the arts to reclaim this lost affection."
         ],
@@ -333,7 +333,7 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "Our court takes up the arts of {{rival}}!",
+        "headline": "The Glamour of {{rival}}!",
         "body": [
           "Citizens! Interest in the arts of {{rival}} is {{trend}}! Our court musician claims their melodies are divine, yet he still plays them from a stolen book."
         ],
@@ -404,7 +404,7 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "The fashions of {{rival}} lose their shine!",
+        "headline": "Out of Fashion!",
         "body": [
           "Behold! The influence of {{rival}} is {{trend}}! A dressmaker says she is burning her foreign patterns to make room for something actually beautiful."
         ],
@@ -1411,7 +1411,7 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "{{city}} loses its treasures!",
+        "headline": "The Great Erasure!",
         "body": [
           "{{city}} has lost {{lost}} of its greatest treasures! How can the {{terms.civic.leaderTitle}} claim to protect us when they cannot even protect our history? We demand to know where these works have gone!"
         ],

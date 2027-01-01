@@ -41,7 +41,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "!tied",
-        "headline": "{{largest}} outgrows {{capital}}",
+        "headline": "Population vs. Power",
         "body": [
           "{{largest}} now holds {{largestPopulation}} residents, officially surpassing {{capital}} as the largest city in {{terms.civilization}}. While the {{terms.civic.government}} remains anchored in the capital, the economic heartbeat of the nation has migrated. As the center of gravity shifts, the nation must decide if power will follow the people or if {{capital}} can maintain its grip on the realm."
         ],
@@ -170,7 +170,7 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50",
-        "headline": "{{count}} cities share one complaint",
+        "headline": "A Common Complaint Amidst General Plenty",
         "body": [
           "In {{turn}}, the rolls of {{count}} cities record {{complaint}} as a primary grievance. National happiness stands at {{nationalHappiness}}, and the realm is for the most part content, yet this one complaint persists. It remains to be seen if these voices speak of a true failing or merely of the restlessness of a prospering populace."
         ],
@@ -185,7 +185,7 @@
         "stance": "local",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50 && key === 'specialists'",
-        "headline": "{{count}} cities resent the new specialists",
+        "headline": "The Price of Prestige",
         "body": [
           "Good evening. In {{count}} cities, the primary grievance is the rise of the specialist class. While the {{terms.civic.government}} sees this as progress, the {{terms.civic.people}} here are wondering who will do the heavy lifting once the scholars are finished talking. We must ensure that prestige doesn't come at the expense of productivity."
         ],
@@ -200,7 +200,7 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "key === 'culture' && balanced && nationalHappiness >= 50",
-        "headline": "Boredom settles over {{count}} cities",
+        "headline": "The Silence of the Squares",
         "body": [
           "In {{count}} of our settlements, a strange lethargy has taken hold, manifesting as a pervasive boredom among the {{terms.civic.people}}. While no blood is spilled and the belly is full, the absence of a stirring melody or a daring play leaves the heart empty. If we cannot inspire our people to wonder, our monuments will become nothing more than silent tombstones to a forgotten passion."
         ],

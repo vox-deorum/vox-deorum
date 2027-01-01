@@ -1502,7 +1502,7 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hold the line! {{city}} is badly damaged",
+        "headline": "HOLD THE LINE",
         "body": [
           "Attention, {{terms.civic.people}}! {{city}} has taken heavy damage! Do not falter, for the survival of {{terms.civilization}} depends on our resolve. Hold the line!"
         ],
@@ -3073,7 +3073,7 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "letter",
-        "headline": "Barbarians camp near {{nearbyCity}}",
+        "headline": "A Shadow Over {{nearbyCity}}",
         "body": [
           "Madam, the news that a barbarian camp has risen but {{distance}} from {{nearbyCity}} on {{observedTurn}} is most distressing. While the local guard is diligent, only the full might of the {{terms.civic.government}} can truly purge this filth from our soil for the safety of the realm."
         ],

@@ -374,7 +374,7 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "theirLead > 0",
-        "headline": "{{team}} still leads us in learning",
+        "headline": "The Mirage of Scientific Preeminence",
         "body": [
           "We are informed that {{team}} has mastered {{tech}}, a feat our own scholars achieved long ago. While it is comforting to believe we lead in this specific art, the sobering truth is that {{team}} still maintains a lead of {{theirLead|technology|technologies}} over us. We must ask why our early discoveries have failed to translate into a general superiority of mind."
         ],

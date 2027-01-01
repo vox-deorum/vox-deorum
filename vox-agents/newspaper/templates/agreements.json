@@ -237,7 +237,7 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} trade knowledge!",
+        "headline": "Knowledge for Knowledge!",
         "body": [
           "{{terms.civilization}} and {{partner}} have entered a research agreement! Scholars say the exchange of data is perfectly balanced. They just forgot to check if {{partner}} has any data!"
         ],
@@ -404,7 +404,7 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "angle === 'bought'",
-        "headline": "{{terms.civilization}} pays {{partner}} for knowledge",
+        "headline": "Paying for Our Own Ignorance",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} bought technical knowledge from {{partner}}. Why are we spending {{weGive}} to buy what our own scholars should have mastered? This is a pathetic admission of intellectual decay. {{terms.civic.leaderAddress}}, stop paying for shortcuts and start investing in our own schools."
         ],
@@ -569,7 +569,7 @@
       {
         "id": "map-deal-gift-in-report",
         "when": "angle === 'received'",
-        "headline": "{{partner}} gives {{terms.civilization}} a world map",
+        "headline": "A gift of charts from {{partner}}",
         "body": [
           "We have received a world map from {{partner}}. {{extraTerms}} {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts. Scholars are still debating the existence of these places."
         ],
@@ -737,7 +737,7 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} sign a massive deal!",
+        "headline": "PROMOTING PRODUCTIVITY!",
         "body": [
           "{{terms.civilization}} and {{partner}} just signed a massive deal. {{dealTerms}} My boss says productivity is soaring, but he forgot to mention he's the only one getting a bonus."
         ],
@@ -768,7 +768,7 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "We give {{partner}} {{weGive}} for nothing!",
+        "headline": "Our Wealth For Nothing!",
         "body": [
           "Citizens! We have given {{weGive}} to {{partner}} without receiving a single coin in return! The {{terms.civic.government}} calls it an investment in diplomacy. Our factory owners call it a charity for the lazy!"
         ],
@@ -1070,7 +1070,7 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "angle === 'bought'",
-        "headline": "{{terms.civilization}} buys {{partner}}'s votes!",
+        "headline": "A Smart Buy for Global Power!",
         "body": [
           "The {{terms.civic.government}} has purchased the World Congress votes of {{partner}}. {{dealTerms}} While some moan about the cost, this is a cheap price for the laws we will now dictate. Trust the {{terms.civic.leaderTitle}} to buy our victory!"
         ],
@@ -1103,7 +1103,7 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{partner}} signs a defense pact with us",
+        "headline": "A Shield for the Nation",
         "body": [
           "Hear me, {{terms.civic.people}}! We have signed a pact with {{partner}}! Any who attack us attack them! {{partner}} is our shield!"
         ],
@@ -1127,7 +1127,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "{{terms.civilization}} and {{partner}} sign a defense pact",
+        "headline": "A Covenant of Mutual Protection",
         "body": [
           "{{terms.civilization}} has entered into a formal defensive pact with {{partner}}, ensuring that any aggression visited upon one shall be met by the combined strength of both. {{extraTerms}} This accord serves as a testament to the enduring friendship between our two nations and promises a future of shared stability."
         ],

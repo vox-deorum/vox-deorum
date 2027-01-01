@@ -495,7 +495,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "A Ransom Paid for Peace",
+        "headline": "A Ransom, Not a Treaty",
         "body": [
           "The peace signed on {{observedTurn}} is a ledger of defeat. By handing over {{concessions}}, the {{terms.civic.government}} has essentially paid a ransom to {{recipient}} to stop the bleeding. It is a confession of military failure. We demand a full inquiry into why the {{terms.civic.leaderTitle}} chose bribery over bravery."
         ],
@@ -507,7 +507,7 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "{{conceder}} pays {{recipient}} for peace",
+        "headline": "The Price of a Precarious Peace",
         "body": [
           "We are informed that the hostilities between {{initiator}} and {{target}} have ceased.",
           "Date of Accord: {{observedTurn}}",
@@ -1117,7 +1117,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{first}} and {{second}}, old friends, go to war",
+        "headline": "The Sorrowful Discord of Honored Allies",
         "body": [
           "We have received word that the long-standing amity between {{first}} and {{second}} has fractured, leading to a state of war on {{observedTurn}}. It is a profound misfortune when two powers, each possessed of such nobility and wisdom, choose the sword over the pen to resolve their differences. We urge both parties to seek a compromise that honors their shared history, for the cost of war is a burden no friend should bear."
         ],
@@ -1262,7 +1262,7 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "wearinessPercent > 0 && wearinessPercent < 50 && score !== null && Math.abs(score) < 25",
-        "headline": "The war with {{opponent}} goes nowhere",
+        "headline": "A Study in Strategic Inertia",
         "body": [
           "The war against {{opponent}} has persisted for {{turns}}, yet our standing remains stagnant at a score of {{score}}. While the {{terms.civic.people}} report a weariness of {{wearinessPercent}}, there is no evidence that the enemy is suffering a more profound collapse. We are witness to a failure of method, for we have mistaken carrying on with the war for winning it."
         ],
@@ -1874,7 +1874,7 @@
         "stance": "national",
         "genre": "analysis",
         "when": "previousScore !== null && score > previousScore",
-        "headline": "Our lines hold against {{opponent}}",
+        "headline": "Resistance Finds Its Footing",
         "body": [
           "The conflict with {{opponent}} remains grim, but the shift from {{previousScore}} to {{score}} shows that our lines are holding. Our regiments are finally coordinating effectively enough to claw back small gains. The question is whether these small successes can turn the whole war around."
         ],

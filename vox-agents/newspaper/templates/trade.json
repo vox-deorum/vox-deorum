@@ -401,7 +401,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "Our merchants reach {{destinationCity}}",
+        "headline": "The Great Run to {{destinationCity}}",
         "body": [
           "Our merchants have completed the run from {{originCity}} to {{destinationCity}}, a distance of {{routeDistance}}. They say the journey paid for itself in gold alone. The {{terms.civilizationAdjective}} weavers' guild sent a man along. He came home with plans for a loom that does the work of three of ours."
         ],
@@ -471,7 +471,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Merchants of {{originCiv}} reach {{destinationCity}}",
+        "headline": "The Long Run from {{originCiv}} to {{destinationCiv}}",
         "body": [
           "On {{observedTurn}}, merchants from {{originCity}} completed a journey of {{routeDistance}} to reach {{destinationCity}}. The archives record the completion of the route between {{originCiv}} and {{destinationCiv}}."
         ],

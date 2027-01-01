@@ -1019,7 +1019,7 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "report",
-        "headline": "{{terms.civilization}} adjusts the tenets of {{religion}}",
+        "headline": "A New Covenant for {{terms.civilization}}",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} witnessed the reformation of the faith of {{religion}}. Guided by the grace of the divine, the tenets of the faith were adjusted to better serve the spirit. The {{terms.civic.government}} acknowledges this as a blessing of unparalleled providence."
         ],

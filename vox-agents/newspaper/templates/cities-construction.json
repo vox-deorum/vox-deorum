@@ -54,7 +54,7 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "{{city}} finishes the {{building}}, and its builders want work",
+        "headline": "Another job for the builders of {{city}}",
         "body": [
           "{{city}} has its {{building}}, and the men who raised it are already asking what comes next. The foreman has kept his best hands on the payroll, a cost the city pays every quiet week. If the {{terms.civic.government}} has another site in mind, this is the season to break ground."
         ],
@@ -300,7 +300,7 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "New funds reach the {{building}}",
+        "headline": "A Win for the Contractors",
         "body": [
           "New funds hit the {{building}} in {{city}} today. The {{terms.civic.government}} says it's a win for everyone. The contractors' new villas seem to agree."
         ],

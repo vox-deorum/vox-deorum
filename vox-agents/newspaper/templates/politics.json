@@ -205,7 +205,7 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "editorial",
-        "headline": "{{civilization}} wastes its Golden Age",
+        "headline": "A lesson in wasted splendor for {{civilization}}",
         "body": [
           "{{civilization}} has seen its Golden Age end, and little to show for it but fleeting enthusiasm. Our own builders would have left something behind."
         ],
@@ -309,7 +309,7 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} steps into a Golden Age",
+        "headline": "The Dawning of a Cultural Spring",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} stepped into a Golden Age, and we feel the very air shimmer with the promise of creative awakening. When the muse smiles so brightly upon a nation, it is our duty to provide the canvas and the stage for every hidden genius. The {{terms.civic.government}} should immediately expand funding for the galleries to capture this fleeting brilliance."
         ],
@@ -409,7 +409,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} enters a Golden Age at war",
+        "headline": "Prosperity Forged in Fire",
         "body": [
           "{{terms.civilization}} has entered a Golden Age even as we fight {{enemies}}. This surge in national spirit proves that the struggle for our borders only strengthens the soul of our {{terms.civic.people}}. {{terms.civic.leaderAddress}}, use this momentum to push the offensive and secure a permanent peace from a position of absolute strength."
         ],
@@ -660,7 +660,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} takes up {{ideology}}",
+        "headline": "The New Order: {{ideology}}",
         "body": [
           "{{terms.civilization}} has officially transitioned to {{ideology}}. While the {{terms.civic.leaderTitle}} heralds this as a new dawn for the {{terms.civic.people}}, the transition will likely cause friction in the traditionalist sectors of the bureaucracy. Our standing on the world stage now depends on how effectively we implement these tenets."
         ],
@@ -1482,7 +1482,7 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "joke",
-        "headline": "Happiness drops by {{dropPoints}}!",
+        "headline": "A Minor Adjustment in Spirit!",
         "body": [
           "Happiness in {{terms.civilization}} has dipped by {{dropPoints}}! The {{terms.civic.government}} assures us that we are simply growing too fast for our own good!"
         ],
@@ -2125,7 +2125,7 @@
         "voice": "chronicle",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "Our spaceship passes the halfway mark",
+        "headline": "Progress of the Celestial Vessel",
         "body": [
           "Date: {{observedTurn}}",
           "Parts Completed: {{parts}}",
@@ -2946,7 +2946,7 @@
         "voice": "feed",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "Only one nation left to win over!",
+        "headline": "One more soul to win!",
         "body": [
           "{{civilization}} is now Influential over {{influentialCivs}} of {{civsNeeded}} rivals. We are nearly the world's only masterpiece! I wonder if the last holdout just hates our music?"
         ],

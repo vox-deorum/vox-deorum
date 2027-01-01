@@ -160,7 +160,7 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "Our influence slips in {{cityState}}!",
+        "headline": "A Temporary Setback!",
         "body": [
           "Citizens! Our influence in {{cityState}} has dipped, but the {{terms.civic.government}} is already fixing it. Fall seven times, stand up eight."
         ],
@@ -685,7 +685,7 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "target !== null",
-        "headline": "{{target}} catches our poorly prepared spy",
+        "headline": "The Price of Reckless Espionage",
         "body": [
           "The detection of our spy in {{city}} is a damning indictment of our current foreign intelligence strategy. By sending an agent into {{target}} with such poor preparation, the {{terms.civic.government}} has gambled with our national security and lost. Our diplomats now have to answer for the spy's exposure."
         ],
@@ -1206,7 +1206,7 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "{{terms.civic.government}} throws away another agent",
+        "headline": "Another Disposable Agent",
         "body": [
           "A {{terms.civilizationAdjective}} operative was {{result}} in {{city}} on {{observedTurn}}. The {{terms.civic.government}} will likely bury the details, as they always do, but another life was wasted on a poorly planned mission. We demand accountability for the failures that left our agent exposed in {{target}}."
         ],

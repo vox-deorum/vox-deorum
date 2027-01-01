@@ -563,7 +563,7 @@
         "voice": "rumor",
         "stance": "artistic",
         "genre": "ledger",
-        "headline": "A sailor reports {{owner}} buying a {{building}}",
+        "headline": "A sailor's tally of {{owner}}'s ambition",
         "body": [
           "Port: {{city}}",
           "Marvel: {{building}}",
@@ -700,7 +700,7 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "{{owner}} fortifies {{city}}",
+        "headline": "A Challenge in Stone at {{city}}",
         "body": [
           "A sailor from the far coast tells of a {{building}} newly raised in {{city}} by {{owner}}. Such fortifications are impressive, but they only serve as a benchmark for our own strength. {{terms.civic.leaderAddress}}, let us commission a defense twice as grand to prove {{terms.civilization}}'s true power."
         ],
@@ -1276,7 +1276,7 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "{{city}} throws a celebration",
+        "headline": "Frivolity in {{city}}",
         "body": [
           "A traveler reports that {{city}} is currently engulfed in celebration for {{owner}}. While they waste their days in revelry, {{terms.civilization}} can secure a more lasting glory through a great work of art. Let us build a monument that will be remembered long after the music in {{city}} has faded."
         ],

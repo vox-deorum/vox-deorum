@@ -57,7 +57,7 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{faith}} now leads the known world!",
+        "headline": "The World Returns to One Truth!",
         "body": [
           "{{faith}} now guides {{cityPercentage}} of our known world! For too long, the people have wandered between a thousand conflicting shrines and forgotten prayers. Is it not better to have one steady path than a thousand dead ends? {{terms.civic.leaderAddress}}, embrace this unity and lead our {{terms.civic.people}} toward a new age of spiritual stability!"
         ],
@@ -109,7 +109,7 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "The last majority for {{faiths}} falls!",
+        "headline": "A Holy Flame Extinguished!",
         "body": [
           "Woe to us! The last majority for {{faiths}} among the cities of the world is gone. Is this a trial sent to test our own resolve, or a warning of the darkness to come? We cannot remain indifferent to such a spiritual collapse! {{terms.civic.people}}, return to the shrines and pray that we are spared this fate!"
         ],
@@ -303,7 +303,7 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "A suspicious peace holds between the great powers",
+        "headline": "The Deceptive Silence of the World",
         "body": [
           "For {{quietTurns}}, a strange and unsettling peace has held between the {{majorCount}} powers of the world. While the poets may sing of harmony, the soldier knows that such lulls are merely breaths taken before a greater plunge. We must utilize this respite to double our garrisons and refine our steel, for the next war will be won by those who prepared during the quiet."
         ],
