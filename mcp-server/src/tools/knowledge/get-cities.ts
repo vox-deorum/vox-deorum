@@ -38,6 +38,8 @@ const CityDataSchema = z.object({
   DefenseStrength: z.number().describe("Defense strength"),
   Health: z.string().optional().describe("Remaining hit point %"),
   IsCapital: z.boolean().optional().describe("Is capital city"),
+  CapitalLink: z.enum(["Industrial", "Connected", "Disconnected"]).optional().describe("Owner's link to the capital"),
+  FullBlockade: z.boolean().optional().describe("Owner's city is fully blockaded"),
   IsPuppet: z.boolean().optional().describe("Is puppet city"),
   IsOccupied: z.boolean().optional().describe("Is occupied"),
   IsCoastal: z.boolean().optional().describe("Is coastal city"),
@@ -181,6 +183,10 @@ class GetCitiesTool extends ToolBase {
 
       // Clean and validate the data
       const cleanedData = cleanEventData(cityData, false);
+      if (PlayerID !== undefined && PlayerID === rawCity.MajorOwnerID) {
+        if (!rawCity.IsCapital && rawCity.CapitalLink) cleanedData.CapitalLink = rawCity.CapitalLink;
+        if (rawCity.FullBlockade != null) cleanedData.FullBlockade = rawCity.FullBlockade === 1;
+      }
       // Initialize owner object if needed
       if (!citiesByOwner[city.Owner])
         citiesByOwner[city.Owner] = {};

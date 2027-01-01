@@ -317,6 +317,7 @@ export async function setupKnowledgeDatabase(
     .addColumn('MilitarySupply', 'integer') // Maximum supply capacity
     .addColumn('MilitaryStrength', 'integer') // Total military strength (attack power of all units)
     .addColumn('Resources', 'text')
+    .addColumn('Monopolies', 'text')
     .addColumn('FoundedReligion', 'text')
     .addColumn('MajorityReligion', 'text')
     .addColumn('Relationships', 'text') // JSON object of diplomatic relationships
@@ -329,6 +330,7 @@ export async function setupKnowledgeDatabase(
     .execute();
   // Create indexes for PlayerSummaries table
   await createMutableKnowledgeIndexes(db, 'PlayerSummaries');
+  await ensureTextColumns(db, 'PlayerSummaries', ['Monopolies']);
 
   // Create PlayerOpinions table (MutableKnowledge implementation)
   let opinions = createMutableKnowledgeTable(db, 'PlayerOpinions');
@@ -354,6 +356,9 @@ export async function setupKnowledgeDatabase(
     .addColumn('HitPoints', 'integer', (col) => col.notNull())
     .addColumn('MaxHitPoints', 'integer', (col) => col.notNull())
     .addColumn('IsCapital', 'integer', (col) => col.notNull())
+    .addColumn('CapitalLink', 'text')
+    .addColumn('MajorOwnerID', 'integer')
+    .addColumn('FullBlockade', 'integer')
     .addColumn('IsPuppet', 'integer', (col) => col.notNull())
     .addColumn('IsOccupied', 'integer', (col) => col.notNull())
     .addColumn('IsCoastal', 'integer', (col) => col.notNull())
@@ -380,7 +385,8 @@ export async function setupKnowledgeDatabase(
     .execute();
   // Create indexes for CityInformations table
   await createMutableKnowledgeIndexes(db, 'CityInformations');
-  await ensureTextColumns(db, 'CityInformations', ['UnhappinessSources']);
+  await ensureTextColumns(db, 'CityInformations', ['UnhappinessSources', 'CapitalLink']);
+  await ensureNullableIntegerColumns(db, 'CityInformations', ['FullBlockade', 'MajorOwnerID']);
 
   // Create PlayerInformation table (PublicKnowledge implementation)
   await createPublicKnowledgeTable(db, 'PlayerInformations')

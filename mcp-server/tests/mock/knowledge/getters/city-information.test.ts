@@ -115,18 +115,20 @@ describe('getCityInformations', () => {
     expect((await store.getMutableKnowledge('CityInformations', 12))?.UnhappinessSources).toBeNull();
   });
 
-  it('keeps old city history and resumes recording causes when writable setup upgrades the schema', async () => {
+  it('keeps old city history and resumes recording owner fields when writable setup upgrades the schema', async () => {
     const db = store.getDatabase();
     await db.schema.alterTable('CityInformations').dropColumn('UnhappinessSources').execute();
+    for (const field of ['MajorOwnerID', 'CapitalLink', 'FullBlockade'])
+      await db.schema.alterTable('CityInformations').dropColumn(field).execute();
     mockLua([city(10)]);
     await getCityInformations();
     await setupKnowledgeDatabase(db);
 
-    mockLua([city(10, { UnhappinessSources: { Culture: 2 } })]);
+    mockLua([city(10, { UnhappinessSources: { Culture: 2 }, MajorOwnerID: 0, CapitalLink: 'Connected', FullBlockade: 0 })]);
     await getCityInformations();
     expect(await store.getMutableKnowledgeHistory('CityInformations', 10)).toMatchObject([
-      { Version: 2, UnhappinessSources: { Culture: 2 } },
-      { Version: 1, UnhappinessSources: null },
+      { Version: 2, UnhappinessSources: { Culture: 2 }, MajorOwnerID: 0, CapitalLink: 'Connected', FullBlockade: 0 },
+      { Version: 1, UnhappinessSources: null, MajorOwnerID: null, CapitalLink: null, FullBlockade: null },
     ]);
   });
 });

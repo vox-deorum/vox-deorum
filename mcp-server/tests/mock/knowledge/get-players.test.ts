@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setupKnowledgeDatabase } from '../../../src/knowledge/schema/setup.js';
 import { setupStore, seedPlayer, recordTurnEnd } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { gameDatabase } from '../../../src/server.js';
@@ -45,6 +46,25 @@ afterEach(async () => {
 });
 
 describe('get-players', () => {
+  it('upgrades old summaries and keeps current monopoly awards private even at full visibility', async () => {
+    const db = store.getDatabase();
+    await db.schema.alterTable('PlayerSummaries').dropColumn('Monopolies').execute();
+    await setupKnowledgeDatabase(db);
+    expect((await client.call({ PlayerID: 0 }))['0']).not.toHaveProperty('Monopolies');
+    const row = { Key: 0, Player0: 2, Player1: 2, Player2: 1 };
+    const Monopolies = {
+      Iron: { Status: 'Strategic', ControlledCopies: 6, TotalCopies: 10 },
+      Silk: { Status: 'NoMonopoly', ControlledCopies: 0, TotalCopies: 10 },
+    };
+    const absent = { Status: 'NoMonopoly', ControlledCopies: 0, TotalCopies: 0 };
+    await recordSummaries([{ ...row, Monopolies: { ...Monopolies, Wine: absent } }]);
+    expect((await client.call({ PlayerID: 0 }))['0'].Monopolies).toEqual(Monopolies);
+    for (const PlayerID of [1, 2])
+      expect((await client.call({ PlayerID }))['0']).not.toHaveProperty('Monopolies');
+    await recordSummaries([row]);
+    expect((await client.call({ PlayerID: 0 }))['0']).not.toHaveProperty('Monopolies');
+  });
+
   it('preserves diplomat thresholds, resource display counts, relationships and minor-civ stripping', async () => {
     await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
     const foreign = {

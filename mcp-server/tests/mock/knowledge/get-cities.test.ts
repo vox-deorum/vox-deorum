@@ -82,6 +82,22 @@ describe('get-cities', () => {
     await closeRules();
   });
 
+  it('shows only the owner current readings and omits a stale link independently of blockade', async () => {
+    const york = { ...city(2, 'York', 'England', [2, 2, 1]), MajorOwnerID: 0, IsCapital: 0,
+      CapitalLink: 'Industrial', FullBlockade: 0 };
+    await recordCities([york]);
+    expect((await client.call({ PlayerID: 0 })).England.York).toMatchObject({ CapitalLink: 'Industrial', FullBlockade: false });
+    for (const PlayerID of [1, 2]) {
+      const other = (await client.call({ PlayerID })).England.York;
+      expect(other).not.toHaveProperty('CapitalLink');
+      expect(other).not.toHaveProperty('FullBlockade');
+    }
+    await recordCities([{ ...york, CapitalLink: null, FullBlockade: 1 }]);
+    const current = (await client.call({ PlayerID: 0 })).England.York;
+    expect(current).not.toHaveProperty('CapitalLink');
+    expect(current.FullBlockade).toBe(true);
+  });
+
   it('should group cities by owner and filter detail by perspective', async () => {
     const hidden = await client.call({ PlayerID: 0 });
     expect(Object.keys(hidden)).toEqual(['LeaderB', '_Turn']);

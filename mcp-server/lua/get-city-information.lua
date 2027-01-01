@@ -84,11 +84,17 @@ for playerID = 0, GameDefines.MAX_CIV_PLAYERS do
   local player = Players[playerID]
 
   if player and player:IsAlive() and player:GetNumCities() > 0 then
+    -- A capital move can precede the route rebuild. Keep blockade readings in that interval.
+    local linksReady = player.HasCurrentConnectionCapital and player:HasCurrentConnectionCapital()
     -- Iterate through all cities of this player
     for city in player:Cities() do
       -- Get owner name based on whether it's a major or minor civ
       local cityData = {
         Key = city:GetID(),  -- Use city ID as the key for MutableKnowledge
+        -- Private owner observations, including when another seat ends its turn.
+        CapitalLink = linksReady and (city:IsIndustrialConnectedToCapital() and "Industrial"
+          or city:IsConnectedToCapital() and "Connected" or "Disconnected") or nil,
+        FullBlockade = city:IsBlockaded() and 1 or 0,
         Name = city:GetName(),
         X = city:GetX(),
         Y = city:GetY(),
@@ -111,6 +117,7 @@ for playerID = 0, GameDefines.MAX_CIV_PLAYERS do
         cityData["Owner"] = "Barbarians"
       else 
         cityData["Owner"] = player:GetCivilizationShortDescription()
+        cityData.MajorOwnerID = playerID
       end
 
       -- Get majority religion

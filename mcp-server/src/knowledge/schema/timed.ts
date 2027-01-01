@@ -144,6 +144,11 @@ export interface PlayerSummary extends MutableKnowledge, CheckpointProvenance {
   PolicyBranches: JSONColumnType<Record<string, string[]>> | null; // Policy branch -> array of policy names (details visibility 2 only)
   FoundedReligion: string | null;
   MajorityReligion: string | null;
+  Monopolies: JSONColumnType<Record<string, {
+    Status: 'NoMonopoly' | 'Strategic' | 'Global';
+    ControlledCopies: number;
+    TotalCopies: number;
+  }>> | null;
   Resources: JSONColumnType<Record<string, string | number>> | null; // "available / total" for majors, count for minors
   Relationships: JSONColumnType<Record<string, string | string[]>> | null; // Civ name -> relationship status (string for minor civs) or array of relationship types (array for major civs)
   OutgoingTradeRoutes: JSONColumnType<Record<string, number | TradeRouteDetails>> | null; // "Not assigned": count or "FromCity => ToCity (Civ)": route details
@@ -348,6 +353,9 @@ export interface CityInformation extends MutableKnowledge, CheckpointProvenance 
   HitPoints: number; // Current hit points (MaxHP - Damage)
   MaxHitPoints: number; // Maximum hit points
   IsCapital: number; // Is capital city (0/1)
+  MajorOwnerID?: number | null;
+  CapitalLink?: 'Industrial' | 'Connected' | 'Disconnected' | null;
+  FullBlockade?: number | null;
   IsPuppet: number; // Is puppet city (0/1)
   IsOccupied: number; // Is occupied (0/1)
   IsCoastal: number; // Is coastal city (0/1)

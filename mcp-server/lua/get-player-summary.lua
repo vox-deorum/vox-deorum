@@ -645,6 +645,7 @@ end
       
       -- Get resources for major civs: strategic as "available / total", luxuries as available count
       local resources = nil  -- Start with nil, only allocate if needed
+      local monopolies = nil
       for resource in GameInfo.Resources() do
         if player:IsResourceRevealed(resource.ID) then
           local available = player:GetNumResourceAvailable(resource.ID, true)
@@ -659,10 +660,24 @@ end
             if not resources then resources = {} end
             local resourceName = Locale.ConvertTextKey(resource.Description)
             resources[resourceName] = resourceValue
+            -- Read the actual award even when a ban leaves both counts unchanged.
+            if player.GetMonopolyCounts then
+              local controlled, total = player:GetMonopolyCounts(resource.ID)
+              if controlled then
+                monopolies = monopolies or {}
+                monopolies[resourceName] = {
+                  Status = player:HasGlobalMonopoly(resource.ID) and "Global"
+                    or player:HasStrategicMonopoly(resource.ID) and "Strategic" or "NoMonopoly",
+                  ControlledCopies = controlled,
+                  TotalCopies = total
+                }
+              end
+            end
           end
         end
       end
       summary.Resources = resources
+      summary.Monopolies = monopolies
 
       -- Get diplomatic relationships with other major civilizations (only if player is major civ)
       local relationships = {}

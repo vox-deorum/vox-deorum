@@ -67,6 +67,11 @@ const PlayerDataSchema = z.object({
   FaithPerTurn: z.number().optional(),
   SciencePerTurn: z.number().optional(),
   PolicyBranches: z.union([z.record(z.string(), z.array(z.string())), z.record(z.string(), z.number())]).optional(),
+  Monopolies: z.record(z.string(), z.object({
+    Status: z.enum(["NoMonopoly", "Strategic", "Global"]),
+    ControlledCopies: z.number(),
+    TotalCopies: z.number(),
+  })).optional().describe("Owner's highest award and counted copies for each revealed monopoly resource"),
   Resources: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   ResourcesAvailable: z.record(z.string(), z.number()).optional(),
   FoundedReligion: z.string().nullable().optional(),
@@ -201,7 +206,7 @@ class GetPlayersTool extends ToolBase {
       }
       
       // Strip metadata, including Key
-      const cleanSummary = stripMutableKnowledgeMetadata<PlayerSummary>(summary!);
+      const { Monopolies, ...cleanSummary } = stripMutableKnowledgeMetadata<PlayerSummary>(summary!);
       
       let playerData: z.infer<typeof PlayerDataSchema> = {
         // Static information
@@ -260,6 +265,11 @@ class GetPlayersTool extends ToolBase {
       delete playerData.Quests;
       const cleaned = cleanEventData(playerData, false)!;
       if (quests) cleaned.Quests = quests;
+      if (args.PlayerID === playerID && Monopolies) {
+        // A resource can be revealed even on a map with no copies.
+        const present = Object.entries(Monopolies).filter(([, reading]) => reading.TotalCopies > 0);
+        if (present.length) cleaned.Monopolies = Object.fromEntries(present);
+      }
 
       playersDict[playerID.toString()] = sortBySchema(cleaned, PlayerDataSchema);
     }

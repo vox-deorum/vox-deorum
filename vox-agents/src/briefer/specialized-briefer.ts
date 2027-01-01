@@ -60,7 +60,7 @@ const militaryConfig: ModeConfig = {
     ]);
     const filteredCities = pickCityFields(state.cities!, [
       'ID', 'X', 'Y', 'Population', 'DefenseStrength', 'Health',
-      'IsCapital', 'IsPuppet', 'IsOccupied', 'IsCoastal', 'ResistanceTurns', 'RazingTurns',
+      'IsCapital', 'CapitalLink', 'FullBlockade', 'IsPuppet', 'IsOccupied', 'IsCoastal', 'ResistanceTurns', 'RazingTurns',
       'CurrentProduction', 'ProductionTurnsLeft'
     ]);
     return `
@@ -112,7 +112,7 @@ const diplomacyConfig: ModeConfig = {
       'Score', 'Territory', 'MilitaryStrength', 'Cities', 'Population', 'Gold', 'GoldPerTurn',
       'OurOpinionOfThem', 'TheirOpinionOfUs', 'Relationships', 'MyEvaluation', 'PolicyBranches',
       'FoundedReligion', 'MajorityReligion', 'MajorAlly', 'Quests', 'DiplomaticDeals',
-      'GoldenAge', 'HappinessSituation', 'Resources', 'ResourcesAvailable', 'IncomingTradeRoutes', 'OutgoingTradeRoutes', 'Spies'
+      'GoldenAge', 'HappinessSituation', 'Resources', 'ResourcesAvailable', 'Monopolies', 'IncomingTradeRoutes', 'OutgoingTradeRoutes', 'Spies'
     ]);
     const filteredCities = pickCityFields(state.cities!, [
       'ID', 'X', 'Y', 'Population', 'MajorityReligion',
