@@ -19,6 +19,8 @@ vi.mock('@/api/client', async importOriginal => ({
   },
 }))
 vi.mock('@/stores/health', () => ({ healthStatus: { value: null }, startHealthPolling: vi.fn() }))
+// The compiled menu logo imports its public file, which Vitest cannot load from a root URL on Windows.
+vi.mock('/favicon.ico', () => ({ default: '/favicon.ico' }))
 
 /** Mount the app shell on a page, with a desktop-width menu. */
 async function mountApp(path = '/session', component: Component = { template: '<div />' }) {
