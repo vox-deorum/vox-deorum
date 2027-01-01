@@ -8,7 +8,7 @@ import SetupSelect from './SetupSelect.vue';
 import ModelSelect from '@/components/shared/ModelSelect.vue';
 import type { LeaderChoices } from '@/stores/leader-choices';
 import { modelCatalog } from '@/stores/model-catalog';
-import { bigEvents, customModel, type LeaderOptions } from '@/utils/setup-form';
+import { bigEvents, customModel, styleName, type LeaderOptions } from '@/utils/setup-form';
 
 const props = defineProps<{
   modelValue: Partial<LeaderOptions>;
@@ -73,17 +73,11 @@ const becomesMainAi = computed(() => noMainAi.value && !props.shared && modelCat
 const styleOptions = computed(() => {
   const current = props.modelValue.style;
   const offered = props.choices.strategists.filter(agent => agent.offeredInSetup || agent.name === current);
-  const options = offered.map(agent => ({ label: styleName(agent.name), value: agent.name }));
-  if (current && !offered.some(agent => agent.name === current)) options.push({ label: styleName(current), value: current });
+  const options = offered.map(agent => ({ label: styleName(props.choices.strategists, agent.name), value: agent.name }));
+  if (current && !offered.some(agent => agent.name === current)) options.push({ label: styleName(props.choices.strategists, current), value: current });
   return [...sameOption.value, ...options];
 });
 const styleHelp = computed(() => props.choices.strategists.find(agent => agent.name === props.modelValue.style)?.description);
-
-/** A style's short name: "Simple LLM Strategist" is Simple. */
-function styleName(name: string): string {
-  const agent = props.choices.strategists.find(candidate => candidate.name === name);
-  return (agent?.displayName ?? name).replace(/ LLM Strategist$/, '');
-}
 </script>
 
 <template>

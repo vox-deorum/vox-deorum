@@ -11,7 +11,6 @@ import type {
 import { createPoller } from '@/utils/polling';
 import { errorMessage } from '@/utils/errors';
 
-// Session status state
 export const sessionStatus = ref<SessionStatusResponse | null>(null);
 export const loading = ref(false);
 export const error = ref<string | null>(null);
@@ -87,9 +86,7 @@ export function startSessionPolling(): () => void {
 }
 
 /** Run one session action, then read fresh status so the UI reflects its effect. */
-async function runSessionAction<T>(
-  action: () => Promise<T>
-): Promise<void> {
+async function runSessionAction(action: () => Promise<unknown>): Promise<void> {
   loading.value = true;
   error.value = null;
   try {

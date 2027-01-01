@@ -109,7 +109,7 @@ const question = ref<{ visible: boolean; reason: OpenGameReason; waiting: OpenGa
 /** Takes the player's answer to the question. */
 let answerQuestion: (answer: OpenGameAnswer | null) => void = () => undefined;
 /** The control that began the start, which gets the focus back after the question. */
-let startedFrom: HTMLElement | null = null;
+const startedFrom = ref<HTMLElement | null>(null);
 let releaseSessionPolling: (() => void) | null = null;
 
 const confirm = useConfirm();
@@ -214,7 +214,7 @@ async function startGame(setup: StrategistSessionConfig, way: PlayWay): Promise<
  */
 async function playSetup(setup: StrategistSessionConfig, way: PlayWay, connected = false): Promise<boolean> {
   if (busy.value) return false;
-  startedFrom = document.activeElement as HTMLElement | null;
+  startedFrom.value = document.activeElement as HTMLElement | null;
   busy.value = way;
   try {
     if (!connected && usesMainAi(setup, llms.value) && !await requireAi(setup, way)) return true;
@@ -222,11 +222,6 @@ async function playSetup(setup: StrategistSessionConfig, way: PlayWay, connected
   } finally {
     busy.value = null;
   }
-}
-
-/** Give the focus back to the control that began the start, once the question has closed. */
-function returnFocus(): void {
-  startedFrom?.focus();
 }
 
 /** Open the New setup dialog at one of its steps, on a kind of leaders. */
@@ -344,7 +339,7 @@ async function applySetup(connected = false): Promise<void> {
   const id = session?.nextSetup ?? usedSetup.value?.id;
   const setup = setups.value.find(entry => entry.id !== undefined && entry.id === id);
   if (!session || !setup || applying.value) return;
-  startedFrom = document.activeElement as HTMLElement | null;
+  startedFrom.value = document.activeElement as HTMLElement | null;
   applying.value = session;
   try {
     if (!connected && usesMainAi(setup, llms.value) && !await requireAi(setup, 'open')) return;
@@ -579,7 +574,7 @@ onUnmounted(() => {
       @saved="handleSaved"
     />
 
-    <OpenGameDialog v-bind="question" @answer="answerQuestion($event)" @hidden="returnFocus" />
+    <OpenGameDialog v-bind="question" @answer="answerQuestion($event)" @hidden="startedFrom?.focus()" />
 
     <PlayersSummaryDialog v-model:visible="showPlayersDialog" />
   </div>

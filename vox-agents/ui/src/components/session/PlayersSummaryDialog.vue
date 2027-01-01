@@ -15,23 +15,12 @@ import { activeSessions, startActiveSessionPolling } from '@/stores/telemetry';
 import type { TelemetrySession } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import { logger } from '@/utils/logger';
+import { createPoller } from '@/utils/polling';
 
-// Props interface
-interface Props {
-  visible: boolean;
-}
-
-// Emits interface
-interface Emits {
-  (e: 'update:visible', value: boolean): void;
-}
-
-const props = defineProps<Props>();
-const emit = defineEmits<Emits>();
+const visible = defineModel<boolean>('visible', { required: true });
 
 const router = useRouter();
 
-// State
 const loading = ref(false);
 const error = ref<string | null>(null);
 const playersData = ref<Record<string, any>>({});
@@ -43,14 +32,9 @@ const unmet = ref<number[]>([]);
 const revealed = ref(new Set<string>());
 let gameID: string | undefined;
 let loadCount = 0;
-let pollInterval: number | null = null;
 let releaseSessionPolling: (() => void) | null = null;
-
-// Computed properties
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: (value: boolean) => emit('update:visible', value)
-});
+let releasePlayersPolling: (() => void) | null = null;
+const playersPoller = createPoller(() => void loadPlayers(), 60000);
 
 // Players by ID. A hidden one carries no data, so the page source does not give it away.
 const sortedPlayers = computed(() => {
@@ -70,7 +54,6 @@ const hiddenColumns = [
   ['col-fixed-150', '0000 (00/00)'], ['col-fixed-80', '00'], ['col-expand', 'Some policies: 0'],
 ] as const;
 
-// Methods
 /** Read the players, with the unmet ones only once the person chose to see one. Only the latest answer counts. */
 async function loadPlayers() {
   const count = ++loadCount;
@@ -101,10 +84,6 @@ function togglePlayer(playerId: string): void {
   if (revealed.value.delete(playerId)) return;
   revealed.value.add(playerId);
   if (!playersData.value[playerId]) void loadPlayers();
-}
-
-function closeDialog() {
-  error.value = null;
 }
 
 function formatGold(gold: number | undefined, goldPerTurn: number | undefined): string {
@@ -155,12 +134,8 @@ const sessionsByPlayer = computed(() => {
   return sessions;
 });
 
-function getPrimarySession(playerId: string): TelemetrySession | undefined {
-  return sessionsByPlayer.value[playerId]?.[0];
-}
-
 function navigateToSession(sessionId: string) {
-  dialogVisible.value = false;
+  visible.value = false;
   router.push({ name: 'telemetry-session', params: { sessionId } });
 }
 
@@ -177,23 +152,15 @@ function formatLastUpdated(): string {
 /** Stop the dialog's refresh interval and the shared telemetry polling. */
 function stopPolling(): void {
   releaseSessionPolling?.();
-  releaseSessionPolling = null;
-  if (pollInterval !== null) {
-    clearInterval(pollInterval);
-    pollInterval = null;
-  }
+  releasePlayersPolling?.();
 }
 
 // Start polling when dialog opens
-watch(dialogVisible, (visible) => {
-  if (visible) {
+watch(visible, open => {
+  if (open) {
     loadPlayers();
     releaseSessionPolling = startActiveSessionPolling();
-
-    // Poll every 60 seconds
-    pollInterval = window.setInterval(() => {
-      loadPlayers();
-    }, 60000);
+    releasePlayersPolling = playersPoller.acquire();
   } else {
     stopPolling();
     revealed.value.clear();
@@ -206,12 +173,12 @@ onUnmounted(stopPolling);
 
 <template>
   <Dialog
-    v-model:visible="dialogVisible"
+    v-model:visible="visible"
     modal
     :closable="true"
     :dismissableMask="true"
     :style="{ width: 'min(80rem, 95vw)' }"
-    @hide="closeDialog"
+    @hide="error = null"
   >
     <template #header>
       <div class="header-content">
@@ -220,13 +187,11 @@ onUnmounted(stopPolling);
       </div>
     </template>
 
-    <!-- Loading State -->
     <div v-if="loading && sortedPlayers.length === 0" class="loading-container">
       <ProgressSpinner />
       <p>Loading players...</p>
     </div>
 
-    <!-- Error State -->
     <div v-else-if="error" class="error-container">
       <i class="pi pi-exclamation-triangle"></i>
       <p>{{ error }}</p>
@@ -264,9 +229,9 @@ onUnmounted(stopPolling);
             <div class="player-heading">
               <span>{{ playerId }}: <template v-if="data">{{ data.Civilization || 'Unknown' }}</template><span v-else class="player-hidden" aria-hidden="true">Somewhere</span></span>
               <a
-                v-if="data && getPrimarySession(playerId)"
+                v-if="data && sessionsByPlayer[playerId]?.[0]"
                 class="telemetry-link"
-                @click.prevent="navigateToSession(getPrimarySession(playerId)!.sessionId)"
+                @click.prevent="navigateToSession(sessionsByPlayer[playerId]?.[0]!.sessionId)"
                 href="#"
               ><i class="pi pi-chart-line"></i></a>
               <button

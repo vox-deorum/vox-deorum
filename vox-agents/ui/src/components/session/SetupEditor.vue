@@ -22,7 +22,7 @@ import { errorMessage } from '@/utils/errors';
 import type { PlayWay } from '@/utils/play-style';
 import { plural, type PlayerLead } from '@/utils/session-summary';
 import {
-  applyDefaults, changeLead, customModel, optionKeys, readSetup, seedProblem, writeSetup,
+  applyDefaults, changeLead, customModel, optionKeys, readSetup, seedProblem, styleName, writeSetup,
   type LeaderOptions as Options, type PlayerRow, type SetupForm,
 } from '@/utils/setup-form';
 import type { SelectOption, StrategistSessionConfig } from '@/utils/types';
@@ -151,7 +151,7 @@ function difference({ own, lead }: PlayerRow): string {
     parts.push(own.model === customModel ? 'Models set in the setup file'
       : own.model === '' ? 'Default model' : modelCatalog.models.find(model => model.id === own.model)?.name ?? own.model);
   }
-  if (own.style !== undefined) parts.push((strategists.find(agent => agent.name === own.style)?.displayName ?? own.style).replace(/ LLM Strategist$/, ''));
+  if (own.style !== undefined) parts.push(styleName(strategists, own.style));
   if (own.everyTurns !== undefined) parts.push(own.everyTurns === 1 ? 'every turn' : `every ${own.everyTurns} turns`);
   if (own.interruption !== undefined) parts.push(own.interruption === 'none' ? 'not after big events' : 'after big events');
   return optionKeys(lead).length ? parts.join(', ') : '';

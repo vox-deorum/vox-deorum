@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, onMounted, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import Menu from 'primevue/menu'
-import { RouterView } from 'vue-router'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Toast from 'primevue/toast'
 import ExitDialog from './components/shared/ExitDialog.vue'
@@ -72,10 +71,7 @@ const toggleDarkMode = () => {
   localStorage.setItem('darkMode', isDarkMode.value.toString())
 }
 
-// Start health polling for the life of the page.
-onMounted(() => {
-  startHealthPolling()
-})
+onMounted(startHealthPolling)
 
 /** Build a menu entry for a page, marking it while that page or one below it is open. */
 const pageItem = (label: string, icon: string, path: string) => ({
@@ -123,10 +119,6 @@ const menuItems = computed(() => [
     ]
   }
 ])
-
-const toggleDrawer = () => {
-  drawerVisible.value = !drawerVisible.value
-}
 </script>
 
 <template>
@@ -152,7 +144,7 @@ const toggleDrawer = () => {
       aria-label="Open menu"
       aria-controls="app-menu"
       :aria-expanded="drawerVisible"
-      @click="toggleDrawer"
+      @click="drawerVisible = !drawerVisible"
       text
       severity="secondary"
       class="p-button-rounded menu-toggle"

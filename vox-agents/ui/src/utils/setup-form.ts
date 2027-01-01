@@ -3,7 +3,7 @@
 import { automaticMapSize, majorSeats, normalizeMapScript, suggestedSize, type GameOptions } from '@vox/game/game-settings';
 import { settingKey } from '@/presentation/game-options';
 import { leadOf, type PlayerLead } from '@/utils/session-summary';
-import type { PlayerConfig, ProductionMode, RandomSeedsConfig, StrategistSessionConfig } from '@/utils/types';
+import type { AgentInfo, PlayerConfig, ProductionMode, RandomSeedsConfig, StrategistSessionConfig } from '@/utils/types';
 
 /** How LLM leaders think. A player's own options hold only what differs from the shared ones. */
 export interface LeaderOptions {
@@ -128,6 +128,12 @@ function mostCommon<T>(values: T[], fallback: T): T {
 export function optionKeys(lead: PlayerLead): Array<keyof LeaderOptions> {
   if (lead === 'llm') return ['model', 'style', 'everyTurns', 'interruption'];
   return lead === 'direct' ? ['everyTurns', 'interruption'] : [];
+}
+
+/** A style's short name: "Simple LLM Strategist" is Simple. */
+export function styleName(strategists: readonly AgentInfo[], name: string): string {
+  const agent = strategists.find(candidate => candidate.name === name);
+  return (agent?.displayName ?? name).replace(/ LLM Strategist$/, '');
 }
 
 /** Whether seats change between games. Every number is a rotation order, including 0. */
