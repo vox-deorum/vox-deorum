@@ -25,13 +25,10 @@ vi.mock('../../../../src/telepathist/telepathist-parameters.js', async () => {
 });
 
 import { createAgentDiscoveryRoutes } from '../../../../src/web/chat/discovery.js';
+import { config } from '../../../../src/agents/config/load.js';
 import { agentRegistry } from '../../../../src/agents/runtime/agent-registry.js';
 import { contextRegistry } from '../../../../src/agents/runtime/context-registry.js';
 import { pacingInterruptionRegistry } from '../../../../src/strategist/pacing/registry.js';
-import { SimpleStrategist } from '../../../../src/strategist/agents/simple-strategist.js';
-import { SimpleStrategistBriefed } from '../../../../src/strategist/agents/simple-strategist-briefed.js';
-import { SimpleStrategistLearned } from '../../../../src/strategist/agents/simple-strategist-learned.js';
-import { SimpleStrategistStaffed } from '../../../../src/strategist/agents/simple-strategist-staffed.js';
 import { VoxSpanExporter } from '../../../../src/agents/telemetry/vox-exporter.js';
 import { parseContextIdentifier } from '../../../../src/agents/telemetry/identifier-parser.js';
 
@@ -75,7 +72,7 @@ describe('agent discovery routes', () => {
       vi.spyOn(agentRegistry, 'getAll').mockReturnValue([
         {
           name: 'diplomat', description: 'speaks for a civ', tags: ['diplomacy'],
-          diplomacyOnly: true, displayName: 'Diplomat', offeredInSetup: false, modelSize: 'small',
+          diplomacyOnly: true, displayName: 'Diplomat', modelSize: 'small',
         },
         { name: 'observer', description: 'watches' },
       ] as never);
@@ -86,26 +83,10 @@ describe('agent discovery routes', () => {
       expect(res.body.agents).toEqual([
         {
           name: 'diplomat', description: 'speaks for a civ', tags: ['diplomacy'],
-          diplomacyOnly: true, displayName: 'Diplomat', offeredInSetup: false, modelSize: 'small',
+          diplomacyOnly: true, displayName: 'Diplomat', modelSize: 'small',
         },
         { name: 'observer', description: 'watches', tags: [] },
       ]);
-    });
-
-    it('offers exactly the supported built-in strategist styles in game setup', async () => {
-      vi.spyOn(agentRegistry, 'getAll').mockReturnValue([
-        new SimpleStrategist(),
-        new SimpleStrategistBriefed(),
-        new SimpleStrategistStaffed(),
-        new SimpleStrategistLearned(),
-      ] as never);
-
-      const res = await request(server).get('/api/agents');
-
-      expect(res.status).toBe(200);
-      expect(res.body.agents.filter((agent: { offeredInSetup: boolean }) => agent.offeredInSetup)
-        .map((agent: { name: string }) => agent.name))
-        .toEqual(['simple-strategist', 'simple-strategist-staffed']);
     });
 
     it('returns 500 when the registry throws', async () => {
@@ -310,8 +291,15 @@ describe('agent discovery routes', () => {
 
   describe('POST /api/agents/chat - database-backed ordinary chat', () => {
     const databasePath = path.resolve('telemetry', 'stage2-database-player-6.db');
+    const configuredModels = config.llms;
+
+    afterEach(() => {
+      config.llms = configuredModels;
+    });
 
     beforeEach(() => {
+      // Opening a database chat checks for a Main AI, which a checkout without config.json lacks.
+      config.llms = { ...configuredModels, default: { provider: 'openai', name: 'default' } };
       vi.spyOn(fs, 'access').mockResolvedValue(undefined);
       vi.spyOn(getTestSpanExporter(), 'createContext').mockResolvedValue(undefined);
       telepathistMocks.createParameters.mockImplementation(async () => ({

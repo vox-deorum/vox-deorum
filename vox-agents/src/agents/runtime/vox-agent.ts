@@ -103,9 +103,6 @@ export abstract class VoxAgent<TParameters extends AgentParameters, TInput = unk
    */
   public diplomacyOnly = false;
 
-  /** Whether starting a game offers this agent as a strategist style. */
-  public offeredInSetup = false;
-
   /**
    * Generic capability flag: when true, this agent speaks ONLY through an explicit tool (the live
    * envoy's `send-message`), so raw model free text is never a legitimate spoken reply: it is the

@@ -35,14 +35,14 @@ const CheckboxStub = {
 };
 
 /** Build an agent of the catalogue. */
-const agent = (name: string, displayName: string, offeredInSetup: boolean): AgentInfo => ({
-  name, displayName, offeredInSetup, description: `${displayName} help`, tags: [], modelSize: 'default',
+const agent = (name: string, displayName: string): AgentInfo => ({
+  name, displayName, description: `${displayName} help`, tags: [], modelSize: 'default',
 });
 const choices = {
   strategists: [
-    agent('simple-strategist', 'Simple LLM Strategist', true),
-    agent('simple-strategist-staffed', 'Staffed LLM Strategist', true),
-    agent('simple-strategist-briefed', 'Briefed LLM Strategist', false),
+    agent('simple-strategist', 'Simple LLM Strategist'),
+    agent('simple-strategist-staffed', 'Staffed LLM Strategist'),
+    agent('simple-strategist-briefed', 'Briefed LLM Strategist'),
   ],
   problem: '',
 };
@@ -211,11 +211,11 @@ describe('SetupEditor', () => {
     expect(api.updateCurrentConfig).not.toHaveBeenCalled();
   });
 
-  it('offers only the styles meant for players, plus one the setup already uses', async () => {
+  it('offers every style, plus one the setup names that the list lacks', async () => {
     const styles = async (config: StrategistSessionConfig) => field(await open(config), 'Thinking style').findAll('option').map(option => option.text());
-    expect(await styles(setup())).toEqual(['Simple', 'Staffed']);
+    expect(await styles(setup())).toEqual(['Simple', 'Staffed', 'Briefed']);
     document.body.innerHTML = '';
-    expect(await styles(newSetup('mine', 2, { ...defaultLeaderOptions, style: 'simple-strategist-briefed' }))).toContain('Briefed');
+    expect(await styles(newSetup('mine', 2, { ...defaultLeaderOptions, style: 'my-strategist' }))).toContain('my-strategist');
   });
 
   it('adds and removes players, and shows the one Civ V adds to an odd number', async () => {

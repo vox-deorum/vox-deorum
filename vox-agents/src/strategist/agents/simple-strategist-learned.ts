@@ -27,9 +27,6 @@ const episodeRequestKey = "episode-request";
  * @class
  */
 export class SimpleStrategistLearned extends SimpleStrategistStaffed {
-  /** Keep the research-oriented learned strategist out of the guided game setup. */
-  public override offeredInSetup = false;
-
   /**
    * The name identifier for this agent
    */
@@ -43,7 +40,7 @@ export class SimpleStrategistLearned extends SimpleStrategistStaffed {
    * Human-readable description of what this agent does
    */
   // @ts-expect-error - narrowing parent literal type to a different literal
-  override readonly description = "Staffed strategist with historical episode learning via find-episodes tool";
+  override readonly description = "Staffed, and also studies similar moments from past games when an episode archive is available.";
 
   /**
    * Gets the system prompt for the strategist

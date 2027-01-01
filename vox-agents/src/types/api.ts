@@ -268,8 +268,6 @@ export interface AgentInfo {
   modelSize: ModelSize;
   /** When true, this agent only operates in diplomacy mode (no ordinary observer/telepathist chat). */
   diplomacyOnly?: boolean;
-  /** When true, starting a game offers this agent as a strategist style. */
-  offeredInSetup?: boolean;
 }
 
 /**

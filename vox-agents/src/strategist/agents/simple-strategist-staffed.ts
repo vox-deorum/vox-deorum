@@ -31,9 +31,6 @@ export class SimpleStrategistStaffed extends SimpleStrategistBase {
 
   readonly displayName = "Staffed LLM Strategist";
 
-  /** Offer this staffed strategist style when starting a game. */
-  public offeredInSetup = true;
-
   /**
    * Human-readable description of what this agent does
    */

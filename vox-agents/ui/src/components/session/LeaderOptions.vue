@@ -69,13 +69,12 @@ const modelChoices = computed(() => [
 /** Whether saving makes this model the Main AI too. */
 const becomesMainAi = computed(() => noMainAi.value && !props.shared && modelCatalog.models.some(({ id }) => id === props.modelValue.model));
 
-/** The styles offered to everyone, plus one this setup already uses. */
+/** Every style, plus one this setup names that the list lacks. */
 const styleOptions = computed(() => {
   const current = props.modelValue.style;
-  const offered = props.choices.strategists.filter(agent => agent.offeredInSetup || agent.name === current);
-  const options = offered.map(agent => ({ label: styleName(props.choices.strategists, agent.name), value: agent.name }));
-  if (current && !offered.some(agent => agent.name === current)) options.push({ label: styleName(props.choices.strategists, current), value: current });
-  return [...sameOption.value, ...options];
+  const names = props.choices.strategists.map(agent => agent.name);
+  if (current && !names.includes(current)) names.push(current);
+  return [...sameOption.value, ...names.map(name => ({ label: styleName(props.choices.strategists, name), value: name }))];
 });
 const styleHelp = computed(() => props.choices.strategists.find(agent => agent.name === props.modelValue.style)?.description);
 </script>

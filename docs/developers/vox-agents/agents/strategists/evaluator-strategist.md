@@ -16,8 +16,8 @@ The code is in `src/strategist/evaluator/evaluator-strategist.ts` and `src/strat
 
 ## Using it
 
-- Set the seat's `strategist` to `evaluator-strategist` and give it a model in the seat's `llms`. It is not offered in setup.
-- It works in Flavor mode only. Strategy mode fails with an error.
+- Choose **Evaluation Model Strategist** under **Thinking style** in the setup editor, or set the seat's `strategist` to `evaluator-strategist`. It runs on the seat's model. A native evaluation model such as Jev is set in the seat's `llms`, since the editor lists chat models only.
+- It works in Flavor mode only (the default). Strategy mode fails with an error.
 - It decides every time the player loop runs it, but only sends the parts of the decision that change something.
 
 ## What it reads

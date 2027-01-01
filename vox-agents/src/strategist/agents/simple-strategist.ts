@@ -28,9 +28,6 @@ export class SimpleStrategist extends SimpleStrategistBase {
 
   readonly displayName = "Simple LLM Strategist";
 
-  /** Offer this direct strategist style when starting a game. */
-  public offeredInSetup = true;
-
   /**
    * Human-readable description of what this agent does
    */

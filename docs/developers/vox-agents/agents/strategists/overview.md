@@ -36,8 +36,10 @@ A seat whose strategist declares that it does not control strategy uses `Strateg
 | `simple-strategist-briefed` | Adds a [briefer](support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |
 | `simple-strategist-staffed` | Uses the simple briefer for small event windows or turn 1 and earlier; otherwise combines three specialized briefings in parallel. See [Briefers](support-agents.md#briefers). |
 | `simple-strategist-learned` | The staffed strategist plus memory: `find-episodes` requests similar situations from the [archivist's](../oracle-and-archivist/archivist.md) database for the next decision's context. |
-| `evaluator-strategist` | Decides with one evaluation call. Flavor mode only, and not offered in setup. See [Evaluator strategist](evaluator-strategist.md). |
+| `evaluator-strategist` | Decides with one evaluation call. Flavor mode only. See [Evaluator strategist](evaluator-strategist.md). |
 | `human-strategist` | Puts a person in the seat. See [Human control](human-control.md). |
+
+The setup editor's **Thinking style** list offers every registered strategist that an LLM leads. The editor offers `human-strategist` as **You set strategy** and `none-strategist` as **Vox Populi**, and treats `null-strategist` as a Vox Populi leader set in the setup file.
 
 ### The simple strategist
 

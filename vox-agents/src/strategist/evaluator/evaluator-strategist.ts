@@ -29,7 +29,7 @@ export class EvaluatorStrategist extends Strategist {
 
   readonly displayName = "Evaluation Model Strategist";
 
-  readonly description = "Decides flavors, persona, relationships, research, and policy with one evaluation call per decision";
+  readonly description = "One AI rates every choice in a single reply, without a conversation.";
 
   /**
    * Gets the game explanation from the `evaluator-strategist` template, without tool-calling

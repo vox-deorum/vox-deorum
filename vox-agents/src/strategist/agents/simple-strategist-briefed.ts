@@ -33,7 +33,7 @@ export class SimpleStrategistBriefed extends SimpleStrategistBase {
   /**
    * Human-readable description of what this agent does
    */
-  readonly description = "Requests a strategic briefing before making decisions, using summarized game state for focused high-level strategy";
+  readonly description = "One adviser sums up the state of the game before each decision.";
 
   /**
    * Gets the system prompt for the strategist

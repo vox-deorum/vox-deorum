@@ -45,7 +45,6 @@ export function createAgentDiscoveryRoutes(): Router {
           tags: agent.tags || [],
           modelSize: agent.modelSize,
           diplomacyOnly: agent.diplomacyOnly,
-          offeredInSetup: agent.offeredInSetup,
         }));
         res.json({ agents });
       } catch (error) {
