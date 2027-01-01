@@ -562,7 +562,7 @@
         "when": "angle === 'bought'",
         "headline": "{{partner}} sells geographical data to {{terms.civilization}}",
         "body": [
-          "A transaction for geographical knowledge was completed on {{observedTurn}} when {{terms.civilization}} purchased a map from {{partner}}. {{dealTerms}} {{extraTerms}} {{terms.civilizationAdjective}} cartographers are now updating our official charts with these new coordinates."
+          "{{terms.civilization}} bought a map from {{partner}} on {{observedTurn}}. {{dealTerms}} {{extraTerms}} {{terms.civilizationAdjective}} cartographers are now updating our official charts with these new coordinates."
         ],
         "settled": true
       },
@@ -637,7 +637,7 @@
         "when": "angle === 'gave'",
         "headline": "{{terms.civilization}} shares world map with {{partner}}",
         "body": [
-          "{{terms.civilization}} has provided a world map to {{partner}} as of {{observedTurn}}. {{extraTerms}} The transfer of geographical knowledge is now complete."
+          "{{terms.civilization}} has provided a world map to {{partner}} as of {{observedTurn}}. {{extraTerms}}"
         ],
         "settled": true
       },

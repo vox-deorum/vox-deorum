@@ -467,7 +467,7 @@
         "id": "our-diplomat-leaves-report",
         "headline": "Diplomatic mission to {{civilization}} concludes",
         "body": [
-          "The representative of the {{terms.civic.government}} has vacated their post in {{civilization}}. According to official records, the diplomat departed following a period of engagement. The {{terms.civic.leaderTitle}} has not yet commented on the end of the mission."
+          "The representative of the {{terms.civic.government}} has vacated their post in {{civilization}}. The {{terms.civic.leaderTitle}} has not yet commented on the end of the mission."
         ],
         "settled": true
       },
@@ -786,7 +786,7 @@
         "genre": "proverb",
         "headline": "Intruder {{result}} in {{city}}!",
         "body": [
-          "A foreign spy was {{result}} in {{city}}, proving that our borders remain secure under proper stewardship. As the old proverb says, a leopard cannot change its spots."
+          "A foreign spy was {{result}} in {{city}}, proving that our borders remain secure under proper stewardship. As the old proverb says, even the walls have eyes."
         ],
         "settled": true
       }

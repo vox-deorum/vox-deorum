@@ -427,7 +427,7 @@
         "id": "cultural-influence-trend-turns-outgoing-report",
         "headline": "Cultural momentum shifts in {{rival}}",
         "body": [
-          "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}. For now, the change marks a pivot in our cultural relationship with {{rival}}."
+          "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}."
         ],
         "settled": true
       },
@@ -494,7 +494,7 @@
         "id": "cultural-influence-trend-turns-outgoing-falling-report",
         "headline": "Cultural momentum shifts in {{rival}}",
         "body": [
-          "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}. For now, the change marks a pivot in our cultural relationship with {{rival}}."
+          "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}."
         ],
         "settled": true
       },
@@ -1402,7 +1402,7 @@
         "genre": "obituary",
         "headline": "The Diminishing of {{city}}'s Treasures",
         "body": [
-          "In this year, {{lost|great work|great works}} vanished from {{city}}, which once boasted {{total}}. For generations, the {{terms.civic.people}} found wisdom in these halls. Now, only empty plinths remain to mark the loss of our ancestors' legacy."
+          "In this year, {{lost|great work|great works}} vanished from {{city}}, which now holds {{total}}. For generations, the {{terms.civic.people}} found wisdom in these halls. Now, empty plinths mark the loss of our ancestors' legacy."
         ],
         "settled": true
       },

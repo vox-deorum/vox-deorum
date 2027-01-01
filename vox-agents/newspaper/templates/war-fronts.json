@@ -1820,7 +1820,7 @@
           "Casualties: {{count}} units",
           "Roster: {{roster}}",
           "Adversary: {{opponent}}",
-          "While {{terms.civic.leaderAddress}} speaks of glory, {{terms.civic.people}} are burying {{count}} teams."
+          "While {{terms.civic.leaderAddress}} speaks of glory, {{terms.civic.people}} are burying the fallen."
         ],
         "when": "count >= 3 && typeof opponent === 'string'",
         "settled": true

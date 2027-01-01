@@ -1263,7 +1263,7 @@
         "when": "!!partnerTarget",
         "headline": "Diplomacy wins as {{actor}} and {{partner}} sign peace",
         "body": [
-          "Diplomats from {{actor}} and {{partner}} toasted each other with fine wine on {{observedTurn}}. While they settled their separate deals with {{target}} and {{partnerTarget}}, they found they liked the same vintage. Common taste ends the war."
+          "Diplomats from {{actor}} and {{partner}} toasted each other with fine wine on {{observedTurn}}. While they settled their separate deals with {{target}} and {{partnerTarget}}, they found they liked the same vintage. One vintage, two peace treaties."
         ],
         "settled": true
       }

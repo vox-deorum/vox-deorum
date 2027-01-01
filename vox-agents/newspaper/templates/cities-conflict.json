@@ -94,7 +94,7 @@
         "id": "city-under-siege-report",
         "headline": "Defenses weakened at {{city}}",
         "body": [
-          "The walls of {{city}} are badly damaged following recent assaults. Military observers note a visible decline in structural integrity along the main ramparts. Local teams are working to reinforce the breaches while the siege continues."
+          "The walls of {{city}} are badly damaged following recent assaults. Military observers report damage along the main ramparts. Local teams are working to reinforce the breaches while the siege continues."
         ],
         "settled": true
       },

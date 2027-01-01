@@ -140,7 +140,7 @@
         "when": "place",
         "headline": "{{city}} completes {{project}}",
         "body": [
-          "The {{project}} in {{city}} was completed on {{observedTurn}}. The project is now fully operational, adding a new capability to the city. Residents have noted the completion of the final construction phase."
+          "The {{project}} in {{city}} was completed on {{observedTurn}}. The project is now fully operational, adding a new capability to the city."
         ],
         "settled": true
       },

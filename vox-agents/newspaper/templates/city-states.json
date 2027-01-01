@@ -808,7 +808,7 @@
         "id": "city-state-friendship-changes-report",
         "headline": "{{cityState}} and {{terms.civilization}} become friends",
         "body": [
-          "A new friendship has been established between {{terms.civilization}} and {{cityState}}. The two powers have agreed to maintain a positive diplomatic status. Official envoys have been dispatched to mark the occasion."
+          "A new friendship has been established between {{terms.civilization}} and {{cityState}}. Official envoys have been dispatched to mark the occasion."
         ],
         "settled": true
       },
@@ -1290,7 +1290,7 @@
         "genre": "report",
         "headline": "{{cityState}} falls under assault by {{aggressor}}",
         "body": [
-          "Word comes that {{aggressor}} has broken the peace of {{cityState}}. They say the soldiers marched for many days of walking to reach those walls. We have long known the value of a steady hand, and now a friendly city burns."
+          "Word comes that {{aggressor}} has broken the peace of {{cityState}}. They say the soldiers marched for many days to reach those walls. We have long known the value of a steady hand, and now a friendly city burns."
         ],
         "settled": true
       },
