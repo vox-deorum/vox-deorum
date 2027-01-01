@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { useToast } from 'primevue/usetoast';
 import Button from 'primevue/button';
 import FileUpload from 'primevue/fileupload';
 import Tag from 'primevue/tag';
@@ -12,8 +13,10 @@ import { activeSessions, databases, loading, fetchTelemetryData, startTelemetryP
 import type { TelemetryMetadata } from '../utils/types';
 import { formatFileSize, formatISODate } from '@/presentation/telemetry-utils';
 import { logger } from '@/utils/logger';
+import { errorMessage } from '@/utils/errors';
 
 const router = useRouter();
+const toast = useToast();
 const uploadProgress = ref(false);
 
 /**
@@ -58,6 +61,7 @@ async function onUpload(event: any) {
     }
   } catch (error) {
     logger.error('Upload error:', error);
+    toast.add({ severity: 'error', summary: 'Could not upload database', detail: errorMessage(error), life: 5000 });
   } finally {
     uploadProgress.value = false;
   }

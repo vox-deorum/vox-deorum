@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { formatDuration, formatFileSize, getStatusText } from '@/presentation/telemetry-utils'
+import { describe, it, expect, vi } from 'vitest'
+import { formatAge, formatDuration, formatFileSize, getStatusSeverity, getStatusText } from '@/presentation/telemetry-utils'
 
 describe('formatDuration', () => {
   it('formats across unit boundaries', () => {
@@ -35,6 +35,28 @@ describe('formatFileSize', () => {
     expect(formatFileSize(512)).toBe('512 B')
     expect(formatFileSize(2048)).toBe('2.0 KB')
     expect(formatFileSize(5 * 1024 * 1024)).toBe('5.0 MB')
+  })
+})
+
+describe('formatAge', () => {
+  it('rounds to the nearest minute, hour or day', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-10T12:00:00Z'))
+    const ago = (seconds: number) => formatAge(new Date(Date.now() - seconds * 1000))
+    expect(ago(29)).toBe('just now')
+    expect(ago(40)).toBe('1 min ago')
+    expect(ago(5 * 60)).toBe('5 min ago')
+    expect(ago(2 * 3600)).toBe('2 h ago')
+    expect(formatAge('2026-01-07T12:00:00Z')).toBe('3 d ago')
+    vi.useRealTimers()
+  })
+})
+
+describe('getStatusSeverity', () => {
+  it('colors OK and ERROR and leaves UNSET neutral', () => {
+    expect(getStatusSeverity(1)).toBe('success')
+    expect(getStatusSeverity(2)).toBe('danger')
+    expect(getStatusSeverity(0)).toBe('secondary')
   })
 })
 

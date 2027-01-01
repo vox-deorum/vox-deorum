@@ -79,7 +79,7 @@ import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
 import { api } from '@/api/client';
 import { extractLogParams, filterLogs, levelOptions, logMatchesQuery } from '@/presentation/log-utils';
-import { formatFileSize } from '@/presentation/telemetry-utils';
+import { formatAge, formatFileSize } from '@/presentation/telemetry-utils';
 import type { DebugLogFile, DebugLogFileResponse, DebugLogSource, LogEntry } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import LogTable from './LogTable.vue';
@@ -153,16 +153,6 @@ function pickFile() {
   }
   // Files arrive newest first, and rotated service logs put the active file at the highest number.
   selectedFile.value = names.find(name => !name.toLowerCase().startsWith('error')) ?? names[0];
-}
-
-/** Describe how long ago a file was written, for example "5 min ago". */
-function formatAge(modified: string): string {
-  const minutes = Math.round((Date.now() - new Date(modified).getTime()) / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} d ago`;
 }
 
 /** Counts file loads so a slow response for a file no longer selected is dropped. */

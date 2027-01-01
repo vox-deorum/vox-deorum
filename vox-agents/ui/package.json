@@ -9,15 +9,13 @@
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
-    "preview": "vite preview",
     "pretest": "node ensure-mcp-build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "build-only": "vite build",
     "pretype-check": "node ensure-mcp-build.mjs",
-    "type-check": "vue-tsc --build",
-    "purgecss": "node ./purgecss.run.mjs"
+    "type-check": "vue-tsc --build"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "^5.3.1",
@@ -42,7 +40,6 @@
     "@vue/tsconfig": "^0.8.1",
     "jsdom": "^27.2.0",
     "npm-run-all2": "^8.0.4",
-    "purgecss": "^8.0.0",
     "vite": "npm:rolldown-vite@latest",
     "vite-plugin-vue-devtools": "^8.0.5",
     "vue-tsc": "^3.1.5"

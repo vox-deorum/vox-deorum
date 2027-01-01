@@ -68,18 +68,30 @@ export function formatISODate(isoString: string): string {
 }
 
 /**
+ * Describe how long ago something happened, to the nearest unit, for example "5 min ago".
+ */
+export function formatAge(time: Date | string): string {
+  const minutes = Math.round((Date.now() - new Date(time).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} d ago`;
+}
+
+/**
  * Get status severity for PrimeVue Tag component
  * Based on OpenTelemetry StatusCode enum:
  * 0 = UNSET, 1 = OK, 2 = ERROR
  */
-export function getStatusSeverity(statusCode: number): 'success' | 'danger' | 'warning' {
+export function getStatusSeverity(statusCode: number): 'success' | 'danger' | 'secondary' {
   switch (statusCode) {
     case 1: // OK
       return 'success';
     case 2: // ERROR
       return 'danger';
     default: // UNSET (0) or unknown
-      return 'warning';
+      return 'secondary';
   }
 }
 

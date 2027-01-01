@@ -106,7 +106,7 @@ No module owns the paths below. Leave them alone:
 
 - **Docs:** `docs/developers/vox-agents/ui.md`, `vox-agents/ui/README.md`.
 - **Tests and fixtures:** `vox-agents/ui/tests/`, `vox-agents/ui/vitest.config.ts`, `vox-agents/ui/tsconfig.vitest.json`.
-- **Code and configuration:** `vox-agents/ui/src/`, `vox-agents/ui/public/`, and directly in `vox-agents/ui/`: `.gitignore`, `ensure-mcp-build.mjs`, `env.d.ts`, `index.html`, `package.json`, `purgecss.config.cjs`, `purgecss.run.mjs`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `vite-proxy.ts`.
+- **Code and configuration:** `vox-agents/ui/src/`, `vox-agents/ui/public/`, and directly in `vox-agents/ui/`: `.gitignore`, `ensure-mcp-build.mjs`, `env.d.ts`, `index.html`, `package.json`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `vite-proxy.ts`.
 
 ## game data
 

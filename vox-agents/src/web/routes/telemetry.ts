@@ -180,7 +180,7 @@ router.post('/upload', upload.single('database'), async (req: Request, res: Resp
       await fs.unlink(req.file.path).catch(() => {});
     }
 
-    sendError(res, 500, 'Failed to upload database');
+    sendError(res, 500, `Failed to upload database: ${errorMessage(error)}`);
   }
   return;
 });

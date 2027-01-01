@@ -16,6 +16,7 @@ import type { TelemetrySession } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 import { createPoller } from '@/utils/polling';
+import { formatAge } from '@/presentation/telemetry-utils';
 
 const visible = defineModel<boolean>('visible', { required: true });
 
@@ -139,16 +140,6 @@ function navigateToSession(sessionId: string) {
   router.push({ name: 'telemetry-session', params: { sessionId } });
 }
 
-function formatLastUpdated(): string {
-  if (!lastUpdated.value) return '';
-  const now = new Date();
-  const diff = Math.floor((now.getTime() - lastUpdated.value.getTime()) / 1000);
-  if (diff < 5) return 'Just now';
-  if (diff < 60) return `${diff}s ago`;
-  const minutes = Math.floor(diff / 60);
-  return `${minutes}m ago`;
-}
-
 /** Stop the dialog's refresh interval and the shared telemetry polling. */
 function stopPolling(): void {
   releaseSessionPolling?.();
@@ -183,7 +174,7 @@ onUnmounted(stopPolling);
     <template #header>
       <div class="header-content">
         <h2>Players Summary</h2>
-        <span v-if="lastUpdated" class="last-updated">{{ formatLastUpdated() }}</span>
+        <span v-if="lastUpdated" class="last-updated">{{ formatAge(lastUpdated) }}</span>
       </div>
     </template>
 
