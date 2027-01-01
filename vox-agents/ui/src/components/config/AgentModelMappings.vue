@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
 import Card from 'primevue/card';
-import Dropdown from 'primevue/dropdown';
+import Select from 'primevue/select';
 import ModelSelect from '@/components/shared/ModelSelect.vue';
 import type { AgentMapping, DiscoveredModel, ListedModel, ModelSize, SelectOption } from '@/utils/types';
 
@@ -66,7 +66,7 @@ function deleteMapping(index: number): void {
           <Button icon="pi pi-trash" text severity="danger" class="delete-btn" style="visibility: hidden" aria-hidden="true" tabindex="-1" />
         </div>
         <div v-for="(mapping, index) in mappings" :key="index" class="field-row">
-          <Dropdown :modelValue="mapping.agent" :options="agentTypes" optionLabel="label" optionValue="value"
+          <Select :modelValue="mapping.agent" :options="agentTypes" optionLabel="label" optionValue="value"
             placeholder="Select agent type" class="agent-input" @update:modelValue="updateMapping(index, { agent: $event })" />
           <ModelSelect :modelValue="mapping.model" :modelRole="mapping.agent.endsWith('.evaluator') ? 'judge' : 'chat'"
             :definitions="definitions" :apiKeys="apiKeys" :ariaLabel="`Model of ${mapping.agent || 'this agent'}`" class="model-dropdown"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
 import Card from 'primevue/card';
-import Dropdown from 'primevue/dropdown';
+import Select from 'primevue/select';
 import InputText from 'primevue/inputtext';
 import type { LLMConfig } from '@/utils/types';
 import { llmProviders } from '@/utils/types';
@@ -78,7 +78,7 @@ function modelOptionsSummary(model: LLMConfig): string {
     <template #content>
       <div class="models-list">
         <div v-for="(model, index) in models" :key="index" class="field-row">
-          <Dropdown :modelValue="model.provider" :options="llmProviders" optionLabel="label" optionValue="value"
+          <Select :modelValue="model.provider" :options="llmProviders" optionLabel="label" optionValue="value"
             placeholder="Select provider" class="provider-dropdown" @update:modelValue="updateModel(index, { provider: $event })" />
           <InputText :modelValue="model.name" placeholder="Model name" class="model-name"
             @update:modelValue="updateModel(index, { name: $event })" />

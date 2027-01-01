@@ -102,11 +102,7 @@ export function useModelDiscovery({ isActive }: UseModelDiscoveryOptions) {
 
   /** Return only nonempty credential drafts for the selected provider. */
   function nonEmptySelectedCredentials(): Record<string, string> {
-    return Object.fromEntries(
-      credentialKeys.value
-        .map(key => [key, enteredCredentials.value[key]?.trim() ?? ''] as const)
-        .filter(([, value]) => value.length > 0)
-    );
+    return Object.fromEntries(Object.entries(selectedCredentials()).filter(([, value]) => value));
   }
 
   /** Discover, sort, and select models when the active caller still owns this request. */

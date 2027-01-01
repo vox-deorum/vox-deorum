@@ -487,10 +487,7 @@ async function saveSetup(): Promise<void> {
     ...serviceKeys(),
   };
   try {
-    const update = Object.keys(savedKeys).length > 0
-      ? { config: updatedConfig, apiKeys: savedKeys }
-      : { config: updatedConfig };
-    await api.updateCurrentConfig(update);
+    await api.updateCurrentConfig({ config: updatedConfig, ...(Object.keys(savedKeys).length > 0 ? { apiKeys: savedKeys } : {}) });
     if (request !== generation || !props.visible) return;
     emit('update:config', updatedConfig);
     emit('update:apiKeys', { ...props.apiKeys, ...savedKeys });

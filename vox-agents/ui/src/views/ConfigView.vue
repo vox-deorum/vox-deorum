@@ -120,7 +120,7 @@ function buildCurrentConfig(): VoxAgentsConfig | null {
 }
 
 /** Provide the setup wizard with the current editable configuration, including unsaved LLM changes. */
-const wizardConfig = computed(() => buildCurrentConfig());
+const wizardConfig = computed(buildCurrentConfig);
 
 /** Whether a definition is written under the name of what uses it, such as `default`, which cannot use itself. */
 function isRoleName(id: string): boolean {
@@ -197,8 +197,8 @@ async function loadConfig() {
 
     rehydrateLlmForm(data.config.llms || {});
     storeNonLlmConfig(data.config);
-  } catch (err: any) {
-    error.value = err.message || 'Failed to load configuration';
+  } catch (err) {
+    error.value = errorMessage(err, 'Failed to load configuration');
     logger.error('Error loading config:', err);
   } finally {
     loading.value = false;
@@ -279,7 +279,6 @@ async function saveConfig() {
     const validationErrors = validateMappings(agentMappings.value, updatedConfig.llms);
     if (validationErrors.length > 0) {
       error.value = validationErrors.join('. ');
-      saving.value = false;
       return;
     }
 
@@ -299,8 +298,8 @@ async function saveConfig() {
     setTimeout(() => {
       success.value = false;
     }, 3000);
-  } catch (err: any) {
-    error.value = err.message || 'Failed to save configuration';
+  } catch (err) {
+    error.value = errorMessage(err, 'Failed to save configuration');
     logger.error('Error saving config:', err);
   } finally {
     saving.value = false;

@@ -6,7 +6,7 @@
  */
 import { ref, watch } from 'vue';
 import Dialog from 'primevue/dialog';
-import Dropdown from 'primevue/dropdown';
+import Select from 'primevue/select';
 import InputNumber from 'primevue/inputnumber';
 import Checkbox from 'primevue/checkbox';
 import Button from 'primevue/button';
@@ -81,7 +81,7 @@ function handleClose() {
     <div class="model-options-content">
       <div class="field-row">
         <label>Tool Middleware</label>
-        <Dropdown
+        <Select
           v-model="localToolMiddleware"
           :options="toolMiddlewareOptions"
           optionLabel="label"
@@ -93,12 +93,12 @@ function handleClose() {
           <template #option="slotProps">
             <div v-tooltip.top="slotProps.option.tooltip">{{ slotProps.option.label }}</div>
           </template>
-        </Dropdown>
+        </Select>
       </div>
 
       <div class="field-row">
         <label>Reasoning Effort</label>
-        <Dropdown
+        <Select
           v-model="localReasoningEffort"
           :options="reasoningEffortOptions"
           optionLabel="label"

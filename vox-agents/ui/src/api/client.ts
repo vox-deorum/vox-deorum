@@ -62,7 +62,7 @@ import type {
   ChatDoneEvent,
   DeleteChatResponse,
   ChatMessageRequest,
-  // Typed deal-action API (stage 4)
+  // Typed deal-action API
   InspectDealRequest,
   InspectDealResponse,
   DealRejectRequest,
@@ -187,7 +187,7 @@ function streamErrorMessage(event: any): string {
   }
 }
 
-/** Parse one SSE event and retain each handler's existing parse-error reporting. */
+/** Parse one SSE event, logging a failure under the handler's label and returning undefined. */
 function parseEvent<T>(
   event: MessageEvent,
   parser: (data: string) => T,
@@ -583,13 +583,8 @@ class ApiClient {
     }
     if (!response.ok) {
       const fallback = `Request failed: ${response.statusText}`;
-      try {
-        const failure = await response.json() as DiscoveryErrorResponse;
-        throw new ModelDiscoveryError(failure.error || fallback, failure.kind || 'provider');
-      } catch (error) {
-        if (error instanceof ModelDiscoveryError) throw error;
-        throw new ModelDiscoveryError(fallback, 'provider');
-      }
+      const failure = await response.json().catch(() => undefined) as Partial<DiscoveryErrorResponse> | undefined;
+      throw new ModelDiscoveryError(failure?.error || fallback, failure?.kind || 'provider');
     }
     return response.json() as Promise<DiscoverModelsResponse>;
   }
@@ -775,18 +770,15 @@ class ApiClient {
     const key = `agent-chat-${request.chatId}`;
     this.closeSseConnection(key);
 
-    // Create SSE connection with POST request
     const eventSource = new SSE('/api/agents/message', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       payload: JSON.stringify(request)
     });
 
-    // Listen for 'message' events (streaming chunks)
     eventSource.addEventListener('message', (event: MessageEvent) => {
       const data = parseEvent(event, (value) => JSON.parse(value) as TextStreamPart<ToolSet>, 'agent message chunk');
       if (data !== undefined) {
-        // The backend sends just the chunk string for message events
         onMessage(data);
       }
     });
@@ -832,13 +824,10 @@ class ApiClient {
     };
     eventSource.addEventListener('error', fail);
 
-    // Start the connection
     eventSource.stream();
 
-    // Store the connection for cleanup
     this.sseConnections.set(key, eventSource);
 
-    // Return cleanup function
     return () => this.closeSseConnection(key);
   }
 
@@ -962,12 +951,11 @@ class ApiClient {
   }
 
   /**
-   * Link that downloads the workspace files inside a seat's telemetry database, head by default,
-   * as one zip. Takes the same database path as the trace links.
+   * Link that downloads the workspace files inside a seat's telemetry database as one zip.
+   * Takes the same database path as the trace links.
    */
-  workspaceDownloadUrl(filename: string, commit?: number): string {
-    const query = commit === undefined ? '' : `?commit=${commit}`;
-    return `/api/telemetry/db/${encodeURIComponent(filename)}/workspace${query}`;
+  workspaceDownloadUrl(filename: string): string {
+    return `/api/telemetry/db/${encodeURIComponent(filename)}/workspace`;
   }
 
   /** Link that downloads every log plus a setup summary as one zip. */
@@ -1016,5 +1004,4 @@ class ApiClient {
 
 }
 
-// Export singleton instance
 export const api = new ApiClient();

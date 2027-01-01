@@ -34,7 +34,7 @@ function mountMappings(types = agentTypes): VueWrapper {
     },
     global: {
       stubs: {
-        Dropdown: DropdownStub,
+        Select: DropdownStub,
         ModelSelect: true,
         Button: ButtonStub,
         Card: { template: '<section><slot name="title" /><slot name="subtitle" /><slot name="content" /></section>' }
