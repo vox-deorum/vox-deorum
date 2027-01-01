@@ -77,7 +77,7 @@ The two diplomatic hooks run before consuming the unit so a named Great Diplomat
 
 **City-state missions and embassies.** `DiplomaticMissionCompleted` and `CityStateEmbassyEstablished` belong to the Diplomacy report, and `get-diplomatic-events` returns them to viewers with recorded access. Filtering by `OtherPlayerID` keeps the ones that civilization sent. The formatted history says, for example, that Egypt completed a Great Diplomat mission to Geneva (+90 influence) or established an embassy there.
 
-**Unique luxury placements.** `PlaceResource` belongs to the Economy report and is left out of diplomatic history. `get-events` hides its resource from a viewer who has not revealed it.
+**Unique luxury placements.** `PlaceResource` belongs to the Economy report and is left out of diplomatic history. `get-events` hides its resource from a viewer who has not revealed it. Vox Populi places Indonesia's luxury copies without sending this event, so its reports do not show them. The only sender is the Community Patch version of the ability with `EVENTS_AREA_RESOURCES` on. It asks a mod to place the resource, so the event does not confirm that anything was placed.
 
 When Vox Agents [trims a long event report](../../../../vox-agents/src/knowledge/events/event-importance.ts), missions and embassies rank with diplomatic shifts and placements with progress, so all three outlast the noise cut.
 
