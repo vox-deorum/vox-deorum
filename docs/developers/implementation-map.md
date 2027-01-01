@@ -21,7 +21,7 @@ No module owns the paths below. Leave them alone:
 ## civ5-mod
 
 - **Docs:** `docs/developers/civ5-mod/`, `civ5-mod/docs/`.
-- **Tests and fixtures:** `civ5-mod/Lua/VoxDeorumTest.lua`, `civ5-mod/UI/Deals/VoxDeorumDealScreenMock.lua`, `civ5-mod/UI/Diplomacy/VoxDeorumDiploPanelMock.lua`.
+- **Tests and fixtures:** `civ5-mod/UI/Deals/VoxDeorumDealScreenMock.lua`, `civ5-mod/UI/Diplomacy/VoxDeorumDiploPanelMock.lua`.
 - **Code and configuration:** `civ5-mod/` except `civ5-mod/UI/Newspaper/`, `civ5-mod/docs/` and the tests and fixtures above.
 
 ## bridge-service
