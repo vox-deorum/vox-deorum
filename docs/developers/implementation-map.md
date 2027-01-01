@@ -99,8 +99,8 @@ No module owns the paths below. Leave them alone:
 ## web api
 
 - **Docs:** `docs/developers/vox-agents/web-api.md`.
-- **Tests and fixtures:** `vox-agents/tests/mock/web/`.
-- **Code and configuration:** `vox-agents/src/web/`, `vox-agents/src/types/api.ts`, `vox-agents/src/types/web-chat.ts`, `vox-agents/src/utils/debug/`.
+- **Tests and fixtures:** `vox-agents/tests/mock/web/`, `vox-agents/tests/mock/newspaper/library/`.
+- **Code and configuration:** `vox-agents/src/web/`, `vox-agents/src/newspaper/library/`, `vox-agents/src/types/api.ts`, `vox-agents/src/types/web-chat.ts`, `vox-agents/src/utils/debug/`.
 
 ## agents ui
 
