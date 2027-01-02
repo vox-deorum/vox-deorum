@@ -144,7 +144,7 @@
         "body": [
           "Current Cultural Radiance: {{output}}",
           "Former Measure: {{previousOutput}}",
-          "Having ascended past {{milestone}}, the spirit of our people now flows as a river that shall carve its name into the eternal stone of history."
+          "Ascended past {{milestone}}, the spirit of our people now flows as a river that shall carve its name into the eternal stone of history."
         ],
         "settled": true
       },
@@ -156,7 +156,7 @@
         "headline": "A New Narrative in Stone and Song",
         "subheadline": "Culture output passes {{milestone}}",
         "body": [
-          "The latest census of our creative spirit puts {{terms.civilization}} at {{output}} culture per turn, up from {{previousOutput}}. The climb past {{milestone}} comes from a sudden explosion of the arts. As the galleries of {{terms.capital}} overflow, the world begins to feel the gravity of the story we are telling."
+          "The latest census of our creative spirit puts {{terms.civilization}} at {{output}} culture per turn, up from {{previousOutput}}. As the galleries of {{terms.capital}} overflow, the world begins to feel the gravity of the story we are telling."
         ],
         "settled": true
       },
@@ -189,7 +189,7 @@
         "genre": "report",
         "headline": "National culture reaches {{output}} per turn",
         "body": [
-          "The archives record that our cultural influence now grows by {{output}} per turn, an increase from the {{previousOutput}} measured previously. We have crossed the threshold of {{milestone}}, marking a season of great learning. The wisdom of our ancestors finds new expression in this age."
+          "The archives record that our cultural influence now grows by {{output}} per turn, an increase from the {{previousOutput}} measured previously. In a season of great learning, the wisdom of our ancestors finds new expression in this age."
         ],
         "settled": true
       }
@@ -463,7 +463,7 @@
         "body": [
           "Last Recorded Revenue: {{previousOutput}} gold",
           "Current Recorded Revenue: {{output}} gold",
-          "To see our income climb so decisively past {{milestone}} is a testament to the prudent management of our estates and the enduring wisdom of those born to lead."
+          "To see our income climb so fast is a testament to the prudent management of our estates and the enduring wisdom of those born to lead."
         ],
         "settled": true
       },
@@ -682,9 +682,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "Our output passes {{milestone}}!",
+        "headline": "Our production passes {{milestone}}!",
         "body": [
-          "Hear it, {{terms.civic.people}}! Our output has passed {{milestone}}! A new peak! Let us now build a wonder so grand that every rival capital trembles with envy!"
+          "Hear it, {{terms.civic.people}}! Our production output has reached a new peak! Let us now build a wonder so grand that every rival capital trembles with envy!"
         ],
         "settled": true
       },
@@ -1017,7 +1017,7 @@
         "headline": "The {{milestone}} Point",
         "subheadline": "Research output rises to {{output}} per turn",
         "body": [
-          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. Passing {{milestone}} shows that each discovery now speeds the next. The evidence suggests that all our future inventions will take less time to develop."
+          "Our national research apparatus has reached {{output}} science per turn, climbing from a previous mark of {{previousOutput}}. The evidence suggests that all our future inventions will take less time to develop."
         ],
         "settled": true
       },
@@ -1028,7 +1028,7 @@
         "genre": "notice",
         "headline": "Our Wisdom Expands",
         "body": [
-          "Hear it, {{terms.civic.people}}! Our scholars now produce {{output}} points of knowledge! {{milestone}} reached, the mind expands! The secrets of the universe are almost ours to hold!"
+          "Hear it, {{terms.civic.people}}! Our scholars now produce {{output}} points of knowledge! The secrets of the universe are almost ours to hold!"
         ],
         "settled": true
       },
@@ -1039,7 +1039,7 @@
         "genre": "editorial",
         "headline": "Stop the Obsession with Invention!",
         "body": [
-          "The {{terms.civic.government}} boasts that we now produce {{output}} science per turn. They celebrate passing {{milestone}}, but they ignore the crumbling traditions of our fathers! Who will guard the old ways while the professors play with their vials? Return our funding to the temples and the arts!"
+          "The {{terms.civic.government}} boasts that we now produce {{output}} science per turn. Yet, they ignore the crumbling traditions of our fathers! Who will guard the old ways while the professors play with their vials? Return our funding to the temples and the arts!"
         ],
         "settled": true
       },
@@ -1050,7 +1050,7 @@
         "genre": "report",
         "headline": "The Scholars of {{terms.civilization}} Expand Their Reach",
         "body": [
-          "On {{turn}}, the scholarly output of {{terms.civilization}} reached {{output}} points per turn, having risen from {{previousOutput}}. This progress marks the crossing of the {{milestone}} threshold, a testament to the {{terms.civic.government}}'s commitment to fostering a learned class above the distractions of the common street."
+          "On {{turn}}, the scholarly output of {{terms.civilization}} reached {{output}} points per turn, having risen from {{previousOutput}}. The {{terms.civic.government}}'s commitment  has fostered a learned class above the distractions of the common street."
         ],
         "settled": true
       }
