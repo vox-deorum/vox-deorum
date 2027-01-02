@@ -78,6 +78,17 @@ describe('newspaper desk variables', () => {
     expect(listed).not.toContain('period.to');
   });
 
+  it('should distinguish the spare resource name from the luxury flag', async () => {
+    const stock = await readDeskCatalogue();
+    const seller = stock.templates.find(({ id }) => id === 'spare-luxury-seller')!;
+    const variables = templateVariables(seller, stock);
+    const flag = variable(variables, 'luxury')?.prints;
+    expect(flag).toContain('true');
+    expect(flag).toContain('false');
+    expect(flag).toContain('{{resource}}');
+    expect(variable(variables, 'resource')?.prints).toBe('as is');
+  });
+
   it('should list qualified names for repeated trigger values and give both the bare alias', () => {
     const first = trigger('first', 'player', { civilization: 'player.name' });
     const second = trigger('second', 'player', { civilization: 'player.name' });

@@ -446,7 +446,9 @@ For example, if Morocco has won over six of seven rivals, a Brazilian paper can 
 
 `game.spareResources` lists possible trades at cutoff and is absent when none qualify. A supplier needs more than one available unit of a single resource. For a luxury the buyer needs zero. For a strategic resource the buyer can have one or fewer available, including a deficit. Read the first number in `available / total`. An absent resource gives no reading.
 
-Named matches require visible major civilizations at peace and matching resource readings on the cutoff turn. A domestic surplus can stand alone. Each lead gives `resource`, `luxury`, `outbound`, the partner's `access`, and `partner`, `partnerId` and buyer availability (`buyer`). Those last three are null for an unnamed export, which uses exact home access. Available goods can include imports, so a lead establishes neither a legal offer nor its price.
+Each lead names the goods in `resource` and gives two flags, `luxury` and `outbound`. For a Silk export, the condition `luxury && outbound` is true and `{{resource}}` prints “Silk”. The Writing Desk reminds the writer to keep `luxury` out of the copy.
+
+Named matches require visible major civilizations at peace and matching resource readings on the cutoff turn. A domestic surplus can stand alone. Each lead also gives the partner's `access`, and `partner`, `partnerId` and buyer availability (`buyer`). Those last three are null for an unnamed export, which uses exact home access. Available goods can include imports, so a lead establishes neither a legal offer nor its price.
 
 The list starts with the highest `priority`: imports for a strategic deficit or a missing luxury below 50 happiness (3), other buyers at zero or less (2), strategic buyers with one (1), then unnamed exports (0). The column rotates among tied leaders by publication count and waits `medium` after printing.
 

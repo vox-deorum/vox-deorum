@@ -16,8 +16,8 @@ export interface DeskWarning {
   message: string;
 }
 
-/** A desk variable before its printed form is derived from the runtime unit rule. */
-type DeskVariableSpec = Omit<DeskVariable, 'aliases' | 'prints'> & { aliases?: string[] };
+/** A desk variable can supply trigger-specific guidance instead of the default unit description. */
+type DeskVariableSpec = Omit<DeskVariable, 'aliases' | 'prints'> & { aliases?: string[]; prints?: string };
 
 /** Describe how a placeholder prints, using the renderer's unit rule. */
 function variablePrints(name: string): string {
@@ -74,6 +74,9 @@ function triggerVariables(triggers: readonly DeskTriggerDefinition[], repeated: 
         // A repeated value is ambiguous alone, so list its rule-qualified name instead.
         name: repeated.has(name) ? qualified : name,
         aliases: [repeated.has(name) ? name : qualified],
+        prints: trigger.id === 'spare-resources' && name === 'luxury'
+          ? 'true or false; never write it in copy. {{resource}} names the goods.'
+          : undefined,
         source: typeof value === 'string' ? value : `${trigger.id}.values.${name}`,
         // Member values print only when every member agrees; group values always describe the whole group.
         mayBeEmpty: (trigger.group !== undefined && !Object.hasOwn(trigger.group.values ?? {}, name)) ||
@@ -300,7 +303,7 @@ export function templateVariables(
       return;
     }
     const aliases = (variable.aliases ?? []).filter(alias => alias !== variable.name);
-    byName.set(variable.name, { ...variable, aliases, prints: variablePrints(variable.name) });
+    byName.set(variable.name, { ...variable, aliases, prints: variable.prints ?? variablePrints(variable.name) });
   };
   (any ? sharedTriggerVariables(triggers) : triggerVariables(triggers, repeated)).forEach(add);
   const first = triggers[0];

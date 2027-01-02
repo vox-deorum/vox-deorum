@@ -43,6 +43,13 @@ it.each([
     ...stock, triggers: stock.triggers.filter(t => t.id === rule), templates: stock.templates.filter(t => t.id === template),
   }, { context, playerIdentities: playerIdentitiesFrom(context) });
   expect(records(homeOnly.result, rule)[0]?.variantId).toBe(template + '-rumor');
+  const article = homeOnly.stories(rule)[0]!;
+  const resource = kind === 'luxury' ? 'Silk' : 'Iron';
+  for (const field of [article.headline, article.body.flat()]) {
+    const text = field.map(node => node.text).join('');
+    expect(text).toContain(resource);
+    expect(text).not.toMatch(/\b(?:true|false)\b/i);
+  }
 });
 
 it('requires spare supply and explicit buyer readings', async () => {
