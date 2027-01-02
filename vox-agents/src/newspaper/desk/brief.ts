@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import type { DeskRef, DeskStyle, DeskText, DeskVariable } from '../../types/api.js';
 import { renderSystemPrompt } from '../../agents/prompts/prompt-files.js';
 import { defaultVariantStyle } from '../editorial/config/styles.js';
-import { chunkDeskVariants, deskChunkSize, deskRefKey } from './batch.js';
+import { chunkDeskVariants, deskRefKey } from './batch.js';
 import { deskTriggers, type DeskCatalogue, type DeskTemplate, type DeskVariant } from './catalogue.js';
 import { normalizeParagraphs } from './paragraphs.js';
 import { templateVariables } from './variables.js';
@@ -96,7 +96,7 @@ function briefSource(source: string): string {
 export function chunkByStyle(
   refs: readonly DeskRef[],
   catalogue: DeskCatalogue,
-  size: number = deskChunkSize,
+  size?: number,
 ): DeskRef[][] {
   const entries = refs.flatMap(ref => {
     const found = findDeskVariant(catalogue, ref);

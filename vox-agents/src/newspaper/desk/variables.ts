@@ -44,12 +44,6 @@ function expressionMayBeEmpty(source: unknown): boolean {
   return typeof source === 'string' && /\b(?:null|undefined)\b/.test(source);
 }
 
-/** Read a trigger's grouping expression. */
-function groupSource(trigger: DeskTriggerDefinition): string {
-  const by = trigger.group?.by;
-  return typeof by === 'string' ? by : `triggerValues.${trigger.id}.key`;
-}
-
 /** Include the default date for event and incident subjects alongside authored and group values. */
 function triggerValues(trigger: DeskTriggerDefinition) {
   const dated = trigger.subject === 'event' || trigger.subject === 'incident';
@@ -88,22 +82,22 @@ function triggerVariables(triggers: readonly DeskTriggerDefinition[], repeated: 
       });
     }
   }
-  const grouped = triggers.filter((trigger) => trigger.group !== undefined);
-  for (const trigger of grouped) {
+  const grouped = triggers.flatMap((trigger) => trigger.group ? [{ id: trigger.id, by: trigger.group.by }] : []);
+  for (const { id, by } of grouped) {
     const single = grouped.length === 1;
     variables.push({
       group: 'group',
-      name: single ? 'key' : `triggerValues.${trigger.id}.key`,
-      aliases: ['group.key', `triggerValues.${trigger.id}.key`],
-      source: groupSource(trigger),
+      name: single ? 'key' : `triggerValues.${id}.key`,
+      aliases: ['group.key', `triggerValues.${id}.key`],
+      source: by,
       mayBeEmpty: false,
       keep: false,
     });
     variables.push({
       group: 'group',
-      name: single ? 'count' : `triggerValues.${trigger.id}.count`,
-      aliases: ['group.count', `triggerValues.${trigger.id}.count`],
-      source: `triggerValues.${trigger.id}.count`,
+      name: single ? 'count' : `triggerValues.${id}.count`,
+      aliases: ['group.count', `triggerValues.${id}.count`],
+      source: `triggerValues.${id}.count`,
       mayBeEmpty: false,
       keep: false,
     });

@@ -1,6 +1,6 @@
 import express, { type Express, type ErrorRequestHandler, type RequestHandler } from 'express';
 import { z, ZodError } from 'zod';
-import type { DeskCatalogueResponse, DeskRef, DeskSettleManyRequest, DeskSettleRequest, DeskVariantDetail } from '../../types/api.js';
+import type { DeskCatalogueResponse, DeskRef, DeskSettleRequest, DeskVariantDetail } from '../../types/api.js';
 import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../../web/http-utils.js';
 import { variantStyleSchema } from '../contracts/style.js';
@@ -97,12 +97,6 @@ async function updateVariant(ref: DeskRef, request: DeskSettleRequest | { revisi
   return variantDetail(ref);
 }
 
-/** Save the primary copy with new siblings, then return the existing settle response shape. */
-async function settleMany(ref: DeskRef, request: DeskSettleManyRequest): Promise<DeskVariantDetail> {
-  await settleManyVariants(ref, request, { onChange: clearCandidates });
-  return variantDetail(ref);
-}
-
 /** Install desk handlers and their JSON parser ahead of the newspaper API fallback. */
 export function mountDeskRoutes(app: Express, writer?: DeskWriter): void {
   const router = express.Router();
@@ -119,7 +113,11 @@ export function mountDeskRoutes(app: Express, writer?: DeskWriter): void {
   router.get('/jobs/current', reply(getCurrentJob));
   router.post('/jobs/current/stop', reply(stopJob));
   router.post(variantPath + '/settle', reply(req => updateVariant(refFrom(req), copySchema.parse(req.body))));
-  router.post(variantPath + '/settle-many', reply(req => settleMany(refFrom(req), settleManySchema.parse(req.body))));
+  router.post(variantPath + '/settle-many', reply(async req => {
+    const ref = refFrom(req);
+    await settleManyVariants(ref, settleManySchema.parse(req.body), { onChange: clearCandidates });
+    return variantDetail(ref);
+  }));
   router.post(variantPath + '/unsettle', reply(req => updateVariant(refFrom(req), revisionSchema.parse(req.body))));
   router.put(variantPath + '/style', reply(async req => {
     const ref = refFrom(req);
