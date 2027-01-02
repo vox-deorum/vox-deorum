@@ -60,7 +60,7 @@ flowchart LR
 
 The civilian enters At Target on the target plot. Diplomats, musicians and merchants can also enter this stage on any plot with the same owner as the target. The operation tries the mission immediately and retries on later passes if needed.
 
-While Moving, an unescorted civilian can acquire a suitable defender on its route, and a blocked escort can be replaced. These direct assignments do not return the operation to Recruiting.
+While Moving, an unescorted civilian can acquire a suitable defender on its route, and a blocked escort can be replaced. Neither takes a garrison its city needs, unless the city would fall even with it inside. These direct assignments do not return the operation to Recruiting.
 
 ### Nuclear attacks
 

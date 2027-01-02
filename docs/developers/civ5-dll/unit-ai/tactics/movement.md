@@ -16,7 +16,7 @@ Operation state and the current turn target control army behavior; [zone posture
 | Gather, advance, or hold formation | `ExecuteGatherMoves` → `PositionUnitsAroundTarget` | Move formation members toward the muster point, operation target, or current turn target, subject to reachable-plot and danger checks. | Initial simulation: Low. Subsequent positioning does not simulate. |
 | Army member left unprocessed after positioning | `PositionUnitsAroundTarget` | A member in danger (danger above its heal rate, or a noncombatant without a defender) first tries to move to a safe healing plot or, failing that, the safest reachable plot. Every such member then finishes its turn. | No new combat simulation |
 | Pre-move army maintenance | `CvArmyAI::UpdateCheckpointTurnsAndRemoveBadUnits` | Release members that are unfit to continue before moving the army. | None |
-| Escort replacement | `SwitchEscort` | Remove the blocked escort from the army and add a suitable unassigned defender from the plot to its slot; nothing restores the old escort. | None |
+| Escort replacement | `SwitchEscort` | Remove the blocked escort from the army and add a suitable unassigned defender from the plot to its slot; nothing restores the old escort. A garrison its city needs stays, unless the city would fall even with it inside. | None |
 
 `CvArmyAI::RemoveUnit` can return a surviving, movable member to the current-turn independent-unit pool. With the loop off, it receives posture work only if its zone has not already been processed. [Military organization](../operations/organization.md#membership-and-release) lists the removal triggers and operation effects.
 

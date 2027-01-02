@@ -31,11 +31,11 @@ The first strike or sweep costs 10 points per HP of healing the aircraft gives u
 
 `credit = chance to strike × covered share × interception chance × (damage prevented + 5 × extra damage dealt)`
 
-- Flight chance is the square of the enemy's HP fraction. Subtract the chance of an enemy sweep to get strike chance.
+- Flight chance is 50% for bombers and 35% for fighters, estimated from three recorded AI games. Missiles use the square of their HP fraction. Subtract the chance of an enemy sweep to get strike chance.
 - Covered share is the best covered strike divided by the sum of the best covered and uncovered strikes. Each fighter uses its own interception range.
 - Extra damage is interception damage minus the retaliation the target would have dealt. It is zero for a spent missile. Preventing 30 damage and dealing 47 instead of 4 is worth 245 points before weighting.
 
-Enemy fighters prefer sweeps with a favorable exchange. The forecast charges 10 points per net HP lost, counting a destroyed fighter at full cost. Sweeps consume the same interception slots as strikes. Three independent 50% sweeps against one slot leave a 12.5% chance of answering a later bomber. The forecast keeps the original responders and ignores damage between nonlethal sweeps.
+Enemy fighters prefer sweeps with a favorable exchange. A sweep our fighter survives costs 1 point per net HP lost, the same as HP a patrol protects. If the highest damage roll could kill the fighter, the sweep costs 10 points per HP of its full health, less the damage it deals. For example, losing 38 HP and dealing 23 costs 15 points at full health, and 770 if the worst roll would be fatal. Sweeps consume the same interception slots as strikes. Three independent 50% sweeps against one slot leave a 12.5% chance of answering a later bomber. The forecast keeps the original responders and ignores damage between nonlethal sweeps.
 
 Final safety can use selected fighters up to the usual 50% cover cap. It discounts danger for every covered unit even when interception slots are scarce. Placement and progress use existing cover. The search emits `A_AIRPATROL` for selected fighters, then posts those still eligible only after every row succeeds. Interrupted plans leave the fighters available.
 
