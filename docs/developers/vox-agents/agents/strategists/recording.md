@@ -54,7 +54,7 @@ The [narrator pipeline](../oracle-and-archivist/narration.md) consumes the segme
 
 ## Event sources
 
-Recording mode requires an in-game addin that raises `VD_TopPanelAutoSwitchedPlayer`. The addin may also raise `VD_AnimationStarted`, which is optional. The Vox Deorum mod only [relays these Lua events](../../../civ5-mod/lua-hooks.md#outbound-in-game-ui-events-become-bridge-events). Neither the mod nor the `civ5-dll` files, including the Vox Populi and EUI screens, raise them, and no provider is known. Without the required event, a `recording` run captures no video.
+Recording mode requires an in-game addin that raises `VD_TopPanelAutoSwitchedPlayer`. The addin may also raise `VD_AnimationStarted`, which is optional. The Vox Deorum mod only [relays these Lua events](../../../civ5-mod/lua-hooks.md#outbound-in-game-ui-events-become-bridge-events). Neither the mod nor the `civ5-dll` files, including the Vox Populi and EUI screens, raise them. According to the project owner, these events belong to the `(4) Observer Mode` modmod. Its code is not in this repository, so its event support has not been verified here. Without the required event, a `recording` run captures no video.
 
 | The addin raises | Controller receives | With no segment running | During a segment |
 | --- | --- | --- | --- |
