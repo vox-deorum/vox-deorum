@@ -743,6 +743,26 @@
         "body": [
           "Dear Editor, put these figures in your pocket: {{holdings}}. For each monopoly on the list, we need just one more copy of that resource. Signed, A market trader"
         ]
+      },
+      {
+        "id": "one-copy-monopoly-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "ambitious",
+        "genre": "ledger",
+        "headline": "One more copy would secure a monopoly",
+        "body": [
+          "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
+        ]
+      },
+      {
+        "id": "one-copy-monopoly-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "national",
+        "genre": "editorial",
+        "headline": "One more copy would secure a monopoly",
+        "body": [
+          "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
+        ]
       }
     ]
   },
@@ -778,6 +798,26 @@
         "headline": "Mark {{resource}} in the profit column",
         "body": [
           "Dear Editor, there is a new entry in our books: a {{tierName}} monopoly on {{resource}}. We control {{ourCopies}} of the world's {{totalCopies}} copies. Signed, A bookkeeper"
+        ]
+      },
+      {
+        "id": "resource-monopoly-gained-crier-report",
+        "voice": "crier",
+        "stance": "pro-government",
+        "genre": "report",
+        "headline": "We gain a {{resource}} monopoly",
+        "body": [
+          "We now hold the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-gained-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "ambitious",
+        "genre": "joke",
+        "headline": "We gain a {{resource}} monopoly",
+        "body": [
+          "We now hold the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
         ]
       }
     ]
@@ -815,6 +855,26 @@
         "body": [
           "Dear Editor, we used to claim a strategic monopoly on {{resource}}. Now we can claim a global one. Our share: {{ourCopies}} of {{totalCopies}} copies. Signed, A merchant"
         ]
+      },
+      {
+        "id": "resource-monopoly-upgraded-chronicle-report",
+        "voice": "chronicle",
+        "stance": "national",
+        "genre": "report",
+        "headline": "Our {{resource}} monopoly becomes global",
+        "body": [
+          "Our {{resource}} monopoly rose from strategic to global. We hold {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-upgraded-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "analysis",
+        "headline": "Our {{resource}} monopoly becomes global",
+        "body": [
+          "Our {{resource}} monopoly rose from strategic to global. We hold {{ourCopies}} of {{totalCopies}} copies."
+        ]
       }
     ]
   },
@@ -851,6 +911,26 @@
         "body": [
           "Dear Editor, cross the global bonus off our books for {{resource}}, but keep the strategic one. Our share stands at {{ourCopies}} of {{totalCopies}} copies. Signed, An accountant"
         ]
+      },
+      {
+        "id": "resource-monopoly-downgraded-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "Our {{resource}} monopoly drops to strategic",
+        "body": [
+          "We lost the global {{resource}} monopoly and keep the strategic bonus. We hold {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-downgraded-spoken-proverb",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "proverb",
+        "headline": "Our {{resource}} monopoly drops to strategic",
+        "body": [
+          "We lost the global {{resource}} monopoly and keep the strategic bonus. We hold {{ourCopies}} of {{totalCopies}} copies."
+        ]
       }
     ]
   },
@@ -886,6 +966,26 @@
         "headline": "Strike {{resource}} from the monopoly list",
         "body": [
           "Dear Editor, our {{formerTier}} monopoly on {{resource}} is gone. The ledger still has a place for the count: {{ourCopies}} of {{totalCopies}} copies. Signed, A tally clerk"
+        ]
+      },
+      {
+        "id": "resource-monopoly-lost-chronicle-obituary",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "We lose our {{resource}} monopoly",
+        "body": [
+          "We lost the {{formerTier}} monopoly on {{resource}}. We hold {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-lost-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "We lose our {{resource}} monopoly",
+        "body": [
+          "We lost the {{formerTier}} monopoly on {{resource}}. We hold {{ourCopies}} of {{totalCopies}} copies."
         ]
       }
     ]

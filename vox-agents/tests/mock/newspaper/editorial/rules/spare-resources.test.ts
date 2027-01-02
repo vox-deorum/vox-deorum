@@ -61,10 +61,12 @@ it('keeps only our surplus when a partner already has Silk or peace is unproved'
   unknown.diplomacy = undefined;
   const war = market({ Silk: 3 }, { Silk: 0 });
   war.diplomacy!.history = [snapshot(0, 20, [relationship(1, 'war')])];
+  const seller = (await stockEditorialConfig()).templates.find(t => t.id === 'spare-luxury-seller')!;
+  const home = seller.variants.filter(v => v.when === 'partner === null').map(v => v.id);
   for (const input of [market({ Silk: 3 }, { Silk: 1 }), unknown, war]) {
     const result = await check([rule], input);
     expect(lead(result)).toMatchObject({ 'values.partner': null, access: 'exact' });
-    expect(records(result, rule)[0]?.variantId).toBe('spare-luxury-seller-home');
+    expect(home).toContain(records(result, rule)[0]?.variantId);
   }
 });
 

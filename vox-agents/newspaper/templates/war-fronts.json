@@ -224,6 +224,26 @@
         "body": [
           "Dear Editor, try another way, we used to say. With {{place}} under full blockade, which way is left? Signed, A stranded carter"
         ]
+      },
+      {
+        "id": "city-blockade-begins-crier-report",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "report",
+        "headline": "{{place}} is under full blockade",
+        "body": [
+          "{{place}} has come under a full blockade. Every route into the city is closed."
+        ]
+      },
+      {
+        "id": "city-blockade-begins-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "anecdote",
+        "headline": "{{place}} is under full blockade",
+        "body": [
+          "{{place}} has come under a full blockade. Every route into the city is closed."
+        ]
       }
     ]
   },
@@ -261,6 +281,26 @@
         "headline": "A little breathing room for {{place}}",
         "body": [
           "Dear Editor, the full blockade of {{place}} has ended. Before you set out, ask which way is open. Signed, A cautious courier"
+        ]
+      },
+      {
+        "id": "city-blockade-lifted-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "anecdote",
+        "headline": "Full blockade of {{place}} ends",
+        "body": [
+          "The full blockade of {{place}} has ended. Some approaches to the city may still be closed."
+        ]
+      },
+      {
+        "id": "city-blockade-lifted-broadcast-report",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "report",
+        "headline": "Full blockade of {{place}} ends",
+        "body": [
+          "The full blockade of {{place}} has ended. Some approaches to the city may still be closed."
         ]
       }
     ]

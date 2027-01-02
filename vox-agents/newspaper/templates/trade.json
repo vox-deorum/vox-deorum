@@ -40,6 +40,39 @@
         "body": [
           "We could send a shipment of {{resource}} abroad and still keep some for our own markets. Who will bid for it?"
         ]
+      },
+      {
+        "id": "spare-luxury-seller-crier-notice",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "notice",
+        "when": "partner === null",
+        "headline": "We have {{resource}} to spare",
+        "body": [
+          "We can spare a shipment of {{resource}} and still supply our own markets."
+        ]
+      },
+      {
+        "id": "spare-luxury-seller-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "industrialist",
+        "genre": "anecdote",
+        "when": "partner !== null",
+        "headline": "We have {{resource}} to spare",
+        "body": [
+          "We have {{resource}} to spare, and {{partner}} has none."
+        ]
+      },
+      {
+        "id": "spare-luxury-seller-spoken-proverb",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "proverb",
+        "when": "partner === null",
+        "headline": "We have {{resource}} to spare",
+        "body": [
+          "We can spare a shipment of {{resource}} and still supply our own markets."
+        ]
       }
     ]
   },
@@ -84,6 +117,39 @@
         "body": [
           "We have enough {{resource}} in reserve to consider a sale abroad. How much should we keep for our next campaign?"
         ]
+      },
+      {
+        "id": "spare-strategic-seller-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "when": "partner === null",
+        "headline": "We have {{resource}} to spare",
+        "body": [
+          "We have {{resource}} in reserve that could be sold abroad."
+        ]
+      },
+      {
+        "id": "spare-strategic-seller-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "when": "partner !== null",
+        "headline": "We have {{resource}} to spare",
+        "body": [
+          "We have {{resource}} in reserve that could be sold abroad. {{partner}} has little to spare."
+        ]
+      },
+      {
+        "id": "spare-strategic-seller-gazette-letter",
+        "voice": "gazette",
+        "stance": "ambitious",
+        "genre": "letter",
+        "when": "partner === null",
+        "headline": "We have {{resource}} to spare",
+        "body": [
+          "We have {{resource}} in reserve that could be sold abroad."
+        ]
       }
     ]
   },
@@ -118,6 +184,36 @@
         "headline": "Our markets lack {{resource}}",
         "body": [
           "{{need}} Merchants say {{partner}} may have {{resource}} to spare."
+        ]
+      },
+      {
+        "id": "spare-luxury-buyer-spoken-proverb",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "proverb",
+        "headline": "We lack {{resource}}",
+        "body": [
+          "{{need}} {{partner}} has {{resource}} to spare."
+        ]
+      },
+      {
+        "id": "spare-luxury-buyer-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "We lack {{resource}}",
+        "body": [
+          "{{need}} {{partner}} has {{resource}} to spare."
+        ]
+      },
+      {
+        "id": "spare-luxury-buyer-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "notice",
+        "headline": "We lack {{resource}}",
+        "body": [
+          "{{need}} {{partner}} has {{resource}} to spare."
         ]
       }
     ]
@@ -154,6 +250,36 @@
         "body": [
           "{{need}} Traders report that {{partner}} may have {{resource}} to spare."
         ]
+      },
+      {
+        "id": "spare-strategic-buyer-crier-notice",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "notice",
+        "headline": "We could import {{resource}}",
+        "body": [
+          "{{need}} {{partner}} has {{resource}} to spare."
+        ]
+      },
+      {
+        "id": "spare-strategic-buyer-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "We could import {{resource}}",
+        "body": [
+          "{{need}} {{partner}} has {{resource}} to spare."
+        ]
+      },
+      {
+        "id": "spare-strategic-buyer-gazette-letter",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "We could import {{resource}}",
+        "body": [
+          "{{need}} {{partner}} has {{resource}} to spare."
+        ]
       }
     ]
   },
@@ -177,6 +303,46 @@
         "headline": "{{partner}} lacks {{resource}}",
         "body": [
           "The markets of {{partner}} have no {{resource}}. Could our merchants find buyers there?"
+        ]
+      },
+      {
+        "id": "spare-luxury-market-spoken-proverb",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "proverb",
+        "headline": "{{partner}} lacks {{resource}}",
+        "body": [
+          "{{partner}} has no {{resource}}. We have some to spare."
+        ]
+      },
+      {
+        "id": "spare-luxury-market-gazette-analysis",
+        "voice": "gazette",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "headline": "{{partner}} lacks {{resource}}",
+        "body": [
+          "{{partner}} has no {{resource}}. We have some to spare."
+        ]
+      },
+      {
+        "id": "spare-luxury-market-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "industrialist",
+        "genre": "editorial",
+        "headline": "{{partner}} lacks {{resource}}",
+        "body": [
+          "{{partner}} has no {{resource}}. We have some to spare."
+        ]
+      },
+      {
+        "id": "spare-luxury-market-broadcast-report",
+        "voice": "broadcast",
+        "stance": "conciliatory",
+        "genre": "report",
+        "headline": "{{partner}} lacks {{resource}}",
+        "body": [
+          "{{partner}} has no {{resource}}. We have some to spare."
         ]
       }
     ]
@@ -202,6 +368,46 @@
         "body": [
           "Little {{resource}} remains free for use in {{partner}}. Our merchants could ask what a shipment would fetch there."
         ]
+      },
+      {
+        "id": "spare-strategic-market-press-analysis",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "{{partner}} has little {{resource}} to spare",
+        "body": [
+          "{{partner}} has little {{resource}} to spare. We have enough to sell."
+        ]
+      },
+      {
+        "id": "spare-strategic-market-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "conciliatory",
+        "genre": "anecdote",
+        "headline": "{{partner}} has little {{resource}} to spare",
+        "body": [
+          "{{partner}} has little {{resource}} to spare. We have enough to sell."
+        ]
+      },
+      {
+        "id": "spare-strategic-market-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "national",
+        "genre": "editorial",
+        "headline": "{{partner}} has little {{resource}} to spare",
+        "body": [
+          "{{partner}} has little {{resource}} to spare. We have enough to sell."
+        ]
+      },
+      {
+        "id": "spare-strategic-market-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "industrialist",
+        "genre": "joke",
+        "headline": "{{partner}} has little {{resource}} to spare",
+        "body": [
+          "{{partner}} has little {{resource}} to spare. We have enough to sell."
+        ]
       }
     ]
   },
@@ -226,6 +432,46 @@
         "body": [
           "Merchants in {{partner}} hold a surplus of {{resource}}. A shipment could bring this luxury to our markets."
         ]
+      },
+      {
+        "id": "spare-luxury-supplier-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "anecdote",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We lack it."
+        ]
+      },
+      {
+        "id": "spare-luxury-supplier-gazette-letter",
+        "voice": "gazette",
+        "stance": "elitist",
+        "genre": "letter",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We lack it."
+        ]
+      },
+      {
+        "id": "spare-luxury-supplier-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We lack it."
+        ]
+      },
+      {
+        "id": "spare-luxury-supplier-press-analysis",
+        "voice": "press",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We lack it."
+        ]
       }
     ]
   },
@@ -249,6 +495,46 @@
         "headline": "{{partner}} holds reserves of {{resource}}",
         "body": [
           "There is {{resource}} to spare in {{partner}}. We could ask how much the merchants there would sell."
+        ]
+      },
+      {
+        "id": "spare-strategic-supplier-crier-notice",
+        "voice": "crier",
+        "stance": "conciliatory",
+        "genre": "notice",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We could ask to buy some."
+        ]
+      },
+      {
+        "id": "spare-strategic-supplier-press-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We could ask to buy some."
+        ]
+      },
+      {
+        "id": "spare-strategic-supplier-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We could ask to buy some."
+        ]
+      },
+      {
+        "id": "spare-strategic-supplier-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "anecdote",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "{{partner}} has {{resource}} to spare. We could ask to buy some."
         ]
       }
     ]
