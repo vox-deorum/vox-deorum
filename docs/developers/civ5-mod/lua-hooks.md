@@ -12,7 +12,7 @@ flowchart TB
     DL --> EV["LuaEvents<br/>observer API"]
     DL --> RP["Replay log<br/>when requested"]
     EV --> OB["Observer addins<br/>VoxDeorumTest.lua and others"]
-    UI["Game UI<br/>VD_* Lua events"] --> TEST["VoxDeorumTest.lua<br/>Game.BroadcastEvent"]
+    UI["Separate UI addin<br/>VD_* Lua events"] --> TEST["VoxDeorumTest.lua<br/>Game.BroadcastEvent"]
     TEST --> DL
     DL --> BR
     BR --> CAP["Capture pipeline<br/>Render:* events"]
@@ -42,12 +42,14 @@ The two events form the **observer API**: any in-game mod can subscribe to them 
 
 `Lua/VoxDeorumTest.lua` also listens for two **render-time** events, which report what the UI is doing, and forwards each with `Game.BroadcastEvent`. The DLL turns each into a `game_event` message on the channel:
 
-| UI event | Re-emitted as | Fired when |
+| UI event | Re-emitted as | Meant to be raised when |
 | --- | --- | --- |
-| `VD_TopPanelAutoSwitchedPlayer(playerID, prevPlayerID)` | `Render:PlayerPanelSwitch` | The top panel auto-switches to show a player because that player's rationale just arrived. |
+| `VD_TopPanelAutoSwitchedPlayer(playerID, prevPlayerID)` | `Render:PlayerPanelSwitch` | The top panel auto-switches to show a player. |
 | `VD_AnimationStarted(playerID, eventInfo)` | `Render:AnimationStarted` | A player's turn animations are estimated to begin. |
 
-Nothing in this repository raises either event, so an outside addin must do it. Both payloads carry `playerID`, `isMinorCiv`, `turn` (from `Game.GetGameTurn()`), and `time` (from `Game.GetCurrentTimeEpochMs()`, in milliseconds since the epoch). `isMinorCiv` is true for `IsMinorCiv()` or `IsBarbarian()`, because downstream consumers ignore render events for those players. `Render:PlayerPanelSwitch` also carries `prevPlayerID`. `Render:AnimationStarted` normalizes `eventInfo` into additional fields: `eventType` (string, default `""`), `plotX` and `plotY` (numbers, default `-1`), `nearestCity` (string, default `"unknown"`), `nearestCityDist` (number, default `-1`), and `description` (string, default `""`). Missing or wrongly typed values take the default.
+Neither the mod nor the `civ5-dll` files raise these events, so they need a separate addin. Recording mode requires `VD_TopPanelAutoSwitchedPlayer`, and `VD_AnimationStarted` is optional; see [event sources](../vox-agents/agents/strategists/recording.md#event-sources).
+
+Both payloads carry `playerID`, `isMinorCiv`, `turn` (from `Game.GetGameTurn()`), and `time` (from `Game.GetCurrentTimeEpochMs()`, in milliseconds since the epoch). `isMinorCiv` is true for `IsMinorCiv()` or `IsBarbarian()`, because downstream consumers ignore render events for those players. `Render:PlayerPanelSwitch` also carries `prevPlayerID`. `Render:AnimationStarted` normalizes `eventInfo` into additional fields: `eventType` (string, default `""`), `plotX` and `plotY` (numbers, default `-1`), `nearestCity` (string, default `"unknown"`), `nearestCityDist` (number, default `-1`), and `description` (string, default `""`). Missing or wrongly typed values take the default.
 
 These `Render:*` events feed the [capture and media pipeline](../vox-agents/agents/strategists/recording.md), where they help line up generated video with what was happening on screen.
 

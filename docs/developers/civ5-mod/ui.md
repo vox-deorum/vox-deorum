@@ -13,7 +13,7 @@ For UI maintainers deciding which context and player identity to use, this page 
 ## Built-in surfaces
 
 - **Replay log.** `registerAction` writes a strategic action's summary and rationale to the replay log only when the caller opts in with `replayPrefix` (including `""` for no prefix); omitting it fires the observer event only. See [Lua hooks](lua-hooks.md#inbound-strategic-decisions-become-in-game-events).
-- **Top panel.** When an addin switches the top panel to the player whose rationale just arrived, it reports the change with `VD_TopPanelAutoSwitchedPlayer`, which the observer addin forwards to the capture pipeline. Nothing in this repository raises that event. See [Lua hooks](lua-hooks.md#outbound-in-game-ui-events-become-bridge-events).
+- **Top panel.** In a watched game, the Vox Populi and EUI top panels switch to each major civilization as its AI turn starts; in human-strategist mode they stay on the human's civ (`OnAIPlayerChanged` in `TopPanel.lua`). An addin that switches the top panel reports the change with `VD_TopPanelAutoSwitchedPlayer`, which the observer addin forwards to the capture pipeline (see [Lua hooks](lua-hooks.md#outbound-in-game-ui-events-become-bridge-events)). Nothing in this repository, those panels included, raises that event, so recording needs a [separate event source](../vox-agents/agents/strategists/recording.md#event-sources).
 
 ## Custom contexts
 

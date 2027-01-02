@@ -92,7 +92,7 @@ Click the round newspaper icon in Civilization V's top-right corner, or open **N
 ## Seeing the reasoning
 
 - **The replay log** records what the strategist decided and why. Open the [Replayer](replay.md) to read those decisions alongside the game's events.
-- **In a watched game, the top panel** follows whichever civilization just acted.
+- **In a watched game, the top panel** follows whichever civilization is taking its turn.
 
 ## What to expect
 

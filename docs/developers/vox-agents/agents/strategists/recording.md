@@ -11,7 +11,7 @@ A [game session's](game-session.md) config carries a `production` mode that deci
 | `none` (default) | skipped in observe mode | no | Uses strategic view during autoplay for speed. |
 | `test` | on | no | Plays animations without capture. |
 | `livestream` | on | yes | Streams via OBS. |
-| `recording` | on | yes | Captures segment-based video via OBS. |
+| `recording` | on | yes | Captures segment-based video via OBS. Needs an [event source](#event-sources) that Vox Deorum does not ship. |
 
 Helper predicates in `src/types/config.ts` split these into "visual" modes (play animations, keep the normal view) and "OBS" modes (initialize capture).
 
@@ -42,7 +42,7 @@ Recording a whole game produces hours of dead time, so the strategist session ne
 
 The game's render events drive a small state machine:
 
-1. A major-player panel switch starts a segment (see the civ5-mod [ui.md](../../../civ5-mod/ui.md)).
+1. A major-player panel switch starts a segment.
 2. Each major-player panel switch or animation-start event restarts a ten-second grace timer.
 3. When the timer expires, the segment stops. Minor-player switches are logged within active segments and do not extend the timer.
 
@@ -51,3 +51,24 @@ In livestream mode the controller passes straight through to ObsManager.
 Alongside the video files, the controller writes `segments.jsonl` in the recording directory: one line per start, switch, or stop event, with the turn, player, wall-clock timestamp, and (on stop) the output filename. That log is the contract with the narrators pipeline.
 
 The [narrator pipeline](../oracle-and-archivist/narration.md) consumes the segment log.
+
+## Event sources
+
+Recording mode requires an in-game addin that raises `VD_TopPanelAutoSwitchedPlayer`. The addin may also raise `VD_AnimationStarted`, which is optional. The Vox Deorum mod only [relays these Lua events](../../../civ5-mod/lua-hooks.md#outbound-in-game-ui-events-become-bridge-events). Neither the mod nor the `civ5-dll` files, including the Vox Populi and EUI screens, raise them, and no provider is known. Without the required event, a `recording` run captures no video.
+
+| The addin raises | Controller receives | With no segment running | During a segment |
+| --- | --- | --- | --- |
+| `LuaEvents.VD_TopPanelAutoSwitchedPlayer(playerID, prevPlayerID)` | `PlayerPanelSwitch` | Starts one, for a major player | Logs a `switch`; a major player also restarts the timer |
+| `LuaEvents.VD_AnimationStarted(playerID, eventInfo)` | `AnimationStarted` | Nothing | Restarts the timer, for a major player |
+
+### Missing panel switches
+
+After a few turns, a run with no switches has an empty `segments.jsonl` and no video. The Vox Agents log shows `Segment log opened` with no `Segment started` after it. To find where the events stop, query the game's knowledge database, which stores every relayed event:
+
+```sql
+SELECT Event, Payload FROM RenderEvents WHERE Event = 'PlayerPanelSwitch';
+```
+
+- **No rows:** no switch reached the MCP server. Check that an addin raising the event is enabled.
+- **Only rows with `"isMinorCiv":true`:** city-states and barbarians never start a segment.
+- **Rows for major players:** check OBS. Events are ignored while OBS is disconnected, and a failed start logs `Failed to start segment`.
