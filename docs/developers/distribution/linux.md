@@ -250,6 +250,8 @@ seq 4 | xargs -P 4 -I{} bash -c 'bash run-batch.sh docker 5 >worker-{}.log 2>&1'
 
 Omit the seed for varied games. To reproduce one starting position, pass `sync:map` after the count, for example `bash run-batch.sh docker 1 2711673248:3991659078`. For RL recordings, use a named experiment with `"retention": {"rlRecording": true}` in its config. Add `--recordings DIR` to [publish them into their own folder](#publish-recordings-to-their-own-folder).
 
+For named Docker workers, the VDRL launcher on WSL sets `VD_WORKER_CPUSET` per worker. The script passes it to Docker as `--cpuset-cpus`, for example `0,2`. Leave it unset for unrestricted placement when starting a worker directly.
+
 ### Tracking runtime
 
 The image includes Node, Wine and the exported game and data build. Building also needs network access to install `wandb` in the separate Python environment at `/opt/vd-python`. Games do not use it. Keep the W&B key outside the image. See “Tracking on Puma” in the sibling `vox-deorum-rl` project's `docs/deployment/autoplay.md`.

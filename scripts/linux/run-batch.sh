@@ -108,6 +108,7 @@ if [[ $runtime == docker ]]; then
     # A nonempty API key or compatible URL means a seat may call its model provider, so the worker goes online.
     online=0
     options=(-e "VD_CONFIG_NAME=$config_name")
+    if [[ -n ${VD_WORKER_CPUSET:-} ]]; then options+=(--cpuset-cpus "$VD_WORKER_CPUSET"); fi
     for setting in "${provider_settings[@]}"; do
       if [[ -z ${!setting:-} ]]; then continue; fi
       options+=(-e "$setting")
