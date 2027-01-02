@@ -85,13 +85,13 @@ describe('owner city comparisons', () => {
   });
 
   it.each([
-    ['Disconnected', 'Connected', 'York is connected to the capital'],
-    ['Disconnected', 'Industrial', 'York gains an industrial connection to the capital'],
-    ['Connected', 'Industrial', 'York gains an industrial connection'],
-    ['Industrial', 'Connected', 'York loses its industrial connection'],
-  ])('should word a change from %s to %s', async (from, to, headline) => {
+    ['Disconnected', 'Connected', 'city-capital-connected-account'],
+    ['Disconnected', 'Industrial', 'city-capital-connected-industrial-account'],
+    ['Connected', 'Industrial', 'city-industrial-link-gained-account'],
+    ['Industrial', 'Connected', 'city-industrial-link-lost-account'],
+  ])('should word a change from %s to %s', async (from, to, template) => {
     const result = await check([cutOff, linkChanged], world([reading(18, from), reading(20, to)]));
-    expect(stories(result, linkChanged)).toMatchObject([{ headline, cityLinks: ['100'], sources: [1850, 1900, 2050, 2100] }]);
+    expect(stories(result, linkChanged)).toMatchObject([{ template, cityLinks: ['100'], sources: [1850, 1900, 2050, 2100] }]);
     expect(records(result, cutOff)).toEqual([]);
   });
 
@@ -99,16 +99,18 @@ describe('owner city comparisons', () => {
 
 describe('resource monopoly stories', () => {
   it.each([
-    ['Strategic', 'Global', 'We lose the global Iron monopoly', 'downgraded'],
-    ['Global', 'Strategic', 'We gain the global Iron monopoly', 'upgraded'],
-    ['Global', 'NoMonopoly', 'We gain the global Iron monopoly', 'gained'],
-    ['Strategic', 'NoMonopoly', 'We gain the strategic Iron monopoly', 'gained'],
-    ['NoMonopoly', 'Global', 'We lose the global Iron monopoly', 'lost'],
-    ['NoMonopoly', 'Strategic', 'We lose the strategic Iron monopoly', 'lost'],
-  ] as const)('should word %s after %s as one story citing both changes', async (status, previous, headline, kind) => {
+    ['Strategic', 'Global', 'downgraded'],
+    ['Global', 'Strategic', 'upgraded'],
+    ['Global', 'NoMonopoly', 'gained'],
+    ['Strategic', 'NoMonopoly', 'gained'],
+    ['NoMonopoly', 'Global', 'lost'],
+    ['NoMonopoly', 'Strategic', 'lost'],
+  ] as const)('should word %s after %s as one story citing both changes', async (status, previous, kind) => {
     const result = await check([monopoly], awards(previous, status));
     const printed = stories(result, monopoly);
-    expect(printed).toMatchObject([{ template: `resource-monopoly-${kind}-account`, headline, sources: [1800, 2000] }]);
+    expect(printed).toMatchObject([{ template: `resource-monopoly-${kind}-account`, sources: [1800, 2000] }]);
+    expect(printed[0]!.body).toContain('Iron');
+    expect(printed[0]!.body.toLowerCase()).toContain((status === 'NoMonopoly' ? previous : status).toLowerCase());
     expect(printed[0]!.body).toContain('18');
     expect(printed[0]!.body).toContain('40');
   });

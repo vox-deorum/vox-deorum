@@ -723,6 +723,26 @@
         "body": [
           "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
         ]
+      },
+      {
+        "id": "one-copy-monopoly-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Monopolies within reach",
+        "body": [
+          "Our holdings: {{holdings}}. One additional copy of any listed resource would earn its listed bonus."
+        ]
+      },
+      {
+        "id": "one-copy-monopoly-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "The shopping list",
+        "body": [
+          "Dear Editor, put these figures in your pocket: {{holdings}}. For each monopoly on the list, we need just one more copy of that resource. Signed, A market trader"
+        ]
       }
     ]
   },
@@ -738,6 +758,26 @@
         "headline": "We gain the {{tierName}} {{resource}} monopoly",
         "body": [
           "{{terms.civilization}} gained the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-gained-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{resource}} brings a new bonus",
+        "body": [
+          "We now hold the {{tierName}} monopoly on {{resource}}. Our share stands at {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-gained-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "Mark {{resource}} in the profit column",
+        "body": [
+          "Dear Editor, there is a new entry in our books: a {{tierName}} monopoly on {{resource}}. We control {{ourCopies}} of the world's {{totalCopies}} copies. Signed, A bookkeeper"
         ]
       }
     ]
@@ -755,6 +795,26 @@
         "body": [
           "Our {{resource}} monopoly rose from the strategic bonus to a global one, with {{ourCopies}} of {{totalCopies}} copies."
         ]
+      },
+      {
+        "id": "resource-monopoly-upgraded-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Our {{resource}} monopoly goes global",
+        "body": [
+          "Our {{resource}} monopoly has advanced from strategic to global. We control {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-upgraded-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "A bigger prize for {{resource}}",
+        "body": [
+          "Dear Editor, we used to claim a strategic monopoly on {{resource}}. Now we can claim a global one. Our share: {{ourCopies}} of {{totalCopies}} copies. Signed, A merchant"
+        ]
       }
     ]
   },
@@ -771,6 +831,26 @@
         "body": [
           "We lose the global {{resource}} monopoly but retain the strategic bonus. The count is now {{ourCopies}} of {{totalCopies}} copies."
         ]
+      },
+      {
+        "id": "resource-monopoly-downgraded-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Strategic bonus survives for {{resource}}",
+        "body": [
+          "Our global monopoly on {{resource}} has ended. We retain the strategic bonus and control {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-downgraded-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "One line left in the {{resource}} ledger",
+        "body": [
+          "Dear Editor, cross the global bonus off our books for {{resource}}, but keep the strategic one. Our share stands at {{ourCopies}} of {{totalCopies}} copies. Signed, An accountant"
+        ]
       }
     ]
   },
@@ -786,6 +866,26 @@
         "headline": "We lose the {{formerTier}} {{resource}} monopoly",
         "body": [
           "{{terms.civilization}} lost the {{formerTier}} monopoly on {{resource}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-lost-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{resource}} monopoly ends",
+        "body": [
+          "We no longer hold a monopoly on {{resource}}. The {{formerTier}} bonus is gone. We control {{ourCopies}} of {{totalCopies}} copies."
+        ]
+      },
+      {
+        "id": "resource-monopoly-lost-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "Strike {{resource}} from the monopoly list",
+        "body": [
+          "Dear Editor, our {{formerTier}} monopoly on {{resource}} is gone. The ledger still has a place for the count: {{ourCopies}} of {{totalCopies}} copies. Signed, A tally clerk"
         ]
       }
     ]

@@ -204,6 +204,26 @@
         "body": [
           "{{place}} came under a full blockade. Until it ends, every route into the city is closed."
         ]
+      },
+      {
+        "id": "city-blockade-begins-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Full blockade closes in on {{place}}",
+        "body": [
+          "The blockade of {{place}} is now complete. No approach remains open."
+        ]
+      },
+      {
+        "id": "city-blockade-begins-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "No way through to {{place}}",
+        "body": [
+          "Dear Editor, try another way, we used to say. With {{place}} under full blockade, which way is left? Signed, A stranded carter"
+        ]
       }
     ]
   },
@@ -221,6 +241,26 @@
         "headline": "The blockade of {{place}} ends",
         "body": [
           "The full blockade of {{place}} ended. Some approaches to the city may still be closed."
+        ]
+      },
+      {
+        "id": "city-blockade-lifted-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "A way opens into {{place}}",
+        "body": [
+          "The blockade around {{place}} is no longer complete. Other approaches may still be closed."
+        ]
+      },
+      {
+        "id": "city-blockade-lifted-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "A little breathing room for {{place}}",
+        "body": [
+          "Dear Editor, the full blockade of {{place}} has ended. Before you set out, ask which way is open. Signed, A cautious courier"
         ]
       }
     ]

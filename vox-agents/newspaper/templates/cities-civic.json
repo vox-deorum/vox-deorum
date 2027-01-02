@@ -479,11 +479,55 @@
         ]
       },
       {
+        "id": "city-capital-cut-off-one-notice",
+        "when": "count === 1",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Capital loses touch with {{places}}",
+        "body": [
+          "The capital can no longer reach {{places}} through its network.{{industrialLine}}"
+        ]
+      },
+      {
+        "id": "city-capital-cut-off-one-letter",
+        "when": "count === 1",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "A blank beside {{places}}",
+        "body": [
+          "Dear Editor, look up {{places}} on the list of cities linked to the capital. Where there was a tick, there is now a blank.{{industrialLine}} Signed, A city clerk"
+        ]
+      },
+      {
         "id": "city-capital-cut-off-several",
         "when": "count > 1",
         "headline": "{{places}} lose access to the capital",
         "body": [
           "{{places}} lost their connections to the capital. The {{terms.civic.government}} now counts {{count|city|cities}} as cut off.{{industrialLine}}"
+        ]
+      },
+      {
+        "id": "city-capital-cut-off-several-notice",
+        "when": "count > 1",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Capital loses touch with {{places}}",
+        "body": [
+          "The capital's network no longer reaches {{places}}.{{industrialLine}}"
+        ]
+      },
+      {
+        "id": "city-capital-cut-off-several-letter",
+        "when": "count > 1",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "Off the list: {{places}}",
+        "body": [
+          "Dear Editor, strike {{count|city|cities}} from the list of places connected to the capital: {{places}}.{{industrialLine}} Signed, A keeper of the rolls"
         ]
       }
     ]
@@ -504,6 +548,26 @@
         "body": [
           "{{place}} was connected to the capital. The {{terms.civic.people}} there are now part of the capital's network."
         ]
+      },
+      {
+        "id": "city-capital-connected-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Capital network reaches {{place}}",
+        "body": [
+          "Add {{place}} to the roll of cities connected to the capital."
+        ]
+      },
+      {
+        "id": "city-capital-connected-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "Good news from {{place}}",
+        "body": [
+          "Dear Editor, we used to look in vain for {{place}} on the capital's network map. There we are at last. Signed, A grateful resident"
+        ]
       }
     ]
   },
@@ -522,6 +586,26 @@
         "headline": "{{place}} gains an industrial connection to the capital",
         "body": [
           "{{place}} had no connection to the capital. It gained an industrial one."
+        ]
+      },
+      {
+        "id": "city-capital-connected-industrial-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Industrial link puts {{place}} on the map",
+        "body": [
+          "Once outside the capital's network, {{place}} has joined it with an industrial connection."
+        ]
+      },
+      {
+        "id": "city-capital-connected-industrial-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "Two steps up for {{place}}",
+        "body": [
+          "Dear Editor, we went from no link to the capital at all to an industrial one. Give {{place}} a line on the map and draw it in bold. Signed, A proud machinist"
         ]
       }
     ]
@@ -542,6 +626,26 @@
         "body": [
           "{{place}} was already connected to the capital. That became an industrial connection."
         ]
+      },
+      {
+        "id": "city-industrial-link-gained-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Capital upgrades {{place}} on its rolls",
+        "body": [
+          "The capital now lists its existing connection with {{place}} as industrial."
+        ]
+      },
+      {
+        "id": "city-industrial-link-gained-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "A new distinction for {{place}}",
+        "body": [
+          "Dear Editor, we already had our link to the capital. Now we can put the word industrial beside the name of {{place}}. Signed, A factory hand"
+        ]
       }
     ]
   },
@@ -560,6 +664,26 @@
         "headline": "{{place}} loses its industrial connection",
         "body": [
           "{{place}} lost its industrial connection to the capital. The city remains connected."
+        ]
+      },
+      {
+        "id": "city-industrial-link-lost-notice",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Ordinary link remains at {{place}}",
+        "body": [
+          "The capital still has a connection to {{place}}, but it no longer qualifies as industrial."
+        ]
+      },
+      {
+        "id": "city-industrial-link-lost-letter",
+        "voice": "press",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "{{place}} stays on the map",
+        "body": [
+          "Dear Editor, cross out one word, industrial. Leave the line between {{place}} and the capital in place. Signed, A mapmaker"
         ]
       }
     ]
