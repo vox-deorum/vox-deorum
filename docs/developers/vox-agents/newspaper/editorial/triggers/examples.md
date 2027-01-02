@@ -123,6 +123,12 @@ To try optional probes, run a fresh [replay](../replay.md#iterate-on-a-rule-or-o
 
 `probe-spy-city-profile` needs both a recorded own spy and a positive boredom reading in a foreign city. Look for the roster and city observation in the audit. See [covert presence and roster points](facts.md#covert-presence-and-roster-points).
 
+### A possible trade
+
+Try the [trade rule](../../../../../../vox-agents/newspaper/triggers/trade.json) `spare-resources` with two Silk at home and none in Rome. Look for a domestic seller and a foreign buyer in template coverage. Only one can print. Give Rome one Silk and the unnamed home story remains if no other buyer qualifies.
+
+Reverse the holdings to test imports. Below 50 happiness the missing luxury gets the same priority as an import that covers a strategic deficit. At 50, a deficit takes precedence. Check [spare resources](facts.md#spare-resources) for the other priorities.
+
 ### An inbound diplomat
 
 `probe-inbound-diplomat` needs a foreign diplomat recorded at our capital and a record that ours is absent from theirs. Compare that case with an unclear roster; a hidden reading cannot establish absence.

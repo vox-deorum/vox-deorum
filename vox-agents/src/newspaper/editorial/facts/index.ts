@@ -14,6 +14,7 @@ import { distanceContext, mapWrap, type MapWrap } from './distance.js';
 import { fact, rowSources, type FactBuildContext, type FactMetadata, type FactObject } from './model.js';
 import { buildTimeline, observedAt, rowsAt, type Observation } from './timeline.js';
 import { buildTradeFact } from './trade.js';
+import { spareResources } from './spare-resources.js';
 import { buildVictoryProgressFact } from './victory-progress.js';
 import { buildWorldFact } from './world.js';
 
@@ -291,6 +292,8 @@ export function buildNewspaperFacts(
   }
 
   const monopolies = awardComparisons(evidence);
+  const playerSubjects = subjects(players, cutoff.players, buildPlayerFacts, buildPlayerSnapshotFacts);
+  const leads = spareResources(cutoff, playerSubjects);
   const model: NewspaperFactModel = {
     monopolies,
     turn: cutoffTurn,
@@ -299,7 +302,8 @@ export function buildNewspaperFacts(
     earliestSnapshotTurn: Math.max(0, evidence.history?.fromTurn ?? cutoffTurn),
     longTurns,
     receiverId: receiverPlayerID,
-    game: { ...gameFacts(metadata, speed, evidence, cutoffTurn), ...(trade && { trade }), ...(world && { world }) },
+    game: { ...gameFacts(metadata, speed, evidence, cutoffTurn), ...(trade && { trade }), ...(world && { world }),
+      ...(leads && { spareResources: leads }) },
     subjects: {
       city: cutoff.cities.map(row => row.subjectID),
       player: cutoff.players.map(row => row.subjectID),
@@ -309,7 +313,7 @@ export function buildNewspaperFacts(
       incident: [],
     },
     cities: subjects(cities, cutoff.cities, buildCityFacts, buildCitySnapshotFacts),
-    players: subjects(players, cutoff.players, buildPlayerFacts, buildPlayerSnapshotFacts),
+    players: playerSubjects,
     events: events.map(event => ({
       id: event.source.id, turn: eventReportTurn(event), fields: buildEventFacts(event, cutoff, relationAt), sources: rowSources(event),
     })),

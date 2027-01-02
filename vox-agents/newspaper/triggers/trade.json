@@ -1,5 +1,31 @@
 [
   {
+    "id": "spare-resources",
+    "subject": "world",
+    "when": [
+      "game.knows('spareResources')"
+    ],
+    "values": {
+      "leadIndex": "(printed('spare-resources')?.count ?? 0) % game.spareResources.filter(r => r.priority === game.spareResources[0].priority).length",
+      "resource": "game.spareResources[leadIndex].resource",
+      "luxury": "game.spareResources[leadIndex].luxury",
+      "outbound": "game.spareResources[leadIndex].outbound",
+      "partner": "game.spareResources[leadIndex].partner",
+      "partnerId": "game.spareResources[leadIndex].partnerId",
+      "buyer": "game.spareResources[leadIndex].buyer",
+      "priority": "game.spareResources[leadIndex].priority",
+      "need": "outbound ? null : luxury ? (priority === 3 ? 'Happiness is low and we have none of this luxury.' : 'We lack this luxury.') : (buyer < 0 ? 'We face a shortfall.' : 'We have little to spare.')"
+    },
+    "access": "game.spareResources[leadIndex].access",
+    "adjust": "priority * 5",
+    "repeat": "medium",
+    "tier": "routine",
+    "tags": [
+      "trade",
+      "economy"
+    ]
+  },
+  {
     "id": "incoming-trade-route-plundered",
     "subject": "event",
     "event": "PlayerPlunderedTradeRoute",

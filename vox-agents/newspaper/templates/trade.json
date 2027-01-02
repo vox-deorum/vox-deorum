@@ -1,5 +1,259 @@
 [
   {
+    "id": "spare-luxury-seller",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "domestic"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "luxury && outbound",
+    "variants": [
+      {
+        "id": "spare-luxury-seller-report",
+        "when": "partner !== null",
+        "headline": "Our merchants have {{resource}} to spare",
+        "body": [
+          "We could spare a shipment without emptying our own stalls. {{partner}} has none and could be a customer."
+        ]
+      },
+      {
+        "id": "spare-luxury-seller-rumor",
+        "when": "partner !== null",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Our merchants have {{resource}} to spare",
+        "body": [
+          "Our stalls have {{resource}} to spare. Traders hear that {{partner}} lacks it and might buy a shipment."
+        ]
+      },
+      {
+        "id": "spare-luxury-seller-home",
+        "when": "partner === null",
+        "headline": "Our merchants have {{resource}} to spare",
+        "body": [
+          "We could send a shipment of {{resource}} abroad and still keep some for our own markets. Who will bid for it?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-strategic-seller",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "domestic"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "!luxury && outbound",
+    "variants": [
+      {
+        "id": "spare-strategic-seller-report",
+        "when": "partner !== null",
+        "headline": "Our stores could supply {{resource}} abroad",
+        "body": [
+          "We have {{resource}} in reserve. A shipment could find a market in {{partner}}, where little remains available."
+        ]
+      },
+      {
+        "id": "spare-strategic-seller-rumor",
+        "when": "partner !== null",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Our stores could supply {{resource}} abroad",
+        "body": [
+          "We have {{resource}} to spare. Traders say {{partner}} has little to spare and might welcome a shipment."
+        ]
+      },
+      {
+        "id": "spare-strategic-seller-home",
+        "when": "partner === null",
+        "headline": "Our stores could supply {{resource}} abroad",
+        "body": [
+          "We have enough {{resource}} in reserve to consider a sale abroad. How much should we keep for our next campaign?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-luxury-buyer",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "domestic"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "luxury && !outbound && partner !== null",
+    "variants": [
+      {
+        "id": "spare-luxury-buyer-report",
+        "headline": "Our markets lack {{resource}}",
+        "body": [
+          "{{need}} A shipment from the surplus in {{partner}} could put {{resource}} on our stalls."
+        ]
+      },
+      {
+        "id": "spare-luxury-buyer-rumor",
+        "when": "partner !== null",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Our markets lack {{resource}}",
+        "body": [
+          "{{need}} Merchants say {{partner}} may have {{resource}} to spare."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-strategic-buyer",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "domestic"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "!luxury && !outbound && partner !== null",
+    "variants": [
+      {
+        "id": "spare-strategic-buyer-report",
+        "headline": "Could imports bolster our supply of {{resource}}?",
+        "body": [
+          "{{need}} We could ask {{partner}} for a share of its surplus {{resource}}."
+        ]
+      },
+      {
+        "id": "spare-strategic-buyer-rumor",
+        "when": "partner !== null",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "Could imports bolster our supply of {{resource}}?",
+        "body": [
+          "{{need}} Traders report that {{partner}} may have {{resource}} to spare."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-luxury-market",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "international"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "luxury && outbound && partner !== null",
+    "variants": [
+      {
+        "id": "spare-luxury-market-report",
+        "headline": "{{partner}} lacks {{resource}}",
+        "body": [
+          "The markets of {{partner}} have no {{resource}}. Could our merchants find buyers there?"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-strategic-market",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "international"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "!luxury && outbound && partner !== null",
+    "variants": [
+      {
+        "id": "spare-strategic-market-report",
+        "headline": "{{partner}} has little {{resource}} to spare",
+        "body": [
+          "Little {{resource}} remains free for use in {{partner}}. Our merchants could ask what a shipment would fetch there."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-luxury-supplier",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "international"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "luxury && !outbound && partner !== null",
+    "variants": [
+      {
+        "id": "spare-luxury-supplier-report",
+        "headline": "{{partner}} has {{resource}} to spare",
+        "body": [
+          "Merchants in {{partner}} hold a surplus of {{resource}}. A shipment could bring this luxury to our markets."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spare-strategic-supplier",
+    "triggers": [
+      "spare-resources"
+    ],
+    "tags": [
+      "trade",
+      "economy",
+      "international"
+    ],
+    "names": [
+      "partner"
+    ],
+    "when": "!luxury && !outbound && partner !== null",
+    "variants": [
+      {
+        "id": "spare-strategic-supplier-report",
+        "headline": "{{partner}} holds reserves of {{resource}}",
+        "body": [
+          "There is {{resource}} to spare in {{partner}}. We could ask how much the merchants there would sell."
+        ]
+      }
+    ]
+  },
+  {
     "id": "trade-deal-account",
     "triggers": ["resource-deal", "gold-deal"],
     "triggerMatch": "any",

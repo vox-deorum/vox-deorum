@@ -442,6 +442,14 @@ The paper compares the last linked checkpoint through the boundary with the fina
 
 For example, if Morocco has won over six of seven rivals, a Brazilian paper can identify Brazil as the last holdout when Morocco's incoming influence is below Influential. If Morocco has already won over Brazil, the paper knows someone else is holding out. Only Morocco's own paper can use outgoing readings to name that rival.
 
+## Spare resources
+
+`game.spareResources` lists possible trades at cutoff and is absent when none qualify. A supplier needs more than one available unit of a single resource. For a luxury the buyer needs zero. For a strategic resource the buyer can have one or fewer available, including a deficit. Read the first number in `available / total`. An absent resource gives no reading.
+
+Named matches require visible major civilizations at peace and matching resource readings on the cutoff turn. A domestic surplus can stand alone. Each lead gives `resource`, `luxury`, `outbound`, the partner's `access`, and `partner`, `partnerId` and buyer availability (`buyer`). Those last three are null for an unnamed export, which uses exact home access. Available goods can include imports, so a lead establishes neither a legal offer nor its price.
+
+The list starts with the highest `priority`: imports for a strategic deficit or a missing luxury below 50 happiness (3), other buyers at zero or less (2), strategic buyers with one (1), then unnamed exports (0). The column rotates among tied leaders by publication count and waits `medium` after printing.
+
 ## Trade partner share
 
 `game.trade` uses the receiver's own `OutgoingTradeRoutes` snapshots. Shares are fractions of active outgoing routes, including domestic routes in the denominator and excluding unused capacity. A destination that cannot be matched to one known player still counts toward `totalRoutes` and `unresolvedRoutes`, but gets no partner entry.
