@@ -23,21 +23,109 @@ Recruitment considers both the current base and eligible plots the carrying ship
 
 ## When a fighter stays on patrol
 
-Both attack paths add potential patrols after choosing spotters. A fighter can cover a threatened unit or city near the objective even if it cannot attack the objective. Patrol alone cannot start a fight. Groups with useful attacks get priority under the 19-participant limit. The search ranks patrol-only groups for spare places by what each would add to existing cover.
+A **hold** leaves a fighter available. A **patrol** commits it to interception during the enemy turn. Native search waits for the final board to choose patrols because a later move can carry a fighter to a new base or move a threatened unit out of range.
 
-The first strike or sweep costs 10 points per HP of healing the aircraft gives up. Passive healing still applies. Standing down scores zero. A joint forecast for the retained roster gives holds a ranking bonus and sets the amount to subtract from both sides of the progress check. The search scores actual patrols once, on the final board.
+```mermaid
+flowchart TD
+    A[Rank strikes, sweeps and holds] --> B[Select patrols on the final board]
+    B --> C[Check safety with planned patrols]
+    C --> D[Score placement and progress with existing cover]
+    D --> E[Add patrol credit once]
+    E --> F[Run the selected plan]
+    F -->|Success| G[Post eligible patrols]
+    F -->|Interrupted| H[Leave fighters available for replanning]
+```
 
-`ScoreAirPatrols` starts with posted fighters and ground and naval anti-air. It tries each available fighter in interception priority order, keeping only improvements. Each enemy attack can earn credit once. A damaging interception cancels the attack before the target retaliates.
+### Healing and holds
+
+The first strike or sweep costs any aircraft, including a bomber, 10 points per HP of healing it gives up. `GetAirHealingCost` compares resting and attacking at the starting base, even if a carrier moves. Both rates include passive healing from flat bonuses, terrain and area effects and stop at full HP. An aircraft missing 8 HP that heals 15 at rest or 5 after attacking gives up 3 HP, costing 30 points. An aircraft that cannot heal, always heals, already moved, attacked or intercepted pays nothing.
+
+Attacking clears the aircraft's group even on a sweep that spends no attack. This keeps the follow-up strike from paying twice. [Idle checks](#idle-groups) use the pre-healing strike rank so a wounded aircraft can reconsider a marginal strike after ground attacks weaken its target.
+
+A hold scores zero. After [recruitment](../tactics/air.md#recruiting-patrol-fighters) and the [participant cut](#aircraft-groups-and-limits), `InitAirPatrolEstimates` scores all retained fighters together on the starting board. The sum sets the [standing-still allowance](overview.md#acceptance-and-replay). Each fighter's contribution helps rank holds without changing the score or making equivalent plans differ by action order.
+
+### Choosing patrols
+
+`ScoreAirPatrols` evaluates holds, completed plans and the [later patrol pass](../tactics/air.md#patrol-selection). It uses our cities and surface units inside and outside the engagement, with planned positions and damage where available. It takes enemy aircraft from the [danger map](../concepts.md#known-aircraft). It does not estimate whether an enemy has better targets in another war.
+
+1. Start with posted fighters and ground and naval anti-air. A **sortie** is one possible enemy attack. An aircraft with two attacks contributes two sorties. Use fresh interception limits for the enemy turn.
+2. Forecast sweeps first. Allocate the most valuable remaining strikes in `GetAirInterceptionValue` priority order, breaking ties by distance to the covered target, then unit ID. Each sortie can earn credit once. Even a failed interception uses a slot.
+3. Try each candidate fighter in descending interception value, then unit ID. Recompute sweep choices and strike allocation with that fighter, so stronger cover can replace weaker cover. Keep it only if the total after sweep losses improves. Credit it with the difference.
+
+This greedy selection can miss a better combination where ranges overlap. It gives the same result regardless of hold order. With two identical fighters covering one bomber's only attack, one patrols and the other stays available.
+
+### Value of stopping a strike
 
 `credit = chance to strike × covered share × interception chance × (damage prevented + 5 × extra damage dealt)`
 
-- Flight chance is 50% for bombers and 35% for fighters, estimated from three recorded AI games. Missiles use the square of their HP fraction. Subtract the chance of an enemy sweep to get strike chance.
-- Covered share is the best covered strike divided by the sum of the best covered and uncovered strikes. Each fighter uses its own interception range.
-- Extra damage is interception damage minus the retaliation the target would have dealt. It is zero for a spent missile. Preventing 30 damage and dealing 47 instead of 4 is worth 245 points before weighting.
+| Term | Reads as |
+| --- | --- |
+| Chance to strike | [Flight chance](#measured-flight-rates) less the chance of sweeping instead. |
+| Covered share | Best covered damage divided by the sum of the best covered and uncovered damage, using this interceptor's range. No covered target gives zero. |
+| Interception chance | Chance after evasion, using the interceptor's projected HP after combat and healing. Zero damage earns no credit. |
+| Damage prevented | Damage to the best covered target, including the garrison's share of a city strike. A missile targets a unit even in a city. |
+| Extra damage dealt | A damaging interception cancels the strike before retaliation. Subtract the retaliation the target would have dealt, keeping negative differences. A spent missile earns no exchange credit. Each extra HP is worth half the 10 points of a direct attack. |
 
-Enemy fighters prefer sweeps with a favorable exchange. A sweep our fighter survives costs 1 point per net HP lost, the same as HP a patrol protects. If the highest damage roll could kill the fighter, the sweep costs 10 points per HP of its full health, less the damage it deals. For example, losing 38 HP and dealing 23 costs 15 points at full health, and 770 if the worst roll would be fatal. Sweeps consume the same interception slots as strikes. Three independent 50% sweeps against one slot leave a 12.5% chance of answering a later bomber. The forecast keeps the original responders and ignores damage between nonlethal sweeps.
+### Measured flight rates
 
-Final safety can use selected fighters up to the usual 50% cover cap. It discounts danger for every covered unit even when interception slots are scarce. Placement and progress use existing cover. The search emits `A_AIRPATROL` for selected fighters, then posts those still eligible only after every row succeeds. Interrupted plans leave the fighters available.
+Three recorded AI games counted enemy aircraft with a target in reach from turn 335 onward. `SPatrolBoard::forecast` uses the last column for each sortie. The old estimate was the square of the aircraft's remaining HP fraction.
+
+| Aircraft | Cases | Observed strike rate | Old estimate | Flight chance |
+| --- | ---: | ---: | ---: | ---: |
+| Bombers | 1,521 | 46% | 80% | 50% |
+| Fighters | 1,267 | 12% | 91% | 35% |
+
+Wounded bombers flew at least as often as healthy ones. Fighters get a higher chance than their observed strike rate because they can also sweep. Missiles were unmeasured and still use the HP estimate. Human players may fly more often.
+
+### Sweep risk and interception capacity
+
+For each enemy fighter, `SPatrolBoard` records responders in game priority order for each sweep tile, keeping the lowest plot index for each distinct order. It forecasts damage once per fighter pair on this board. Each trial uses the first active responder on each tile. Ground or naval anti-air can shield a fighter because a sweep against it deals no damage.
+
+The enemy chooses the highest positive gain in average HP dealt minus HP lost, breaking ties by lowest plot index. With no gain, sweep chance is zero. Otherwise `sweep chance = flight chance × gain / (gain + best strike damage)`. The risk of losing our fighter affects the cost we assign, while the enemy chooses using average HP.
+
+| Highest damage roll against our fighter | Cost per answered sweep | Example: 100 max HP, 38 lost, 23 dealt on average |
+| --- | --- | ---: |
+| Fighter survives | HP lost − HP dealt | 15 points |
+| Fighter could die | 10 × (max HP − HP dealt) | 770 points |
+
+`answerSweeps` tracks the probability of each remaining slot count. It processes independent sweeps by descending gain, then enemy ID and sortie order. For a sweep of probability `p`, fraction `p` of each positive count moves down one slot, or to zero for a lethal response. Only that fraction pays the cost. The forecast keeps the original responders and ignores HP changes between nonlethal sweeps.
+
+For example, three independent 50% sweeps costing 100 points each leave these chances for a later bomber:
+
+| Starting slots | Expected cost by sweep | Total cost | Chance of a free slot |
+| --- | --- | ---: | ---: |
+| 1 | 50 + 25 + 12.5 | 87.5 | 12.5% |
+| 2 | 50 + 50 + 37.5 | 137.5 | 50% |
+
+Weight the kth assigned strike by the chance that at least k slots remain. Omit that sortie's own possible sweep when computing availability. A fighter that flies for certain and sweeps half the time still has a 50% chance to strike into full cover if it is the only enemy.
+
+### Example: attack or patrol
+
+Suppose our fighter can attack for 20 damage at a cost of 16 HP of healing, worth 40 points. It could instead answer one bomber. Assume no sweeps, other cover or other score changes.
+
+| Input | Value | Source |
+| --- | --- | --- |
+| Bomber flight chance | 50% | Recorded-game estimate above |
+| Best covered and uncovered damage | 30 and 10 HP | Example rifleman and alternative target |
+| Interception damage and rifleman retaliation | 47 and 4 HP | Example combat forecast |
+| Interception chance after evasion | 50% | Example fighter after healing |
+
+Stopping the strike protects 30 HP and deals 43 extra damage, worth 245 points. The covered share is 75%, giving 45.94 expected points before rounding. Patrol beats the 40-point strike. With no covered target, patrol earns zero and the fighter attacks.
+
+Now start with no target in reach and move the rifleman under cover as the bomber's only target. Assume safety passes and placement costs 30 points. The covered share rises to 100%. The search can favor drawing the bomber into range:
+
+| Interception chance | Protection | Exchange | Patrol credit before rounding | Net after placement |
+| --- | ---: | ---: | ---: | ---: |
+| 33% | 4.95 | 35.48 | 40.43 | +10 |
+| 50% | 7.50 | 53.75 | 61.25 | +31 |
+
+### Final safety and orders
+
+`selectAirPatrols` considers surviving, unblocked fighters with moves left, including holds, unused fighters at an early finish and eligible aircraft after attacking. It follows the planned carrier position even for fighters already on duty and drops cargo lost with its ship.
+
+`GetSearchAirCover` checks the planned fighters' ranges and projected interception chances directly because they have yet to go on duty. Final safety takes the best existing or planned chance up to the [50% cap](../concepts.md#our-interceptors) for every covered unit, even when slots are scarce. Intermediate moves still need to survive without promised cover. Only the [completed-plan score](scoring.md#completed-plan-score) limits credit to available interceptions.
+
+For each selected fighter, the search replaces `A_FINISH` with `A_AIRPATROL` or adds a zero-move row at early finish. `ExecuteUnitAssignments` collects these requests and rechecks eligibility after every row succeeds. Only then does it issue `MISSION_AIRPATROL` and process the fighters. The operational loop treats a patrol as a hold during an interrupted attempt.
 
 ## Interception and uncertain damage
 
@@ -98,6 +186,10 @@ Aircraft are interchangeable when they share owner, type, base, promotions, HP, 
 | Assignments | The shared pool has 3,000 rows per expansion. Each aircraft leader keeps at most the per-unit choice limit plus a stand-down action, regardless of how many targets it can reach. |
 
 `getPreferredAssignmentsForAirUnit` scores each candidate once into reusable scratch rows outside the pool, then copies only the retained choices into the pool. `getUnitsToDropWithAircraft` enforces the participant cap.
+
+Useful strikes and sweeps compete normally. Ordinary participants and their required carriers take priority over patrol-only groups. For spare places, `rankUnitGroups` estimates one fighter from each group against existing defenses. An idle group can still patrol. A group with no positive option or viable follow-up drops out.
+
+For example, two groups covering the same bomber might rank at 75 and 60 separately. If both fit, the joint forecast can give them 75 and 0. If only the second remains, it earns 60. The group leader gets the last remaining member's credit and `standDownAirGroup` distributes the rest. A hold bonus of 75 adds 75 to `RankScore()` and 7 to the [queue heuristic](scoring.md#last-round-heuristic-quirk).
 
 ### Idle groups
 

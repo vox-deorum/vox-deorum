@@ -74,6 +74,14 @@ flowchart TD
     K -- no --> U[Search with ground and naval units]
 ```
 
+### Recruiting patrol fighters
+
+With air search on, `FindUnitsWithinStrikingDistance` keeps a separate list of fighters whose current base covers one of our cities or surface units under air threat near the objective. A fighter can qualify even if it cannot strike or sweep the objective. Patrol candidates contribute no expected attack damage and cannot start a fight or serve as spotters on that basis alone.
+
+After spotting, both `ExecuteAttackWithUnits` and the operational loop's `ExecuteFight` call `AppendAirPatrolUnits` before collecting carriers. Each fighter joins once. Operational admission filters patrols on retries too. City defense already recruits aircraft in range of the city.
+
+The [participant limit](../simulation/air.md#aircraft-groups-and-limits) can leave fighters out. The [later patrol pass](#patrol-selection) can still use them, including for distant targets or after a carrier has moved into range.
+
 ### Attack sequence
 
 With air search off, a strike can select an enemy combat unit or city within three plots of the requested target.
@@ -142,7 +150,7 @@ Interception protects a plot, while patrol puts fighters on duty where enemy air
 
 ### Patrol selection
 
-With air search on, both the combat plan and the later patrol pass use the [same patrol score](../simulation/air.md#when-a-fighter-stays-on-patrol). The later pass starts with fighters already on duty and posts each remaining fighter that improves cover after sweep losses. No base quota applies. Fighters left over remain available to Homeland AI.
+With air search on, both the combat plan and the later patrol pass use the [same patrol score](../simulation/air.md#when-a-fighter-stays-on-patrol). After combat, `PlotAirPatrolMoves` evaluates the live board with posted fighters and surface anti-air already in place. It posts each remaining fighter that improves cover after sweep losses, even if the old base quota would be zero. Fighters left over remain available to Homeland AI.
 
 | Item | Rule |
 | --- | --- |

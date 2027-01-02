@@ -88,7 +88,9 @@ A position completes when all starting enemies are dead or all units have exhaus
 
 Final safety does not become more permissive from Low through High. Every level checks adjacent-enemy death traps and the edge of known visibility. The visibility-edge check skips cities, allowing a lone siege unit to capture a city there. Braveheart bypasses the remaining extreme-danger block. Frontline land cities and friendly citadels also have specific exemptions, but a city projected to fall even with its garrison loses its frontline bonus and related exemptions.
 
-Among the explored complete plans, the highest score rejected only for lack of progress sets a minimum for selection. If that score is nonnegative, the best accepted plan must reach 80% of it. If it is negative, the best accepted plan must match or beat it. For example, +100 sets a cutoff of +80, and −100 sets a cutoff of −100. Equality passes in both cases. With no progress rejection, there is no cutoff.
+With air search on, [planned patrols](air.md#when-a-fighter-stays-on-patrol) help final safety. Placement and progress use existing cover only. Posting a patrol alone cannot qualify a plan, including in operational and Withdraw searches.
+
+Among the explored complete plans, the highest score rejected only for lack of progress sets a minimum for selection. `ReachesNoProgressFloor` first subtracts the patrol value the same roster could earn by standing still from both scores. This adjustment affects only the cutoff. If the adjusted rejected score is nonnegative, the adjusted accepted score must reach 80% of it. Otherwise it must match or beat it. For example, +100 sets a cutoff of +80, and −100 sets a cutoff of −100. Equality passes in both cases. With no progress rejection, there is no cutoff.
 
 If no accepted plan reaches the cutoff, the search returns no assignments and leaves its participants available. The comparison happens before [support placement](#support-placement). Army gathering, reinforcement, and camp clearing can then use their usual approach fallback after an empty search.
 

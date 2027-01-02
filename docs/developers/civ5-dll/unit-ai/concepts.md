@@ -245,7 +245,7 @@ The same plot can be safe for a tank and lethal for a worker. The map simulates 
 
 The map refreshes in `CvPlayer::doTurnPostDiplomacy`. A dirty map rebuilds on the next player danger query during a game core update.
 
-The map remembers a surviving enemy for one turn after losing sight of it, even across a save and load. In a revealed but unseen city or barbarian camp, the AI counts land units. When units leave unseen, the AI forgets those it only guessed at. It never guesses at ships or aircraft. With air search on, known aircraft threaten their full strike range. A range-8 bomber can hit a tile seven plots away. Aircraft aboard ships count only while the observing team sees the tile and detects the ship, including in port.
+The map remembers a surviving enemy for one turn after losing sight of it, even across a save and load. In a revealed but unseen city or barbarian camp, the AI counts land units. When units leave unseen, the AI forgets those it only guessed at. It never guesses at ships or aircraft.
 
 When tactical search predicts a defender retreat, it recalculates attack and capture reach from the retreat tile. Civilian danger checks use the planned occupant where available, so a retreating defender no longer occupies its original tile.
 
@@ -258,6 +258,17 @@ When tactical search predicts a defender retreat, it recalculates attack and cap
 | Civilian in a safe friendly city | 0. |
 | Garrisoned combat unit | A share of city damage plus improvement damage. Maximum when projected city damage reaches remaining city HP plus 50. |
 | `MOD_COMBATAI_TWO_PASS_DANGER` (off by default) | Normally reach ignores zone of control. With two passes, the first respects it and the second ignores plots of friendly combat units whose danger exceeds their HP. |
+
+### Known aircraft
+
+With [air search](simulation/air.md) on, danger, patrol scoring and simulator exposure use the same known aircraft, including fighters and missiles outside the engagement. A known range-8 bomber threatens a rifleman seven tiles from its base. A fighter with interception range 3 can protect that rifleman from three tiles away. Both distances end at the rifleman.
+
+| Question | Rule |
+| --- | --- |
+| Which aircraft count? | `CvDangerPlots::GetKnownAircraft` uses the danger map's attackers. A sighting at a city can survive one turn out of sight. A revealed city alone gives no evidence of a bomber. |
+| What about cargo? | `IsAircraftDetected` requires a visible tile and a detected transport, even in port. It then checks the aircraft's own stealth, ignoring only cargo concealment. The check runs again on reads, so losing sight of a submarine removes its missile threat mid-turn, including from remembered attackers and after a reload. |
+| How far can they strike? | `CvDangerReachCache::CollectAttackTiles` checks legal targets across the full `GetRange()` without requiring current sight of the target. Cached and uncached forecasts count each tile once across map seams. The cache watches that range plus one tile for changes. Actual strike targeting and `shouldHeal` keep their own rules. |
+| What if the plan destroys a base? | Capturing a city or sinking a transport removes its aircraft from planned danger, patrol scoring and exposure. `GetUnitDangerForPlot` uses planned danger even if no defender moved and bypasses the shared danger cache so a plan with the base intact still sees the threat. |
 
 ### Our interceptors
 

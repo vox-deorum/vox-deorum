@@ -213,9 +213,9 @@ flowchart LR
 
 `CvBasePosition::UpdateScore` accumulates damage and bonuses and keeps one provisional plot score per unit. At completion, each unit's positioning change replaces its provisional value.
 
-The search also scores friendly units outside the search on or next to a changed tile. When an interceptor moves or dies, that includes units under air threat whose [cover](../concepts.md#our-interceptors) changes. `getScoreTotal` includes the [trade gain](#how-plans-keep-the-score):
+The search also scores friendly units outside the search on or next to a changed tile. When an interceptor moves or dies, that includes units under air threat whose [cover](../concepts.md#our-interceptors) changes. `getScoreTotal` includes the [trade gain](#how-plans-keep-the-score) and [patrol credit](air.md#when-a-fighter-stays-on-patrol):
 
-`plan total = 10 × (cumulative damage delta + cumulative bonuses) + sum of unit positioning changes + trade gain`
+`plan total = 10 × (cumulative damage delta + cumulative bonuses) + sum of unit positioning changes + trade gain + patrol credit`
 
 `positioning change = F − S + A × m / (1 + m)`
 
@@ -224,6 +224,7 @@ The search also scores friendly units outside the search on or next to a changed
 | `F`, `S` | Plot values with friendly units in their ending and starting positions, respectively. Both use the enemies that survived the plan and the unit's health after its actions. |
 | `A` | Added danger: the ending tile's danger penalty minus the starting tile's penalty, floored at zero. Danger is already part of both plot values. |
 | `m` | Usable moves left when released, including fractional moves. For a committed turn end, `m` is zero. The movement credit is rounded down to whole score points. |
+| Patrol credit | With air search on, the gain over existing cover on the final board, rounded once in `iFinalPlotAdjustment`. Placement excludes new patrols so a single enemy attack cannot earn credit for protecting several units. |
 
 | What the unit does | Ends its turn | Releases with one move | Releases with two moves |
 | --- | ---: | ---: | ---: |
