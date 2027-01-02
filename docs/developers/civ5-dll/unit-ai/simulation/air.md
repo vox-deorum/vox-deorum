@@ -140,7 +140,11 @@ The search keeps two damage records:
 
 `ScoreAttackDamage` credits unit damage up to the HP expected to remain after earlier uncertain strikes, then weights it by the landing chance. City damage is credited up to the expected city HP plus 2 for a ranged attacker or 10 for others, also weighted by the landing chance. A non-capturing strike clamps city damage to one below the city's previous HP, with a landing-weighted bonus of up to 3 for excess damage when the city had more than 1 HP. Kill bonuses also account for landing chance and the chance the target is still alive, preventing repeated rewards for the same kill. The bonuses for spreading a plague and for plundering a city are weighted by the landing chance too. Splash damage earns an aircraft nothing, since air strikes do not splash.
 
-For example, a strike that would deal 40 damage to a unit with 30 HP, but has a 50% landing chance, receives credit for 15 expected damage. The search keeps the target alive so later actions cannot rely on that kill. The focus-fire bonus reads the target's HP after credited damage, which can be negative for a city: 40 credited melee damage against a 30 HP city leaves −10 HP and earns the full 40 as focus bonus.
+A missile targets the unit on the planned plot, even inside a city. Without a unit it has no target. A bomber strikes the city itself, so incidental garrison damage earns no uncertain kill bonus.
+
+For example, a missile dealing 30 damage to infantry with 15 HP at a 60% landing chance earns 9 expected damage and 60% of the kill weight. The infantry stays alive in the plan. A second identical strike adds only 24% kill weight (60% of the remaining 40%). Neither missile damages the city.
+
+The focus-fire bonus reads the target's HP after credited damage, which can be negative for a city: 40 credited melee damage against a 30 HP city leaves −10 HP and earns the full 40 as focus bonus.
 
 Sinking a ship or capturing a city marks the base of its visible enemy aircraft as lost, so they no longer intercept or threaten friendly units. A ship sunk inside a city that holds still takes its cargo down, as the game kills a transport's cargo wherever it dies. Sinking an enemy ship also scores its visible aircraft cargo.
 
