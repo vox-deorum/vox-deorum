@@ -20,7 +20,8 @@
         "headline": "{{terms.civilization}} considers {{resource}} export to {{partner}}",
         "body": [
           "We currently have a surplus of {{resource}} that exceeds domestic needs. {{partner}} has no known supply of this luxury and would likely be a willing buyer. Merchants are preparing a proposal for the trade."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-seller-rumor",
@@ -31,7 +32,8 @@
         "headline": "{{partner}} may seek {{resource}}",
         "body": [
           "A wandering merchant claims {{partner}} has grown fond of {{resource}} but lacks a steady supply. Our own stores are said to be more than sufficient to meet such a demand."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-seller-home",
@@ -39,7 +41,8 @@
         "headline": "{{terms.civilization}} seeks buyers for surplus {{resource}}",
         "body": [
           "Our domestic supply of {{resource}} is more than sufficient for the {{terms.civic.people}}. The {{terms.civic.government}} is now looking for foreign partners who lack this luxury."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-seller-crier-notice",
@@ -50,7 +53,8 @@
         "headline": "{{resource}} for Trade!",
         "body": [
           "Hear it, {{terms.civic.people}}! Our warehouses overflow with {{resource}}. Overflow with {{resource}}! Let the {{terms.civic.leaderTitle}} find a wealthy buyer today so we may fund even greater monuments!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-seller-tabloid-anecdote",
@@ -61,7 +65,8 @@
         "headline": "CLEARING THE STOCKS!",
         "body": [
           "The foreman at the {{resource}} refinery pointed to the overflowing bins. \"Too much for us,\" he shouted over the steam, \"but {{partner}} will pay gold for it!\" The conveyor belts haven't stopped for a week."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-seller-spoken-proverb",
@@ -72,7 +77,8 @@
         "headline": "We have {{resource}} to spare",
         "body": [
           "They say we have more {{resource}} than we can use for many seasons. The elders say, waste not, want not."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -97,7 +103,8 @@
         "headline": "{{terms.civilization}} may supply {{resource}} to {{partner}}",
         "body": [
           "We have more {{resource}} than is currently required for our military and industrial needs. {{partner}} is in need of this strategic material. Providing a shipment could create a lasting diplomatic obligation."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-seller-rumor",
@@ -108,7 +115,8 @@
         "headline": "{{partner}} needs {{resource}}",
         "body": [
           "A visitor to the court mentions that {{partner}}'s stores of {{resource}} are running low. Our own reserves are rumored to be quite substantial."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-seller-home",
@@ -116,7 +124,8 @@
         "headline": "{{terms.civilization}} evaluates {{resource}} reserves",
         "body": [
           "Our current stores of {{resource}} exceed the requirements for our planned expansions. The {{terms.civic.government}} is considering if some of this stock should be sold to other nations. Military advisors are reviewing the minimum safe reserve."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-seller-pamphlet-editorial",
@@ -127,7 +136,8 @@
         "headline": "TURN {{resource}} INTO GOLD!",
         "body": [
           "Citizens! Our mines are overflowing with {{resource}}, but gold is what builds armies. Why let these riches sit idle in the earth when they could be paying for new cannons? {{terms.civic.leaderAddress}}, sell this surplus to the highest bidder and arm our soldiers for the coming storm!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-seller-press-analysis",
@@ -138,7 +148,8 @@
         "headline": "The Cost of Idleness",
         "body": [
           "{{terms.civilization}} now holds a critical surplus of {{resource}}, a commodity {{partner}} needs to maintain its own military momentum. While some argue for hoarding every ton, the industrialist's view is clear: a dependent partner is a predictable partner. Selling our excess creates a strategic tether that {{terms.civic.leaderTitle}} {{terms.leader}} can pull whenever diplomacy falters."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-seller-gazette-letter",
@@ -150,7 +161,8 @@
         "byline": "A Member of the Mercantile Guild",
         "body": [
           "Sir, our warehouses overflow with {{resource}} that serves no current need. We ought to sell this excess to the highest bidder. The resulting gold would surely fund a monument that will make {{terms.capital}} the envy of the world."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -174,7 +186,8 @@
         "headline": "{{terms.civilization}} seeks {{resource}} imports",
         "body": [
           "{{need}} Our agents report that {{partner}} has a significant surplus of {{resource}}. The {{terms.civic.government}} is exploring a trade to bring these luxury goods into our own markets."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-buyer-rumor",
@@ -185,7 +198,8 @@
         "headline": "{{resource}} may be available from {{partner}}",
         "body": [
           "{{need}} A traveler tells of great abundance in {{partner}}. It is whispered that they have far more {{resource}} than they can possibly use."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-buyer-spoken-proverb",
@@ -195,7 +209,8 @@
         "headline": "We look to {{partner}} for {{resource}}",
         "body": [
           "They say {{partner}} has the {{resource}} we lack. As the proverb goes, the grass is always greener on the other side."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-buyer-pamphlet-editorial",
@@ -205,7 +220,8 @@
         "headline": "Trade for the People's Happiness!",
         "body": [
           "{{partner}} possesses {{resource}}, a luxury we desperately lack! {{need}} Is the {{terms.civic.government}} waiting for us to beg? We should not be without the comforts of the world while others have plenty! {{terms.civic.leaderAddress}}, sign the trade pact today!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-buyer-broadcast-notice",
@@ -239,7 +255,8 @@
         "headline": "{{partner}} can supply {{resource}}",
         "body": [
           "{{need}} Sources suggest {{partner}} has more {{resource}} than they can use. The {{terms.civic.government}} may wish to negotiate a deal."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-buyer-rumor",
@@ -250,7 +267,8 @@
         "headline": "{{partner}} might supply {{resource}}",
         "body": [
           "{{need}} Hearsay from the frontier suggests that {{partner}} has mastered the production of {{resource}}. They may have plenty to spare."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-buyer-crier-notice",
@@ -271,7 +289,8 @@
         "subheadline": "{{partner}} possesses the reserves we need",
         "body": [
           "{{need}} It is a diplomatic embarrassment that {{partner}} holds the very {{resource}} required for our national security. The {{terms.civic.government}} claims to prioritize strategic independence, yet it cannot even negotiate a basic trade deal. This negligence leaves {{terms.civilization}} exposed. We must ask: is this incompetence, or is someone being paid to keep us dependent?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-buyer-gazette-letter",
@@ -282,7 +301,8 @@
         "byline": "Elias Thorne, Master of the Forge",
         "body": [
           "Madam, we are informed that {{partner}} possesses an abundance of {{resource}}. {{need}} We must trade for these materials if our national industry is to advance."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -306,7 +326,8 @@
         "headline": "{{partner}} lacks {{resource}}",
         "body": [
           "Trade reports show {{partner}} has no access to {{resource}}. This presents a clear opening for our merchants to sell our surplus."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-market-spoken-proverb",
@@ -316,7 +337,8 @@
         "headline": "{{partner}} has no {{resource}}",
         "body": [
           "They say {{partner}} has no {{resource}}, while our bins overflow. As the saying goes, one man's trash is another man's treasure."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-market-gazette-analysis",
@@ -326,7 +348,8 @@
         "headline": "{{partner}} seeks {{resource}}",
         "body": [
           "We are informed that {{partner}} lacks the refinements of {{resource}}. Our own stores are plentiful, offering a rare opportunity for diplomatic leverage. Such a trade does more than fill the treasury. It ensures that {{partner}} looks to {{terms.civilization}} with gratitude and dependence. We must finalize this accord to secure a loyal ally for the years to come."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-market-pamphlet-editorial",
@@ -336,7 +359,8 @@
         "headline": "GOLD FOR OUR SURPLUS!",
         "body": [
           "Our warehouses are overflowing with {{resource}}, while {{partner}} begs for a single shipment! Why let luxury rot in a cellar when it can be traded for hard coin? We must sell every single spare crate to {{partner}} immediately! Use the gold to build more mills, not to line the pockets of the idle!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-market-broadcast-report",
@@ -370,7 +394,8 @@
         "headline": "{{partner}} needs {{resource}}",
         "body": [
           "{{partner}} is reported to have a shortage of {{resource}}. Our current surplus could be traded for gold or other necessities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-market-press-analysis",
@@ -381,7 +406,8 @@
         "subheadline": "A strategic gap opens in the market",
         "body": [
           "Reports indicate that {{partner}} currently possesses almost no surplus {{resource}} to trade. While {{terms.civilization}} maintains a healthy reserve, this shortage leaves the neighbor vulnerable to supply shocks. By controlling the flow of this critical material, {{terms.civic.leaderTitle}} {{terms.leader}} can effectively dictate the pace of {{partner}}'s industrial growth."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-market-spoken-anecdote",
@@ -401,7 +427,8 @@
         "headline": "GOLD FOR OUR GLORY!",
         "body": [
           "Our mines overflow with {{resource}}, yet our treasury could always be fuller! {{partner}} is desperate for what we possess in abundance. Why leave money on the table while the nation has needs? {{terms.civic.leaderAddress}}, sell the surplus and fund the greatness of {{terms.civilization}}!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-market-tabloid-joke",
@@ -411,7 +438,8 @@
         "headline": "{{partner}} STARVES FOR {{resource}}",
         "body": [
           "{{partner}} is desperate for {{resource}} while our mills are bursting at the seams. A dock foreman says the piles are so high he is charging the seagulls rent."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -435,7 +463,8 @@
         "headline": "Luxury {{resource}} available in {{partner}}",
         "body": [
           "{{partner}} has a known surplus of {{resource}}. Importing this luxury would provide a welcome boost to the {{terms.civic.people}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-supplier-spoken-anecdote",
@@ -456,7 +485,8 @@
         "byline": "Julian Thorne, Curator of the Grand Gallery",
         "body": [
           "Madam, we are informed that {{partner}} possesses an abundance of {{resource}}. It is a tragedy that our own salons remain devoid of such a fine substance. A gesture of trade would restore the expected grace to our capital."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-supplier-pamphlet-editorial",
@@ -476,7 +506,8 @@
         "headline": "{{partner}} Offers a Path to Prosperity",
         "body": [
           "{{partner}} currently holds a surplus of {{resource}}, a resource that remains elusive within our own borders. While {{terms.civilization}} has struggled to secure this luxury locally, a diplomatic accord could bridge the gap. Securing this supply does more than merely fill our storehouses; it transforms a distant neighbor into a vital partner in our shared regional stability."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -500,7 +531,8 @@
         "headline": "{{partner}} has surplus {{resource}}",
         "body": [
           "Reports confirm that {{partner}} maintains significant reserves of {{resource}}. This makes them a prime candidate for a strategic trade partner."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-supplier-crier-notice",
@@ -510,7 +542,8 @@
         "headline": "Kind neighbors in {{partner}} hold {{resource}}",
         "body": [
           "Hear it, {{terms.civic.people}}! The generous people of {{partner}} have {{resource}} to spare. We shall seek a trade to bring their abundance to our gates. Abundance for {{terms.civilization}}!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-supplier-press-analysis",
@@ -520,7 +553,8 @@
         "headline": "Strategic {{resource}} available in {{partner}}",
         "body": [
           "Trade data indicates that {{partner}} has more {{resource}} than its own industry can consume. The availability of this material presents an immediate opportunity for the {{terms.civic.government}} to expand its strategic stockpiles. The question now is what diplomatic concessions {{partner}} will demand in exchange for such a vital supply."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-supplier-pamphlet-editorial",
@@ -530,7 +564,8 @@
         "headline": "{{partner}} HOLDS THE KEY!",
         "body": [
           "Word has reached us that {{partner}} is drowning in {{resource}}! If we possess their surplus, our strength will be unmatched. {{terms.civic.leaderAddress}}, secure a deal immediately and strip them of their advantage!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-supplier-tabloid-anecdote",

@@ -203,7 +203,8 @@
         "headline": "Enemy forces blockade {{place}}",
         "body": [
           "Every entrance to {{place}} is now sealed by a full blockade. The {{terms.civic.government}} is coordinating efforts to break the siege."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-begins-notice",
@@ -213,7 +214,8 @@
         "headline": "{{place}} is entirely encircled",
         "body": [
           "We are informed that a complete blockade now surrounds {{place}}. No merchant or soldier may enter the city until the perimeter is broken."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-begins-letter",
@@ -223,7 +225,8 @@
         "headline": "Trapped in {{place}}",
         "body": [
           "Sir, we are trapped in {{place}} while the world moves on. With the blockade full, not a single crate of tea or tool enters the gates. Where is the {{terms.civic.leaderTitle}} now that we are truly isolated? — Julian Vane, Importer"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-begins-crier-report",
@@ -243,7 +246,8 @@
         "headline": "{{place}} TRAPPED!",
         "body": [
           "A father in {{place}} looked at his empty larder this morning and wept. Every road is closed, and the blockade is tight. The children are already asking why there is no bread."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -261,7 +265,8 @@
         "headline": "Isolation ends for {{place}}",
         "body": [
           "The full blockade of {{place}} has been lifted. Trade routes are being reopened, though some paths remain hazardous."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-lifted-notice",
@@ -271,7 +276,8 @@
         "headline": "Trade and transit resume at {{place}}",
         "body": [
           "We are informed that the total blockade of {{place}} has ceased. Residents may now expect a gradual return of supplies as the routes open."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-lifted-letter",
@@ -281,7 +287,8 @@
         "headline": "The Cost of Isolation",
         "body": [
           "Sir, {{place}} can breathe again, but at what cost? The blockade is lifted, but the shops are ruins and the people are gaunt. Let us hope the {{terms.civic.government}} remembers the suffering of these weeks. — Clara Moss, Physician"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-lifted-spoken-anecdote",
@@ -291,7 +298,8 @@
         "headline": "Bread Returns to {{place}}",
         "body": [
           "They say the blockade of {{place}} has been broken at last. The grain-merchants are already lining up their carts, eager to fill the empty bellies of the city. A single wagon of salt brought tears to the eyes of the crowd."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-blockade-lifted-broadcast-report",
@@ -301,7 +309,8 @@
         "headline": "{{terms.civic.government}} breaks the blockade of {{place}}",
         "body": [
           "Good evening. We start tonight with great news: the blockade of {{place}} has been broken. Thanks to the decisive strategy of the {{terms.civic.government}}, trade and supplies are flowing back into the city. {{terms.civic.leaderAddress}}, your resolve has paid off, and the {{terms.civic.people}} can finally breathe easy tonight."
-        ]
+        ],
+        "settled": true
       }
     ]
   },

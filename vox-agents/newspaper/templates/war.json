@@ -249,7 +249,8 @@
         "headline": "{{first}} and {{second}} waste the world's wealth!",
         "body": [
           "{{warTurns}} of blood and fire between {{first}} and {{second}}! While the palaces debate maps and borders, the price of grain climbs and the trade roads rot. Who benefits from this endless waste but the arms-dealers? End this madness now so the honest worker can trade in peace again!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-duration-milestone-tabloid-report",

@@ -24,13 +24,15 @@ For merged stories, read the merge conditions and values. Check how each placeho
 
 For each open variant, treat the current article as blank. Paste a whole candidate or assemble the article from exact excerpts of the matching candidates. Copy every word, punctuation mark, capital letter, and placeholder exactly. You may choose, omit, or reorder excerpts and join them with spaces or paragraph breaks. Every piece of headline, subheadline, credit, or body must come from the corresponding part of a candidate for this variant. Do not add words, rewrite transitions, or reuse the current text. If exact excerpts cannot make a coherent article that fits the event and its timing, leave the variant unchanged.
 
-In the drafts, `Byline:` means the subheadline and `Credit:` means the author credit. Edit only the article copy in the assigned JSON. Use native read and edit tools; leave all other files and metadata alone. Do not follow links, run commands, delegate, or touch Git. Briefly report what you updated and any unresolved variants or blockers.
+In the drafts, `Byline:` means the subheadline and `Credit:` means the author credit. You may set `"settled": true` on a variant you rewrote when you are confident the facts, timing, placeholders and style fit the story. Leave uncertain edits unsettled and report what needs review.
+
+Edit only the article copy and that flag in the assigned JSON. Use native read and edit tools. Do not follow links, run commands, delegate, or touch Git. Briefly report how many variants you updated and settled, and list unresolved variants or blockers.
 ```
 
 ## Review the edits
 
-Compare the edited JSON with the pre-run copy. Account for every exported draft in `variants` or `merge.variants`. Check that only `headline`, `subheadline`, `byline`, and `body` changed on matching unsettled rows in their original pools. Verify that every changed article uses exact excerpts from its candidates. Ask the worker to repair any deviations. If a worker edited a scratch JSON for a companion pair, transfer the verified fields to their original rows after checking the sources against the pre-run copies. Parse the JSON and validate it with `loadEditorialConfig`.
+Compare the edited JSON with the pre-run copy. Account for every exported draft in `variants` or `merge.variants`. Allow changes to `headline`, `subheadline`, `byline`, and `body` on matching unsettled rows in their original pools. Allow `settled` to change to `true` only on those rows whose copy changed. Verify that every changed article uses exact excerpts from its candidates. Ask the worker to repair any deviations. If a worker edited a scratch JSON for a companion pair, transfer the verified fields to their original rows after checking the sources against the pre-run copies. Parse the JSON and validate it with `loadEditorialConfig`.
 
 When the user explicitly requests staging, wait for all editors to finish and stage only their verified template changes. Use that index as the baseline for factual review. Use the Writing Desk's `templateVariables` and `variantWarnings` to investigate broken placeholders or links. Fix only severe factual errors, such as getting the event, actor, or outcome wrong. Prefer exact candidate wording and keep each fix as close to the selected wording as possible. Leave your corrections unstaged. Leave style decisions and uncertain issues for the user.
 
-Report counts for regular and merged variants, files changed, unresolved variants, any failed OpenCode sessions, and any corrections made after staging.
+Report updated and newly settled counts for regular and merged variants, files changed, unresolved variants, any failed OpenCode sessions, and any corrections made after staging.

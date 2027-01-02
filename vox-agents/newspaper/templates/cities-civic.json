@@ -506,7 +506,8 @@
         "headline": "{{places}} lose all links to {{terms.capital}}",
         "body": [
           "The {{terms.civic.government}} confirms that {{places}} have lost their connections to the capital. In total, {{count|city|cities}} are now disconnected from the central network.{{industrialLine}}"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-several-notice",
@@ -517,7 +518,8 @@
         "headline": "Loss of Connection to {{places}}",
         "body": [
           "We are notified that {{places}} are no longer linked to the capital.{{industrialLine}} Administrative orders will be delayed for these cities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-several-letter",
@@ -540,7 +542,8 @@
         "subheadline": "A city left to wither",
         "body": [
           "The news is out: {{places}} is no longer connected to the capital.{{industrialLine}} Was this a calculated sacrifice or simple negligence by the {{terms.civic.government}}? The {{terms.civic.people}} of that city deserve better than to be a footnote in a ledger. Open the roads and send help immediately!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-chronicle-report",
@@ -551,7 +554,8 @@
         "headline": "Isolation falls upon {{places}}",
         "body": [
           "The routes connecting {{places}} to the heart of {{terms.civilization}} were closed in {{turn}}.{{industrialLine}} While these cities remain loyal, they must now sustain themselves without the direct support of {{terms.capital}} until the roads are secured."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -570,7 +574,8 @@
         "headline": "{{place}} establishes link to {{terms.capital}}",
         "body": [
           "A connection between {{place}} and the capital has been secured."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-notice",
@@ -580,7 +585,8 @@
         "headline": "New Link to {{place}}",
         "body": [
           "A connection between the capital and {{place}} is now active. This connection is now open for official use."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-letter",
@@ -600,7 +606,8 @@
         "headline": "{{place}} and {{terms.capital}} are united",
         "body": [
           "Hear it, {{terms.civic.people}}! {{place}} has connected to the capital! The empire grows closer! The old ones say, unity is strength."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-tabloid-anecdote",
@@ -629,7 +636,8 @@
         "headline": "{{place}} gains industrial link to {{terms.capital}}",
         "body": [
           "{{place}} has established a direct industrial connection to the capital. The {{terms.civic.government}} notes that this link will support higher capacities of trade and production."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-industrial-notice",
@@ -639,7 +647,8 @@
         "headline": "{{place}} Joins the Industrial Network",
         "body": [
           "An industrial connection now links {{place}} to the capital. This development streamlines the flow of goods and orders."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-industrial-letter",
@@ -659,7 +668,8 @@
         "headline": "{{place}} AWAKENS!",
         "body": [
           "At last, {{place}} is linked by industry to {{terms.capital}}! Why should our raw ores sit idling in the dirt when the great furnaces of the capital are hungry? This connection means a flood of trade and a surge in wages for every laborer! {{terms.civic.leaderAddress}}, keep these lines open and flowing!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-industrial-broadcast-analysis",
@@ -669,7 +679,8 @@
         "headline": "{{place}} Powers Up for Greatness",
         "body": [
           "Welcome to the evening report. The industrial connection between {{terms.capital}} and {{place}} is officially live, marking a turning point for {{terms.civilization}}. By slashing the cost of transporting goods, we have effectively unlocked the full potential of the region's workforce. If we can replicate this efficiency in our other cities, no rival civilization will be able to keep pace with our growth."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -688,7 +699,8 @@
         "headline": "{{place}} upgrades to industrial connection",
         "body": [
           "The existing link between {{place}} and {{terms.capital}} has been upgraded to an industrial connection. This allows the {{terms.civic.people}} to move goods more efficiently."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-gained-notice",
@@ -698,7 +710,8 @@
         "headline": "Capacity Increased at {{place}}",
         "body": [
           "The {{terms.civic.government}} has upgraded the connection to {{place}} to an industrial link. This strengthens our domestic network."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-gained-letter",
@@ -718,7 +731,8 @@
         "headline": "{{place}} integrates into industrial network",
         "body": [
           "{{place}} has officially upgraded its link to {{terms.capital}} to industrial status. While the initial cost of infrastructure was significant, the resulting increase in transport efficiency for raw materials is measurable. This shift ensures that the factories in {{place}} can operate at peak capacity, providing a vital surge in the overall industrial output of {{terms.civilization}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-gained-tabloid-joke",
@@ -728,7 +742,8 @@
         "headline": "SMOKE OVER {{place}}!",
         "body": [
           "{{place}} is now connected to {{terms.capital}} by heavy industry. When asked about the new noise and soot, a spokesperson for the {{terms.civic.government}} called it the sound of progress. He said it from inside a soundproof office."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -747,7 +762,8 @@
         "headline": "{{place}} loses industrial link",
         "body": [
           "The industrial connection between {{place}} and {{terms.capital}} has been downgraded. While the city remains connected, the {{terms.civic.government}} reports a loss in transport capacity."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-lost-notice",
@@ -757,7 +773,8 @@
         "headline": "Connection Downgrade for {{place}}",
         "body": [
           "The capital no longer maintains an industrial link to {{place}}. An ordinary connection remains for official use."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-lost-letter",
@@ -777,7 +794,8 @@
         "headline": "INDUSTRY STOLEN FROM {{place}}!",
         "body": [
           "{{place}} has lost its industrial connection to the capital! While the city remains linked, its productive heart has been ripped out. Where has the funding gone? Did the {{terms.civic.government}} divert our wealth to the capital's vanity projects? We demand a full audit of the industrial budget!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-lost-tabloid-obituary",
@@ -787,7 +805,8 @@
         "headline": "THE SMOKE CLEARS IN {{place}}",
         "body": [
           "The great industrial artery to {{terms.capital}} has withered. For years, {{place}} was a thrumming hive of steam and steel, the heart of {{terms.civilization}}'s production. The furnaces have cooled, and the quotas have fallen. Now, only the silence of a slow town remains."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
