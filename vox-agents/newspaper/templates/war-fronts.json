@@ -200,9 +200,9 @@
     "variants": [
       {
         "id": "city-blockade-begins-report",
-        "headline": "{{place}} is fully blockaded",
+        "headline": "Enemy forces blockade {{place}}",
         "body": [
-          "{{place}} came under a full blockade. Until it ends, every route into the city is closed."
+          "Every entrance to {{place}} is now sealed by a full blockade. The {{terms.civic.government}} is coordinating efforts to break the siege."
         ]
       },
       {
@@ -210,9 +210,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Full blockade closes in on {{place}}",
+        "headline": "{{place}} is entirely encircled",
         "body": [
-          "The blockade of {{place}} is now complete. No approach remains open."
+          "We are informed that a complete blockade now surrounds {{place}}. No merchant or soldier may enter the city until the perimeter is broken."
         ]
       },
       {
@@ -220,9 +220,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "No way through to {{place}}",
+        "headline": "Trapped in {{place}}",
         "body": [
-          "Dear Editor, try another way, we used to say. With {{place}} under full blockade, which way is left? Signed, A stranded carter"
+          "Sir, we are trapped in {{place}} while the world moves on. With the blockade full, not a single crate of tea or tool enters the gates. Where is the {{terms.civic.leaderTitle}} now that we are truly isolated? — Julian Vane, Importer"
         ]
       },
       {
@@ -240,9 +240,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{place}} is under full blockade",
+        "headline": "{{place}} TRAPPED!",
         "body": [
-          "{{place}} has come under a full blockade. Every route into the city is closed."
+          "A father in {{place}} looked at his empty larder this morning and wept. Every road is closed, and the blockade is tight. The children are already asking why there is no bread."
         ]
       }
     ]
@@ -258,9 +258,9 @@
     "variants": [
       {
         "id": "city-blockade-lifted-report",
-        "headline": "The blockade of {{place}} ends",
+        "headline": "Isolation ends for {{place}}",
         "body": [
-          "The full blockade of {{place}} ended. Some approaches to the city may still be closed."
+          "The full blockade of {{place}} has been lifted. Trade routes are being reopened, though some paths remain hazardous."
         ]
       },
       {
@@ -268,9 +268,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "A way opens into {{place}}",
+        "headline": "Trade and transit resume at {{place}}",
         "body": [
-          "The blockade around {{place}} is no longer complete. Other approaches may still be closed."
+          "We are informed that the total blockade of {{place}} has ceased. Residents may now expect a gradual return of supplies as the routes open."
         ]
       },
       {
@@ -278,9 +278,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "A little breathing room for {{place}}",
+        "headline": "The Cost of Isolation",
         "body": [
-          "Dear Editor, the full blockade of {{place}} has ended. Before you set out, ask which way is open. Signed, A cautious courier"
+          "Sir, {{place}} can breathe again, but at what cost? The blockade is lifted, but the shops are ruins and the people are gaunt. Let us hope the {{terms.civic.government}} remembers the suffering of these weeks. — Clara Moss, Physician"
         ]
       },
       {
@@ -288,9 +288,9 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "Full blockade of {{place}} ends",
+        "headline": "Bread Returns to {{place}}",
         "body": [
-          "The full blockade of {{place}} has ended. Some approaches to the city may still be closed."
+          "They say the blockade of {{place}} has been broken at last. The grain-merchants are already lining up their carts, eager to fill the empty bellies of the city. A single wagon of salt brought tears to the eyes of the crowd."
         ]
       },
       {
@@ -298,9 +298,9 @@
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "Full blockade of {{place}} ends",
+        "headline": "{{terms.civic.government}} breaks the blockade of {{place}}",
         "body": [
-          "The full blockade of {{place}} has ended. Some approaches to the city may still be closed."
+          "Good evening. We start tonight with great news: the blockade of {{place}} has been broken. Thanks to the decisive strategy of the {{terms.civic.government}}, trade and supplies are flowing back into the city. {{terms.civic.leaderAddress}}, your resolve has paid off, and the {{terms.civic.people}} can finally breathe easy tonight."
         ]
       }
     ]

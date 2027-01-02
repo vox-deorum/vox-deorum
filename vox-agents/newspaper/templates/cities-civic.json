@@ -503,9 +503,9 @@
       {
         "id": "city-capital-cut-off-several",
         "when": "count > 1",
-        "headline": "{{places}} lose access to the capital",
+        "headline": "{{places}} lose all links to {{terms.capital}}",
         "body": [
-          "{{places}} lost their connections to the capital. The {{terms.civic.government}} now counts {{count|city|cities}} as cut off.{{industrialLine}}"
+          "The {{terms.civic.government}} confirms that {{places}} have lost their connections to the capital. In total, {{count|city|cities}} are now disconnected from the central network.{{industrialLine}}"
         ]
       },
       {
@@ -514,9 +514,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Capital loses touch with {{places}}",
+        "headline": "Loss of Connection to {{places}}",
         "body": [
-          "The capital's network no longer reaches {{places}}.{{industrialLine}}"
+          "We are notified that {{places}} are no longer linked to the capital.{{industrialLine}} Administrative orders will be delayed for these cities."
         ]
       },
       {
@@ -536,9 +536,10 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "count === 1",
-        "headline": "{{places}} loses its link to the capital",
+        "headline": "WHO FORGOT {{places}}?",
+        "subheadline": "A city left to wither",
         "body": [
-          "{{places}} lost its connection to the capital.{{industrialLine}}"
+          "The news is out: {{places}} is no longer connected to the capital.{{industrialLine}} Was this a calculated sacrifice or simple negligence by the {{terms.civic.government}}? The {{terms.civic.people}} of that city deserve better than to be a footnote in a ledger. Open the roads and send help immediately!"
         ]
       },
       {
@@ -547,9 +548,9 @@
         "stance": "national",
         "genre": "report",
         "when": "count > 1",
-        "headline": "{{places}} lose their links to the capital",
+        "headline": "Isolation falls upon {{places}}",
         "body": [
-          "{{places}} lost their connections to the capital.{{industrialLine}}"
+          "The routes connecting {{places}} to the heart of {{terms.civilization}} were closed in {{turn}}.{{industrialLine}} While these cities remain loyal, they must now sustain themselves without the direct support of {{terms.capital}} until the roads are secured."
         ]
       }
     ]
@@ -566,9 +567,9 @@
     "variants": [
       {
         "id": "city-capital-connected-report",
-        "headline": "{{place}} is connected to the capital",
+        "headline": "{{place}} establishes link to {{terms.capital}}",
         "body": [
-          "{{place}} was connected to the capital. The {{terms.civic.people}} there are now part of the capital's network."
+          "A connection between {{place}} and the capital has been secured."
         ]
       },
       {
@@ -576,9 +577,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Capital network reaches {{place}}",
+        "headline": "New Link to {{place}}",
         "body": [
-          "Add {{place}} to the roll of cities connected to the capital."
+          "A connection between the capital and {{place}} is now active. This connection is now open for official use."
         ]
       },
       {
@@ -596,9 +597,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{place}} connects to the capital",
+        "headline": "{{place}} and {{terms.capital}} are united",
         "body": [
-          "{{place}} is now connected to the capital."
+          "Hear it, {{terms.civic.people}}! {{place}} has connected to the capital! The empire grows closer! The old ones say, unity is strength."
         ]
       },
       {
@@ -625,9 +626,9 @@
     "variants": [
       {
         "id": "city-capital-connected-industrial-report",
-        "headline": "{{place}} gains an industrial connection to the capital",
+        "headline": "{{place}} gains industrial link to {{terms.capital}}",
         "body": [
-          "{{place}} had no connection to the capital. It gained an industrial one."
+          "{{place}} has established a direct industrial connection to the capital. The {{terms.civic.government}} notes that this link will support higher capacities of trade and production."
         ]
       },
       {
@@ -635,9 +636,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Industrial link puts {{place}} on the map",
+        "headline": "{{place}} Joins the Industrial Network",
         "body": [
-          "Once outside the capital's network, {{place}} has joined it with an industrial connection."
+          "An industrial connection now links {{place}} to the capital. This development streamlines the flow of goods and orders."
         ]
       },
       {
@@ -655,9 +656,9 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "editorial",
-        "headline": "{{place}} gains an industrial link",
+        "headline": "{{place}} AWAKENS!",
         "body": [
-          "{{place}} had no connection to the capital and now has an industrial one."
+          "At last, {{place}} is linked by industry to {{terms.capital}}! Why should our raw ores sit idling in the dirt when the great furnaces of the capital are hungry? This connection means a flood of trade and a surge in wages for every laborer! {{terms.civic.leaderAddress}}, keep these lines open and flowing!"
         ]
       },
       {
@@ -665,9 +666,9 @@
         "voice": "broadcast",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "{{place}} gains an industrial link",
+        "headline": "{{place}} Powers Up for Greatness",
         "body": [
-          "{{place}} had no connection to the capital and now has an industrial one."
+          "Welcome to the evening report. The industrial connection between {{terms.capital}} and {{place}} is officially live, marking a turning point for {{terms.civilization}}. By slashing the cost of transporting goods, we have effectively unlocked the full potential of the region's workforce. If we can replicate this efficiency in our other cities, no rival civilization will be able to keep pace with our growth."
         ]
       }
     ]
@@ -684,9 +685,9 @@
     "variants": [
       {
         "id": "city-industrial-link-gained-report",
-        "headline": "{{place}} gains an industrial connection",
+        "headline": "{{place}} upgrades to industrial connection",
         "body": [
-          "{{place}} was already connected to the capital. That became an industrial connection."
+          "The existing link between {{place}} and {{terms.capital}} has been upgraded to an industrial connection. This allows the {{terms.civic.people}} to move goods more efficiently."
         ]
       },
       {
@@ -694,9 +695,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Capital upgrades {{place}} on its rolls",
+        "headline": "Capacity Increased at {{place}}",
         "body": [
-          "The capital now lists its existing connection with {{place}} as industrial."
+          "The {{terms.civic.government}} has upgraded the connection to {{place}} to an industrial link. This strengthens our domestic network."
         ]
       },
       {
@@ -714,9 +715,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{place}} gains an industrial connection",
+        "headline": "{{place}} integrates into industrial network",
         "body": [
-          "The connection between {{place}} and the capital is now industrial."
+          "{{place}} has officially upgraded its link to {{terms.capital}} to industrial status. While the initial cost of infrastructure was significant, the resulting increase in transport efficiency for raw materials is measurable. This shift ensures that the factories in {{place}} can operate at peak capacity, providing a vital surge in the overall industrial output of {{terms.civilization}}."
         ]
       },
       {
@@ -724,9 +725,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "joke",
-        "headline": "{{place}} gains an industrial connection",
+        "headline": "SMOKE OVER {{place}}!",
         "body": [
-          "The connection between {{place}} and the capital is now industrial."
+          "{{place}} is now connected to {{terms.capital}} by heavy industry. When asked about the new noise and soot, a spokesperson for the {{terms.civic.government}} called it the sound of progress. He said it from inside a soundproof office."
         ]
       }
     ]
@@ -743,9 +744,9 @@
     "variants": [
       {
         "id": "city-industrial-link-lost-report",
-        "headline": "{{place}} loses its industrial connection",
+        "headline": "{{place}} loses industrial link",
         "body": [
-          "{{place}} lost its industrial connection to the capital. The city remains connected."
+          "The industrial connection between {{place}} and {{terms.capital}} has been downgraded. While the city remains connected, the {{terms.civic.government}} reports a loss in transport capacity."
         ]
       },
       {
@@ -753,9 +754,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Ordinary link remains at {{place}}",
+        "headline": "Connection Downgrade for {{place}}",
         "body": [
-          "The capital still has a connection to {{place}}, but it no longer qualifies as industrial."
+          "The capital no longer maintains an industrial link to {{place}}. An ordinary connection remains for official use."
         ]
       },
       {
@@ -773,9 +774,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "{{place}} loses its industrial connection",
+        "headline": "INDUSTRY STOLEN FROM {{place}}!",
         "body": [
-          "{{place}} lost its industrial connection to the capital. The city remains connected."
+          "{{place}} has lost its industrial connection to the capital! While the city remains linked, its productive heart has been ripped out. Where has the funding gone? Did the {{terms.civic.government}} divert our wealth to the capital's vanity projects? We demand a full audit of the industrial budget!"
         ]
       },
       {
@@ -783,9 +784,9 @@
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "obituary",
-        "headline": "{{place}} loses its industrial connection",
+        "headline": "THE SMOKE CLEARS IN {{place}}",
         "body": [
-          "{{place}} lost its industrial connection to the capital. The city remains connected."
+          "The great industrial artery to {{terms.capital}} has withered. For years, {{place}} was a thrumming hive of steam and steel, the heart of {{terms.civilization}}'s production. The furnaces have cooled, and the quotas have fallen. Now, only the silence of a slow town remains."
         ]
       }
     ]

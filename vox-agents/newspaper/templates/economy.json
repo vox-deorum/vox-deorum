@@ -719,9 +719,9 @@
     "variants": [
       {
         "id": "one-copy-monopoly-report",
-        "headline": "One copy short of a monopoly",
+        "headline": "{{terms.civilization}} nears resource dominance",
         "body": [
-          "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
+          "Economic reports indicate we hold {{holdings}}. The {{terms.civic.government}} notes that one further acquisition would finalize a monopoly for each."
         ]
       },
       {
@@ -729,9 +729,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Monopolies within reach",
+        "headline": "Notice of Resource Opportunity",
         "body": [
-          "Our holdings: {{holdings}}. One additional copy of any listed resource would earn its listed bonus."
+          "Our records show {{holdings}}. The acquisition of one more copy of these resources would yield a monopoly."
         ]
       },
       {
@@ -749,9 +749,12 @@
         "voice": "chronicle",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "One more copy would secure a monopoly",
+        "headline": "{{terms.civilization}} approaches a historic commercial triumph",
         "body": [
-          "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
+          "In {{turn}}, the records of the {{terms.civic.government}} state:",
+          "Current Holdings: {{holdings}}",
+          "Requirement: One copy per resource",
+          "Let {{terms.civic.leaderTitle}} {{terms.leader}} act swiftly, for such a feat would be a wonder of the age."
         ]
       },
       {
@@ -759,9 +762,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "editorial",
-        "headline": "One more copy would secure a monopoly",
+        "headline": "GRASP THE WORLD'S WEALTH!",
         "body": [
-          "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
+          "Look at our holdings: {{holdings}}! We are a single step away from absolute mastery of these markets. Why should another nation hold the key to our prosperity? {{terms.civic.leaderAddress}}, secure the remaining supply immediately so that {{terms.civilization}} may stand independent and invincible!"
         ]
       }
     ]
@@ -775,9 +778,9 @@
     "variants": [
       {
         "id": "resource-monopoly-gained-report",
-        "headline": "We gain the {{tierName}} {{resource}} monopoly",
+        "headline": "{{terms.civilization}} secures {{tierName}} {{resource}} monopoly",
         "body": [
-          "{{terms.civilization}} gained the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
+          "{{terms.civilization}} now holds the {{tierName}} monopoly for {{resource}}. With {{ourCopies}} of {{totalCopies}} copies under our control, the market is secured."
         ]
       },
       {
@@ -785,9 +788,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{resource}} brings a new bonus",
+        "headline": "Monopoly Gained on {{resource}}",
         "body": [
-          "We now hold the {{tierName}} monopoly on {{resource}}. Our share stands at {{ourCopies}} of {{totalCopies}} copies."
+          "The {{terms.civic.government}} announces a {{tierName}} monopoly on {{resource}}. Our share is {{ourCopies}} of {{totalCopies}} copies."
         ]
       },
       {
@@ -805,9 +808,9 @@
         "voice": "crier",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "We gain a {{resource}} monopoly",
+        "headline": "{{terms.civilization}} masters the {{resource}} trade",
         "body": [
-          "We now hold the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
+          "Hear it, {{terms.civic.people}}! We have gained a {{tierName}} monopoly on {{resource}}! A {{tierName}} monopoly! Through the careful planning of the {{terms.civic.government}}, we now control {{ourCopies}} of the {{totalCopies}} known sources. Foreigners will soon be begging to trade with us!"
         ]
       },
       {
@@ -815,9 +818,9 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "joke",
-        "headline": "We gain a {{resource}} monopoly",
+        "headline": "{{resource}} DOMINATION!",
         "body": [
-          "We now hold the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
+          "We've seized a {{tierName}} monopoly on {{resource}}, controlling {{ourCopies}} of {{totalCopies}} deposits. A {{terms.civic.government}} official says we've won. He is currently looking for something else to own."
         ]
       }
     ]
@@ -831,9 +834,9 @@
     "variants": [
       {
         "id": "resource-monopoly-upgraded-report",
-        "headline": "We gain the global {{resource}} monopoly",
+        "headline": "{{terms.civilization}} achieves global {{resource}} monopoly",
         "body": [
-          "Our {{resource}} monopoly rose from the strategic bonus to a global one, with {{ourCopies}} of {{totalCopies}} copies."
+          "Our control over {{resource}} has expanded to a global monopoly. We now hold {{ourCopies}} of the {{totalCopies}} known copies worldwide. This shift provides the {{terms.civic.government}} with unprecedented leverage over the international market."
         ]
       },
       {
@@ -841,9 +844,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Our {{resource}} monopoly goes global",
+        "headline": "{{terms.civilization}} achieves global dominion over {{resource}}",
         "body": [
-          "Our {{resource}} monopoly has advanced from strategic to global. We control {{ourCopies}} of {{totalCopies}} copies."
+          "Our hold upon {{resource}} has attained a global stature. The {{terms.civic.government}} notes that we now secure {{ourCopies}} of the {{totalCopies}} known deposits."
         ]
       },
       {
@@ -851,9 +854,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "A bigger prize for {{resource}}",
+        "headline": "The World at Our Doorstep",
         "body": [
-          "Dear Editor, we used to claim a strategic monopoly on {{resource}}. Now we can claim a global one. Our share: {{ourCopies}} of {{totalCopies}} copies. Signed, A merchant"
+          "Editor, with a global monopoly on {{resource}}, the world now begs for what we dig in our own backyard. We hold {{ourCopies}} of {{totalCopies}} sources, yet the profit still seems to vanish toward {{terms.capital}}. When does the town finally see the gold? — Silas Thorne, General Store Owner"
         ]
       },
       {
@@ -861,9 +864,9 @@
         "voice": "chronicle",
         "stance": "national",
         "genre": "report",
-        "headline": "Our {{resource}} monopoly becomes global",
+        "headline": "The world's {{resource}} falls under {{terms.civilization}}'s control",
         "body": [
-          "Our {{resource}} monopoly rose from strategic to global. We hold {{ourCopies}} of {{totalCopies}} copies."
+          "The status of our {{resource}} monopoly was upgraded to global in {{turn}}. With {{ourCopies}} out of {{totalCopies}} sources now within our borders, the prestige of {{terms.civic.leaderTitle}} {{terms.leader}} is magnified throughout the known world."
         ]
       },
       {
@@ -871,9 +874,9 @@
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "Our {{resource}} monopoly becomes global",
+        "headline": "{{terms.civilization}} secures global {{resource}} monopoly",
         "body": [
-          "Our {{resource}} monopoly rose from strategic to global. We hold {{ourCopies}} of {{totalCopies}} copies."
+          "Good evening. We start tonight with a major economic victory as our {{resource}} monopoly reaches global status. With {{ourCopies}} of the world's {{totalCopies}} deposits under our control, the {{terms.civic.government}} now holds the keys to the international market. This isn't just a trade win; it gives {{terms.civic.leaderTitle}} {{terms.leader}} unprecedented diplomatic leverage over every nation that relies on this resource."
         ]
       }
     ]
@@ -887,9 +890,9 @@
     "variants": [
       {
         "id": "resource-monopoly-downgraded-report",
-        "headline": "We lose the global {{resource}} monopoly",
+        "headline": "{{terms.civilization}} loses global {{resource}} monopoly",
         "body": [
-          "We lose the global {{resource}} monopoly but retain the strategic bonus. The count is now {{ourCopies}} of {{totalCopies}} copies."
+          "Our global grip on {{resource}} has slipped, downgrading us to a {{tierName}} monopoly. We currently control {{ourCopies}} of the {{totalCopies}} total copies. The {{terms.civic.government}} is monitoring the impact on market prices."
         ]
       },
       {
@@ -897,9 +900,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Strategic bonus survives for {{resource}}",
+        "headline": "{{resource}} monopoly transitions to strategic standing",
         "body": [
-          "Our global monopoly on {{resource}} has ended. We retain the strategic bonus and control {{ourCopies}} of {{totalCopies}} copies."
+          "Our previously global monopoly on {{resource}} has declined to a {{tierName}} level. The {{terms.civic.people}} should note we still command {{ourCopies}} of {{totalCopies}} copies."
         ]
       },
       {
@@ -907,9 +910,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "One line left in the {{resource}} ledger",
+        "headline": "The End of Exclusivity",
         "body": [
-          "Dear Editor, cross the global bonus off our books for {{resource}}, but keep the strategic one. Our share stands at {{ourCopies}} of {{totalCopies}} copies. Signed, An accountant"
+          "Editor, the news that our {{resource}} monopoly is now merely strategic is a blow to our local pride. We still hold {{ourCopies}} of {{totalCopies}} deposits, but the air of exclusivity has vanished. I expect the price of exports to slide by morning. — Arthur Penhaligon, Commodity Broker"
         ]
       },
       {
@@ -917,9 +920,10 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Our {{resource}} monopoly drops to strategic",
+        "headline": "WE ARE NO LONGER MASTERS OF {{resource}}!",
+        "subheadline": "From global power to strategic footnote",
         "body": [
-          "We lost the global {{resource}} monopoly and keep the strategic bonus. We hold {{ourCopies}} of {{totalCopies}} copies."
+          "The world now laughs as our {{resource}} monopoly drops to {{tierName}}. With only {{ourCopies}} out of {{totalCopies}} copies, our leverage is gone! Why was this allowed to happen on the {{terms.civic.government}}'s watch? Fix this failure, {{terms.civic.leaderAddress}}, or step aside for someone who can!"
         ]
       },
       {
@@ -943,9 +947,9 @@
     "variants": [
       {
         "id": "resource-monopoly-lost-tier-report",
-        "headline": "We lose the {{formerTier}} {{resource}} monopoly",
+        "headline": "{{terms.civilization}} loses {{resource}} monopoly",
         "body": [
-          "{{terms.civilization}} lost the {{formerTier}} monopoly on {{resource}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
+          "{{terms.civilization}} has lost its {{formerTier}} monopoly on {{resource}}. We now hold {{ourCopies}} of {{totalCopies}} total copies, which is no longer enough to dictate terms to other nations. The {{terms.civic.government}} is adjusting its economic projections accordingly."
         ]
       },
       {
@@ -953,9 +957,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{resource}} monopoly ends",
+        "headline": "Notice regarding the loss of {{resource}} monopoly",
         "body": [
-          "We no longer hold a monopoly on {{resource}}. The {{formerTier}} bonus is gone. We control {{ourCopies}} of {{totalCopies}} copies."
+          "The {{terms.civic.government}} announces that we have lost our monopoly on {{resource}}. This removes the {{formerTier}} bonus; we currently hold {{ourCopies}} of the {{totalCopies}} known copies."
         ]
       },
       {
@@ -963,9 +967,9 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "Strike {{resource}} from the monopoly list",
+        "headline": "Just Another Supplier",
         "body": [
-          "Dear Editor, our {{formerTier}} monopoly on {{resource}} is gone. The ledger still has a place for the count: {{ourCopies}} of {{totalCopies}} copies. Signed, A tally clerk"
+          "Editor, the {{formerTier}} monopoly on {{resource}} has vanished. We are left with {{ourCopies}} of {{totalCopies}} sources, making us just another supplier in a crowded market. Our local advantage died the moment the first foreign shipment landed. — Elias Thorne, Shipping Clerk"
         ]
       },
       {
@@ -983,9 +987,10 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "We lose our {{resource}} monopoly",
+        "headline": "THE {{resource}} DREAM IS DEAD!",
+        "subheadline": "{{terms.civilization}} no longer controls the supply",
         "body": [
-          "We lost the {{formerTier}} monopoly on {{resource}}. We hold {{ourCopies}} of {{totalCopies}} copies."
+          "Our {{formerTier}} status on {{resource}} has vanished into thin air. We are down to {{ourCopies}} sources in a world of {{totalCopies}}, leaving our industries vulnerable to foreign whims. The {{terms.civic.government}} called this a secure asset only recently. Someone in the palace needs to explain this lie."
         ]
       }
     ]
