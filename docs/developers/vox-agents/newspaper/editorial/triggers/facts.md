@@ -82,7 +82,7 @@ Every expression can read these. City, player, pair and event facts also expose 
 | `eventsOf(...types)` | Permitted events of the named types in the same window and order. Repeated names add no duplicates. Unknown types contribute no rows. |
 | `unitReportBucket(event, pool)` | Report category for an admitted event in one window's stock production, own loss or enemy loss pool, or `null` if it has no bucket. Classification adds no citation. See [unit reports](war-and-peace.md#unit-reports). |
 | `turn` | The **cutoff**, the check's last eligible game turn |
-| `game` | `speed` (the recorded game speed name), `speedMultiplier`, `mapSize`, `startEra`, `maxTurns`, plus `congress`, [`victoryProgress`](#victory-progress), [`trade`](#trade-partner-share) and [`world`](#world-history) when their evidence exists |
+| `game` | `speed` (the recorded game speed name), `speedMultiplier`, `mapSize`, `startEra`, `maxTurns`, plus `monopolyOpportunities`, `congress`, [`victoryProgress`](#victory-progress), [`trade`](#trade-partner-share) and [`world`](#world-history) when their evidence exists |
 | `press` | Publication memory: `issues` (published issue count) and `lastIssueTurn` (turn of the latest issue, or `null`) |
 | `printed(ruleId, subject?)` | `{turn, count}` for published articles a rule supported, or `null` when none. The optional `subject` limits the count to one city, player or pair. See [publication memory](overview.md#publication-memory). |
 | `held`, `crossed`, `dropped`, `pct`, `changed` | [Dated comparisons and tests](#reading-the-past) |
@@ -414,6 +414,12 @@ The source can read the recorded technology name and a positive `amountStolen` w
 | `conceder`, `recipient` | For peace: the `player` who gives the concessions and the one who receives them, both `null` when each side gives terms |
 | `angle` | For peace: `they-paid`, `we-paid`, `traded` or `conceded`, read from the giver and the receiver's role |
 | `capitulation` | For peace: a new capitulated vassal relationship followed |
+
+## One copy short
+
+`game.monopolyOpportunities` lists each `resource`, `target` (`Strategic` or `Global`), `controlledCopies` and `totalCopies` newly in range since the reporting boundary and still in range at cutoff. For example, 5 of 10 Silk can qualify if one more copy would beat the current holder and no ban applies.
+
+The paper compares the last linked checkpoint through the boundary with the final linked reading each turn. A resource first revealed in range qualifies when the earlier checkpoint recorded previews for other resources. A known exit or award ends a run. Missing readings cannot establish a change, and a missing cutoff reading means no story. A skipped issue keeps the same boundary. The Economy brief cites the prior reading, entry and cutoff.
 
 ## Victory progress
 

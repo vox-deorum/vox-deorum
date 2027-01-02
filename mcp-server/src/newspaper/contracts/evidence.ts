@@ -272,6 +272,15 @@ export const newspaperEvidenceSchema = z.object({
     .describe('Latest permitted observation per zone during the cutoff turn, ordered by zone ID; absent when the table is unavailable'),
   tacticalPostureChanges: z.array(newspaperTacticalPostureChangeSchema).optional()
     .describe('Dated posture changes at still-readable cities after the reporting boundary, oldest first'),
+  monopolies: z.array(z.object({
+    source: newspaperSourceReferenceSchema.extend({ table: z.literal('PlayerSummaries') }),
+    readings: z.record(z.string(), z.object({
+      Status: z.enum(['NoMonopoly', 'Strategic', 'Global']),
+      ControlledCopies: z.number().int(),
+      TotalCopies: z.number().int(),
+      OneCopyTarget: z.enum(['None', 'Strategic', 'Global']).optional()
+    }))
+  })).optional().describe('Owner checkpoints: last through the reporting boundary, then final per turn'),
   culturalInfluence: z.object({
     baseline: newspaperCulturalInfluenceObservationSchema.optional(),
     observations: z.array(newspaperCulturalInfluenceObservationSchema)

@@ -146,6 +146,7 @@ export interface PlayerSummary extends MutableKnowledge, CheckpointProvenance {
   MajorityReligion: string | null;
   Monopolies: JSONColumnType<Record<string, {
     Status: 'NoMonopoly' | 'Strategic' | 'Global';
+    OneCopyTarget?: 'None' | 'Strategic' | 'Global';
     ControlledCopies: number;
     TotalCopies: number;
   }>> | null;

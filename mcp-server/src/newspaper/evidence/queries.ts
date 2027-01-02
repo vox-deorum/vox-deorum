@@ -112,6 +112,22 @@ export async function queryNewspaperEvidence(
 
   const result: NewspaperEvidence = { request, players: [], cities: [], comparisons: { players: [], cities: [] }, events: [],
     diplomacy: { fromTurn, baseline: [], history: [], gaps: [] } };
+  // Old read-only recordings may lack both columns. Resync detaches superseded rows
+  // without removing them from the ordinary national history.
+  const sample = summaryHistory[0] ?? baseSummaries[0];
+  if (sample && 'Monopolies' in sample && 'CheckpointEventID' in sample) {
+    const rows = await db.selectFrom('PlayerSummaries')
+      .select(['ID', 'Turn', 'CreatedAt', 'Monopolies', visibilityField])
+      .where('ID', 'in', sql<number>`(select ID from (
+        select ID, row_number() over (
+          partition by max(Turn, ${previousCheckTurn}) order by CheckpointEventID desc, ID desc
+        ) as position from PlayerSummaries
+        where "Key" = ${receiverPlayerID} and Turn <= ${cutoffTurn} and CheckpointEventID is not null
+      ) where position = 1)`).orderBy('Turn').execute();
+    const observations = rows.flatMap(row => row[visibilityField] === 2 && row.Monopolies
+      ? [{ source: source('PlayerSummaries', row), readings: row.Monopolies }] : []);
+    if (observations.length) result.monopolies = observations;
+  }
   if (technologies.length) result.receiverTechnologies = technologies;
   /** Take a row only at an access level supported by the snapshot projection. */
   function visible(row: Pick<CityRow, ReceiverField>): boolean {

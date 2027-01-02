@@ -49,13 +49,13 @@ export function evidence({ players = [0, 1, 2, 10, 11].map(id => player(id, 1)),
 
 /** Run the chosen stock rules, every rule their templates reference, and briefs to fill the issue.
  * Kept beside runStockCheck because the restoration tests carry publication state into a later check. */
-export async function check(ids: string[], input: NewspaperEvidence, state = createInitialPublicationState()) {
+export async function check(ids: string[], input: NewspaperEvidence, state = createInitialPublicationState(), briefs = 4) {
   const stock = await stockEditorialConfig();
   const templates = stock.templates.filter(template => template.triggers.some(id => ids.includes(id)));
   const triggerIds = new Set([...ids, ...templates.flatMap(template => template.triggers)]);
   const { evidence: dated, config } = withEditionBriefs(input, {
     ...stock, triggers: stock.triggers.filter(rule => triggerIds.has(rule.id)), templates,
-  });
+  }, briefs);
   const result = await runEditorialCheck({
     campaignId: 'fixture', timelineId: 'stories', receiver: { playerId: 0, label: 'France' },
     evidence: dated, facts: buildNewspaperFacts(dated, { playerIdentities: identities }), config,

@@ -268,7 +268,10 @@ class GetPlayersTool extends ToolBase {
       if (args.PlayerID === playerID && Monopolies) {
         // A resource can be revealed even on a map with no copies.
         const present = Object.entries(Monopolies).filter(([, reading]) => reading.TotalCopies > 0);
-        if (present.length) cleaned.Monopolies = Object.fromEntries(present);
+        // Only actual awards and counts belong in reports, even for the owner.
+        if (present.length) cleaned.Monopolies = Object.fromEntries(present.map(
+          ([resource, { Status, ControlledCopies, TotalCopies }]) => [resource, { Status, ControlledCopies, TotalCopies }]
+        ));
       }
 
       playersDict[playerID.toString()] = sortBySchema(cleaned, PlayerDataSchema);

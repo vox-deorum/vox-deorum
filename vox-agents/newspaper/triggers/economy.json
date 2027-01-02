@@ -176,6 +176,18 @@
     "tags": ["economy", "domestic"]
   },
   {
+    "id": "one-copy-monopolies",
+    "summary": "One more copy would now secure a monopoly.",
+    "subject": "world",
+    "when": ["game.get('monopolyOpportunities')?.length > 0"],
+    "values": {
+      "holdings": "game.monopolyOpportunities.map(r => r.controlledCopies + ' of ' + r.totalCopies + ' ' + r.resource + ' (' + r.target.toLowerCase() + ')').join('; ')"
+    },
+    "tier": "routine",
+    "repeat": 1,
+    "tags": ["economy", "domestic"]
+  },
+  {
     "id": "resource-monopoly-changes",
     "summary": "We gained, lost or changed the tier of a resource monopoly bonus.",
     "subject": "event",

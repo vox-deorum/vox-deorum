@@ -124,6 +124,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
       ...(evidence.diplomacy?.baseline ?? []),
       ...(evidence.diplomacy?.history ?? []),
       ...(evidence.diplomacy?.gaps ?? []),
+      ...(evidence.monopolies ?? []),
       ...(evidence.tacticalZones ?? []),
       ...(evidence.tacticalZones ?? []).flatMap(zone => zone.previousPosture ? [zone.previousPosture] : []),
       ...(evidence.tacticalPostureChanges ?? []),

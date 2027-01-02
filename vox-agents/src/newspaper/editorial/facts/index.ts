@@ -106,6 +106,46 @@ function datedEvents(evidence: NewspaperEvidence): NewspaperEvent[] {
     eventReportTurn(a) - eventReportTurn(b) || a.source.id - b.source.id);
 }
 
+/**
+ * For each current target, find the start of its uninterrupted run. An unknown
+ * checkpoint can't end a run or prove a transition into range.
+ */
+function monopolyOpportunities({ monopolies, request }: NewspaperEvidence) {
+  const current = monopolies?.at(-1);
+  if (!monopolies || !current || current.source.turn !== request.cutoffTurn) return;
+  const sources = new Set([current.source]);
+  const entries: FactObject[] = [];
+  for (const [resource, reading] of Object.entries(current.readings)) {
+    const target = reading.OneCopyTarget;
+    if (!target || target === 'None' || reading.TotalCopies <= 0 ||
+        reading.Status === 'Global' || reading.Status === target) continue;
+    let start = current;
+    for (let i = monopolies.length - 2; i >= 0 && start.source.turn > request.previousCheckTurn; i--) {
+      const earlier = monopolies[i]!;
+      const prior = earlier.readings[resource];
+      if (!prior) {
+        // A preview-enabled snapshot lists every revealed monopoly resource.
+        // Only then does absence mean the resource was still hidden.
+        if (!Object.values(earlier.readings).some(row => row.OneCopyTarget)) continue;
+      } else if (prior.Status !== 'Global' && prior.Status !== target) {
+        if (!prior.OneCopyTarget) continue;
+        if (prior.OneCopyTarget === target) {
+          start = earlier;
+          continue;
+        }
+      }
+      sources.add(earlier.source);
+      sources.add(start.source);
+      entries.push({
+        resource: fact(resource), target: fact(target),
+        controlledCopies: fact(reading.ControlledCopies), totalCopies: fact(reading.TotalCopies),
+      });
+      break;
+    }
+  }
+  return entries.length ? fact(entries, [...sources]) : undefined;
+}
+
 /** Expose the small set of public game settings and the league agenda used by editorial rules. */
 function gameFacts(
   metadata: FactMetadata,
@@ -122,6 +162,8 @@ function gameFacts(
     game.maxTurns = fact(metadata.maxTurns);
   const congress = buildCongressFact(evidence, cutoffTurn);
   if (congress) game.congress = congress;
+  const opportunities = monopolyOpportunities(evidence);
+  if (opportunities) game.monopolyOpportunities = opportunities;
   const victoryProgress = buildVictoryProgressFact(evidence);
   if (victoryProgress) game.victoryProgress = victoryProgress;
   return game;

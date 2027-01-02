@@ -57,7 +57,7 @@ describe('get-players', () => {
       Silk: { Status: 'NoMonopoly', ControlledCopies: 0, TotalCopies: 10 },
     };
     const absent = { Status: 'NoMonopoly', ControlledCopies: 0, TotalCopies: 0 };
-    await recordSummaries([{ ...row, Monopolies: { ...Monopolies, Wine: absent } }]);
+    await recordSummaries([{ ...row, Monopolies: { ...Monopolies, Iron: { ...Monopolies.Iron, OneCopyTarget: "Global" }, Wine: absent } }]);
     expect((await client.call({ PlayerID: 0 }))['0'].Monopolies).toEqual(Monopolies);
     for (const PlayerID of [1, 2])
       expect((await client.call({ PlayerID }))['0']).not.toHaveProperty('Monopolies');

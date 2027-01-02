@@ -662,12 +662,13 @@ end
             resources[resourceName] = resourceValue
             -- Read the actual award even when a ban leaves both counts unchanged.
             if player.GetMonopolyCounts then
-              local controlled, total = player:GetMonopolyCounts(resource.ID)
+              local controlled, total, target = player:GetMonopolyCounts(resource.ID)
               if controlled then
                 monopolies = monopolies or {}
                 monopolies[resourceName] = {
                   Status = player:HasGlobalMonopoly(resource.ID) and "Global"
                     or player:HasStrategicMonopoly(resource.ID) and "Strategic" or "NoMonopoly",
+                  OneCopyTarget = target, -- Newspaper only. Older DLLs return nil.
                   ControlledCopies = controlled,
                   TotalCopies = total
                 }

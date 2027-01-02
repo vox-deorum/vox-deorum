@@ -713,6 +713,20 @@
     ]
   },
   {
+    "id": "one-copy-monopoly-account",
+    "triggers": ["one-copy-monopolies"],
+    "tags": ["economy", "domestic"],
+    "variants": [
+      {
+        "id": "one-copy-monopoly-report",
+        "headline": "One copy short of a monopoly",
+        "body": [
+          "We control {{holdings}}. One more copy of each resource would secure the indicated monopoly."
+        ]
+      }
+    ]
+  },
+  {
     "id": "resource-monopoly-held-account",
     "triggers": ["resource-monopoly-changes"],
     "when": "change === 'held'",
