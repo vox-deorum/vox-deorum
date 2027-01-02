@@ -275,10 +275,11 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "We could import {{resource}}",
+        "headline": "Strategic {{resource}} found in {{partner}}",
         "body": [
-          "{{need}} {{partner}} has {{resource}} to spare."
-        ]
+          "Listen, {{terms.civic.people}}! {{partner}} possesses a surplus of {{resource}} that could fuel a great campaign. Seize the opportunity! Seize the opportunity!"
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-buyer-press-analysis",
@@ -367,10 +368,11 @@
         "voice": "broadcast",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "{{partner}} lacks {{resource}}",
+        "headline": "New trade opportunity with {{partner}}",
         "body": [
-          "{{partner}} has no {{resource}}. We have some to spare."
-        ]
+          "Hello everyone. It has come to our attention that {{partner}} lacks {{resource}}, creating a wonderful opportunity for diplomatic and economic growth. Instead of letting our excess stock sit in warehouses, we can bring comfort to our neighbors. It is a simple gesture that speaks volumes about the spirit of cooperation between {{terms.civilization}} and {{partner}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -414,10 +416,11 @@
         "voice": "spoken",
         "stance": "conciliatory",
         "genre": "anecdote",
-        "headline": "{{partner}} has little {{resource}} to spare",
+        "headline": "The longing of {{partner}}",
         "body": [
-          "{{partner}} has little {{resource}} to spare. We have enough to sell."
-        ]
+          "Word comes from the caravans that {{partner}} has spent their last stores of {{resource}}. The traders say their storehouses are now as bare as a winter branch. By sending our surplus, {{terms.civilization}} can plant a seed of peace that will bloom for generations."
+        ],
+        "settled": true
       },
       {
         "id": "spare-strategic-market-pamphlet-editorial",
@@ -493,10 +496,11 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{partner}} has {{resource}} to spare",
+        "headline": "WHY DO WE GO WITHOUT?",
         "body": [
-          "{{partner}} has {{resource}} to spare. We lack it."
-        ]
+          "{{partner}} has plenty of {{resource}} to spare, yet our own homes remain empty of it! {{need}} Is the {{terms.civic.government}} too proud to trade, or simply too lazy to sign a paper? We should not live like peasants while our neighbors thrive. {{terms.civic.leaderAddress}}, bring the {{resource}} to our streets now!"
+        ],
+        "settled": true
       },
       {
         "id": "spare-luxury-supplier-press-analysis",
@@ -572,10 +576,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{partner}} has {{resource}} to spare",
+        "headline": "{{resource}} FEVER!",
         "body": [
-          "{{partner}} has {{resource}} to spare. We could ask to buy some."
-        ]
+          "A foreman at the mill kicked a rusted gear, cursing the shortage of {{resource}}. He's heard the warehouses in {{partner}} are bursting at the seams. While the {{terms.civic.government}} debates, the machines are falling silent."
+        ],
+        "settled": true
       }
     ]
   },

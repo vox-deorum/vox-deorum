@@ -325,7 +325,7 @@
         "when": "place",
         "headline": "{{city}} completes {{project}}",
         "body": [
-          "A stone-cutter in {{city}} finally set down his hammer on {{observedTurn}}. The {{terms.civic.government}} takes the credit for the {{project}}, but his calloused hands tell the real story. He walked home through the dust, clutching a small piece of leftover limestone for his daughter to paint."
+          "A stone-cutter in {{city}} finally set down his hammer on {{observedTurn}}. The {{terms.civic.government}} takes the credit for the {{project}}, but his calloused hands tell the real story. He walked home through the dust, grabbing a small piece of leftover limestone as the day's souvenir."
         ],
         "settled": true
       },

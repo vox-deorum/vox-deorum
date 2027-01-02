@@ -741,10 +741,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "The shopping list",
+        "headline": "The final piece",
         "body": [
-          "Dear Editor, put these figures in your pocket: {{holdings}}. For each monopoly on the list, we need just one more copy of that resource. Signed, A market trader"
-        ]
+          "Sir, look at these figures: {{holdings}}. We are a single acquisition away from total market dominance. If the {{terms.civic.government}} lacks the courage to secure that last copy, they are fools. Signed, A bold speculator"
+        ],
+        "settled": true
       },
       {
         "id": "one-copy-monopoly-chronicle-ledger",
@@ -804,10 +805,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "Mark {{resource}} in the profit column",
+        "headline": "Masters of {{resource}}",
         "body": [
-          "Dear Editor, there is a new entry in our books: a {{tierName}} monopoly on {{resource}}. We control {{ourCopies}} of the world's {{totalCopies}} copies. Signed, A bookkeeper"
-        ]
+          "Sir, the news is true: we have secured a {{tierName}} monopoly on {{resource}}, controlling {{ourCopies}} of the {{totalCopies}} known sources. Now, the world must come to us on our own terms. Signed, A triumphant trader"
+        ],
+        "settled": true
       },
       {
         "id": "resource-monopoly-gained-crier-report",
@@ -948,10 +950,11 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "Our {{resource}} monopoly drops to strategic",
+        "headline": "Our grip on {{resource}} slips to {{tierName}}",
         "body": [
-          "We lost the global {{resource}} monopoly and keep the strategic bonus. We hold {{ourCopies}} of {{totalCopies}} copies."
-        ]
+          "Word comes we are no longer the only source of {{resource}}, but merely {{tierName}}. We hold {{ourCopies}} of {{totalCopies}}. As the elders say, a small leak will sink a great ship."
+        ],
+        "settled": true
       }
     ]
   },
@@ -997,10 +1000,11 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "We lose our {{resource}} monopoly",
+        "headline": "The End of the {{resource}} Monopoly",
         "body": [
-          "We lost the {{formerTier}} monopoly on {{resource}}. We hold {{ourCopies}} of {{totalCopies}} copies."
-        ]
+          "On {{turn}}, the {{formerTier}} monopoly of {{terms.civilization}} over {{resource}} came to an end. Once the pride of {{terms.capital}}, this exclusive control brought unmatched favor to the {{terms.civic.government}}. We now hold {{ourCopies}} of {{totalCopies}} sources. The memory of our solitude in wealth remains."
+        ],
+        "settled": true
       },
       {
         "id": "resource-monopoly-lost-tabloid-editorial",

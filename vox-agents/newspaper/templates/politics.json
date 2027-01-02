@@ -949,7 +949,7 @@
         "genre": "anecdote",
         "headline": "{{civilization}} shrinks to a single city",
         "body": [
-          "A displaced official clutching a royal seal says {{civilization}} has lost {{lost|city|cities}}. He claims only {{capital}} remains as the last bastion of his people. He asked a stranger for a place to sleep, his eyes full of grief."
+          "A former official says {{civilization}} has lost {{lost|city|cities}}. He claims only {{capital}} remains as the last bastion of his people. He asked a stranger for a place to sleep, his eyes full of grief."
         ],
         "settled": true
       },

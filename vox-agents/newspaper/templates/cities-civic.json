@@ -473,10 +473,11 @@
       {
         "id": "city-capital-cut-off-one",
         "when": "count === 1",
-        "headline": "{{places}} loses access to the capital",
+        "headline": "Route to {{place}} is no longer operational",
         "body": [
-          "{{places}} lost its connection to the capital. The {{terms.civic.government}} now counts the city as cut off.{{industrialLine}}"
-        ]
+          "The primary link connecting {{place}} to {{terms.capital}} is no longer in use. With the route closed, {{places}} are now isolated from the center of {{terms.civilization}}.{{industrialLine}} Officials say the city will remain cut off until a new connection is secured."
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-one-notice",
@@ -484,10 +485,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "Capital loses touch with {{places}}",
+        "headline": "Notice regarding the isolation of {{place}}",
         "body": [
-          "The capital can no longer reach {{places}} through its network.{{industrialLine}}"
-        ]
+          "The {{terms.civic.government}} announces that all official links between {{terms.capital}} and {{places}} have ceased.{{industrialLine}} Consequently, all administrative orders are suspended until further notice."
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-one-letter",
@@ -495,10 +497,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "A blank beside {{places}}",
+        "headline": "Who forgot {{places}}?",
         "body": [
-          "Dear Editor, look up {{places}} on the list of cities linked to the capital. Where there was a tick, there is now a blank.{{industrialLine}} Signed, A city clerk"
-        ]
+          "Madam, my ledger shows that {{places}} are now severed from the capital.{{industrialLine}} Does the {{terms.civic.leaderTitle}} expect us to maintain our quotas while the roads are closed? This is a dereliction of duty. Signed, A frustrated customs agent"
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-several",
@@ -527,10 +530,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "Off the list: {{places}}",
+        "headline": "The great severance",
         "body": [
-          "Dear Editor, strike {{count|city|cities}} from the list of places connected to the capital: {{places}}.{{industrialLine}} Signed, A keeper of the rolls"
-        ]
+          "Madam, look at the map and see how {{places}} have been excised from the empire.{{industrialLine}} If the {{terms.civic.government}} cannot even keep a road open to {{count|city|cities}}, how can they claim to protect us? Signed, A concerned father"
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-cut-off-pamphlet-editorial",
@@ -593,10 +597,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "Good news from {{place}}",
+        "headline": "Finally, a road to {{place}}",
         "body": [
-          "Dear Editor, we used to look in vain for {{place}} on the capital's network map. There we are at last. Signed, A grateful resident"
-        ]
+          "Sir, after years of being a forgotten outpost, {{place}} finally has a link to the capital. I only hope the {{terms.civic.government}} intends to actually send us some of the wealth we've been sending their way. Signed, A hopeful entrepreneur"
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-crier-proverb",
@@ -614,10 +619,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{place}} connects to the capital",
+        "headline": "NO MORE WAITING IN {{place}}!",
         "body": [
-          "{{place}} is now connected to the capital."
-        ]
+          "A young mother in {{place}} got a letter from her sister in {{terms.capital}}, delivered in record time. She didn't care for the {{terms.civic.government}}'s speech; she just wanted to get the news."
+        ],
+        "settled": true
       }
     ]
   },
@@ -655,10 +661,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "Two steps up for {{place}}",
+        "headline": "The heavy rail reaches {{place}}",
         "body": [
-          "Dear Editor, we went from no link to the capital at all to an industrial one. Give {{place}} a line on the map and draw it in bold. Signed, A proud machinist"
-        ]
+          "Madam, the scale of the new industrial link to {{place}} is breathtaking. We have bypassed the slow lanes of history to become a primary artery for the {{terms.civic.government}}. Signed, A city engineer"
+        ],
+        "settled": true
       },
       {
         "id": "city-capital-connected-industrial-pamphlet-editorial",
@@ -718,10 +725,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "A new distinction for {{place}}",
+        "headline": "More smoke over {{place}}",
         "body": [
-          "Dear Editor, we already had our link to the capital. Now we can put the word industrial beside the name of {{place}}. Signed, A factory hand"
-        ]
+          "Madam, the new industrial link to the capital means {{place}} will finally be loud, dirty, and profitable. I welcome the soot if it means our local warehouses are finally full. Signed, A greedy merchant"
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-gained-press-analysis",
@@ -781,10 +789,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "{{place}} stays on the map",
+        "headline": "A blow to {{place}}",
         "body": [
-          "Dear Editor, cross out one word, industrial. Leave the line between {{place}} and the capital in place. Signed, A mapmaker"
-        ]
+          "Madam, we are still on the map, but the industrial heart of {{place}} has been cut out. We are back to slow wagons and small shipments while the capital looks elsewhere. Signed, A heartbroken investor"
+        ],
+        "settled": true
       },
       {
         "id": "city-industrial-link-lost-pamphlet-editorial",
