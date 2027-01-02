@@ -10,7 +10,6 @@ import type { NewspaperFactModel } from '../facts/index.js';
 import { stableDraw } from '../shared/determinism.js';
 import type { ExpressionBatch, ExpressionResult } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
-import { auditExpressions, expressionSources } from './audit.js';
 import { canEvaluateRepeat, repeatPolicy } from './repeat.js';
 import { listRuleSubjects, ruleSubjectKey } from './subjects.js';
 
@@ -30,6 +29,7 @@ type Group = ExpressionBatch['groups'][number];
 type Sources = RuleDevelopment['sources'];
 type AuditSubject = TriggerRuleAudit['subjects'][number];
 type AuditGroup = TriggerRuleAudit['groups'][number];
+type ExpressionAudit = TriggerRuleAudit['subjects'][number]['expressions'][number];
 type NamedStep = { slot: number | undefined; field: string; source: string; bind?: string; adjustment?: true; optional?: true };
 
 interface SubjectMatch extends RuleGroupMatch {
@@ -100,9 +100,24 @@ function matchValues(results: readonly ExpressionResult[], steps: readonly Named
   }));
 }
 
-/** For known step fields, expose only source text and field name in the serialized audit. */
-function auditSteps(steps: readonly NamedStep[], results: readonly ExpressionResult[]) {
-  return auditExpressions(steps.map(({ field, source }) => ({ field, source })), results);
+/** Record the authored expression, result or reason for failure, and permitted source rows. */
+function auditSteps(steps: readonly NamedStep[], results: readonly ExpressionResult[]): ExpressionAudit[] {
+  return results.flatMap<ExpressionAudit>((result, index) => {
+    const { field, source } = steps[index];
+    if ('error' in result) {
+      if (result.error.unreached) return [];
+      return [{
+        field, source, error: result.error.message,
+        ...(result.error.hidden === undefined ? {} : { hidden: result.error.hidden }),
+        ...(result.sources?.length ? { sources: result.sources } : {}),
+      }];
+    }
+    return [{
+      field, source,
+      ...(result.value === undefined ? {} : { value: result.value }),
+      ...(result.sources?.length ? { sources: result.sources } : {}),
+    }];
+  });
 }
 
 /** Build a fresh repeat state, evaluating eligible subjects together before rating grouped matches. */
@@ -222,7 +237,9 @@ export async function evaluateTriggerRules({
     for (const [index, subject] of subjects.entries()) {
       const results = checks[planIndex][index];
       const expressions = auditSteps(steps, results);
-      const sources = uniqueSources([...(subject.sources ?? []), ...expressionSources(expressions)]);
+      const sources = uniqueSources([
+        ...(subject.sources ?? []), ...expressions.flatMap(expression => expression.sources ?? []),
+      ]);
       const record: AuditSubject = { subject: subject.key, outcome: 'matched', expressions, sources };
       audit.subjects.push(record);
       const previous = repeatState[keys[index]];
@@ -302,7 +319,9 @@ export async function evaluateTriggerRules({
       /** Combine both evaluation phases' evidence before emitting the group. */
       const complete = (results: ExpressionResult[]) => {
         record.expressions = auditSteps(groupSteps, results);
-        record.sources = uniqueSources([...record.sources, ...expressionSources(record.expressions)]);
+        record.sources = uniqueSources([
+          ...record.sources, ...record.expressions.flatMap(expression => expression.sources ?? []),
+        ]);
         const error = results.find((result, offset) =>
           'error' in result && !groupSteps[offset].adjustment && !groupSteps[offset].optional);
         if (error && 'error' in error) {
