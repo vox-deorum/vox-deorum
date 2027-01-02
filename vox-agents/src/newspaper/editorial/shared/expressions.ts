@@ -14,7 +14,7 @@ export interface ExpressionBindings {
   readonly [name: string]: FactValue | undefined;
 }
 
-export const editorialShortcutSubjects = ['city', 'player', 'event', 'pair', 'incident'] as const;
+export const editorialShortcutSubjects = ['city', 'player', 'event', 'pair', 'incident', 'monopoly'] as const;
 export type EditorialShortcutDefinitions = Readonly<Partial<Record<
   typeof editorialShortcutSubjects[number], Readonly<Record<string, string>>
 >>>;

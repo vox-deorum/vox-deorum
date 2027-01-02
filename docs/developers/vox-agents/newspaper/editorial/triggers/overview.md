@@ -59,6 +59,7 @@ Each file holds a list of rules. To share named expressions within a file, wrap 
 | `pair` | Each visible pair with a known war or peace observation |
 | `event` | Each permitted event of a listed type in the reporting period |
 | `incident` | Each inferred [war or peace incident](war-and-peace.md) in the reporting period |
+| `monopoly` | Each of our revealed resources with award readings at the previous publication boundary and cutoff, regardless of the rule window |
 | `world` | The whole check; use globals such as `cities` and `players` |
 
 For an allowed event type, a named civilization the receiver has met is a common route into the event list. The type's access policy still applies: some outcomes are public, private events go through participant projection, and events with only unmet civilizations can become teasers or be dropped. Events with no named civilization normally need recorded access. See [the visibility policy](../visibility.md) and [readable subject facts](facts.md#visibility-and-subject-access).

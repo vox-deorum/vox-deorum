@@ -26,10 +26,39 @@ type DatedFact = { turn: number; field: FactField };
 type Change = { row: NewspaperSnapshot | NewspaperEvent; value: string | number | null | undefined; sources: NewspaperSourceReference[] };
 type SnapshotChange = Change & { before: NewspaperSnapshot; lastReligionReport?: NewspaperEvent };
 
+/** Pair only this owner's uninterrupted city readings, resetting links when the capital changes. */
+function ownerChanges(row: NewspaperSnapshot, context: FactBuildContext, fields: Record<string, FactField>,
+  observations: NewspaperSnapshot[], events: NewspaperEvent[]) {
+  const { previousCheckTurn, cutoffTurn } = context.evidence.request;
+  const owner = context.receiverId;
+  if (row.source.turn !== cutoffTurn || row.values.OwnerID !== owner) return;
+  const history = observations.filter(entry => entry.source.turn >= previousCheckTurn);
+  const prior = history[0];
+  if (prior?.source.turn !== previousCheckTurn || history.some(entry => entry.values.OwnerID !== owner)) return;
+  if (events.some(event => event.source.turn > previousCheckTurn && isCapture(event))) return;
+  const sources = [...rowSources(prior), ...rowSources(row)];
+  if (typeof prior.values.FullBlockade === 'boolean' && typeof row.values.FullBlockade === 'boolean')
+    fields.fullBlockade = fact(row.values.FullBlockade, sources);
+  if (!prior.values.CapitalLink || typeof row.values.CapitalLink !== 'string' ||
+      context.events.some(event => event.source.turn > previousCheckTurn &&
+        event.type === 'CapitalChanged' && event.values.PlayerID === owner)) return;
+  const capital = context.cities.find(city => city.values.OwnerID === owner && city.values.IsCapital &&
+    city.source.turn === cutoffTurn);
+  if (!capital || capital.subjectID === row.subjectID) return;
+  const capitals = context.cityHistory(capital).filter(entry => entry.source.turn >= previousCheckTurn);
+  const old = capitals[0];
+  if (old?.source.turn === previousCheckTurn && capitals.every(entry => entry.values.OwnerID === owner && entry.values.IsCapital))
+    fields.capitalLink = fact(row.values.CapitalLink, [...sources, ...rowSources(old), ...rowSources(capital)]);
+}
+
 /** Copy stored city fields and link only the owner resolved by dated evidence projection. */
 export function buildCitySnapshotFacts(row: NewspaperSnapshot, context: FactBuildContext): FactObject {
   const sources = rowSources(row);
   const fields: Record<string, FactField> = { id: fact(row.subjectID, sources) };
+  if (row.source.turn === context.evidence.request.previousCheckTurn && row.values.OwnerID === context.receiverId) {
+    if (typeof row.values.FullBlockade === 'boolean') fields.fullBlockade = fact(row.values.FullBlockade, sources);
+    if (typeof row.values.CapitalLink === 'string') fields.capitalLink = fact(row.values.CapitalLink, sources);
+  }
   const access = accessFact(row.access, context.accessScores, sources);
   if (access) fields.access = access;
   for (const key of cityFields) {
@@ -229,6 +258,7 @@ export function buildCityFacts(row: NewspaperSnapshot, context: FactBuildContext
   const history = [...new Map([...context.cityHistory(row), row].map(snapshot => [snapshot.source.id, snapshot])).values()]
     .sort((a, b) => compareFactDates(a, b) || a.source.id - b.source.id);
   const events = eventsForCity(row, context);
+  ownerChanges(row, context, fields, history, events);
   const founders = events.filter(isFounding);
   const firstTurn = founders[0]?.source.turn ?? context.firstCityTurn(row);
   if (firstTurn !== undefined) {

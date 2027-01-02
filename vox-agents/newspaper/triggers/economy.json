@@ -190,21 +190,18 @@
   {
     "id": "resource-monopoly-changes",
     "summary": "We gained, lost or changed the tier of a resource monopoly bonus.",
-    "subject": "event",
-    "event": "ResourceMonopolyChanged",
-    "when": [
-      "event.get('resource')",
-      "event.get('status')"
-    ],
+    "subject": "monopoly",
+    "repeat": 1,
+    "when": ["monopoly.previousStatus !== monopoly.status"],
     "values": {
-      "resource": "event.resource",
-      "status": "event.status",
-      "previous": "event.get('previousStatus') ?? null",
-      "change": "status === 'NoMonopoly' ? 'lost' : previous === 'NoMonopoly' ? 'gained' : previous === 'Strategic' && status === 'Global' ? 'upgraded' : previous === 'Global' && status === 'Strategic' ? 'downgraded' : 'held'",
+      "resource": "monopoly.resource",
+      "status": "monopoly.status",
+      "previous": "monopoly.previousStatus",
+      "change": "status === 'NoMonopoly' ? 'lost' : previous === 'NoMonopoly' ? 'gained' : status === 'Global' ? 'upgraded' : 'downgraded'",
       "tierName": "status === 'NoMonopoly' ? null : status.toLowerCase()",
       "formerTier": "previous === 'Global' || previous === 'Strategic' ? previous.toLowerCase() : null",
-      "ourCopies": "event.controlledCopies",
-      "totalCopies": "event.totalCopies"
+      "ourCopies": "monopoly.controlledCopies",
+      "totalCopies": "monopoly.totalCopies"
     },
     "tier": "notable",
     "tags": ["economy", "domestic"]

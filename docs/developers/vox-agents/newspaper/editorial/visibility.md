@@ -10,7 +10,6 @@ flowchart TD
     K -->|Congress outcome| P["Public, with names checked"]
     K -->|Spy operation| S["Source or eligible defender"]
     K -->|Election result| L["Affected player only"]
-    K -->|"Capital link, blockade or monopoly"| O["Owner only"]
     K -->|Other configured event| C["Check event guards and contact"]
     C --> A["Admit, keep a teaser, or drop"]
 ```
@@ -25,7 +24,7 @@ flowchart TD
 | Spy operation (`EspionageResult`) | Private to the spy's owner and, for a result other than `Undetected`, the defender if a later `PlayerDoTurn` marks that player's turn on the same or next turn and no matching city capture, razing or flip intervenes. The defender learns the source only for `Identified` or `Killed`. | [Espionage projection](../../../../../mcp-server/src/newspaper/evidence/espionage-operations.ts) |
 | Election result (`ElectionResultSuccess`, `ElectionResultFailure`) | Private to the affected player. The recorded influence change must be readable, and a failed result also needs a valid spy ID. | [Espionage projection](../../../../../mcp-server/src/newspaper/evidence/espionage-operations.ts) |
 | One copy short of a monopoly | Only the receiver's own full-access checkpoints for revealed resources. Neither teammates nor other players see the preview. Even the owner's `get-players` report omits it. | [Newspaper evidence query](../../../../../mcp-server/src/newspaper/evidence/queries.ts) |
-| Capital link, blockade or monopoly change (`CityCapitalConnectionChanged`, `CityBlockadeChanged`, `ResourceMonopolyChanged`) | Private to the player the event names, who also needs recorded event access. Teammates and civs that can see the city get nothing, in current news and history alike. City changes use the city name recorded with the event. | [Visibility recorder](../../../../../mcp-server/lua/event-visibility.lua), event projection |
+| Capital link, full blockade or monopoly award | Only the recorded owner's full-access checkpoint readings. Teammates and civs with sight of the city get no private readings, including in history. | [City projection](../../../../../mcp-server/src/newspaper/evidence/projection.ts), [award query](../../../../../mcp-server/src/newspaper/evidence/queries.ts) |
 | Other configured event naming a met player or a team with a met member | The event also has to pass its own guards. Promotions, upgrades, first-contact city-state gifts, `PlayerGifted`, and city celebrations ending also need recorded event access. | [Event projection](../../../../../mcp-server/src/newspaper/evidence/projection.ts) |
 | Event naming only unmet civilizations | Dropped unless it qualifies as one of the four [teasers](#anonymity-and-teasers). | Event projection |
 | Event naming no civilization, or only barbarians | Needs recorded event access of 1 or 2, for example a population change at a plot. | Event projection |

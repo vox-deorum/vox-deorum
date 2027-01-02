@@ -43,13 +43,11 @@ export const eventImportanceTiers = [
     "PlayerAdoptsCurrency", "ProvinceLevelChanged", "ContractStarted", "ContractEnded", "MinorFriendsChanged",
     "EspionageState", "EspionageResult", "MinorGift", "MinorGiftUnit", "PlayerGifted", "NaturalWonderDiscovered",
     "PlayerTradeRouteCompleted", "PlayerEndOfMayaLongCount", "GoodyHutTechResearched",
-    "TeamSetEra", "PlayerGoldenAge", "CircumnavigatedGlobe", "PlaceResource", "CityCapitalConnectionChanged",
-    "ResourceMonopolyChanged",
+    "TeamSetEra", "PlayerGoldenAge", "CircumnavigatedGlobe", "PlaceResource",
   ] },
-  // Force changes: upgrades, conversions, losses, captures, and full blockades, which shift the balance
-  // of forces.
+  // Force changes: upgrades, conversions, losses, and captures, which shift the balance of forces.
   { name: "force-changes", types: [
-    "UnitUpgraded", "UnitConverted", "UnitKilledInCombat", "UnitCaptured", "CityBlockadeChanged",
+    "UnitUpgraded", "UnitConverted", "UnitKilledInCombat", "UnitCaptured",
   ] },
   // Routine units: training, creation, production investment, and project creation. What a
   // civilization builds shows its intent (an army, settlers, missionaries).

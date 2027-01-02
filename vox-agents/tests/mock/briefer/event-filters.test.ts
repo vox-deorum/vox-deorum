@@ -56,17 +56,6 @@ describe('filterEventsByCategory', () => {
     expect(filterEventsByCategory(events, 'Military')).toEqual({});
   });
 
-  it('should route capital links and monopolies to Economy, and blockades to Military too', () => {
-    const link = { Type: 'CityCapitalConnectionChanged' };
-    const blockade = { Type: 'CityBlockadeChanged', Status: false };
-    const monopoly = { Type: 'ResourceMonopolyChanged' };
-    const events = { '7': [link, blockade, monopoly] };
-
-    expect(filterEventsByCategory(events, 'Economy')).toEqual({ '7': [link, blockade, monopoly] });
-    expect(filterEventsByCategory(events, 'Military')).toEqual({ '7': [blockade] });
-    expect(filterEventsByCategory(events, 'Diplomacy')).toEqual({});
-  });
-
   it('should drop the pre-remap raw type names, which no longer map to categories', () => {
     const events = {
       '8': [

@@ -202,7 +202,7 @@
         "id": "city-blockade-begins-report",
         "headline": "{{place}} is fully blockaded",
         "body": [
-          "{{place}} came under a full blockade on {{observedTurn}}. Until it ends, every route into the city is closed."
+          "{{place}} came under a full blockade. Until it ends, every route into the city is closed."
         ]
       }
     ]
@@ -220,7 +220,7 @@
         "id": "city-blockade-lifted-report",
         "headline": "The blockade of {{place}} ends",
         "body": [
-          "The full blockade of {{place}} ended on {{observedTurn}}. Some approaches to the city may still be closed."
+          "The full blockade of {{place}} ended. Some approaches to the city may still be closed."
         ]
       }
     ]

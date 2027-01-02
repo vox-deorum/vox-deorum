@@ -8,7 +8,7 @@ import type {
 import { isRecord } from '../../../utils/guards.js';
 import type { EditorialAccessScores } from '../config/constants.js';
 
-export type FactKind = 'city' | 'player' | 'event' | 'pair' | 'incident';
+export type FactKind = 'city' | 'player' | 'event' | 'pair' | 'incident' | 'monopoly';
 export type FactReference = {
   readonly $kind: 'reference';
   readonly kind: FactKind;

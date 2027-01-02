@@ -183,16 +183,6 @@ describe('city-state actions and resource placements', () => {
   });
 });
 
-describe('capital link, blockade and monopoly changes', () => {
-  const types = ['CityCapitalConnectionChanged', 'CityBlockadeChanged', 'ResourceMonopolyChanged'];
-
-  it('should rank blockades with force changes and the other two with progress', () => {
-    expect(keptTypes(dropLeastImportantEvents(reportOf(types), 1).events)).toEqual(types);
-    expect(keptTypes(dropEventTiers(reportOf(types), ['force-changes']).events)).toEqual([types[0], types[2]]);
-    expect(keptTypes(dropEventTiers(reportOf(types), ['progress']).events)).toEqual([types[1]]);
-  });
-});
-
 describe('dropLeastImportantEvents', () => {
   it('should copy the report unchanged at level 0', () => {
     const events = reportOf([...tierLeaders, unknownType]);

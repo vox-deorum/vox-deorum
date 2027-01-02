@@ -130,61 +130,6 @@ describe('get-events', () => {
     }
   });
 
-  it('reports the three owner changes to the owner alone, keeping a lifted blockade status', async () => {
-    store = await setupStore(9);
-    const rules = new Database(':memory:');
-    rules.exec(`CREATE TABLE Resources (ID INTEGER, ResourceClassType TEXT);
-      INSERT INTO Resources VALUES (5, 'RESOURCECLASS_RUSH');`);
-    vi.spyOn(gameDatabase, 'getDatabase').mockReturnValue(new Kysely<any>({ dialect: new SqliteDialect({ database: rules }) }));
-    enumMappings['ResourceType'] = { 5: 'Iron' };
-    try {
-      // The flags the visibility processor writes: full access for player 3 and none for anyone else
-      const ownerOnly = Array.from({ length: 22 }, (_, player) => player === 3 ? 2 : 0);
-      const names = { Player: { Name: 'Elizabeth', Civilization: 'England' } };
-      const cityNames = { ...names, City: { Name: 'York', Population: 11 } };
-      const at = { PlayerID: 3, CityID: 524295, CityX: 34, CityY: 12 };
-      await store.handleGameEvent(9_000_001, 'CityCapitalConnectionChanged',
-        { ...at, OldLink: 'Industrial', NewLink: 'Connected' }, ownerOnly, cityNames);
-      await store.handleGameEvent(9_000_002, 'CityBlockadeChanged', { ...at, Status: false }, ownerOnly, cityNames);
-      await store.handleGameEvent(9_000_003, 'ResourceMonopolyChanged',
-        { PlayerID: 3, ResourceType: 5, Status: 'Strategic', ControlledCopies: 18, TotalCopies: 40 }, ownerOnly, names);
-      await store.handleGameEvent(9_000_004, 'CityBlockadeChanged', { ...at, Status: true }, ownerOnly, cityNames);
-      // Without the visibility processor no one is recorded as permitted
-      await store.handleGameEvent(9_000_005, 'CityBlockadeChanged', { ...at, Status: true });
-      // The same field on another event still drops when false
-      await store.getDatabase().insertInto('GameEvents')
-        .values({ ID: 9_000_006, Turn: 9, Type: 'TestEvent', Player3: 2, Payload: { Status: false, Kept: 1 } } as any).execute();
-      await publishRound(store, [1, 3, 4].map(Key => ({ Key, [`Player${Key}`]: 2, Resources: { Iron: '1 / 1' } })));
-      client = await connectToolClient(createGetEventsTool());
-
-      const city = { Name: 'York', Population: 11, ID: 524295, X: 34, Y: 12 };
-      const player = '3: England';
-      expect(await client.call({ PlayerID: 3 })).toEqual({ 9: [
-        { Type: 'CityCapitalConnectionChanged', OldLink: 'Industrial', NewLink: 'Connected', Player: player, City: city },
-        { Type: 'CityBlockadeChanged', Status: false, Player: player, City: city },
-        { Type: 'ResourceMonopolyChanged', Status: 'Strategic', ControlledCopies: 18, TotalCopies: 40,
-          Player: player, Resource: 'Iron' },
-        { Type: 'CityBlockadeChanged', Status: true, Player: player, City: city },
-        { Type: 'TestEvent', Kept: 1 },
-      ] });
-      const original = await client.call({ PlayerID: 3, Original: true });
-      expect(original.events).toMatchObject([
-        { ID: 9_000_001, OldLink: 'Industrial', NewLink: 'Connected' },
-        { ID: 9_000_002, Status: false, CityID: 524295 },
-        { ID: 9_000_003, ResourceType: 'Iron', Status: 'Strategic', ControlledCopies: 18, TotalCopies: 40 },
-        { ID: 9_000_004, Status: true },
-        { ID: 9_000_006, Status: false },
-      ]);
-      expect(original.events).toHaveLength(5);
-      for (const PlayerID of [1, 4]) {
-        expect(await client.call({ PlayerID })).toEqual({});
-        expect(await client.call({ PlayerID, Original: true })).toEqual({ events: [] });
-      }
-    } finally {
-      delete enumMappings['ResourceType'];
-    }
-  });
-
   it('combines exact turn, type, ID bounds and optional player visibility', async () => {
     store = await setupStore(9);
     await store.getDatabase().insertInto('GameEvents').values([

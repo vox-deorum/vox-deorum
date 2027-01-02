@@ -4,7 +4,7 @@ import { resolveCivicVocabulary } from './civic-terms.js';
 import type { NewspaperFactModel } from './index.js';
 import { fact, reference, type FactField, type FactKind, type FactObject, type FactReference } from './model.js';
 
-const kinds = ['city', 'player', 'event', 'incident', 'pair'] as const;
+const kinds = ['city', 'player', 'event', 'incident', 'monopoly', 'pair'] as const;
 
 interface StorySubject {
   key: string;
@@ -34,6 +34,7 @@ export function storySubject(key: string, facts?: NewspaperFactModel): StorySubj
 /** Follow a permitted reference at its explicit date or the cutoff. */
 function storyFields(ref: FactReference, facts: NewspaperFactModel): FactObject | undefined {
   if (ref.kind === 'event') return facts.events.find(({ id }) => id === ref.id)?.fields;
+  if (ref.kind === 'monopoly') return facts.monopolies.find(({ id }) => id === ref.id)?.fields;
   if (ref.kind === 'incident') return facts.incidents.find(({ id }) => id === ref.id)?.fields;
   const subject = ref.kind === 'city' ? facts.cities[Number(ref.id)] :
     ref.kind === 'player' ? facts.players[Number(ref.id)] : facts.pairs[ref.id];

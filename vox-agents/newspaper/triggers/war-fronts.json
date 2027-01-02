@@ -82,15 +82,16 @@
     {
       "id": "city-blockade-begins",
       "summary": "One of our cities became fully blockaded.",
-      "subject": "event",
-      "event": "CityBlockadeChanged",
+      "subject": "city",
+      "repeat": 1,
       "when": [
-        "event.status === true",
-        "event.get('cityName')"
+        "city.knows('fullBlockade') && city.previous.fullBlockade !== city.fullBlockade",
+        "city.fullBlockade === true",
+        "city.get('name')"
       ],
       "values": {
-        "place": "event.cityName",
-        "placeId": "event.get('city.id') ?? null"
+        "place": "city.name",
+        "placeId": "city.id"
       },
       "tier": "notable",
       "tags": ["cities", "military"]
@@ -98,15 +99,16 @@
     {
       "id": "city-blockade-lifted",
       "summary": "The full blockade of one of our cities ended.",
-      "subject": "event",
-      "event": "CityBlockadeChanged",
+      "subject": "city",
+      "repeat": 1,
       "when": [
-        "event.status === false",
-        "event.get('cityName')"
+        "city.knows('fullBlockade') && city.previous.fullBlockade !== city.fullBlockade",
+        "city.fullBlockade === false",
+        "city.get('name')"
       ],
       "values": {
-        "place": "event.cityName",
-        "placeId": "event.get('city.id') ?? null"
+        "place": "city.name",
+        "placeId": "city.id"
       },
       "tier": "routine",
       "tags": ["cities", "military"]

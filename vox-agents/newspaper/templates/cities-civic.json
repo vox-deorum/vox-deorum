@@ -475,7 +475,7 @@
         "when": "count === 1",
         "headline": "{{places}} loses access to the capital",
         "body": [
-          "{{places}} lost its connection to the capital on {{observedTurn}}. The {{terms.civic.government}} now counts the city as cut off.{{industrialLine}}"
+          "{{places}} lost its connection to the capital. The {{terms.civic.government}} now counts the city as cut off.{{industrialLine}}"
         ]
       },
       {
@@ -483,7 +483,7 @@
         "when": "count > 1",
         "headline": "{{places}} lose access to the capital",
         "body": [
-          "{{places}} lost their connections to the capital on {{observedTurn}}. The {{terms.civic.government}} now counts {{count|city|cities}} as cut off.{{industrialLine}}"
+          "{{places}} lost their connections to the capital. The {{terms.civic.government}} now counts {{count|city|cities}} as cut off.{{industrialLine}}"
         ]
       }
     ]
@@ -502,7 +502,7 @@
         "id": "city-capital-connected-report",
         "headline": "{{place}} is connected to the capital",
         "body": [
-          "{{place}} was connected to the capital on {{observedTurn}}. The {{terms.civic.people}} there are now part of the capital's network."
+          "{{place}} was connected to the capital. The {{terms.civic.people}} there are now part of the capital's network."
         ]
       }
     ]
@@ -521,7 +521,7 @@
         "id": "city-capital-connected-industrial-report",
         "headline": "{{place}} gains an industrial connection to the capital",
         "body": [
-          "{{place}} had no connection to the capital. On {{observedTurn}}, it gained an industrial one."
+          "{{place}} had no connection to the capital. It gained an industrial one."
         ]
       }
     ]
@@ -540,7 +540,7 @@
         "id": "city-industrial-link-gained-report",
         "headline": "{{place}} gains an industrial connection",
         "body": [
-          "{{place}} was already connected to the capital. On {{observedTurn}}, that became an industrial connection."
+          "{{place}} was already connected to the capital. That became an industrial connection."
         ]
       }
     ]
@@ -559,7 +559,7 @@
         "id": "city-industrial-link-lost-report",
         "headline": "{{place}} loses its industrial connection",
         "body": [
-          "{{place}} lost its industrial connection to the capital on {{observedTurn}}. The city remains connected."
+          "{{place}} lost its industrial connection to the capital. The city remains connected."
         ]
       }
     ]

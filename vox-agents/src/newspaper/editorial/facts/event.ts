@@ -188,9 +188,6 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
     const commitment = dealCommitment(deal, event, context);
     if (commitment) fields.commitment = commitment;
   }
-  // The earlier tier cites its own row, which can predate the reporting period.
-  const { previousStatus } = event;
-  if (previousStatus) fields.previousStatus = fact(previousStatus.status, [...sources, previousStatus.source]);
   const coveredBy = coveringDeal(event, context);
   if (coveredBy) fields.coveredByDeal = fact(coveredBy.source.id, [...sources, ...rowSources(coveredBy)]);
   const actingField = actingPlayerFields[type] ?? (playerFields.length === 1 ? playerFields[0] : undefined);

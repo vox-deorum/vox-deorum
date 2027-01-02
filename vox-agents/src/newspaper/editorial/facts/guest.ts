@@ -16,6 +16,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
   const views = new Map();
   const datedFacts = {
     event: new Map(model.events.map(event => [event.id, event])),
+    monopoly: new Map(model.monopolies.map(item => [item.id, item])),
     incident: new Map(model.incidents.map(incident => [incident.id, incident])),
   };
   const timelines = { city: model.cities, player: model.players, pair: model.pairs };

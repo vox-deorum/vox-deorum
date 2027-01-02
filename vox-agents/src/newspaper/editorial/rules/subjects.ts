@@ -42,6 +42,10 @@ export function listRuleSubjects(rule: EditorialTriggerRule, facts: NewspaperFac
       return [...facts.subjects.pair].sort().map(id => ({
         key: `pair/${id}`, bindings: { pair: reference('pair', id) },
       }));
+    case 'monopoly':
+      return facts.monopolies.map(item => ({
+        key: `monopoly/${item.id}`, bindings: { monopoly: reference('monopoly', item.id) }, sources: item.sources,
+      }));
     case 'incident':
       return facts.incidents.filter(incident => incident.turn > facts.previous && incident.turn <= facts.turn)
         .sort((a, b) => a.turn - b.turn || a.id.localeCompare(b.id)).map(incident => ({

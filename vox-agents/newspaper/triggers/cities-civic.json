@@ -40,20 +40,21 @@
   },
   {
     "id": "city-capital-cut-off",
-    "summary": "Our cities lost every connection to the capital. One story covers the cities cut off on the same turn.",
-    "subject": "event",
-    "event": "CityCapitalConnectionChanged",
+    "summary": "Our cities lost every connection to the capital. One story covers the cities cut off since the last edition.",
+    "subject": "city",
+    "repeat": 1,
     "when": [
-      "event.newLink === 'Disconnected'",
-      "event.get('cityName')"
+      "city.knows('capitalLink') && city.previous.capitalLink !== city.capitalLink",
+      "city.capitalLink === 'Disconnected'",
+      "city.get('name')"
     ],
     "values": {
-      "place": "event.cityName",
-      "placeId": "event.get('city.id') ?? null",
-      "industrial": "event.oldLink === 'Industrial'"
+      "place": "city.name",
+      "placeId": "city.id",
+      "industrial": "city.previous.capitalLink === 'Industrial'"
     },
     "group": {
-      "by": "event.turn",
+      "by": "turn",
       "min": 1,
       "values": {
         "places": "(names => names.length <= 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names.at(-1))(matches.map(m => m.values.place))",
@@ -68,17 +69,18 @@
   {
     "id": "city-capital-link-changed",
     "summary": "One of our cities was connected to the capital, or gained or lost an industrial connection.",
-    "subject": "event",
-    "event": "CityCapitalConnectionChanged",
+    "subject": "city",
+    "repeat": 1,
     "when": [
-      "event.newLink !== 'Disconnected'",
-      "event.get('cityName')"
+      "city.knows('capitalLink') && city.previous.capitalLink !== city.capitalLink",
+      "city.capitalLink !== 'Disconnected'",
+      "city.get('name')"
     ],
     "values": {
-      "place": "event.cityName",
-      "placeId": "event.get('city.id') ?? null",
-      "oldLink": "event.oldLink",
-      "newLink": "event.newLink"
+      "place": "city.name",
+      "placeId": "city.id",
+      "oldLink": "city.previous.capitalLink",
+      "newLink": "city.capitalLink"
     },
     "tier": "oldLink === 'Connected' && newLink === 'Industrial' ? 'filler' : 'routine'",
     "tags": ["cities", "domestic"]

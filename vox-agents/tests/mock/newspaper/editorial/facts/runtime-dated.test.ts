@@ -37,7 +37,7 @@ describe('newspaper fact runtime: dated reads', () => {
       const directed = { state: fact('peace', [player]), proximity: fact(relationDetail, [player]) };
       return {
         turn: 4, previous: 2, earliestWindowTurn: 0, earliestSnapshotTurn: 0, longTurns: 4,
-        receiverId: 7, game: {}, subjects: { player: [7], event: [olderEvent.id, recordedEvent.id], city: [], pair: [], incident: [] },
+        receiverId: 7, game: {}, subjects: { player: [7], event: [olderEvent.id, recordedEvent.id], city: [], pair: [], incident: [], monopoly: [] },
         players: {
           7: {
             current: {
@@ -56,6 +56,7 @@ describe('newspaper fact runtime: dated reads', () => {
         cities: {},
         pairs: {},
         incidents: [],
+        monopolies: [],
         events: [
           { id: olderEvent.id, turn: 1, fields: { type: fact('CityFounded', [olderEvent]) }, sources: [olderEvent] },
           { id: recordedEvent.id, turn: 4, fields: { type: fact('CityTrained', [recordedEvent]) }, sources: [recordedEvent] },

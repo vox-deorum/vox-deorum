@@ -727,22 +727,6 @@
     ]
   },
   {
-    "id": "resource-monopoly-held-account",
-    "triggers": ["resource-monopoly-changes"],
-    "when": "change === 'held'",
-    "tags": ["economy", "domestic"],
-    "names": ["resource"],
-    "variants": [
-      {
-        "id": "resource-monopoly-held-report",
-        "headline": "We hold the {{tierName}} {{resource}} monopoly",
-        "body": [
-          "{{terms.civilization}} held the {{tierName}} monopoly on {{resource}} as of {{observedTurn}}, with {{ourCopies}} of {{totalCopies}} copies."
-        ]
-      }
-    ]
-  },
-  {
     "id": "resource-monopoly-gained-account",
     "triggers": ["resource-monopoly-changes"],
     "when": "change === 'gained'",
@@ -753,7 +737,7 @@
         "id": "resource-monopoly-gained-report",
         "headline": "We gain the {{tierName}} {{resource}} monopoly",
         "body": [
-          "{{terms.civilization}} gained the {{tierName}} monopoly on {{resource}} on {{observedTurn}}, with {{ourCopies}} of {{totalCopies}} copies."
+          "{{terms.civilization}} gained the {{tierName}} monopoly on {{resource}}, with {{ourCopies}} of {{totalCopies}} copies."
         ]
       }
     ]
@@ -769,7 +753,7 @@
         "id": "resource-monopoly-upgraded-report",
         "headline": "We gain the global {{resource}} monopoly",
         "body": [
-          "Our {{resource}} monopoly rose from the strategic bonus to a global one on {{observedTurn}}, with {{ourCopies}} of {{totalCopies}} copies."
+          "Our {{resource}} monopoly rose from the strategic bonus to a global one, with {{ourCopies}} of {{totalCopies}} copies."
         ]
       }
     ]
@@ -785,7 +769,7 @@
         "id": "resource-monopoly-downgraded-report",
         "headline": "We lose the global {{resource}} monopoly",
         "body": [
-          "We lose the global {{resource}} monopoly but retain the strategic bonus. The count on {{observedTurn}} was {{ourCopies}} of {{totalCopies}} copies."
+          "We lose the global {{resource}} monopoly but retain the strategic bonus. The count is now {{ourCopies}} of {{totalCopies}} copies."
         ]
       }
     ]
@@ -799,18 +783,9 @@
     "variants": [
       {
         "id": "resource-monopoly-lost-tier-report",
-        "when": "formerTier !== null",
         "headline": "We lose the {{formerTier}} {{resource}} monopoly",
         "body": [
-          "{{terms.civilization}} lost the {{formerTier}} monopoly on {{resource}} on {{observedTurn}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
-        ]
-      },
-      {
-        "id": "resource-monopoly-lost-report",
-        "when": "formerTier === null",
-        "headline": "We lose our {{resource}} monopoly",
-        "body": [
-          "{{terms.civilization}} lost its monopoly on {{resource}} on {{observedTurn}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
+          "{{terms.civilization}} lost the {{formerTier}} monopoly on {{resource}}. The count is now {{ourCopies}} of {{totalCopies}} copies."
         ]
       }
     ]

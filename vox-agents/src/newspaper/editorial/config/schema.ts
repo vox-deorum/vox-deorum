@@ -68,7 +68,7 @@ const eventTypesSchema = z.union([z.string().min(1), z.array(z.string().min(1)).
 export const editorialTriggerRuleSchema = z.strictObject({
   id: z.string().min(1),
   summary: z.string().trim().min(1).optional(),
-  subject: z.enum(['city', 'player', 'pair', 'event', 'incident', 'world']),
+  subject: z.enum(['city', 'player', 'pair', 'event', 'incident', 'monopoly', 'world']),
   event: eventTypesSchema.optional(),
   window: spanSchema.optional(),
   when: z.union([expressionSchema, z.array(expressionSchema).min(1)]),

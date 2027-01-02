@@ -64,12 +64,14 @@ export interface NewspaperFactModel {
     readonly player: readonly number[];
     readonly event: readonly number[];
     readonly pair: readonly string[];
+    readonly monopoly: readonly string[];
     readonly incident: readonly string[];
   };
   readonly cities: Readonly<Record<number, FactSubject>>;
   readonly players: Readonly<Record<number, FactSubject>>;
   readonly events: readonly DatedFact<number>[];
   readonly pairs: Readonly<Record<string, FactSubject>>;
+  readonly monopolies: readonly DatedFact<string>[];
   readonly incidents: readonly DatedFact<string>[];
 }
 
@@ -144,6 +146,23 @@ function monopolyOpportunities({ monopolies, request }: NewspaperEvidence) {
     }
   }
   return entries.length ? fact(entries, [...sources]) : undefined;
+}
+
+/** Pair known awards at the publication bounds, including unchanged pairs for repeat evaluation. */
+function awardComparisons({ monopolies, request }: NewspaperEvidence): DatedFact<string>[] {
+  const before = monopolies?.find(row => row.source.turn === request.previousCheckTurn);
+  const current = monopolies?.at(-1);
+  if (!before || current?.source.turn !== request.cutoffTurn) return [];
+  const sources = [before.source, current.source];
+  return Object.keys(current.readings).sort().flatMap(id => {
+    const prior = before.readings[id];
+    const now = current.readings[id]!;
+    if (!prior) return [];
+    return [{ id, turn: request.cutoffTurn, sources, fields: {
+      resource: fact(id, sources), previousStatus: fact(prior.Status, sources), status: fact(now.Status, sources),
+      controlledCopies: fact(now.ControlledCopies, sources), totalCopies: fact(now.TotalCopies, sources),
+    } }];
+  });
 }
 
 /** Expose the small set of public game settings and the league agenda used by editorial rules. */
@@ -271,7 +290,9 @@ export function buildNewspaperFacts(
     return result;
   }
 
+  const monopolies = awardComparisons(evidence);
   const model: NewspaperFactModel = {
+    monopolies,
     turn: cutoffTurn,
     previous: previousCheckTurn,
     earliestWindowTurn: Math.min(evidence.history?.fromTurn ?? previousCheckTurn, previousCheckTurn),
@@ -284,6 +305,7 @@ export function buildNewspaperFacts(
       player: cutoff.players.map(row => row.subjectID),
       event: events.filter(event => eventReportTurn(event) > previousCheckTurn).map(event => event.source.id),
       pair: [],
+      monopoly: monopolies.map(item => item.id),
       incident: [],
     },
     cities: subjects(cities, cutoff.cities, buildCityFacts, buildCitySnapshotFacts),
