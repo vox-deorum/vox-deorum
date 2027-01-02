@@ -22,11 +22,6 @@ export interface EventFrequencyRow {
   cited: number;
 }
 
-/** Empty counts for a recorded event type or a rule whose event never occurred. */
-function frequencyRow(type: string): EventFrequencyRow {
-  return { type, rules: new Set(), recorded: 0, evaluated: 0, fired: 0, printed: 0, cited: 0 };
-}
-
 /** Accumulate distinct raw event IDs without retaining or rereading complete audits. */
 export class EventFrequency {
   private readonly rows = new Map<string, EventFrequencyRow>();
@@ -56,7 +51,10 @@ export class EventFrequency {
   /** Find or create a counting row shared by rule declarations and the recording. */
   private row(type: string): EventFrequencyRow {
     let row = this.rows.get(type);
-    if (!row) this.rows.set(type, row = frequencyRow(type));
+    if (!row) {
+      row = { type, rules: new Set(), recorded: 0, evaluated: 0, fired: 0, printed: 0, cited: 0 };
+      this.rows.set(type, row);
+    }
     return row;
   }
 
