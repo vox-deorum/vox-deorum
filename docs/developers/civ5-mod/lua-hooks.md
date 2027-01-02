@@ -45,9 +45,9 @@ The two events form the **observer API**: any in-game mod can subscribe to them 
 | UI event | Re-emitted as | Fired when |
 | --- | --- | --- |
 | `VD_TopPanelAutoSwitchedPlayer(playerID, prevPlayerID)` | `Render:PlayerPanelSwitch` | The top panel auto-switches to show a player because that player's rationale just arrived. |
-| `VD_AnimationStarted(playerID, eventInfo)` | `Render:AnimationStarted` | A player's turn animations are estimated to begin; the event is raised outside this addin. |
+| `VD_AnimationStarted(playerID, eventInfo)` | `Render:AnimationStarted` | A player's turn animations are estimated to begin. |
 
-Both payloads carry `playerID`, `isMinorCiv`, `turn` (from `Game.GetGameTurn()`), and `time` (from `Game.GetCurrentTimeEpochMs()`, in milliseconds since the epoch). `isMinorCiv` is true for `IsMinorCiv()` or `IsBarbarian()`, because downstream consumers ignore render events for those players. `Render:PlayerPanelSwitch` also carries `prevPlayerID`. `Render:AnimationStarted` normalizes `eventInfo` into additional fields: `eventType` (string, default `""`), `plotX` and `plotY` (numbers, default `-1`), `nearestCity` (string, default `"unknown"`), `nearestCityDist` (number, default `-1`), and `description` (string, default `""`). Missing or wrongly typed values take the default.
+Nothing in this repository raises either event, so an outside addin must do it. Both payloads carry `playerID`, `isMinorCiv`, `turn` (from `Game.GetGameTurn()`), and `time` (from `Game.GetCurrentTimeEpochMs()`, in milliseconds since the epoch). `isMinorCiv` is true for `IsMinorCiv()` or `IsBarbarian()`, because downstream consumers ignore render events for those players. `Render:PlayerPanelSwitch` also carries `prevPlayerID`. `Render:AnimationStarted` normalizes `eventInfo` into additional fields: `eventType` (string, default `""`), `plotX` and `plotY` (numbers, default `-1`), `nearestCity` (string, default `"unknown"`), `nearestCityDist` (number, default `-1`), and `description` (string, default `""`). Missing or wrongly typed values take the default.
 
 These `Render:*` events feed the [capture and media pipeline](../vox-agents/agents/strategists/recording.md), where they help line up generated video with what was happening on screen.
 

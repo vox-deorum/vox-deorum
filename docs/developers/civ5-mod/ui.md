@@ -5,7 +5,7 @@ For UI maintainers deciding which context and player identity to use, this page 
 | Context | Guide |
 | --- | --- |
 | **Diplomacy panel** | [diplomacy-panel.md](diplomacy-panel.md): conversation transcript, phase indicator, proposal cards, and the driver seam. |
-| **Deal screen** | [deal-screen.md](deal-screen.md): wrapper around the VP EUI trade editor that adds promise terms, validation feedback, and the propose, counter, accept, and reject vocabulary. |
+| **Deal screen** | [deal-screen.md](deal-screen.md): wrapper around the VP EUI trade editor that adds promise terms, validation feedback, and the propose, counter, accept, reject, and retract vocabulary. |
 | **Newspaper** | [in-game reader](../vox-agents/newspaper/reader/in-game.md#newspaper): menu entry, issue list, notices, and reader. |
 | **Human control** | [human-control.md](../vox-agents/agents/strategists/human-control.md): turning the mode on and the decision round trip. |
 | **Portal row** | [The portal row](#the-portal-row) below: menu loaders, proxy functions, and troubleshooting. |
@@ -13,7 +13,7 @@ For UI maintainers deciding which context and player identity to use, this page 
 ## Built-in surfaces
 
 - **Replay log.** `registerAction` writes a strategic action's summary and rationale to the replay log only when the caller opts in with `replayPrefix` (including `""` for no prefix); omitting it fires the observer event only. See [Lua hooks](lua-hooks.md#inbound-strategic-decisions-become-in-game-events).
-- **Top panel.** The active-player top panel follows the player whose rationale arrived most recently. `VD_TopPanelAutoSwitchedPlayer` forwards that change to the capture pipeline. See [Lua hooks](lua-hooks.md#outbound-in-game-ui-events-become-bridge-events).
+- **Top panel.** When an addin switches the top panel to the player whose rationale just arrived, it reports the change with `VD_TopPanelAutoSwitchedPlayer`, which the observer addin forwards to the capture pipeline. Nothing in this repository raises that event. See [Lua hooks](lua-hooks.md#outbound-in-game-ui-events-become-bridge-events).
 
 ## Custom contexts
 
