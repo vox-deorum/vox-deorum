@@ -1,23 +1,49 @@
 # civ5-mod: in-game UI
 
-Vox Deorum reuses Civilization V's built-in UI where it can. Its own contexts handle diplomacy, human decisions, and the newspaper. This page describes those surfaces and how they follow the player's seat.
+For UI maintainers deciding which context and player identity to use, this page maps the in-game surfaces and the seat rules they follow. Vox Deorum reuses Civilization V's built-in UI where it can; its own contexts handle diplomacy, human decisions, deals, and the newspaper. These guides own the detailed behavior:
+
+| Context | Guide |
+| --- | --- |
+| **Diplomacy panel** | [diplomacy-panel.md](diplomacy-panel.md): conversation transcript, phase indicator, proposal cards, and the driver seam. |
+| **Deal screen** | [deal-screen.md](deal-screen.md): wrapper around the VP EUI trade editor that adds promise terms, validation feedback, and the propose, counter, accept, and reject vocabulary. |
+| **Newspaper** | [in-game reader](../vox-agents/newspaper/reader/in-game.md#newspaper): menu entry, issue list, notices, and reader. |
+| **Human control** | [human-control.md](../vox-agents/agents/strategists/human-control.md): turning the mode on and the decision round trip. |
+| **Portal row** | [The portal row](#the-portal-row) below: menu loaders, proxy functions, and troubleshooting. |
 
 ## Built-in surfaces
 
-- The replay log records strategic action summaries and rationales.
-- The active-player top panel follows the player whose rationale arrived most recently. `VD_TopPanelAutoSwitchedPlayer` forwards that change to the capture pipeline. See [Lua hooks](lua-hooks.md).
+- **Replay log.** `registerAction` writes a strategic action's summary and rationale to the replay log only when the caller opts in with `replayPrefix` (including `""` for no prefix); omitting it fires the observer event only. See [Lua hooks](lua-hooks.md#inbound-strategic-decisions-become-in-game-events).
+- **Top panel.** The active-player top panel follows the player whose rationale arrived most recently. `VD_TopPanelAutoSwitchedPlayer` forwards that change to the capture pipeline. See [Lua hooks](lua-hooks.md#outbound-in-game-ui-events-become-bridge-events).
 
 ## Custom contexts
 
-- [Diplomacy panel](diplomacy-panel.md): the conversation transcript, its phase indicator, and the proposal cards for the current counterpart.
-- [Deal screen](deal-screen.md): a wrapper around the VP EUI trade editor that adds promise terms, validation feedback, and the propose/counter/accept/reject actions.
-- [Newspaper](../vox-agents/newspaper/reader/in-game.md#newspaper): the issue list and reader opened from EUI's Additional Information menu.
-- [Portal row](#the-portal-row): the **VOX DEORUM** row in the Esc menu and the main menu.
-- The human decision panel (`UI/HumanControl/VoxDeorumHumanPanel.lua` and `.xml`) appears only in human-control mode. It renders the choices provided by `present-decision`, submits through `Game.BroadcastEvent("HumanDecision", ...)`, and owns no game logic. Its companion `UI/HumanControl/VoxDeorumHumanTrigger` is the small widget that reopens it. See [how a human decision works](../vox-agents/agents/strategists/human-control.md#how-a-human-decision-works).
+- **Human decision panel** (`UI/HumanControl/VoxDeorumHumanPanel.lua` and `.xml`) always loads with the mod and stays dormant until `present-decision` fires `LuaEvents.VoxDeorumHumanDecision`. It renders the turn's choices, submits through `Game.BroadcastEvent("HumanDecision", ...)`, and owns no game logic. Its companion **human trigger** (`UI/HumanControl/VoxDeorumHumanTrigger.lua` and `.xml`) embeds its button in the native `ActionInfoPanel` end-turn slot, appears when a decision is pending and the panel is hidden, and reopens the panel through `LuaEvents.VoxDeorumHumanOpenPanel`. After submission it shows a status chip until the next decision. See [how a human decision works](../vox-agents/agents/strategists/human-control.md#how-a-human-decision-works).
 
-The human decision panel shows and hides its context directly instead of using `UIManager:QueuePopup`. A hidden queued context can sit at the front of the popup queue and silently block the Tech, Policy and Demographics popups. Do the same for any panel that stays loaded while hidden.
+The human decision panel and the newspaper reader show and hide their contexts directly instead of using `UIManager:QueuePopup`. A hidden queued context can sit at the front of the popup queue and silently block the Tech, Policy and Demographics popups. Do the same for any panel that stays loaded while hidden.
 
-For how the diplomacy contexts fit into the wider agent round trip, see [diplomacy.md](../diplomacy.md).
+## Seat resolution in human-strategist mode
+
+Human-strategist mode runs the game under AI autoplay with the active slot an observer, pinned to the human's civ by `Game.SetObserverUIOverridePlayer`. Pick the identity by use:
+
+| Identity | Definition | Used for |
+| --- | --- | --- |
+| **Effective seat** | `VoxDeorumSeat.EffectiveSeat()`: the observer's override player when set, otherwise `Game.GetActivePlayer()`. | Civ identity: the civilization shown as "us" on the leader ribbon, diplomacy list, tooltips, and leader screen. |
+| **Pure observer** | Active player is an observer with no override; `VoxDeorumSeat.IsPureObserver()` returns true. | Marks that there is no civ seat: screens draw its side with barbarian artwork or omit seat-specific data. |
+| **Real active player** | `Game.GetActivePlayer()`, the slot taking turns (the observer in human-strategist mode). | Network identity (chat targets, the MP kick check, the turn-slice local-player branch) and notification delivery. |
+
+**Mod files** (`civ5-mod/UI/`) call `VoxDeorumSeat.EffectiveSeat()` and `VoxDeorumSeat.IsPureObserver()`. **Files in the `civ5-dll` submodule** also ship to plain VP and EUI users, so they never include `VoxDeorumSeat`; they inline a file-local `GetUIActivePlayerID()` that checks `IsObserver()` plus `Game.GetObserverUIOverridePlayer()`, matching how VP/EUI's `ImprovedTopPanel/TopPanel.lua` and `CityBannerManager.lua` call `Game.GetObserverUIOverridePlayer()` directly. Every divergence is marked `-- Vox Deorum:`.
+
+Without seat resolution, diplomacy UI reads `Game.GetActivePlayer()` as "us", a slot that owns no cities and is at war with nobody. Every caller invokes `Player:GetApproachTowardsUsGuess(otherLeader)` on the active player, the observer slot. `CvLuaPlayer.cpp` routes that to `GetVisibleApproachTowardsUs(otherLeader)` in `CvDiplomacyAI.cpp`, whose live, non-observer branch asks the other leader's `GetSurfaceApproach` about the observer. The observer's `m_aeCivApproach` entry stays at its initial `CIV_APPROACH_NEUTRAL`, so every leader renders neutral. The `isObserver()` guard in `GetVisibleApproachTowardsUs` checks its `ePlayer` argument and falls back to `CIV_APPROACH_NEUTRAL` only when that queried player is dead or an observer.
+
+| Job | Seat-aware files |
+| --- | --- |
+| Leader ribbon and tooltips | `NotificationPanel.lua`; the mood and full civ tooltip in `EUI_tooltip_library.lua` and the global `GetMoodInfo` in `InfoTooltipInclude.lua`, which `DiploList` and `DiscussionDialog` call. |
+| Diplomacy list and corner | `DiploList.lua`; espionage and vassal state in `DiploCorner.lua`. |
+| Leader screen | `LeaderHeadRoot.lua`'s mood line and war-score panel. |
+
+Native diplomacy stays **deliberately inert** for a human strategist, because those actions enact for `Game.GetActivePlayer()`, the observer. `LeaderHeadRoot`'s Discuss, Trade, Demand, and War buttons are disabled with `TXT_KEY_VD_ACTION_UNAVAILABLE_STRATEGIST_TT`, and the ribbon's ctrl+click war/peace path and `DiploList`'s war button are gated on the seat being the true active player. Converse remains the working path.
+
+Notification delivery stays on the real active player, with two redirects that keep a pinned seat's notices visible: `post-notification.lua` delivers a diplomacy notification addressed to the pinned seat to the observer active slot only when the active player is an observer and its override is exactly the requested seat (a pure observer keeps its own real slot), and newspaper notices for the effective seat's own paper are posted on the real active player's list, including the observer slot, with none for a pure observer. `NotificationPanel.lua` keeps notification targeting on `Game.GetActivePlayer()` while its diplomacy rendering uses `GetUIActivePlayerID()`. The engine surfaces only notifications on the active player's list (`CvNotifications.cpp`), and `CvPlayer.cpp` routes observer-mode goody-hut notifications there.
 
 ## The portal row
 
@@ -39,25 +65,4 @@ Both use the named pipe `vox-deorum-desktop-controller`, which VD serves while i
 
 If the row is missing or a click does nothing, look for `portal:` in `vpproxy.log` and for `[VDProxy] failed: portal row` in `Lua.log`. `scripts/tests/portal-menu.lua` runs the screen on simulated menus; see [Lua test scripts](../testing.md#lua-test-scripts).
 
-## Seat resolution in human-strategist mode
-
-Human-strategist mode runs the game under AI autoplay with the camera on an observer slot, pinned to the human's civ by `Game.SetObserverUIOverridePlayer`. Left alone, diplomacy UI reads `Game.GetActivePlayer()` as "us", and that slot owns no cities, is at war with nobody, and returns garbage from `GetApproachTowardsUsGuess`, so every leader renders neutral.
-
-Two tiers resolve the seat:
-
-- **Mod files** (`civ5-mod/UI/`) use `VoxDeorumSeat.EffectiveSeat()` and `VoxDeorumSeat.IsPureObserver()`.
-- **Files in the `civ5-dll` submodule** also ship to plain VP and EUI users, so they cannot depend on the mod. They inline a file-local `GetUIActivePlayerID()` that checks `IsObserver()` plus `Game.GetObserverUIOverridePlayer()`, matching the idiom already used by EUI's `TopPanel.lua` and `CityBannerManager.lua`. Every divergence is marked `-- Vox Deorum:`.
-
-**Civ identity follows the override; identity of other kinds does not.** Network identity (chat targets, the MP kick check, the turn-slice "local player" branch) and notification receivers stay on the real `Game.GetActivePlayer()`. The DLL files observer-mode notifications against the active player (`CvPlayer.cpp`) and the engine surfaces only that list, so a notice posted to the pinned civ would never be read.
-
-The seat-aware surfaces are the EUI leader ribbon and its tooltips (`NotificationPanel.lua`), the mood and full civ tooltip (`EUI_tooltip_library.lua` and the separate global `GetMoodInfo` in `InfoTooltipInclude.lua`, which is what `DiploList` and `DiscussionDialog` call), the diplomacy corner's espionage and vassal state (`DiploCorner.lua`), `DiploList.lua`, and `LeaderHeadRoot.lua`'s mood line and war-score panel.
-
-Native diplomacy stays **deliberately inert** for a human strategist, because those actions enact for `Game.GetActivePlayer()`, the observer. `LeaderHeadRoot`'s Discuss, Trade, Demand, and War buttons are disabled with `TXT_KEY_VD_ACTION_UNAVAILABLE_STRATEGIST_TT`, and the ribbon's ctrl+click war/peace path and `DiploList`'s war button are gated on the seat being the true active player. Converse remains the working path.
-
-## Observer API
-
-Observer addins listen for `LuaEvents.VoxDeorumPlayerInfo` and `LuaEvents.VoxDeorumAction`. They retain their own state and can use the event turn parameter to identify boundaries. `Lua/VoxDeorumTest.lua` is the small consumer example.
-
-The full event contract is in `civ5-mod/docs/observer-api.md`. For C-level Lua debugging, see `civ5-mod/docs/lua-c-debug.md`.
-
-The spokesperson experience is driven by vox-agents. This mod renders the in-game results and forwards strategic activity through the observer path. Player guidance is in the [playing guide](../../players/playing.md).
+The observer events and outbound render events are documented in [Lua hooks](lua-hooks.md). The event contract is in the [observer API reference](../../../civ5-mod/docs/observer-api.md), and [Lua C debugging](../../../civ5-mod/docs/lua-c-debug.md) covers debugging inside the gamecore.
