@@ -1,78 +1,61 @@
 # Vox Deorum Observer API
 
-Observer mods can listen to Vox Deorum's strategic decisions via LuaEvents. Events are fire-and-forget — no in-game storage. Observer mods handle their own state.
+Other mods can watch Vox Deorum's strategic decisions through the game's `LuaEvents` bus. Vox Deorum publishes these events on the `client` script target. Delivery is fire-and-forget: Vox Deorum keeps no observer event store, so each observer manages its own state. For the call path, replay-log writes, and bridge behavior, see [Lua hooks](../../docs/developers/civ5-mod/lua-hooks.md). The shipped listener is [`Lua/VoxDeorumTest.lua`](../Lua/VoxDeorumTest.lua).
 
-## LuaEvents
-
-### VoxDeorumPlayerInfo
-
-Fired when a player's AI model/strategist configuration is known.
+## VoxDeorumPlayerInfo
 
 ```lua
 LuaEvents.VoxDeorumPlayerInfo(playerID, aiLabel)
 ```
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `playerID` | number | The player ID (0-21) |
-| `aiLabel` | string | Combined label, e.g. `"deepseek-r1 / simple-strategist"` |
+Fired when the `set-metadata` tool writes a `model-<N>` key. `playerID` is the parsed number `N`, and `aiLabel` combines the stored value with the strategist, for example `"deepseek-r1 / simple-strategist"`. The strategist part is `unknown` when no `strategist-<N>` metadata exists.
 
-### VoxDeorumAction
-
-Fired per strategic action. Includes the turn number for implicit turn tracking.
+## VoxDeorumAction
 
 ```lua
 LuaEvents.VoxDeorumAction(playerID, turn, actionType, summary, rationale)
 ```
 
-| Parameter    | Type   | Description                             |
-| ------------ | ------ | --------------------------------------- |
-| `playerID`   | number | The player ID (0-21)                    |
-| `turn`       | number | Current game turn                       |
-| `actionType` | string | One of the action types below           |
-| `summary`    | string | Clean summary of what changed           |
-| `rationale`  | string | Why the action was taken (may be empty) |
+Fired for a strategic action with one of the types below.
+
+## Parameters
+
+| Parameter | Type | Meaning |
+| --- | --- | --- |
+| `playerID` | number | Player ID. Most major-civ action tools accept 0-21 (`MaxMajorCivs - 1`, with `MaxMajorCivs` equal to 22). `set-relationship` accepts any nonnegative ID in the game's `PlayerInformations` list, and `VoxDeorumPlayerInfo` parses any `model-<N>` key. |
+| `aiLabel` | string | Model and strategist label. |
+| `turn` | number | Source turn of the action; uses the current game turn when no source turn is given. When it changes for a player, clear that player's caches. |
+| `actionType` | string | One of the action types below. |
+| `summary` | string | Clean description of the change; `set-flavors` sends `"No changes"` when nothing changed. |
+| `rationale` | string | Why the action was taken; may be empty. |
 
 ## Action Types
 
-| Type            | Description                                 |
-| --------------- | ------------------------------------------- |
-| `strategy`      | Grand/economic/military strategy changes    |
-| `research`      | Next research technology selection          |
-| `policy`        | Next policy or policy branch selection      |
-| `relationship`  | Diplomatic modifier changes                 |
-| `persona`       | AI personality value adjustments            |
-| `flavors`       | AI flavor preference changes                |
-| `unset-flavors` | Custom flavors cleared (revert to defaults) |
-| `status-quo`    | Decision to maintain current direction      |
-
-## Turn Tracking
-
-Observer mods can track turns implicitly: when the `turn` parameter changes for a given player, a new turn has started. Clear per-player caches when the turn number changes.
+| Type | Meaning |
+| --- | --- |
+| `strategy` | Grand, economic, or military strategy changes. |
+| `research` | Next research technology selection. |
+| `policy` | Next policy or policy branch selection, or first ideology tenet selection. |
+| `relationship` | Public or private diplomatic modifier changes. |
+| `persona` | Diplomatic personality value adjustments. |
+| `flavors` | AI flavor preference changes, optionally with a grand strategy change. |
+| `unset-flavors` | Custom flavors cleared, reverting to default AI preferences. |
+| `status-quo` | Decision to maintain the current strategy or flavor mode. |
 
 ## Example Observer Mod
 
 ```lua
--- Accumulate actions per player per turn
-local playerActions = {}
-local playerTurns = {}
+local playerLabels, playerTurns, playerActions = {}, {}, {}
 
 LuaEvents.VoxDeorumPlayerInfo.Add(function(playerID, aiLabel)
-  print("AI Player " .. playerID .. " is running: " .. aiLabel)
+  playerLabels[playerID] = aiLabel
 end)
 
 LuaEvents.VoxDeorumAction.Add(function(playerID, turn, actionType, summary, rationale)
-  -- Reset on new turn
   if playerTurns[playerID] ~= turn then
     playerTurns[playerID] = turn
     playerActions[playerID] = {}
   end
-
-  -- Accumulate
-  table.insert(playerActions[playerID], {
-    type = actionType,
-    summary = summary,
-    rationale = rationale
-  })
+  table.insert(playerActions[playerID], { type = actionType, summary = summary, rationale = rationale })
 end)
 ```
